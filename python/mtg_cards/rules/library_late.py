@@ -377,7 +377,8 @@ def half_hidden(t: Text, m: re.Match[str]) -> list[str]:
 
 
 @first_rule(
-    r"((?:destroy|exile) [^.]+)\. For each (land|creature|permanent|nonland permanent) (?:destroyed|exiled) this way, "
+    r"((?:destroy(?=.* destroyed this)|exile(?=.* exiled this)) [^.]+)\. "
+    r"For each (land|creature|permanent|nonland permanent) (?:destroyed|exiled) this way, "
     r"(?:its controller|that player) ([^.]+(?:\. Then each player who searched their library this way shuffles)?)"
 )
 def each_controller(t: Text, m: re.Match[str]) -> list[str]:

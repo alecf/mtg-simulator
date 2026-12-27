@@ -606,12 +606,14 @@ def test_a_new_paragraph_is_about_you() -> None:
 
 
 def test_all_that_comes_when_you_do() -> None:
-    """[CR 603.12]"""
-    with pytest.raises(Refused):
-        meaning(
-            "You may sacrifice a creature. When you do, choose a nonland card name, then target "
-            "player reveals their hand and discards all cards with that name.",
-        )
+    """[CR 603.12] The player is a target once the creature is gone; the name comes as that resolves."""
+    found = meaning(
+        "You may sacrifice a creature. When you do, choose a nonland card name, then target "
+        "player reveals their hand and discards all cards with that name.",
+    )
+    assert "then: [Reflexive(body: (targets: [(what: [Player])], effects: [ChooseWord(" in found
+    those = 'All([In(Hand), OwnedBy(Target(0)), Chosen("name")])'
+    assert f"Discard(who: Target(0), these: {those})" in found
 
 
 def test_one_back_on_top_and_the_rest_away() -> None:
@@ -710,9 +712,11 @@ def test_each_draws_as_many_as_they_discarded() -> None:
     t = Known([], [name, "Shock"], their_hand=["Shock"] * 3)
     t.cast(name)
     assert len(t.cards("hand")) == 3 and len(t.cards("hand", 1)) == 3
-    # Tokens for each of them aren't counted for each yet, and all cards together would be wrong.
-    with pytest.raises(Refused):
-        meaning("Each player discards their hand, then creates that many Treasure tokens.")
+    text = "Each player discards their hand, then creates that many Treasure tokens."
+    name = new("Test Riches", text)
+    t = Known([], [name, "Shock"], their_hand=["Shock"] * 3)
+    t.cast(name)
+    assert t.names() == ["Treasure Token"] and t.names(player=1) == ["Treasure Token"] * 3
 
 
 def test_when_a_spell_card_is_cycled() -> None:

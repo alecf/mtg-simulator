@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from ..parse import NUM, Parser, Refused, Text, line_rule, listing, more, rule
+from ..parse import NUM, Parser, Refused, Text, last_rule, line_rule, listing, more, rule
 from .library import (
     ANY_NUMBER,
     Cards,
@@ -426,10 +426,14 @@ def one_with_this(t: Text, m: re.Match[str]) -> list[str]:
     return [f"CastFree(what: {t.thing('the exiled cards')})"]
 
 
-@rule(r"the creature (gets [^.]+)")
+@last_rule(r"the creature (gets [^.]+)")
 def the_equipped(t: Text, m: re.Match[str]) -> list[str]:
     if "Host(This)" not in t.when or t.targets:
         raise Refused(m[0])
+    if t.when.startswith("Attacks(what: [Among(Host(This))"):
+        # What attacked stays that, whatever this is attached to by then.
+        t.known_as = {**t.known_as, "that creature": "Triggering"}
+        return t.clause(f"that creature {m[1]}")
     return t.clause(f"equipped creature {m[1]}")
 
 

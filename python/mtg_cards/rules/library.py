@@ -931,6 +931,8 @@ def just_gone(t: Text) -> str:
             return "Target(0)"
         if t.when.startswith("Casts(") and not (t.targets or t.unclear):
             return "Triggering"
+        if t.when == "Attacks(what: [This])" and not (s.one or t.targets or t.unclear):
+            return "This"
         raise
 
 
@@ -1178,9 +1180,20 @@ def on_battlefield(
     """Permanents that whoever does it controls."""
     kind = m[2] or m[3]
     theirs = kind.endswith("they control")
-    if theirs == (who == "You") or re.search(r"\b(?:target|from|among|with total)\b", kind):
+    kind = kind.replace("they control", "you control")
+    most = re.fullmatch(
+        r"(.+? you control) with the greatest (mana value|power|toughness) among (.+ you control)",
+        kind,
+    )
+    if theirs == (who == "You") or re.search(
+        r"\b(?:target|from|among|with total)\b", most[1] if most else kind
+    ):
         raise Refused(m[0])
-    f = t.filters(kind.replace("they control", "you control"))
+    f = t.filters(most[1] if most else kind)
+    if most:
+        stat = {"mana value": "ManaValue", "power": "Power", "toughness": "Toughness"}[most[2]]
+        among = listing(t.filters(most[3])).replace("(You)", f"({who})")
+        f.append(f"{stat}(Eq, Highest({stat}, All({among})))")
     if theirs:
         if "ControlledBy(You)" not in f:
             raise Refused(m[0])
@@ -1190,7 +1203,6 @@ def on_battlefield(
     slot = t.new_slot()
     cards = Cards(f'Slot("{slot}")', n != "N(1)" or several(who), "Battlefield", who, "chosen")
     remember(t, pile=None, taken=(), one=cards)
-    t.notes["swept"] = str(f)
     least = "N(0)" if may or word.startswith(("up to", "any")) else n
     return [chooses(who, f, least, n, slot, False, False, whole)], cards, True
 
@@ -1237,13 +1249,11 @@ def chooses(
         how += f"together: {listing(together)}, "
     if several(who):
         # Each of them chooses, and then it is done to all of the cards at once. [CR 101.4]
-        if ordered or any(
-            who in x for x in f if x not in (f"OwnedBy({who})", f"ControlledBy({who})")
-        ):
-            raise Refused("an order of cards of several players")
         one, chooser = f"one of {slot}", f'Slot("chooser of {slot}")'
-        mine = {f"{x}({who})": f"{x}({chooser})" for x in ("OwnedBy", "ControlledBy")}
-        from_ = [mine.get(x, x) for x in f]
+        mine = rf"\b(OwnedBy|ControlledBy)\({re.escape(who)}\)"
+        if ordered or any(who in re.sub(mine, "", x) for x in f):
+            raise Refused("an order of cards of several players")
+        from_ = [re.sub(mine, rf"\1({chooser})", x) for x in f]
         return (
             f'ForEach(what: {who}, slot: "chooser of {slot}", do: ['
             f'Choose(who: {chooser}, from: {listing(from_)}, {n}{how}slot: "{one}"), '

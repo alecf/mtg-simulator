@@ -162,20 +162,6 @@ def of_that_library(t: Text, m: re.Match[str]) -> list[str]:
     return t.effects(f"{m[1]} of your library{m[2]}.")
 
 
-# ---- Sweep ----
-
-
-@more("each", r"([A-Z]\w+) returned this way")
-@more("value", r"(?:twice )?the number of ([A-Z]\w+?) returned this way")
-def swept(t: Text, m: re.Match[str]) -> str:
-    """ "Return any number of Swamps you control to their owner's hand": it is only about them."""
-    s = seen(t)
-    kind = f'Subtype("{m[1]}' if m[1] == "Plains" else f'Subtype("{m[1].removesuffix("s")}'
-    if not s.one or s.one.zone != "Hand" or not s.one.many or kind not in t.notes.get("swept", ""):
-        raise Refused(m[0])
-    return f"Times(2, Count({s.one.ref}))" if "twice" in m[0] else f"Count({s.one.ref})"
-
-
 # ---- Would die ----
 
 

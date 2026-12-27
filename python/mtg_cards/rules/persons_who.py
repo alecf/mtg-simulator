@@ -91,7 +91,7 @@ def who_did(t: Text, m: re.Match[str]) -> list[str]:
                 in_turn(read(who), [Node("May", [("who", THEY), ("then", [mark])])]),
                 for_all(last, did),
             ]
-        elif len(does) == 1 and last.name in AT_ONCE and last.get("slot") is None:
+        elif len(does) == 1 and last.name in AT_ONCE:
             wants = t.new_slot()
             out = [
                 in_turn(
@@ -103,7 +103,7 @@ def who_did(t: Text, m: re.Match[str]) -> list[str]:
             raise Refused(m[0])
     else:
         [only] = found if len(found) == 1 else [Node("-")]
-        if not isinstance(only, Node) or only.name not in AT_ONCE or only.get("slot"):
+        if not isinstance(only, Node) or only.name not in AT_ONCE:
             raise Refused(m[0])
         kinds = which(t, m[4], only.name)
         out = at_once(t, only, read(who), name, kinds)
@@ -132,7 +132,7 @@ def who_did(t: Text, m: re.Match[str]) -> list[str]:
     t.made, t.they, t.last = None, None, None
     t.that_player = None
     if m[3].lower().startswith("for each"):
-        t.that_player = write(THEY)
+        t.that_player, t.subject = write(THEY), None
         then = t.effects(m[5].removesuffix(".") + ".")
         t.that_player = None
         return [*map(write, out), write(in_turn(read(group), [read(e) for e in then]))]
@@ -158,7 +158,9 @@ def which(t: Text, said: str, name: str) -> list[str]:
 
 def at_once(t: Text, effect: Node, who: Tree, name: str, kinds: list[str]) -> list[Tree]:
     """All of them do it, and then it is noted who did."""
-    done = t.new_slot()
+    # Perhaps there is a name for it already, which what was read knows.
+    named = effect.get("slot")
+    done = write(named).strip('"') if named else t.new_slot()
     all_do = for_all(effect, who)
     assert isinstance(all_do, Node)
     all_do.set("slot", Node(f'"{done}"'))
