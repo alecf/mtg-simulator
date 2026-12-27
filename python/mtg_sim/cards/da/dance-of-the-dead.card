@@ -1,0 +1,35 @@
+// Dance of the Dead | 32ef18df
+// parts: 2 1
+(name: "Dance of the Dead", mana_cost: "{1}{B}", types: [Enchantment], subtypes: ["Aura"], abilities: [Enchant([Type(Creature), In(Graveyard)]), Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [If(cond: Exists([This]), then: [Move(what: Host(This), to: Battlefield, under: You, tapped: true, slot: "it"), Link("it"), Lasting(what: This, does: [Lose([Enchant]), Gain([Enchant([Type(Creature), Among(Linked("it"))])])], until: Forever), Attach(what: This, to: Slot("it"))])])), Triggered(when: Moves(what: [This], from: Battlefield), body: (effects: [Sacrifice(who: Controller(Linked("it")), what: [Among(Linked("it"))])])), Static(what: [Among(Host(This))], does: [Boost(power: N(1), toughness: N(1))]), Cant(what: UntapInStep([Among(Host(This))])), Triggered(when: Step(step: Upkeep, whose: Controller(Host(This))), body: (effects: [MayPay(who: Controller(Host(This)), cost: [Mana("{1}{B}")], then: [Untap(Host(This))])]))])
+
+- it stays tapped until paid for
+me: Hill Giant (tapped)
+me hand: Dance of the Dead; Disenchant
+opp graveyard: Craw Wurm
+cast Dance of the Dead
+= me board Hill Giant; Craw Wurm; Dance of the Dead
+= Craw Wurm tapped
+= Craw Wurm 7/5
+to opp main
+= me untapped 18
+to my main -> no
+= Craw Wurm tapped
+= Hill Giant untapped
+to opp main
+to my main -> yes
+= Craw Wurm untapped
+= me untapped 18
+cast Disenchant -> Dance of the Dead
+= me board Hill Giant
+= opp graveyard Craw Wurm
+
+- it enchants only a creature
+me hand: Dance of the Dead
+me graveyard: Craw Wurm
+opp hand: Imprisoned in the Moon
+cast Dance of the Dead
+= me board Craw Wurm; Dance of the Dead
+to opp main
+opp cast Imprisoned in the Moon -> Craw Wurm
+= me board none
+= me graveyard has Dance of the Dead

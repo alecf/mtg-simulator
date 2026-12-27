@@ -171,9 +171,6 @@ def test_what_lines_mean(text: str, ron: str) -> None:
         # What would "each" be?
         "Overload {2}\nTarget creature gets +X/+0 until end of turn, where X is its power.",
         "Overload {2}\nTap target creature. Untap target land.",
-        # The cards that return are other objects than the targets were. [CR 400.7]
-        "Return up to two target creature cards from your graveyard to the battlefield. Put a"
-        " +1/+1 counter on each of those creatures.",
         # Those that opponents still control are others.
         "Gain control of all artifacts your opponents control until end of turn. Untap them.",
         # More than a filter is in the brackets.
