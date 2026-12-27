@@ -218,7 +218,7 @@ def tokens(t: Text, m: re.Match[str]) -> list[str]:
 
 
 @rule(
-    rf"(?:({PLAYER}) )?(creates?) ({HOW_MANY}) (tapped |tapped and attacking )?tokens? (?:that's a copy|that're copies|"
+    rf"(?:({PLAYER}) )?(creates?) ({HOW_MANY}) (tapped and attacking |tapped )?tokens? (?:that's a copy|that're copies|"
     r"that are copies|that's copies) of (.+?)(?:,? except ((?s:.+)))?"
 )
 def copies(t: Text, m: re.Match[str]) -> list[str]:
