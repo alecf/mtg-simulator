@@ -79,7 +79,13 @@ pub(crate) fn made_by(all: &[Ability], maker: ObjId) -> Vec<Ability> {
     if all.iter().filter(|a| !plain(a)).count() == 0 {
         return all.to_vec();
     }
-    swap(&all.to_vec(), &Ref::Giver, &Ref::Maker(maker))
+    let node = |r: Ref| r.serialize(Writer).expect("a reference can be written");
+    let written = "everything in an ability can be written";
+    let mut out = all.serialize(Writer).expect(written);
+    // What the token gives to something else has it from the token. [CR 201.5a]
+    let given = |n: &Node| matches!(n, Node::Variant { of: "Modify", name: "Gain", .. });
+    out.replace_unless(&node(Ref::Giver), &node(Ref::Maker(maker)), &given);
+    Vec::deserialize(out).expect("they were some before")
 }
 
 /// An ability with each `Filter::Chosen` in it changed to what was chosen, for giving it to
@@ -247,16 +253,23 @@ impl Node {
         }
     }
     fn replace(&mut self, from: &Node, to: &Node) {
+        self.replace_unless(from, to, &|_| false);
+    }
+    /// But not within what is like this.
+    fn replace_unless(&mut self, from: &Node, to: &Node, skip: &dyn Fn(&Node) -> bool) {
         if self == from {
             *self = to.clone();
             return;
         }
+        if skip(self) {
+            return;
+        }
         match self {
             Node::Some(n) | Node::Newtype(n) | Node::Variant { with: Some(n), .. } => {
-                n.replace(from, to);
+                n.replace_unless(from, to, skip);
             }
-            Node::List(v) => v.iter_mut().for_each(|n| n.replace(from, to)),
-            Node::Fields(v) => v.iter_mut().for_each(|(_, n)| n.replace(from, to)),
+            Node::List(v) => v.iter_mut().for_each(|n| n.replace_unless(from, to, skip)),
+            Node::Fields(v) => v.iter_mut().for_each(|(_, n)| n.replace_unless(from, to, skip)),
             _ => {}
         }
     }

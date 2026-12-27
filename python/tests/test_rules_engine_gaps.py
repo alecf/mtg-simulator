@@ -184,3 +184,19 @@ def test_an_idol_that_wakes_up_for_nothing() -> None:
     for _ in range(30):
         t.activate(name)
     assert t.size(name) == (3, 3)
+
+
+# ---- Flashback costs ----
+
+
+@pytest.mark.parametrize(("stone", "lands"), [(True, 1), (False, 3)])
+def test_flashback_for_less(stone: bool, lands: int) -> None:
+    text = (
+        "Flashback costs you pay cost {2} less. Flashback costs your opponents pay cost {2} more."
+    )
+    name = new("Test Stone", text, "Artifact")
+    spell = new("Test Echo", "You gain 3 life.\nFlashback {3}", "Sorcery")
+    t = Table([name] if stone else [], graveyard=[spell])
+    t.cast(spell)
+    assert t.life() == (23, 20) and t.names("exile") == [spell]
+    assert sum(c.tapped for c in t.cards()) == lands

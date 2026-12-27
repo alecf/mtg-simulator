@@ -940,3 +940,21 @@ def test_tuvok() -> None:
     t = Chooser([], [k])
     t.cast(k)
     assert t.names() == [k]
+
+
+def test_verazol() -> None:
+    v = "Verazol, the Split Current"
+    t = Chooser([], [v, "Burst Lightning", SHOCK])
+    t.cast(v, 2)
+    assert counters(t, v) == {"+1/+1": 4}
+    t.cast(SHOCK, THEM)
+    assert t.life() == (20, 18) and counters(t, v) == {"+1/+1": 4}
+    t.cast("Burst Lightning", THEM, THEM, kicked=True)
+    assert t.life() == (20, 10) and counters(t, v) == {"+1/+1": 2}
+
+
+def test_a_coralhelm_chronicler() -> None:
+    c = "Coralhelm Chronicler"
+    t = Chooser([], [c], library={"Everflowing Chalice": 5, "Forest": 0} | {BEAR: 0})
+    t.cast(c, "Everflowing Chalice")
+    assert t.names("hand") == ["Everflowing Chalice"]
