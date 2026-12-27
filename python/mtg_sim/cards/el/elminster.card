@@ -1,0 +1,14 @@
+// Elminster | 4b3e4807
+// despite: X is how many cards were looked at
+(name: "Elminster", mana_cost: "{3}{W}{U}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Elminster"], loyalty: 5, abilities: [Triggered(when: Does(act: Scry, who: You), body: (effects: [NextSpell(what: [OneOf([Type(Instant), Type(Sorcery)])], rules: [CostChange(of: Next(), by: Less(mana: "{1}"), times: TriggeringAmount)])])), Activated(cost: [Loyalty(N(2))], body: (effects: [Draw(who: You), Act(act: Scry, count: N(2))])), Activated(cost: [Loyalty(N(-3))], body: (effects: [Move(what: Top(), to: Exile, slot: "it"), Create(count: ManaValue(Slot("it")), token: New(colors: [Blue], types: [Creature], subtypes: ["Faerie", "Dragon"], power: N(1), toughness: N(1), abilities: [Keyword(Flying)]))])), DeckRule(CanBeCommander)])
+
+- two less, once
+me: Elminster (loyalty 5)
+me hand: Divination; Hill Giant; Divination; Preordain
+me lands: 6 Island
+cast Preordain
+= me untapped 5
+cast Divination
+= me untapped 4
+cast Divination
+= me untapped 1

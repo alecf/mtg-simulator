@@ -1,0 +1,27 @@
+// Domri Rade | 3b33bf88
+(name: "Domri Rade", mana_cost: "{1}{R}{G}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Domri"], loyalty: 3, abilities: [Activated(cost: [Loyalty(N(1))], body: (effects: [Note(what: Top(), slot: "it"), Reveal(what: Slot("it"), to: You), If(cond: Is(Slot("it"), [Type(Creature)]), then: [May(then: [Reveal(what: Slot("it")), Move(what: Slot("it"), to: Hand)])])])), Activated(cost: [Loyalty(N(-2))], body: (targets: [(what: [Type(Creature), ControlledBy(You)]), (what: [Type(Creature), Not(Among(Target(0)))])], effects: [Fight(Target(0), Target(1))])), Activated(cost: [Loyalty(N(-7))], body: (effects: [Emblem(abilities: [Static(what: [Type(Creature), ControlledBy(You)], does: [Gain([Keyword(DoubleStrike), Keyword(Trample), Keyword(Hexproof), Keyword(Haste)])])])]))])
+
+- a creature
+me: Domri Rade (loyalty 3)
+me library: Hill Giant; Shock
+activate Domri Rade #1 -> yes
+= me hand Hill Giant
+= opp saw Hill Giant
+= Domri Rade loyalty 4
+
+- something else
+me: Domri Rade (loyalty 3)
+me library: Shock; Hill Giant
+activate Domri Rade #1
+= me hand none
+= me saw Shock
+= opp unseen Shock
+
+- a fight
+me: Domri Rade (loyalty 3); Hill Giant
+opp: Craw Wurm
+= activate Domri Rade #2 targets Hill Giant
+activate Domri Rade #2 -> Hill Giant; Craw Wurm
+= me board Domri Rade
+= Craw Wurm damage 3
+= Domri Rade loyalty 1

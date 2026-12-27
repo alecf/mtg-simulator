@@ -1,0 +1,17 @@
+// Jace, Memory Adept | f5b07c6c
+(name: "Jace, Memory Adept", mana_cost: "{3}{U}{U}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Jace"], loyalty: 4, abilities: [Activated(cost: [Loyalty(N(1))], body: (targets: [(what: [Player])], effects: [Draw(who: You), Mill(who: Target(0))])), Activated(cost: [Loyalty(N(0))], body: (targets: [(what: [Player])], effects: [Mill(who: Target(0), count: N(10))])), Activated(cost: [Loyalty(N(-7))], body: (targets: [(what: [Player], min: N(0), max: N(99))], effects: [Draw(who: Target(0), count: N(20))]))])
+
+- both
+me: Jace, Memory Adept (loyalty 8)
+me hand: Hill Giant
+= activate Jace, Memory Adept #3 targets me; opp (0 to 2)
+activate Jace, Memory Adept #3 -> me; opp
+= opp hand 20 Wastes
+= me hand Hill Giant; 20 Wastes
+= Jace, Memory Adept loyalty 1
+
+- nobody
+me: Jace, Memory Adept (loyalty 8)
+activate Jace, Memory Adept #3
+= opp hand none
+= me hand none
