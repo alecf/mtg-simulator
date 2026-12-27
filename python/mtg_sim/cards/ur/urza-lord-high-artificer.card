@@ -1,0 +1,32 @@
+// Urza, Lord High Artificer | e97609f3
+(name: "Urza, Lord High Artificer", mana_cost: "{2}{U}{U}", supertypes: [Legendary], types: [Creature], subtypes: ["Human", "Artificer"], power: 1, toughness: 4, abilities: [Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [Create(token: New(types: [Artifact, Creature], subtypes: ["Construct"], power: N(0), toughness: N(0), abilities: [Static(what: [This], does: [Boost(power: Count(All([Type(Artifact), ControlledBy(You)])), toughness: Count(All([Type(Artifact), ControlledBy(You)])))])]))])), Activated(cost: [TapUntapped(what: [Type(Artifact)])], body: (effects: [AddMana([Blue])])), Activated(cost: [Mana("{5}")], body: (effects: [Shuffle(), Move(what: Top(), to: Exile, slot: "it"), Rules(rules: [MayPlay(what: Slot("it"), paying: []), MayPlay(what: Those(Slot("it"), [Type(Land)]))])]))])
+
+- a card for nothing
+me: Urza, Lord High Artificer; Evolving Wilds
+me library: Memnite; 150 Craw Wurm
+activate Evolving Wilds
+activate Urza, Lord High Artificer
+= me untapped 15
+= me exile Craw Wurm
+cast Craw Wurm
+= me board Urza, Lord High Artificer; Craw Wurm
+= me untapped 15
+
+- only this turn
+me: Urza, Lord High Artificer; Evolving Wilds
+me lands: 5 Island
+me library: Memnite; 150 Craw Wurm
+activate Evolving Wilds
+activate Urza, Lord High Artificer
+= me can cast Craw Wurm
+to opp main
+to my main
+= me cant cast Craw Wurm
+
+- a land
+me: Urza, Lord High Artificer
+me library: Memnite
+activate Urza, Lord High Artificer
+= me exile Wastes
+play Wastes
+= me exile none

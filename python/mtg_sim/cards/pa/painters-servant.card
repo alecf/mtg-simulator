@@ -1,0 +1,38 @@
+// Painter's Servant | ff417cae
+// despite: `keep: true` is "in addition to"
+(name: "Painter's Servant", mana_cost: "{2}", types: [Artifact, Creature], subtypes: ["Scarecrow"], power: 1, toughness: 3, abilities: [Replace(would: Enter(), does: [First([ChooseWord(from: Any(Color), slot: "color"), Link("color")])]), Static(what: [OneOf([In(Battlefield), In(Hand), In(Library), In(Graveyard), In(Exile), In(Command), AllOf([In(Stack), Spell])])], does: [ChosenColor(slot: "color", keep: true)])])
+
+- permanents
+me: Kor Firewalker
+me hand: Painter's Servant
+opp: Hill Giant
+cast Painter's Servant -> green
+= Hill Giant is green
+= Hill Giant is red
+= Painter's Servant is green
+= Kor Firewalker is white
+= Kor Firewalker isnt blue
+
+- spells
+me: Kor Firewalker
+me hand: Painter's Servant; Memnite
+cast Painter's Servant -> red
+cast Memnite -> yes
+= me life 21
+
+- in libraries and graveyards
+me: Grindstone
+me hand: Painter's Servant
+cast Painter's Servant -> blue
+activate Grindstone -> opp
+= opp library 0
+
+- in hands
+me hand: Painter's Servant; Force of Will; Memnite
+opp hand: Shock
+cast Painter's Servant -> blue
+to opp main
+opp cast Shock -> me ...
+cast Force of Will -> alt
+= me exile Memnite
+= me life 19
