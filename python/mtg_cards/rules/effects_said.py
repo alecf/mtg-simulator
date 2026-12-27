@@ -7,6 +7,7 @@ import re
 
 from ..parse import COUNTERS, NUM, Parser, Refused, Text, hide, listing, more, rule
 from .effects_tokens import HOW_MANY, ordered
+from .sheets_more import all_of_it
 
 NAME = r"(?:~'s |~ |[A-Z])[\w' -]*?"
 
@@ -71,6 +72,8 @@ def condition_last(t: Text, m: re.Match[str]) -> list[str]:
         raise Refused(m[0])
     if re.search(r"\btarget\b", m[1]) and re.search(r"\b(?:it|its|that)\b", m[2]):
         raise Refused(m[0])  # What it is about has to come first.
+    if not all_of_it(t, m[0]):
+        raise Refused(m[0])  # "Draw a card if you control a Wizard and you gain 2 life".
     does = m[1][:1].lower() + m[1][1:]
     # "Put a counter on equipped creature if it's black".
     if (host := re.search(r"\b((?:equipped|enchanted) creature)$", m[1])) and "~" not in m[0]:
