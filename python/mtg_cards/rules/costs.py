@@ -161,11 +161,6 @@ def remove_any_kind(t: Text, m: re.Match[str]) -> Costs:
     raise Refused(m[0])
 
 
-@more("cost", rf"Remove all ({COUNTERS}) counters from ~")
-def remove_all(t: Text, m: re.Match[str]) -> Costs:
-    return [f'RemoveCounters(kinds: ["{m[1]}"], count: Counters("{m[1]}", This))'], HERE
-
-
 @more(
     "cost",
     r"Put (a|two) cards? an opponent owns from exile into (?:that player's|its owner's|their owners?') graveyards?",
