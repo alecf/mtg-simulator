@@ -23,6 +23,7 @@ from mtg_cards.parse import (
     one_of,
 )
 
+from .library import EXILED, exiled_before
 from .statics import clause, when_so
 from .statics_values import chosen_as_entered, chosen_kind, chosen_player
 
@@ -108,6 +109,10 @@ class Spells:
         if two and two[1] in COLORS and two[2] in COLORS:
             colors = ", ".join(f"Color({COLORS[c]})" for c in (two[1], two[2]))
             return [f"OneOf([{colors}])", *self.kind(two[3])]
+        either = re.fullmatch(r"(non[a-z]+|[a-z]+) or ([A-Z][a-z]+)", k)
+        if either and either[2] in self.p.subtypes:
+            kinds = [Text(self.p).noun(x, card=True) for x in (either[1], either[2])]
+            return [one_of([all_of(x) for x in kinds])]
         return [*(["FaceDown"] if down else []), *Text(self.p).noun(k, card=True)]
 
     def tail(self, tail: str) -> None:
@@ -125,6 +130,11 @@ class Spells:
                 self.zones = zones(m[1])
             elif m := re.match(r" with the chosen name\b", tail):
                 self.what.append(f'Chosen("{chosen_name(self.p)}")')
+            elif m := re.match(r" with the same name as (?:the exiled card|a card exiled with ~)$", tail):  # fmt: skip
+                one_ = m[0].endswith("the exiled card")
+                if one_ and not exiled_before(Text(self.p), "the exiled card"):
+                    raise Refused(tail)
+                self.what.append(f"NameOf(Those({EXILED}, [In(Exile)]))")
             elif m := re.match(r" with the same name as an? ([a-z ]+)$", tail):
                 self.what.append(f"NameOf(All({listing(Text(self.p).filters(m[1]))}))")
             elif m := re.match(r" of the chosen (color|type)\b", tail):
@@ -191,7 +201,7 @@ class Spells:
                 return ["Not(Colorless)"]
             if (n, how) == (2, "Ge"):
                 return ["Multicolored"]
-            raise Refused(text)
+            return [f"ColorCount({how}, N({n}))"]
         return Text(self.p).noun(text, card=True)
 
     def affected(self) -> str:
@@ -228,6 +238,8 @@ class Spells:
 def chosen_name(p: Parser) -> str:
     """The slot of the one name that is chosen as this enters."""
     found = re.findall(r"\bchooses? (?:an? |any )?[a-z, ]*?(?:card )?names?\b", p.about, re.I)
+    if re.search(r"^Hidden agenda", p.about, re.M) and not found:
+        return "name"  # [CR 702.106a]
     if len(found) != 1 or not re.search(
         r"^As ~ enters, (?:[^.]*, (?:then )?)?choose (?:an? |any )[a-z, ]*?name\b", p.about, re.M
     ):

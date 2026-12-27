@@ -25,6 +25,7 @@ tests = [
   "crates/cards/tests/rules/wanted_last.rs::counters_from_among_several",
   "crates/cards/tests/rules/wanted_last.rs::up_to_three_counters",
   "crates/cards/tests/rules/wanted_more.rs::one_kind_of_counter_cannot_be_put",
+  "python/tests/test_rules_statics_players.py::test_without_counters_of_a_kind",
 ]
 
 ["122.1a"]
@@ -213,6 +214,8 @@ tests = [
   "crates/cards/tests/rules/entering.rs::counters_that_cant_be_put",
   "crates/cards/tests/rules/entering.rs::doubled_counters",
   "crates/cards/tests/rules/entering.rs::enters_with_counters",
+  "python/tests/test_rules_statics_late.py::test_exiled_with_a_counter",
+  "python/tests/test_rules_statics_players.py::test_counters_that_you_put",
   "python/tests/test_rules_statics_single.py::test_counters_of_every_kind",
 ]
 
