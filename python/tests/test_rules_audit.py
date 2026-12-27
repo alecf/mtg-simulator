@@ -191,3 +191,29 @@ def test_a_permanent_does_not_count_its_own_spell() -> None:
     assert "HowOften(when: Casts(who: Players))" in meaning(
         "This spell costs {3} less to cast for each other spell cast this turn."
     )
+
+
+# ---- Where one thing is said of two ----
+
+
+def test_whoever_declines_the_other_thing_gets_the_usual_one() -> None:
+    name = new(
+        "Test Sweep",
+        "Return target creature to its owner's hand. If that creature is red, you may put it on "
+        "top of its owner's library instead.",
+        "Instant",
+    )
+    for answer, hand in (("no", "Hill Giant"), ("yes", "none")):
+        play(f"""
+          opp: Hill Giant
+          me hand: {name}
+          cast {name} -> Hill Giant; {answer}
+          = opp hand {hand}
+        """)
+
+
+def test_where_it_is_played_from_is_said_of_lands_too() -> None:
+    refused(
+        "Whenever you play a land or cast a spell from anywhere other than your hand, ~ deals 1 "
+        "damage to each opponent."
+    )
