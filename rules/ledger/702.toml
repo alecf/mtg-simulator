@@ -302,6 +302,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/keyword_costs.rs::equip",
   "crates/cards/tests/rules/keyword_costs.rs::equip_costs",
+  "crates/cards/tests/rules/wanted_costs.rs::an_equip_ability_that_costs_less_for_some_targets",
 ]
 
 ["702.6b"]
@@ -702,9 +703,13 @@ status = "definitional"
 note = "Landwalk has its effect in 702.14c."
 code = [
   "crates/engine/src/card.rs::def",
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/card.rs::itself",
 ]
 tests = [
   "crates/cards/tests/rules/declaring.rs::landwalk",
+  "crates/cards/tests/rules/wanted.rs::one_landwalk_is_lost",
+  "crates/cards/tests/rules/wanted.rs::with_one_landwalk",
 ]
 
 ["702.14b"]
@@ -724,6 +729,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/declaring.rs::landwalk",
+  "crates/cards/tests/rules/wanted.rs::one_landwalk_is_lost",
 ]
 
 ["702.14d"]
@@ -863,6 +869,7 @@ tests = [
   "crates/cards/tests/rules/protecting.rs::protection_from_black",
   "crates/cards/tests/rules/protecting.rs::protection_in_response",
   "crates/cards/tests/rules/protecting.rs::the_one_ring",
+  "crates/cards/tests/rules/wanted_too.rs::protection_from_a_card_type",
 ]
 
 ["702.16c"]
@@ -1547,6 +1554,7 @@ tests = [
   "crates/cards/tests/rules/phasing.rs::every_other_turn",
   "crates/cards/tests/rules/phasing.rs::shimmer",
   "crates/cards/tests/rules/phasing.rs::stolen_and_phased_out",
+  "crates/cards/tests/rules/wanted_too.rs::it_cannot_phase_in",
 ]
 
 ["702.26b"]
@@ -1582,6 +1590,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/phasing.rs::every_other_turn",
   "crates/cards/tests/rules/phasing.rs::shimmering_efreet",
+  "crates/cards/tests/rules/wanted_too.rs::it_cannot_phase_in",
 ]
 
 ["702.26d"]
@@ -1780,10 +1789,12 @@ code = [
 hash = "0661ec92fc6b"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::any",
   "crates/engine/src/keywords.ron",
 ]
 tests = [
   "crates/cards/tests/rules/keyword_costs.rs::cycling",
+  "crates/cards/tests/rules/wanted_too.rs::how_often_a_card_with_that_name_was_cycled",
 ]
 
 ["702.29b"]
@@ -1807,6 +1818,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/keyword_costs.rs::decree_of_justice",
   "crates/cards/tests/rules/keyword_costs.rs::when_you_cycle_this_card",
+  "crates/cards/tests/rules/wanted_too.rs::how_often_a_card_with_that_name_was_cycled",
 ]
 
 ["702.29d"]
@@ -1836,7 +1848,7 @@ tests = [
 hash = "91d3352a0abd"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs::within",
+  "crates/engine/src/card.rs::this_one",
   "crates/engine/src/keywords.rs::variant_of",
   "crates/engine/src/view.rs::keyword_of",
 ]
@@ -2052,6 +2064,7 @@ tests = [
   "crates/cards/tests/rules/casting_keywords.rs::gained_flashback",
   "crates/cards/tests/rules/reviewed_instances.rs::flashback_given_and_printed",
   "crates/cards/tests/rules/reviewed_keywords.rs::flashback_and_buyback",
+  "crates/cards/tests/rules/wanted.rs::flashback_costs_change",
 ]
 
 ["702.35"]
@@ -3148,6 +3161,7 @@ tests = [
   "crates/cards/tests/rules/reviewed_keywords.rs::suspended_land",
   "crates/cards/tests/rules/reviewed_keywords.rs::suspended_land_not_playable",
   "crates/cards/tests/rules/reviewed_keywords.rs::time_travel_the_last_counter",
+  "crates/cards/tests/rules/wanted_too.rs::suspended_for_x",
 ]
 
 ["702.62b"]
@@ -5213,11 +5227,15 @@ code = [
 hash = "e1a6b82e9807"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::worth",
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/keywords.ron",
 ]
 tests = [
   "crates/cards/tests/rules/crew_keywords.rs::crew",
   "crates/cards/tests/rules/crew_keywords.rs::crew_without_enough",
+  "crates/cards/tests/rules/wanted.rs::stronger_for_crewing",
 ]
 
 ["702.122b"]
@@ -5970,6 +5988,7 @@ tests = [
 hash = "69755e5f145b"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::you",
   "crates/engine/src/resolve.rs::begin_resolving",
 ]
 tests = [
@@ -7225,10 +7244,13 @@ code = [
 hash = "d26109d9e5a1"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::worth",
+  "crates/engine/src/card.rs::any",
   "crates/engine/src/keywords.ron",
 ]
 tests = [
   "crates/cards/tests/rules/crew_keywords.rs::saddle",
+  "crates/cards/tests/rules/wanted.rs::stronger_for_crewing",
 ]
 
 ["702.171b"]

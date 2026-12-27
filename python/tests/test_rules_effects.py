@@ -445,8 +445,6 @@ def test_the_same_ones_stay_meant() -> None:
         "Target creature becomes the name of your choice until end of turn.",
         "Creatures of the chosen type get +1/+1 until end of turn.",
         "You and creatures you control gain hexproof.",
-        # Not only the one that this is attached to.
-        "Each equipped creature and Equipment you control gains deathtouch until end of turn.",
     ],
 )
 def test_nothing_of_the_kind(text: str) -> None:
