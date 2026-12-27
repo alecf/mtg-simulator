@@ -1,0 +1,27 @@
+// Hostage Taker | 7cfd98ea
+(name: "Hostage Taker", mana_cost: "{2}{U}{B}", types: [Creature], subtypes: ["Human", "Pirate"], power: 2, toughness: 3, abilities: [Triggered(when: Moves(what: [This], to: Battlefield), body: (targets: [(what: [OneOf([Type(Creature), Type(Artifact)]), Other])], effects: [ExileUntilLeaves(what: Target(0)), Note(what: Those(Now(Target(0)), [In(Exile)]), slot: "it"), Rules(rules: [MayPlay(what: Those(Slot("it"), [Not(Type(Land))])), AnyMana(of: Spells(cast_by: You, what: [Among(Now(Slot("it")))]))], until: Forever)]))])
+
+- cast with any mana
+me hand: Hostage Taker
+me lands: 9 Swamp; 1 Island
+opp: Air Elemental; Mind Stone; Bonesplitter
+cast Hostage Taker -> Air Elemental
+= opp board Bonesplitter; Mind Stone
+= opp exile Air Elemental
+cast Air Elemental
+= me board Air Elemental; Hostage Taker
+
+- it comes back
+me hand: Hostage Taker; Murder
+opp: Mind Stone; Hill Giant
+cast Hostage Taker -> Mind Stone
+to my main
+= me can cast Mind Stone
+cast Murder -> Hostage Taker
+= opp board Hill Giant; Mind Stone
+
+- a land can't be cast
+me hand: Hostage Taker
+opp: Darksteel Citadel
+cast Hostage Taker
+= me cant play Darksteel Citadel

@@ -827,9 +827,10 @@ def test_hall() -> None:
 
 
 def test_goblins_shadow() -> None:
-    shadow = one(
-        "Shadow Goblin",
-        "Whenever you play a land or cast a spell from anywhere other than your hand",
+    shadow = new(
+        "Test Shadow Goblin",
+        "Whenever you play a land or cast a spell from anywhere other than your hand, Test Shadow "
+        "Goblin deals 1 damage to each opponent.",
         "Enchantment",
     )
     back = new(

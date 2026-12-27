@@ -216,14 +216,6 @@ LINES |= {
             "(what: [AnyTarget])], effects: [Damage(to: Target(0), amount: X)]))])])",
         )
     ],
-    # Shadow of the Goblin
-    "Whenever you play a land or cast a spell from anywhere other than your hand, ~ deals 1 damage to each opponent.": [
-        triggered(
-            "AnyOf([PlaysLand(who: You, from: [Library, Graveyard, Exile, Command]), "
-            "Casts(who: You, what: [Not(CastFrom(Hand))])])",
-            "Damage(to: Opponents, amount: N(1))",
-        )
-    ],
     # Interplanar Beacon
     "{1}, {T}: Add two mana of different colors. Spend this mana only to cast planeswalker spells.": [
         activated(

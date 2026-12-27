@@ -1,0 +1,38 @@
+// Angel's Grace | 139dd749
+// untested: the same at the border
+(name: "Angel's Grace", mana_cost: "{W}", types: [Instant], abilities: [Keyword(SplitSecond), Spell(effects: [Rules(rules: [Cant(what: LoseGame(You)), Cant(what: WinGame(Opponents)), Replace(would: LoseLife(who: You, from_damage: true), only_if: Compare(Sum([LifeOtherwise, Times(-1, TriggeringAmount)]), Lt, N(1)), does: [Amount(Sum([LifeOtherwise, N(-1)]))])])])])
+
+- damage leaves one
+me life: 5
+me hand: Angel's Grace
+opp: Craw Wurm; Memnite
+start: opp main
+cast Angel's Grace
+opp attack Craw Wurm; Memnite
+= me life 1
+
+- not more
+me hand: Angel's Grace
+opp: Craw Wurm
+start: opp main
+cast Angel's Grace
+opp attack Craw Wurm
+= me life 14
+
+- nobody loses
+me: Door to Nothingness
+me hand: Angel's Grace
+me lands: 3 Plains; 2 Island; 2 Swamp; 2 Mountain; 2 Forest
+cast Angel's Grace
+activate Door to Nothingness -> me
+to opp main
+= me life 20
+
+- they don't win
+me hand: Angel's Grace
+opp: Maze's End; Azorius Guildgate; Boros Guildgate; Dimir Guildgate; Golgari Guildgate; Gruul Guildgate; Izzet Guildgate; Orzhov Guildgate; Rakdos Guildgate; Selesnya Guildgate; Simic Guildgate
+start: opp main
+cast Angel's Grace
+opp activate Maze's End
+to my main
+= opp hand Maze's End
