@@ -1016,7 +1016,11 @@ class Text(State):
     @open_to_more
     def target(self, phrase: str) -> str:
         """Announce a target: "target creature", "up to two target lands"."""
+        said = phrase.lower()
         phrase, together = as_a_whole(self, phrase)
+        about = self.cards.about.lower()
+        if together and re.search(r"\btarget [^.]*\band $", about[: max(about.find(said), 0)]):
+            raise Refused(f"which of the targets: {said!r}")
         phrase = re.sub(r"^any number of ", "up to 99 ", phrase)
         some = re.match(
             r"(?:one or (two|more)|one, two, or (three)) (?=(?:other )?target )", phrase

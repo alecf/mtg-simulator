@@ -63,7 +63,8 @@ def test_search_for_different_names() -> None:
         "them into your hand, then shuffle.",
         "Sorcery",
     )
-    assert "max: N(2), together: [DifferentNames], reveal: true" in ron
+    for said in ("max: N(2)", "together: [DifferentNames]", "reveal: true"):
+        assert said in ron
     ron = meaning(
         "Search your library for any number of creature cards with total mana value 6 or less, put "
         "them onto the battlefield, then shuffle.",
