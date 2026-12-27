@@ -166,7 +166,7 @@ def when_rolled(t: Text, m: re.Match[str]) -> list[str]:
     x = m[0].endswith(", where X is the result")
     own.has_x, own.notes = x, {} if x else dict(t.notes)
     body = own.body(m[1] + ".")
-    if own.used_x != x:
+    if bool(re.search(r"\bX\b", body)) != x:
         raise Refused("X")
     return [f"Reflexive(body: {body}{', x: Stored("roll")' if x else ''})"]
 
