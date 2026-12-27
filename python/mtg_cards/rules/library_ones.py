@@ -901,20 +901,6 @@ def by_way_of_exile(t: Text, m: re.Match[str]) -> list[str]:
 
 
 @first_rule(
-    r"you may have ~ become a copy of a creature card exiled with (?:it|~) until end of turn"
-)
-def like_one_of_them(t: Text, m: re.Match[str]) -> list[str]:
-    slot = t.new_slot()
-    f = ["In(Exile)", 'Among(Linked("exiled"))', "Type(Creature)"]
-    forget(t)
-    card = f'Slot("{slot}")'
-    return [
-        chooses("You", f, "N(0)", "N(1)", slot, False, False),
-        f"If(cond: Is({card}, []), then: [BecomeCopy(what: This, of: {card}, until: EndOfTurn)])",
-    ]
-
-
-@first_rule(
     r"put a (flying) counter on any creature you control if a creature card in your graveyard has flying\. Repeat this process for ([a-z ,]+)\. Then put a \+1/\+1 counter on ~ "
     r"for each counter put on a creature this way"
 )

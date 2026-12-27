@@ -265,6 +265,8 @@ def found_again(effects: str) -> str:
             if x["move"] and not then:
                 if f"Note(what: Each([]), slot: {old})" in effects[end : x.start()]:
                     continue
+                if ref != "This" and not named:
+                    continue  # `triggers_moved` gives what it has become a name.
                 raise Refused(f"whether {ref} has been moved")
             here.append(x.end())
         if not here:
@@ -1401,6 +1403,7 @@ class Text(State):
                     and found[-1].startswith("May(")
                     and "or_else" not in found[-1]
                     and re.search(r"\bmay\b", clause)
+                    and not re.match(r"you may ", rest)
                 ):
                     raise Refused(text)  # Whoever doesn't do the one doesn't do the other.
                 if "that much" not in clause and "that many" not in clause:

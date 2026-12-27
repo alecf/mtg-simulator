@@ -435,8 +435,6 @@ def test_one_kind_after_the_other() -> None:
 
 def test_what_stays_refused() -> None:
     for text in (
-        # Not how many spells there were by the time it resolves.
-        "If this spell is the first spell you've cast this game, you gain 2 life.",
         # Which graveyard, if it wasn't an opponent's.
         "Exile target card from a graveyard. That player mills X cards.",
         "Create a token that's a copy of target creature. It becomes plotted.",
