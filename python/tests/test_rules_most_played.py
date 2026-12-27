@@ -407,3 +407,62 @@ def test_a_truce() -> None:
     = me life 22
     = opp life 24
     """)  # fmt: skip
+
+
+def test_a_truce_for_a_while() -> None:
+    """[CR 608.2c]"""
+    play("Temporary Truce", """
+    me hand: Temporary Truce
+    cast Temporary Truce -> 2; 1
+    = me hand 2 Wastes
+    = opp hand Wastes
+    = me life 20
+    = opp life 22
+    """)  # fmt: skip
+
+
+def test_the_coin_falls_one_way_or_the_other() -> None:
+    """[CR 705.2]"""
+    printed("Mutalith Vortex Beast")
+    start = "- game\nme hand: Mutalith Vortex Beast\ncast Mutalith Vortex Beast\n"
+    ends = ["= me hand Wastes\n= opp life 20", "= me hand none\n= opp life 17"]
+    fell = []
+    for end in ends:
+        (test,) = script.tests_in(start + end)
+        fell.append(script.run(test) is None)
+    assert sorted(fell) == [False, True]
+
+
+def test_the_great_work() -> None:
+    """[CR 714.2b, 712.14a]"""
+    play("Urabrask // The Great Work", """
+    me: Urabrask
+    opp: Hill Giant
+    me hand: 3 Shock
+    me lands: 4 Mountain
+    = me cant activate Urabrask
+    cast Shock -> opp
+    = opp life 17
+    cast Shock -> opp
+    cast Shock -> opp
+    = opp life 11
+    activate Urabrask
+    = me board The Great Work
+    = opp life 8
+    = opp board none
+    to my main
+    = me board The Great Work; 3 Treasure
+    """)  # fmt: skip
+
+
+def test_a_die_and_new_targets() -> None:
+    """Whatever is rolled, the spell may get a new target. [CR 115.7d]"""
+    play("Wyll's Reversal", """
+    me hand: Wyll's Reversal
+    opp hand: Lightning Bolt
+    start: opp main
+    opp cast Lightning Bolt -> me ...
+    cast Wyll's Reversal -> Lightning Bolt; opp; opp; opp
+    = me life 20
+    = me graveyard Wyll's Reversal
+    """)  # fmt: skip
