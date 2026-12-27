@@ -146,7 +146,6 @@ fn filters_that_pay_for_each_other() {
             let d = s.decision().reason.clone();
             assert_eq!((s.stack().len(), d), (1, Reason::Priority), "{rest}, {tapped_before}");
         }
-        }
     }
 }
 
