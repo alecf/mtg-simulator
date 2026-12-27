@@ -385,6 +385,7 @@ impl Predefined {
                     slot: Some("it".into()),
                 };
                 let play = Effect::Rules {
+                    who: None,
                     each: None,
                     rules: vec![Ability::MayPlay(Arc::new(MayPlay {
                         what: Ref::Slot("it".into()),
@@ -411,6 +412,7 @@ impl Predefined {
                     max: Value::N(1),
                     reveal: false,
                     again: false,
+                    together: vec![],
                     slot: "it".into(),
                 };
                 let put = Effect::Move {
