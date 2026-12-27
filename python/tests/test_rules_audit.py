@@ -386,9 +386,12 @@ def test_all_that_follows_if_you_do_needs_it() -> None:
         "put it into your hand, then shuffle."
     )
     assert "Shuffle()])]))])" in meaning(text)
-    refused(
+    text = (
         "{1}: Sacrifice a creature. If you do, exile the top card of your library, then you may "
         "play it this turn."
+    )
+    assert 'to: Exile, slot: "it"), Rules(rules: [MayPlay(what: Slot("it"))])])]))])' in meaning(
+        text
     )
 
 
