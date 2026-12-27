@@ -1,0 +1,22 @@
+// Windfall | 579de8b7
+(name: "Windfall", mana_cost: "{2}{U}", types: [Sorcery], abilities: [Spell(effects: [ForEach(what: Players, slot: "they", do: [If(cond: Compare(HandSize(Slot("they")), Gt, Stored("most")), then: [Remember(slot: "most", value: HandSize(Slot("they")))])]), Discard(who: Players, count: Stored("most")), Draw(who: Players, count: Stored("most"))])])
+
+- the larger hand is mine
+me hand: Windfall; Shock; Memnite; Island
+me library: 5 Hill Giant
+opp hand: Grizzly Bears
+opp library: 5 Craw Wurm
+cast Windfall
+= me hand Hill Giant; Hill Giant; Hill Giant
+= opp hand Craw Wurm; Craw Wurm; Craw Wurm
+= me graveyard Windfall; Shock; Memnite; Island
+= opp graveyard Grizzly Bears
+
+- the larger hand is theirs
+me hand: Windfall; Shock
+me library: 5 Hill Giant
+opp hand: Grizzly Bears; Memnite
+opp library: 5 Craw Wurm
+cast Windfall
+= me hand Hill Giant; Hill Giant
+= opp hand Craw Wurm; Craw Wurm
