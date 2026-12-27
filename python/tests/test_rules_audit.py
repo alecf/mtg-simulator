@@ -217,3 +217,32 @@ def test_where_it_is_played_from_is_said_of_lands_too() -> None:
         "Whenever you play a land or cast a spell from anywhere other than your hand, ~ deals 1 "
         "damage to each opponent."
     )
+
+
+def test_what_is_found_either_way_goes_where_it_is_said() -> None:
+    name = new(
+        "Test Triumph",
+        "Search your library for up to two basic Forest cards. If you control a Swamp, instead "
+        "search your library for up to three land cards. Reveal those cards, put them into your "
+        "hand, then shuffle.",
+        "Sorcery",
+    )
+    ron = meaning(
+        "Exile the top two cards of your library. If you control a Swamp, exile the top four cards of "
+        "your library instead. You may play the exiled cards this turn.",
+        "Sorcery",
+    )
+    assert ron.count('slot: "it"') == 2 and 'MayPlay(what: Slot("it"))' in ron
+    play(f"""
+      me library: Island; Island
+      me hand: {name}
+      cast {name} -> Island; Island
+      = me hand Island; Island
+    """)
+
+
+def test_under_target_players_control() -> None:
+    refused(
+        "When ~ enters, you may search your library for a Forest card, put it onto the "
+        "battlefield tapped under target player's control, then shuffle."
+    )
