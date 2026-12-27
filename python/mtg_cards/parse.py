@@ -419,6 +419,9 @@ class Text(State):
     per_turn: bool = False
     #: "It" has changed zones, so where it is now has to be asked for.
     moved: bool = False
+    #: This object has changed zones: the effects before moved it, or it is an Aura and enchanted
+    #: creature has left the battlefield, so it has too before anything resolves.
+    this_left: bool = False
     #: Something else has been mentioned since, which "it" could mean: a token, a card found.
     unclear: bool = False
     #: A target has changed zones, so "it" may be a new object. [CR 400.7]
@@ -430,6 +433,8 @@ class Text(State):
     has_x: bool = False
     used_x: bool = False
     spell: bool = False
+    #: The cost of this spell is being found out, so that it isn't cast yet.
+    cast_later: bool = False
     slots: int = 0
     #: Something has been said before this clause.
     begun: bool = False
@@ -773,7 +778,7 @@ class Text(State):
     def moving(self, p: str) -> str:
         """The same, for something that is to be moved."""
         what = self.thing(p)
-        if self.moved and what == self.it:
+        if self.moved and what == self.it or self.this_left and what == "This":
             return f"Now({what})"
         return what
 
@@ -924,6 +929,8 @@ class Text(State):
             try:
                 if sep.startswith((",", " and")) and re.search(r"\binstead\b", clause):
                     raise Refused(clause)  # The rest would happen in either case.
+                if sep.strip(" .") and re.search(r"\. If you do, [^.]*$", clause):
+                    raise Refused(text)  # The rest would happen even if they don't.
                 if sep in (" and ", ", and ") and re.match(r"[^.]*\bunless\b", rest):
                     raise Refused(text)  # Perhaps only if both aren't to happen.
                 time = OPENS.match(clause) if sep in (" and ", ", and ") else None
@@ -931,9 +938,16 @@ class Text(State):
                     # "Until end of turn, this gets +1/+0 and creatures you control gain trample".
                     rest = time[0] + rest
                 found = state.clause(clause)
+                if (
+                    sep == ", then "
+                    and found
+                    and found[-1].startswith("Delayed(ability: (when: St")
+                ):
+                    raise Refused(text)  # What comes then waits for that time too.
                 fresh = None  # It stays as it was if that wasn't understood.
                 state.gone |= any(f.startswith(LEAVES) for f in found)
                 state.unclear |= any(f.startswith(OTHERS) for f in found)
+                state.this_left |= any(f.startswith("Move(what: This,") for f in found)
                 state.mentioned(clause, sep)
                 if "that much" not in clause and "that many" not in clause:
                     state.much = None
@@ -953,6 +967,12 @@ class Text(State):
                         rest = re.sub(r"^Then ", "", rest)
                         state.subject = state.same = None
                     more = state.effects(rest, sep in (". ", ".", " "))
+                    if found and found[-1].startswith("Delayed("):
+                        # What will only be known later, such as how a coin lands, isn't yet.
+                        for slot in re.findall(r'slot: "([^"]+)"', found[-1]):
+                            used = re.search(rf'(?:Slot|Stored)\("{re.escape(slot)}"\)', str(more))
+                            if used and f'slot: "{slot}"' not in str([*found[:-1], *more]):
+                                raise Refused(text)
                     if made and MADE in str(more):
                         found[-1] = found[-1][:-1] + ', slot: "made")'
                     for name_it in NAMED_LATER:
@@ -1756,6 +1776,7 @@ class Text(State):
             t = self.copy()
             try:
                 when = t.when = t.event(event)
+                t.this_left = "Moves(what: [Among(Host(This))], from: Battlefield" in when
             except Refused as e:
                 failed = failed if str(failed).startswith("clause") else e
                 continue
@@ -1778,6 +1799,9 @@ class Text(State):
                     except Refused as e:
                         failed = e
                         continue
+                    if re.search(r"^if (?:~|this card) is in your ", effect):
+                        # "You may return it": what has been mentioned last.
+                        u.it, u.moved, u.unclear = "This", False, False
                     t, effect = u, effect[c.end() :]
                     break
                 else:
@@ -1915,7 +1939,10 @@ class Text(State):
             # Of one of several objects, it would be the first time for each of them.
             if not re.match(r"(?:~|you|enchanted creature|equipped creature) ", p):
                 raise Refused(p)
+            so = len(self.provided)
             when = self.event(m[1])
+            if len(self.provided) > so:
+                raise Refused(p)  # The times when that wasn't so would be counted too.
             before = f"HowOften(when: {when}, during: Earlier)"
             self.provided.append(f"Compare({before}, Eq, N(0))")
             self.per_turn = True
@@ -1931,6 +1958,9 @@ class Text(State):
             said = during[m[2]] if m[2] in during else Text(self.cards).condition(m[2])
             if said is None:
                 raise Refused(p)
+            if said == "Exists([This])" and "what: [This]" in when:
+                # "You cycle this card or cycle another card while ~ is on the battlefield".
+                said = f"AnyOf([Is(Triggering, [This]), {said}])"
             self.provided.append(said)
             return when
         return None
@@ -2371,6 +2401,11 @@ class Text(State):
             "becomes tapped": "Tapped", "becomes untapped": "Untapped", "is turned face up": "TurnedFaceUp",
             "mutates": "Mutates", "transforms": "Transforms", "becomes unattached": "Unattached",
         }  # fmt: skip
+        if p == "is turned face up" and "FaceDown" in what:
+            # That goes without saying, and by then it isn't any longer. Nor is its kind known.
+            w = listing([f for f in what if f != "FaceDown"])
+            if re.search(r"Type|Token|Color|Power|Toughness", w):
+                raise Refused(p)
         if name := simple.get(p):
             return f"{name}(what: {w})"
         if p == "transforms into ~" and this:
@@ -2497,7 +2532,7 @@ def damage_equal(t: Text, m: re.Match[str]) -> list[str]:
     if m[1] == "it" and t.it != "This":
         raise Refused("what deals damage")
     value = m[2] or m[4]
-    if value.startswith("its "):
+    if re.search(r"\b(?:its|his|her|their)\b", value):
         raise Refused("whose power")
     amount = None
     if re.search(r"\bit\b", value) and m[1] == "~" and not t.targets:
@@ -3165,6 +3200,8 @@ def may(t: Text, m: re.Match[str]) -> list[str]:
         raise Refused(m[1])
     if re.search(r"(?:, then|,? and) you may ", m[1]):
         raise Refused(m[1])  # Another choice, whatever this one was.
+    if re.search(r", then you ", m[1]):
+        raise Refused(m[1])  # "Then you put the rest on the bottom": that isn't up to them.
     if re.search(r" at the beginning of (?:the|your) next ", m[1]):
         raise Refused("whether it is decided now or then")
     return [f"May(then: {listing(t.effects(m[1] + '.'))})"]
@@ -3190,6 +3227,16 @@ def instead(t: Text, m: re.Match[str]) -> list[str]:
         other = [f"Create(count: {then.amount(n[1])}, {d[1]}"]
     else:
         other = then.effects(text + ".") if m[3] else then.clause(text)
+        if m[4] and text.startswith("you may ") and not m[1].lower().startswith("you may "):
+            # Whoever doesn't do the other thing does the usual one.
+            if len(other) != 1 or not other[0].startswith("May(then: ") or "or_else" in other[0]:
+                raise Refused(m[0])
+            other = [f"{other[0][:-1]}, or_else: {listing(usual)})"]
+    # What is said afterwards is about the cards of either.
+    made, too = (re.findall(r'slot: "([^"]+)"', str(e)) for e in (usual, other))
+    if made and len(made) == len(too):
+        for name, new in zip(too, made, strict=True):
+            other = [e.replace(f'"{name}"', f'"{new}"') for e in other]
     kind = [re.match(r"\w+", e[0]) for e in (usual, other)]
     # It does the same with another number, or the same and then more. If it does something else,
     # it has to be clear how much of what was said before is replaced.
@@ -6085,7 +6132,8 @@ def own_cost(t: Text, text: str) -> list[str]:
 @rule(r"you may (exile [^.]+ from your graveyard)\. If you do, (.+)")
 @rule(r"((?:sacrifice|discard) [^.]+)\. If you do, (.+)")
 def if_done(t: Text, m: re.Match[str]) -> list[str]:
-    if re.search(REFERS, m[2]) or t.targets:
+    # "Search your library for a creature card, reveal it": that is about what it finds.
+    if re.search(REFERS, m[2]) and not m[2].startswith("search your library for a") or t.targets:
         raise Refused(f"what it is about: {m[2]!r}")
     must = "" if m[0].startswith("you may") else "must: true, "
     paid = own_cost(t, m[1])
@@ -6094,7 +6142,8 @@ def if_done(t: Text, m: re.Match[str]) -> list[str]:
 
 @rule(r"if ([^.]+?), ([^.]+)\. Otherwise, (.+)")
 def otherwise(t: Text, m: re.Match[str]) -> list[str]:
-    if ". Then if " in m[3]:
+    if re.search(r"\. ", m[3]):
+        # What comes next is done in either case: "Otherwise, put it into your hand. Then shuffle."
         raise Refused("where the other case ends")
     cond = t.condition(m[1])
     other = t.copy()
@@ -6323,22 +6372,6 @@ def both_draw(t: Text, m: re.Match[str]) -> list[str]:
         c = count(d[1]).removeprefix(", ")
         return [f"Create(who: {who}, {c + ', ' if c else ''}token: Named({d[2]}))"]
     raise Refused(m[0])
-
-
-@rule(
-    r"for each (opponent|player), ([^.]*?target [^.]+?) that player controls( until ~ leaves the battlefield)?"
-)
-def for_each_player(t: Text, m: re.Match[str]) -> list[str]:
-    """As many targets for each of them. [CR 608.2f]"""
-    if t.targets:
-        raise Refused(m[0])
-    whose = " an opponent controls" if m[1] == "opponent" else ""
-    found = t.clause(m[2] + whose + (m[3] or ""))
-    if len(t.targets) != 1 or t.players[0]:
-        raise Refused(m[0])
-    who = "Opponents" if m[1] == "opponent" else "Players"
-    t.targets[0] = f"{t.targets[0][:-1]}, each: {who})"
-    return found
 
 
 @rule(
