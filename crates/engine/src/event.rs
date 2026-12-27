@@ -8,6 +8,7 @@ use crate::{
     dungeons::Marker,
     eval::Scope,
     frame::Frame,
+    kinds::Has,
     layers::{Lasting, Lasts},
     replace::{Aftermath, Applied, Asked, Item, PLACED_AT_BOTTOM, PLACED_ON_TOP, Settled, skip},
     state::*,
@@ -59,6 +60,8 @@ pub enum Event {
         /// It is an extra turn. [CR 500.7]
         #[serde(default)]
         extra: bool,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        with: Vec<Delayed>,
     },
     /// The phases of a turn are numbered.
     PhaseBegins {
@@ -74,6 +77,9 @@ pub enum Event {
     /// They come directly after the current phase or step. [CR 500.8, 500.9, 500.10]
     AddPhases {
         phases: Vec<Vec<Step>>,
+        /// Triggers of each of them.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        with: Vec<Delayed>,
     },
     AddSteps {
         steps: Vec<Step>,
@@ -85,6 +91,8 @@ pub enum Event {
     ExtraTurn {
         player: PlayerId,
         skips: Vec<Step>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        with: Vec<Delayed>,
     },
     /// An object changes zones and becomes a new one.
     /// [CR 400.7, 400.8, 400.10, 403.4, 406.1, 406.2, 406.7, 701.13a]
@@ -223,6 +231,9 @@ pub enum Event {
     },
     Tap {
         obj: ObjId,
+        /// Who does it, if anybody.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        by: Option<PlayerId>,
     },
     Untap {
         obj: ObjId,
@@ -430,6 +441,9 @@ pub enum Event {
     CreateEmblem {
         emblem: Arc<Chars>,
         player: PlayerId,
+        /// What its abilities know from the start. [CR 607.2]
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        knows: Option<Box<Links>>,
     },
     /// This player, or one of their permanents, is about to do a keyword action. What it means
     /// comes after this, if nothing replaces it.
@@ -466,6 +480,9 @@ pub enum Event {
         /// Where a spell goes, if the same effect says so. [CR 614.15]
         #[serde(default, skip_serializing_if = "Option::is_none")]
         instead: Option<Box<Move>>,
+        /// Who controls the spell or ability that counters it.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        by: Option<PlayerId>,
     },
     /// Put an ability or a copy on the stack. [CR 602.2a, 603.3, 707.10]
     PutOnStack {
@@ -546,6 +563,9 @@ pub enum Event {
         word: Option<Keyword>,
         #[serde(default, skip_serializing_if = "crate::card::is_false")]
         loyalty: bool,
+        /// The ability as it is on the stack.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        on_stack: Option<ObjId>,
     },
     CreateDelayed(Box<Delayed>),
     /// [CR 610.3]
@@ -781,6 +801,9 @@ impl Game {
     /// Whether several different objects with continuous effects enter or become attached under
     /// this player's control at the same time, so that their order can matter. [CR 613.7m]
     fn order_matters(&self, events: &[Event], p: PlayerId) -> bool {
+        if events.len() < 2 {
+            return false;
+        }
         let all = arriving_with_effects(self, events, p);
         all.iter().any(|(_, c)| c.abilities != all[0].1.abilities)
     }
@@ -1401,7 +1424,11 @@ impl Game {
             let changed = self.refresh();
             events.extend(changed);
         }
-        self.copy_prepare_spells(&events);
+        // What applies to cards in exile applies to these copies, too. [CR 613.1]
+        if self.copy_prepare_spells(&events) {
+            let changed = self.refresh();
+            events.extend(changed);
+        }
         // Before anything is checked for having triggered. [CR 702.131d, 702.195c]
         // One thing can lead to another: it becomes night, and then something is turned.
         loop {
@@ -1579,7 +1606,8 @@ impl Game {
         self.clock += 1;
         let now = self.clock;
         match e {
-            Event::TurnBegins { player, skips, extra } => {
+            Event::TurnBegins { player, skips, extra, with } => {
+                self.delayed.append(with);
                 self.record_turn(*player);
                 // Forget last-known information that nothing can refer to.
                 let keep = self.remembered();
@@ -1592,7 +1620,7 @@ impl Game {
                 let used: Vec<_> =
                     self.objects.iter().filter(|o| !o.used.is_empty()).map(|o| o.id).collect();
                 for o in used {
-                    self.objects.get_mut(o).used.clear();
+                    self.objects.aside(o).used.clear();
                 }
                 let earlier = self.turn.number > 0;
                 self.turn.number = self.last_number() + 1;
@@ -1608,7 +1636,14 @@ impl Game {
                 self.turn.cast_for.clear();
                 self.turn.hits.clear();
                 self.turn.last_blocks.clear();
+                self.turn.fell_attacking.clear();
+                self.turn.fell_blocking.clear();
                 self.turn.past_before = std::mem::take(&mut self.turn.past);
+                if earlier {
+                    let (whose, past) = (self.turn.active, self.turn.past_before.clone());
+                    self.turn.past_of.retain(|(p, _)| *p != whose);
+                    self.turn.past_of.push((whose, past));
+                }
                 self.turn.discarded.clear();
                 self.turn.worked.clear();
                 self.turn.visited.clear();
@@ -1691,20 +1726,24 @@ impl Game {
                 self.turn.begun.push(Planned { step: *step, phase: *phase });
             }
             // The most recently added ones come first. [CR 500.8]
-            Event::AddPhases { phases } => {
+            Event::AddPhases { phases, with } => {
                 let t = &mut self.turn;
                 let later = t.queue.iter().position(|s| s.phase != t.phase);
                 let mut at = later.unwrap_or(t.queue.len());
                 let last = t.queue.iter().map(|s| s.phase).fold(t.phase, u32::max);
                 for (phase, steps) in (last + 1..).zip(phases) {
+                    let theirs =
+                        with.iter().map(|d| Delayed { in_phase: Some(phase), ..d.clone() });
+                    self.delayed.extend(theirs);
                     for &step in steps.iter() {
                         t.queue.insert(at, Planned { step, phase });
                         at += 1;
                     }
                 }
             }
-            Event::ExtraTurn { player, skips } => {
-                self.turn.extra.push(ExtraTurn { player: *player, skips: skips.clone() });
+            Event::ExtraTurn { player, skips, with } => {
+                let (player, skips, with) = (*player, skips.clone(), with.clone());
+                self.turn.extra.push(ExtraTurn { player, skips, with });
             }
             Event::AddSteps { steps, before } => {
                 let queue = &mut self.turn.queue;
@@ -1720,10 +1759,14 @@ impl Game {
                 }
             }
             Event::Move(m) => {
-                let allowed = self.cast_this_way(m);
+                let (allowed, used) = (self.cast_this_way(m), self.uses_up(m));
+                let any = m.controller.filter(|_| m.cause == MoveCause::Cast);
+                let any = any.is_some_and(|p| self.allows_any_mana(p, m.obj));
                 m.became = self.move_object(m);
                 if let Some(new) = m.became {
                     self.find_on_stack(&allowed, m.obj, new);
+                    self.objects.get_mut(new).any_mana = any;
+                    used.into_iter().for_each(|at| self.has_used_up(at));
                     self.join_combat(new, &mut m.joins);
                 }
             }
@@ -1832,6 +1875,12 @@ impl Game {
             Event::Ignore { player, obj, ability } => {
                 self.turn.ignored.push((*player, *obj, *ability));
             }
+            Event::Damage { source, amount: 1.., .. }
+                if self.object(*source).is_some_and(|o| !o.harmed) =>
+            {
+                self.objects.get_mut(*source).harmed = true;
+                self.apply(e);
+            }
             Event::Damage { source, target: Entity::Player(p), amount, combat } => {
                 self.players[p.index()].hurt += *amount;
                 if *combat && *amount > 0 {
@@ -1854,7 +1903,7 @@ impl Game {
             | Event::Do { .. }
             | Event::Excess { .. } => {}
             Event::PutSticker { obj, sticker, after, .. } => self.stick(*obj, *sticker, *after),
-            Event::Heal { obj } => self.objects.get_mut(*obj).damage = 0,
+            Event::Heal { obj } => self.objects.aside(*obj).damage = 0,
             Event::NoLonger { obj, is } => {
                 let made = |e: &Lasting| e.does.contains(&Modify::Become(*is));
                 for e in self.lasting.iter_mut().filter(|e| made(e)) {
@@ -1942,12 +1991,13 @@ impl Game {
             }
             Event::Sector { obj, sector } => self.objects.get_mut(*obj).sector = *sector,
             // [CR 109.4c, 114.2]
-            Event::CreateEmblem { emblem, player } => {
+            Event::CreateEmblem { emblem, player, knows } => {
                 let id = self.new_id();
                 self.objects.insert(Object {
                     maker: self.maker(),
                     controller: Some(*player),
                     known_by: PlayerSet::ALL,
+                    linked: knows.iter().map(|l| (0, (**l).clone())).collect(),
                     ..Object::new(id, ObjKind::Emblem(emblem.clone()), Zone::Command, *player, now)
                 });
                 self.command.push(id);
@@ -1962,6 +2012,12 @@ impl Game {
                         cast_by: None,
                         cast_from: None,
                         was: Designations::EMPTY,
+                        // What was noted as the spell was cast isn't copied either.
+                        numbers: {
+                            let mut kept = announced.numbers.clone();
+                            kept.retain(|name, _| !name.starts_with(crate::eval::AS_CAST));
+                            kept
+                        },
                         ..(**announced).clone()
                     })),
                     known_by: PlayerSet::ALL,
@@ -2011,7 +2067,7 @@ impl Game {
             Event::Used { obj, ability, once, done } => {
                 self.count_use(*obj, *ability);
                 self.turn.done_once.extend(done.map(|p| (*obj, *ability, p)));
-                let spent = &mut self.objects.get_mut(*obj).spent;
+                let spent = &mut self.objects.aside(*obj).spent;
                 if *once && !spent.contains(ability) {
                     spent.push(*ability);
                 }
@@ -2065,8 +2121,8 @@ impl Game {
             Event::DrawFromEmpty { player } => {
                 self.players[player.index()].drew_from_empty = true;
             }
-            Event::Tap { obj } => self.objects.get_mut(*obj).tapped = true,
-            Event::Untap { obj } => self.objects.get_mut(*obj).tapped = false,
+            Event::Tap { obj, .. } => self.objects.aside(*obj).tapped = true,
+            Event::Untap { obj } => self.objects.aside(*obj).tapped = false,
             Event::AddMana { player, mana, .. } => {
                 self.players[player.index()].mana.extend(mana.iter().cloned());
             }
@@ -2078,8 +2134,12 @@ impl Game {
                 }
             }
             Event::EmptyMana { player, after } => {
-                let lost = |m: &Mana| after.is_none_or(|step| m.wears_off(step));
-                self.players[player.index()].mana.retain(|m| !lost(m));
+                let mana = std::mem::take(&mut self.players[player.index()].mana);
+                let stays = mana.into_iter().filter_map(|m| match after {
+                    None => None,
+                    Some(step) => self.mana_after(*player, m, *step),
+                });
+                self.players[player.index()].mana = stays.collect();
             }
             Event::Tempted { player } => self.players[player.index()].tempted += 1,
             Event::TimeOfDay { to, .. } => self.time = Some(*to),
@@ -2138,12 +2198,12 @@ impl Game {
                 }
             }
             Event::MarkDamage { obj, amount, deathtouch } => {
-                let o = self.objects.get_mut(*obj);
+                let o = self.objects.aside(*obj);
                 o.damage += *amount;
                 o.touched |= *deathtouch;
             }
             Event::HealDamage { obj } => {
-                let o = self.objects.get_mut(*obj);
+                let o = self.objects.aside(*obj);
                 (o.damage, o.touched) = (0, false);
             }
             Event::CreateTokens { .. } => unreachable!("they are created one by one"),
@@ -2162,10 +2222,10 @@ impl Game {
                     .iter()
                     .chain(&self.phased_out)
                     .copied()
-                    .filter(|o| self.obj(*o).damage > 0)
+                    .filter(|o| self.obj(*o).damage > 0 && !self.stays_hurt(*o))
                     .collect(); // [CR 514.2]
                 for o in hurt {
-                    self.objects.get_mut(o).damage = 0;
+                    self.objects.aside(o).damage = 0;
                 }
             }
             Event::Leave { players, gone } => {
@@ -2232,6 +2292,16 @@ impl Game {
                 self.show(&[*card], PlayerSet::ALL);
             }
             Event::SpellCast { spell } => {
+                let cast = |o: &ObjId| {
+                    let departed = self.object(*o).and_then(|o| o.departed.as_ref());
+                    departed.is_some_and(|d| d.became == Some(*spell))
+                };
+                let over = |e: &Lasting| matches!(&e.lasts, Lasts::UntilCast(o) if cast(o));
+                let over: Vec<_> = self.lasting.iter().map(over).collect();
+                if over.contains(&true) {
+                    let mut over = over.into_iter();
+                    self.lasting.retain(|_| !over.next().unwrap_or(false));
+                }
                 let by = self.obj(*spell).controller;
                 self.turn.cast.extend(by.map(|p| (p, *spell)));
                 if let Some(p) = by {
@@ -2474,7 +2544,7 @@ impl Game {
                 let with = a.blockers.iter().filter(|b| a.obj == id || **b == id);
                 self.turn.last_blocks.extend(with.map(|b| (a.obj, *b)));
             }
-            self.remove_from_combat(id);
+            self.fall(id);
             self.turn.buried += u32::from(to == Zone::Graveyard);
             let types = self.chars(id).types;
             if !self.turn.left.contains(&types) {
@@ -2631,6 +2701,29 @@ impl Game {
 
     /// Only the player who does it knows which card is where, so they become new objects
     /// to everybody else, as when shuffling.
+    /// What becomes of this mana as a step ends, if it isn't lost. [CR 106.4, 500.5]
+    pub(crate) fn mana_after(&self, p: PlayerId, mut m: Mana, step: Step) -> Option<Mana> {
+        if !m.wears_off(step) {
+            return Some(m);
+        }
+        let mut kept = false;
+        let mut change = None;
+        for w in self.working(&[Has::KeepsMana]) {
+            let Ability::KeepsMana { who, kinds, becomes } = w.ability else { continue };
+            if (kinds.is_empty() || kinds.contains(&m.kind))
+                && self.ref_players(who, &w.scope()).contains(&p)
+            {
+                match becomes {
+                    Some(kind) => change = change.or(Some(*kind)),
+                    None => kept = true,
+                }
+            }
+        }
+        if let Some(kind) = change.filter(|_| !kept) {
+            m.kind = kind;
+        }
+        (kept || change.is_some()).then_some(m)
+    }
     fn arrange(&mut self, player: PlayerId, by: PlayerId, cards: &[ObjId]) {
         let library = &mut self.players[player.index()].library;
         library.retain(|c| !cards.contains(c));
@@ -2645,7 +2738,7 @@ impl Game {
 
     pub(crate) fn show(&mut self, cards: &[ObjId], to: PlayerSet) {
         for id in cards {
-            let o = self.objects.get_mut(*id);
+            let o = self.objects.aside(*id);
             o.known_by = o.known_by.or(to);
         }
     }
@@ -2771,6 +2864,13 @@ impl Game {
     pub(crate) fn is_walker(&self, e: Entity) -> bool {
         e.object().is_some_and(|o| self.chars(o).is(CardType::Planeswalker))
     }
+    /// It leaves the battlefield. What it was doing is still known. [CR 506.4, 603.10a, 608.2h]
+    fn fall(&mut self, id: ObjId) {
+        let turn = &mut self.turn;
+        turn.fell_attacking.extend(turn.attackers.iter().filter(|a| a.obj == id).cloned());
+        turn.fell_blocking.extend(turn.blockers.contains(&id).then_some(id));
+        self.remove_from_combat(id);
+    }
     /// [CR 506.4, 506.4c]
     pub(crate) fn remove_from_combat(&mut self, id: ObjId) {
         self.in_each_turn(|turn| {
@@ -2871,6 +2971,9 @@ pub struct Move {
     pub cause: MoveCause,
     /// Who picked it, if somebody did.
     pub by: Option<PlayerId>,
+    /// Who controls the spell or ability that has a player discard it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub caused_by: Option<PlayerId>,
     /// It is revealed, so that everybody knows which card it is even in a hidden zone.
     pub shown: bool,
     /// What its abilities know from the start: see `Links`.
@@ -2944,6 +3047,7 @@ impl Move {
             side: 0,
             cause,
             by: None,
+            caused_by: None,
             shown: false,
             remembers: Slots::new(),
             became: None,

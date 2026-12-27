@@ -1,0 +1,23 @@
+// Minsc & Boo, Timeless Heroes | bfd01f5b
+(name: "Minsc & Boo, Timeless Heroes", mana_cost: "{2}{R}{G}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Minsc"], loyalty: 3, abilities: [Triggered(when: AnyOf([Moves(what: [This], to: Battlefield), Step(step: Upkeep, whose: You)]), body: (effects: [May(then: [Create(token: New(name: "Boo", colors: [Red], supertypes: [Legendary], types: [Creature], subtypes: ["Hamster"], power: N(1), toughness: N(1), abilities: [Keyword(Trample), Keyword(Haste)]))])])), Activated(cost: [Loyalty(N(1))], body: (targets: [(what: [Type(Creature), OneOf([Has(Trample), Has(Haste)])], min: N(0))], effects: [PutCounters(kind: "+1/+1", count: N(3), on: Target(0))])), Activated(cost: [Loyalty(N(-2))], body: (effects: [MayPay(must: true, cost: [Sacrifice(what: [Type(Creature)], slot: "it")], then: [Reflexive(x: Power(Slot("it")), body: (targets: [(what: [AnyTarget])], effects: [Damage(to: Target(0), amount: X), If(cond: Is(Slot("it"), [Subtype("Hamster")]), then: [Draw(who: You, count: X)])]))])])), DeckRule(CanBeCommander)])
+
+- a Giant
+me: Minsc & Boo, Timeless Heroes (loyalty 3); Hill Giant
+activate Minsc & Boo, Timeless Heroes #2 -> opp
+= opp life 17
+= me hand none
+= me graveyard Hill Giant
+= Minsc & Boo, Timeless Heroes loyalty 1
+
+- a Hamster, as every creature type
+me: Minsc & Boo, Timeless Heroes (loyalty 3); Woodland Changeling
+activate Minsc & Boo, Timeless Heroes #2 -> opp
+= opp life 18
+= me hand 2 Wastes
+
+- nothing to sacrifice
+me: Minsc & Boo, Timeless Heroes (loyalty 3)
+opp: Hill Giant
+activate Minsc & Boo, Timeless Heroes #2
+= opp life 20
+= opp board Hill Giant

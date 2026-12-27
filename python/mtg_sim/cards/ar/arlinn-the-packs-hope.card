@@ -1,0 +1,25 @@
+// Arlinn, the Pack's Hope | 6a1b590c
+(name: "Arlinn, the Pack's Hope", mana_cost: "{2}{R}{G}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Arlinn"], loyalty: 4, abilities: [Keyword(Daybound), Activated(cost: [Loyalty(N(1))], body: (effects: [Rules(rules: [AsThoughFlash(of: Spells(cast_by: You, what: [Type(Creature)])), Replace(would: Enter(what: [Type(Creature), ControlledBy(You)]), does: [Counters(kind: "+1/+1", count: N(1))])], until: NextTurn(You))])), Activated(cost: [Loyalty(N(-3))], body: (effects: [Create(count: N(2), token: New(colors: [Green], types: [Creature], subtypes: ["Wolf"], power: N(2), toughness: N(2)))]))], other: Back(name: "Arlinn, the Moon's Fury", color_indicator: [Green, Red], supertypes: [Legendary], types: [Planeswalker], subtypes: ["Arlinn"], loyalty: 4, abilities: [Keyword(Nightbound), Activated(cost: [Loyalty(N(2))], body: (effects: [AddMana([Red, Green])])), Activated(cost: [Loyalty(N(0))], body: (effects: [Lasting(what: This, does: [CardTypes(types: [Creature]), Subtypes(types: ["Werewolf"]), Base(power: N(5), toughness: N(5)), Gain([Keyword(Trample), Keyword(Indestructible), Keyword(Haste)])])]))]))
+
+- in their turn
+me: Arlinn, the Pack's Hope (loyalty 4)
+me hand: 2 Hill Giant; Divination
+opp hand: Runeclaw Bear
+activate Arlinn, the Pack's Hope #1
+= Arlinn, the Pack's Hope loyalty 5
+to opp main
+= me cant cast Divination
+me cast Hill Giant
+= Hill Giant 4/4
+opp cast Runeclaw Bear
+= Runeclaw Bear 2/2
+
+- not later
+me: Arlinn, the Pack's Hope (loyalty 4)
+me hand: Runeclaw Bear; Hill Giant
+activate Arlinn, the Pack's Hope #1
+to my main
+cast Hill Giant
+= Hill Giant 3/3
+to opp main
+= me cant cast Runeclaw Bear

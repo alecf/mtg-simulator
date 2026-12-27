@@ -58,6 +58,9 @@ pub struct Written {
     /// "Equip {4}. This ability costs {1} less to activate for each ..." [CR 602.2b]
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub costs: Vec<Arc<crate::card::CostChange>>,
+    /// "Equip {0}. Activate only once each turn." [CR 602.5b]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub per_turn: Option<u32>,
 }
 
 impl Written {
@@ -72,6 +75,7 @@ impl Written {
             below: vec![],
             name: None,
             costs: vec![],
+            per_turn: None,
         }
     }
 }
@@ -104,7 +108,7 @@ impl TryFrom<Written> for Named {
             })
         };
         let mut means = template.iter().map(fill).collect::<Result<Vec<_>, String>>()?;
-        if !written.costs.is_empty() {
+        if !written.costs.is_empty() || written.per_turn.is_some() {
             let mut all = means.iter_mut().filter_map(|a| match a {
                 Ability::Activated(a) => Some(a),
                 _ => None,
@@ -112,7 +116,9 @@ impl TryFrom<Written> for Named {
             let (Some(one), None) = (all.next(), all.next()) else {
                 return Err(format!("{:?} isn't one activated ability", written.word));
             };
-            Arc::make_mut(one).costs.clone_from(&written.costs);
+            let one = Arc::make_mut(one);
+            one.costs.clone_from(&written.costs);
+            one.per_turn = written.per_turn.or(one.per_turn);
         }
         Ok(Named { means: means.into(), written })
     }
@@ -877,6 +883,7 @@ mod tests {
             below: vec![],
             name: None,
             costs: vec![],
+            per_turn: None,
         }
         .try_into()
     }

@@ -2,14 +2,14 @@
 
 use crate::{
     actions::Act,
-    card::{Ability, Filter, Ref, Triggered, When},
+    card::{Ability, Cant, Filter, Ref, Triggered, When},
     eval::Scope,
     event::{Event, Joins, Move, MoveCause},
     frame::Frame,
     kinds::Has,
     resolve::Run,
     state::*,
-    types::{Entity, ObjId, PlayerId},
+    types::{Entity, ManaType, ObjId, PlayerId},
     view::{AbilityId, Chars},
 };
 use std::sync::Arc;
@@ -40,6 +40,9 @@ impl When {
             When::Takes { .. } => matches!(e, Event::Take { .. }),
             When::RollsPlanarDie { .. } => matches!(e, Event::PlanarDie { .. }),
             When::Casts { .. } => matches!(e, Event::SpellCast { .. }),
+            When::Copies { .. } => {
+                matches!(e, Event::PutOnStack { kind: ObjKind::Copy(_), .. })
+            }
             When::Attacks { .. } | When::AttacksWith { .. } => matches!(e, Event::Attack { .. }),
             When::GainsLife { .. } => matches!(e, Event::GainLife { .. }),
             When::Draws { .. } => matches!(e, Event::Draw { .. }),
@@ -98,12 +101,10 @@ pub(crate) struct Before {
     again: Vec<(Option<When>, Vec<Filter>, Scope)>,
     /// The attacking creatures that are blocked, each with the blocking ones.
     blocks: Vec<(ObjId, Vec<ObjId>)>,
+    silence: Silence,
 }
-impl Before {
-    fn chars(&self, o: ObjId) -> Option<&Arc<Chars>> {
-        self.sources.iter().find(|x| x.0 == o).map(|x| &x.1)
-    }
-}
+/// What doesn't make abilities trigger, and those of what. [CR 603.2f]
+type Silence = Vec<(When, Vec<Filter>, Scope)>;
 
 impl Game {
     /// Find everything that triggers from a batch just committed. `before` is what there was
@@ -112,19 +113,31 @@ impl Game {
     // can be activated. [CR 117.2a, 603.2, 603.2a, 603.7]
     pub(crate) fn notice_triggers(&mut self, events: &[Event], before: &Before, again: bool) {
         let mut now = self.trigger_sources();
+        let silence = self.silence();
+        let silence = [&before.silence, &silence];
         now.extend(self.revealed_planes(events));
         // With the events that made them trigger, and whether they look back.
         let mut found: Vec<(Vec<usize>, Pending, bool)> = vec![];
-        let new = now.iter().filter(|o| before.chars(**o).is_none());
-        let sources: Vec<_> = before.sources.iter().map(|x| &x.0).chain(new).copied().collect();
-        for source in sources {
+        let old = before.sources.iter().map(|(o, c)| (*o, Some(c)));
+        let mut known: Vec<_> = before.sources.iter().map(|x| x.0).collect();
+        known.sort_unstable();
+        let new = now.iter().filter(|o| known.binary_search(o).is_err()).map(|o| (*o, None));
+        for (source, then) in old.chain(new) {
             let o = self.obj(source);
             // The abilities it has now, and those that it had until then. [CR 603.10]
-            let (had, has) = (before.chars(source), self.chars(source));
-            let had = had.filter(|c| !std::ptr::eq(&***c, has));
+            let has = self.chars(source);
+            let had = then.filter(|c| !std::ptr::eq(&***c, has));
+            // Most of the time none of them is about any of this.
+            let about = |c: &Chars| {
+                let mut parts = c.triggered().flat_map(|(_, a)| a.when.parts());
+                parts.any(|w| w.could_be_one_of(events))
+            };
+            if !about(has) && !had.is_some_and(|c| about(c)) {
+                continue;
+            }
             let still = |c: &Chars, id: AbilityId| c.position(id).is_some();
             let is_now = now.contains(&source);
-            let was = before.chars(source).is_some();
+            let was = then.is_some();
             let lost = had.into_iter().flat_map(|c| {
                 let all = c.triggered().map(move |(i, a)| (c.ability_id(i), i, a));
                 all.filter(|(id, ..)| !still(has, *id)).map(|(id, i, a)| (id, i, a, true, false))
@@ -171,7 +184,7 @@ impl Game {
                     let this = o.zone == Zone::Stack || enters && c.objects == [source];
                     o.announced.as_ref().filter(|_| this).and_then(|a| a.x)
                 };
-                let causes = self.all_causes(a, &when, events, &scope, &x);
+                let causes = self.all_causes(a, &when, events, &scope, &x, silence);
                 found.extend(causes.into_iter().map(|(from, cause)| {
                     let x = x(&cause);
                     let ability = StackAbility::triggered(source, a, Some(id));
@@ -189,7 +202,7 @@ impl Game {
                 let id = rules.ability_id(index);
                 let scope = Scope::new(Object::RULES, you).given(id);
                 let when: Vec<_> = a.when.parts().iter().collect();
-                let causes = self.all_causes(a, &when, events, &scope, &|_| None);
+                let causes = self.all_causes(a, &when, events, &scope, &|_| None, silence);
                 found.extend(causes.into_iter().map(|(from, cause)| {
                     let ability = StackAbility::triggered(Object::RULES, a, Some(id));
                     (from, Pending::new(you, ability, cause), false)
@@ -203,8 +216,14 @@ impl Game {
         let mut i = 0;
         while i < self.delayed.len() {
             let d = &self.delayed[i];
+            if d.in_phase.is_some_and(|phase| phase != self.turn.phase) {
+                i += 1;
+                continue;
+            }
             let scope = Scope {
                 slots: d.slots.clone(),
+                numbers: d.numbers.clone(),
+                words: d.words.clone(),
                 given: d.given,
                 ..Scope::new(d.source, d.controller)
             };
@@ -213,13 +232,15 @@ impl Game {
                 i += 1;
                 continue;
             }
-            let mut causes = self.all_causes(&d.ability, &when, events, &scope, &|_| d.x);
+            let mut causes = self.all_causes(&d.ability, &when, events, &scope, &|_| d.x, silence);
             let pending = |cause, or| {
                 let ability = StackAbility::triggered(d.source, &d.ability, None);
                 let ability = StackAbility { given: d.given, created: Some(d.created), ..ability };
                 Pending {
                     or,
                     slots: d.slots.clone(),
+                    numbers: d.numbers.clone(),
+                    words: d.words.clone(),
                     x: d.x,
                     ..Pending::new(d.controller, ability, cause)
                 }
@@ -265,7 +286,7 @@ impl Game {
         }
         // Those that trigger from abilities triggering. [CR 603.3b]
         let mut second = vec![];
-        for &source in &now {
+        for &source in now.iter().filter(|_| !found.is_empty()) {
             let o = self.obj(source);
             let controller = o.controller.unwrap_or(o.owner);
             let scope = Scope::new(source, controller);
@@ -313,6 +334,52 @@ impl Game {
         self.notice_states(&now, before);
     }
 
+    /// Whether some of this mana is of the chosen color.
+    fn is_of_chosen(&self, slot: &crate::card::Slot, kinds: &[ManaType], s: &Scope) -> bool {
+        self.palette(&crate::card::Palette::Chosen(slot.clone()), s)
+            .iter()
+            .any(|k| kinds.contains(k))
+    }
+    /// Whether this is like that, whatever it is if nothing is said.
+    fn has_all(&self, e: Entity, what: &[Filter], s: &Scope) -> bool {
+        what.is_empty() || self.has_qualities(e, what, s)
+    }
+
+    /// The abilities that trigger as `p` taps this for mana of this type, with what they are about.
+    /// [CR 106.12a, 605.1b]
+    pub(crate) fn triggered_by_mana(
+        &self,
+        p: PlayerId,
+        obj: ObjId,
+        kind: ManaType,
+    ) -> Vec<(&Triggered, Scope)> {
+        let e = [Event::TappedForMana { player: p, obj, kinds: vec![kind], otherwise: false }];
+        let silence = self.silence();
+        let on_field = self.battlefield.iter().filter(|o| self.has_kind(**o, Has::Triggered));
+        let on_field = on_field.flat_map(|&o| {
+            let c = self.chars(o);
+            let you = self.obj(o).controller.unwrap_or(p);
+            c.triggered().map(move |(i, a)| (&**a, Scope::new(o, you).given(c.ability_id(i))))
+        });
+        let delayed = self.delayed.iter().map(|d| {
+            let scope = Scope {
+                slots: d.slots.clone(),
+                numbers: d.numbers.clone(),
+                ..Scope::new(d.source, d.controller)
+            };
+            let scope = Scope { words: d.words.clone(), given: d.given, ..scope };
+            (&*d.ability, scope)
+        });
+        let mut out = vec![];
+        for (a, s) in on_field.chain(delayed).filter(|(a, _)| a.is_mana_ability()) {
+            let when: Vec<_> = a.when.parts().iter().collect();
+            for (_, cause) in self.all_causes(a, &when, &e, &s, &|_| None, [&silence, &silence]) {
+                out.push((a, Scope { cause, ..s.clone() }));
+            }
+        }
+        out
+    }
+
     /// What is asked about later, once events have changed it. [CR 603.10]
     pub(crate) fn before_events(&self) -> Before {
         let sources = self.trigger_sources().into_iter().map(|o| (o, self.chars_arc(o)));
@@ -325,7 +392,15 @@ impl Game {
             sources: sources.collect(),
             again: again.collect(),
             blocks: blocks.map(|a| (a.obj, a.blockers.clone())).collect(),
+            silence: self.silence(),
         }
+    }
+    fn silence(&self) -> Silence {
+        let all = self.cants().into_iter().filter_map(|(s, c)| match c {
+            Cant::Trigger { when, of } => Some((when.clone(), of.clone(), s)),
+            _ => None,
+        });
+        all.collect()
     }
 
     /// What triggers when something blocks, or is blocked by, exactly so many creatures: that is so
@@ -437,13 +512,26 @@ impl Game {
         events: &[Event],
         s: &Scope,
         x: &dyn Fn(&Cause) -> Option<i32>,
+        silence: [&Silence; 2],
     ) -> Vec<(Vec<usize>, Cause)> {
+        // Those that look back ask what there was. [CR 603.10]
+        let silent = |w: &When, e: &Event| {
+            let [before, now] = silence;
+            let all = if w.looks_back() { before } else { now };
+            all.iter().any(|(when, of, theirs)| {
+                (of.is_empty() || self.has_qualities(s.source.into(), of, theirs))
+                    && !self.causes(when, e, events, theirs).is_empty()
+            })
+        };
         let holds = |cause: &Cause| {
             let x = x(cause).unwrap_or(s.x);
             let scope = Scope { cause: cause.clone(), x, ..s.clone() };
             [&a.only_if, &a.provided].into_iter().flatten().all(|c| self.holds(c, &scope))
         };
-        let of = |e| when.iter().flat_map(move |w| self.causes(w, e, events, s));
+        let of = |e| {
+            let heard = when.iter().filter(move |w| !silent(w, e));
+            heard.flat_map(move |w| self.causes(w, e, events, s))
+        };
         let each = events.iter().enumerate().flat_map(|(i, e)| of(e).map(move |c| (vec![i], c)));
         let mut all: Vec<_> = each.filter(|(_, c)| holds(c)).collect();
         // The step of several players. [CR 805.4d]
@@ -455,16 +543,23 @@ impl Game {
             }
         }
         if a.together && all.len() > 1 {
-            // "One or more creatures deal damage to a player": once for each of these players.
-            // "A creature is dealt damage": once for each that is dealt it. [CR 603.2c]
-            let hit = when.iter().all(|w| matches!(w, When::Damage { .. }));
-            let from_any =
+            // "One or more creatures deal damage to a player": once for each of these players. "This
+            // deals damage": once for each that deals it. "A creature is dealt damage": once for each
+            // that is dealt it. [CR 603.2c]
+            let hit = when.iter().all(|w| matches!(w, When::Damage { .. })) && !a.to_all;
+            let no_source =
                 |w: &&When| matches!(w, When::Damage { source, .. } if source.is_empty());
-            let taking = when.iter().all(from_any);
+            let no_target = |w: &&When| matches!(w, When::Damage { to, .. } if to.is_empty());
+            let (taking, dealing) = (when.iter().all(no_source), when.iter().all(no_target));
             let whose = |c: &Cause| {
                 let first = c.objects.first().filter(|_| a.by_controller);
-                let hurt = c.other.filter(|_| taking);
-                (first.map(|o| self.obj(*o).controller), c.player.filter(|_| hit), hurt)
+                let one_each = hit && !dealing || a.by_player;
+                let which = match (hit, taking, dealing) {
+                    (true, true, false) => c.other,
+                    (true, false, true) => c.objects.first().map(|o| Entity::Object(*o)),
+                    _ => None,
+                };
+                (first.map(|o| self.obj(*o).controller), c.player.filter(|_| one_each), which)
             };
             let mut merged: Vec<(Vec<usize>, Cause)> = vec![];
             for (i, c) in all {
@@ -478,6 +573,10 @@ impl Game {
                 }
             }
             all = merged;
+        }
+        // Of all that was dealt at once. [CR 603.2c]
+        if let Some(n) = a.least {
+            all.retain(|(_, c)| c.amount >= n as i32);
         }
         all
     }
@@ -500,7 +599,7 @@ impl Game {
         self.turn.done_once.contains(&(obj, index, player))
     }
     pub(crate) fn count_use(&mut self, obj: ObjId, index: AbilityId) {
-        let used = &mut self.objects.get_mut(obj).used;
+        let used = &mut self.objects.aside(obj).used;
         match used.iter_mut().find(|(i, _)| *i == index) {
             Some((_, n)) => *n += 1,
             None => used.push((index, 1)),
@@ -541,8 +640,8 @@ impl Game {
             }
             // [CR 701.9a]
             (
-                When::Discards { who, what } | When::Mills { who, what },
-                Event::Move(Move { obj, became, cause, .. }),
+                When::Discards { who, what, .. } | When::Mills { who, what },
+                Event::Move(m @ Move { obj, became, cause, .. }),
             ) if *cause
                 == if matches!(when, When::Mills { .. }) {
                     MoveCause::Mill
@@ -551,7 +650,11 @@ impl Game {
                 } =>
             {
                 let (by, now) = (self.obj(*obj).owner, became.unwrap_or(*obj));
-                if self.ref_players(who, s).contains(&by) && is(now, what) {
+                let because = match when {
+                    When::Discards { caused_by: Some(r), .. } => self.is_caused_by(m, r, s),
+                    _ => true,
+                };
+                if because && self.ref_players(who, s).contains(&by) && is(now, what) {
                     out.push(Cause { player: Some(by), ..object(now) });
                 }
             }
@@ -561,8 +664,28 @@ impl Game {
                     out.push(Cause { player: by, ..object(m.obj) });
                 }
             }
-            (When::Countered { what }, Event::Counter { obj, .. }) if is(*obj, what) => {
+            (When::Countered { what, by }, Event::Counter { obj, by: who, .. })
+                if is(*obj, what)
+                    && by.as_ref().is_none_or(|r| {
+                        who.is_some_and(|p| self.ref_players(r, s).contains(&p))
+                    }) =>
+            {
                 out.push(object(*obj));
+            }
+            // Being attached to what it is attached to already does nothing. [CR 701.3b]
+            (When::Attached { what, to }, Event::Attach { obj, to: host, from })
+                if *from != Some(*host) && is(*obj, what) && self.has_all(*host, to, s) =>
+            {
+                out.push(Cause { other: Some(*host), ..object(*obj) });
+            }
+            (
+                When::Attached { what, to },
+                Event::Move(Move { to: Zone::Battlefield, became: Some(id), .. }),
+            ) => {
+                let host = self.obj(*id).attached;
+                if let Some(host) = host.filter(|h| is(*id, what) && self.has_all(*h, to, s)) {
+                    out.push(Cause { other: Some(host), ..object(*id) });
+                }
             }
             // [CR 603.10c, 701.3d]
             (
@@ -584,14 +707,15 @@ impl Game {
             // The card is where it was discarded to by now. [CR 702.29c]
             (
                 When::Does { act: Act::Cycle, who, what, .. },
-                Event::Did { act: Act::Cycle, player, what: it, .. },
+                Event::Did { act: Act::Cycle, player, what: it, amount: x, .. },
             ) if self.ref_players(who, s).contains(player) => {
                 let now = it
                     .iter()
                     .map(|o| self.obj(*o).departed.as_ref().and_then(|d| d.became).unwrap_or(*o));
                 let objects: Vec<_> = now.collect();
                 if what.is_empty() || objects.iter().any(|o| is(*o, what)) {
-                    out.push(Cause { objects, player: Some(*player), ..Cause::default() });
+                    let (player, amount) = (Some(*player), *x as i32);
+                    out.push(Cause { objects, player, amount, ..Cause::default() });
                 }
             }
             (
@@ -610,13 +734,14 @@ impl Game {
             }
             (
                 When::Activates { who, what, word, loyalty },
-                Event::Activated { player, source, word: w, loyalty: l },
+                Event::Activated { player, source, word: w, loyalty: l, on_stack },
             ) if word.is_none_or(|word| w.is_some_and(|w| w.is(word)))
                 && (*l || !loyalty)
                 && self.ref_players(who, s).contains(player)
                 && is(*source, what) =>
             {
-                out.push(Cause { player: Some(*player), ..object(*source) });
+                let other = on_stack.map(Entity::Object);
+                out.push(Cause { player: Some(*player), other, ..object(*source) });
             }
             // A token enters without having been anywhere. [CR 111.1, 603.6a]
             (
@@ -751,8 +876,19 @@ impl Game {
             (When::Casts { who, what }, Event::SpellCast { spell }) => {
                 let by = self.obj(*spell).controller;
                 if by.is_some_and(|p| self.ref_players(who, s).contains(&p)) && is(*spell, what) {
-                    out.push(Cause { player: by, ..object(*spell) });
+                    // How much its mana value is can be added up afterwards. [CR 202.3]
+                    let amount = self.mana_value(*spell);
+                    out.push(Cause { player: by, amount, ..object(*spell) });
                 }
+            }
+            // It is the copying player's from the start. [CR 707.10]
+            (
+                When::Copies { who, what },
+                Event::PutOnStack {
+                    kind: ObjKind::Copy(_), controller, became: Some(copy), ..
+                },
+            ) if self.ref_players(who, s).contains(controller) && is(*copy, what) => {
+                out.push(Cause { player: Some(*controller), ..object(*copy) });
             }
             // [CR 601.2c, 115.7]
             (When::Targeted { what, by }, Event::Announce { obj, targets, .. }) => {
@@ -798,30 +934,38 @@ impl Game {
             }
             // Once, however many instructions added mana. [CR 106.12a, 603.2c]
             (
-                When::TappedForMana { what, kind },
+                When::TappedForMana { what, kind, chosen },
                 Event::TappedForMana { player, obj, kinds, otherwise: false },
-            ) if is(*obj, what) && kind.is_none_or(|k| kinds.contains(&k)) => {
+            ) if is(*obj, what)
+                && kind.is_none_or(|k| kinds.contains(&k))
+                && chosen.as_ref().is_none_or(|slot| self.is_of_chosen(slot, kinds, s)) =>
+            {
                 let mana = kinds.clone();
                 out.push(Cause { player: Some(*player), mana, ..object(*obj) });
             }
             // [CR 605.1b]
             (
-                When::AddsMana { who, what, kind },
+                When::AddsMana { who, what, kind, chosen },
                 Event::TappedForMana { player, obj, kinds, .. },
             ) if is(*obj, what)
                 && self.ref_players(who, s).contains(player)
-                && kind.is_none_or(|k| kinds.contains(&k)) =>
+                && kind.is_none_or(|k| kinds.contains(&k))
+                && chosen.as_ref().is_none_or(|slot| self.is_of_chosen(slot, kinds, s)) =>
             {
                 let mana = kinds.clone();
                 out.push(Cause { player: Some(*player), mana, ..object(*obj) });
             }
             // [CR 305.1, 601.1a]
             (
-                When::PlaysLand { who, what },
-                Event::Move(Move { cause: MoveCause::PlayLand, became: Some(id), .. }),
+                When::PlaysLand { who, what, from },
+                Event::Move(Move { obj, cause: MoveCause::PlayLand, became: Some(id), .. }),
             ) => {
                 let player = self.obj(*id).controller;
-                if is(*id, what) && player.is_some_and(|p| self.ref_players(who, s).contains(&p)) {
+                let place = from.is_empty() || from.contains(&self.obj(*obj).zone);
+                if place
+                    && is(*id, what)
+                    && player.is_some_and(|p| self.ref_players(who, s).contains(&p))
+                {
                     out.push(Cause { player, ..object(*id) });
                 }
             }
@@ -965,11 +1109,12 @@ impl Game {
                 }
             }
             (
-                When::Damage { source, to, combat_only },
+                When::Damage { source, to, combat_only, combat: asked },
                 Event::Damage { source: by, target, amount, combat },
             ) => {
                 // What it doesn't mention can be out of range. [CR 801.7]
                 if (*combat || !combat_only)
+                    && asked.is_none_or(|c| c == *combat)
                     && (source.is_empty() || is(*by, source))
                     && (to.is_empty() || self.has_qualities(*target, to, s))
                 {
@@ -1005,8 +1150,9 @@ impl Game {
                     out.push(Cause { objects, player, other, amount, ..Cause::default() });
                 }
             }
+            (When::LosesLife { paid: true, .. }, Event::LoseLife { paid: false, .. }) => {}
             (When::GainsLife { who }, Event::GainLife { player, amount, .. })
-            | (When::LosesLife { who }, Event::LoseLife { player, amount, .. }) => {
+            | (When::LosesLife { who, .. }, Event::LoseLife { player, amount, .. }) => {
                 if self.ref_players(who, s).contains(player) {
                     let amount = *amount as i32;
                     out.push(Cause { player: Some(*player), amount, ..Cause::default() });
@@ -1079,10 +1225,15 @@ impl Game {
             {
                 out.push(object(*obj));
             }
-            (When::Tapped { what }, Event::Tap { obj })
-            | (When::Untapped { what }, Event::Untap { obj })
-                if is(*obj, what) =>
+            (When::Tapped { what, by }, Event::Tap { obj, by: who })
+                if is(*obj, what)
+                    && by.as_ref().is_none_or(|r| {
+                        who.is_some_and(|p| self.ref_players(r, s).contains(&p))
+                    }) =>
             {
+                out.push(Cause { player: *who, ..object(*obj) });
+            }
+            (When::Untapped { what }, Event::Untap { obj }) if is(*obj, what) => {
                 out.push(object(*obj));
             }
             _ => {}
@@ -1093,6 +1244,10 @@ impl Game {
     /// State triggers. Not again while one is waiting or on the stack. [CR 603.8]
     fn notice_states(&mut self, sources: &[ObjId], before: &Before) {
         for &source in sources {
+            let waits = |(_, a): (usize, &Arc<Triggered>)| matches!(a.when, When::State(_));
+            if !self.chars(source).triggered().any(waits) {
+                continue;
+            }
             let chars = self.chars_arc(source);
             let which = |i| chars.ability_id(i);
             for (index, a) in chars.triggered() {
@@ -1128,7 +1283,9 @@ impl Game {
             out.extend(slots.values().flatten().filter_map(|e| e.object()));
         };
         self.triggered.iter().for_each(|p| slots(&p.slots));
-        self.delayed.iter().for_each(|d| slots(&d.slots));
+        // Those of turns to come, too.
+        let waiting = || self.delayed.iter().chain(self.turn.extra.iter().flat_map(|t| &t.with));
+        waiting().for_each(|d| slots(&d.slots));
         self.objects.iter().flat_map(|o| o.linked.values()).for_each(|l| slots(&l.things));
         for o in self.objects.iter() {
             o.announced.iter().for_each(|a| slots(&a.slots));
@@ -1143,7 +1300,7 @@ impl Game {
                 out.extend(c.other.and_then(Entity::object));
             }
         }
-        out.extend(self.delayed.iter().map(|d| d.source));
+        out.extend(waiting().map(|d| d.source));
         let away = self.turns_away().map(|(_, a)| &a.turn);
         let turns = std::iter::once(&self.turn).chain(away);
         let postponed = turns.flat_map(|t| &t.postponed).map(|(_, a)| &a.scope);

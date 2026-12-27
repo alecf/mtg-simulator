@@ -30,8 +30,8 @@ macro_rules! kinds {
 kinds! {
     AfterRoll AlsoUntaps AnyMana AsCast AssignsAsUnblocked AsThoughFlash AsThoughHaste AsThoughOwn AsThoughUnused
     AttackAsThough
-    AttackCost BlankIsChaos BlockAsThough BlockCost Cant ControlPlayers CostChange DamageAsThough Defines HandSize
-    Keyword Landwalk LifeFor LoyaltyAsInstant LoyaltyTwice MayAsAttacks MayPlay MayPlayFrom MayStayTapped MoreBlocks MoreLands MoreVotes Must
+    AttackCost BlankIsChaos BlockAsThough BlockCost Cant ChoosesCombat ControlPlayers CostChange DamageAsThough Defines HandSize
+    KeepsMana Keyword Landwalk LifeFor LoyaltyAsInstant LoyaltyMore LoyaltyTwice MayAsAttacks MayPayFor MayPlay MayPlayFrom MayStayTapped MoreBlocks MoreLands MoreVotes Must
     PlayersHave Replace RevealsFirstDrawn Shows SpecialFrom Static StrongerFor TargetAsThough Triggered
     TriggersAgain UsesToughness
 }
@@ -41,6 +41,11 @@ kinds! {
 pub(crate) struct Kinds(u64);
 
 impl Kinds {
+    /// Activated abilities that are mana abilities.
+    pub const MANA: Kinds = Kinds(1 << 62);
+    /// The other activated abilities.
+    pub const USABLE: Kinds = Kinds(1 << 61);
+
     pub const fn these(all: &[Has]) -> Self {
         let (mut bits, mut i) = (0, 0);
         while i < all.len() {
@@ -50,8 +55,12 @@ impl Kinds {
         Kinds(bits)
     }
     pub fn among<'a>(all: impl IntoIterator<Item = &'a Ability>) -> Self {
-        let bits = all.into_iter().filter_map(Has::of);
-        Kinds(bits.fold(0, |all, k| all | 1 << k as u64))
+        let one = |a: &Ability| match a {
+            Ability::Activated(a) if a.is_mana_ability() => Kinds::MANA,
+            Ability::Activated(_) => Kinds::USABLE,
+            a => Kinds(Has::of(a).map_or(0, |k| 1 << k as u64)),
+        };
+        all.into_iter().fold(Kinds(0), |all, a| all.and(one(a)))
     }
     pub fn has(self, a: &Ability) -> bool {
         Has::of(a).is_some_and(|k| self.0 & 1 << k as u64 != 0)
@@ -137,7 +146,7 @@ mod tests {
         for (i, k) in Has::ALL.iter().enumerate() {
             assert_eq!(Kinds::these(&[*k]), Kinds(1 << i));
         }
-        assert!(Has::ALL.len() < 63);
+        assert!(Has::ALL.len() < 61);
         let two = Kinds::these(&[Has::Cant, Has::Must]);
         assert!(two.meets(Kinds::these(&[Has::Must])) && !two.meets(Kinds::these(&[Has::Shows])));
         let landwalk = Ability::Landwalk(vec![]);

@@ -24,6 +24,9 @@ from .oracle import Texts
 from .wording import (
     LETTERS,
     Told,
+    emblem_text,
+    emblems,
+    given,
     is_just_mana,
     keyword_of,
     modes,
@@ -158,6 +161,8 @@ def card(o: Json, texts: Texts | None = None, images: Images | None = None) -> J
         "colors": c["colors"],
         "size": size,
         "keywords": [words(k) for _, a in own if (k := keyword_of(a))],
+        # Those that its text doesn't have.
+        "given": given([a for _, a in own], says) if says else [],
         # With their costs, for when there is no text.
         "abilities": [told.say(i) for i, a in own if keyword_of(a) or variant(a)[0] == "Activated"],
         "controller": o["controller"],
@@ -457,16 +462,25 @@ class Session:
         return {o["id"]: o for zone in zones for o in zone}
 
     def _makers(self, emblem: Json) -> list[str]:
-        """The cards of the deck that an emblem can come from."""
+        """The cards that an emblem can come from: of those of the deck, if it is one of them."""
         if emblem.get("maker"):
             return [emblem["maker"]]
-        # The other parts of a card have their own names.
-        faces = [
-            f
-            for name in {*self.deck.main, *self.deck.commanders}
-            for f in (self.images.faces(name) if self.images else [name])
-        ]
-        return [n for n in faces if emblem["chars"]["abilities"] in emblems(printed(n) or [])]
+        every = makers_of(emblem["chars"]["abilities"])
+        mine = {*self.deck.main, *self.deck.commanders}
+        if self.images:
+            mine = {f for name in mine for f in self.images.faces(name)}
+        return [n for n in every if n in mine] or every
+
+    def _emblem(self, emblem: Json, makers: list[str]) -> Json:
+        """What it is called, and what it says according to the card that made it."""
+        abilities = emblem["chars"]["abilities"]
+        said = {
+            emblem_text(abilities, printed(n) or [], self.texts.of(n) if self.texts else None)
+            for n in makers
+        }
+        text = said.pop() if len(said) == 1 else emblem_text(abilities, [], None)
+        name = f"Emblem ({makers[0]})" if len(makers) == 1 else "Emblem"
+        return {"name": name, "text": text, "unknown": False}
 
     def _markers(self, o: Json) -> list[Json]:
         """What players have that is neither a card nor a counter, with whose it is and a picture."""
@@ -510,9 +524,10 @@ class Session:
         drawn = {z: draw(o[z]) for z in zones}
         for c, seen in zip(drawn["command"], o["command"], strict=True):
             if c["name"] == "Ability":
-                c["name"] = "Emblem"
+                makers = self._makers(seen)
+                c |= self._emblem(seen, makers)
                 if self.images:
-                    c["image"] = self.images.emblem(self._makers(seen))
+                    c["image"] = self.images.emblem(makers)
             elif self.images and "Dungeon" in c["types"]:
                 c["image"] = self.images.helper(c["name"])
         for c in drawn["stack"]:
@@ -527,8 +542,16 @@ class Session:
             top = (
                 o["stack"][-1] if o["stack"] and d["reason"] in (*ANNOUNCING, "HowToPay") else None
             )
+            if d["about"] is not None and about is None and o["stack"]:
+                # What is about to enter can't be seen yet, but the spell that it was can.
+                top = o["stack"][-1]
             ask = Asked(
-                d, top, self.texts, on_stack, {int(k): a for k, a in behind["waiting"].items()}
+                d,
+                top,
+                self.texts,
+                on_stack,
+                {int(k): a for k, a in behind["waiting"].items()},
+                o["piles"],
             )
             if about is None and top is not None and d["reason"] in ANNOUNCING:
                 about = cards.get((top["announced"] or {}).get("source") or top["id"])
@@ -590,16 +613,6 @@ class Session:
         }
 
 
-def emblems(j: Json) -> list[Json]:
-    """The abilities of each emblem that these abilities can create."""
-    if isinstance(j, list):
-        return [e for x in j for e in emblems(x)]
-    if not isinstance(j, dict):
-        return []
-    own = [j["Emblem"]["abilities"]] if isinstance(j.get("Emblem"), dict) else []
-    return own + [e for x in j.values() for e in emblems(x)]
-
-
 def ability_of(source: Json | None, ability: Json, texts: Texts | None) -> str:
     """What the source of an ability says about it, or what the engine knows if it has changed."""
     told = told_of(source, texts) if source is not None else None
@@ -637,6 +650,24 @@ def printed(name: str) -> list[Json] | None:
     return _printed.get(name)
 
 
+#: The cards and faces that create an emblem with these abilities, and how many cards were read.
+_makers: dict[str, list[str]] = {}
+_made = [0]
+
+
+def makers_of(emblem: list[Json]) -> list[str]:
+    if _made[0] != (n := len(_native.names_of_all())):
+        printed("")  # Reads them all.
+        _makers.clear()
+        for name, abilities in _printed.items():
+            for e in emblems(abilities):
+                _makers.setdefault(json.dumps(e), []).append(name)
+        _made[0] = n
+    # What the card calls the giver is the very object that made it by now.
+    known = re.sub(r'\{"Maker": \d+\}', '"Giver"', json.dumps(emblem))
+    return _makers.get(known, [])
+
+
 @functools.lru_cache(maxsize=4096)
 def _told(abilities: str, name: str, text: str | None) -> Told:
     on_card = printed(name) if text else None
@@ -667,6 +698,8 @@ class Asked:
     #: The abilities on the stack, by object, and those that wait to be put there.
     on_stack: dict[int, Json] = field(default_factory=dict)
     waiting: dict[int, Json] = field(default_factory=dict)
+    #: What is in the piles that one is chosen from.
+    piles: list[list[int]] = field(default_factory=list)
 
     def cost(self, i: int) -> str | None:
         """An ability of the spell that is being cast, such as its kicker."""
@@ -804,6 +837,12 @@ def label(pick: Json, cards: dict[int, Json], me: int, ask: Asked | None = None)
             return result(f"{which}counter from {name(v['on'])}", v["on"])
         case "PayWith" if ask and v < len(ways := ask.ways()):
             return result(ways[v])
+        case "Counter":
+            # One of the kinds on it, by the alphabet.
+            kinds = sorted((cards.get(v["on"]) or {}).get("counters") or {})
+            which = f"{kinds[v['kind']]} counter" if v["kind"] < len(kinds) else "counter"
+            article = "An" if which[0] in "aeiou" else "A"
+            return result(f"{article} {which} from {name(v['on'])}", v["on"])
         case "Sector":
             return result(f"{v} sector")
         case "Ignore":
@@ -860,6 +899,9 @@ def label(pick: Json, cards: dict[int, Json], me: int, ask: Asked | None = None)
             return result(f"{{{LETTERS[v]}}}")
         case "Spend":
             return result(f"{{{LETTERS[v['kind']]}}} from {name(v['source'])}")
+        case "Pile" if ask and v < len(ask.piles):
+            pile = ", ".join(name(c) for c in ask.piles[v]) or "nothing"
+            return result(f"Pile {v + 1}: {pile}")
         case "PayGeneric":
             return result(f"{{{v}}}")
         case "PayPart":

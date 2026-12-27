@@ -235,11 +235,11 @@ def would(t: Text, p: str, static: bool = False) -> Event:
             whole = rest.removeprefix("to ")
             ways = [(None, whole)]
             ways += [(whole[x.end() :], whole[: x.start()]) for x in re.finditer(" by ", whole)]
-    elif m := re.fullmatch(
-        r"(combat |noncombat )?damage (?:that )?(.+?) would deal(?: to (.+))?", p
-    ):
+    elif m := re.fullmatch(r"(combat |noncombat )?damage (that )?(.+?) would deal(?: to (.+))?", p):
         kind(m[1])
-        ways = [(m[2], m[3])]
+        # "Damage that creatures would deal" is about any, "damage that creature would deal" isn't.
+        one = m[2] and re.fullmatch(r"(?:creature|permanent|source|spell|artifact)", m[3])
+        ways = [(f"that {m[3]}" if one else m[3], m[4])]
     elif m := re.fullmatch(
         r"(.+?) would (?:deal|be dealt) (combat |noncombat )?damage(?: to (.+))?", p
     ):
@@ -476,7 +476,7 @@ def prevent_next(t: Text, m: re.Match[str]) -> list[str]:
     does = ["Prevent(None)"]
     if m[3]:
         does.append(f"Also({listing(also(t, m[3]))})")
-    if " to each " in m[2]:
+    if " to each " in m[2] or " and each other " in m[2]:
         # Each has its own. [CR 615.7]
         what, e.to = f"All({listing(e.to)})", ['Among(Slot("it"))']
         if any(x in str(does) + str(e.before) for x in ('Slot("it")', 'slot: "it"')):
@@ -580,6 +580,11 @@ def always_redirected(p: Parser, m: re.Match[str]) -> list[str]:
     t = Text(p, it="This")
     e = would(t, m[3], static=True)
     settled(t, e)
+    if re.search(r"\bits\b", m[4]) and "~" not in m[3]:
+        # "Its controller" is that of what it would be dealt to.
+        if not re.search(r"\bto (?:enchanted|equipped) \w+$", m[3]):
+            raise Refused(f"whose: {m[4]!r}")
+        t.it = "Host(This)"
     to = elsewhere(t, m[4])
     settled(t, e)
     return [f"Replace(would: {e.ron()}{condition(p, m)}, does: [Redirect({to})])"]

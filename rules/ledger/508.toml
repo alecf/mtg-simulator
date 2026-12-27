@@ -4,6 +4,7 @@
 hash = "b80f6b4ac614"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/combat.rs::step_attack",
 ]
 tests = [
@@ -11,6 +12,7 @@ tests = [
   "crates/cards/tests/rules/declaring.rs::staying_home_is_illegal",
   "crates/cards/tests/rules/declaring.rs::unable_to_pay_for_all",
   "crates/cards/tests/rules/leaving_corners.rs::an_attacked_player_leaves_during_the_declaration",
+  "crates/cards/tests/rules/wanted_ways.rs::choosing_for_another",
 ]
 
 ["508.1a"]
@@ -142,6 +144,7 @@ code = [
   "crates/engine/src/card.rs::def",
   "crates/engine/src/combat.rs::attack_cost",
   "crates/engine/src/combat.rs::attack_with",
+  "crates/engine/src/combat.rs::cost_if",
   "crates/engine/src/combat.rs::required_attack_costs",
   "crates/engine/src/combat.rs::step_attack",
 ]
@@ -150,6 +153,7 @@ tests = [
   "crates/cards/tests/rules/declaring.rs::a_cost_on_a_condition",
   "crates/cards/tests/rules/declaring.rs::paying_life_to_attack",
   "crates/cards/tests/rules/declaring.rs::paying_to_attack",
+  "crates/cards/tests/rules/more_ways.rs::each_attacker_costs_its_own",
   "crates/cards/tests/rules/second_look.rs::a_cost_for_each_tapped_creature",
   "crates/cards/tests/rules/two_headed.rs::costs_of_a_combined_attack",
   "python/tests/test_rules_statics_rare.py::test_a_land_for_an_attack",

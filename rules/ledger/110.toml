@@ -22,6 +22,7 @@ hash = "24c7fca62893"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/replace.rs::apply_to",
   "crates/engine/src/resolve.rs::carry_out",
   "crates/engine/src/resolve.rs::goes_under",
 ]
@@ -59,11 +60,13 @@ hash = "bd0f804b9880"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::holds",
+  "crates/engine/src/card.rs::you",
   "crates/engine/src/limits.rs::cant_happen",
   "crates/engine/src/types.rs::is_permanent",
 ]
 tests = [
   "crates/cards/tests/rules/entering.rs::an_instant_that_would_enter",
+  "crates/cards/tests/rules/wanted_last.rs::permanent_types_only",
 ]
 
 ["110.4a"]
