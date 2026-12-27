@@ -285,3 +285,34 @@ fn cards_brought_in_from_the_main_game() {
     assert_eq!(s.life(A), 18);
     s.game.check_invariants().unwrap();
 }
+
+/// Taking back a spell in a sampled game also brings back the main games as they were, whose hidden
+/// cards are others now.
+// [CR 734.1]
+#[test]
+fn reversal_in_a_sampled_subgame() {
+    let deck = "6 Plains; 6 Savannah Lions";
+    let s = scene().library(A, deck).library(B, "12 Plains");
+    // What these can do is asked, and remembered, as mana is needed.
+    let s = s.hand(A, "Shahrazad; 2 Plains; 2 Savannah Lions").battlefield(A, "2 Plains");
+    let mut s = s.start(A, PrecombatMain);
+    s.cast(A, "Shahrazad").pay().pass().pass();
+    keep(&mut s);
+    s.to_turn(A, PrecombatMain);
+    s.priority(A).play_land(A, "Plains").begin_cast(A, "Savannah Lions");
+    for seed in 0..10 {
+        let mut g = s.game.sample(B, seed);
+        let Some(Decision { kind: Kind::Choose { options, .. }, .. }) = g.run().cloned() else {
+            panic!("mana should be asked for")
+        };
+        let pay = options.iter().position(|c| *c == Choice::Pay).unwrap();
+        g.submit(Answer::Choose(pay)).unwrap();
+        assert_eq!(g.run().unwrap().reason, Reason::Priority, "it was taken back");
+        g.check_invariants().unwrap();
+        // Back in the main game.
+        g.concede(B);
+        g.run();
+        assert_eq!(g.with_main_games().count(), 1);
+        g.check_invariants().unwrap();
+    }
+}
