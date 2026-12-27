@@ -210,6 +210,8 @@ AFTER: list[Callable[[Text, str, list[str]], None]] = []
 NAMED_LATER: list[Callable[[list[str], list[str]], list[str]]] = []
 #: Given the abilities of a card, they add what one of them has to remember for another.
 TOGETHER: list[Callable[[Parser, list[str]], list[str]]] = []
+#: The same for all abilities of a face, also those of chapters and levels.
+OF_FACE: list[Callable[[Parser, list[str]], list[str]]] = []
 
 #: What the modules in `mtg_cards/rules` add to the methods of `Text`: by the name of a method, patterns
 #: and what they mean. They are tried where the method itself refuses.
@@ -224,7 +226,8 @@ def more(method: str, pattern: str) -> Callable[[Callable[..., Any]], Callable[.
 
     A function for "filters" can ask for the zone as well, with a third parameter. Two that aren't
     methods are open, too: "subject", for what a static ability is about (as `those`), and "says",
-    for what is said about it: `f(t, m, out, own, number_of)` adds to a `Said`."""
+    for what is said about it: `f(t, m, out, own, number_of)` adds to a `Said`. "Quality" is what
+    protection and hexproof can be from: `f(p, m)` as `other_quality`."""
     compiled = re.compile(pattern)
 
     def add(f: Callable[..., Any]) -> Callable[..., Any]:
@@ -607,7 +610,7 @@ class Text(State):
     def subtype(self, p: str) -> str:
         if not p[:1].isupper():
             raise Refused(f"noun {p!r}")
-        forms = [p]
+        forms = [{"Mice": "Mouse", "Oxen": "Ox", "Pegasi": "Pegasus"}.get(p, p)]
         if p.endswith("s"):
             forms = [p[:-1]]
         if p.endswith("ies"):
@@ -901,6 +904,8 @@ class Text(State):
             return f"HowOften(when: {self.moved_then('land', 'to: Battlefield', True)})"
         if p == "1 life your opponents have lost this turn":
             return "HowMuch(when: LosesLife(who: Opponents))"
+        if m := re.fullmatch(r"(.+?) that entered the battlefield under your control this turn", p):
+            return f"HowOften(when: {self.moved_then(m[1], 'to: Battlefield', True)})"
         if re.fullmatch(r"creatures? that attacked this turn", p):
             return "AttackedWith(Players)"  # Whatever has become of them.
         return None
@@ -943,6 +948,8 @@ class Text(State):
                     raise Refused(text)  # The rest would happen even if they don't.
                 if sep in (" and ", ", and ") and re.match(r"[^.]*\bunless\b", rest):
                     raise Refused(text)  # Perhaps only if both aren't to happen.
+                if sep.startswith((",", " and")) and ELSE.search(clause):
+                    raise Refused(text)  # Both are what happens then.
                 time = OPENS.match(clause) if sep in (" and ", ", and ") else None
                 if time and not re.match(rf"[^.]* (?:{LASTS})\b", rest):
                     # "Until end of turn, this gets +1/+0 and creatures you control gain trample".
@@ -3003,7 +3010,9 @@ def subtypes(t: Text, text: str) -> list[str]:
     while left:
         n = next((n for n in (3, 2, 1) if " ".join(left[:n]) in t.cards.subtypes), 0)
         if not n:
-            raise Refused(f"subtype {left[0]!r}")
+            # "Are Foods", of several.
+            out.append(t.subtype(left.pop(0))[len('Subtype("') : -len('")')])
+            continue
         out.append(" ".join(left[:n]))
         left = left[n:]
     return out
@@ -4071,6 +4080,9 @@ def other_quality(written: str, whole: str, p: Parser) -> list[str]:
         return [f"ManaValue({'Le' if m[2] == 'less' else 'Ge'}, N({m[1]}))"]
     if re.fullmatch(r"(?:non-)?[A-Za-z]+ creatures|[A-Z][a-z]+", written):
         return [", ".join(Text(p).filters(written))]
+    for pattern, f in MORE.get("quality", ()):
+        if m := pattern.fullmatch(written):
+            return f(p, m)  # type: ignore[no-any-return]
     raise Refused(whole)
 
 
@@ -4605,6 +4617,13 @@ def abilities_in(t: Text, text: str, own: bool = False) -> list[str]:
 CHOSEN_COLOR = 'Named(word: Protection, what: [Chosen("color")])'
 
 
+def defining(ability: str) -> str:
+    """What always says its colors or subtypes does so in every zone. [CR 604.3, 604.3a]"""
+    does = r"((?:Colors|Subtypes|EverySubtype)\([^()]*\))"
+    m = re.fullmatch(rf"Static\(what: \[This\], does: \[{does}\]\)", ability)
+    return f"Defines([{m[1]}])" if m else ability
+
+
 def pieces(text: str) -> list[str]:
     """Each thing that is said: "gets +1/+1 and has flying" are two."""
     return re.split(rf"(?:,? and|,) (?:it |they )?(?:also )?(?=(?:{VERB})\b)", text)
@@ -4620,7 +4639,11 @@ def say(t: Text, text: str, *, own: bool = False, value: str | None = None) -> S
     out.does.sort(key=lambda d: not d.startswith("Lose"))
     # Only what a card or a token has by itself defines a characteristic. [CR 604.3a]
     out.does = [
-        d.replace("Defines([Base(", "Static(what: [This], does: [Base(")
+        re.sub(
+            r"Defines\(\[(?=(?:Base|Colors|Subtypes|EverySubtype)\()",
+            "Static(what: [This], does: [",
+            d,
+        )
         if "Create(" not in d
         else d
         for d in out.does
@@ -5197,6 +5220,10 @@ def refers(refs: str) -> set[str]:
     )
 
 
+#: What is done otherwise, as far as it goes: "If you can't, sacrifice it".
+ELSE = re.compile(r"(?:^|\. )If (?:you|they|that player) can't, [^.]*$", re.I)
+
+
 def about_these(found: list[str]) -> set[str]:
     """What effects are about, except for what they find or choose themselves."""
     return {x for x in refers(str(found)) if not x.startswith("Slot(")}
@@ -5515,7 +5542,7 @@ def these(cards: Parser, who: str, cond: str, about: re.Match[str] | None) -> st
 
 def kept(cards: Parser, phrase: str, first: bool) -> str:
     """The phrase with a capital again if it begins with a subtype."""
-    word = phrase.partition(" ")[0]
+    word = phrase.partition(" ")[0].rstrip(",")
     capital = word[:1].upper() + word[1:]
     try:
         Text(cards).subtype(capital)
@@ -6921,6 +6948,9 @@ class Parser(Card):
             abilities = framed(self, c, names, text, has_x)
         else:
             abilities = self.abilities(text, spell, has_x)
+        if self.holes is None:
+            for f in OF_FACE:
+                abilities = f(self, abilities)
         for at, stat, v in defined:
             says = rf"(?:Defines\(|Replace\(would: Enter\().*\bBase\([^\n]*\b{stat}: "
             if not any(re.match(says, a) for a in abilities):
@@ -7053,7 +7083,7 @@ class Parser(Card):
                         continue
                     except Refused:
                         if (
-                            not line.endswith(".")
+                            not line.endswith((".", '."'))
                             and "\n" not in line
                             and not low.startswith("enchant ")
                         ):
@@ -7086,7 +7116,7 @@ class Parser(Card):
                         if not has_x:
                             raise Refused("X")
                         used_x = True
-                    out += self.static(line)
+                    out += [defining(a) for a in self.static(line)]
             except Refused as e:
                 del out[before:]
                 out.append(self.hole(line, self.why or e))
