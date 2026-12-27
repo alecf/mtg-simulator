@@ -746,6 +746,589 @@ CARDS = {
         "with a duty counter on it. For as long as that creature has a duty counter on it, it is goaded, "
         "can't attack you or a permanent you control, and can't block creatures you control.",
     ),
+    "Credit Voucher": (
+        "Artifact",
+        "{2}",
+        "",
+        "{2}, {T}, Sacrifice this artifact: Shuffle any number of cards from your hand into your library,"
+        " then draw that many cards.",
+    ),
+    "Lat-Nam's Legacy": (
+        "Instant",
+        "{1}{U}",
+        "",
+        "Shuffle a card from your hand into your library. If you do, draw two cards at the beginning of "
+        "the next turn's upkeep.",
+    ),
+    "Stream of Thought": (
+        "Sorcery",
+        "{U}",
+        "",
+        "Target player mills four cards. You shuffle up to four cards from your graveyard into your "
+        "library.\n"
+        "Replicate {2}{U}{U}",
+    ),
+    "Cellar Door": (
+        "Artifact",
+        "{2}",
+        "",
+        "{3}, {T}: Target player puts the bottom card of their library into their graveyard. If it's a "
+        "creature card, you create a 2/2 black Zombie creature token.",
+    ),
+    "Trade Route Envoy": (
+        "Creature — Dog Soldier",
+        "{3}{G}",
+        "4/3",
+        "When this creature enters, draw a card if you control a creature with a counter on it. If you "
+        "don't draw a card this way, put a +1/+1 counter on this creature.",
+    ),
+    "Bison Whistle": (
+        "Artifact",
+        "{1}{G}",
+        "",
+        "{1}, {T}: Look at the top card of your library. If it's a Bison card, you may put it onto the "
+        "battlefield. If it's a creature card, you may reveal it and put it into your hand. Otherwise, "
+        "you may put it into your graveyard.",
+    ),
+    "Wand of Denial": (
+        "Artifact",
+        "{2}",
+        "",
+        "{T}: Look at the top card of target player's library. If it's a nonland card, you may pay 2 "
+        "life. If you do, put it into that player's graveyard.",
+    ),
+    "Infernal Kirin": (
+        "Legendary Creature — Kirin Spirit",
+        "{2}{B}{B}",
+        "3/3",
+        "Flying\n"
+        "Whenever you cast a Spirit or Arcane spell, target player reveals their hand and discards all "
+        "cards with that spell's mana value.",
+    ),
+    "Psychotic Episode": (
+        "Sorcery",
+        "{1}{B}{B}",
+        "",
+        "Target player reveals their hand and the top card of their library. You choose a card revealed "
+        "this way. That player puts the chosen card on the bottom of their library.\n"
+        "Madness {1}{B}",
+    ),
+    "Taster of Wares": (
+        "Creature — Goblin Warlock",
+        "{2}{B}",
+        "3/2",
+        "When this creature enters, target opponent reveals X cards from their hand, where X is the "
+        "number of Goblins you control. You choose one of those cards. That player exiles it. If an "
+        "instant or sorcery card is exiled this way, you may cast it for as long as you control this "
+        "creature, and mana of any type can be spent to cast that spell.",
+    ),
+    "Binding Negotiation": (
+        "Sorcery",
+        "{1}{B}",
+        "",
+        "Target opponent reveals their hand. You may choose a nonland card from it. If you do, they "
+        "discard it. Otherwise, you may put a face-up exiled card they own into their graveyard.",
+    ),
+    "Xander's Pact": (
+        "Sorcery",
+        "{4}{B}{B}",
+        "",
+        "Casualty 2\n"
+        "Each opponent exiles the top card of their library. You may cast spells from among those cards "
+        "this turn. If you cast a spell this way, pay life equal to that spell's mana value rather than "
+        "pay its mana cost.",
+    ),
+    "Nivix, Aerie of the Firemind": (
+        "Land",
+        "",
+        "",
+        "{T}: Add {C}.\n"
+        "{2}{U}{R}, {T}: Exile the top card of your library. Until your next turn, you may cast it if "
+        "it's an instant or sorcery spell.",
+    ),
+    "Kayla's Music Box": (
+        "Legendary Artifact",
+        "{2}",
+        "",
+        "{W}, {T}: Look at the top card of your library, then exile it face down.\n"
+        "{T}: Until end of turn, you may play cards you own exiled with Kayla's Music Box.",
+    ),
+    "Raphael, Most Attitude": (
+        "Legendary Creature — Mutant Ninja Turtle",
+        "{3}{R}",
+        "4/3",
+        "Menace\n"
+        "Alliance — Whenever another creature you control enters, you may exile the top card of your "
+        "library.\n"
+        "Whenever Raphael attacks, until end of turn, you may play a card exiled with Raphael.",
+    ),
+    "Unlucky Witness": (
+        "Creature — Human Citizen",
+        "{R}",
+        "1/1",
+        "When this creature dies, exile the top two cards of your library. Until your next end step, you "
+        "may play one of those cards.",
+    ),
+    "Nita, Forum Conciliator": (
+        "Legendary Creature — Human Advisor",
+        "{1}{W}{B}",
+        "2/3",
+        "Whenever you cast a spell you don't own, put a +1/+1 counter on each creature you control.\n"
+        "{2}, Sacrifice another creature: Exile target instant or sorcery card from an opponent's "
+        "graveyard. You may cast it this turn, and mana of any type can be spent to cast that spell. If "
+        "that spell would be put into a graveyard, exile it instead. Activate only as a sorcery.",
+    ),
+    "Meeting of the Five": (
+        "Sorcery",
+        "{3}{W}{U}{B}{R}{G}",
+        "",
+        "Exile the top ten cards of your library. You may cast spells with exactly three colors from "
+        "among them this turn. Add {W}{W}{U}{U}{B}{B}{R}{R}{G}{G}. Spend this mana only to cast spells "
+        "with exactly three colors.",
+    ),
+    "Memory Vessel": (
+        "Artifact",
+        "{3}{R}{R}",
+        "",
+        "{T}, Exile this artifact: Each player exiles the top seven cards of their library. Until your "
+        "next turn, players may play cards they exiled this way, and they can't play cards from their "
+        "hand. Activate only as a sorcery.",
+    ),
+    "Cryptic Pursuit": (
+        "Enchantment",
+        "{2}{U}{R}",
+        "",
+        "Whenever you cast an instant or sorcery spell from your hand, manifest the top card of your "
+        "library.\n"
+        "Whenever a face-down creature you control dies, exile it if it's an instant or sorcery card. You"
+        " may cast that card until the end of your next turn.",
+    ),
+    "Grinning Totem": (
+        "Artifact",
+        "{4}",
+        "",
+        "{2}, {T}, Sacrifice this artifact: Search target opponent's library for a card and exile it. "
+        "Then that player shuffles. Until the beginning of your next upkeep, you may play that card. At "
+        "the beginning of your next upkeep, if you haven't played it, put it into its owner's graveyard.",
+    ),
+    "Reweave": (
+        "Instant — Arcane",
+        "{5}{U}",
+        "",
+        "Target permanent's controller sacrifices it. If the player does, they reveal cards from the top "
+        "of their library until they reveal a permanent card that shares a card type with the sacrificed "
+        "permanent, put that card onto the battlefield, then shuffle.\n"
+        "Splice onto Arcane {2}{U}{U}",
+    ),
+    "Sanar, Innovative First-Year": (
+        "Legendary Creature — Goblin Sorcerer",
+        "{2}{U/R}{U/R}",
+        "2/4",
+        "Vivid — At the beginning of your first main phase, reveal cards from the top of your library "
+        "until you reveal X nonland cards, where X is the number of colors among permanents you control. "
+        "For each of those colors, you may exile a card of that color from among the revealed cards. Then"
+        " shuffle. You may cast the exiled cards this turn.",
+    ),
+    "Collision of Realms": (
+        "Sorcery",
+        "{6}{R}",
+        "",
+        "Each player shuffles all creatures they own into their library. Each player who shuffled a "
+        "nontoken creature into their library this way reveals cards from the top of their library until "
+        "they reveal a creature card, then puts that card onto the battlefield and the rest on the bottom"
+        " of their library in a random order.",
+    ),
+    "Will Riker, First in the Field": (
+        "Legendary Creature — Human Officer",
+        "{3}{R}",
+        "4/3",
+        "At the beginning of combat on your turn, reveal cards from the top of your library until you "
+        "reveal two land cards. Put those land cards onto the battlefield and the rest on the bottom of "
+        "your library in a random order. Sacrifice those lands at the beginning of your next end step.",
+    ),
+    "The Borg Queen": (
+        "Legendary Artifact Creature — Borg Noble",
+        "{4}{W}{U}{B}",
+        "4/4",
+        "Artifact creatures you control get +2/+2.\n"
+        "Whenever The Borg Queen enters or attacks, target opponent exiles cards from the top of their "
+        "library until they exile a creature card. Assimilate that card. They put the rest on the bottom "
+        "in a random order.",
+    ),
+    "Gift of Perfection": (
+        "Sorcery",
+        "{4}{U}",
+        "",
+        "Each opponent reveals cards from the top of their library until they reveal a creature card. "
+        "Assimilate one of the creature cards revealed this way. Then each opponent puts the other cards "
+        "they revealed this way on the bottom of their library in a random order.",
+    ),
+    "Getaway Barrel": (
+        "Artifact",
+        "{3}{R}",
+        "",
+        "When this artifact is put into a graveyard from the battlefield, reveal the top thirteen cards "
+        "of your library. Put a random creature card from among them onto the battlefield. Put the rest "
+        "on the bottom of your library in a random order.",
+    ),
+    "Rootless Yew": (
+        "Creature — Treefolk",
+        "{3}{G}{G}",
+        "5/4",
+        "When this creature dies, search your library for a creature card with power or toughness 6 or "
+        "greater, reveal it, put it into your hand, then shuffle.",
+    ),
+    "Zirilan of the Claw": (
+        "Legendary Creature — Lizard Shaman",
+        "{3}{R}{R}",
+        "3/4",
+        "{1}{R}{R}, {T}: Search your library for a Dragon permanent card, put that card onto the "
+        "battlefield, then shuffle. That Dragon gains haste until end of turn. Exile it at the beginning "
+        "of the next end step.",
+    ),
+    "Death's Oasis": (
+        "Enchantment",
+        "{W}{B}{G}",
+        "",
+        "Whenever a nontoken creature you control dies, mill two cards. Then return a creature card with "
+        "lesser mana value than the creature that died from your graveyard to your hand.\n"
+        "{1}, Sacrifice this enchantment: You gain life equal to the greatest mana value among creatures "
+        "you control.",
+    ),
+    "Gyrus, Waker of Corpses": (
+        "Legendary Creature — Hydra",
+        "{X}{B}{R}{G}",
+        "0/0",
+        "Gyrus enters with a number of +1/+1 counters on it equal to the amount of mana spent to cast it.\n"
+        "Whenever Gyrus attacks, you may exile target creature card with lesser power from your "
+        "graveyard. If you do, create a token that's a copy of that card and that's tapped and attacking."
+        " Exile the token at end of combat.",
+    ),
+    "Follow the Lumarets": (
+        "Sorcery",
+        "{1}{G}",
+        "",
+        "Infusion — Look at the top four cards of your library. You may reveal a creature or land card "
+        "from among them and put it into your hand. If you gained life this turn, you may instead reveal "
+        "two creature and/or land cards from among them and put them into your hand. Put the rest on the "
+        "bottom of your library in a random order.",
+    ),
+    "Vanish into Memory": (
+        "Instant",
+        "{2}{W}{U}",
+        "",
+        "Exile target creature. You draw cards equal to that creature's power. At the beginning of your "
+        "next upkeep, return that card to the battlefield under its owner's control. If you do, discard "
+        "cards equal to that creature's toughness.",
+    ),
+    "Torrent Elemental": (
+        "Creature — Elemental",
+        "{4}{U}",
+        "3/5",
+        "Flying\n"
+        "Whenever this creature attacks, tap all creatures defending player controls.\n"
+        "{3}{B/G}{B/G}: Put this card from exile onto the battlefield tapped. Activate only as a sorcery.",
+    ),
+    "Blood Spatter Analysis": (
+        "Enchantment",
+        "{B}{R}",
+        "",
+        "When this enchantment enters, it deals 3 damage to target creature an opponent controls.\n"
+        "Whenever one or more creatures die, mill a card and put a bloodstain counter on this "
+        "enchantment. Then sacrifice it if it has five or more bloodstain counters on it. When you do, "
+        "return target creature card from your graveyard to your hand.",
+    ),
+    "Dreams of Steel and Oil": (
+        "Sorcery",
+        "{B}",
+        "",
+        "Target opponent reveals their hand. You choose an artifact or creature card from it, then choose"
+        " an artifact or creature card from their graveyard. Exile the chosen cards.",
+    ),
+    "Distended Mindbender": (
+        "Creature — Eldrazi Insect",
+        "{8}",
+        "5/5",
+        "Emerge {5}{B}{B}\n"
+        "When you cast this spell, target opponent reveals their hand. You choose from it a nonland card "
+        "with mana value 3 or less and a card with mana value 4 or greater. That player discards those "
+        "cards.",
+    ),
+    "Lumbering Battlement": (
+        "Creature — Beast",
+        "{4}{W}",
+        "4/5",
+        "Vigilance\n"
+        "When this creature enters, exile any number of other nontoken creatures you control until it "
+        "leaves the battlefield.\n"
+        "This creature gets +2/+2 for each card exiled with it.",
+    ),
+    "Quarantine Field": (
+        "Enchantment",
+        "{X}{X}{W}{W}",
+        "",
+        "This enchantment enters with X isolation counters on it.\n"
+        "When this enchantment enters, for each isolation counter on it, exile up to one target nonland "
+        "permanent an opponent controls until this enchantment leaves the battlefield.",
+    ),
+    "Commander Spock": (
+        "Legendary Creature — Vulcan Human Scientist",
+        "{2}{G}{W}{U}",
+        "3/5",
+        "Strange new worlds — Whenever Commander Spock enters or attacks, reveal the top card of your "
+        "library. You may cast that card without paying its mana cost if that spell's mana value is equal"
+        " to or less than the number of differently named lands you control. If it's a land card, you may"
+        " put it onto the battlefield tapped. If that card is still on top of your library, draw a card.",
+    ),
+    "Seven of Nine, Unassimilated": (
+        "Legendary Artifact Creature — Human Officer",
+        "{1}{U}",
+        "0/4",
+        "At the beginning of your first main phase, draw a card. Then discard a card unless you control "
+        "five or more differently named lands.\n"
+        "{6}{U}: Seven of Nine's base power and toughness become 7/9. Activate only if you control seven "
+        "or more differently named lands.",
+    ),
+    "Nurturing Pixie": (
+        "Creature — Faerie Rogue",
+        "{W}",
+        "1/1",
+        "Flying\n"
+        "When this creature enters, return up to one target non-Faerie, nonland permanent you control to "
+        "its owner's hand. If a permanent was returned this way, put a +1/+1 counter on this creature.",
+    ),
+    "Essence Reliquary": (
+        "Artifact",
+        "{2}{W}",
+        "",
+        "{T}: Return another target permanent you control and all Auras you control attached to it to "
+        "their owner's hand. Activate only during your turn.",
+    ),
+    "Portal of Sanctuary": (
+        "Artifact",
+        "{2}{U}",
+        "",
+        "{1}, {T}: Return target creature you control and each Aura attached to it to their owners' "
+        "hands. Activate only during your turn.",
+    ),
+    "Cloak and Dagger, Entwined": (
+        "Legendary Creature — Human Hero",
+        "{1}{W}{B}",
+        "2/2",
+        "Deathtouch, lifelink\n"
+        "When Cloak and Dagger enter, choose target opponent and up to one target creature they control. "
+        "They reveal their hand. You may exile a nonland card from their hand or the chosen creature "
+        "until Cloak and Dagger leave the battlefield.",
+    ),
+    "The Fifteenth Doctor": (
+        "Legendary Creature — Time Lord Doctor",
+        "{2}{U}{R}",
+        "3/3",
+        "Whenever The Fifteenth Doctor enters or attacks, mill three cards. You may put an artifact card "
+        "with mana value 2 or 3 from among them into your hand.\n"
+        "The first nonartifact spell you cast each turn has improvise.",
+    ),
+    "Meek Attack": (
+        "Enchantment",
+        "{2}{R}",
+        "",
+        "{1}{R}: You may put a creature card with total power and toughness 5 or less from your hand onto"
+        " the battlefield. That creature gains haste. At the beginning of the next end step, sacrifice "
+        "that creature.",
+    ),
+    "Splinter, Aging Champion": (
+        "Legendary Creature — Mutant Ninja Rat",
+        "{2}{W}",
+        "2/2",
+        "When Splinter enters, destroy up to one target tapped creature.\n"
+        "When Splinter leaves the battlefield, you and another target player each draw a card.",
+    ),
+    "Kamahl's Summons": (
+        "Sorcery",
+        "{3}{G}",
+        "",
+        "Each player may reveal any number of creature cards from their hand. Then each player creates a "
+        "2/2 green Bear creature token for each card they revealed this way.",
+    ),
+    "Noetic Scales": (
+        "Artifact",
+        "{4}",
+        "",
+        "At the beginning of each player's upkeep, return to its owner's hand each creature that player "
+        "controls with power greater than the number of cards in their hand.",
+    ),
+    "Sanctifier en-Vec": (
+        "Creature — Human Cleric",
+        "{W}{W}",
+        "2/2",
+        "Protection from black and from red\n"
+        "When this creature enters, exile all cards that are black or red from all graveyards.\n"
+        "If a black or red permanent, spell, or card not on the battlefield would be put into a "
+        "graveyard, exile it instead.",
+    ),
+    "Corrupted Grafstone": (
+        "Artifact",
+        "{2}",
+        "",
+        "This artifact enters tapped.\n"
+        "{T}: Choose a color of a card in your graveyard. Add one mana of that color.",
+    ),
+    "Peace in Our Time": (
+        "Enchantment",
+        "{3}{W}",
+        "",
+        "At the beginning of combat on each player's turn, that player may draw a card. If they do, they "
+        "can't attack this turn and you put a peace counter on this enchantment.\n"
+        "At the beginning of your upkeep, if this enchantment has twelve or more peace counters on it, "
+        "you win the game.",
+    ),
+    "Mirror of Fate": (
+        "Artifact",
+        "{5}",
+        "",
+        "{T}, Sacrifice this artifact: Choose up to seven face-up exiled cards you own. Exile all the "
+        "cards from your library, then put the chosen cards on top of your library.",
+    ),
+    "Tell Me What You See": (
+        "Enchantment",
+        "{1}{B}",
+        "",
+        "When this enchantment enters, target opponent may have you draw a card. If they don't, they lose"
+        " 4 life and you surveil 1.\n"
+        "Whenever you face a dilemma, you may return this enchantment to its owner's hand.",
+    ),
+    "Aethermage's Touch": (
+        "Instant",
+        "{2}{W}{U}",
+        "",
+        "Reveal the top four cards of your library. You may put a creature card from among them onto the "
+        "battlefield. It gains \"At the beginning of your end step, return this creature to its owner's "
+        'hand." Then put the rest of the cards revealed this way on the bottom of your library in any '
+        "order.",
+    ),
+    "Evolving Door": (
+        "Artifact",
+        "{2}{G}",
+        "",
+        "{1}, {T}, Sacrifice a creature: Count the colors of the sacrificed creature, then search your "
+        "library for a creature card that's exactly that many colors plus one. Exile that card, then "
+        "shuffle. You may cast the exiled card. Activate only as a sorcery.",
+    ),
+    "Nick Fury, Spymaster": (
+        "Legendary Creature — Human Spy Hero",
+        "{4}{W}",
+        "4/4",
+        "First strike\n"
+        "Whenever a creature you control attacks alone, draw a card. Then you may put a creature card "
+        "with mana value 3 or less from your hand onto the battlefield. It enters tapped and attacking "
+        "and gains indestructible until end of turn.",
+    ),
+    "Ensign Pavel Chekov": (
+        "Legendary Creature — Human Pilot",
+        "{3}{U}",
+        "1/5",
+        "Strange new worlds — When Ensign Chekov enters, each opponent exiles the top X cards of their "
+        "library, where X is the number of differently named lands you control. For each opponent, choose"
+        " a land card that player owns exiled this way. You may play the chosen cards for as long as they"
+        " remain exiled.",
+    ),
+    "Alexander, Ship's Fool": (
+        "Legendary Creature — Klingon Human",
+        "{3}{R}{W}",
+        "3/5",
+        "Vigilance, haste\n"
+        "{T}: Each player reveals the top card of their library, then draws a card. Alexander deals X "
+        "damage to a random opponent, where X is the greatest mana value among cards revealed this way.",
+    ),
+    "Torch the Tower": (
+        "Instant",
+        "{R}",
+        "",
+        "Bargain\n"
+        "Torch the Tower deals 2 damage to target creature or planeswalker. If this spell was bargained, "
+        "instead it deals 3 damage to that permanent and you scry 1.\n"
+        "If a permanent dealt damage by Torch the Tower would die this turn, exile it instead.",
+    ),
+    "Sphere of Annihilation": (
+        "Artifact",
+        "{X}{B}",
+        "",
+        "This artifact enters with X void counters on it.\n"
+        "At the beginning of your upkeep, exile this artifact, all creatures and planeswalkers with mana "
+        "value less than or equal to the number of void counters on it, and all creature and planeswalker"
+        " cards in graveyards with mana value less than or equal to the number of void counters on it.",
+    ),
+    "Rites of Initiation": (
+        "Instant",
+        "{R}",
+        "",
+        "Discard any number of cards at random. Creatures you control get +1/+0 until end of turn for "
+        "each card discarded this way.",
+    ),
+    "Wanderwine Farewell": (
+        "Kindred Sorcery — Merfolk",
+        "{5}{U}{U}",
+        "",
+        "Convoke\n"
+        "Return one or two target nonland permanents to their owners' hands. Then if you control a "
+        "Merfolk, create a 1/1 white and blue Merfolk creature token for each permanent returned to its "
+        "owner's hand this way.",
+    ),
+    "Wormfang Crab": (
+        "Creature — Nightmare Crab",
+        "{3}{U}",
+        "3/6",
+        "This creature can't be blocked.\n"
+        "When this creature enters, an opponent chooses a permanent you control other than this creature "
+        "and exiles it.\n"
+        "When this creature leaves the battlefield, return the exiled card to the battlefield under its "
+        "owner's control.",
+    ),
+    "Summoner's Grimoire": (
+        "Artifact — Book Equipment",
+        "{3}{G}",
+        "",
+        "Job select\n"
+        'Equipped creature is a Shaman in addition to its other types and has "Whenever this creature '
+        "attacks, you may put a creature card from your hand onto the battlefield. If that card is an "
+        'enchantment card, it enters tapped and attacking."\n'
+        "Abraxas — Equip {3}",
+    ),
+    "Say Its Name": (
+        "Sorcery",
+        "{1}{G}",
+        "",
+        "Mill three cards. Then you may return a creature or land card from your graveyard to your hand.\n"
+        "Exile this card and two other cards named Say Its Name from your graveyard: Search your "
+        "graveyard, hand, and/or library for a card named Altanak, the Thrice-Called and put it onto the "
+        "battlefield. If you search your library this way, shuffle. Activate only as a sorcery.",
+    ),
+    "Arachnus Spinner": (
+        "Creature — Spider",
+        "{5}{G}",
+        "5/7",
+        "Reach\n"
+        "Tap an untapped Spider you control: Search your graveyard and/or library for a card named "
+        "Arachnus Web and put it onto the battlefield attached to target creature. If you search your "
+        "library this way, shuffle.",
+    ),
+    "Risen Executioner": (
+        "Creature — Zombie Warrior",
+        "{2}{B}{B}",
+        "4/3",
+        "This creature can't block.\n"
+        "Other Zombie creatures you control get +1/+1.\n"
+        "You may cast this creature from your graveyard if you pay {1} more to cast it for each other "
+        "creature card in your graveyard.",
+    ),
+    "Possibility Technician": (
+        "Creature — Kavu Artificer",
+        "{2}{R}",
+        "3/3",
+        "Whenever this creature or another Kavu you control enters, exile the top card of your library. "
+        "For as long as that card remains exiled, you may play it if you control a Kavu.\n"
+        "Warp {1}{R}",
+    ),
 }
 
 GAMES = {
@@ -1675,34 +2258,939 @@ GAMES = {
         to opp main
         = opp cant attack Hill Giant
     """,
+    "voucher": """
+        me: Credit Voucher
+        me hand: Shock; Memnite; Murder
+        me library: Hill Giant
+        activate Credit Voucher -> Shock; Memnite
+        = me library 31
+        = me board none
+    """,
+    "voucher none": """
+        me: Credit Voucher
+        me hand: Shock
+        activate Credit Voucher
+        = me hand Shock
+        = me library 30
+    """,
+    "legacy": """
+        me hand: Lat-Nam's Legacy; Shock
+        cast Lat-Nam's Legacy -> Shock
+        = me hand none
+        = me library 31
+        to opp upkeep
+        = me library 29
+    """,
+    "legacy none": """
+        me hand: Lat-Nam's Legacy
+        cast Lat-Nam's Legacy
+        to opp upkeep
+        = me library 30
+    """,
+    "stream": """
+        me hand: Stream of Thought
+        me graveyard: Shock; Memnite; Murder
+        cast Stream of Thought -> opp; Shock; Memnite
+        = opp library 26
+        = me library 32
+        = me graveyard Murder; Stream of Thought
+    """,
+    "door": """
+        me: Cellar Door
+        activate Cellar Door -> opp
+        = opp graveyard Wastes
+        = me board Cellar Door
+    """,
+    "envoy": """
+        me: Hill Giant (+1/+1 1)
+        me hand: Trade Route Envoy
+        cast Trade Route Envoy
+        = me library 29
+        = Trade Route Envoy 4/3
+    """,
+    "envoy alone": """
+        me: Hill Giant
+        me hand: Trade Route Envoy
+        cast Trade Route Envoy
+        = me library 30
+        = Trade Route Envoy 5/4
+    """,
+    "whistle": """
+        me: Bison Whistle
+        me library: Memnite; Shock
+        activate Bison Whistle
+        = me hand Memnite
+        = opp saw Memnite
+    """,
+    "whistle other": """
+        me: Bison Whistle
+        me library: Shock
+        activate Bison Whistle
+        = me graveyard Shock
+    """,
+    "whistle other no": """
+        me: Bison Whistle
+        me library: Shock
+        activate Bison Whistle -> no
+        = me top Shock
+    """,
+    "denial": """
+        me: Wand of Denial
+        opp library: Shock
+        activate Wand of Denial -> opp; yes
+        = opp graveyard Shock
+        = me life 18
+    """,
+    "denial land": """
+        me: Wand of Denial
+        opp library: Island
+        activate Wand of Denial -> opp
+        = opp graveyard none
+        = me life 20
+    """,
+    "kirin": """
+        me: Infernal Kirin
+        me hand: Lantern Kami
+        opp hand: Shock; Memnite; Raging Goblin; Hill Giant
+        cast Lantern Kami -> opp
+        = opp hand Memnite; Hill Giant
+    """,
+    "episode": """
+        me hand: Psychotic Episode
+        opp hand: Shock; Memnite
+        opp library: Murder; Hill Giant
+        cast Psychotic Episode -> opp; Murder
+        = opp hand Shock; Memnite
+        = opp top Hill Giant
+        = opp library 32
+    """,
+    "episode hand": """
+        me hand: Psychotic Episode
+        opp hand: Shock; Memnite
+        opp library: Murder
+        cast Psychotic Episode -> opp; Shock
+        = opp hand Memnite
+        = opp top Murder
+        = opp library 32
+    """,
+    "wares": """
+        me hand: Taster of Wares
+        me lands: 9 Swamp
+        opp hand: Shock; Memnite
+        cast Taster of Wares -> opp; Shock
+        = opp exile Shock
+        = me can cast Shock
+        cast Shock -> opp
+        = opp life 18
+    """,
+    "wares creature": """
+        me hand: Taster of Wares
+        opp hand: Memnite
+        cast Taster of Wares -> opp
+        = opp exile Memnite
+        = me cant cast Memnite
+    """,
+    "negotiation": """
+        me hand: Binding Negotiation
+        opp hand: Shock; Island
+        opp exile: Memnite
+        cast Binding Negotiation -> opp; Shock
+        = opp graveyard Shock
+        = opp exile Memnite
+    """,
+    "negotiation other": """
+        me hand: Binding Negotiation
+        opp hand: Shock; Island
+        opp exile: Memnite
+        cast Binding Negotiation -> opp
+        = opp hand Shock; Island
+        = opp graveyard none
+    """,
+    "negotiation exiled": """
+        me hand: Binding Negotiation
+        opp hand: Island
+        opp exile: Memnite
+        cast Binding Negotiation -> opp; Memnite
+        = opp graveyard Memnite
+    """,
+    "pact": """
+        me hand: Xander's Pact
+        me lands: 6 Swamp
+        opp: Memnite
+        opp library: Murder
+        cast Xander's Pact
+        cast Murder -> Memnite
+        = me life 17
+    """,
+    "nivix": """
+        me: Nivix, Aerie of the Firemind
+        me library: Shock; Shock; Island; Island
+        activate Nivix, Aerie of the Firemind
+        = me exile Shock
+        to opp main
+        = me can cast Shock
+        to my upkeep
+        = me cant cast Shock
+    """,
+    "nivix creature": """
+        me: Nivix, Aerie of the Firemind
+        me library: Memnite
+        activate Nivix, Aerie of the Firemind
+        = me cant cast Memnite
+    """,
+    "box": """
+        me: Kayla's Music Box
+        me library: Memnite; Shock
+        activate Kayla's Music Box
+        = me library 31
+        to my main
+        activate Kayla's Music Box #2
+        cast Memnite
+        = me board Kayla's Music Box; Memnite
+    """,
+    "raphael": """
+        me: Raphael, Most Attitude
+        me hand: 2 Memnite
+        me library: Ornithopter; Shock
+        cast Memnite
+        cast Memnite
+        = me exile Ornithopter; Shock
+        = me cant cast Ornithopter
+        attack Raphael, Most Attitude
+        cast Ornithopter
+        = me cant cast Shock
+    """,
+    "witness": """
+        me: Unlucky Witness
+        me hand: Shock
+        me library: Memnite; Ornithopter
+        cast Shock -> Unlucky Witness
+        cast Memnite
+        = me cant cast Ornithopter
+    """,
+    "nita": """
+        me: Nita, Forum Conciliator; Memnite
+        me lands: 6 Plains
+        opp graveyard: Shock
+        activate Nita, Forum Conciliator -> Shock
+        = opp exile Shock
+        cast Shock -> opp
+        = opp life 18
+        = opp exile Shock
+        = Nita, Forum Conciliator 3/4
+    """,
+    "five": """
+        me hand: Meeting of the Five
+        me lands: 2 Plains; 2 Island; 2 Swamp; 1 Mountain; 1 Forest
+        me library: Doran, the Siege Tower; Memnite; Shock; Island; Island; Island; Island; Island; Island; Island
+        cast Meeting of the Five
+        = me cant cast Memnite
+        cast Doran, the Siege Tower
+        = me board Doran, the Siege Tower
+    """,
+    "vessel": """
+        me: Memory Vessel
+        me hand: Memnite; Island
+        me library: Ornithopter
+        opp library: Shock
+        opp hand: Shock
+        activate Memory Vessel
+        = me cant cast Memnite
+        = me cant play Island
+        cast Ornithopter
+        = opp can cast Shock
+        to opp main
+        opp cast Shock -> me
+        = opp hand has Shock
+        = opp cant cast Shock
+    """,
+    "pursuit": """
+        me: Cryptic Pursuit
+        me hand: Shock; Pyroclasm
+        me lands: 9 Mountain
+        me library: Divination; Memnite
+        cast Shock -> opp
+        cast Pyroclasm
+        = me exile Divination
+        = me board Cryptic Pursuit
+    """,
+    "totem": """
+        me: Grinning Totem
+        opp library: Shock; Memnite
+        activate Grinning Totem -> opp; Memnite
+        = opp exile Memnite
+        = me can cast Memnite
+        to opp main
+        to my main
+        = opp graveyard Memnite
+        = me cant cast Memnite
+    """,
+    "totem played": """
+        me: Grinning Totem
+        opp library: Shock; Memnite
+        activate Grinning Totem -> opp; Memnite
+        cast Memnite
+        to opp main
+        to my main
+        = opp graveyard none
+        = me board Memnite
+    """,
+    "reweave": """
+        me hand: Reweave
+        opp: Hill Giant
+        opp library: Shock; Island; Memnite; Murder
+        cast Reweave -> Hill Giant
+        = opp board Memnite
+        = opp graveyard Hill Giant
+        = opp library 33
+    """,
+    "sanar": """
+        me: Sanar, Innovative First-Year; Hill Giant
+        me library: Island; Shock; Divination; Memnite
+        me lands: 4 Mountain; 4 Island
+        start: my upkeep
+        to my main -> Divination; Shock
+        = me exile Shock; Divination
+        = me can cast Shock
+    """,
+    "realms": """
+        me: Memnite; Ornithopter
+        me hand: Collision of Realms
+        me lands: 7 Mountain
+        opp: Hill Giant
+        cast Collision of Realms
+        = opp board Hill Giant
+        = opp library 30
+        = me library 31
+    """,
+    "riker": """
+        me: Will Riker, First in the Field
+        me library: Shock; Ghost Quarter; Memnite; Strip Mine; Murder
+        to my main2
+        = me board Will Riker, First in the Field; Ghost Quarter; Strip Mine
+        to opp main
+        = me board Will Riker, First in the Field
+        = me graveyard Ghost Quarter; Strip Mine
+    """,
+    "queen": """
+        me: The Borg Queen
+        opp library: Shock; Hill Giant; Murder
+        attack The Borg Queen -> opp
+        = me board The Borg Queen; Hill Giant
+        = Hill Giant 6/6
+        = opp exile none
+        = opp library 32
+    """,
+    "gift": """
+        me hand: Gift of Perfection
+        opp library: Shock; Hill Giant; Murder
+        cast Gift of Perfection
+        = me board Hill Giant
+        = Hill Giant 4/4
+        = opp library 32
+        = opp top Murder
+    """,
+    "barrel": """
+        me: Getaway Barrel
+        me hand: Shatter
+        me library: Shock; Memnite; Island
+        cast Shatter -> Getaway Barrel
+        = me board Memnite
+        = me library 32
+    """,
+    "yew": """
+        me: Rootless Yew
+        me hand: Murder
+        me library: Hill Giant; Colossal Dreadmaw
+        cast Murder -> Rootless Yew; Colossal Dreadmaw
+        = me hand Colossal Dreadmaw
+    """,
+    "claw": """
+        me: Zirilan of the Claw
+        me library: Hill Giant; Shivan Dragon
+        activate Zirilan of the Claw -> Shivan Dragon
+        = Shivan Dragon has haste
+        to opp upkeep
+        = me exile Shivan Dragon
+    """,
+    "oasis": """
+        me: Death's Oasis; Hill Giant
+        me hand: Murder
+        me library: Memnite; Colossal Dreadmaw
+        cast Murder -> Hill Giant
+        = me hand Memnite
+        = me graveyard Hill Giant; Colossal Dreadmaw; Murder
+    """,
+    "gyrus": """
+        me: Gyrus, Waker of Corpses (+1/+1 3)
+        me graveyard: Memnite; Colossal Dreadmaw
+        attack Gyrus, Waker of Corpses -> Memnite
+        = me exile Memnite
+        = opp life 16
+        = me board Gyrus, Waker of Corpses
+    """,
+    "lumarets": """
+        me hand: Follow the Lumarets
+        me library: Memnite; Shock; Hill Giant; Murder
+        cast Follow the Lumarets -> Memnite
+        = me hand Memnite
+        = me library 33
+    """,
+    "lumarets gained": """
+        me hand: Follow the Lumarets; Healing Salve
+        me library: Memnite; Shock; Hill Giant; Murder
+        cast Healing Salve -> mode 1; me
+        cast Follow the Lumarets -> Memnite; Hill Giant
+        = me hand Memnite; Hill Giant
+        = me library 32
+    """,
+    "vanish": """
+        me: Hill Giant (+1/+1 2)
+        me hand: Vanish into Memory
+        cast Vanish into Memory -> Hill Giant
+        = me library 25
+        = me exile Hill Giant
+        to my main
+        = me board Hill Giant
+        = me count Wastes 0
+    """,
+    "torrent": """
+        me exile: Torrent Elemental
+        activate Torrent Elemental
+        = Torrent Elemental tapped
+    """,
+    "spatter": """
+        me: Blood Spatter Analysis; Memnite; Ornithopter
+        me graveyard: Hill Giant
+        me hand: Shock; Murder
+        cast Shock -> Memnite
+        = Blood Spatter Analysis bloodstain 1
+        = me library 29
+    """,
+    "steel": """
+        me hand: Dreams of Steel and Oil
+        opp hand: Memnite; Shock
+        opp graveyard: Hill Giant; Murder
+        cast Dreams of Steel and Oil -> opp
+        = opp exile Memnite; Hill Giant
+        = opp hand Shock
+    """,
+    "mindbender": """
+        me hand: Distended Mindbender
+        opp hand: Shock; Colossal Dreadmaw; Island; Memnite
+        cast Distended Mindbender -> opp; Shock
+        = opp hand Island; Memnite
+        = opp graveyard Shock; Colossal Dreadmaw
+    """,
+    "battlement": """
+        me: Memnite; Hill Giant
+        me hand: Lumbering Battlement; Murder
+        cast Lumbering Battlement -> Memnite; Hill Giant
+        = Lumbering Battlement 8/9
+        = me exile Memnite; Hill Giant
+        cast Murder -> Lumbering Battlement
+        = me board Memnite; Hill Giant
+    """,
+    "field": """
+        me hand: Quarantine Field; Disenchant
+        me lands: 9 Plains
+        opp: Memnite; Hill Giant; Ornithopter
+        cast Quarantine Field -> 2; Memnite; Hill Giant
+        = opp board Ornithopter
+        = opp exile Memnite; Hill Giant
+        cast Disenchant -> Quarantine Field
+        = opp board Memnite; Hill Giant; Ornithopter
+    """,
+    "spock casts": """
+        me: Commander Spock
+        me library: Shock; Memnite
+        attack Commander Spock -> Shock; opp
+        = opp graveyard none
+        = me graveyard Shock
+        = me library 31
+    """,
+    "spock dear spell": """
+        me: Commander Spock
+        me library: Air Elemental; Craw Wurm
+        attack Commander Spock -> Air Elemental
+        = me board has Air Elemental
+        = me hand none
+    """,
+    "spock too dear": """
+        me: Commander Spock
+        me library: Craw Wurm
+        attack Commander Spock
+        = me board Commander Spock
+        = me hand Craw Wurm
+    """,
+    "spock land": """
+        me: Commander Spock
+        me library: Wastes
+        attack Commander Spock -> yes
+        = Wastes tapped
+        = me hand none
+    """,
+    "spock land kept": """
+        me: Commander Spock
+        me library: Wastes
+        attack Commander Spock -> no
+        = me hand Wastes
+    """,
+    "seven": """
+        me: Seven of Nine, Unassimilated
+        start: my upkeep
+        to my main
+        = me hand 2 Wastes
+    """,
+    "seven discards": """
+        me: Seven of Nine, Unassimilated
+        me lands: 6 Island
+        me hand: Shock
+        me library: Memnite
+        start: my upkeep
+        to my main
+        = me graveyard Shock
+        = me hand Memnite; Wastes
+    """,
+    "pixie": """
+        me: Memnite
+        me hand: Nurturing Pixie
+        cast Nurturing Pixie -> Memnite
+        = me hand Memnite
+        = Nurturing Pixie 2/2
+    """,
+    "pixie none": """
+        me: Memnite
+        me hand: Nurturing Pixie
+        cast Nurturing Pixie -> none
+        = me board Memnite; Nurturing Pixie
+        = Nurturing Pixie 1/1
+    """,
+    "reliquary": """
+        me: Essence Reliquary; Hill Giant; Holy Strength (on Hill Giant)
+        opp: Pacifism (on Hill Giant)
+        activate Essence Reliquary -> Hill Giant
+        = me hand Hill Giant; Holy Strength
+        = opp graveyard Pacifism
+    """,
+    "reliquary their turn": """
+        me: Essence Reliquary; Hill Giant
+        start: opp main
+        = me cant activate Essence Reliquary
+    """,
+    "portal": """
+        me: Portal of Sanctuary; Hill Giant; Holy Strength (on Hill Giant)
+        opp: Pacifism (on Hill Giant)
+        activate Portal of Sanctuary -> Hill Giant
+        = me hand Hill Giant; Holy Strength
+        = opp hand Pacifism
+    """,
+    "cloak hand": """
+        me hand: Cloak and Dagger, Entwined; Shock
+        opp: Hill Giant
+        opp hand: Murder; Island
+        cast Cloak and Dagger, Entwined -> opp; Hill Giant; Murder
+        = opp exile Murder
+        = opp board Hill Giant
+        cast Shock -> Cloak and Dagger, Entwined
+        = opp hand Murder; Island
+    """,
+    "cloak creature": """
+        me hand: Cloak and Dagger, Entwined; Shock
+        opp: Hill Giant
+        opp hand: Murder; Island
+        cast Cloak and Dagger, Entwined -> opp; Hill Giant; Hill Giant
+        = opp exile Hill Giant
+        = opp hand Murder; Island
+        cast Shock -> Cloak and Dagger, Entwined
+        = opp board Hill Giant
+    """,
+    "cloak nothing": """
+        me hand: Cloak and Dagger, Entwined
+        opp: Hill Giant
+        opp hand: Murder
+        cast Cloak and Dagger, Entwined -> opp; Hill Giant; none
+        = opp exile none
+    """,
+    "doctor": """
+        me: The Fifteenth Doctor
+        me library: Sol Ring; Millstone; Shock
+        attack The Fifteenth Doctor -> Millstone
+        = me hand Millstone
+        = me graveyard Sol Ring; Shock
+    """,
+    "meek again": """
+        me: Meek Attack
+        me hand: Goblin Piker; Hill Giant
+        activate Meek Attack -> Goblin Piker
+        = Goblin Piker has haste
+        to opp upkeep
+        = me graveyard Goblin Piker
+        = me hand Hill Giant
+    """,
+    "meek too big": """
+        me: Meek Attack
+        me hand: Hill Giant
+        activate Meek Attack
+        = me hand Hill Giant
+    """,
+    "splinter": """
+        me hand: Splinter, Aging Champion; Shock
+        opp: Hill Giant (tapped)
+        cast Splinter, Aging Champion -> Hill Giant
+        = opp graveyard Hill Giant
+        cast Shock -> Splinter, Aging Champion; opp
+        = me library 29
+        = opp library 29
+    """,
+    "summons": """
+        me hand: Kamahl's Summons; Hill Giant; Memnite; Shock
+        opp hand: Goblin Piker; Shock
+        cast Kamahl's Summons -> Hill Giant; Memnite
+        = me count Bear 2
+        = opp count Bear 0
+    """,
+    "scales": """
+        me: Noetic Scales; Hill Giant; Memnite; Grizzly Bears
+        me hand: Shock; Shock
+        start: opp end
+        to my upkeep
+        = me board Noetic Scales; Memnite; Grizzly Bears
+    """,
+    "scales theirs": """
+        me: Noetic Scales
+        opp: Hill Giant
+        opp hand: none
+        me hand: Shock; Shock; Shock; Shock
+        start: my end
+        to opp draw
+        = opp board none
+    """,
+    "sanctifier": """
+        me hand: Sanctifier en-Vec; Shock; Opt
+        opp graveyard: Shock; Opt
+        me graveyard: Murder; Island
+        cast Sanctifier en-Vec
+        = opp graveyard Opt
+        = me graveyard Island
+        cast Shock -> opp
+        = me exile Murder; Shock
+        cast Opt
+        = me graveyard Island; Opt
+    """,
+    "sanctifier dies": """
+        me hand: Murder; Murder
+        me: Sanctifier en-Vec
+        opp: Hill Giant; Air Elemental
+        cast Murder -> Hill Giant
+        = opp exile Hill Giant
+        cast Murder -> Air Elemental
+        = opp graveyard Air Elemental
+    """,
+    "grafstone": """
+        me: Corrupted Grafstone
+        me lands: none
+        me graveyard: Shock
+        me hand: Raging Goblin; Lantern Kami
+        cast Raging Goblin
+        = me board has Raging Goblin
+    """,
+    "grafstone other color": """
+        me: Corrupted Grafstone
+        me lands: none
+        me graveyard: Shock
+        me hand: Lantern Kami
+        = me cant cast Lantern Kami
+    """,
+    "peace": """
+        me: Peace in Our Time; Hill Giant
+        start: my main
+        to my combat -> yes
+        = me cant attack Hill Giant
+        = Peace in Our Time peace 1
+        = me library 29
+    """,
+    "peace no": """
+        me: Peace in Our Time; Hill Giant
+        start: my main
+        to my combat -> no
+        = me can attack Hill Giant
+        = Peace in Our Time peace 0
+    """,
+    "peace wins": """
+        me: Peace in Our Time (peace 12)
+        start: my main
+        = Peace in Our Time peace 12
+    """,
+    "mirror": """
+        me: Mirror of Fate
+        me exile: Shock; Memnite; Murder
+        activate Mirror of Fate -> Memnite; Shock
+        = me library 2
+    """,
+    "dilemma": """
+        me hand: Tell Me What You See
+        cast Tell Me What You See -> opp; no
+        = opp life 16
+    """,
+    "dilemma yes": """
+        me hand: Tell Me What You See
+        cast Tell Me What You See -> opp; yes
+        = opp life 20
+        = me library 29
+    """,
+    "touch": """
+        me hand: Aethermage's Touch
+        me library: Shock; Hill Giant; Memnite; Murder; Opt
+        cast Aethermage's Touch -> Hill Giant
+        = me board Hill Giant
+        = me top Opt
+        = me library 34
+        to opp upkeep
+        = me hand Hill Giant
+    """,
+    "touch none": """
+        me hand: Aethermage's Touch
+        me library: Shock; Hill Giant; Memnite; Murder; Opt
+        cast Aethermage's Touch -> none
+        = me board none
+        = me top Opt
+    """,
+    "door again": """
+        me: Evolving Door; Memnite; Hill Giant
+        me library: Wastes; Goblin Piker
+        activate Evolving Door -> Memnite; Goblin Piker; Goblin Piker
+        = me board has Goblin Piker
+        = me graveyard Memnite
+        = me library 31
+    """,
+    "door colored": """
+        me: Evolving Door; Hill Giant
+        me library: Goblin Piker; Baleful Strix
+        activate Evolving Door -> Baleful Strix; none
+        = me exile Baleful Strix
+    """,
+    "fury": """
+        me: Nick Fury, Spymaster; Goblin Piker
+        me hand: Memnite; Air Elemental
+        opp: Hill Giant
+        attack Goblin Piker -> Memnite
+        = Memnite tapped
+        = Memnite has indestructible
+        = opp life 17
+        = me library 29
+    """,
+    "fury two": """
+        me: Nick Fury, Spymaster; Goblin Piker
+        me hand: Memnite
+        attack Goblin Piker; Nick Fury, Spymaster
+        = me hand Memnite
+    """,
+    "chekov": """
+        me hand: Ensign Pavel Chekov
+        opp library: Shock; Wastes; Shock; Memnite; Shock; Murder
+        cast Ensign Pavel Chekov -> Wastes
+        = opp library 31
+        play Wastes
+        = me board has Wastes
+    """,
+    "alexander": """
+        me: Alexander, Ship's Fool
+        me library: Hill Giant
+        opp library: Shock
+        activate Alexander, Ship's Fool
+        = opp life 16
+        = me hand Hill Giant
+        = opp hand Shock
+    """,
+    "torch": """
+        me hand: Torch the Tower
+        opp: Goblin Piker
+        cast Torch the Tower -> Goblin Piker
+        = opp exile Goblin Piker
+    """,
+    "torch bargained": """
+        me: Sol Ring
+        me hand: Torch the Tower
+        opp: Hill Giant
+        cast Torch the Tower -> Optional cost 2; Hill Giant
+        = opp exile Hill Giant
+        = me board none
+    """,
+    "sphere": """
+        me: Sphere of Annihilation (void 2); Memnite; Hill Giant
+        opp: Goblin Piker; Sol Ring
+        opp graveyard: Memnite; Shock; Hill Giant
+        start: opp end
+        to my draw
+        = me board Hill Giant
+        = opp board Sol Ring
+        = opp graveyard Shock; Hill Giant
+    """,
+    "rites": """
+        me: Memnite; Hill Giant
+        me hand: Rites of Initiation; Shock; Murder; Opt
+        cast Rites of Initiation -> 2
+        = Memnite 3/1
+        = Hill Giant 5/3
+        = me library 30
+    """,
+    "rites none": """
+        me: Memnite
+        me hand: Rites of Initiation; Shock
+        cast Rites of Initiation -> 0
+        = Memnite 1/1
+        = me hand Shock
+    """,
+    "farewell": """
+        me: Merfolk of the Pearl Trident
+        me hand: Wanderwine Farewell
+        opp: Hill Giant; Memnite
+        cast Wanderwine Farewell -> Hill Giant; Memnite
+        = opp hand Hill Giant; Memnite
+        = me count Merfolk 3
+    """,
+    "farewell alone": """
+        me hand: Wanderwine Farewell
+        opp: Hill Giant
+        cast Wanderwine Farewell -> Hill Giant
+        = opp hand Hill Giant
+        = me count Merfolk 0
+    """,
+    "crab": """
+        me: Hill Giant
+        me lands: 9 Island
+        me hand: Wormfang Crab; Murder
+        cast Wormfang Crab -> Hill Giant
+        = me exile Hill Giant
+    """,
+    "crab leaves": """
+        me: Hill Giant; Memnite
+        me hand: Wormfang Crab; Murder
+        cast Wormfang Crab -> Memnite
+        = me exile Memnite
+        cast Murder -> Wormfang Crab
+        = me board has Memnite
+    """,
+    "grimoire": """
+        me hand: Summoner's Grimoire; Air Elemental; Shock
+        cast Summoner's Grimoire
+        = me count Shaman 1
+    """,
+    "grimoire attack": """
+        me: Summoner's Grimoire; Memnite
+        me hand: Air Elemental
+        activate Summoner's Grimoire -> Memnite
+        attack Memnite -> Air Elemental
+        = me board has Air Elemental
+        = opp life 19
+        = me untapped 17
+    """,
+    "grimoire enchantment": """
+        me: Summoner's Grimoire; Memnite
+        me hand: Boon Satyr
+        activate Summoner's Grimoire -> Memnite
+        attack Memnite -> Boon Satyr
+        = Boon Satyr tapped
+        = opp life 15
+    """,
+    "say": """
+        me hand: Say Its Name
+        me library: Shock; Memnite; Wastes
+        cast Say Its Name -> yes; Memnite
+        = me hand Memnite
+        = me graveyard Shock; Wastes; Say Its Name
+    """,
+    "say thrice": """
+        me graveyard: Say Its Name; Say Its Name; Say Its Name
+        me library: Altanak, the Thrice-Called; Shock
+        activate Say Its Name -> mode 1; Altanak, the Thrice-Called
+        = me board has Altanak, the Thrice-Called
+        = me exile 3 Say Its Name
+    """,
+    "say twice": """
+        me graveyard: Say Its Name; Say Its Name
+        = me cant activate Say Its Name
+    """,
+    "spinner": """
+        me: Arachnus Spinner
+        me library: Shock; Arachnus Web
+        opp: Hill Giant
+        activate Arachnus Spinner -> Hill Giant; mode 1; Arachnus Web
+        = me board Arachnus Spinner; Arachnus Web
+        = opp cant attack Hill Giant
+    """,
+    "spinner graveyard": """
+        me: Arachnus Spinner
+        me graveyard: Arachnus Web
+        me library: Shock
+        opp: Hill Giant
+        activate Arachnus Spinner -> Hill Giant; mode 2
+        = me board Arachnus Spinner; Arachnus Web
+        = me top Shock
+    """,
+    "executioner": """
+        me graveyard: Risen Executioner; Hill Giant; Memnite; Shock
+        cast Risen Executioner
+        = me board Risen Executioner
+        = me untapped 14
+    """,
+    "technician": """
+        me hand: Possibility Technician
+        me library: Shock
+        cast Possibility Technician
+        = me exile Shock
+        to opp upkeep
+        to my main
+        = me can cast Shock
+    """,
+    "technician gone": """
+        me hand: Possibility Technician; Murder
+        me library: Shock
+        cast Possibility Technician
+        cast Murder -> Possibility Technician
+        = me cant cast Shock
+    """,
 }
 
 KINDS = [
     "Adventure",
+    "Advisor",
     "Ally",
     "Angel",
+    "Arcane",
+    "Artificer",
     "Assassin",
     "Aura",
     "Avatar",
     "Background",
     "Bat",
+    "Bear",
     "Beast",
     "Bird",
+    "Bison",
+    "Book",
     "Borg",
     "Case",
     "Chandra",
     "Citizen",
     "Cleric",
     "Construct",
+    "Crab",
     "Demon",
     "Detective",
     "Devil",
     "Dinosaur",
+    "Doctor",
+    "Dog",
     "Dragon",
     "Druid",
     "Elder",
+    "Eldrazi",
+    "Elemental",
     "Elf",
     "Equipment",
+    "Faerie",
     "Fox",
     "Giant",
     "Goblin",
@@ -1711,36 +3199,57 @@ KINDS = [
     "Hero",
     "Horror",
     "Human",
+    "Hydra",
+    "Insect",
+    "Kavu",
+    "Kirin",
+    "Klingon",
     "Knight",
     "Kor",
+    "Lizard",
     "Mercenary",
     "Merfolk",
     "Monk",
+    "Mutant",
+    "Nightmare",
+    "Ninja",
     "Nixilis",
+    "Noble",
+    "Officer",
     "Ogre",
     "Otter",
     "Phyrexian",
+    "Pilot",
     "Pirate",
+    "Rat",
     "Robot",
     "Rogue",
     "Saga",
     "Samurai",
     "Saproling",
+    "Scientist",
     "Shade",
     "Shaman",
     "Shapeshifter",
     "Soldier",
+    "Sorcerer",
     "Sphinx",
     "Spider",
+    "Spirit",
+    "Spy",
+    "Tower",
     "Treasure",
+    "Treefolk",
     "Turtle",
     "Vampire",
     "Villain",
+    "Vulcan",
     "Warlock",
     "Warrior",
     "Wizard",
     "Wolf",
     "Zombie",
+    "Time Lord",
 ]
 
 PARSER = Parser(KINDS)

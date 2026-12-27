@@ -215,6 +215,8 @@ def one_spell(t: Text, p: str) -> str:
         what.append("NoAbilities")
     elif rest == "that's one or more colors without {X} in its mana cost":
         what += ["Not(Colorless)", "Not(HasX)"]
+    elif rest == "with exactly three colors":
+        what.append("ColorCount(Eq, N(3))")
     elif rest == "you don't own":
         what.append("Not(OwnedBy(You))")
     elif m2 := re.fullmatch(r"from (your graveyard|exile|your hand)", rest):

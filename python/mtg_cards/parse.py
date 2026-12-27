@@ -7193,6 +7193,8 @@ class Parser(Card):
             how = ", tapped: true" if there[1] else ""
             how += ", combat: Some(Attacking())" if there[2] else ""
             effect, zone = f"!(effects: [Move(what: This, to: Battlefield{how})])", "Hand"
+        elif effect.startswith("Put this card from exile onto the battlefield"):
+            zone = "Exile"
         elif BURIED.search(re.sub(r"\"[^\"]*\"", "", effect)) and zone == "Battlefield":
             if re.search(r"\b(?:Tap|Untap|This)\b", str(paid)):
                 raise Refused(effect)  # It would have to be somewhere else for that.

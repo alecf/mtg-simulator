@@ -450,7 +450,9 @@ def one_of_yours_this_turn(t: Text, m: re.Match[str]) -> list[str]:
     return [f'Choose(from: {f}, slot: "{slot}")', f"Rules(rules: {listing(rules)})"]
 
 
-@first_rule(r"exile any number of (other )?([^.]+? you control) until ~ leaves the battlefield")
+@first_rule(
+    r"exile any number of (other )?([^.]+? you control) until (?:~|it) leaves the battlefield"
+)
 def many_until_it_leaves(t: Text, m: re.Match[str]) -> list[str]:
     """[CR 610.3]"""
     f = listing([*t.filters(m[2]), *(["Other"] if m[1] else [])])
