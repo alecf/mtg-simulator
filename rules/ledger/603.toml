@@ -110,6 +110,8 @@ tests = [
   "crates/cards/tests/rules/wanted_last.rs::damage_dealt_at_once",
   "crates/cards/tests/rules/wanted_more.rs::together_for_each_player",
   "crates/cards/tests/rules/wanted_too.rs::suspended_for_x",
+  "python/tests/test_audit_read8.py::test_several_creatures_deal_their_damage_at_once",
+  "python/tests/test_audit_read8.py::test_what_one_creature_deals_to_several_is_dealt_once",
 ]
 examples = [
   { hash = "5407c6182f83", tests = ["crates/cards/tests/rules/triggers.rs::dying_together"] },

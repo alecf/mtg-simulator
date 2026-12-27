@@ -1161,6 +1161,10 @@ class Text(State):
 
     def counted(self, p: str) -> str | None:
         """How often something happened this turn: "creatures that died this turn"."""
+        if m := re.fullmatch(r"creatures? that (crewed|saddled) (?:it|~) this turn", p):
+            # Also those that have left since. [CR 608.2i]
+            act = "Crew" if m[1] == "crewed" else "Saddle"
+            return f"HowMany(when: Does(act: {act}, what: [Type(Creature)], to: [This]))"
         if m := re.fullmatch(r"creatures? that convoked (~|this spell|it)", p):
             # Those that have left the battlefield since have convoked it too [CR 608.2i], which the
             # engine doesn't count for a static ability.
@@ -7347,6 +7351,8 @@ class Parser(Card):
         self.name = ""
         #: The front face has an ability that keeps which cards it exiled.
         self.exiles_first = False
+        #: The back face asks for what the front exiled, whether the front does so or not.
+        self.back_asks = False
         #: Why the rule for a line that looks like this one didn't take it.
         self.why: Refused | None = None
         #: Of a card that melds: the name of the other one.
@@ -7673,7 +7679,12 @@ class Parser(Card):
             kind = "Omen"
         if first["type_line"].endswith("Room"):
             kind = "Room"
-        front = self.face(first)
+        # An ability of one face can be linked to one of the other. [CR 607.1b]
+        self.back_asks = kind == "Back" and "exiled with " in second.get("oracle_text", "")
+        try:
+            front = self.face(first)
+        finally:
+            self.back_asks = False
         # What the front exiled is still exiled with it when the back is up. [CR 712.15]
         self.exiles_first &= kind == "Back"
         return f"({front}, other: {kind}({self.face(second)}))"
