@@ -1033,8 +1033,6 @@ class Text(State):
                 bodies.append(f'(cost: [Mana("{m[1]}")], {t.body(m[2])[1:]}')
             elif m := re.fullmatch(r"((?:\{P\})+) — (.+)", o):
                 bodies.append(f"(paws: {len(m[1]) // 3}, {t.body(m[2])[1:]}")
-            elif m := re.fullmatch(r"((?:\{P\})+) — (.+)", o):
-                bodies.append(f"(paws: {len(m[1]) // 3}, {t.body(m[2])[1:]}")
             else:
                 bodies.append(t.body(o))
             self.used_x |= t.used_x
@@ -1051,9 +1049,6 @@ class Text(State):
                 raise failed
             return f'if_paid: (name: "{name[0]}", min: {least}, max: {there}), '
         again = " You may choose the same mode more than once."
-        if m := re.fullmatch(rf"Choose up to ({NUM}) \{{P\}} worth of modes\.{again}", head):
-            most = NUMBERS[m[1]]
-            return f"min: 0, max: {most}, repeat: true, paws: {most}, "
         if m := re.fullmatch(rf"Choose up to ({NUM}) \{{P\}} worth of modes\.{again}", head):
             most = NUMBERS[m[1]]
             return f"min: 0, max: {most}, repeat: true, paws: {most}, "
