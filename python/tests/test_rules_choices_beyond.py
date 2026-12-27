@@ -892,6 +892,10 @@ def test_what_stays_refused(text: str) -> None:
 
 def test_abilities_alone() -> None:
     """Not spells, and mana abilities as well. [CR 113.7, 602.1, 605.1a]"""
-    assert "of: Opponents, abilities: true" in meaning("This creature can't be the target of abilities your opponents control.")
-    found = meaning("Whenever you activate an ability of a creature, draw a card. This ability triggers only once each turn.")
+    assert "of: Opponents, abilities: true" in meaning(
+        "This creature can't be the target of abilities your opponents control."
+    )
+    found = meaning(
+        "Whenever you activate an ability of a creature, draw a card. This ability triggers only once each turn."
+    )
     assert "mana: true" in found
