@@ -123,6 +123,10 @@ def named(t: Text) -> str:
 def witness(t: Text, found: list[str], text: str) -> str | None:
     if all(ALWAYS.match(f) for f in found) or found[0].startswith("Search("):
         return None
+    if len(found) == 1 and re.fullmatch(
+        r"exiles? (?:(?:your|their) hand|all cards from (?:your|their) (?:hand|graveyard))", text
+    ):
+        return None  # That can be done with an empty hand or graveyard, too. [CR 118.12]
     last = found[-1]
     of = re.search(r"\bTarget\((\d+)\)", last)
     if len(found) == 1 and of and "max" not in t.targets[int(of[1])]:

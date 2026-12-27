@@ -230,7 +230,7 @@ def harmless(
     t: Text, m: re.Match[str], out: Said, own: bool, number_of: Callable[[str], str]
 ) -> None:
     """What it doesn't assign isn't dealt, and nothing is prevented. [CR 510.1c]"""
-    out.rules.append("Replace(would: Damage(by: WHAT, combat: true), does: [Do([])])")
+    out.rules.append("Cant(what: AssignCombatDamage(WHAT))")
 
 
 @rule(
@@ -238,7 +238,7 @@ def harmless(
 )
 def harmless_now(t: Text, m: re.Match[str]) -> list[str]:
     what = subject(t, m[1]) if m[1] != "~" else "[This]"
-    found = f"Replace(would: Damage(by: {what}, combat: true), does: [Do([])])"
+    found = f"Cant(what: AssignCombatDamage({what}))"
     return [f"Rules(rules: [{found}]{SPAN[m[2]]})"]
 
 
@@ -246,7 +246,7 @@ def harmless_now(t: Text, m: re.Match[str]) -> list[str]:
 def and_harmless(t: Text, m: re.Match[str]) -> list[str]:
     if not t.same:
         raise Refused("who")
-    found = f"Replace(would: Damage(by: {describes(t.same)}, combat: true), does: [Do([])])"
+    found = f"Cant(what: AssignCombatDamage({describes(t.same)}))"
     return [f"Rules(rules: [{found}]{SPAN[m[1]]})"]
 
 

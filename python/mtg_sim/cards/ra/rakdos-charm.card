@@ -1,5 +1,5 @@
 // Rakdos Charm | cd4ed863
-(name: "Rakdos Charm", mana_cost: "{B}{R}", types: [Instant], abilities: [Spell(modes: (options: [(targets: [(what: [Player])], effects: [Move(what: All([In(Graveyard), OwnedBy(Target(0))]), to: Exile)]), (targets: [(what: [Type(Artifact)])], effects: [Destroy(Target(0))]), (effects: [ForEach(what: Players, slot: "they", do: [Damage(source: All([Type(Creature), ControlledBy(Slot("they"))]), to: Slot("they"), amount: N(1))])])]))])
+(name: "Rakdos Charm", mana_cost: "{B}{R}", types: [Instant], abilities: [Spell(modes: (options: [(targets: [(what: [Player])], effects: [Move(what: All([In(Graveyard), OwnedBy(Target(0))]), to: Exile)]), (targets: [(what: [Type(Artifact)])], effects: [Destroy(Target(0))]), (effects: [Damage(source: All([Type(Creature)]), to: Controller(Slot("source")), amount: N(1))])]))])
 
 - a graveyard
 me hand: Rakdos Charm
