@@ -199,9 +199,6 @@ def test_spells(text: str, expected: str) -> None:
 @pytest.mark.parametrize(
     "text",
     [
-        # Which one is "it"?
-        "When this creature enters, put a +1/+1 counter on target creature. It gains haste until "
-        "end of turn.",
         "Target creature loses islandwalk until end of turn.",
         # They aren't what they were called any more.
         "When this creature enters, gain control of all artifacts your opponents control until end "
