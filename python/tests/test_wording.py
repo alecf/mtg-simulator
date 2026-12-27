@@ -64,12 +64,12 @@ def test_a_gained_ability_never_gets_a_printed_line() -> None:
     printed = CARDS["Basking Rootwalla"]["abilities"]
     text = "{1}{G}: It gets +2/+2.\nMadness {0}"
     gained = CARDS["Prodigal Sorcerer"]["abilities"][0]
-    assert Told([gained], text, printed).say(0) == "{T}: damage"
+    assert Told([gained], text, printed).say(0) == "{T}: Damage"
     both = Told([*printed, gained], text, printed)
     assert [both.say(i) for i in range(3)] == [
         "{1}{G}: It gets +2/+2.",
         "Madness {0}",
-        "{T}: damage",
+        "{T}: Damage",
     ]
 
 
