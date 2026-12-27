@@ -183,7 +183,11 @@ fn can_be_finished(game: &Game, offered: Answer, rng: &mut Rng) -> Result<Option
                 continue;
             };
             // The last one needs no copy.
-            break if left.is_empty() { (open.pop().expect("it is there").0, a) } else { (g.clone(), a) };
+            break if left.is_empty() {
+                (open.pop().expect("it is there").0, a)
+            } else {
+                (g.clone(), a)
+            };
         };
         g.submit(a.clone()).map_err(|e| format!("{a:?} was refused: {e}"))?;
         let Some(d) = g.run().cloned() else { return Ok(Some(true)) };
