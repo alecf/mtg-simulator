@@ -64,7 +64,8 @@ def of_base_power(t: Text, m: re.Match[str]) -> list[str]:
 
 @more("filters", r"([A-Z]\w+(?:, [A-Z]\w+)+,? and/or [A-Z]\w+)( you control)?")
 def of_several_types(t: Text, m: re.Match[str]) -> list[str]:
-    kinds = [all_of(t.filters(s)) for s in re.split(r",? and/or |, ", m[1])]
+    names = re.sub(r"\bMice\b", "Mouse", m[1])
+    kinds = [all_of(t.filters(s)) for s in re.split(r",? and/or |, ", names)]
     return [one_of(kinds), *(["ControlledBy(You)"] if m[2] else [])]
 
 
