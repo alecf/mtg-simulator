@@ -11,7 +11,12 @@ THEN = "When you next cast a creature spell this turn, "
 
 
 def test_next_creature_enters_with_a_counter() -> None:
-    add(card("Smith Bear", f"{{1}}: {THEN}that creature enters with two additional +1/+1 counters on it."))
+    add(
+        card(
+            "Smith Bear",
+            f"{{1}}: {THEN}that creature enters with two additional +1/+1 counters on it.",
+        )
+    )
     add(card("Small Bear", ""), card("Late Bear", ""))
     t = Table(["Smith Bear"], hand=["Small Bear", "Late Bear"])
     t.activate("Smith Bear")
@@ -68,14 +73,24 @@ def test_one_from_each_graveyard() -> None:
 
 
 def test_a_token_with_a_name() -> None:
-    add(card("Awoken Bear", "{1}: Create Ashaya, the Awoken World, a legendary 4/4 green Bear creature token."))
+    add(
+        card(
+            "Awoken Bear",
+            "{1}: Create Ashaya, the Awoken World, a legendary 4/4 green Bear creature token.",
+        )
+    )
     t = Table(["Awoken Bear"])
     t.activate("Awoken Bear")
     assert t.names() == ["Ashaya, the Awoken World", "Awoken Bear"]
 
 
 def test_mills_as_many_as_it_costs() -> None:
-    add(card("Miller Bear", "Sacrifice this creature: Target player mills cards equal to this creature's power."))
+    add(
+        card(
+            "Miller Bear",
+            "Sacrifice this creature: Target player mills cards equal to this creature's power.",
+        )
+    )
     t = Table(["Miller Bear"])
     t.activate("Miller Bear", OPPONENT)
     assert len(t.cards("graveyard", 1)) == 2
@@ -86,6 +101,9 @@ def test_mills_as_many_as_it_costs() -> None:
     [
         # Each has a number of their own.
         "{1}: Each opponent mills cards equal to the number of cards in their hand.",
+        # It isn't the spell that gains it, and what else it is isn't clear enough.
+        "Whenever you cast a spell, put a +1/+1 counter on this creature and it gains haste until end "
+        "of turn.",
         # Whose haste is this?
         "{1}: Draw a card. It gains haste until end of turn.",
     ],
