@@ -144,6 +144,7 @@ tests = [
   "crates/cards/tests/rules/wanted_costs.rs::an_equip_ability_that_costs_less_for_some_targets",
   "crates/cards/tests/rules/x.rs::x_defined_by_the_target",
   "crates/engine/src/card.rs::targets_that_depend_on_other_targets",
+  "python/tests/test_rules_statics_rare.py::test_a_flagbearer_has_to_be_a_target",
 ]
 examples = [
   { hash = "c0b6c586aecc", tests = ["crates/cards/tests/rules/examples.rs::one_word_target_or_two"] },
@@ -225,6 +226,7 @@ tests = [
   "crates/cards/tests/rules/totals.rs::more_for_each_target",
   "crates/cards/tests/rules/totals.rs::the_total_is_locked_in",
   "crates/cards/tests/rules/wanted.rs::flashback_costs_change",
+  "crates/cards/tests/rules/wanted_costs.rs::a_card_that_costs_more_from_exile",
   "crates/cards/tests/rules/wanted_costs.rs::abilities_that_target_this",
   "crates/cards/tests/rules/wanted_costs.rs::an_ability_that_costs_less_by_a_targets_power",
   "crates/cards/tests/rules/wanted_costs.rs::an_ability_that_costs_less_for_each",
@@ -235,6 +237,7 @@ tests = [
   "crates/cards/tests/rules/wanted_costs.rs::only_the_ability_that_says_so",
   "crates/cards/tests/rules/x.rs::x_defined_by_the_target",
   "crates/engine/src/total.rs::the_order_of_reductions",
+  "python/tests/test_rules_statics.py::test_the_first_creature_spell_each_turn",
 ]
 
 ["601.2g"]
@@ -347,6 +350,10 @@ tests = [
   "crates/cards/tests/rules/permissions.rs::a_card_without_a_mana_cost",
   "crates/cards/tests/rules/permissions.rs::casting_a_card_from_the_graveyard_or_exile",
   "crates/cards/tests/rules/wanted_too.rs::spells_for_life_from_the_library",
+  "python/tests/test_rules_statics.py::test_colorless_spells_are_not_lands",
+  "python/tests/test_rules_statics.py::test_lands_from_the_graveyard",
+  "python/tests/test_rules_statics.py::test_one_noncreature_spell_each_turn",
+  "python/tests/test_rules_statics_newer.py::test_too_early_in_the_game",
 ]
 
 ["601.3a"]
@@ -382,6 +389,7 @@ tests = [
   "crates/cards/tests/rules/limits.rs::as_though_they_had_flash",
   "crates/cards/tests/rules/limits.rs::flash_if_x_is_small",
   "crates/cards/tests/rules/setup.rs::a_leyline",
+  "python/tests/test_rules_statics_rare.py::test_the_first_creature_spell_at_any_time",
 ]
 examples = [
   { hash = "3d7902ec7457", tests = ["crates/cards/tests/rules/examples.rs::bestowing_as_though_it_had_flash"] },

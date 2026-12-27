@@ -328,8 +328,8 @@ class AddMana:
 
 @dataclass(frozen=True, slots=True)
 class ChooseWord:
-    """A color, or a land or creature type: the word to replace in a text, or the one to
-    replace it with."""
+    """A color, a card type, or a land or creature type: the word to replace in a text, or the one
+    to replace it with."""
 
     word: str
 
