@@ -225,6 +225,7 @@ tests = [
   "crates/cards/tests/rules/totals.rs::more_for_each_target",
   "crates/cards/tests/rules/totals.rs::the_total_is_locked_in",
   "crates/cards/tests/rules/wanted.rs::flashback_costs_change",
+  "crates/cards/tests/rules/wanted_costs.rs::a_card_that_costs_more_from_exile",
   "crates/cards/tests/rules/wanted_costs.rs::abilities_that_target_this",
   "crates/cards/tests/rules/wanted_costs.rs::an_ability_that_costs_less_by_a_targets_power",
   "crates/cards/tests/rules/wanted_costs.rs::an_ability_that_costs_less_for_each",
