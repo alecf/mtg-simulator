@@ -499,6 +499,8 @@ decklist) until a card has been brought in without being shown.
   doesn't mention are listed apart: something gave them to it.
 - **Zones are piles beside the hand**, with the newest card on top: graveyard and exile always, the command
   zone, phased-out permanents, and the opponent's graveyard when there is something in them.
+- **Holding a card down enlarges it**, and nothing else: the click at the end of a hold is ignored.
+- **"Attack all"** takes, creature by creature, what `next_picks` offers, so it is never an illegal attack.
 
 ## Testing only what changed
 - **`./verify` skips a test only if nothing it depends on has changed since it passed**, not by which

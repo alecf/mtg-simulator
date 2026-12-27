@@ -16,6 +16,7 @@ from mtg_sim import _native
 from mtg_sim.types import outcome_from_json
 
 from .decks import Imported
+from .oracle import Texts
 
 Json = Any
 #: Who answers for a player. For two people, both seats are "human": what is missing is a way to
@@ -86,9 +87,11 @@ def ability_text(ability: Json) -> str:
     return f"{cost or 'Free'}: {', '.join(does).lower() if not only_makes_mana(ability) else ', '.join(does)}"
 
 
-def card(o: Json) -> Json:
+def card(o: Json, texts: Texts | None = None) -> Json:
     """What the page needs to draw something."""
     c = o["face"] or o["chars"]
+    # What has lost all abilities doesn't do what it says.
+    says = texts.of(c["name"]) if texts and c["name"] and c["abilities"] else None
     keywords = []
     for kind, value in map(variant, c["abilities"]):
         if kind == "Keyword":
@@ -99,9 +102,14 @@ def card(o: Json) -> Json:
     if c["subtypes"]:
         line += " — " + " ".join(c["subtypes"])
     size = None if c["power"] is None else f"{c['power']}/{c['toughness']}"
+    told = ("Keyword", "Named", "Activated")
     return {
         "id": o["id"],
+        "owner": o["owner"],
         "name": c["name"] or ("Face-down card" if o["face_down"] else "Ability"),
+        "text": says or "",
+        # It does more than the keywords and activated abilities below, and there is no text.
+        "unknown": says is None and any(variant(a)[0] not in told for a in c["abilities"]),
         "cost": c["mana_cost"] or "",
         "type": line,
         "types": c["types"],
@@ -123,9 +131,13 @@ def card(o: Json) -> Json:
 
 class Session:
     def __init__(
-        self, deck: Imported, seats: tuple[Seat, ...] = ("human", "idle"), seed: int | None = None
+        self,
+        deck: Imported,
+        seats: tuple[Seat, ...] = ("human", "idle"),
+        seed: int | None = None,
+        texts: Texts | None = None,
     ) -> None:
-        self.deck, self.seats = deck, seats
+        self.deck, self.seats, self.texts = deck, seats, texts
         self.stop_always = False
         self.auto_pay = True
         self.restart(seed)
@@ -221,6 +233,22 @@ class Session:
             self._game.submit(json.dumps(step["Done"]))
             self._advance()
 
+    def attack_all(self, player: int) -> None:
+        """Attack with everything that can and hasn't been asked about yet, players rather than
+        what they control. The engine only offers what is legal together with the rest."""
+        d = self._decision()
+        if d is None or d["decider"] != player or variant(d["kind"])[0] != "Attack":
+            raise ValueError("this player isn't choosing attackers")
+
+        def wish(pick: Json) -> int:
+            kind, value = variant(pick)
+            return 0 if kind != "Attack" else 2 if "Player" in value[1] else 1
+
+        answered = len(self._undo)
+        while len(self._undo) == answered:
+            wishes = [wish(p) for p in self._next(d)]
+            self.pick(player, wishes.index(max(wishes)))
+
     def undo(self) -> None:
         """Back to the start of this answer, or else to the question before."""
         if self._picks:
@@ -244,6 +272,15 @@ class Session:
         """Everything the page of this player gets. It is made only from their observation."""
         o = json.loads(self._game.observe(player))
         cards = self._cards(o)
+
+        def draw(zone: list[Json]) -> list[Json]:
+            return [card(c, self.texts) for c in zone]
+
+        zones = ("battlefield", "stack", "exile", "command", "phased_out")
+        drawn = {z: draw(o[z]) for z in zones}
+        for c in drawn["command"]:
+            if c["name"] == "Ability":
+                c["name"] = "Emblem"
         d = o["decision"]
         question = None
         if d is not None:
@@ -254,6 +291,7 @@ class Session:
                 "priority": d["reason"] == "Priority",
                 "options": [label(p, cards, player) for p in self._next(d)],
                 "started": bool(self._picks),
+                "attack": variant(d["kind"])[0] == "Attack",
             }
         result = self._game.outcome()
         winners = None if result is None else list(outcome_from_json(json.loads(result)).winners)
@@ -266,12 +304,13 @@ class Session:
                 {
                     **{k: p[k] for k in ("life", "hand_size", "library_size", "counters")},
                     "mana": [LETTERS[m] for m in p["mana"]],
-                    "hand": [card(c) for c in p["hand"]],
-                    "graveyard": [card(c) for c in p["graveyard"]],
+                    "hand": draw(p["hand"]),
+                    "graveyard": draw(p["graveyard"]),
                 }
                 for p in o["players"]
             ],
-            **{z: [card(c) for c in o[z]] for z in ("battlefield", "stack", "exile", "command")},
+            **drawn,
+            "texts": self.texts.state if self.texts else "missing",
             "attacking": [a["obj"] for a in o["combat"]],
             "question": question,
             "over": winners is not None,

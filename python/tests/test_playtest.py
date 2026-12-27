@@ -51,6 +51,28 @@ def test_casting_pays_by_itself_and_can_be_undone() -> None:
     assert s.view(0) == before
 
 
+def test_attacking_with_everything() -> None:
+    s = start("20 Mountain\n40 Raging Goblin", seed=3)
+    with pytest.raises(ValueError):
+        s.attack_all(0)
+    while s.view(0)["turn"] < 5 or not s.view(0)["question"]["attack"]:
+        texts = [o["text"] for o in s.view(0)["question"]["options"]]
+        wanted = ("Play Mountain", "Cast Raging Goblin", "Leave out Raging Goblin", "Pass")
+        click(s, next(w for w in wanted if w in texts))
+    before = s.view(0)
+    mine = [c["id"] for c in before["battlefield"] if c["name"] == "Raging Goblin"]
+    assert len(mine) > 2
+    s.attack_all(0)
+    after = s.view(0)
+    assert after["players"][1]["life"] == before["players"][1]["life"] - len(mine)
+    s.undo()
+    assert s.view(0) == before
+    # Whoever was left out before stays out.
+    s.pick(0, 0)
+    s.attack_all(0)
+    assert s.view(0)["players"][1]["life"] == before["players"][1]["life"] - len(mine) + 1
+
+
 def test_restarting_with_the_same_shuffle() -> None:
     s = Session(read(BURN), seed=5)
     names = [c["name"] for c in s.view(0)["players"][0]["hand"]]

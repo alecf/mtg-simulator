@@ -12,6 +12,7 @@ from importlib.resources import files
 from typing import Any
 
 from .decks import read
+from .oracle import Texts
 from .session import Session
 
 #: The seat that the browser plays. For two players, a secret link for each seat would say which.
@@ -19,7 +20,8 @@ PLAYER = 0
 
 
 class App:
-    def __init__(self) -> None:
+    def __init__(self, texts: Texts | None = None) -> None:
+        self.texts = texts
         self.session: Session | None = None
         self.lock = threading.Lock()
 
@@ -32,7 +34,7 @@ class App:
                     return {"missing": deck.missing}
                 if deck.main.total() < 7:
                     raise ValueError("the deck needs at least 7 cards")
-                self.session = Session(deck)
+                self.session = Session(deck, texts=self.texts)
             s = self.session
             if s is None:
                 return {"game": None}
@@ -41,6 +43,8 @@ class App:
                     pass
                 case "pick":
                     s.pick(PLAYER, int(data["index"]))
+                case "attack_all":
+                    s.attack_all(PLAYER)
                 case "undo":
                     s.undo()
                 case "restart":
@@ -54,8 +58,8 @@ class App:
             return {"game": s.view(PLAYER)}
 
 
-def make_server(port: int) -> ThreadingHTTPServer:
-    app = App()
+def make_server(port: int, texts: Texts | None = None) -> ThreadingHTTPServer:
+    app = App(texts)
     page = files(__package__).joinpath("index.html").read_bytes()
 
     class Handler(BaseHTTPRequestHandler):
@@ -98,10 +102,12 @@ def main() -> None:
     parser.add_argument("--port", type=int, default=8642)
     parser.add_argument("--no-browser", action="store_true")
     args = parser.parse_args()
+    texts = Texts()
+    texts.update_soon()
     try:
-        server = make_server(args.port)
+        server = make_server(args.port, texts)
     except OSError:  # Something else uses it.
-        server = make_server(0)
+        server = make_server(0, texts)
     url = f"http://localhost:{server.server_port}"
     print(f"Playtester at {url} (Ctrl+C to stop)")
     if not args.no_browser:

@@ -25,14 +25,42 @@
   #mine { flex: 1; justify-content: flex-end; }
   #theirs { max-height: 24vh; }
   .row { display: flex; flex-wrap: wrap; gap: 6px; min-height: 0; }
-  #hand { min-height: 122px; }
-  .card { position: relative; width: 104px; height: 116px; padding: 5px 6px; border-radius: 6px; color: #1f1d1a; background: #d2cfc8;
+  #bottom { display: flex; gap: 14px; align-items: flex-end; }
+  /* Cards overlap when there are too many for the width. */
+  #hand { flex: 1; min-width: 0; min-height: 168px; display: flex; gap: 6px; padding: 2px; }
+  .slot { flex: 0 1 126px; min-width: 0; } .slot:last-child { flex-shrink: 0; }
+  .slot:hover, .slot:focus-within { z-index: 1; }
+  #piles { display: flex; gap: 8px; }
+  .pile { width: 104px; padding: 0; background: none; border: 0; border-radius: 6px; font-size: 12px; }
+  .pile:hover:not(:disabled) { background: none; }
+  .pile .top { height: 140px; border-radius: 6px; }
+  .pile .top.none { border: 2px dashed #56626b; }
+  .pile .top .card { width: 104px; height: 140px; box-shadow: 2px 2px 0 #56626b; }
+  .pile.can .top { outline: 2px solid #ffd36e; }
+  .pile .title { display: block; padding: 3px 0 0; font-size: 11px; color: #a4aeb5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pile:hover:not(:disabled) .title { color: #e9e6de; }
+  .pile:disabled { opacity: .6; }
+  #viewer { width: min(900px, 92vw); max-height: 86vh; padding: 14px; border: 1px solid #56626b; border-radius: 8px; background: #20262b; color: inherit; overflow: auto; }
+  #viewer::backdrop { background: #0a0d0fb0; }
+  #viewer header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  #viewer h2 { margin: 0; font-size: 16px; }
+  #viewer .row { gap: 8px; }
+  #preview { position: fixed; z-index: 10; margin: 0; padding: 0; border: 0; background: none; overflow: visible; cursor: pointer; }
+  .holds { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+  #preview .card { width: 270px; height: auto; min-height: 340px; max-height: 96vh; padding: 12px 14px; font-size: 16px; border-radius: 11px; box-shadow: 0 6px 24px #000a; }
+  #preview .card .small, #preview .card .cost { font-size: 13px; } #preview .card .text { font-size: 14px; -webkit-mask: none; mask: none; }
+  #preview .card .size { font-size: 20px; }
+  .card { position: relative; width: 126px; height: 164px; padding: 5px 6px; border-radius: 6px; color: #1f1d1a; background: #d2cfc8;
           border: 2px solid transparent; font-size: 12px; overflow: hidden; display: flex; flex-direction: column; }
   .card.White { background: #f3eccb } .card.Blue { background: #a9cde4 } .card.Black { background: #a9a2a7 }
   .card.Red { background: #e9a78d } .card.Green { background: #a6cba0 } .card.many { background: #dfc377 }
-  .card.land { background: #c4b49a; height: 62px; }
-  .card .name { font-weight: 600; } .card .cost { font-size: 11px; }
-  .card .small { font-size: 10px; } .card .size { margin-top: auto; text-align: right; font-weight: 700; font-size: 14px; }
+  .card.land { background: #c4b49a; } .card.basic { height: 62px; }
+  .card .name { font-weight: 600; line-height: 1.2; } .card .cost { float: right; margin-left: 4px; font-size: 10px; font-weight: 400; }
+  .card .type { flex: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #preview .card .type { white-space: normal; }
+  .pile .card .name { font-size: 11px; }
+  .card .small { font-size: 10px; } .card .text { flex: 0 1 auto; min-height: 0; margin-top: 3px; padding-top: 3px; border-top: 1px solid #1f1d1a33; font-size: 10px; line-height: 1.25; overflow: hidden; white-space: pre-line; overflow-wrap: anywhere; }
+  .card .text.long { -webkit-mask: linear-gradient(#000 75%, transparent); mask: linear-gradient(#000 75%, transparent); }
+  .card .notes { font-weight: 600; } .card .missing { font-style: italic; } .card .size { margin-top: auto; text-align: right; font-weight: 700; font-size: 14px; }
   .card.tapped { opacity: .55; } .card.tapped::after { content: "tapped"; position: absolute; left: 6px; bottom: 4px; font-size: 10px; font-weight: 600; }
   .card.can { border-color: #ffd36e; box-shadow: 0 0 0 2px #ffd36e66; cursor: pointer; }
   .card.attacking { outline: 2px solid #ff7657; }
@@ -66,12 +94,16 @@
     <div id="bar"></div>
     <div id="theirs" class="field"></div>
     <div id="mine" class="field"></div>
-    <div id="hand" class="row"></div>
+    <div id="bottom">
+      <div id="hand"></div>
+      <div id="piles"></div>
+    </div>
   </div>
   <aside id="side">
     <div id="question" role="status"></div>
     <div id="options"></div>
     <div id="zones"></div>
+    <p class="hint" id="texts" hidden></p>
     <div class="tools">
       <button id="undo">Undo (Z)</button>
       <button id="again">Restart (R)</button>
@@ -81,15 +113,21 @@
     <div>
       <label><input type="checkbox" id="autopay"> Pay mana automatically</label>
       <label><input type="checkbox" id="stops"> Stop at every step</label>
-      <p class="hint">Space takes the yellow button. Steps where you usually do
+      <p class="hint">Hold the mouse down on a card to enlarge it. Space takes the yellow button. Steps where you usually do
         nothing, and all of the opponent's turn, are passed unless you stop at every step.</p>
     </div>
   </aside>
 </div>
 
+<dialog id="viewer" aria-labelledby="viewed">
+  <header><h2 id="viewed"></h2><button id="close">Close</button></header>
+  <div class="row" id="inside"></div>
+</dialog>
+<div id="preview" popover="manual"></div>
+
 <script>
 const $ = id => document.getElementById(id);
-let game = null, menu = null, busy = false;
+let game = null, menu = null, busy = false, viewing = null;
 
 async function call(action, data = {}) {
   if (busy) return;
@@ -102,7 +140,11 @@ async function call(action, data = {}) {
       Object.entries(out.missing).map(([n, c]) => `• ${n}` + (c.length ? ` (did you mean ${c.join(", ")}?)` : "")).join("\n"));
     $("problem").textContent = problem ?? "";
     if (problem) { if (game) $("question").textContent = problem; return; }
-    game = out.game; menu = null; draw();
+    game = out.game; menu = null;
+    // Stay in a pile only while choosing several cards from it.
+    const pile = game && piles().find(p => p.id === viewing);
+    if (!pile || !game.question?.started || !canPick(pile)) viewing = null;
+    draw(); awaitTexts();
   } catch { $("problem").textContent = $("question").textContent = "The server isn't answering. Is mtg-playtest still running?"; }
   finally { busy = false; }
 }
@@ -116,29 +158,107 @@ function el(tag, cls, text) {
 
 const options = () => (game.question?.options ?? []).map((o, index) => ({ ...o, index }));
 
-function drawCard(c) {
+/** What it does, in the words of the card, or else as far as the engine can say. */
+function describe(c) {
+  // "Suspend 1—{R}" on the card is "Suspend" here. What the card doesn't say was given to it.
+  const more = c.keywords.filter(k => !c.text.toLowerCase().includes(k.toLowerCase()));
+  const lines = c.text ? [c.text] : [...c.keywords, ...c.abilities];
+  return { text: lines.join("\n"), more: c.text ? more : [], missing: c.unknown };
+}
+
+/** The face of a card, without anything to click. */
+function face(c) {
   const land = c.types.includes("Land") && !c.types.includes("Creature");
   const color = c.colors.length > 1 ? "many" : c.colors[0] ?? "";
   const e = el("div", `card ${land ? "land" : color}`);
-  const mine = options().filter(o => o.card === c.id);
+  if (land && c.type.startsWith("Basic")) e.classList.add("basic");
   if (c.tapped) e.classList.add("tapped");
   if (game.attacking.includes(c.id)) e.classList.add("attacking");
-  e.append(el("div", "name", c.name));
-  if (c.cost) e.append(el("div", "cost", c.cost));
-  if (!land) e.append(el("div", "small", c.type));
-  const notes = [...c.keywords, ...Object.entries(c.counters).map(([k, n]) => `${n} ${k}`)];
+  const name = el("div", "name");
+  if (c.cost) name.append(el("span", "cost", c.cost));
+  name.append(c.name);
+  e.append(name);
+  if (!e.classList.contains("basic")) e.append(el("div", "small type", c.type));
+  const says = describe(c);
+  const notes = [...says.more, ...Object.entries(c.counters).map(([k, n]) => `${n} ${k}`)];
   if (c.damage) notes.push(`${c.damage} damage`);
   if (c.sick && !c.keywords.includes("Haste")) notes.push("summoning sick");
-  if (notes.length) e.append(el("div", "small", notes.join(", ")));
+  if (notes.length) e.append(el("div", "small notes", notes.join(", ")));
+  if (says.text && !e.classList.contains("basic")) e.append(el("div", "text", says.text));
+  if (says.missing) e.append(el("div", "small missing", "Has abilities whose text isn't available"));
   if (c.size) e.append(el("div", "size", c.size));
-  e.title = [c.name + " " + c.cost, c.type, ...c.keywords, ...c.abilities].join("\n");
+  return e;
+}
+
+let enlarged = null;   // The id of the card that is shown large.
+let swallow = false;   // The click at the end of a hold does nothing.
+addEventListener("pointerdown", () => { swallow = false; }, true);
+addEventListener("keydown", () => { swallow = false; }, true);
+addEventListener("click", e => {
+  if (swallow) { swallow = false; e.stopImmediatePropagation(); e.preventDefault(); }
+}, true);
+
+/** Holding it down shows it large, until that is clicked or it is held again. */
+function enlarges(e, c) {
+  let timer = null, from = null;
+  const stop = () => { clearTimeout(timer); timer = null; };
+  e.classList.add("holds");
+  e.addEventListener("pointerdown", ev => {
+    if (ev.button !== 0) return;
+    from = ev;
+    stop();
+    timer = setTimeout(() => {
+      timer = null;
+      if (!e.isConnected) return;
+      swallow = true;
+      if (enlarged === c.id) shrink(); else enlarge(e, c);
+    }, 400);
+  });
+  e.addEventListener("pointermove", ev => {
+    if (timer && Math.hypot(ev.clientX - from.clientX, ev.clientY - from.clientY) > 10) stop();
+  });
+  for (const end of ["pointerup", "pointercancel", "pointerleave"]) e.addEventListener(end, stop);
+  // A long touch would open the menu of the browser.
+  e.addEventListener("contextmenu", ev => { if (timer || swallow) ev.preventDefault(); });
+}
+
+/** Beside the card, and inside the window. */
+function enlarge(e, c) {
+  shrink();
+  const p = $("preview"), at = e.getBoundingClientRect(), large = face(c);
+  large.classList.remove("tapped", "basic", "attacking");
+  p.replaceChildren(large);
+  // While a dialog is open, only what is inside it can be clicked.
+  ($("viewer").open ? $("viewer") : document.body).append(p);
+  p.showPopover();
+  const { width, height } = p.getBoundingClientRect();
+  const left = at.right + 10 + width <= innerWidth ? at.right + 10 : Math.max(4, at.left - width - 10);
+  p.style.left = left + "px";
+  p.style.top = Math.max(4, Math.min(at.top, innerHeight - height - 4)) + "px";
+  enlarged = c.id;
+}
+function shrink() {
+  enlarged = null;
+  if ($("preview").matches(":popover-open")) $("preview").hidePopover();
+}
+
+/** Texts that don't fit fade out. This can only be seen once they are on the page. */
+function fade() {
+  for (const t of document.querySelectorAll("#game .text, #viewer .text"))
+    t.classList.toggle("long", t.scrollHeight > t.clientHeight + 1);
+}
+
+function drawCard(c) {
+  const e = face(c);
+  const mine = options().filter(o => o.card === c.id);
+  enlarges(e, c);
   if (mine.length) {
     e.classList.add("can");
     e.tabIndex = 0;
     e.setAttribute("role", "button");
     e.onclick = () => {
       if (mine.length === 1) return call("pick", { index: mine[0].index });
-      menu = c.id; draw();
+      menu = c.id; viewing = null; draw();
     };
     e.onkeydown = ev => { if (ev.key === "Enter") e.onclick(); };
   }
@@ -157,9 +277,62 @@ function field(id, controller) {
   $(id).hidden = !controller && !rows.length;
 }
 
+/** Everything that lies in a pile, the newest card last. Those that are always there come first. */
+function piles() {
+  const mine = game.players[game.me];
+  return [
+    { id: "graveyard", title: "Graveyard", cards: mine.graveyard, always: true },
+    { id: "exile", title: "Exile", cards: game.exile, always: true },
+    { id: "command", title: "Command", cards: game.command },
+    { id: "phased", title: "Phased out", cards: game.phased_out },
+    ...game.players.flatMap((p, i) => i === game.me ? [] :
+      [{ id: "graveyard" + i, title: "Their graveyard", cards: p.graveyard }]),
+  ].filter(p => p.always || p.cards.length);
+}
+
+const canPick = p => p.cards.some(c => options().some(o => o.card === c.id));
+
+function drawPile(p) {
+  const e = el("button", "pile"), top = el("div", "top" + (p.cards.length ? "" : " none"));
+  const last = p.cards.at(-1);
+  if (last) { top.append(face(last)); enlarges(top, last); }
+  if (canPick(p)) e.classList.add("can");
+  e.append(top, el("span", "title", `${p.title} ${p.cards.length}`));
+  e.title = p.title;
+  e.setAttribute("aria-label", `${p.title}, ${p.cards.length} cards` + (last ? `, ${last.name} on top` : ""));
+  e.disabled = !last;
+  e.onclick = () => { viewing = p.id; draw(); };
+  return e;
+}
+
+function drawViewer() {
+  const p = piles().find(p => p.id === viewing && p.cards.length);
+  if (!p) { viewing = null; $("viewer").close(); return; }
+  $("viewed").textContent = `${p.title} (${p.cards.length}), newest first`;
+  $("inside").replaceChildren(...[...p.cards].reverse().map(drawCard));
+  if (!$("viewer").open) $("viewer").showModal();
+}
+
+/** Texts arrive some seconds after the first start. Show them without disturbing anything. */
+let waiting = null;
+function awaitTexts() {
+  clearTimeout(waiting);
+  if (game?.texts !== "loading") return;
+  waiting = setTimeout(async () => {
+    const before = game;
+    try {
+      const r = await fetch("/api/state", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+      const out = await r.json();
+      if (game === before && !busy && out.game) { game = out.game; draw(); }
+    } catch { /* The next click says so. */ }
+    awaitTexts();
+  }, 1500);
+}
+
 function draw() {
+  shrink();
   $("setup").hidden = !!game; $("game").hidden = !game;
-  if (!game) return;
+  if (!game) { viewing = null; $("viewer").close(); return; }
   const bar = [el("b", "", `Turn ${game.turn} · ${game.step}`)];
   game.players.forEach((p, i) => {
     const e = el("span", "player" + (i === game.active ? " active" : ""));
@@ -171,7 +344,11 @@ function draw() {
   });
   $("bar").replaceChildren(...bar);
   field("theirs", false); field("mine", true);
-  $("hand").replaceChildren(...game.players[game.me].hand.map(drawCard));
+  $("hand").replaceChildren(...game.players[game.me].hand.map(c => {
+    const slot = el("div", "slot"); slot.append(drawCard(c)); return slot; }));
+  $("piles").replaceChildren(...piles().map(drawPile));
+  drawViewer();
+  fade();
 
   const all = options();
   const shown = menu === null ? all : all.filter(o => o.card === menu);
@@ -179,7 +356,9 @@ function draw() {
     ? (game.winners.includes(game.me) ? `You won on turn ${game.turn}` : game.winners.length ? "You lost" : "The game is a draw")
     : game.question?.text ?? "Waiting for the other player";
   const quick = primary();
-  $("options").replaceChildren(...shown.map(o => {
+  const attack = el("button", "main", "Attack all");
+  attack.onclick = () => call("attack_all");
+  $("options").replaceChildren(...(game.question?.attack && menu === null ? [attack] : []), ...shown.map(o => {
     const b = el("button", o.index === quick ? "main" : "", o.text);
     b.onclick = () => call("pick", { index: o.index });
     return b;
@@ -188,22 +367,24 @@ function draw() {
     const b = el("button", "", "Back"); b.onclick = () => { menu = null; draw(); };
     $("options").append(b);
   }
-  const zones = [["Stack (top first)", [...game.stack].reverse()], ["Command zone", game.command], ["Exile", game.exile],
-    ["Your graveyard", [...game.players[game.me].graveyard].reverse()],
-    ...game.players.flatMap((p, i) => i === game.me ? [] : [["Opponent's graveyard", p.graveyard]])];
-  const known = new Map([...game.battlefield, ...game.stack, ...game.exile, ...game.command,
-    ...game.players.flatMap(p => [...p.hand, ...p.graveyard])].map(c => [c.id, c.name]));
+  const zones = [["Stack (top first)", [...game.stack].reverse()]];
+  const objects = new Map([...game.battlefield, ...game.stack, ...game.exile, ...game.command,
+    ...game.players.flatMap(p => [...p.hand, ...p.graveyard])].map(c => [c.id, c]));
+  const known = { get: id => objects.get(id)?.name };
   $("zones").replaceChildren(...zones.filter(z => z[1].length).flatMap(([title, cards]) => {
     const row = el("div");
     row.append(...cards.map(c => {
       const from = known.get(c.source);
       const at = c.targets.map(t => "Player" in t ? (t.Player === game.me ? "you" : "opponent") : known.get(t.Object) ?? "?");
       const line = el("div", "", (from ? `${from}'s ability` : c.name) + (at.length ? ` → ${at.join(", ")}` : ""));
-      line.title = `${c.type}`;
+      enlarges(line, objects.get(c.source) ?? c);
       return line;
     }));
     return [el("h3", "", `${title} (${cards.length})`), row];
   }));
+  $("texts").hidden = !["loading", "failed"].includes(game.texts);
+  $("texts").textContent = game.texts === "loading" ? "Fetching what the cards say…"
+    : "The texts of the cards could not be fetched. The next start tries again.";
   $("undo").disabled = !game.can_undo;
   $("autopay").checked = game.auto_pay; $("stops").checked = game.stop_always;
 }
@@ -218,12 +399,24 @@ $("start").onclick = () => call("new", { deck: $("deck").value });
 $("undo").onclick = () => call("undo");
 $("again").onclick = () => call("restart");
 $("same").onclick = () => call("restart", { same_shuffle: true });
+function closeViewer() { viewing = null; shrink(); $("viewer").close(); }
+$("close").onclick = closeViewer;
+$("preview").onclick = shrink;
+$("viewer").onclick = e => { if (e.target === $("viewer")) closeViewer(); };
+// With Escape.
+$("viewer").oncancel = e => { e.preventDefault(); closeViewer(); };
+addEventListener("resize", fade);
 $("leave").onclick = () => { game = null; draw(); };
 $("autopay").onchange = $("stops").onchange = () =>
   call("settings", { auto_pay: $("autopay").checked, stop_always: $("stops").checked });
 addEventListener("keydown", e => {
-  if (!game || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
-  if (e.key === " ") { e.preventDefault(); if (primary() !== undefined) call("pick", { index: primary() }); }
+  if (!game || $("viewer").open || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+  if (e.key === " ") {
+    e.preventDefault();
+    if (game.question?.attack) call("attack_all");
+    else if (primary() !== undefined) call("pick", { index: primary() });
+  }
+  if (e.key === "Escape") shrink();
   if (e.key === "z") call("undo");
   if (e.key === "r") call("restart");
 });
