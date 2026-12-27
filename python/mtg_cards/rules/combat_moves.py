@@ -266,6 +266,8 @@ def subject(t: Text, p: str) -> str:
     if re.match(r"(?:they|those)\b", p) and t.thing(p).startswith("All("):
         # A rule would count for later ones too, but these are the ones from before.
         raise Refused(p)
+    if re.search(r"^(?!target |up to ).* target (?:player|opponent) controls$", p):
+        return listing(t.filters(re.sub(r"^(?:each|all) ", "", p)))
     what = aim(t, p) if re.search(r"\btarget\b", p) and " controls" not in p else objects(t, p)
     if t.players and "target" in p and " controls" not in p and t.players[-1]:
         raise Refused(p)
@@ -438,7 +440,7 @@ def fight(t: Text, m: re.Match[str]) -> list[str]:
         second = aim(t, m[2])
         if t.players[-1]:
             raise Refused(m[0])
-        most = re.search(r"max: (.+?)[,)]", t.targets[n])
+        most = re.search(r"max: (N\(\d+\)|[^,)]+)", t.targets[n])
         if most and most[1] != "N(1)":
             raise Refused(f"several fight: {m[0]!r}")
         if re.match(r"(?:another|other|up to one other) ", m[2]) and first != "Target(0)" and n:

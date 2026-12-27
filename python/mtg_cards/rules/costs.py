@@ -8,7 +8,6 @@ own.
 import re
 
 from ..parse import (
-    COUNTERS,
     MANA,
     NUM,
     Parser,
@@ -159,11 +158,6 @@ def discard_another(t: Text, m: re.Match[str]) -> Costs:
 def remove_any_kind(t: Text, m: re.Match[str]) -> Costs:
     # They could be of different kinds, which the engine doesn't do.
     raise Refused(m[0])
-
-
-@more("cost", rf"Remove all ({COUNTERS}) counters from ~")
-def remove_all(t: Text, m: re.Match[str]) -> Costs:
-    return [f'RemoveCounters(kinds: ["{m[1]}"], count: Counters("{m[1]}", This))'], HERE
 
 
 @more(

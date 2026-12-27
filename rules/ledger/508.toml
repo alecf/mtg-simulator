@@ -27,6 +27,7 @@ tests = [
   "crates/cards/tests/rules/combat.rs::unblocked_attackers_damage_the_player",
   "crates/cards/tests/rules/combat.rs::who_can_attack",
   "crates/cards/tests/rules/declaring.rs::unable_to_attack",
+  "python/tests/test_rules_statics_newer.py::test_stronger_for_each_attack",
 ]
 
 ["508.1b"]
@@ -40,6 +41,7 @@ tests = [
   "crates/cards/tests/rules/battles.rs::who_can_attack_a_battle",
   "crates/cards/tests/rules/declaring.rs::attacking_planeswalkers",
   "crates/cards/tests/rules/multiplayer.rs::attacking_two_players",
+  "python/tests/test_rules_statics_newer.py::test_the_one_with_the_most_life",
 ]
 
 ["508.1c"]
@@ -59,6 +61,7 @@ tests = [
   "crates/cards/tests/rules/declaring.rs::two_that_cant_attack_alone",
   "crates/cards/tests/rules/second_look.rs::one_attacker_each_turn",
   "crates/engine/src/pairing.rs::agrees_with_trying_everything",
+  "python/tests/test_rules_statics_newer.py::test_one_condition_within_another",
 ]
 examples = [
   { hash = "9a3becdf5304", tests = ["crates/cards/tests/rules/declaring.rs::two_that_cant_attack_alone"] },
@@ -149,6 +152,7 @@ tests = [
   "crates/cards/tests/rules/declaring.rs::paying_to_attack",
   "crates/cards/tests/rules/second_look.rs::a_cost_for_each_tapped_creature",
   "crates/cards/tests/rules/two_headed.rs::costs_of_a_combined_attack",
+  "python/tests/test_rules_statics_rare.py::test_a_land_for_an_attack",
 ]
 
 ["508.1i"]

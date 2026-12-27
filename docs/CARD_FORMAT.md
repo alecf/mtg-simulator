@@ -459,6 +459,65 @@ An effect can put what it did into a named `slot` for later ones (`Slot("name")`
 "The first spell you cast each turn has cascade" is an `AsCast` too: it is settled as the spell is
 put on the stack (601.2a), and the spell keeps the ability when what gave it has left.
 
+### Several things together, and other fine print
+
+| Oracle text | Written as |
+|---|---|
+| "Any number of target creatures with different powers", "with total mana value 3 or less" | `together: [Different(Power)]`, `[Total(ManaValue, Le, N(3))]` in a target, a `Choose`, or a `Search`; also `DifferentNames`, `SameName`, `DifferentPlayers`, `SamePlayer` ("from a single graveyard"), `Same(ManaValue)`, `ShareCreatureType`, `ShareCardType`, `ShareColor` |
+| "Up to one creature card and up to one land card", "a basic land card of each type" | `together: [OneEach([[Type(Creature)], [Type(Land)]])]` with `max: N(2)` |
+| "Choose X", "choose up to X" (modes) | `modes: (number: (X, X), options: [..])`, `(N(0), X)` |
+| "Choose one. If you control a commander as you cast this spell, you may choose both instead" | `modes: (if_so: (cond: Exists([..]), max: 2), options: [..])` |
+| "Choose one that hasn't been chosen [this turn]" | `modes: (fresh: Ever, options: [..])`, `fresh: Turn` |
+| "Choose one at random"; "each mode must target a different player" | `random: true`; `other_players: true` in `modes` |
+| "Choose 1, 2, or 3 at random" | `ChooseNumber(min: 1, max: N(3), random: true, slot: "n")` |
+| "Choose artifact, creature, or land" | `ChooseWord(from: These([CardType(Artifact), CardType(Creature), CardType(Land)]), slot: "type")`, "choose a card type" is `from: Any(CardType)`; `Link` and `Chosen("type")` as for other words |
+| "Add {U} or one mana of the chosen color" | `AddManaOf(choices: AnyOf([These([Blue]), Chosen("color")]))` |
+| "X can't be 0" | `XIs(Ge, N(1))` among the costs |
+| "Remove X counters from it: ... for each counter removed this way", with X counted from what is there | `x_as_paid: true` in the `Activated` |
+| "The damage dealt this way" | `Damage(.., total: "dealt")`, then `Stored("dealt")` |
+| "The number of different powers among ..." | `Different(Power, All([..]))` |
+| "The greatest number of cards in a player's hand" | `Most(of: Players, each: HandSize(Slot("it")))` |
+| "The greatest number of them that have a creature type in common", "with the same name" | `MostOfOneType(All([..]))`, `MostOfOneName(All([..]))` |
+| "The number of {R} in the mana costs of ..." | `ManaSymbols([Red], All([..]))` |
+| "The number of times it has mutated"; "your third turn of the game" | `TimesMutated(This)`; `TurnsTaken(You)` |
+| "You've cast another spell named ~ this game", "the first spell you've cast this game" | `Compare(SoFar(You, CastsOf("..")), Ge, N(2))`, `Compare(SoFar(You, Casts), Eq, N(0))`; also `Cycled("..")` and `ExtraTurns` |
+| "The player to your left", "to your right" | `LeftOf(You)`, `RightOf(You)` |
+| "Under target player's control" | `Move(.., to: Battlefield, under: Player(Target(0)))` |
+| "Each player may play an additional land this turn", "that player may play that card" | `Rules(who: Players, rules: [MoreLands(1)])`: as if abilities of theirs said so |
+| "Until your next turn, whenever a creature attacks, ..." | `Delayed(until: NextTurn(You), ability: (when: .., body: ..))` |
+| "Whenever one or more loyalty counters are removed from ..." | `CountersRemoved(kind: "loyalty", what: [..])`; `TriggeringAmount` is how many |
+| "Whenever a time counter is removed from ..." (for each of them) | `CountersRemoved(kind: "time", what: [..], each: true)`, and `CountersPut(.., each: true)` for those that are put |
+| "As long as this is in the command zone or on the battlefield, other ... cost {1} less" (eminence) | `CostChange(.., in_command_zone: true)` |
+| "Except the first one they draw in each of their draw steps" | `Draws(who: Opponents, but_first: true)` |
+| "You may activate loyalty abilities of ... on any player's turn any time you could cast an instant" | `LoyaltyAsInstant([..])` |
+| "Has all loyalty abilities of ..."; "except its starting loyalty is 1" | `GainLoyalty(All([..]))`; `Loyalty(N(1))` in `except` |
+| "As though its power were 2 greater" (crews, saddles, stations, combat damage) | `StrongerFor(to: [Crew, Saddle], by: N(2))` |
+| "You may activate abilities of creatures you control as though those creatures had haste" | `AsThoughHaste(what: [..], to: [Activate])`; `[Attack]` for "can attack as though it had haste" |
+| "Untap all ... during each other player's untap step" | `AlsoUntaps([..])` |
+| "Creatures with islandwalk can be blocked as though they didn't have islandwalk" | `BlockAsThough(.., land: [Subtype("Island")])` |
+| "Loses islandwalk", "with islandwalk" | `LoseThese([Landwalk([Subtype("Island")])])`, the filter `HasExactly(Landwalk([Subtype("Island")]))`: other landwalk isn't meant |
+| "This ability costs {1} less to activate for each creature you control" | `Activated(costs: [(by: Less(mana: "{1}"), times: Count(All([..])))], ..)`, and the same `costs` in `Named` for "equip {3}. This ability costs {2} less to activate if it targets a legendary creature" (`only_if: Is(Target(0), [Supertype(Legendary)])`). As `CostChange`, whose `of` is this ability here |
+| "You may exile any number of white cards from your hand. This spell costs {2} less to cast for each card exiled this way" | `AdditionalCost([Exile(what: [In(Hand), OwnedBy(You), Color(White), Other], count: OrMore(N(0)), early: true, slot: "exiled")])` and `CostChange(by: Less(mana: "{2}"), times: Count(PaidWith("exiled")))` |
+| "Equip abilities you activate that target this creature cost {3} less" | `CostChange(of: Abilities(activated_by: You, word: Equip, targets: [This]), ..)` |
+| "... for each [quality] it has" (of the spell whose cost is changed) | `Triggering` in the `times`, `by`, and `only_if` of a `CostChange`; for abilities it is their source |
+| "For each {B} in a cost, you may pay 2 life rather than pay that mana" | `LifeFor([Black])` |
+| "Domain", "the number of basic land types among lands you control" | `BasicLandTypes(All([Type(Land), ControlledBy(You)]))` |
+| "Each creature deals 1 damage to its controller" | `Damage(source: All([..]), to: Controller(Slot("source")), ..)` |
+| "Prevent the next 5 damage that would be dealt to any number of targets, divided as you choose" | a target with `divide: N(5)`, `Rules(each: Target(0), rules: [Replace(would: Damage(to: [Among(Slot("it"))]), next: Damage(Divided), does: [Prevent(None)])])` |
+| "Activated ability from an artifact source" | `[In(Stack), SourceIs([Type(Artifact)])]` |
+| "Exile it with three time counters on it instead" (of a countered spell) | `CounterTo(what: Target(0), to: Exile)`, `PutCounters(kind: "time", count: N(3), on: Those(Now(Target(0)), [In(Exile)]))` |
+| "Flashback costs you pay cost {2} less" | `CostChange(of: Spells(cast_by: You, paid: "Flashback"), by: Less(mana: "{2}"))` |
+| "If you cast a spell this way, pay life equal to its mana value rather than pay its mana cost" | `MayPlayFrom(.., paying: [Life(ManaValue(This))])`: `This` is the spell |
+| "Spells and abilities your opponents control can't cause you to discard cards or sacrifice permanents" | `Cant(what: Cause(by: Opponents, who: You, to: [Discard, Sacrifice]))`; "can't cause their controller to search their library" is `Cause(by: Opponents, to: [Search])` |
+| "Those permanents can't phase in" | `Cant(what: PhaseIn([..]))` |
+| "Shares a card type with it", "a permanent type" | the filters `SharesCardType(Slot("it"))`, `SharesPermanentType(..)` |
+| "Drawn this turn"; "with mana cost {0} or {1}" | the filters `DrawnNow`; `CostIs(["{0}", "{1}"])` |
+| "With base power 1"; "with power greater than its base power" | the filters `BasePower(Eq, N(1))`, `BaseToughness`; `Pumped` |
+| "From each color that's not in your commander's color identity" | the filter `OutsideIdentity` |
+
+What a `together` says has to be so of any smaller choice too, because things are chosen one after
+the other: "with total power 4 or greater" can't be written with it.
+
 ### Cards with something else printed on them
 
 `other: ...` after the abilities of a card says what else is on it, written like a card. The rest of
@@ -939,6 +998,9 @@ that event:
 | "If you would draw two or more cards, (something) instead" | `DrawCards(who: You, at_least: 2)` | `[Do([..])]` |
 | "It produces twice as much of that mana instead" | `Mana(who: You)` | `[ManaTimes(2)]` |
 | "It produces {B} instead of any other type and amount" | `Mana(from: [Type(Land)])` | `[ManaOf(of: These([Black]), count: N(1))]` |
+| "If you would create one or more tokens, instead create those tokens plus that many Squirrels" | `CreateTokens(who: You)` | `[AndTokens(count: TriggeringAmount, token: New(..))]` |
+| "If you would create a Clue, Food, or Treasure token, instead create one of each" | `CreateTokens(who: You, subtypes: ["Clue", "Food", "Treasure"])` | `[OneTokenOfEach([Clue, Food, Treasure])]` |
+| "If a player would begin an extra turn, that player skips that turn instead" | `Turn(who: Players, extra: true)` | `[Do([])]` |
 | "It enters tapped and attacking instead" | `Enter(what: ..)` | `[Tapped, Joins(Attacking())]` |
 | "Regenerate it" | `Destroy(..)` | `[Regenerate]` |
 
