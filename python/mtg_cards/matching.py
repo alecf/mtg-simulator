@@ -153,6 +153,15 @@ FIXED = frozenset({str, bool, int, type(None), tuple, frozenset})
 CHANGEABLE: dict[tuple[Any, ...], list[tuple[int, str]]] = {}
 
 
+def _fixed(value: Any) -> Any:
+    """Something that can be looked up and stands for this."""
+    if isinstance(value, dict):
+        return tuple(value.items())
+    if isinstance(value, set):
+        return frozenset(value)
+    return tuple(value) if isinstance(value, list) else value
+
+
 class State:
     """An object whose attributes are copied, and looked up, again and again. What is in its lists, sets
     and dictionaries can't be changed."""
@@ -188,14 +197,7 @@ class State:
         """The same as something to look up. The first attribute, the card, isn't part of it."""
         values = [*self.__dict__.values()]
         for i, _ in self._changeable():
-            v = values[i]
-            values[i] = (
-                tuple(v)
-                if isinstance(v, list)
-                else tuple(v.items())
-                if isinstance(v, dict)
-                else frozenset(v)
-            )
+            values[i] = _fixed(values[i])
         values[0] = None
         return tuple(values)
 
@@ -241,6 +243,10 @@ class Card:
     def __setattr__(self, name: str, value: Any) -> None:
         self.__dict__["changes"] += 1
         self.__dict__["now"][name] = value
+
+    def key(self) -> tuple[Any, ...]:
+        """Stands for the card, as something to look up."""
+        return tuple([_fixed(v) for v in self.__dict__["now"].values()])
 
     def __copy__(self) -> Card:
         new = object.__new__(type(self))

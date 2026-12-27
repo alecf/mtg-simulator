@@ -514,8 +514,17 @@ decklist) until a card has been brought in without being shown.
 - **Which printing**: set and number, else the set, else the oldest one (Scryfall's `prefer:oldest`, which
   counts promos). So a set that can't be read or doesn't have the card gives the oldest. The engine doesn't
   tell copies of a card apart, so the first printing in the list stands for all of them.
+- **Which token card**: one of the set of the printing of the card that made it, or of what came out with that
+  set; else the nearest by date. Scryfall names a token for each printing, but the newest one where it knows
+  none of the set, so its answer only chooses among those of one set. A token is known by name, types, colors,
+  size, and keywords, and by its maker if the engine tells it.
+- **All token cards are in a table in the repository** (`tokens.json`, 450 KB, made by `mtg-cards tokens
+  --build` from the bulk data), so nobody has to be asked which tokens a deck makes; only the pictures are
+  fetched, after those of the cards. For 59 old tokens that were never printed, a similar one stands in, chosen by
+  hand in `tokens_by_hand.json`; the page gets `stand_in` for them. A token that nobody expected, such as one of
+  a chosen type, is looked up in the whole table when it appears, and drawn as text until its picture is here.
 - **Over a picture** come size, counters, and what was given to the card; enlarged, it has today's text
-  below, because old printings have old wordings. Tokens have no picture.
+  below, because old printings have old wordings.
 - **The opponent is an icon with their life total**, and can be clicked whenever an option is about them, as
   `label` says in `players`: as a target, for example. The same option stays in the list.
 - **"Attack all"** takes, creature by creature, what `next_picks` offers, so it is never an illegal attack.
