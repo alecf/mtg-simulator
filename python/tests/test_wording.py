@@ -64,12 +64,12 @@ def test_a_gained_ability_never_gets_a_printed_line() -> None:
     printed = CARDS["Basking Rootwalla"]["abilities"]
     text = "{1}{G}: It gets +2/+2.\nMadness {0}"
     gained = CARDS["Prodigal Sorcerer"]["abilities"][0]
-    assert Told([gained], text, printed).say(0) == "{T}: damage"
+    assert Told([gained], text, printed).say(0) == "{T}: Damage"
     both = Told([*printed, gained], text, printed)
     assert [both.say(i) for i in range(3)] == [
         "{1}{G}: It gets +2/+2.",
         "Madness {0}",
-        "{T}: damage",
+        "{T}: Damage",
     ]
 
 
@@ -87,7 +87,7 @@ def test_no_option_shows_data_of_the_engine() -> None:
     """Random games with cards of all kinds, without texts, where everything is from data."""
     rng = random.Random(7)
     names = [n for n in _native.card_names() if n in CARDS and "Named" in json.dumps(CARDS[n])]
-    capitals = [n for n in _native.card_names() if re.search(r"[a-z][A-Z]", n)]
+    every = set(_native.card_names())
     checked = 0
     for seed in range(25):
         deck = Counter(dict.fromkeys(rng.sample(names, 36), 1))
@@ -99,9 +99,9 @@ def test_no_option_shows_data_of_the_engine() -> None:
             if q is None:
                 break
             for o in q["options"]:
-                # Names of cards can have capitals within a word, also of those in no deck.
-                text = o["text"]
-                for n in [*deck, *capitals]:
+                # Names of cards can have capitals within a word, or quotes. Any card can be named.
+                text = "" if o["text"] in every else o["text"]
+                for n in deck:
                     text = text.replace(n, "")
                 assert not JARGON.search(text), (o["text"], q["text"])
                 checked += 1

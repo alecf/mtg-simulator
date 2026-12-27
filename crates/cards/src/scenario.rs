@@ -1054,13 +1054,16 @@ impl Play {
 fn word(s: &str) -> Word {
     match s.parse() {
         Ok(t) => Word::Subtype(t),
-        Err(_) => Word::Color(match s {
-            "white" => Color::White,
-            "blue" => Color::Blue,
-            "black" => Color::Black,
-            "red" => Color::Red,
-            "green" => Color::Green,
-            s => panic!("not a word: {s}"),
-        }),
+        Err(_) => match s.to_lowercase().as_str() {
+            "white" => Word::Color(Color::White),
+            "blue" => Word::Color(Color::Blue),
+            "black" => Word::Color(Color::Black),
+            "red" => Word::Color(Color::Red),
+            "green" => Word::Color(Color::Green),
+            "artifact" => Word::CardType(mtg_engine::types::CardType::Artifact),
+            "creature" => Word::CardType(mtg_engine::types::CardType::Creature),
+            "instant" => Word::CardType(mtg_engine::types::CardType::Instant),
+            _ => panic!("not a word: {s}"),
+        },
     }
 }

@@ -1,0 +1,164 @@
+"""Spells cast while something resolves, cards that come back by themselves, and what is counted for
+each player, from their Oracle text.
+
+What is expected here was written from the text and the rules, not from the definitions.
+"""
+
+import pytest
+from test_library import Table
+from test_rules_sheets import add, card, refused, two
+
+GONE = "If that spell would be put into a graveyard, exile it instead."
+FREE = "without paying its mana cost"
+
+add(
+    card("Small Bear", ""),
+    card("Great Bear", "", mana_cost="{5}{G}", power="5", toughness="5"),
+    card("Gift", "You gain 3 life.", "Sorcery", mana_cost="{1}{W}"),
+    card("Great Gift", "You gain 7 life.", "Sorcery", mana_cost="{5}{W}"),
+)
+
+
+def test_as_much_as_the_damage() -> None:
+    add(
+        card(
+            "Sword Bear",
+            "Whenever Sword Bear deals combat damage to a player, you may cast an instant or sorcery "
+            f"spell from your hand with mana value less than or equal to that damage {FREE}.",
+        )
+    )
+    t = Table(["Sword Bear"], hand=["Gift", "Great Gift", "Small Bear"])
+    t.attack("Sword Bear", picks=["Gift"])
+    assert t.life() == (23, 18)
+    assert t.names("hand") == ["Great Gift", "Small Bear"]
+
+
+@pytest.mark.parametrize(("yes", "where"), [(True, "exile"), (False, "graveyard")])
+def test_what_was_cast_from_a_graveyard_is_exiled(yes: bool, where: str) -> None:
+    add(card("Read Bear", f"{{1}}: You may cast target sorcery card from your graveyard. {GONE}"))
+    t = Table(["Read Bear"], graveyard=["Gift"])
+    picks = ["Gift", "Gift"] if yes else ["Gift"]
+    t.activate("Read Bear", *picks)
+    assert t.life()[0] == (23 if yes else 20)
+    assert t.names(where) == ["Gift"]
+
+
+def test_from_the_graveyard_of_whoever_was_hit() -> None:
+    add(
+        card(
+            "Thief Bear",
+            "Whenever Thief Bear deals combat damage to a player, you may cast target sorcery card from "
+            f"that player's graveyard {FREE}. {GONE}",
+        )
+    )
+    t = Table(["Thief Bear"], graveyard=["Great Gift"], hand=[])
+    t.attack("Thief Bear")
+    assert t.life() == (20, 18)
+    assert t.names("graveyard") == ["Great Gift"]
+
+
+@pytest.mark.parametrize(
+    ("top", "life", "hand"), [("Gift", 23, []), ("Great Gift", 20, ["Great Gift"])]
+)
+def test_only_if_it_is_worth_less(top: str, life: int, hand: list[str]) -> None:
+    add(
+        card(
+            "Craft Bear",
+            f"{{1}}: Reveal the top card of your library. You may cast it {FREE} if it's a spell with mana "
+            "value 3 or less. If you don't cast it, put it into your hand.",
+        )
+    )
+    t = Table(["Craft Bear"], library={top: 5})
+    t.activate("Craft Bear", *([top] if not hand else []))
+    assert t.life()[0] == life
+    assert t.names("hand") == hand
+
+
+def test_not_wanted_either() -> None:
+    t = Table(["Craft Bear"], library={"Gift": 5})
+    t.activate("Craft Bear")
+    assert t.names("hand") == ["Gift"]
+    assert t.life()[0] == 20
+
+
+def test_as_much_as_the_countered_spell() -> None:
+    add(
+        card(
+            "Swap",
+            f"Counter target spell. You may cast a spell with equal or lesser mana value from your hand {FREE}.",
+            "Instant",
+        )
+    )
+    t = Table([], hand=["Swap", "Gift", "Great Bear", "Small Bear"])
+    t.game.submit(__import__("mtg_sim").types.Choose(t.options(object, "Small Bear")[0]))
+    while t.game.decision and t.game.decision.reason != "Priority":
+        t.answer([], True, False)
+    t.cast("Swap", "Small Bear", "Gift")
+    assert t.names() == []
+    assert t.life()[0] == 23
+    assert t.names("hand") == ["Great Bear"]
+
+
+def test_back_transformed() -> None:
+    front = card(
+        "Fallen Bear",
+        "{1}{G}: Return this card from your graveyard to the battlefield transformed. Activate only as a "
+        "sorcery.",
+    )
+    add(two("transform", front, card("Risen Bear", "", power="4", toughness="4")))
+    t = Table([], graveyard=["Fallen Bear"])
+    t.activate("Fallen Bear")
+    assert t.names() == ["Risen Bear"]
+
+
+def test_back_with_counters_and_at_a_price() -> None:
+    add(
+        card(
+            "Grim Bear",
+            "{1}{G}: Return this card from your graveyard to the battlefield tapped with two +1/+1 "
+            "counters on it. You lose 1 life.",
+        )
+    )
+    t = Table([], graveyard=["Grim Bear"])
+    t.activate("Grim Bear")
+    assert (t.size("Grim Bear"), t.the("Grim Bear").tapped, t.life()[0]) == ((4, 4), True, 19)
+
+
+def test_as_many_lands_as_each_has() -> None:
+    add(
+        card(
+            "Price",
+            "Price deals damage to each player equal to twice the number of creatures that player "
+            "controls.",
+            "Sorcery",
+        )
+    )
+    t = Table(["Small Bear"], hand=["Price"], theirs=["Small Bear", "Small Bear"])
+    t.cast("Price")
+    assert t.life() == (18, 16)
+
+
+def test_nothing_chosen_from_the_hand() -> None:
+    add(
+        card(
+            "Demand",
+            "Target opponent reveals their hand. You may choose a nonland card from it. If you do, that "
+            "player discards that card. If you don't, that player discards two cards.",
+            "Sorcery",
+        )
+    )
+    for picks, left in ((["Gift"], 2), ([], 1)):
+        t = Table([], hand=["Demand"], their_hand=["Gift", "Forest", "Forest"])
+        t.cast("Demand", *picks)
+        assert len(t.game.observe(1).players[1].hand) == left
+
+
+def test_what_stays_refused() -> None:
+    for text in (
+        # Some of them only.
+        f"You may cast an artifact, instant, or sorcery spell from your graveyard {FREE}. If an instant or "
+        "sorcery spell cast this way would be put into your graveyard, exile it instead.",
+        f"You may cast a spell from your hand with mana value less than or equal to that damage {FREE}.",
+        "You may cast an instant spell from your graveyard.",
+    ):
+        assert refused(card("Fate Bear", text, "Sorcery")), text
