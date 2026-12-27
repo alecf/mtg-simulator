@@ -9,6 +9,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/mana.rs::half_rounded_up",
+  "python/tests/test_rules_statics.py::test_toughness_that_is_one_more",
 ]
 
 ["107.1a"]

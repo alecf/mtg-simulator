@@ -1,0 +1,17 @@
+// Combustible Gearhulk | 7955505f
+(name: "Combustible Gearhulk", mana_cost: "{4}{R}{R}", types: [Artifact, Creature], subtypes: ["Construct"], power: 6, toughness: 6, abilities: [Keyword(FirstStrike), Triggered(when: Moves(what: [This], to: Battlefield), body: (targets: [(what: [Opponent])], effects: [May(who: Target(0), then: [Draw(who: You, count: N(3))], or_else: [Mill(who: You, count: N(3), slot: "it"), Damage(to: Target(0), amount: ManaValue(Slot("it")))])]))])
+
+- cards
+me hand: Combustible Gearhulk
+me library: Hill Giant; Shock; Memnite; Craw Wurm
+cast Combustible Gearhulk -> yes
+= me hand Hill Giant; Shock; Memnite
+= opp life 20
+
+- damage
+me hand: Combustible Gearhulk
+me library: Hill Giant; Shock; Mind Stone; Craw Wurm
+cast Combustible Gearhulk -> no
+= me graveyard Hill Giant; Shock; Mind Stone
+= opp life 13
+= me hand none
