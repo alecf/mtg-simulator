@@ -1,0 +1,51 @@
+// Uvilda, Dean of Perfection | 9aa14664
+// untested: these abilities work only in exile anyway
+(name: "Uvilda, Dean of Perfection", mana_cost: "{2}{U}", supertypes: [Legendary], types: [Creature], subtypes: ["Djinn", "Wizard"], power: 2, toughness: 2, abilities: [Activated(cost: [Tap], body: (effects: [Choose(from: [OneOf([Type(Instant), Type(Sorcery)]), In(Hand), OwnedBy(You)], min: N(0), slot: "it"), Move(what: Slot("it"), to: Exile, slot: "gone"), PutCounters(kind: "refine", count: N(3), on: Slot("gone")), Lasting(what: Slot("gone"), does: [Gain([Triggered(when: Step(step: Upkeep, whose: You), zone: Exile, only_if: Is(This, [In(Exile)]), body: (effects: [RemoveCounters(kind: "refine", count: N(1), from: This)])), Triggered(when: LastCounterRemoved(kind: "refine", what: [This]), zone: Exile, only_if: Is(This, [In(Exile)]), body: (effects: [Rules(rules: [CostChange(of: Spells(cast_by: Some(You), what: [Among(Now(This))]), by: Less(mana: "{4}"))]), CastPaying(what: This)]))])], until: Forever)]))], other: Modal(name: "Nassari, Dean of Expression", mana_cost: "{3}{R}{R}", supertypes: [Legendary], types: [Creature], subtypes: ["Efreet", "Shaman"], power: 4, toughness: 4, abilities: [Triggered(when: Step(step: Upkeep, whose: You), body: (effects: [Move(what: Top(of: Opponents), to: Exile, slot: "it"), Rules(rules: [MayPlay(what: Those(Slot("it"), [Not(Type(Land))])), AnyMana(of: Some(Spells(cast_by: Some(You), what: [Among(Now(Slot("it")))])), colors_only: true)])])), Triggered(when: Casts(who: You, what: [CastFrom(Exile)]), body: (effects: [PutCounters(kind: "+1/+1", on: This)]))]))
+
+- three turns
+me: Uvilda, Dean of Perfection
+me hand: Tidings; Memnite
+me library: 20 Island
+me lands: 2 Island
+activate Uvilda, Dean of Perfection -> Tidings
+= me hand Memnite
+= me exile Tidings
+to opp main
+to my main
+to opp main
+to my main
+= me exile Tidings
+to opp main
+to my main -> Tidings
+= me graveyard Tidings
+= me hand Memnite; 7 Island
+
+- not without the mana, and not Memnite
+me: Uvilda, Dean of Perfection
+me hand: Tidings; Memnite
+me lands: 1 Island
+activate Uvilda, Dean of Perfection -> Tidings
+to opp main
+to my main
+to opp main
+to my main
+to opp main
+to my main
+= me exile Tidings
+
+- nothing chosen
+me: Uvilda, Dean of Perfection
+me hand: Tidings
+activate Uvilda, Dean of Perfection
+= me hand Tidings
+
+- the back
+me: Uvilda, Dean of Perfection (transformed); Mind Stone
+opp library: Shock; Island; Memnite
+me lands: 4 Island
+start: opp main
+to my main
+= opp exile Shock
+cast Shock -> opp
+= opp life 18
+= Nassari, Dean of Expression 5/5

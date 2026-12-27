@@ -214,6 +214,5 @@ def test_what_stays_refused() -> None:
         "gain 3 life.",
         "You gain 1 life. Each player who doesn't loses 3 life.",
         "Exile target creature. Create a token that's a copy of it.",
-        "Exile up to two target cards from a single graveyard.",
     ):
         assert refused(card("Unclear Bear", text, "Sorcery")), text

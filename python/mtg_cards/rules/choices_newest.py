@@ -47,7 +47,7 @@ def auction(who: str, first: list[str]) -> list[str]:
     asks = when(
         f'Compare(Stored("stood"), Lt, {others})',
         [
-            'ChooseNumber(who: Slot("p"), max: N(1000000), slot: "more")',
+            'ChooseNumber(who: Slot("p"), max: N(9999), slot: "more")',
             when(
                 'Compare(Stored("more"), Ge, N(1))',
                 [
@@ -270,7 +270,7 @@ LINES: dict[str, list[str]] = {
     ],
     # Sanctum Prelate, in two lines
     "As ~ enters, choose a number.": [
-        'Replace(would: Enter(), does: [First([ChooseNumber(max: N(1000000), slot: "number"), Link("number")])])'
+        'Replace(would: Enter(), does: [First([ChooseNumber(max: N(9999), slot: "number"), Link("number")])])'
     ],
     "Noncreature spells with mana value equal to the chosen number can't be cast.": [
         f'Cant(what: Use(Spells(what: [Not({CREATURE}), ManaValue(Eq, Stored("number"))])))'
@@ -467,7 +467,7 @@ PARTS: Table = {
         "",
         [],
         [
-            *auction("Players", ['ChooseNumber(max: N(1000000), slot: "high")']),
+            *auction("Players", ['ChooseNumber(max: N(9999), slot: "high")']),
             'Draw(who: Slot("leader"), count: N(4))',
         ],
     ),
@@ -586,17 +586,10 @@ PARTS: Table = {
         "",
         [],
         [
-            'ForEach(what: Opponents, slot: "p", do: [Remember(slot: "n", value: Sum([Count(All([Type(Land), '
-            f'ControlledBy(Slot("p"))])), Times(-1, Count(All([{LAND}, {MINE}])))])), '
-            + when(
-                'Compare(Stored("n"), Ge, N(1))',
-                [
-                    'Damage(to: Slot("p"), amount: Stored("n"), total: "dealt")',
-                    'Remember(slot: "all", value: Sum([Stored("all"), Stored("dealt")]))',
-                ],
-            )
-            + "])",
-            'Create(token: Named(Treasure), count: Stored("all"))',
+            f"Damage(to: All([Opponent, Controls([{LAND}], Gt, Count(All([{LAND}, {MINE}])))]), "
+            f'amount: Sum([Count(All([{LAND}, ControlledBy(Slot("them"))])), Times(-1, Count(All([{LAND}, {MINE}])))]), '
+            'total: "dealt")',
+            'Create(token: Named(Treasure), count: Stored("dealt"))',
         ],
     ),
     # Vault 101: Birthday Party

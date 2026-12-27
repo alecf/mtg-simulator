@@ -1,7 +1,7 @@
 // Ral, Monsoon Mage | 77a18dfa
 // untested: two damage can't be divided among three, so that maximum doesn't matter; all else was changed in turn
 // despite: MayPlay is a may
-(name: "Ral, Monsoon Mage", mana_cost: "{1}{R}", supertypes: [Legendary], types: [Creature], subtypes: ["Human", "Wizard"], power: 1, toughness: 3, abilities: [CostChange(of: Spells(cast_by: You, what: [OneOf([Type(Instant), Type(Sorcery)])]), by: Less(mana: "{1}")), Triggered(when: Casts(who: You, what: [OneOf([Type(Instant), Type(Sorcery)])]), provided: TurnOf(You), body: (effects: [FlipCoin(slot: "flip"), If(cond: Compare(Stored("flip"), Eq, N(0)), then: [Damage(to: You, amount: N(1))]), If(cond: Compare(Stored("flip"), Ge, N(1)), then: [May(then: [Move(what: This, to: Exile, slot: "then 3")])]), If(cond: Is(Slot("then 3"), []), then: [Move(what: This, to: Battlefield, transformed: true, under: Owner)])]))], other: Back(name: "Ral, Leyline Prodigy", color_indicator: [Red, Blue], supertypes: [Legendary], types: [Planeswalker], subtypes: ["Ral"], loyalty: 2, abilities: [Replace(would: Enter(), does: [Counters(kind: "loyalty", count: HowOften(when: Casts(who: You, what: [OneOf([Type(Instant), Type(Sorcery)])])))]), Activated(cost: [Loyalty(N(1))], body: (effects: [Rules(rules: [CostChange(of: Spells(cast_by: You, what: [OneOf([Type(Instant), Type(Sorcery)])]), by: Less(mana: "{1}"))], until: NextTurn(You))])), Activated(cost: [Loyalty(N(-2))], body: (targets: [(what: [AnyTarget], min: N(1), max: N(2), divide: N(2))], effects: [Damage(to: Target(0), amount: Divided), If(cond: Exists([Color(Blue), ControlledBy(You), Other]), then: [Draw(who: You)])])), Activated(cost: [Loyalty(N(-8))], body: (effects: [Move(what: Top(count: N(8)), to: Exile, slot: "it"), Rules(rules: [MayPlay(what: Those(Slot("it"), [OneOf([Type(Instant), Type(Sorcery)])]), paying: Some([]))])]))]))
+(name: "Ral, Monsoon Mage", mana_cost: "{1}{R}", supertypes: [Legendary], types: [Creature], subtypes: ["Human", "Wizard"], power: 1, toughness: 3, abilities: [CostChange(of: Spells(cast_by: You, what: [OneOf([Type(Instant), Type(Sorcery)])]), by: Less(mana: "{1}")), Triggered(when: Casts(who: You, what: [OneOf([Type(Instant), Type(Sorcery)])]), provided: TurnOf(You), body: (effects: [FlipCoin(slot: "flip"), If(cond: Compare(Stored("flip"), Eq, N(0)), then: [Damage(to: You, amount: N(1))]), If(cond: Compare(Stored("flip"), Ge, N(1)), then: [May(then: [Move(what: This, to: Exile, slot: "then 3")])]), If(cond: Is(Slot("then 3"), []), then: [Move(what: Slot("then 3"), to: Battlefield, transformed: true, under: Owner)])]))], other: Back(name: "Ral, Leyline Prodigy", color_indicator: [Red, Blue], supertypes: [Legendary], types: [Planeswalker], subtypes: ["Ral"], loyalty: 2, abilities: [Replace(would: Enter(), does: [Counters(kind: "loyalty", count: HowOften(when: Casts(who: You, what: [OneOf([Type(Instant), Type(Sorcery)])])))]), Activated(cost: [Loyalty(N(1))], body: (effects: [Rules(rules: [CostChange(of: Spells(cast_by: You, what: [OneOf([Type(Instant), Type(Sorcery)])]), by: Less(mana: "{1}"))], until: NextTurn(You))])), Activated(cost: [Loyalty(N(-2))], body: (targets: [(what: [AnyTarget], min: N(1), max: N(2), divide: N(2))], effects: [Damage(to: Target(0), amount: Divided), If(cond: Exists([Color(Blue), ControlledBy(You), Other]), then: [Draw(who: You)])])), Activated(cost: [Loyalty(N(-8))], body: (effects: [Move(what: Top(count: N(8)), to: Exile, slot: "it"), Rules(rules: [MayPlay(what: Those(Slot("it"), [OneOf([Type(Instant), Type(Sorcery)])]), paying: Some([]))])]))]))
 
 - two targets, and nothing blue
 me: Ral, Monsoon Mage (transformed) (loyalty 5)
@@ -38,3 +38,12 @@ me library: Lava Spike
 activate Ral, Leyline Prodigy #3
 to my main
 = me cant cast Lava Spike
+
+- the second flip is won
+me: Ral, Monsoon Mage
+me hand: 2 Lava Spike
+cast Lava Spike -> opp
+= me life 19
+cast Lava Spike -> opp
+= me board Ral, Leyline Prodigy
+= Ral, Leyline Prodigy loyalty 4

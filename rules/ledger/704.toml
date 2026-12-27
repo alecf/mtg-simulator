@@ -176,6 +176,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/planeswalkers.rs::the_last_loyalty",
+  "crates/cards/tests/rules/setup.rs::a_planeswalker_without_loyalty",
 ]
 
 ["704.5j"]

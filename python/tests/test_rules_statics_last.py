@@ -312,7 +312,7 @@ def test_an_aura_that_was_a_creature() -> None:
     "text",
     [
         "{T}: You gain 1 life if you've cast another red spell this turn.",
-        "This spell has cascade as long as there are four or more card types among cards in your graveyard.",
+        "This spell has cascade as long as there are four or more red cards in your graveyard.",
         "As a wonderful permanent you control enters, it becomes a 7/7 Dinosaur creature in addition to its other types.",
         "Creatures you control are the chosen type in addition to their other creature types. The same is true for everything.",
         "You may have this creature enter as a copy of any creature on the battlefield, except it has "
