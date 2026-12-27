@@ -136,21 +136,6 @@ def investigates_or_loses(t: Text, m: re.Match[str]) -> list[str]:
     return out
 
 
-@rule(r"each (player|opponent) may discard a card\. [Ee]ach \1 who doesn't loses (\d+) life")
-def a_card_or_life(t: Text, m: re.Match[str]) -> list[str]:
-    """Whoever has none doesn't. [CR 101.4, 608.2d]"""
-    who = m[1].title()
-    hand = '[In(Hand), OwnedBy(Slot("p"))]'
-    return [
-        f'ForEach(what: {who}s, slot: "p", do: [Choose(who: Slot("p"), from: {hand}, min: N(0), slot: "one"), '
-        'If(cond: Compare(Count(Slot("one")), Ge, N(1)), then: ['
-        'Note(what: Each([Slot("those"), Slot("one")]), slot: "those"), '
-        'Note(what: Each([Slot("did"), Slot("p")]), slot: "did")])])',
-        f'Discard(who: {who}s, these: Slot("those"))',
-        f'LoseLife(who: Those({who}s, [{who}, Not(Among(Slot("did")))]), amount: N({m[2]}))',
-    ]
-
-
 @more("condition", r"one of their opponents was dealt damage this turn")
 def theirs_were_hurt(t: Text, m: re.Match[str]) -> str:
     who = t.player("that player")
