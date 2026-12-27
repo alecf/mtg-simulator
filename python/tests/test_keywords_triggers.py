@@ -79,8 +79,8 @@ def test_what_took_part(line: str, effect: str) -> None:
         "Whenever one or more Goblins you control attack, put a +1/+1 counter on it.",
         "Whenever a creature you control becomes blocked by a creature, destroy that creature.",
         "Whenever you draw a card, you gain that much life.",
-        # Once for each of these creatures.
-        "Whenever a creature you control attacks for the first time each turn, draw a card.",
+        # Once for all of them, or once for each?
+        "Whenever a creature you control attacks for the first time, draw a card.",
     ],
 )
 def test_refused(line: str) -> None:

@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 
 from ..parse import NUM, Refused, Text, listing, more, rule
-from .library import Cards, kind_of, known, remember, seen, source_of
+from .library import Cards, kind_of, known, perhaps_taken, remember, seen, source_of
 
 HOW_LONG = {
     "this turn": "", "until end of turn": "", "until your next turn": ", until: NextTurn(You)",
@@ -100,6 +100,7 @@ def cast_now(t: Text, m: re.Match[str]) -> list[str]:
     if not cards or not cards.zone or cards.zone == "Battlefield":
         raise Refused(m[0])
     play = ", play: true" if m[1] == "play" else ""
+    perhaps_taken(t, cards)
     remember(t, chosen=False)
     return [f"{'CastFree' if m[3] else 'CastPaying'}(what: {cards.ref}{play})"]
 
