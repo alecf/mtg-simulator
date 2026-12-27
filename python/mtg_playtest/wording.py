@@ -165,6 +165,18 @@ def keyword_of(ability: Json) -> str | None:
     return None
 
 
+def given(abilities: list[Json], text: str) -> list[str]:
+    """The keywords among them that the card doesn't have by its own text."""
+    out = []
+    for a in abilities:
+        word = keyword_of(a)
+        # The parts of a Saga and of a Class have no names.
+        if not word or word in ("Chapter", "ClassLevel") or re.search(pattern_of(word), text, re.I):
+            continue
+        out.append(from_data(a) if word == "Landwalk" else words(word))
+    return out
+
+
 def named(word: str, what: Json) -> str:
     """The keyword with its quality, if that is a single word: "Protection from red"."""
     if word not in ("Protection", "HexproofFrom", "Landwalk", "Typecycling"):
@@ -241,7 +253,8 @@ def in_stripe(paragraph: str) -> str:
 def mana_in(cost: list[Json]) -> list[str]:
     paid = [str(v) for k, v in map(variant, cost) if k in ("Mana", "Waterbend")]
     paid += ["{E}" * v["N"] for k, v in map(variant, cost) if k == "Energy" and "N" in v]
-    return sorted(SYMBOL.findall("".join(paid)))
+    ways = [way for k, v in map(variant, cost) if k == "OneOf" for way in v]
+    return sorted(SYMBOL.findall("".join(paid)) + [m for way in ways for m in mana_in(way)])
 
 
 NUMBERS = ("six", "seven", "eight", "nine", "ten", "eleven", "twelve")
@@ -262,6 +275,10 @@ def keyword_line(ability: Json, nth: int, of: int, text: str, others: str) -> st
     if word == "Chapter":
         numeral = ROMAN[v["n"]["N"]]
         lines = [p for p in text.split("\n") if numeral in p.split(" — ")[0].split(", ")]
+        return lines[0] if len(lines) == 1 else None
+    if word == "Solved":
+        # All that comes after it, which can be several abilities.
+        lines = [p for p in text.split("\n") if p.startswith("Solved — ")]
         return lines[0] if len(lines) == 1 else None
     if word in ("Protection", "HexproofFrom"):
         # "Protection from black and from red" is two abilities.
@@ -308,8 +325,10 @@ def suits(ability: Json, line: str) -> bool:
     cost = cost_said(line)
     starts = re.match(r"(?:[^\n—]+ — )?(?:When|Whenever|At)\b|To solve — ", line) is not None
     if kind == "Activated":
-        said = [s for s in symbols(cost or "") if s not in ("{T}", "{Q}")]
-        return cost is not None and not starts and sorted(said) == mana_in(v["cost"])
+        # "{3}, {T} or {R}, {T}: ..." is two abilities.
+        ways = [cost or "", *(cost or "").split(" or ")]
+        said = [sorted(s for s in symbols(w) if s not in ("{T}", "{Q}")) for w in ways]
+        return cost is not None and not starts and mana_in(v["cost"]) in said
     if kind == "Triggered":
         return starts
     if kind == "Static" and any(suits(a, line) for a in given_by(ability)):
@@ -478,6 +497,38 @@ class Told:
             ]
             if i in alike and len(fitting) == len(alike):
                 self.lines[i] = fitting[alike.index(i)]
+        whole = paragraphs(text)
+        levels = [self.lines[i] for i in same.get("ClassLevel", [])]
+        self._read_between([p for p in whole if p in levels or not of_keywords(p)])
+
+    def _read_between(self, parts: list[str]) -> None:
+        """Several abilities can be one sentence, which is then found by what is around them."""
+        own, known = self.own(), [*self.lines]
+        for at, i in enumerate(own):
+            if known[i] is not None:
+                continue
+            near = [
+                parts.index(line) if (line := known[j]) in parts else None
+                for j in own[:at][::-1] + own[at + 1 :]
+            ]
+            before = next((p for p in near[:at] if p is not None), 0)
+            after = next((p for p in near[at:] if p is not None), len(parts) - 1)
+            ability = self.abilities[i]
+            for where in (parts[before : after + 1], parts):
+                fitting = [p for p in where if suits(ability, p)]
+                fitting = [p for p in fitting if p not in known] or fitting
+                if len(fitting) == 1 or 1 < len(fitting) == len(given_by(ability)):
+                    self.lines[i] = "\n".join(fitting)
+                    break
+        # Unusual words for one ability: what else could they be about?
+        rest = [i for i in own if self.lines[i] is None]
+        left = [p for p in parts if p not in self.lines and suits({"Static": {"what": []}}, p)]
+        if len(rest) == len(left) == 1 and variant(self.abilities[rest[0]])[0] not in (
+            "Activated",
+            "Triggered",
+            "Replace",
+        ):
+            self.lines[rest[0]] = left[0]
 
     def say(self, i: int) -> str:
         """The ability at this position. What is part of a keyword's meaning is that keyword."""
