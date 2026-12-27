@@ -118,7 +118,7 @@ fn filters_that_pay_for_each_other() {
         Activated(cost: [Tap], body: (effects: [If(cond: Is(This, [HasCounter("luck")]),
           then: [AddManaOf(choices: AnyColor)], or_else: [AddMana([Colorless])])]))]),
       (name: "Labyrinth", types: [Land], abilities: [
-        Activated(cost: [Tap], body: (effects: [If(cond: Exists([In(Exile), Among(Linked("exiled"))]),
+        Activated(cost: [Tap], body: (effects: [If(cond: Is(All([In(Exile), Among(Linked("exiled"))]), []),
           then: [AddMana([Colorless, Colorless])], or_else: [AddMana([Colorless])])])),
         Activated(cost: [Tap], body: (effects: [Move(what: All([In(Exile), Among(Linked("exiled"))]), to: Hand)]))]),
       (name: "Three Colors", mana_cost: "{1}{U}{R}{W}", types: [Artifact]),

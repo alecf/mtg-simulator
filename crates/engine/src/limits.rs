@@ -627,9 +627,10 @@ impl Game {
             }
         }
     }
-    /// The effects that let players cast exiled cards for something else than their mana cost.
+    /// The effects that let players cast exiled cards for something else than their mana cost, or
+    /// for which it matters later that a card was cast because of them.
     fn special_permissions(&self) -> Vec<Working<'_>> {
-        let special = |w: &Working| matches!(w.ability, Ability::MayPlay(m) if m.paying.is_some() || m.word.is_some());
+        let special = |w: &Working| matches!(w.ability, Ability::MayPlay(m) if m.paying.is_some() || m.word.is_some() || m.name.is_some());
         self.working(&[Has::MayPlay]).filter(special).collect()
     }
     /// What effects let `p` cast an exiled card for rather than its mana cost.
@@ -654,12 +655,15 @@ impl Game {
                 Ability::Named(n) if m.word.is_some_and(|k| n.word.is(k)) => Some(n.cost.clone()),
                 _ => None,
             });
-            for cost in m.paying.iter().cloned().chain(of_word) {
+            // With only a name it costs what it always does, and is known by that name.
+            let named = m.paying.is_none() && m.word.is_none() && m.name.is_some();
+            let costs = m.paying.iter().cloned().chain(of_word).map(Some);
+            for paying in costs.chain(named.then_some(None)) {
                 out.push(OwnPermit {
                     ability: after + out.len(),
                     id: AbilityId::new(0, 0),
                     written: None,
-                    paying: Some(cost),
+                    paying,
                     plus: vec![],
                     word: None,
                     uses: None,
@@ -858,6 +862,9 @@ impl Game {
         out.extend(self.ready_spells(p));
         for w in self.working(&[Has::MayPlay]) {
             let Ability::MayPlay(m) = w.ability else { continue };
+            if as_usual && m.name.is_some() {
+                continue; // One of the `permits_of_effects`.
+            }
             // "Play that card without paying its mana cost": a land has none. [CR 118.9, 305.1]
             let free = m.paying.as_ref().is_some_and(Vec::is_empty) && !as_usual;
             if (m.paying.is_none() || free) && m.word.is_none() {
