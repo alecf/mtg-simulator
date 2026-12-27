@@ -323,7 +323,7 @@ def not_cast_from(t: Text, m: re.Match[str]) -> str:
 
 #: What enters how, with an "if" before or after it.
 ENTERING = (
-    r"(?:If ([^,]+), )?([^\".]+?) (?:enters?|enter the battlefield)"
+    r"(?!When)(?:If ([^,]+), )?([^\".]+?) (?:enters?|enter the battlefield)"
     r"( tapped| untapped)?(?: and)?(?: with ([^\".]+?))?(?: (if|unless) ([^\"]+?))?\."
 )
 

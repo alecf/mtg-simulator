@@ -177,7 +177,10 @@ def all_named(parser: object, abilities: list[str]) -> list[str]:
         for m in re.finditer(r'Slot\("((?:it|then|top)(?: \d+)?)"\)', text):
             before = text[: m.start()]
             # `slot: "it"`, `dealt: "it"`; and `each: ..` goes through them as "it".
-            if f': "{m[1]}"' not in before and not (m[1] == "it" and "each: " in before):
+            each = m[1] == "it" and re.search(
+                r"each: |Static\(what: .+, does: \[(?:Boost|Base)\((?:(?!Gain\(|does: ).)*$", before
+            )  # Each of those that a static ability is about, too.
+            if f': "{m[1]}"' not in before and not each:
                 raise Refused(f"what {m[1]!r} is")
     return abilities
 
