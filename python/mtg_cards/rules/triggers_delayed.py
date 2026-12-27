@@ -188,7 +188,7 @@ def pact(t: Text, m: re.Match[str]) -> list[str]:
 
 IT = (
     r"(?:that (?:creature|permanent|land|artifact|token)|the (?:targeted )?(?:creature|token|artifact)|it|"
-    r"(?:up to one )?target .+?)"
+    r"(?:either|any|one) of those (?:creatures|permanents)|(?:up to one )?target .+?)"
 )
 VERB = (
     r"(?:dies|deals|is dealt|is put|leaves|becomes|attacks|blocks|enters|is tapped|is turned|"
@@ -202,7 +202,10 @@ def later(t: Text, word: str, event: str, effect: str, how: str) -> list[str]:
     notes: list[str] = []
     u = Text(t.cards, slots=t.slots, has_x=t.has_x)
     about = re.fullmatch(rf"({IT}) ({VERB}.*)", event)
-    if about and (one := t.thing(about[1])) != "This":
+    several = about and re.match(r"(?:either|any|one) of (those .+)", about[1])
+    if several and not re.match(r"(?:dies|deals|leaves|attacks|blocks)\b", about[2]):
+        raise Refused(event)
+    if about and (one := t.thing(several[1] if several else about[1])) != "This":
         slot = t.new_slot()
         u.slots = t.slots
         notes = [f'Note(what: {one}, slot: "{slot}")']
@@ -215,7 +218,7 @@ def later(t: Text, word: str, event: str, effect: str, how: str) -> list[str]:
             raise Refused(event)
         if u.provided:
             u.provided = [re.sub(r"\bThis\b", ref, p) for p in u.provided]
-        u.it = ref
+        u.it = "Triggering" if several else ref
         if u.moved and "card" not in effect.partition("that card")[0]:
             effect = re.sub(r"\bthat card\b(?!')", "it", effect)
     else:
