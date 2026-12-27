@@ -121,8 +121,8 @@ def power_of_theirs(t: Text, m: re.Match[str]) -> list[str]:
     """As it was on the battlefield, by who controlled it then. [CR 608.2h]"""
     if t.notes.get("their exiled creature") != "Opponents":
         raise Refused(m[0])
-    was = f"Those({CHOSEN}, [ControlledBy({EACH})])"
-    return [f'ForEach(what: Opponents, slot: "p", do: [Damage(to: {EACH}, amount: Power({was}))])']
+    was = f'Those({CHOSEN}, [ControlledBy(Slot("them"))])'
+    return [f"Damage(to: Opponents, amount: Power({was}))"]
 
 
 # ---- One thing or the other ----
