@@ -16,6 +16,22 @@ ANYWHERE = "ManaValue|Owner"
 LAST_KNOWN = "ManaValue|Owner|Controller|Power|Toughness|AllCounters|Counters"
 
 
+#: What only a permanent has, or what is done in combat.
+THERE = r"ControlledBy|Tapped|Untapped|Attacking|Blocking|Blocked|Unblocked|AttachedTo"
+
+
+def as_it_was(text: str, end: int, to: str) -> bool:
+    """In `Those(Slot("x"), [..])`, whose filters begin at `end`: is that about where it was? Nothing in
+    exile has a controller, and what is still in the library wasn't moved. [CR 108.4]"""
+    if not (m := re.match(r", \[", text[end:])):
+        return False
+    filters = text[end + m.end() : end_of(text, end + m.end())]
+    if to != "Battlefield" and re.search(rf"\b(?:{THERE})\b", filters):
+        return True
+    zones = re.findall(r"(?<!Not\()\bIn\((\w+)\)", filters)
+    return bool(zones) and to not in zones
+
+
 def end_of(text: str, start: int) -> int:
     """Where the bracket closes that is open at `start`."""
     depth = 0
@@ -95,7 +111,8 @@ def renamed(text: str) -> str:
                 last = hi
                 continue
             for u in use.finditer(part):
-                if not u["once"]:
+                those = part.endswith("Those(", 0, u.start())
+                if not u["once"] and not (those and as_it_was(part, u.end(), m[2])):
                     out += [part[done : u.start()], f'Slot("{new}")']
                     done, found = u.end(), True
             out.append(part[done:])
