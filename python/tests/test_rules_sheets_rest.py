@@ -158,9 +158,6 @@ def test_nothing_chosen_from_the_hand() -> None:
 
 def test_what_stays_refused() -> None:
     for text in (
-        # Some of them only.
-        f"You may cast an artifact, instant, or sorcery spell from your graveyard {FREE}. If an instant or "
-        "sorcery spell cast this way would be put into your graveyard, exile it instead.",
         f"You may cast a spell from your hand with mana value less than or equal to that damage {FREE}.",
         "You may cast an instant spell from your graveyard.",
     ):

@@ -101,7 +101,9 @@ def once_for_each_counter(t: Text, m: re.Match[str]) -> list[str]:
 def each_unless(t: Text, does: str, cost: list[str]) -> list[str]:
     """They decide in turn, and then it happens to all of those who didn't. [CR 101.4]"""
     verb, who, rest = re.fullmatch(r"(\w+)\(who: (Players|Opponents), (.+)", does, re.S).groups()  # type: ignore[union-attr]
-    if re.search(r"\b(?:Players|Opponents|slot|Slot)\b", rest + str(cost)):
+    # What they discard may have a name.
+    asks = re.sub(r', slot: "[^"]*"\)$', ")", rest) + str(cost)
+    if re.search(r"\b(?:Players|Opponents|slot|Slot)\b", asks):
         raise Refused("another number for each")
     note = 'Note(what: Each([Slot("those"), Slot("p")]), slot: "those")'
     return [

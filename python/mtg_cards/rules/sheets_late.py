@@ -95,10 +95,13 @@ def shown(t: Text, m: re.Match[str]) -> list[str]:
 def who_cannot(t: Text, m: re.Match[str]) -> list[str]:
     if m[2] != m[6] or m[4] != "a" and m[4] != "an" or t.targets:
         raise Refused(m[0])
-    slot = t.new_slot()
     *before, last = t.clause(f"{m[1]} {m[3]} {m[4]} {m[5]}")
-    if before or not last.startswith(("Sacrifice(", "Discard(")) or "slot:" in last:
+    if before or not last.startswith(("Sacrifice(", "Discard(")):
         raise Refused(m[0])
+    if named := re.search(r', slot: "([^"]+)"\)$', last):
+        slot, last = named[1], f"{last[: named.start()]})"
+    else:
+        slot = t.new_slot()
     who = "Player" if m[2] == "player" else "Opponent"
     # A discarded card has no controller, and what was sacrificed is known as it was.
     did = f'{"Controller" if m[3] == "sacrifices" else "Owner"}(Slot("{slot}"))'

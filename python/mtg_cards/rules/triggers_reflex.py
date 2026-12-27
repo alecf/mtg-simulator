@@ -230,7 +230,7 @@ def some_exiled(t: Text, m: re.Match[str]) -> list[str]:
 def was_put_there(t: Text, m: re.Match[str]) -> list[str]:
     found = t.effects(m[1][:1].upper() + m[1][1:] + ".")
     [n] = [i for i, f in enumerate(found) if re.search(r"^Move\(.*to: Battlefield", f)]
-    if 'what: Slot("it")' not in found[n] or "slot: " in found[n]:
+    if not re.search(r'what: Slot\("it( \d+)?"\)', found[n]) or "slot: " in found[n]:
         raise Refused(m[0])
     found[n], slot = in_slot(t, found[n], "put")
     ref = f'Slot("{slot}")'
