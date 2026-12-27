@@ -224,9 +224,11 @@ hash = "cb88043f9c40"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::you",
+  "crates/engine/src/words.rs::made_by",
 ]
 tests = [
   "crates/cards/tests/rules/card_parts.rs::gutter_grime",
+  "crates/cards/tests/rules/more_ways.rs::what_a_token_gives",
   "python/tests/test_rules_statics.py::test_the_equipment_in_the_ability_that_it_gives",
 ]
 examples = [

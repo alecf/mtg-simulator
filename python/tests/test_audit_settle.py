@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 from test_library import BASICS, LANDS
-from test_rules_choices import Chooser, Mode, meaning, names_in, new, printed, refused
+from test_rules_choices import Chooser, Mode, meaning, names_in, new, printed
 
 import mtg_sim
 from mtg_playtest.script import card_index
@@ -253,11 +253,14 @@ def test_who_cannot_draw_is_not_offered_it() -> None:
 
 def test_a_beam_that_could_have_no_target() -> None:
     """Beamsplitter Mage triggers only "if you control one or more other creatures that spell could
-    target", which can't be said yet."""
-    refused(
-        "Whenever you cast an instant or sorcery spell that targets only this creature, if you control one or more other "
-        "creatures that spell could target, choose one of those creatures. Copy that spell. The copy targets the chosen creature."
-    )
+    target". Smite can't target a creature with power 5."""
+    b, wurm = "Beamsplitter Mage", "Siege Wurm"
+    small = new("Test Smite", "Tap target creature with power 2 or less.", "Instant")
+    for others, tapped in ([BEAR, wurm], [b, BEAR]), ([wurm], [b]):
+        t = Round([b, *others], [], hands=[[small]])
+        t.cast(small, b)
+        t.settle()
+        assert sorted(c.name for c in t.cards() if c.tapped and c.name in (b, *others)) == tapped
 
 
 def test_a_friend_discards_and_draws_one_more() -> None:
@@ -301,15 +304,28 @@ def test_either_of_two_is_copied_though_one_has_left(first: bool, copy: str) -> 
     assert t.names() == sorted([d, bears, copy])
 
 
-def test_only_the_named_cost_gets_cheaper() -> None:
-    """With Sphere of Resistance, the engine would take it off what that adds, too. [CR 118.7a]"""
-    refused(
-        "Flashback costs you pay cost {2} less.\nFlashback costs your opponents pay cost {2} more."
+@pytest.mark.parametrize(("sphere", "lands"), [(False, 1), (True, 2)])
+def test_only_the_named_cost_gets_cheaper(sphere: bool, lands: int) -> None:
+    """What Sphere of Resistance adds isn't part of the flashback cost. [CR 118.7a]"""
+    less = (
+        "Flashback costs you pay cost {2} less. Flashback costs your opponents pay cost {2} more."
     )
-    refused("Dash costs you pay cost {2} less.")
-    refused(
-        "Blitz costs you pay cost {1} less for each time you've cast your commander from the command zone this game."
+    stone = new("Test Cheap Echoes", less, "Artifact")
+    spell = new("Test Green Echo", "You gain 3 life.\nFlashback {G}", "Sorcery")
+    more = new("Test Dear Spells", "Spells cost {1} more to cast.", "Artifact")
+    t = Round([stone, *([more] if sphere else [])], [], graveyards=[[spell]])
+    t.cast(spell)
+    assert t.lives() == [23, 20] and sum(c.tapped for c in t.cards()) == lands
+
+
+def test_blitz_for_less_each_time() -> None:
+    """Henzie "Toolbox" Torre."""
+    text = (
+        "Blitz costs you pay cost {1} less for each time you've cast your commander from the command "
+        "zone this game."
     )
+    less = 'by: Less(mana: "{1}"), times: CommanderCasts'
+    assert f'CostChange(of: Spells(cast_by: You, paid: "Blitz"), {less})' in meaning(text)
 
 
 @pytest.mark.parametrize("moved", [False, True])

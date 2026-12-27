@@ -53,7 +53,7 @@ impl Game {
         let own = s.clone().for_body(first);
         let players = first.targets.iter().filter(|t| self.count(&t.min, &own) > 0);
         let players = players.map(|t| {
-            let all = self.legal_targets(t, &own, not).into_iter();
+            let all = self.possible_targets(t, &own, not).into_iter();
             all.filter_map(Entity::player).collect::<Vec<_>>()
         });
         let Some(from) = players.into_iter().find(|v| !v.is_empty()) else {

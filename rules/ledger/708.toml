@@ -12,7 +12,9 @@ tests = [
 hash = "eb62233df909"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::any",
   "crates/engine/src/card.rs::holds",
+  "crates/engine/src/event.rs",
   "crates/engine/src/face_down.rs::put_face_down",
   "crates/engine/src/game.rs",
   "crates/engine/src/state.rs::base_chars",
@@ -24,6 +26,7 @@ tests = [
   "crates/cards/tests/rules/face_down.rs::morph",
   "crates/cards/tests/rules/face_down.rs::yedora",
   "crates/cards/tests/rules/gaps.rs::only_permanents_are_turned_face_down",
+  "crates/cards/tests/rules/more_ways.rs::turned_face_down_as_something",
 ]
 
 ["708.2a"]
@@ -41,6 +44,7 @@ tests = [
   "crates/cards/tests/rules/face_down.rs::turning_down",
   "crates/cards/tests/rules/fine_points.rs::a_token_turned_face_down",
   "crates/cards/tests/rules/fine_points.rs::the_order_of_face_down_cards",
+  "crates/cards/tests/rules/more_ways.rs::turned_face_down_as_something",
   "python/tests/test_rules_statics_last.py::test_all_others_face_down",
 ]
 

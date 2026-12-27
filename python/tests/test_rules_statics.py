@@ -548,7 +548,10 @@ def test_colorless_spells_are_not_lands() -> None:
     ("text", "possible"),
     [
         ("black spells or abilities from black sources.", False),
+        ("white or black spells.", False),
+        ("spells your opponents control.", False),
         ("red spells or abilities from red sources.", True),
+        ("Aura spells.", True),
     ],
 )
 def test_what_cannot_be_the_target(text: str, possible: bool) -> None:
@@ -557,12 +560,6 @@ def test_what_cannot_be_the_target(text: str, possible: bool) -> None:
     t.game.submit(T.Choose(t.options(T.Cast, "Doom Blade")[0]))
     assert t.game.decision and isinstance(t.game.decision.kind, T.SelectObjects)
     assert (t.the(warded).id in t.game.decision.kind.candidates) == possible
-
-
-def test_what_is_only_about_abilities_is_refused() -> None:
-    """A card in a hand would be taken for the source of an ability."""
-    with pytest.raises(Refused):
-        new("Test Shanna", "This creature can't be the target of abilities your opponents control.")
 
 
 def blockers(t: Table, attacker: str) -> set[int]:
