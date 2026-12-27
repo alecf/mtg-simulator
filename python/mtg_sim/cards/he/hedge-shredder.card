@@ -1,0 +1,26 @@
+// Hedge Shredder | a464886d
+(name: "Hedge Shredder", mana_cost: "{2}{G}{G}", types: [Artifact], subtypes: ["Vehicle"], power: 5, toughness: 5, abilities: [Triggered(when: Attacks(what: [This]), body: (effects: [May(then: [Mill(who: You, count: N(2))])])), Triggered(when: Moves(what: [Type(Land), OwnedBy(You)], from: Library, to: Graveyard), together: true, body: (effects: [Move(what: Now(Triggering), to: Battlefield, tapped: true)])), Named(word: Crew, n: N(1))])
+
+- two lands at once, and a creature
+me: Hedge Shredder; Hill Giant
+me library: Mishra's Factory; Memnite; Tolaria West; Shock
+me hand: Glimpse the Unthinkable
+opp library: Wastes; Wastes; Island
+cast Glimpse the Unthinkable -> me
+= me board Hedge Shredder; Hill Giant; Mishra's Factory; Tolaria West; Wastes; Wastes; Wastes; Wastes; Wastes; Wastes
+= Mishra's Factory tapped
+= me graveyard Glimpse the Unthinkable; Memnite; Shock
+
+- theirs
+me: Hedge Shredder
+me hand: Glimpse the Unthinkable
+opp library: Mishra's Factory
+cast Glimpse the Unthinkable -> opp
+= opp graveyard has Mishra's Factory
+= me board Hedge Shredder
+
+- from the hand
+me: Hedge Shredder
+me hand: Mind Rot; Mishra's Factory; Island
+cast Mind Rot -> me
+= me graveyard Island; Mind Rot; Mishra's Factory

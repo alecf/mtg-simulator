@@ -1,0 +1,17 @@
+// Multani, Yavimaya's Avatar | c7aa0eb3
+(name: "Multani, Yavimaya's Avatar", mana_cost: "{4}{G}{G}", supertypes: [Legendary], types: [Creature], subtypes: ["Elemental", "Avatar"], power: 0, toughness: 0, abilities: [Keyword(Reach), Keyword(Trample), Static(what: [This], does: [Boost(power: Sum([Count(All([Type(Land), ControlledBy(You)])), Count(All([Type(Land), In(Graveyard), OwnedBy(You)]))]), toughness: Sum([Count(All([Type(Land), ControlledBy(You)])), Count(All([Type(Land), In(Graveyard), OwnedBy(You)]))]))]), Activated(cost: [Mana("{1}{G}"), Return(what: [Type(Land), ControlledBy(You)], count: N(2))], zone: Graveyard, body: (effects: [Move(what: This, to: Hand)]))])
+
+- lands in both places
+me: Multani, Yavimaya's Avatar; Mishra's Factory
+me lands: 3 Forest
+me graveyard: Wastes; Shock; Forest
+opp graveyard: Forest
+= Multani, Yavimaya's Avatar 6/6
+
+- back
+me: Mishra's Factory; Desert
+me lands: 3 Forest
+me graveyard: Multani, Yavimaya's Avatar
+activate Multani, Yavimaya's Avatar -> Mishra's Factory; Desert
+= me hand Desert; Mishra's Factory; Multani, Yavimaya's Avatar
+= me untapped 1

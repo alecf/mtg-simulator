@@ -1,0 +1,17 @@
+// Everybody Lives! | 656a90f4
+(name: "Everybody Lives!", mana_cost: "{1}{W}", types: [Instant], abilities: [Spell(effects: [Lasting(what: All([Type(Creature)]), does: [Gain([Keyword(Hexproof), Keyword(Indestructible)])]), Rules(rules: [PlayersHave(who: Players, have: [Keyword(Hexproof)]), Cant(what: LoseLife(Players)), Cant(what: LoseGame(Players)), Cant(what: WinGame(Players))])])])
+
+- nobody is hurt
+me: Hill Giant
+opp: Memnite
+me hand: Everybody Lives!; Wrath of God; Shock; Pyroclasm
+cast Everybody Lives!
+= Hill Giant has hexproof
+= Memnite has hexproof
+= cast Shock targets me; Hill Giant
+cast Wrath of God
+= opp board Memnite
+attack Hill Giant
+= opp life 20
+to my main
+= Memnite lacks hexproof

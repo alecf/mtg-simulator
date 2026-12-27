@@ -1,0 +1,9 @@
+// Lifeblood Hydra | fe8792e0
+(name: "Lifeblood Hydra", mana_cost: "{X}{G}{G}{G}", types: [Creature], subtypes: ["Hydra"], power: 0, toughness: 0, abilities: [Keyword(Trample), Replace(would: Enter(), does: [Counters(kind: "+1/+1", count: X)]), Triggered(when: Moves(what: [This], from: Battlefield, to: Graveyard), body: (effects: [GainLife(who: You, amount: Power(This)), Draw(who: You, count: Power(This))]))])
+
+- three
+me: Lifeblood Hydra (+1/+1 3)
+me hand: Murder
+cast Murder
+= me life 23
+= me hand 3 Wastes

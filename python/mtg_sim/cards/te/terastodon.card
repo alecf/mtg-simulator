@@ -1,0 +1,20 @@
+// Terastodon | 3fc4c184
+// untested: a fourth would only be offered
+(name: "Terastodon", mana_cost: "{6}{G}{G}", types: [Creature], subtypes: ["Elephant"], power: 9, toughness: 9, abilities: [Triggered(when: Moves(what: [This], to: Battlefield), body: (targets: [(what: [In(Battlefield), Not(Type(Creature))], min: N(0), max: N(3))], effects: [Destroy(Target(0)), ForEach(what: Target(0), slot: "it", do: [If(cond: Is(Now(Slot("it")), [In(Graveyard)]), then: [Create(who: Controller(Slot("it")), token: New(colors: [Green], types: [Creature], subtypes: ["Elephant"], power: N(3), toughness: N(3)))])])]))])
+
+- three
+me: Mishra's Factory; Mind Stone
+me hand: Terastodon
+opp: Mind Stone; Darksteel Relic; Hill Giant
+cast Terastodon -> Mishra's Factory; opp's Mind Stone; Darksteel Relic
+= me board Elephant; Mind Stone; Terastodon
+= opp board Darksteel Relic; Elephant; Hill Giant
+= Elephant 3/3
+= Elephant is green
+= me graveyard Mishra's Factory
+
+- none
+me: Mind Stone
+me hand: Terastodon
+cast Terastodon -> none
+= me board Mind Stone; Terastodon

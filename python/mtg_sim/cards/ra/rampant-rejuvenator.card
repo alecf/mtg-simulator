@@ -1,0 +1,15 @@
+// Rampant Rejuvenator | 886801d0
+(name: "Rampant Rejuvenator", mana_cost: "{3}{G}", types: [Creature], subtypes: ["Plant", "Hydra"], power: 0, toughness: 0, abilities: [Replace(would: Enter(), does: [Counters(kind: "+1/+1", count: N(2))]), Triggered(when: Moves(what: [This], from: Battlefield, to: Graveyard), body: (effects: [Search(what: [Type(Land), Supertype(Basic)], max: Power(This), slot: "it"), Move(what: Slot("it"), to: Battlefield), Shuffle()]))])
+
+- two
+me: Rampant Rejuvenator (+1/+1 2)
+me lands: 3 Swamp
+me hand: Murder
+me library: Shock; Forest; Island; Plains; Darksteel Citadel
+cast Murder -> Forest; Island
+= me board none
+= me untapped 2
+= me count Forest 1
+= me count Island 1
+= me library 33
+= me top Wastes

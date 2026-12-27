@@ -1,0 +1,24 @@
+// Port Razer | 59206b99
+(name: "Port Razer", mana_cost: "{3}{R}{R}", types: [Creature], subtypes: ["Orc", "Pirate"], power: 4, toughness: 4, abilities: [Triggered(when: Damage(source: [This], to: [Player], combat_only: true), body: (effects: [Untap(All([Type(Creature), ControlledBy(You)])), Extra(what: [Combat])])), Cant(what: Attack(what: [This], whom: Some(All([Player, Happened(when: Attacks(what: [This]), to: Other)]))))])
+
+- one more combat
+me: Port Razer; Memnite; Hill Giant (tapped)
+opp: Jace Beleren (loyalty 9)
+attack Port Razer; Memnite ...
+attack Memnite; Hill Giant; Port Razer at Jace Beleren
+= opp life 11
+= Jace Beleren loyalty 5
+
+- it has to attack, but can't
+me: Port Razer; Grand Melee
+attack Port Razer
+to opp main
+= opp life 16
+
+- the next turn
+me: Port Razer
+attack Port Razer
+to opp main
+to my main
+attack Port Razer
+= opp life 12
