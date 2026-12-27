@@ -169,6 +169,36 @@ def name_later(found: list[str], more_: list[str]) -> list[str]:
     return found
 
 
+def moved_for_later(found: list[str], more_: list[str]) -> list[str]:
+    """What waits for a later time has to know the cards as what they became where they were put:
+    "Put it onto the battlefield. Sacrifice it at the beginning of the next end step". [CR 400.7]"""
+    later = [i for i, x in enumerate(more_) if x.startswith("Delayed(")]
+    for name in dict.fromkeys(re.findall(r'Slot\("([^"]+)"\)', str([more_[i] for i in later]))):
+        moving = f'Move(what: Slot("{name}"), '
+        for n, text in enumerate(found):
+            at = text.find(moving)
+            while at >= 0:
+                end = closing(text, at + len("Move("))
+                move = text[at:end]
+                if m := re.search(r', slot: "([^"]+)"$', move):
+                    for i in later:
+                        more_[i] = more_[i].replace(f'Slot("{name}")', f'Slot("{m[1]}")')
+                else:
+                    text = f'{move}, slot: "{name}"'.join((text[:at], text[end:]))
+                at = text.find(moving, at + 1)
+            found = [*found[:n], text, *found[n + 1 :]]
+    return found
+
+
+def closing(text: str, at: int) -> int:
+    """Where the bracket that is open at `at` closes."""
+    depth = 1
+    while depth:
+        depth += {"(": 1, ")": -1}.get(text[at], 0)
+        at += 1
+    return at - 1
+
+
 def all_named(parser: object, abilities: list[str]) -> list[str]:
     """No card may speak of something that wasn't noted before."""
     for text in abilities:
@@ -198,6 +228,7 @@ def one_is_asked(parser: object, abilities: list[str]) -> list[str]:
 
 AFTER.append(after)
 NAMED_LATER.append(name_later)
+NAMED_LATER.append(moved_for_later)
 TOGETHER.append(all_named)
 TOGETHER.append(one_is_asked)
 
@@ -440,6 +471,9 @@ def entering(t: Text, p: str, who: str, own: bool) -> str:
             theirs = m[1] not in ("your",) or who != "You"
             if m[1] == "your":
                 under = "You"
+            elif m[1].startswith(("target ", "an opponent", "each ", "defending ")):
+                # Somebody else than who puts it there: a `Move` can't say so.
+                raise Refused(f"under whose control: {p!r}")
             elif "owner" in m[1] or (theirs and own):
                 under = "Owner"
             else:
@@ -541,16 +575,23 @@ def named(t: Text, p: str) -> str:
 
     def one(n: str) -> str:
         n = t.cards.name if n == "~" else n
-        if not re.fullmatch(r"[A-Z][\w'’!,./ -]*", n) or '"' in n:
+        if not re.fullmatch(r"[A-Z][\w'’!,./ -]*", n) or re.search(r"\bcards?\b|,$|\. ", n):
             raise Refused(f"name {n!r}")
         return f'Named("{n}")'
 
+    if m := re.fullmatch(r"(.+) or an? (.+ card)", p):
+        # "A card named Halvar, God of Battle or an Equipment card".
+        return one_of([one(m[1]), all_of(kind_of(t, m[2]))])
     m = re.fullmatch(r"(.+) or ([A-Z~].*)", p)
     return one_of([one(m[1]), one(m[2])]) if m else one(p)
 
 
 def kind_of(t: Text, p: str) -> list[str]:
     """What "green creature cards with mana value X or less" are like. Without an article."""
+    # In "a land card or a card with {X} in its mana cost", only the second one is with that.
+    parts = re.split(r"(?<= card)(?:,? or an? )|(?<= cards)(?:,? and/or )", p)
+    if len(parts) > 1:
+        return [one_of([all_of(kind_of(t, x)) for x in parts])]
     out: list[str] = []
     while True:
         if m := re.fullmatch(
@@ -598,10 +639,6 @@ def name_chosen(t: Text, chosen: bool) -> str:
 def plain_kind(t: Text, p: str) -> list[str]:
     if p in ("card", "cards"):
         return []
-    # "Artifact card or a card with flash", "basic land cards and/or Gate cards".
-    parts = re.split(r"(?<= card)(?:,? or an? )|(?<= cards)(?:,? and/or )", p)
-    if len(parts) > 1:
-        return [one_of([all_of(kind_of(t, x)) for x in parts])]
     if m := re.fullmatch(r"basic ([A-Z]\w+)((?:, [A-Z]\w+)*),? or ([A-Z]\w+) (cards?)", p):
         names = [m[1], *re.findall(r"[A-Z]\w+", m[2]), m[3]]
         return ["Supertype(Basic)", one_of([t.subtype(n) for n in names])]
