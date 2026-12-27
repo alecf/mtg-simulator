@@ -199,8 +199,6 @@ def test_all_that_happens_instead() -> None:
         "When this creature enters, destroy target tapped artifact or creature.",
         "Whenever a creature enters, put X +1/+1 counters on this creature.",
         "Kicker {2}",
-        # Otherwise what?
-        "{T}: If it's night, it becomes day. Otherwise, it becomes night.",
         # That player's last turn, not the turn before this one.
         "At the beginning of each upkeep, if a player attacked you during their last turn, draw a card.",
     ],

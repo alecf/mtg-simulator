@@ -128,7 +128,7 @@ def test_suspending_from_a_hand() -> None:
          "Count(All([Type(Land), ControlledBy(You)])))])"),
         ("you have more life than an opponent", "Exists([Opponent, Life(Lt, Life(You))])"),
         ("there are four or more permanent cards in your graveyard",
-         "Compare(Count(All([Not(Type(Instant)), Not(Type(Sorcery)), "
+         "Compare(Count(All([Not(OneOf([Type(Instant), Type(Sorcery)])), "
          "In(Graveyard), OwnedBy(You)])), Ge, N(4))"),
         ("creatures you control have total power 8 or greater",
          "Compare(Power(All([Type(Creature), ControlledBy(You)])), Ge, N(8))"),

@@ -171,7 +171,11 @@ def keep(new: Mapping[str, str], path: Path | None = None) -> None:
     cards.update(new)
     path = path or PATH
     # Another program may have added some.
-    every = read(path) | dict(new)
+    write(read(path) | dict(new), path)
+
+
+def write(every: Mapping[str, str], path: Path | None = None) -> None:
+    path = path or PATH
     part = path.with_suffix(f".{os.getpid()}")
     lines = [f"{every[n]},\n" for n in sorted(every)]
     part.write_text(HEADER + "[\n" + "".join(lines) + "]\n", encoding="utf-8")
