@@ -353,6 +353,7 @@ status = "implemented"
 code = [
   "crates/engine/src/announce.rs::only",
   "crates/engine/src/announce.rs::step_mana_ability",
+  "crates/engine/src/observe.rs::is_none_there",
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::an_ability_whose_source_is_gone",

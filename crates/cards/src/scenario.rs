@@ -373,6 +373,7 @@ impl Play {
     pub fn options(&self) -> Vec<Choice> {
         match &self.decision().kind {
             Kind::Choose { options, .. } => options.clone(),
+            Kind::Name { names } => (0..names.len()).map(Choice::Mode).collect(),
             k => panic!("not a choice from a list: {k:?}"),
         }
     }
