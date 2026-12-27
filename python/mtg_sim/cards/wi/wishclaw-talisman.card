@@ -1,0 +1,25 @@
+// Wishclaw Talisman | 80d6c9e1
+(name: "Wishclaw Talisman", mana_cost: "{1}{B}", types: [Artifact], abilities: [Replace(would: Enter(), does: [Counters(kind: "wish", count: N(3))]), Activated(cost: [Mana("{1}"), Tap, RemoveCounters(kinds: ["wish"])], only_if: TurnOf(You), body: (effects: [Search(slot: "it"), Move(what: Slot("it"), to: Hand), Shuffle(), Choose(from: [Opponent], slot: "they"), Lasting(what: This, does: [Control(Slot("they"))], until: Forever)]))])
+
+- a card, and it is theirs
+me: Wishclaw Talisman (wish 3)
+me library: Shock; Hill Giant
+activate Wishclaw Talisman -> Hill Giant
+= me hand Hill Giant
+= opp board Wishclaw Talisman
+= Wishclaw Talisman wish 2
+= me top Wastes
+= Wishclaw Talisman tapped
+to opp main
+= opp can activate Wishclaw Talisman
+to my main
+= opp board Wishclaw Talisman
+
+- not in another turn
+me: Wishclaw Talisman (wish 3)
+start: opp main
+= me cant activate Wishclaw Talisman
+
+- no counters
+me: Wishclaw Talisman
+= me cant activate Wishclaw Talisman

@@ -1,0 +1,24 @@
+// Flare of Fortitude | 11d38669
+(name: "Flare of Fortitude", mana_cost: "{2}{W}{W}", types: [Instant], abilities: [AlternativeCost(cost: [Sacrifice(what: [Type(Creature), Not(Token), Color(White)])]), Spell(effects: [Rules(rules: [Cant(what: GainLife(You)), Cant(what: LoseLife(You))]), Lasting(what: All([ControlledBy(You)]), does: [Gain([Keyword(Hexproof), Keyword(Indestructible)])])])])
+
+- my life total stays
+me: Hill Giant; Mind Stone
+me hand: Flare of Fortitude; Healing Salve
+me lands: 10 Plains
+opp hand: Shock; Shock; Lightning Bolt
+opp: Memnite
+start: opp main
+cast Flare of Fortitude
+opp cast Shock -> me
+= me life 20
+cast Healing Salve -> mode 1; me
+= me life 20
+= Hill Giant has indestructible
+= Mind Stone has hexproof
+= Memnite lacks hexproof
+= opp cast Lightning Bolt targets me; opp; Memnite
+to my main
+= Hill Giant lacks indestructible
+to opp main
+opp cast Shock -> me
+= me life 18
