@@ -483,6 +483,7 @@ tests = [
   "crates/cards/tests/rules/triggers.rs::a_reflexive_trigger",
   "crates/cards/tests/rules/x.rs::paying_another_objects_mana_cost",
   "crates/cards/tests/rules/x.rs::x_chosen_on_resolution",
+  "python/tests/test_audit_read4.py::test_an_empty_hand_or_graveyard_can_be_exiled",
   "python/tests/test_rules_statics_newer.py::test_its_own_mana_cost",
 ]
 examples = [
