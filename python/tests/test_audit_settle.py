@@ -813,3 +813,15 @@ def test_exiled_from_each_opponent_until_it_leaves() -> None:
     assert t.boards() == [[n], [ELF], [], []]
     t.cast("Disenchant", n)
     assert [sorted(b) for b in t.boards()] == [sorted(b) for b in boards]
+
+
+@pytest.mark.parametrize("there", [True, False])
+def test_what_was_really_returned_this_way(there: bool) -> None:
+    """Flood of Tears, with three permanents and a commander. A token isn't counted, either."""
+    flood = "Flood of Tears"
+    boss = Permanent("Isamaru, Hound of Konda", commander=True)
+    t = Round([boss, BEAR, ELF, "Sol Ring"], [GIANT], hands=[["Raise the Alarm", flood, ANGEL]])
+    t.cast("Raise the Alarm")
+    t.cast(flood, *([False, ANGEL] if there else [True]))
+    assert t.boards() == [[ANGEL] if there else [], []]
+    assert not there or t.asked[-1][1] == "ChooseObjects"
