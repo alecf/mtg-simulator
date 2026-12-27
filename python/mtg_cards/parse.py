@@ -647,9 +647,6 @@ class Text(State):
         if m := re.fullmatch(rf"({'|'.join(COLORS)}) or ({'|'.join(COLORS)}) (.+)", p):
             front.append(f"OneOf([Color({COLORS[m[1]]}), Color({COLORS[m[2]]})])")
             p = m[3]
-        elif m := re.fullmatch(rf"({'|'.join(COLORS)}) or (artifact|enchantment) (creatures?)", p):
-            front.append(f"OneOf([Color({COLORS[m[1]]}), {TYPES[m[2]]}])")
-            p = m[3]
         elif each := self.each_its_own(p, card):
             return each
         while True:
