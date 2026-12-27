@@ -115,6 +115,25 @@ def test_not_put_there_this_combat() -> None:
     """)
 
 
+def test_a_threshold_that_brings_them_back() -> None:
+    name = new(
+        "Test Meditation",
+        "Destroy all enchantments.\nThreshold — If there are seven or more cards in your graveyard, instead "
+        "destroy all enchantments, then return all cards in your graveyard destroyed this way to the battlefield.",
+        "Sorcery",
+    )
+    for lands, board in (("7 Forest", "has"), ("6 Forest", "lacks")):
+        play(f"""
+          me: Glorious Anthem
+          opp: Glorious Anthem
+          me hand: {name}
+          me graveyard: {lands}
+          cast {name}
+          = me board {board} Glorious Anthem
+          = opp board lacks Glorious Anthem
+        """)
+
+
 def test_theirs_and_then_one_of_yours() -> None:
     name = new(
         "Test Jailbreak",

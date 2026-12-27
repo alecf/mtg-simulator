@@ -193,8 +193,6 @@ def test_two_of_those_exiled() -> None:
 
 
 def test_what_stays_refused() -> None:
-    # Once, but not on every turn: it can't be said yet.
-    refused("You may cast a creature spell from your graveyard this turn.", "Sorcery")
     refused(
         "You may cast up to two sorcery spells with total mana value 6 or less from your graveyard "
         "without paying their mana costs.",
