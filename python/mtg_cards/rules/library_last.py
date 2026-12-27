@@ -29,6 +29,8 @@ from .library import (
     r"(return|put) (to your hand|onto the battlefield(?: tapped)?(?: under your control)?) (all .+)"
 )
 def where_first(t: Text, m: re.Match[str]) -> list[str]:
+    if m[3].endswith(" this turn"):
+        raise Refused(m[0])  # effects_dead turns these to this order.
     return t.clause(f"{m[1]} {m[3]} {m[2]}")
 
 
