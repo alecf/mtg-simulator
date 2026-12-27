@@ -37,9 +37,6 @@ PERMANENT = ", ".join(
 )
 DIES = f"Moves(what: [{YOURS}, Other, Not(Token)], from: Battlefield, to: Graveyard)"
 OF_COLORS = ("White", "Blue", "Black", "Red", "Green")
-#: Spells that were cast by means of the ability with this name.
-PAID_ANYHOW = 'AnyMana(of: Spells(paid: "such"))'
-
 
 LINES |= {
     # Boseiju, Who Endures
@@ -149,8 +146,7 @@ LINES |= {
     ],
     "During your turn, you may play cards you don't own with stash counters on them from exile, and mana of any type "
     "can be spent to cast those spells.": [
-        'MayPlay(what: All([In(Exile), HasCounter("stash"), Not(OwnedBy(You))]), only_if: TurnOf(You), name: "such")',
-        PAID_ANYHOW,
+        'MayPlay(what: All([In(Exile), HasCounter("stash"), Not(OwnedBy(You))]), only_if: TurnOf(You), any_mana: true)',
     ],
     # Toph, Hardheaded Teacher
     "Whenever you cast a spell, earthbend 1. If that spell is a Lesson, put an additional +1/+1 counter on that land.": [

@@ -510,18 +510,6 @@ LINES: dict[str, list[str]] = {
         )
         + f', Reveal(what: Slot("all")), Move(what: {IT}, to: Hand), Move(what: Those(Slot("all"), [Not(Among({IT}))]), to: Library, bottom: true, random: true)])])'
     ],
-    # Verazol, the Split Current
-    "Whenever you cast a kicked spell, you may remove two +1/+1 counters from ~. If you do, copy that spell. You may choose new targets for "
-    "the copy.": [
-        triggered(
-            'Casts(who: You, what: [PaidFor("Kicker")])',
-            'MayPay(cost: [RemoveCounters(kinds: ["+1/+1"], count: N(2))], then: [Copy(what: Triggering, new_targets: true)])',
-        )
-    ],
-    # Coralhelm Chronicler
-    "Whenever you cast a kicked spell, draw a card, then discard a card.": [
-        triggered('Casts(who: You, what: [PaidFor("Kicker")])', "Draw(who: You)", "Discard(who: You)")
-    ],
     # Bloodbraid Marauder
     "This spell has cascade as long as there are four or more card types among cards in your graveyard.": [
         f"Static(what: [This, In(Stack)], zone: Stack, only_if: Compare(TypesAmong(All([{YARD}])), Ge, N(4)), does: [Gain([Keyword(Cascade)])])"

@@ -190,8 +190,8 @@ def dangling(ron: str) -> list[str]:
                 continue  # Each of them, or that spell, in the rules for it.
             if name in GIVEN:
                 continue
-            if name == "it" and re.search(r"\b(?:Boost|Base|Most)\(", ron):
-                continue  # Each of those that it changes or compares.
+            if name == "it" and re.search(r"\b(?:Boost|Base|Most|AttackCost)\(", ron):
+                continue  # Each of those that it changes, compares or is paid for.
             if name == "source" and "Damage(source: " in ron:
                 continue  # Each of those that deal damage.
             if not re.search(made.replace("{}", re.escape(name)), ron):

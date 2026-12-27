@@ -179,7 +179,7 @@ def test_vastwood() -> None:
     hydra = one("Hydra", "When ~ dies, you may distribute a number of +1/+1 counters")
     t = Lines([hydra, BEARS, ELVES], hand=[GROW, KILL])
     t.cast(GROW, hydra)
-    t.cast(KILL, hydra, BEARS, ELVES)
+    t.cast(KILL, hydra, BEARS, 1, ELVES)
     assert (t.size(BEARS), t.size(ELVES)) == ((3, 3), (2, 2))
 
 
