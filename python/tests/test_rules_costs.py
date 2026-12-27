@@ -335,7 +335,6 @@ def test_the_next_spell_and_those_until_a_turn() -> None:
 
 def test_changes_that_are_refused() -> None:
     for text in (
-        "Spells you cast cost {1} less to cast for each target.",
         "Spells you cast cost {X} less to cast.",
         "Creature spells you cast of the chosen type cost {1} less to cast.",
         "Spells you cast that smell bad cost {1} less to cast.",

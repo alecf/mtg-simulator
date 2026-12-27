@@ -92,10 +92,11 @@ impl Game {
                     let count = self.value(count, s, Some(Entity::Player(player))).max(0) as u32;
                     if let Effect::RollDice { sides, .. } = effect {
                         let (sides, ignored) = (*sides, 0);
+                        let count = self.so_often(count as usize) as u32;
                         events.push(Event::RollDice { player, sides, count, ignored });
                     } else {
                         let coin = Event::FlipCoin { player, coins: 1, heads: false };
-                        events.extend(std::iter::repeat_n(coin, count as usize));
+                        events.extend(std::iter::repeat_n(coin, self.so_often(count as usize)));
                     }
                 }
                 events.retain(|e| !matches!(e, Event::RollDice { count: 0, .. }));

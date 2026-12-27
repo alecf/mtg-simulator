@@ -198,6 +198,7 @@ tests = [
   "crates/cards/tests/rules/stickers.rs::different_names",
   "crates/cards/tests/rules/wanted_more.rs::without_the_legend_rule",
   "crates/cards/tests/rules/x.rs::a_legendary_token",
+  "python/tests/test_rules_statics_players.py::test_no_legend_rule",
 ]
 
 ["704.5k"]
