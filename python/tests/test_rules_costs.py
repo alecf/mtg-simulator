@@ -351,3 +351,44 @@ def test_a_number_found_out_once() -> None:
     t.activate(name)
     t.cast("Centaur Courser")  # {2}{G} for {1}{G}.
     assert "Centaur Courser" in t.names()
+
+
+def test_how_much_was_spent() -> None:
+    text = (
+        "Whenever you cast a spell, if at least three mana was spent to cast it, you gain 1 life."
+    )
+    name = new("Test Aerie", text, "Enchantment")
+    t = Table([name], ["Grizzly Bears", "Centaur Courser"])
+    t.cast("Grizzly Bears")
+    assert t.life() == (20, 20)
+    t.cast("Centaur Courser")
+    assert t.life() == (21, 20)
+
+
+def test_three_different_ones() -> None:
+    text = "Sacrifice a red creature, a green creature, and a Bear: You gain 5 life."
+    name = new("Test Herald", text, "Artifact")
+    t = Table([name, "Hill Giant", "Centaur Courser", "Runeclaw Bear"])
+    t.activate(name, "Centaur Courser")
+    assert t.life() == (25, 20) and t.names() == [name]
+    assert not Table([name, "Hill Giant", "Runeclaw Bear"]).options(T.Activate, name)
+
+
+def test_one_way_or_the_other() -> None:
+    name = new("Test Shard", "{3}, {T} or {G}, {T}: You gain 1 life.", "Artifact")
+    t = Poor([name, "Forest"])
+    t.activate(name)
+    assert t.life() == (21, 20) and all(c.tapped for c in t.cards())
+    assert not Poor([name, "Mountain"]).options(T.Activate, name)
+
+
+def test_a_total_to_tap() -> None:
+    text = (
+        "Tap any number of untapped creatures you control other than Test Whale with total power 5 "
+        "or greater: You gain 1 life."
+    )
+    name = new("Test Whale", text)
+    assert not Poor([name, "Centaur Courser"]).options(T.Activate, name)
+    t = Poor([name, "Centaur Courser", "Grizzly Bears"])
+    t.activate(name)
+    assert t.life() == (21, 20) and sum(c.tapped for c in t.cards()) == 2
