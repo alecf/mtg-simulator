@@ -1,0 +1,17 @@
+// Genesis Hydra | ff7fbf98
+(name: "Genesis Hydra", mana_cost: "{X}{G}{G}", types: [Creature], subtypes: ["Plant", "Hydra"], power: 0, toughness: 0, abilities: [Triggered(when: Casts(who: You, what: [This]), zone: Stack, body: (effects: [Note(what: Top(count: XOf(Triggering)), slot: "top"), Reveal(what: Slot("top")), Choose(from: [In(Library), Among(Slot("top")), Not(Type(Land)), Not(Type(Instant)), Not(Type(Sorcery)), ManaValue(Le, XOf(Triggering))], min: N(0), slot: "it"), Move(what: Slot("it"), to: Battlefield), Shuffle()])), Replace(would: Enter(), does: [Counters(kind: "+1/+1", count: X)])])
+
+- three
+me hand: Genesis Hydra
+me library: Hill Giant; Shock; Trained Armodon; Memnite
+cast Genesis Hydra -> 3; Trained Armodon
+= me board Genesis Hydra; Trained Armodon
+= Genesis Hydra 3/3
+= me top Wastes
+
+- none
+me hand: Genesis Hydra
+me library: Darksteel Citadel; Divination; Shock; Memnite
+cast Genesis Hydra -> 4; none
+= me board Genesis Hydra
+= me library 34

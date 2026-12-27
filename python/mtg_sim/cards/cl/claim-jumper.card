@@ -1,0 +1,44 @@
+// Claim Jumper | 99215551
+(name: "Claim Jumper", mana_cost: "{2}{W}", types: [Creature], subtypes: ["Rabbit", "Mercenary"], power: 3, toughness: 3, abilities: [Keyword(Vigilance), Triggered(when: Moves(what: [This], to: Battlefield), only_if: Exists([Opponent, Controls([Type(Land)], Gt, Count(All([Type(Land), ControlledBy(You)])))]), body: (effects: [May(then: [Search(what: [Subtype("Plains")], slot: "it"), Move(what: Slot("it"), to: Battlefield, tapped: true), If(cond: Exists([Opponent, Controls([Type(Land)], Gt, Count(All([Type(Land), ControlledBy(You)])))]), then: [May(then: [Search(what: [Subtype("Plains")], slot: "it"), Move(what: Slot("it"), to: Battlefield, tapped: true)])]), Shuffle()])]))])
+
+- twice
+me lands: 3 Plains
+opp lands: 5 Swamp
+me hand: Claim Jumper
+me library: Plains; Plains; Plains
+cast Claim Jumper -> yes; Plains; yes; Plains
+= me count Plains 5
+= me untapped 0
+
+- once
+me lands: 4 Plains
+opp lands: 5 Swamp
+me hand: Claim Jumper
+me library: Plains; Plains; Plains
+cast Claim Jumper -> yes; Plains
+= me count Plains 5
+
+- shuffled
+me lands: 4 Plains
+opp lands: 5 Swamp
+me hand: Claim Jumper
+me library: Shock; Shock; Plains
+cast Claim Jumper -> yes; Plains
+= me top Wastes
+
+- as many
+me lands: 5 Plains
+opp lands: 5 Swamp
+me hand: Claim Jumper
+me library: Shock; Plains; Plains
+cast Claim Jumper
+= me count Plains 5
+= me top Shock
+
+- declined
+me lands: 3 Plains
+opp lands: 5 Swamp
+me hand: Claim Jumper
+me library: Plains; Plains; Plains
+cast Claim Jumper -> no
+= me count Plains 3

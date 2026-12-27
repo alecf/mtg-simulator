@@ -1,0 +1,20 @@
+// Galadriel's Dismissal | b7ce0bf7
+// untested: a second target would only be offered
+(name: "Galadriel's Dismissal", mana_cost: "{W}", types: [Instant], abilities: [Named(word: Kicker, cost: [Mana("{2}{W}")]), Spell(targets: [(what: [Type(Creature)], min: Sum([N(1), Times(-1, TimesPaid("Kicker"))]), max: Sum([N(1), Times(-1, TimesPaid("Kicker"))])), (what: [Player], min: TimesPaid("Kicker"), max: TimesPaid("Kicker"))], effects: [If(cond: Paid("Kicker"), then: [Phase(out: Some(All([Type(Creature), ControlledBy(Target(1))])))], or_else: [Phase(out: Some(Target(0)))])])])
+
+- one creature
+opp: Hill Giant; Memnite
+me hand: Galadriel's Dismissal
+cast Galadriel's Dismissal -> Hill Giant
+= opp board Memnite
+to opp upkeep
+= opp board Hill Giant; Memnite
+
+- kicked
+me: Craw Wurm
+opp: Hill Giant; Memnite; Mind Stone
+me hand: Galadriel's Dismissal
+cast Galadriel's Dismissal -> Optional cost 2; opp
+= opp board Mind Stone
+= me board Craw Wurm
+= me untapped 16
