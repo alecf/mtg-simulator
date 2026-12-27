@@ -1,5 +1,5 @@
 // Jace, Vryn's Prodigy | 682d7857
-(name: "Jace, Vryn's Prodigy", mana_cost: "{1}{U}", supertypes: [Legendary], types: [Creature], subtypes: ["Human", "Wizard"], power: 0, toughness: 2, abilities: [Activated(cost: [Tap], body: (effects: [Draw(who: You), Discard(who: You), If(cond: Compare(CardsIn(Graveyard, You), Ge, N(5)), then: [Move(what: This, to: Exile), Move(what: Now(This), to: Battlefield, under: Owner, transformed: true)])]))], other: Back(name: "Jace, Telepath Unbound", color_indicator: [Blue], supertypes: [Legendary], types: [Planeswalker], subtypes: ["Jace"], loyalty: 5, abilities: [Activated(cost: [Loyalty(N(1))], body: (targets: [(what: [Type(Creature)], min: N(0))], effects: [Lasting(what: Target(0), does: [Boost(power: N(-2))], until: NextTurn(You))])), Activated(cost: [Loyalty(N(-3))], body: (targets: [(what: [In(Graveyard), OwnedBy(You), OneOf([Type(Instant), Type(Sorcery)])])], effects: [Rules(rules: [MayPlayFrom(from: Graveyard, what: [Among(Target(0))]), Replace(would: Move(what: [Among(Now(Target(0)))], from: Stack, to: Graveyard), does: [To(zone: Exile)])])])), Activated(cost: [Loyalty(N(-9))], body: (effects: [Emblem(abilities: [Triggered(when: Casts(who: You), body: (targets: [(what: [Opponent])], effects: [Mill(who: Target(0), count: N(5))]))])]))]))
+(name: "Jace, Vryn's Prodigy", mana_cost: "{1}{U}", supertypes: [Legendary], types: [Creature], subtypes: ["Human", "Wizard"], power: 0, toughness: 2, abilities: [Activated(cost: [Tap], body: (effects: [Draw(who: You), Discard(who: You), If(cond: Compare(CardsIn(Graveyard, You), Ge, N(5)), then: [Move(what: This, to: Exile, slot: "it"), Move(what: Slot("it"), to: Battlefield, under: Owner, transformed: true)])]))], other: Back(name: "Jace, Telepath Unbound", color_indicator: [Blue], supertypes: [Legendary], types: [Planeswalker], subtypes: ["Jace"], loyalty: 5, abilities: [Activated(cost: [Loyalty(N(1))], body: (targets: [(what: [Type(Creature)], min: N(0))], effects: [Lasting(what: Target(0), does: [Boost(power: N(-2))], until: NextTurn(You))])), Activated(cost: [Loyalty(N(-3))], body: (targets: [(what: [In(Graveyard), OwnedBy(You), OneOf([Type(Instant), Type(Sorcery)])])], effects: [Rules(rules: [MayPlayFrom(from: Graveyard, what: [Among(Target(0))]), Replace(would: Move(what: [Among(Now(Target(0)))], from: Stack, to: Graveyard), does: [To(zone: Exile)])])])), Activated(cost: [Loyalty(N(-9))], body: (effects: [Emblem(abilities: [Triggered(when: Casts(who: You), body: (targets: [(what: [Opponent])], effects: [Mill(who: Target(0), count: N(5))]))])]))]))
 
 - back
 me: Jace, Vryn's Prodigy
@@ -46,6 +46,7 @@ to opp main
 me: Jace, Vryn's Prodigy (transformed) (loyalty 5)
 opp: Hill Giant
 activate Jace, Telepath Unbound #1 -> Hill Giant
+= Jace, Telepath Unbound loyalty 6
 = Hill Giant 1/3
 to opp main
 = Hill Giant 1/3
@@ -59,3 +60,12 @@ opp library: 6 Hill Giant
 activate Jace, Telepath Unbound #2
 cast Opt
 = opp graveyard 5 Hill Giant
+
+- not from the graveyard
+me: Jace, Vryn's Prodigy
+me hand: Island
+me graveyard: 5 Hill Giant
+opp hand: Shock
+activate Jace, Vryn's Prodigy ...
+opp cast Shock -> Jace, Vryn's Prodigy
+= me board none
