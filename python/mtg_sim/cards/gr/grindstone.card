@@ -1,0 +1,21 @@
+// Grindstone | 3ea3c3d5
+(name: "Grindstone", mana_cost: "{1}", types: [Artifact], abilities: [Activated(cost: [Mana("{3}"), Tap], body: (targets: [(what: [Player])], effects: [Process(does: [Mill(who: Target(0), count: N(2), slot: "it")], again: Compare(ColorsAmong(Slot("it")), Lt, ColorCount(Slot("it"))))]))])
+
+- as long as they share a color
+me: Grindstone
+opp library: Shock; Goblin Piker; Hill Giant; Memnite; Island; Swamp
+activate Grindstone -> opp
+= opp graveyard Shock; Goblin Piker; Hill Giant; Memnite
+= Grindstone tapped
+
+- two colors
+me: Grindstone
+opp library: Shock; Grizzly Bears; Hill Giant; Goblin Piker
+activate Grindstone -> opp
+= opp graveyard Shock; Grizzly Bears
+
+- myself, one of two colors
+me: Grindstone
+me library: Goblin Electromancer; Shock; Memnite; Ornithopter; Island
+activate Grindstone -> me
+= me graveyard Goblin Electromancer; Shock; Memnite; Ornithopter

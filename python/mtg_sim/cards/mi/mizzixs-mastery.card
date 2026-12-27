@@ -1,0 +1,27 @@
+// Mizzix's Mastery | 70b4e278
+// despite: `CastFree` is "may"
+(name: "Mizzix's Mastery", mana_cost: "{3}{R}", types: [Sorcery], abilities: [Spell(targets: [(what: [In(Graveyard), OwnedBy(You), OneOf([Type(Instant), Type(Sorcery)])])], effects: [Move(what: Target(0), to: Exile, slot: "exiled"), CopyCard(what: Slot("exiled"), slot: "copies"), CastFree(what: Slot("copies"), any_number: true), Move(what: This, to: Exile)]), Named(word: Overload, cost: [Mana("{5}{R}{R}{R}")])])
+
+- a copy for nothing
+me hand: Mizzix's Mastery
+me graveyard: Shock; Memnite
+opp graveyard: Shock
+= cast Mizzix's Mastery targets Shock
+cast Mizzix's Mastery -> Shock; Shock; opp
+= opp life 18
+= me exile Shock; Mizzix's Mastery
+= me graveyard Memnite
+
+- all of them
+me hand: Mizzix's Mastery
+me graveyard: Shock; Lightning Bolt; Memnite
+opp graveyard: Shock
+cast Mizzix's Mastery -> alt 3; Shock; opp; Lightning Bolt; opp
+= opp life 15
+= me exile Shock; Lightning Bolt; Mizzix's Mastery
+
+- not cast
+me hand: Mizzix's Mastery
+me graveyard: Shock
+cast Mizzix's Mastery -> Shock; none
+= opp life 20

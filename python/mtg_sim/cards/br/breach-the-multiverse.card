@@ -1,0 +1,28 @@
+// Breach the Multiverse | 325138a1
+// despite: `keep: true` is "in addition to"
+(name: "Breach the Multiverse", mana_cost: "{5}{B}{B}", types: [Sorcery], abilities: [Spell(effects: [Mill(who: Players, count: N(10)), ForEach(what: Players, slot: "they", do: [Choose(from: [In(Graveyard), OwnedBy(Slot("they")), OneOf([Type(Creature), Type(Planeswalker)])], slot: "one"), Note(what: Each([Slot("those"), Slot("one")]), slot: "those")]), Move(what: Slot("those"), to: Battlefield, under: You), Lasting(what: All([Type(Creature), ControlledBy(You)]), does: [Subtypes(types: ["Phyrexian"], keep: true)], until: Forever)])])
+
+- one from each
+me: Goblin Piker
+me hand: Breach the Multiverse
+me library: 9 Shock; Hill Giant; Memnite
+me graveyard: Grizzly Bears
+opp: Ornithopter
+opp library: 9 Shock; Jace Beleren; Memnite
+opp graveyard: Craw Wurm
+cast Breach the Multiverse -> Hill Giant; Craw Wurm
+= me board Goblin Piker; Hill Giant; Craw Wurm
+= me top Memnite
+= opp top Memnite
+= me count Phyrexian 3
+= Hill Giant is Giant
+= opp count Phyrexian 0
+to opp main
+= me count Phyrexian 3
+
+- a planeswalker
+me hand: Breach the Multiverse
+opp graveyard: Jace Beleren; Shock
+cast Breach the Multiverse
+= me board Jace Beleren
+= opp graveyard has Shock
