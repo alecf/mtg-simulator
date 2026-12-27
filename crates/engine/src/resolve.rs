@@ -1100,6 +1100,13 @@ impl Game {
                         }
                     }
                 };
+                // Somebody has left while this was being chosen. They can't get a life total any more,
+                // and nobody gets theirs, so it is chosen anew among the others. [CR 800.4a]
+                let (gone, who): (Vec<_>, Vec<_>) =
+                    who.into_iter().partition(|p| !self.is_playing(*p));
+                if !gone.is_empty() {
+                    from.clear();
+                }
                 if let Some(player) = who.get(from.len()).copied() {
                     let left: Vec<_> = who.iter().filter(|q| !from.contains(q)).copied().collect();
                     let works = |of: &PlayerId| {
