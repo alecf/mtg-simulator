@@ -1,0 +1,20 @@
+// Sorin the Mirthless | 00435efb
+(name: "Sorin the Mirthless", mana_cost: "{2}{B}{B}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Sorin"], loyalty: 4, abilities: [Activated(cost: [Loyalty(N(1))], body: (effects: [Note(what: Top(), slot: "it"), Reveal(what: Slot("it"), to: You), May(then: [Reveal(what: Slot("it")), Move(what: Slot("it"), to: Hand), LoseLife(who: You, amount: ManaValue(Slot("it")))])])), Activated(cost: [Loyalty(N(-2))], body: (effects: [Create(token: New(colors: [Black], types: [Creature], subtypes: ["Vampire"], power: N(2), toughness: N(3), abilities: [Keyword(Flying), Keyword(Lifelink)]))])), Activated(cost: [Loyalty(N(-7))], body: (targets: [(what: [AnyTarget])], effects: [Damage(to: Target(0), amount: N(13)), GainLife(who: You, amount: N(13))]))])
+
+- for its mana value
+me: Sorin the Mirthless (loyalty 4)
+me library: Hill Giant; Shock
+activate Sorin the Mirthless #1 -> yes
+= me hand Hill Giant
+= me life 16
+= opp saw Hill Giant
+= Sorin the Mirthless loyalty 5
+
+- it needn't be
+me: Sorin the Mirthless (loyalty 4)
+me library: Hill Giant; Shock
+activate Sorin the Mirthless #1 -> no
+= me hand none
+= me life 20
+= me saw Hill Giant
+= opp unseen Hill Giant

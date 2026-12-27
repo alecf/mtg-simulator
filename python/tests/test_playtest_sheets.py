@@ -1,89 +1,17 @@
-"""Every card there is, as the playtester shows it."""
+"""The layouts of cards, and random cards in games, as the playtester shows them."""
 
 import json
 import random
 from collections import Counter
-from collections.abc import Iterator, Sequence
 from typing import Any
 
 import pytest
+from every_card import APART, CARDS, TEXTS, session
 
 from mtg_playtest.decks import Imported
-from mtg_playtest.oracle import Texts
-from mtg_playtest.session import Session, label, state, told_of
+from mtg_playtest.session import Session, label, state
 from mtg_playtest.wording import DEFEATED, given
-from mtg_sim import Permanent, Position, Side, _native
-
-TEXTS = Texts()
-CARDS: dict[str, Any] = {d["name"]: d for d in json.loads(_native.definitions())}
-#: They are never in a deck.
-KNOWN = set(_native.card_names())
-#: Cards for games that are played for ante, and only for those.
-ANTE = "OnlyForAnte"
-APART = {"Conspiracy", "Vanguard", "Scheme", "Plane", "Phenomenon", "Dungeon"}
-
-
-def playable() -> list[str]:
-    def fits(d: Any) -> bool:
-        apart = APART & set(d["types"]) or "Attraction" in d.get("subtypes", [])
-        # Those of Unfinity have a version for each choice.
-        return not apart and ANTE not in json.dumps(d) and d["name"] in KNOWN
-
-    return [n for n, d in CARDS.items() if fits(d)]
-
-
-def session(mine: Sequence[Permanent] = (), hand: Sequence[str] = ()) -> Session:
-    forests = {"Forest": 9}
-    sides = [Side(mine, hand=hand, library=forests), Side(library=forests)]
-    return Session(
-        Imported(), seats=("human", "human"), seed=1, texts=TEXTS, position=Position(sides)
-    )
-
-
-def parts(names: Sequence[str], size: int) -> Iterator[Sequence[str]]:
-    for i in range(0, len(names), size):
-        yield names[i : i + size]
-
-
-def test_every_card_can_be_seen_and_says_what_it_does() -> None:
-    names, untold = playable(), []
-    assert len(names) > 20000
-    for some in parts(names, 40):
-        s = session(hand=some)
-        shown = s.view(0)["players"][0]["hand"]
-        seen = json.loads(s._game.observe(0))["players"][0]["hand"]
-        assert len(shown) == len(some)
-        for c, o in zip(shown, seen, strict=True):
-            assert c["name"] not in ("", "Ability") and c["type"], c
-            # The halves of a split card are cast, and have words, one by one.
-            if TEXTS.state != "ready" or " // " in c["name"]:
-                continue
-            assert not c["given"], c
-            told = told_of(o, TEXTS)
-            untold += [
-                f"{c['name']}: {told.say(i)}"
-                for i in told.own()
-                if told.lines[i] is None and "}: Add {" not in told.say(i)
-            ]
-    # Only a few with unusual words, or with several sentences in one, don't.
-    assert len(untold) < len(names) / 200, untold
-
-
-def test_every_permanent_can_be_seen_on_the_battlefield() -> None:
-    def there(d: Any) -> bool:
-        return not {"Instant", "Sorcery"} & set(d["types"]) and "Aura" not in d.get("subtypes", [])
-
-    front = [n for n in playable() if there(CARDS[n])]
-    sides = [(n, CARDS[n].get("other") or {}) for n in front]
-    backs = [
-        n for n, o in sides if there(o.get("Back") or o.get("Modal") or {"types": ["Instant"]})
-    ]
-    for turned, names in ((False, front), (True, backs)):
-        for some in parts(names, 25):
-            s = session([Permanent(n, transformed=turned) for n in some])
-            for viewer in (0, 1):
-                for c in s.view(viewer)["battlefield"]:
-                    assert c["name"] not in ("", "Ability") and c["type"], some
+from mtg_sim import Permanent
 
 
 @pytest.mark.parametrize("seed", range(12))

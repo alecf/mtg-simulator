@@ -1,0 +1,30 @@
+// Ashiok, Wicked Manipulator | 19730d64
+(name: "Ashiok, Wicked Manipulator", mana_cost: "{3}{B}{B}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Ashiok"], loyalty: 5, abilities: [Replace(would: PayLife(who: You), only_if: Compare(CardsIn(Library, You), Ge, TriggeringAmount), does: [Do([Move(what: Top(count: TriggeringAmount), to: Exile)])]), Activated(cost: [Loyalty(N(1))], body: (effects: [Note(what: Top(count: N(2)), slot: "top"), Reveal(what: Slot("top"), to: You), Choose(from: [In(Library), Among(Slot("top"))], slot: "it"), Move(what: Slot("it"), to: Exile), Move(what: Those(Slot("top"), [Not(Among(Slot("it")))]), to: Hand)])), Activated(cost: [Loyalty(N(-2))], body: (effects: [Create(count: N(2), token: New(colors: [Black], types: [Creature], subtypes: ["Nightmare"], power: N(1), toughness: N(1), abilities: [Triggered(when: Step(step: BeginCombat, whose: You), only_if: Happened(when: Moves(what: [Not(Token)], to: Exile)), body: (effects: [PutCounters(kind: "+1/+1", on: This)]))]))])), Activated(cost: [Loyalty(N(-7))], body: (targets: [(what: [Player])], effects: [Move(what: Top(of: Target(0), count: ManaValue(All([In(Exile), OwnedBy(You)]))), to: Exile, slot: "it")]))])
+
+- one of two
+me: Ashiok, Wicked Manipulator (loyalty 5)
+me library: Shock; Hill Giant; Craw Wurm
+activate Ashiok, Wicked Manipulator #1 -> Hill Giant
+= me exile Hill Giant
+= me hand Shock
+= me top Craw Wurm
+= Ashiok, Wicked Manipulator loyalty 6
+
+- Nightmares
+me: Ashiok, Wicked Manipulator (loyalty 5)
+me hand: Swords to Plowshares
+opp: Hill Giant
+activate Ashiok, Wicked Manipulator #2
+= me count Nightmare 2
+= Nightmare 1/1
+= Nightmare is black
+= Ashiok, Wicked Manipulator loyalty 3
+cast Swords to Plowshares -> Hill Giant
+to my combat
+= Nightmare 2/2
+
+- nothing was exiled
+me: Ashiok, Wicked Manipulator (loyalty 5)
+activate Ashiok, Wicked Manipulator #2
+to my combat
+= Nightmare 1/1

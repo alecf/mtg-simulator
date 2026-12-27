@@ -153,3 +153,30 @@ def test_triggers_waiting_for_the_stack_are_told_apart() -> None:
         "Shriekmaw — Evoke {1}{B}",
         "Shriekmaw — Triggered ability: destroy",
     ]
+
+
+def test_sentences_that_no_ability_fits_exactly_are_found_by_their_words() -> None:
+    texts = {
+        "Steel of the Godhead": "Enchant creature\n"
+        "As long as enchanted creature is white, it gets +1/+1 and has lifelink.\n"
+        "As long as enchanted creature is blue, it gets +1/+1 and can't be blocked.",
+        "Arcane Adaptation": "As this enchantment enters, choose a creature type.\n"
+        "Creatures you control are the chosen type in addition to their other types. The same is "
+        "true for creature spells you control and creature cards you own that aren't on the "
+        "battlefield.",
+        "Aeon Chronicler": "Aeon Chronicler's power and toughness are each equal to the number of "
+        "cards in your hand.\nSuspend X—{X}{3}{U}. X can't be 0.\n"
+        "Whenever a time counter is removed from this card while it's exiled, draw a card.",
+        "Iridescent Angel": "Flying\nProtection from each color",
+    }
+    told = {}
+    for n, text in texts.items():
+        t = Told(CARDS[n]["abilities"], text)
+        told[n] = [t.lines[i] for i in t.own()]
+    _, white, blue = texts["Steel of the Godhead"].split("\n")
+    steel = told["Steel of the Godhead"]
+    assert white in steel and steel[-1] == blue and None not in steel
+    chosen = texts["Arcane Adaptation"].split("\n")
+    assert set(told["Arcane Adaptation"][1:]) == {chosen[1]}
+    assert texts["Aeon Chronicler"].split("\n")[0] in told["Aeon Chronicler"]
+    assert told["Iridescent Angel"] == ["Flying", *["Protection from each color"] * 5]

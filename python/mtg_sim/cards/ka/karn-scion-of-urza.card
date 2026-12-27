@@ -1,0 +1,17 @@
+// Karn, Scion of Urza | af8ace5c
+(name: "Karn, Scion of Urza", mana_cost: "{4}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Karn"], loyalty: 5, abilities: [Activated(cost: [Loyalty(N(1))], body: (effects: [Note(what: Top(count: N(2)), slot: "top"), Reveal(what: Slot("top")), Choose(from: [Opponent], slot: "foe"), Choose(who: Slot("foe"), from: [In(Library), Among(Slot("top"))], slot: "it"), Move(what: Slot("it"), to: Hand), Move(what: Those(Slot("top"), [Not(Among(Slot("it")))]), to: Exile, slot: "other"), PutCounters(kind: "silver", on: Slot("other"))])), Activated(cost: [Loyalty(N(-1))], body: (effects: [Choose(from: [In(Exile), OwnedBy(You), HasCounter("silver")], slot: "it"), Move(what: Slot("it"), to: Hand)])), Activated(cost: [Loyalty(N(-2))], body: (effects: [Create(token: New(types: [Artifact, Creature], subtypes: ["Construct"], power: N(0), toughness: N(0), abilities: [Static(what: [This], does: [Boost(power: Count(All([Type(Artifact), ControlledBy(You)])), toughness: Count(All([Type(Artifact), ControlledBy(You)])))])]))]))])
+
+- one now and one later
+me: Karn, Scion of Urza (loyalty 5)
+me library: Shock; Hill Giant; Craw Wurm
+me exile: Mind Stone
+activate Karn, Scion of Urza #1 -> Hill Giant
+= me hand Hill Giant
+= me exile Mind Stone; Shock
+= opp saw Hill Giant
+= me top Craw Wurm
+to my main
+activate Karn, Scion of Urza #2
+= me hand Hill Giant; Shock; Craw Wurm
+= me exile Mind Stone
+= Karn, Scion of Urza loyalty 5
