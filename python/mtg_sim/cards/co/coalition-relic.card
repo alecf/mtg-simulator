@@ -1,0 +1,18 @@
+// Coalition Relic | 016ddbbd
+(name: "Coalition Relic", mana_cost: "{3}", types: [Artifact], abilities: [Activated(cost: [Tap], body: (effects: [AddManaOf(choices: AnyColor)])), Activated(cost: [Tap], body: (effects: [PutCounters(kind: "charge", on: This)])), Triggered(when: MainPhase(whose: You, nth: 1), body: (effects: [Remember(slot: "n", value: Counters("charge", This)), RemoveCounters(kind: "charge", from: This), AddManaOf(choices: AnyColor, count: Stored("n"))]))])
+
+- two
+me: Coalition Relic (charge 2)
+me lands: none
+me hand: Watchwolf
+start: opp main
+to my main -> {G}; {W}
+= Coalition Relic charge 0
+cast Watchwolf
+= me board Coalition Relic; Watchwolf
+
+- charged
+me: Coalition Relic
+start: my upkeep
+activate Coalition Relic
+= Coalition Relic charge 1

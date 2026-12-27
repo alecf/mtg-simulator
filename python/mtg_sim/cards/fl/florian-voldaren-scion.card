@@ -1,0 +1,20 @@
+// Florian, Voldaren Scion | 916cc508
+(name: "Florian, Voldaren Scion", mana_cost: "{1}{B}{R}", supertypes: [Legendary], types: [Creature], subtypes: ["Vampire", "Noble"], power: 3, toughness: 3, abilities: [Keyword(FirstStrike), Triggered(when: Step(step: PostcombatMain, whose: You), body: (effects: [Note(what: Top(count: LifeLost(Opponents)), slot: "top"), Reveal(what: Slot("top"), to: You), Choose(from: [In(Library), Among(Slot("top"))], slot: "one"), Move(what: Slot("one"), to: Exile, slot: "it"), Move(what: Those(Slot("top"), [In(Library)]), to: Library, bottom: true, random: true), Rules(rules: [MayPlay(what: Slot("it"))])]))])
+
+- three
+me: Florian, Voldaren Scion
+me library: Shock; Memnite; Forest; Divination
+attack Florian, Voldaren Scion -> Memnite
+= me exile Memnite
+= me top Divination
+= me library 33
+cast Memnite
+= me board Florian, Voldaren Scion; Memnite
+
+- a land, this turn
+me: Florian, Voldaren Scion
+me library: Forest; Forest; Forest
+attack Florian, Voldaren Scion -> Forest
+= me can play Forest
+to my main
+= me cant play Forest
