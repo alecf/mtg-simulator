@@ -79,6 +79,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/doing.rs::grafted_wargear",
   "crates/cards/tests/rules/wanted_last.rs::unattached_to_pay",
+  "python/tests/test_rules_statics_players.py::test_a_weapon_that_is_thrown",
 ]
 
 ["701.4"]
@@ -903,6 +904,7 @@ tests = [
   "crates/cards/tests/rules/spells.rs::each_player_sacrifices",
   "crates/cards/tests/rules/triggers.rs::sacrificing",
   "crates/cards/tests/rules/wanted_more.rs::what_cannot_be_sacrificed",
+  "python/tests/test_rules_statics_players.py::test_what_cant_be_sacrificed",
 ]
 
 ["701.22"]

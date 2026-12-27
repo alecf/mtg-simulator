@@ -50,6 +50,7 @@ tests = [
   "crates/cards/tests/rules/text.rs::magical_hack_on_a_land",
   "crates/cards/tests/rules/wanted_more.rs::another_cost_this_turn",
   "crates/cards/tests/rules/wanted_too.rs::a_delayed_ability_until_your_next_turn",
+  "python/tests/test_rules_statics_last.py::test_as_large_as_was_paid",
 ]
 
 ["611.2b"]
@@ -98,6 +99,8 @@ tests = [
   "crates/cards/tests/rules/layers.rs::noncreature_artifacts_become_creatures",
   "crates/cards/tests/rules/phasing.rs::an_effect_doesnt_include_it",
   "crates/cards/tests/rules/wanted_too.rs::rules_for_somebody_else",
+  "python/tests/test_rules_statics_more.py::test_no_spells_this_turn",
+  "python/tests/test_rules_statics_more.py::test_what_would_die_later_this_turn",
 ]
 examples = [
   { hash = "de380ecc8242", tests = ["crates/cards/tests/rules/examples.rs::all_white_creatures_until_end_of_turn"] },
@@ -120,6 +123,7 @@ tests = [
   "crates/cards/tests/rules/layer_corners.rs::twice_a_number",
   "crates/cards/tests/rules/layers.rs::karn_animates_an_artifact",
   "crates/cards/tests/rules/layers.rs::numbers_are_settled_on_resolution",
+  "python/tests/test_rules_statics_tail.py::test_for_each_card_drawn_this_turn",
 ]
 
 ["611.2e"]
