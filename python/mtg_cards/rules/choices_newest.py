@@ -47,7 +47,7 @@ def auction(who: str, first: list[str]) -> list[str]:
     asks = when(
         f'Compare(Stored("stood"), Lt, {others})',
         [
-            'ChooseNumber(who: Slot("p"), max: N(1000000), slot: "more")',
+            'ChooseNumber(who: Slot("p"), max: N(9999), slot: "more")',
             when(
                 'Compare(Stored("more"), Ge, N(1))',
                 [
@@ -270,7 +270,7 @@ LINES: dict[str, list[str]] = {
     ],
     # Sanctum Prelate, in two lines
     "As ~ enters, choose a number.": [
-        'Replace(would: Enter(), does: [First([ChooseNumber(max: N(1000000), slot: "number"), Link("number")])])'
+        'Replace(would: Enter(), does: [First([ChooseNumber(max: N(9999), slot: "number"), Link("number")])])'
     ],
     "Noncreature spells with mana value equal to the chosen number can't be cast.": [
         f'Cant(what: Use(Spells(what: [Not({CREATURE}), ManaValue(Eq, Stored("number"))])))'
@@ -467,7 +467,7 @@ PARTS: Table = {
         "",
         [],
         [
-            *auction("Players", ['ChooseNumber(max: N(1000000), slot: "high")']),
+            *auction("Players", ['ChooseNumber(max: N(9999), slot: "high")']),
             'Draw(who: Slot("leader"), count: N(4))',
         ],
     ),
