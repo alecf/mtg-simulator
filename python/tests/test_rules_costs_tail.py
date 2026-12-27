@@ -161,6 +161,18 @@ def test_cast_by_paying_something_else() -> None:
     assert (t.names(), t.life()[0]) == (["Hill Giant"], 16)
 
 
+def test_whose_noun_it_is() -> None:
+    """Only the last word of several colors is followed by it, but it is said of each."""
+    text = "Exile target red, white, or black creature card from your graveyard."
+    assert "[Type(Creature), OneOf([Color(Red), Color(White), Color(Black)]), " in meaning(
+        text, "Sorcery"
+    )
+    text = "Destroy target artifact or nonbasic land."
+    assert "[OneOf([Type(Artifact), AllOf([Type(Land), Not(Supertype(Basic))])])]" in meaning(
+        text, "Sorcery"
+    )
+
+
 def test_only_with_this_mana_cost() -> None:
     text = "Search your library for an artifact card with mana cost {0} or {1}, reveal it, put it into your hand, then shuffle."  # fmt: skip
     assert 'CostIs(["{0}", "{1}"])' in meaning(text, "Sorcery")
@@ -172,6 +184,12 @@ def test_only_with_this_mana_cost() -> None:
         "{R}: Test No gets +1/+0 until end of turn. If this ability has been activated four or more "
         "times this turn, sacrifice Test No.\n{T}: Draw a card.",
         "Whenever an opponent draws a card, if ~ is tapped, it deals 1 damage to that creature.",
+        # It is asked as the turn ends, not now.
+        "{T}: Untap target creature. Sacrifice it at the beginning of the next end step if it has "
+        "mana value 3 or less.",
+        # The token, not this.
+        "When ~ enters, create a 1/1 white Soldier creature token. When you do, attach it to target "
+        "creature you control.",
     ],
 )
 def test_still_refused(text: str) -> None:

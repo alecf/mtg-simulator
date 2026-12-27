@@ -68,6 +68,8 @@ def if_so(t: Text, m: re.Match[str]) -> list[str]:
             raise
     if len(before.targets) != len(t.targets) and before.targets != t.targets[: len(before.targets)]:
         raise Refused(m[0])
+    if any(x.startswith("Delayed(") for x in found):
+        raise Refused(m[0])  # "Sacrifice it at end of turn if ...": it is asked about then.
     return [f"If(cond: {cond}, then: {listing(found)})"]
 
 
