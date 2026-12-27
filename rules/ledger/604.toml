@@ -78,6 +78,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/corners.rs::castable_from_one_zone_on_a_condition",
   "crates/cards/tests/rules/permissions.rs::casting_a_card_from_the_graveyard_or_exile",
+  "python/tests/test_rules_statics.py::test_a_creature_cast_from_the_graveyard",
 ]
 
 ["604.7"]

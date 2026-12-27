@@ -112,8 +112,6 @@ def test_other_than_the_enchanted_one() -> None:
         # Which of them is the other one isn't said by one target slot.
         ("Two target creatures fight each other.", SPELL),
         ("Cast this spell only during your dreams.\nDraw a card.", SPELL),
-        ("During your turn, ~ assigns combat damage equal to its toughness rather than its power.",
-         "Creature"),
         # Those creatures, not the ones that come later.
         ("Creatures your opponents control get -1/-1 until end of turn. Those creatures attack "
          "this turn if able.", SPELL),

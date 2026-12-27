@@ -216,4 +216,5 @@ tests = [
   "crates/cards/tests/rules/leftovers.rs::a_land_played_with_serra_paragon",
   "crates/cards/tests/rules/leftovers.rs::a_spell_cast_with_serra_paragon",
   "crates/cards/tests/rules/leftovers.rs::which_permission",
+  "python/tests/test_rules_statics_rare.py::test_a_creature_from_the_graveyard_enters_tapped",
 ]

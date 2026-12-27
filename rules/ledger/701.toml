@@ -150,6 +150,7 @@ tests = [
   "crates/cards/tests/rules/spells.rs::countering_a_spell",
   "crates/cards/tests/rules/triggers.rs::a_spell_is_countered",
   "crates/cards/tests/rules/triggers.rs::an_ability_that_triggers_from_a_trigger",
+  "python/tests/test_rules_statics.py::test_creature_spells_that_stay",
 ]
 
 ["701.6b"]
