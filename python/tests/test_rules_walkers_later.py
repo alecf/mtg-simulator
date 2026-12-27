@@ -331,56 +331,17 @@ def test_opponents_cause_nothing() -> None:
     )
 
 
-def test_one_of_the_cards_it_exiled() -> None:
-    """[CR 607.2a] Only a card that it exiled itself, and with exactly that mana value."""
-    cards = {
-        "Test Dreamer": (
-            WALKER,
-            "+2: Exile the top three cards of target opponent's library.\n"
-            "\u2212X: Put a creature card with mana value X exiled with Test Dreamer onto the "
-            "battlefield under your control. That creature is a Nightmare in addition to its "
-            "other types.",
-        )
-    }
-    setup = """
-        me: Test Dreamer (loyalty 4)
-        opp library: Hill Giant; Craw Wurm; Shock
-        opp exile: Serra Angel
-        activate Test Dreamer #1 -> opp
-        to my main
-    """
-    play(
-        cards,
-        f"""{setup}
-        activate Test Dreamer #2 -> 4
-        = Test Dreamer loyalty 2
-        = opp exile Serra Angel; Craw Wurm; Shock
-        = me board Test Dreamer; Hill Giant
-        = Hill Giant is Nightmare
-        = Hill Giant is Giant
-        """,
-    )
-    play(
-        cards,
-        f"""{setup}
-        activate Test Dreamer #2 -> 5
-        = Test Dreamer loyalty 1
-        = me board Test Dreamer
-        """,
-    )
-
-
 # ---- Left and right ----
 
 
 def with_three(name: str, loyalty: int, nth: int, way: int, creatures: list[str]) -> Game:
     """The first of three players activates this ability of theirs, and chooses 0, left, or 1."""
     walker = Permanent(name, counters={"loyalty": loyalty})
-    boards = [[walker, creatures[0]], [creatures[1]], [creatures[2]]]
+    boards: list[list[Permanent | str]] = [[walker, creatures[0]], [creatures[1]], [creatures[2]]]
     sides = [Side(board, library={"Wastes": 9}) for board in boards]
     game = Game(Position(sides, active=0, step="PrecombatMain", turn=4), auto_forced=False)
     d = game.decision
-    assert d
+    assert d and isinstance(d.kind, T.ChooseOne)
     found = [i for i, o in enumerate(d.kind.options) if isinstance(o, T.Activate)]
     game.submit(T.Choose(found[nth]))
     chosen = False
@@ -407,7 +368,7 @@ def test_attacks_in_one_direction(way: int) -> None:
     for player in (0, 1):
         while (d := game.decision) and d.reason != "Attackers":
             game.submit(T.Choose(0))
-        assert d and d.player == player
+        assert d and d.player == player and isinstance(d.kind, T.DeclareAttackers)
         of = {c.id: c.controller for c in game.observe(0).battlefield}
         whom = {e.number if isinstance(e, T.Player) else of[e] for _, e in d.kind.pairs}
         assert whom == {(player + (1, 2)[way]) % 3}

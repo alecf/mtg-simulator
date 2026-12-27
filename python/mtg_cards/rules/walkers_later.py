@@ -7,7 +7,6 @@ import re
 
 from ..parse import (
     COUNTERS,
-    NUM,
     Parser,
     Refused,
     Text,
@@ -15,7 +14,6 @@ from ..parse import (
     line_rule,
     listing,
     more,
-    number,
     rule,
 )
 
@@ -51,7 +49,9 @@ def loyalty_as_instant(p: Parser, m: re.Match[str]) -> list[str]:
     return [f"LoyaltyAsInstant({those(Text(p), m[1])})"]
 
 
-@line_rule(rf"As long as ~ entered this turn, you may activate ~'s loyalty abilities {AS_INSTANT}\.")
+@line_rule(
+    rf"As long as ~ entered this turn, you may activate ~'s loyalty abilities {AS_INSTANT}\."
+)
 def loyalty_as_it_enters(p: Parser, m: re.Match[str]) -> list[str]:
     return [
         "Static(what: [This], only_if: Is(This, [EnteredNow]), "
@@ -117,26 +117,3 @@ def causes_nothing(p: Parser, m: re.Match[str]) -> list[str]:
     who = ", who: You" if m[1] == "you" else ""
     to = listing(CAUSED[w] for w in (m[2], m[3]) if w)
     return [f"Cant(what: Cause(by: Opponents{who}, to: {to}))"]
-
-
-# ---- What was exiled with it ----
-
-
-@rule(
-    r"(you may )?put (an? [^.]+? exiled with ~) onto the battlefield( tapped)? under your control"
-    rf"(?: with ({NUM}) (?:additional )?({COUNTERS}) counters? on it)?"
-)
-def exiled_enters(t: Text, m: re.Match[str]) -> list[str]:
-    which = re.sub(r"^an? ", "", m[2])
-    # The X of the cost, which the words for a kind of card don't know.
-    of_x = " with mana value X " in which
-    kind = t.filters(which.replace(" with mana value X ", " "))
-    from_ = listing([*kind, *(["ManaValue(Eq, X)"] if of_x else [])])
-    none, slot = ", min: N(0)" if m[1] else "", t.new_slot()
-    how = ", tapped: true" if m[3] else ""
-    if m[4]:
-        how += f', counters: [("{m[5]}", {number(m[4])})]'
-    return [
-        f'Choose(from: {from_}{none}, slot: "{slot}")',
-        f'Move(what: Slot("{slot}"), to: Battlefield, under: You{how})',
-    ]
