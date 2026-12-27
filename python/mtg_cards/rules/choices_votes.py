@@ -1,0 +1,204 @@
+"""Votes, clashes, piles, villainous choices, and what every player may add to."""
+
+import re
+
+from mtg_cards.parse import Refused, Text, more, rule
+
+# ---- Votes ----
+
+
+@rule(
+    r"(?:starting with you, )?each player votes for ((?:[A-Za-z ]+, )*[A-Za-z ]+,? or [A-Za-z ]+)"
+)
+def vote(t: Text, m: re.Match[str]) -> list[str]:
+    """[CR 701.38]"""
+    names = [w.strip() for w in re.split(r",? or |, ", m[1])]
+    if any(re.match(r"an? |the ", n) for n in names) or "votes" in t.notes:
+        raise Refused(m[0])
+    t.notes["votes"] = str(len(names))
+    t.notes |= {f"vote {n}": "yes" for n in names}
+    listed = ", ".join(f'"{n}"' for n in names)
+    return [f"Vote(Words([{listed}]))"]
+
+
+@rule(r"(?:starting with you, )?each player votes for an? ([^.]+)")
+def vote_for(t: Text, m: re.Match[str]) -> list[str]:
+    card = "card" in m[1]
+    if " or " in m[1] and not card or "votes" in t.notes:
+        raise Refused(m[0])
+    t.notes["most"] = "yes"
+    what = ", ".join(t.filters(m[1], "card" if card else None))
+    return [f'Vote(Objects(what: [{what}], slot: "most"))']
+
+
+@more("thing", r"each (?:permanent|card|creature) with the most votes or tied for most votes")
+def with_most(t: Text, m: re.Match[str]) -> str:
+    if "most" not in t.notes:
+        raise Refused(m[0])
+    return 'Slot("most")'
+
+
+@more("condition", r"([A-Za-z ]+?) gets more votes( or the vote is tied)?")
+def more_votes(t: Text, m: re.Match[str]) -> str:
+    names = [k.removeprefix("vote ") for k in t.notes if k.startswith("vote ")]
+    if len(names) != 2 or m[1] not in names:
+        raise Refused(m[0])
+    other = next(n for n in names if n != m[1])
+    return f'Compare(Stored("{m[1]}"), {"Ge" if m[2] else "Gt"}, Stored("{other}"))'
+
+
+@more("each", r"([A-Za-z ]+?) vote")
+@more("value", r"(?:the number of )?([A-Za-z ]+?) votes")
+def votes(t: Text, m: re.Match[str]) -> str:
+    if f"vote {m[1]}" not in t.notes:
+        raise Refused(m[0])
+    return f'Stored("{m[1]}")'
+
+
+@more("value", r"twice (the number of .+)")
+def twice(t: Text, m: re.Match[str]) -> str:
+    return f"Times(2, {t.value(m[1])})"
+
+
+# ---- Clashes ----
+
+
+@rule(r"clash with an opponent")
+def clash(t: Text, m: re.Match[str]) -> list[str]:
+    """[CR 701.30]"""
+    if "clash" in t.notes:
+        raise Refused("another clash")
+    t.notes["clash"] = "yes"
+    if not any(t.players):
+        t.that_player = 'Slot("opponent")'
+    return [
+        'Choose(from: [Opponent], slot: "opponent")',
+        'Act(act: Clash, who: Each([You, Slot("opponent")]), slot: "won")',
+    ]
+
+
+@more("condition", r"you win")
+def clash_won(t: Text, m: re.Match[str]) -> str:
+    if "clash" not in t.notes:
+        raise Refused("win what")
+    return 'Is(You, [Among(Slot("won"))])'
+
+
+@more("event", r"you clash( and win)?")
+def clashes(t: Text, m: re.Match[str]) -> str:
+    if m[1]:
+        # The amount is 1 for whoever won.
+        t.provided.append("Compare(TriggeringAmount, Eq, N(1))")
+    return "Does(act: Clash, who: You)"
+
+
+# ---- Piles ----
+
+
+@rule(
+    r"(reveal|look at) the top (.+?) cards of your library( and separate them|\. An opponent separates those cards)"
+    r" into two piles\. (Put one pile|An opponent chooses one of (?:those|the) piles\. Put that pile)"
+    r" into your hand and the other into your graveyard"
+)
+def two_piles(t: Text, m: re.Match[str]) -> list[str]:
+    """[CR 700.3]"""
+    theirs, chosen = m[3].startswith("."), m[4].startswith("An")
+    if theirs == chosen or (m[1] != "reveal"):
+        raise Refused(m[0])
+    n = "Sum([X, N(1)])" if m[2] == "X plus one" and t.x() else t.amount(m[2])
+    who = "by: Opponents" if theirs else "chooser: Opponents"
+    return [
+        f'Note(what: Top(count: {n}), slot: "cards")',
+        'Reveal(what: Slot("cards"))',
+        f'Piles(what: Slot("cards"), {who}, slot: "one", other: "two")',
+        'Move(what: Slot("one"), to: Hand)',
+        'Move(what: Slot("two"), to: Graveyard)',
+    ]
+
+
+# ---- Villainous choices ----
+
+
+@rule(
+    r"(each opponent|target opponent|that player|defending player) faces a villainous choice — "
+    r"(.+)"
+)
+def villainous(t: Text, m: re.Match[str]) -> list[str]:
+    """[CR 701.55]"""
+    who = t.player(m[1])
+    failed = Refused(m[0])
+    for middle in re.finditer(r", or ", m[2]):
+        try:
+            options = []
+            for said in (m[2][: middle.start()], m[2][middle.end() :]):
+                own = Text(t.cards, that_player='Slot("they")')
+                own.it = t.it
+                said = re.sub(r"^[Tt]hat opponent\b", "that player", said)
+                said = said[:1].lower() + said[1:]
+                options.append(f"[{', '.join(own.effects(said + '.'))}]")
+                if own.targets:
+                    raise Refused("targets of a choice")
+        except Refused as e:
+            failed = e
+            continue
+        return [f'VillainousChoice(who: {who}, slot: "they", options: [{", ".join(options)}])']
+    raise failed
+
+
+# ---- What every player may add to ----
+
+
+@rule(
+    r"starting with you, each player may pay any amount of (mana|life)\. (.+?), where X is the "
+    r"total amount of (?:mana|life) paid this way"
+)
+def joined(t: Text, m: re.Match[str]) -> list[str]:
+    """ "Join forces"."""
+    if t.has_x or m[1] != "mana":
+        raise Refused(m[0])
+    then = Text(t.cards, has_x=True, spell=t.spell)
+    found = then.effects(m[2] + ".")
+    if then.targets or not then.used_x:
+        raise Refused(m[0])
+    x = r'(?<![\w"{])X(?![\w"}])'
+    return [
+        'ForEach(what: Players, slot: "p", do: [MayPay(who: Slot("p"), cost: [Mana("{X}")], '
+        'choose_x: true, then: [Remember(slot: "paid", value: Sum([Stored("paid"), X]))])])',
+        *(re.sub(x, 'Stored("paid")', s) for s in found),
+    ]
+
+
+@rule(r"(.+?)\. (?:then )?each opponent may (.+?)\. For each opponent who does, (.+)")
+def tempting(t: Text, m: re.Match[str]) -> list[str]:
+    """A tempting offer: "[do this]. Each opponent may [do this]"."""
+    first = t.effects(m[1] + ".")
+    return [*first, *offered(t, m[2], m[3])]
+
+
+@rule(r"each opponent may (.+?)\. For each opponent who does, (.+)")
+def offer(t: Text, m: re.Match[str]) -> list[str]:
+    return offered(t, m[1], m[2])
+
+
+#: What several players can do at once, if it says `who`.
+AT_ONCE = r'(?:Draw|Create|Mill|GainLife|LoseLife|Discard)\(who: Slot\("p"\)'
+
+
+def offered(t: Text, theirs: str, yours: str) -> list[str]:
+    """Everybody decides, all who want to do it at once, and then you do it as often. [CR 101.4]"""
+    they = Text(t.cards, that_player='Slot("p")', has_x=t.has_x)
+    theirs = re.sub(r" and (?=create |draw |gain |lose |mill )", " and that player ", theirs)
+    does = they.effects(f"that player {theirs}.")
+    if not all(re.match(AT_ONCE, e) for e in does):
+        raise Refused(f"not at once: {theirs!r}")
+    you = Text(t.cards, has_x=t.has_x)
+    then = you.effects(yours + ".")
+    if they.targets or you.targets or t.targets:
+        raise Refused("targets of an offer")
+    t.used_x |= they.used_x or you.used_x
+    return [
+        'ForEach(what: Opponents, slot: "p", do: [May(who: Slot("p"), then: ['
+        'Note(what: Each([Slot("did"), Slot("p")]), slot: "did")])])',
+        *(e.replace('Slot("p")', 'Slot("did")') for e in does),
+        f'ForEach(what: Slot("did"), slot: "p", do: [{", ".join(then)}])',
+    ]
