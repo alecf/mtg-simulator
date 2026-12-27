@@ -56,9 +56,11 @@ def for_each_that_died(t: Text, m: re.Match[str]) -> list[str]:
     gone = re.compile(
         r'Those\((Slot\("[^"]+"\)), \[Type\(Creature\), Not\(Among\(All\(\[Among\(\1\)\]\)\)\)\]\)'
     )
-    if len(gone.findall(listing(found))) != 1:
+    each = re.compile(r'Not\(Exists\(\[In\(Battlefield\), Among\((Slot\("[^"]+"\))\)\]\)\)')
+    if len(gone.findall(listing(found))) + len(each.findall(listing(found))) != 1:
         raise Refused(m[0])
-    return [gone.sub(r"Those(Now(\1), [In(Graveyard)])", e) for e in found]
+    there = r"Those(Now(\1), [In(Graveyard)])"
+    return [each.sub(f"Is({there}, [])", gone.sub(there, e)) for e in found]
 
 
 @first_rule(r"whenever you attack this turn, ([^.\"]+ to) that creature")

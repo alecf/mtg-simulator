@@ -85,8 +85,13 @@ def link_one(text: str) -> str:
         elif re.match(r"(?:Now\()?This\b", first):
             out += whole
         elif m[0] == "ExileUntilLeaves(":
-            one = re.fullmatch(r"(Target\(\d+\)|Triggering|Slot\(\"[^\"]+\"\))\)?", first)
-            if not one:
+            if first.startswith("All("):
+                # All of them, as they were chosen before anything moved.
+                every = closing(first, 0)
+                out += f'Note(what: {first[:every]}, slot: "leaving"), '
+                whole = whole.replace(first[:every], 'Slot("leaving")', 1)
+                first = 'Slot("leaving")'
+            if not (one := re.match(r'(Target\(\d+\)|Triggering|Slot\("[^"]+"\))\)?$', first)):
                 raise Refused(f"what is exiled: {first}")
             slot = f'Note(what: Those(Now({one[1]}), [In(Exile)]), slot: "exiled")'
             out += f'{whole}, {slot}, Link("exiled")'
@@ -130,21 +135,24 @@ def link_up(parser: Parser, abilities: list[str]) -> list[str]:
     asked = EXILED in text
     if not asked and not parser.back_asks:
         return abilities
-    if own := OWN_LINK.findall(text):
-        # What says so itself, however often, keeps all of them in one place. Two Hideaways don't.
-        if len(own) > 1 and {*own} != {'Link("exiled")'}:
-            raise Refused("which of them exiled it")
-        return abilities
-    if re.search(
-        r"\b(?:Exile|ExileTop)\((?!what: \[This\])", re.sub(r"what: \[[^\n]*?In\(Exile\)", "", text)
-    ) and (re.search(r"\bcost: \[[^\n]*\bExile\(what: \[(?!This\])", PAID.sub("", text))):
-        raise Refused("what is exiled as a cost")
     if "exiled with this emblem" in parser.about or any(
         EXILED in x for a in abilities for x in to_others(a)
     ):
         raise Refused("which object exiled it")
     if re.search(r"to: Exile(?:, \w+: [^,()]+)*, face_down: ", text) and OF_A_KIND.search(text):
         raise Refused("what a face-down card is like")
+    if own := OWN_LINK.findall(text):
+        # Hideaway twice is the same link twice, unless only one of the two cards is meant.
+        twice = "Hideaway" in own[0] and "the exiled card" not in parser.about
+        # What says so itself, however often, keeps all of them in one place.
+        same = {*own} == {'Link("exiled")'} or twice and len({*own}) == 1
+        if len(own) > 1 and not same:
+            raise Refused("which of them exiled it")
+        return abilities
+    if re.search(
+        r"\b(?:Exile|ExileTop)\((?!what: \[This\])", re.sub(r"what: \[[^\n]*?In\(Exile\)", "", text)
+    ) and (re.search(r"\bcost: \[[^\n]*\bExile\(what: \[(?!This\])", PAID.sub("", text))):
+        raise Refused("what is exiled as a cost")
     if re.search(r"\bAdditionalCost\(\[[^\n]*\bExile\(", text):
         raise Refused("what is exiled as a cost")
     out = [PAID.sub(PAID_AND_LINKED, link_one(a)) for a in abilities]

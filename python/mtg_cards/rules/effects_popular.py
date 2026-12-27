@@ -36,6 +36,7 @@ def they_may_let_you(t: Text, m: re.Match[str]) -> list[str]:
         out.append(f'Note(what: {who}, slot: "they")')
         who = THEY
     state = t.copy()
+    state.subject = None  # It is you who does it, and not that opponent.
     then = state.clause(m[2])
     other = t.copy()
     other.that_player = who
