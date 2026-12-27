@@ -1329,6 +1329,535 @@ CARDS = {
         "For as long as that card remains exiled, you may play it if you control a Kavu.\n"
         "Warp {1}{R}",
     ),
+    "Thought Prison": (
+        "Artifact",
+        "{5}",
+        "",
+        "Imprint — When this artifact enters, you may have target player reveal their hand. If you do, "
+        "choose a nonland card from it and exile that card.\n"
+        "Whenever a player casts a spell that shares a color or mana value with the exiled card, this "
+        "artifact deals 2 damage to that player.",
+    ),
+    "Scrying Glass": (
+        "Artifact",
+        "{2}",
+        "",
+        "{3}, {T}: Choose a number greater than 0 and a color. Target opponent reveals their hand. If "
+        "that opponent reveals exactly the chosen number of cards of the chosen color, you draw a card.",
+    ),
+    "Struggle for Sanity": (
+        "Sorcery",
+        "{2}{B}{B}",
+        "",
+        "Target opponent reveals their hand. That player exiles a card from it, then you exile a card "
+        "from it. Repeat this process until all cards in that hand have been exiled. That player returns "
+        "the cards they exiled this way to their hand and puts the rest into their graveyard.",
+    ),
+    "Wicked Guardian": (
+        "Creature — Human Noble",
+        "{3}{B}",
+        "4/2",
+        "When this creature enters, you may have it deal 2 damage to another creature you control. If you"
+        " do, draw a card.",
+    ),
+    "Malignant Growth": (
+        "Enchantment",
+        "{3}{G}{U}",
+        "",
+        "Cumulative upkeep {1}\n"
+        "At the beginning of your upkeep, put a growth counter on this enchantment.\n"
+        "At the beginning of each opponent's draw step, that player draws an additional card for each "
+        "growth counter on this enchantment, then this enchantment deals damage to the player equal to "
+        "the number of cards they drew this way.",
+    ),
+    "Wasp, Shrinking Savior": (
+        "Legendary Creature — Human Hero",
+        "{2}{U}",
+        "1/3",
+        "Flying\n"
+        "Whenever Wasp attacks, up to one other target creature gets -3/-0 until your next turn. Then "
+        "draw a card for each creature with power less than 0 on the battlefield.",
+    ),
+    "Swift Silence": (
+        "Instant",
+        "{2}{W}{U}{U}",
+        "",
+        "Counter all other spells. Draw a card for each spell countered this way.",
+    ),
+    "Orcish Librarian": (
+        "Creature — Orc",
+        "{1}{R}",
+        "1/1",
+        "{R}, {T}: Look at the top eight cards of your library. Exile four of them at random, then put "
+        "the rest on top of your library in any order.",
+    ),
+    "Durnan of the Yawning Portal": (
+        "Legendary Creature — Human Warrior",
+        "{3}{G}",
+        "3/3",
+        "Whenever Durnan attacks, look at the top four cards of your library. You may exile a creature "
+        "card from among them. Put the rest on the bottom of your library in any order. For as long as "
+        "that card remains exiled, you may cast it. That spell has undaunted.\n"
+        "Choose a Background",
+    ),
+    "Magus of the Mind": (
+        "Creature — Human Wizard",
+        "{4}{U}{U}",
+        "4/5",
+        "{U}, {T}, Sacrifice this creature: Shuffle your library, then exile the top X cards, where X is "
+        "one plus the number of spells cast this turn. Until end of turn, you may play lands and cast "
+        "spells from among cards exiled this way without paying their mana costs.",
+    ),
+    "Quarry Colossus": (
+        "Creature — Giant",
+        "{5}{W}{W}",
+        "5/6",
+        "When this creature enters, put target creature into its owner's library just beneath the top X "
+        "cards of that library, where X is the number of Plains you control.",
+    ),
+    "Scalpelexis": (
+        "Creature — Beast",
+        "{4}{U}",
+        "1/5",
+        "Flying\n"
+        "Whenever this creature deals combat damage to a player, that player exiles the top four cards of"
+        " their library. If two or more of those cards have the same name, repeat this process.",
+    ),
+    "Thought Dissector": (
+        "Artifact",
+        "{4}",
+        "",
+        "{X}, {T}: Target opponent reveals cards from the top of their library until an artifact card or "
+        "X cards are revealed, whichever comes first. If an artifact card is revealed this way, put it "
+        "onto the battlefield under your control and sacrifice this artifact. Put the rest of the "
+        "revealed cards into that player's graveyard.",
+    ),
+    "B\u00f6sium Strip": (
+        "Artifact",
+        "{3}",
+        "",
+        "{3}, {T}: Until end of turn, you may cast instant and sorcery spells from the top of your "
+        "graveyard. If a spell cast this way would be put into a graveyard, exile it instead.",
+    ),
+    "Heretic's Punishment": (
+        "Enchantment",
+        "{4}{R}",
+        "",
+        "{3}{R}: Choose any target, then mill three cards. This enchantment deals damage to that "
+        "permanent or player equal to the greatest mana value among the milled cards.",
+    ),
+    "Parallax Nexus": (
+        "Enchantment",
+        "{2}{B}",
+        "",
+        "Fading 5\n"
+        "Remove a fade counter from this enchantment: Target opponent exiles a card from their hand. "
+        "Activate only as a sorcery.\n"
+        "When this enchantment leaves the battlefield, each player returns to their hand all cards they "
+        "own exiled with it.",
+    ),
+    "Expel the Unworthy": (
+        "Sorcery",
+        "{1}{W}",
+        "",
+        "Kicker {2}{W}\n"
+        "Choose target creature with mana value 3 or less. If this spell was kicked, instead choose "
+        "target creature. Exile the chosen creature, then its controller gains life equal to its mana "
+        "value.",
+    ),
+    "Remove Enchantments": (
+        "Instant",
+        "{W}",
+        "",
+        "Return to your hand all enchantments you both own and control, all Auras you own attached to "
+        "permanents you control, and all Auras you own attached to attacking creatures your opponents "
+        "control. Then destroy all other enchantments you control, all other Auras attached to permanents"
+        " you control, and all other Auras attached to attacking creatures your opponents control.",
+    ),
+    "Contempt": (
+        "Enchantment — Aura",
+        "{1}{U}",
+        "",
+        "Enchant creature\n"
+        "When enchanted creature attacks, return it and this Aura to their owners' hands at end of "
+        "combat.",
+    ),
+    "Linessa, Zephyr Mage": (
+        "Legendary Creature — Human Wizard",
+        "{3}{U}",
+        "3/3",
+        "{X}{U}{U}, {T}: Return target creature with mana value X to its owner's hand.\n"
+        "Grandeur — Discard another card named Linessa, Zephyr Mage: Target player returns a creature "
+        "they control to its owner's hand, then repeats this process for an artifact, an enchantment, and"
+        " a land.",
+    ),
+    "Recursive Recruitment": (
+        "Sorcery",
+        "{2}{U}{B}",
+        "",
+        "Create two 2/2 colorless Wizard Soldier creature tokens named Cadet. If this spell was cast from"
+        " a graveyard, put a +1/+1 counter on each of them for every three cards in your graveyard.\n"
+        "Flashback {6}{U}{B}",
+    ),
+    "Bladecoil Serpent": (
+        "Artifact Creature — Serpent",
+        "{X}{6}",
+        "5/4",
+        "When this creature enters, for each {U}{U} spent to cast it, draw a card.\n"
+        "When this creature enters, for each {B}{B} spent to cast it, each opponent discards a card.\n"
+        "When this creature enters, for each {R}{R} spent to cast it, it gets +1/+0 and gains trample and"
+        " haste until end of turn.",
+    ),
+    "Masked Bandits": (
+        "Creature — Raccoon Rogue",
+        "{3}{B}{R}{G}",
+        "5/5",
+        "Vigilance\n"
+        "Menace\n"
+        '{2}, Exile this card from your hand: Target land gains "{T}: Add {B}, {R}, or {G}" until this '
+        "card is cast from exile. You may cast this card for as long as it remains exiled.",
+    ),
+    "Emrakul, the Exigent Doom": (
+        "Legendary Creature — Eldrazi",
+        "{10}",
+        "12/12",
+        "When you cast this spell, untap all lands you control.\n"
+        "Flying, trample\n"
+        "Ward—Sacrifice three permanents.\n"
+        '{3}, Exile this card from your hand: Target land gains "{T}: Add {C}{C}" until this card is cast'
+        " from exile. You may cast this card for as long as it remains exiled.",
+    ),
+    "Weight of Conscience": (
+        "Enchantment — Aura",
+        "{1}{W}",
+        "",
+        "Enchant creature\n"
+        "Enchanted creature can't attack.\n"
+        "Tap two untapped creatures you control that share a creature type: Exile enchanted creature.",
+    ),
+    "Illuminated Folio": (
+        "Artifact — Book",
+        "{5}",
+        "",
+        "{1}, {T}, Reveal two cards from your hand that share a color: Draw a card.",
+    ),
+    "Nivmagus Elemental": (
+        "Creature — Elemental",
+        "{U/R}",
+        "1/2",
+        "Exile an instant or sorcery spell you control: Put two +1/+1 counters on this creature.",
+    ),
+    "Tallowisp": (
+        "Creature — Spirit",
+        "{1}{W}",
+        "1/3",
+        "Whenever you cast a Spirit or Arcane spell, you may search your library for an Aura card with "
+        "enchant creature, reveal it, put it into your hand, then shuffle.",
+    ),
+    "Thraben Exorcism": (
+        "Instant",
+        "{1}{W}",
+        "",
+        "Exile target Spirit, creature with disturb, or enchantment.",
+    ),
+    "Obelisk of Undoing": (
+        "Artifact",
+        "{1}",
+        "",
+        "{6}, {T}: Return target permanent you both own and control to your hand.",
+    ),
+    "Aether Burst": (
+        "Instant",
+        "{1}{U}",
+        "",
+        "Return up to X target creatures to their owners' hands, where X is one plus the number of cards "
+        "named Aether Burst in all graveyards as you cast this spell.",
+    ),
+    "Exclusion Ritual": (
+        "Enchantment",
+        "{4}{W}{W}",
+        "",
+        "Imprint — When this enchantment enters, exile target nonland permanent.\n"
+        "Players can't cast spells with the same name as the exiled card.",
+    ),
+    "Crown of Convergence": (
+        "Artifact",
+        "{2}",
+        "",
+        "Play with the top card of your library revealed.\n"
+        "As long as the top card of your library is a creature card, creatures you control that share a "
+        "color with that card get +1/+1.\n"
+        "{G}{W}: Put the top card of your library on the bottom of your library.",
+    ),
+    "Mirror Golem": (
+        "Artifact Creature — Golem",
+        "{6}",
+        "3/4",
+        "Imprint — When this creature enters, you may exile target card from a graveyard.\n"
+        "This creature has protection from each of the exiled card's card types.",
+    ),
+    "Intrepid Paleontologist": (
+        "Creature — Human Druid",
+        "{1}{G}",
+        "2/2",
+        "{T}: Add one mana of any color.\n"
+        "{2}: Exile target card from a graveyard.\n"
+        "You may cast Dinosaur creature spells from among cards you own exiled with this creature. If you"
+        " cast a spell this way, that creature enters with a finality counter on it.",
+    ),
+    "Mister Immortal": (
+        "Legendary Creature — Mutant Hero",
+        "{1}{G}",
+        "2/1",
+        "{2}{G}: Return this card from your graveyard or from exile to the battlefield tapped.",
+    ),
+    "Razor Boomerang": (
+        "Artifact — Equipment",
+        "{3}",
+        "",
+        'Equipped creature has "{T}, Unattach Razor Boomerang: It deals 1 damage to any target. Return '
+        "Razor Boomerang to its owner's hand.\"\n"
+        "Equip {2}",
+    ),
+    "Evercoat Ursine": (
+        "Creature — Elemental Bear",
+        "{4}{G}",
+        "6/5",
+        "Trample\n"
+        "Hideaway 3, hideaway 3\n"
+        "Whenever this creature deals combat damage to a player, if there are cards exiled with it, you "
+        "may play one of them without paying its mana cost.",
+    ),
+    "Serpent's Soul-Jar": (
+        "Artifact",
+        "{2}{B}",
+        "",
+        "Whenever an Elf you control dies, exile it.\n"
+        "{T}, Pay 2 life: Until end of turn, you may cast a creature spell from among cards exiled with "
+        "this artifact.",
+    ),
+    "Idol of Endurance": (
+        "Artifact",
+        "{2}{W}",
+        "",
+        "When this artifact enters, exile all creature cards with mana value 3 or less from your "
+        "graveyard until this artifact leaves the battlefield.\n"
+        "{1}{W}, {T}: Until end of turn, you may cast a creature spell from among cards exiled with this "
+        "artifact without paying its mana cost.",
+    ),
+    "Lucius the Eternal": (
+        "Legendary Creature — Astartes Warrior",
+        "{3}{B}{R}",
+        "5/3",
+        "Haste\n"
+        "Armour of Shrieking Souls — When Lucius the Eternal dies, exile it and choose target creature an"
+        " opponent controls. When that creature leaves the battlefield, return this card from exile to "
+        "the battlefield under its owner's control.",
+    ),
+    "Long Rest": (
+        "Sorcery",
+        "{X}{G}{G}{G}",
+        "",
+        "Return X target cards with different mana values from your graveyard to your hand. If eight or "
+        "more cards were returned to your hand this way, your life total becomes equal to your starting "
+        "life total. Exile Long Rest.",
+    ),
+    "Toluz, Clever Conductor": (
+        "Legendary Creature — Human Rogue",
+        "{W/U}{U}{U/B}",
+        "3/1",
+        "When Toluz enters, it connives.\n"
+        "Whenever you discard one or more cards, exile them from your graveyard.\n"
+        "When Toluz dies, put the cards exiled with it into their owner's hand.",
+    ),
+    "Pinnacle Starcage": (
+        "Artifact",
+        "{1}{W}{W}",
+        "",
+        "When this artifact enters, exile all artifacts and creatures with mana value 2 or less until "
+        "this artifact leaves the battlefield.\n"
+        "{6}{W}{W}: Put each card exiled with this artifact into its owner's graveyard, then create a 2/2"
+        " colorless Robot artifact creature token for each card put into a graveyard this way. Sacrifice "
+        "this artifact.",
+    ),
+    "Aphetto Dredging": (
+        "Sorcery",
+        "{3}{B}",
+        "",
+        "Return up to three target creature cards of the creature type of your choice from your graveyard"
+        " to your hand.",
+    ),
+    "Sphinx of the Chimes": (
+        "Creature — Sphinx",
+        "{4}{U}{U}",
+        "5/6",
+        "Flying\nDiscard two nonland cards with the same name: Draw four cards.",
+    ),
+    "Alhammarret, High Arbiter": (
+        "Legendary Creature — Sphinx",
+        "{5}{U}{U}",
+        "5/5",
+        "Flying\n"
+        "As Alhammarret enters, each opponent reveals their hand. You choose the name of a nonland card "
+        "revealed this way.\n"
+        "Your opponents can't cast spells with the chosen name.",
+    ),
+    "Mondo Gecko": (
+        "Legendary Creature — Lizard Mutant",
+        "{1}{U}{U}",
+        "2/3",
+        "{1}, Discard a card: Until end of turn, Mondo Gecko becomes the color of your choice and gains "
+        "hexproof from that color.\n"
+        "Whenever Mondo Gecko deals combat damage to a player, draw a card for each color among "
+        "permanents you control.",
+    ),
+    "Winter Soldier, Icy Assassin": (
+        "Legendary Creature — Human Assassin Villain",
+        "{W}{B}",
+        "2/2",
+        "Vigilance, menace\n"
+        "Winter Soldier gets +2/+0 for each Equipment attached to him.\n"
+        "{3}{W}{B}: Return this card from your graveyard to the battlefield with a finality counter on "
+        "him. Then you may attach an Equipment you control to him.",
+    ),
+    "Psychic Rebuttal": (
+        "Instant",
+        "{1}{U}",
+        "",
+        "Counter target instant or sorcery spell that targets you.\n"
+        "Spell mastery — If there are two or more instant and/or sorcery cards in your graveyard, you may"
+        " copy the spell countered this way. You may choose new targets for the copy.",
+    ),
+    "Sift Through Sands": (
+        "Instant — Arcane",
+        "{1}{U}{U}",
+        "",
+        "Draw two cards, then discard a card.\n"
+        "If you've cast a spell named Peer Through Depths and a spell named Reach Through Mists this "
+        "turn, you may search your library for a card named The Unspeakable, put it onto the battlefield,"
+        " then shuffle.",
+    ),
+    "Elkin Lair": (
+        "World Enchantment",
+        "{3}{R}",
+        "",
+        "At the beginning of each player's upkeep, that player exiles a card at random from their hand. "
+        "The player may play that card this turn. At the beginning of the next end step, if the player "
+        "hasn't played the card, they put it into their graveyard.",
+    ),
+    "Grimoire Thief": (
+        "Creature — Merfolk Rogue",
+        "{U}{U}",
+        "2/2",
+        "Whenever this creature becomes tapped, exile the top three cards of target opponent's library "
+        "face down.\n"
+        "You may look at cards exiled with this creature.\n"
+        "{U}, Sacrifice this creature: Turn all cards exiled with this creature face up. Counter all "
+        "spells with those names.",
+    ),
+    "Nefarious Lich": (
+        "Enchantment",
+        "{B}{B}{B}{B}",
+        "",
+        "If damage would be dealt to you, exile that many cards from your graveyard instead. If you "
+        "can't, you lose the game.\n"
+        "If you would gain life, draw that many cards instead.\n"
+        "When this enchantment leaves the battlefield, you lose the game.",
+    ),
+    "Lochmere Serpent": (
+        "Creature — Serpent",
+        "{4}{U}{B}",
+        "7/7",
+        "Flash\n"
+        "{U}, Sacrifice an Island: This creature can't be blocked this turn.\n"
+        "{B}, Sacrifice a Swamp: You gain 1 life and draw a card.\n"
+        "{U}{B}: Exile five target cards from an opponent's graveyard. Return this card from your "
+        "graveyard to your hand. Activate only as a sorcery.",
+    ),
+    "Once and Future": (
+        "Instant",
+        "{3}{G}",
+        "",
+        "Return target card from your graveyard to your hand. Put up to one other target card from your "
+        "graveyard on top of your library. Exile Once and Future.\n"
+        "Adamant — If at least three green mana was spent to cast this spell, instead return those cards "
+        "to your hand and exile Once and Future.",
+    ),
+    "Shai-Hulud": (
+        "Creature — Wurm",
+        "{6}{G}{G}{G}",
+        "12/12",
+        "Trample, indestructible\n"
+        "When this creature enters, destroy all artifacts and enchantments. For each player who "
+        "controlled a permanent destroyed this way, search your library for a basic land card or a Desert"
+        " card. Put those cards onto the battlefield tapped, then shuffle.",
+    ),
+    "Mistcaller": (
+        "Creature — Merfolk Wizard",
+        "{U}",
+        "1/1",
+        "Sacrifice this creature: Until end of turn, if a nontoken creature would enter and it wasn't "
+        "cast, exile it instead.",
+    ),
+    "Breathstealer's Crypt": (
+        "Enchantment",
+        "{2}{U}{B}",
+        "",
+        "If a player would draw a card, instead they draw a card and reveal it. If it's a creature card, "
+        "that player discards it unless they pay 3 life.",
+    ),
+    "Sproutback Trudge": (
+        "Creature — Fungus Beast",
+        "{7}{G}{G}",
+        "9/7",
+        "This spell costs {X} less to cast, where X is the amount of life you gained this turn.\n"
+        "Trample\n"
+        "At the beginning of your end step, if you gained life this turn, you may cast this creature from"
+        " your graveyard.",
+    ),
+    "Dearly Departed": (
+        "Creature — Spirit",
+        "{4}{W}{W}",
+        "5/5",
+        "Flying\n"
+        "As long as this creature is in your graveyard, each Human creature you control enters with an "
+        "additional +1/+1 counter on it.",
+    ),
+    "Darigaaz Reincarnated": (
+        "Legendary Creature — Dragon",
+        "{4}{B}{R}{G}",
+        "7/7",
+        "Flying, trample, haste\n"
+        "If Darigaaz would die, instead exile it with three egg counters on it.\n"
+        "At the beginning of your upkeep, if this card is exiled with an egg counter on it, remove an egg"
+        " counter from it. Then if this card has no egg counters on it, return it to the battlefield.",
+    ),
+    "All Hallow's Eve": (
+        "Sorcery",
+        "{2}{B}{B}",
+        "",
+        "Exile All Hallow's Eve with two scream counters on it.\n"
+        "At the beginning of your upkeep, if this card is exiled with a scream counter on it, remove a "
+        "scream counter from it. If there are no more scream counters on it, put it into your graveyard "
+        "and each player returns all creature cards from their graveyard to the battlefield.",
+    ),
+    "First Responder": (
+        "Creature — Ogre Citizen",
+        "{3}{G}",
+        "3/3",
+        "Vigilance\n"
+        "At the beginning of your end step, you may return another creature you control to its owner's "
+        "hand, then put a number of +1/+1 counters equal to that creature's power on this creature.",
+    ),
+    "Diluvian Primordial": (
+        "Creature — Avatar",
+        "{5}{U}{U}",
+        "5/5",
+        "Flying\n"
+        "When this creature enters, for each opponent, you may cast up to one target instant or sorcery "
+        "card from that player's graveyard without paying its mana cost. If a spell cast this way would "
+        "be put into a graveyard, exile it instead.",
+    ),
 }
 
 GAMES = {
@@ -3151,6 +3680,754 @@ GAMES = {
         cast Murder -> Possibility Technician
         = me cant cast Shock
     """,
+    "prison": """
+        me hand: Thought Prison
+        opp hand: Shock; Opt; Goblin Piker; Murder
+        cast Thought Prison -> opp; yes; Goblin Piker
+        = opp exile Goblin Piker
+        to opp main
+        opp cast Opt
+        = opp life 20
+        opp cast Shock -> me
+        = opp life 18
+    """,
+    "prison refused": """
+        me hand: Thought Prison; Memnite
+        opp hand: Goblin Piker
+        cast Thought Prison -> opp; no
+        = opp hand Goblin Piker
+        cast Memnite
+        = me life 20
+    """,
+    "glass": """
+        me: Scrying Glass
+        opp hand: Shock; Goblin Piker; Island
+        activate Scrying Glass -> opp; 2; red
+        = me library 29
+    """,
+    "glass wrong": """
+        me: Scrying Glass
+        opp hand: Shock; Goblin Piker; Island
+        activate Scrying Glass -> opp; 1; red
+        = me library 30
+    """,
+    "struggle": """
+        me hand: Struggle for Sanity
+        opp hand: Shock; Opt; Murder; Memnite; Island
+        cast Struggle for Sanity -> opp; Shock; Murder; Opt; Memnite
+        = opp hand Shock; Opt; Island
+        = opp graveyard Murder; Memnite
+    """,
+    "struggle empty": """
+        me hand: Struggle for Sanity
+        cast Struggle for Sanity -> opp
+        = opp hand none
+    """,
+    "guardian": """
+        me: Hill Giant
+        me hand: Wicked Guardian
+        cast Wicked Guardian -> Hill Giant
+        = Hill Giant damage 2
+        = me library 29
+    """,
+    "guardian no": """
+        me: Hill Giant
+        me hand: Wicked Guardian
+        cast Wicked Guardian -> none
+        = me library 30
+    """,
+    "growth": """
+        me: Malignant Growth (growth 2)
+        start: my end
+        to opp main
+        = opp hand 3 Wastes
+        = opp life 18
+    """,
+    "wasp": """
+        me: Wasp, Shrinking Savior
+        opp: Goblin Piker; Hill Giant
+        attack Wasp, Shrinking Savior -> Goblin Piker
+        = Goblin Piker -1/1
+        = me library 29
+    """,
+    "wasp none": """
+        me: Wasp, Shrinking Savior
+        opp: Hill Giant
+        attack Wasp, Shrinking Savior -> Hill Giant
+        = Hill Giant 0/3
+        = me library 30
+    """,
+    "silence": """
+        me hand: Swift Silence
+        opp hand: Shock
+        start: opp main
+        opp cast Shock -> me ...
+        cast Swift Silence
+        = opp graveyard Shock
+        = me life 20
+        = me library 29
+    """,
+    "librarian": """
+        me: Orcish Librarian
+        activate Orcish Librarian
+        = me exile 4 Wastes
+        = me library 26
+    """,
+    "durnan": """
+        me: Durnan of the Yawning Portal
+        me library: Air Elemental; Shock; Shock; Opt
+        attack Durnan of the Yawning Portal -> Air Elemental
+        = me exile Air Elemental
+        = me library 33
+        cast Air Elemental
+        = me board has Air Elemental
+        = me untapped 16
+    """,
+    "magus": """
+        me: Magus of the Mind
+        me hand: Opt
+        activate Magus of the Mind
+        = me exile Wastes
+    """,
+    "magus two": """
+        me: Magus of the Mind
+        me hand: Shock
+        me lands: 2 Island; Mountain
+        cast Shock -> opp
+        activate Magus of the Mind
+        = me exile 2 Wastes
+        play Wastes
+        = me board has Wastes
+    """,
+    "colossus": """
+        me hand: Quarry Colossus
+        opp: Hill Giant
+        opp library: Shock; Opt; Murder; Memnite; Island
+        cast Quarry Colossus -> Hill Giant
+        = opp library 36
+        = opp top Shock
+        = opp board none
+    """,
+    "colossus no plains": """
+        me hand: Quarry Colossus
+        me lands: 0 Plains
+        opp: Hill Giant
+        = me cant cast Quarry Colossus
+    """,
+    "scalpelexis": """
+        me: Scalpelexis
+        opp library: Shock; Shock; Opt; Murder; Shock; Opt; Murder; Memnite
+        attack Scalpelexis
+        = opp exile 3 Shock; 2 Opt; 2 Murder; Memnite
+    """,
+    "dissector": """
+        me: Thought Dissector
+        opp library: Shock; Memnite; Opt
+        activate Thought Dissector -> 3; opp
+        = me board Memnite
+        = opp graveyard Shock
+        = opp top Opt
+    """,
+    "dissector short": """
+        me: Thought Dissector
+        opp library: Shock; Opt; Memnite
+        activate Thought Dissector -> 2; opp
+        = me board Thought Dissector
+        = opp graveyard Shock; Opt
+        = opp top Memnite
+    """,
+    "strip": """
+        me: Bösium Strip
+        me graveyard: Opt; Memnite; Shock
+        activate Bösium Strip
+        = me cant cast Opt
+        cast Shock -> opp
+        = opp life 18
+        = me exile Shock
+    """,
+    "heretic": """
+        me: Heretic's Punishment
+        me library: Hill Giant; Shock; Island; Murder
+        activate Heretic's Punishment -> opp
+        = opp life 16
+        = me graveyard Hill Giant; Shock; Island
+    """,
+    "nexus": """
+        me: Parallax Nexus (fade 5)
+        opp hand: Shock; Opt
+        me hand: Naturalize
+        activate Parallax Nexus -> opp; Shock
+        = opp exile Shock
+        cast Naturalize -> Parallax Nexus
+        = opp hand Shock; Opt
+    """,
+    "expel": """
+        me hand: Expel the Unworthy
+        opp: Hill Giant; Goblin Piker
+        = cast Expel the Unworthy targets Goblin Piker
+        cast Expel the Unworthy -> Goblin Piker
+        = opp exile Goblin Piker
+        = opp life 22
+    """,
+    "expel kicked": """
+        me hand: Expel the Unworthy
+        opp: Hill Giant; Goblin Piker
+        cast Expel the Unworthy -> kicked 2; Hill Giant
+        = opp exile Hill Giant
+        = opp life 24
+    """,
+    "remove": """
+        me: Hill Giant; Holy Strength (on Hill Giant); Serra's Blessing
+        opp: Goblin Piker; Pacifism (on Hill Giant); Gravitational Shift
+        me hand: Remove Enchantments
+        cast Remove Enchantments
+        = me hand Holy Strength; Serra's Blessing
+        = opp graveyard Pacifism
+        = opp board Goblin Piker; Gravitational Shift
+    """,
+    "contempt": """
+        opp: Hill Giant
+        me hand: Contempt
+        cast Contempt -> Hill Giant
+        to opp main
+        opp attack Hill Giant
+        = me life 17
+        = opp hand Hill Giant; Wastes
+        = me hand Contempt
+    """,
+    "linessa": """
+        me: Linessa, Zephyr Mage
+        me hand: Linessa, Zephyr Mage; Shock
+        opp: Hill Giant; Sol Ring; Gravitational Shift
+        opp lands: Island
+        activate Linessa, Zephyr Mage #2 -> opp
+        = opp board none
+        = opp hand Hill Giant; Sol Ring; Gravitational Shift; Island
+    """,
+    "recruitment": """
+        me hand: Recursive Recruitment
+        cast Recursive Recruitment
+        = me count Wizard 2
+        = Cadet 2/2
+    """,
+    "recruitment back": """
+        me graveyard: Recursive Recruitment; Shock; Opt; Murder; Memnite; Island; Island
+        cast Recursive Recruitment
+        = Cadet 4/4
+    """,
+    "serpent": """
+        me hand: Bladecoil Serpent
+        me lands: 10 Island
+        cast Bladecoil Serpent -> 4
+        = me library 25
+        = Bladecoil Serpent lacks haste
+    """,
+    "serpent red": """
+        me hand: Bladecoil Serpent
+        me lands: 7 Mountain
+        opp hand: Shock
+        cast Bladecoil Serpent -> 1
+        = me library 30
+        = Bladecoil Serpent 8/4
+        = Bladecoil Serpent has haste
+    """,
+    "bandits": """
+        me hand: Masked Bandits
+        me lands: 6 Island; 2 Swamp
+        activate Masked Bandits -> Island
+        = me exile Masked Bandits
+        = me cant cast Masked Bandits
+    """,
+    "bandits lent": """
+        me hand: Masked Bandits
+        me lands: 8 Island; 2 Swamp; 2 Mountain; Plains
+        activate Masked Bandits -> Plains
+        = me can cast Masked Bandits
+    """,
+    "emrakul": """
+        me hand: Emrakul, the Exigent Doom
+        me lands: 16 Island
+        activate Emrakul, the Exigent Doom -> Island
+        cast Emrakul, the Exigent Doom
+        = me board Emrakul, the Exigent Doom
+        = me untapped 16
+    """,
+    "conscience": """
+        opp: Craw Wurm
+        me: Goblin Piker; Raging Goblin; Hill Giant
+        me hand: Weight of Conscience
+        cast Weight of Conscience -> Craw Wurm
+        activate Weight of Conscience
+        = opp exile Craw Wurm
+    """,
+    "conscience alone": """
+        opp: Craw Wurm
+        me: Raging Goblin; Hill Giant
+        me hand: Weight of Conscience
+        cast Weight of Conscience -> Craw Wurm
+        = me cant activate Weight of Conscience
+    """,
+    "folio": """
+        me: Illuminated Folio
+        me hand: Shock; Goblin Piker; Opt
+        activate Illuminated Folio
+        = me library 29
+    """,
+    "folio none": """
+        me: Illuminated Folio
+        me hand: Shock; Opt; Island
+        = me cant activate Illuminated Folio
+    """,
+    "nivmagus": """
+        me: Nivmagus Elemental
+        me hand: Shock; Memnite
+        = me cant activate Nivmagus Elemental
+        cast Shock -> opp ...
+        activate Nivmagus Elemental
+        = Nivmagus Elemental 3/4
+        = me exile Shock
+        = opp life 20
+    """,
+    "tallowisp": """
+        me: Tallowisp
+        me hand: Lantern Kami
+        me library: Holy Strength; Wild Growth; Shock
+        cast Lantern Kami -> yes; Holy Strength
+        = me hand Holy Strength
+    """,
+    "exorcism": """
+        me hand: Thraben Exorcism
+        me: Hill Giant; Lantern Kami
+        opp: Gravitational Shift; Sol Ring; Baithook Angler
+        = cast Thraben Exorcism targets Lantern Kami; Gravitational Shift; Baithook Angler
+        cast Thraben Exorcism -> Gravitational Shift
+        = opp exile Gravitational Shift
+    """,
+    "obelisk": """
+        me: Obelisk of Undoing; Hill Giant
+        activate Obelisk of Undoing -> Hill Giant
+        = me hand Hill Giant
+    """,
+    "burst": """
+        me hand: Aether Burst
+        opp: Hill Giant; Memnite; Goblin Piker
+        opp graveyard: Aether Burst
+        = cast Aether Burst targets Hill Giant; Memnite; Goblin Piker (0 to 2)
+        cast Aether Burst -> Hill Giant; Memnite
+        = opp hand Hill Giant; Memnite
+    """,
+    "ritual": """
+        me hand: Exclusion Ritual; Memnite
+        opp: Memnite
+        cast Exclusion Ritual -> Memnite
+        = opp exile Memnite
+        = me cant cast Memnite
+    """,
+    "crown": """
+        me: Crown of Convergence; Hill Giant; Memnite; Wind Drake
+        me library: Goblin Piker; Shock
+        = Hill Giant 4/4
+        = Memnite 1/1
+        = Wind Drake 2/2
+        activate Crown of Convergence
+        = me top Shock
+        = Hill Giant 3/3
+    """,
+    "golem": """
+        me hand: Mirror Golem; Shock; Murder
+        opp graveyard: Memnite
+        opp: Hill Giant
+        cast Mirror Golem -> Memnite; yes
+        = opp exile Memnite
+        = me cant activate Mirror Golem
+    """,
+    "paleontologist": """
+        me: Intrepid Paleontologist
+        me graveyard: Colossal Dreadmaw; Hill Giant
+        activate Intrepid Paleontologist #1 -> Colossal Dreadmaw
+        activate Intrepid Paleontologist #1 -> Hill Giant
+        = me cant cast Hill Giant
+        cast Colossal Dreadmaw
+        = Colossal Dreadmaw finality 1
+    """,
+    "immortal": """
+        me graveyard: Mister Immortal
+        activate Mister Immortal
+        = Mister Immortal tapped
+    """,
+    "immortal exiled": """
+        me exile: Mister Immortal
+        activate Mister Immortal
+        = Mister Immortal tapped
+    """,
+    "boomerang": """
+        me: Hill Giant; Razor Boomerang (on Hill Giant)
+        activate Hill Giant -> opp
+        = opp life 19
+        = me hand Razor Boomerang
+        = Hill Giant tapped
+    """,
+    "ursine": """
+        me: Memnite
+        me hand: Evercoat Ursine
+        me library: Hill Giant; Shock; Opt; Murder; Memnite; Shock
+        cast Evercoat Ursine -> Hill Giant; Murder
+        = me library 34
+        to opp upkeep
+        to my main
+        attack Evercoat Ursine -> Hill Giant
+        = me board has Hill Giant
+    """,
+    "ursine nothing": """
+        me: Evercoat Ursine
+        attack Evercoat Ursine
+        = opp life 14
+    """,
+    "soul jar": """
+        me lands: 9 Swamp; 4 Forest
+        me: Serpent's Soul-Jar; Llanowar Elves; Elvish Visionary; Memnite
+        me hand: Murder; Murder; Murder
+        cast Murder -> Llanowar Elves
+        cast Murder -> Elvish Visionary
+        cast Murder -> Memnite
+        = me exile Llanowar Elves; Elvish Visionary
+        = me cant cast Llanowar Elves
+        activate Serpent's Soul-Jar
+        = me life 18
+        cast Llanowar Elves
+        = me cant cast Elvish Visionary
+    """,
+    "idol": """
+        me hand: Idol of Endurance; Naturalize
+        me graveyard: Goblin Piker; Hill Giant; Memnite; Shock
+        cast Idol of Endurance
+        = me graveyard Hill Giant; Shock
+        = me exile Goblin Piker; Memnite
+        activate Idol of Endurance
+        cast Goblin Piker
+        = me untapped 15
+        = me cant cast Memnite
+        cast Naturalize -> Idol of Endurance
+        = me graveyard Hill Giant; Shock; Memnite; Idol of Endurance; Naturalize
+    """,
+    "lucius": """
+        me: Lucius the Eternal
+        me hand: Murder; Murder
+        opp: Hill Giant
+        cast Murder -> Lucius the Eternal; Hill Giant
+        = me exile Lucius the Eternal
+        cast Murder -> Hill Giant
+        = me board Lucius the Eternal
+    """,
+    "rest": """
+        me hand: Long Rest
+        me life: 5
+        me graveyard: Memnite; Shock; Opt; Hill Giant
+        cast Long Rest -> 2; Memnite; Shock
+        = me hand Memnite; Shock
+        = me life 5
+        = me exile Long Rest
+    """,
+    "rest eight": """
+        me hand: Long Rest
+        me life: 5
+        me lands: 11 Forest
+        me graveyard: Island; Shock; Goblin Piker; Murder; Hill Giant; Air Elemental; Craw Wurm; Colossal Dreadmaw; Memnite; Shivan Dragon; Emrakul, the Aeons Torn
+        cast Long Rest -> 8; Memnite; Shock; Goblin Piker; Murder; Hill Giant; Air Elemental; Shivan Dragon; Emrakul, the Aeons Torn
+        = me life 20
+    """,
+    "toluz": """
+        me: Toluz, Clever Conductor
+        me hand: Cathartic Reunion; Shock; Opt; Murder
+        cast Cathartic Reunion -> Shock; Opt
+        = me exile Shock; Opt
+        cast Murder -> Toluz, Clever Conductor
+        = me hand Shock; Opt; 3 Wastes
+    """,
+    "starcage": """
+        me hand: Pinnacle Starcage; Naturalize
+        me: Memnite
+        opp: Goblin Piker; Sol Ring; Hill Giant
+        me lands: 9 Plains; 3 Forest
+        cast Pinnacle Starcage
+        = opp exile Goblin Piker; Sol Ring
+        = me exile Memnite
+        cast Naturalize -> Pinnacle Starcage
+        = opp board Goblin Piker; Sol Ring; Hill Giant
+        = me board Memnite
+    """,
+    "starcage broken": """
+        me hand: Pinnacle Starcage
+        opp: Goblin Piker; Sol Ring; Hill Giant
+        me lands: 12 Plains
+        cast Pinnacle Starcage
+        activate Pinnacle Starcage
+        = opp graveyard Goblin Piker; Sol Ring
+        = me count Robot 2
+        = me graveyard Pinnacle Starcage
+    """,
+    "dredging": """
+        me hand: Aphetto Dredging
+        me graveyard: Goblin Piker; Raging Goblin; Hill Giant
+        cast Aphetto Dredging -> Goblin Piker; Raging Goblin
+        = me hand Goblin Piker; Raging Goblin
+    """,
+    "chimes": """
+        me: Sphinx of the Chimes
+        me hand: Shock; Shock; Opt
+        activate Sphinx of the Chimes
+        = me hand Opt; 4 Wastes
+    """,
+    "chimes none": """
+        me: Sphinx of the Chimes
+        me hand: Shock; Opt; Island; Island
+        = me cant activate Sphinx of the Chimes
+    """,
+    "arbiter": """
+        me hand: Alhammarret, High Arbiter
+        opp hand: Shock; Opt; Island
+        cast Alhammarret, High Arbiter -> Shock
+        to opp main
+        = opp cant cast Shock
+        = opp can cast Opt
+    """,
+    "arbiter discarded": """
+        me hand: Alhammarret, High Arbiter; Mind Rot
+        me lands: 14 Swamp; 4 Island
+        opp hand: Shock; Shock; Shock; Island
+        cast Alhammarret, High Arbiter
+        cast Mind Rot -> opp; Shock; Shock
+        to opp main
+        = opp cant cast Shock
+    """,
+    "gecko": """
+        me: Mondo Gecko
+        me hand: Memnite
+        opp hand: Shock
+        activate Mondo Gecko -> red
+        = Mondo Gecko is red
+        = Mondo Gecko isnt blue
+    """,
+    "winter": """
+        me graveyard: Winter Soldier, Icy Assassin
+        me: Short Sword
+        activate Winter Soldier, Icy Assassin -> Short Sword
+        = Winter Soldier, Icy Assassin finality 1
+        = Winter Soldier, Icy Assassin 5/3
+    """,
+    "rebuttal": """
+        me hand: Psychic Rebuttal
+        me graveyard: Shock; Opt
+        opp hand: Shock
+        start: opp main
+        opp cast Shock -> me ...
+        cast Psychic Rebuttal -> Shock; yes; opp
+        = opp life 18
+        = me life 20
+    """,
+    "rebuttal alone": """
+        me hand: Psychic Rebuttal
+        me graveyard: Shock
+        opp hand: Shock
+        start: opp main
+        opp cast Shock -> me ...
+        cast Psychic Rebuttal -> Shock
+        = opp life 20
+        = me life 20
+    """,
+    "sands": """
+        me hand: Sift Through Sands; Peer Through Depths; Reach Through Mists; Island
+        me library: 12 Island; The Unspeakable
+        cast Peer Through Depths
+        cast Reach Through Mists
+        cast Sift Through Sands -> Island; yes; The Unspeakable
+        = me board The Unspeakable
+    """,
+    "sands alone": """
+        me hand: Sift Through Sands; Reach Through Mists; Island
+        me library: 12 Island; The Unspeakable
+        cast Reach Through Mists
+        cast Sift Through Sands -> Island
+        = me board none
+    """,
+    "lair": """
+        me: Elkin Lair
+        me hand: Shock
+        start: opp end
+        to my main
+        = me exile Shock
+        = me can cast Shock
+        to opp upkeep
+        = me graveyard Shock
+    """,
+    "thief": """
+        me: Grimoire Thief
+        opp library: Shock; Opt; Memnite
+        opp hand: Shock; Shock; Murder
+        attack Grimoire Thief -> opp
+        = opp library 30
+        opp cast Shock -> me ...
+        activate Grimoire Thief
+        = opp life 18
+        = me life 20
+        = opp exile Shock; Opt; Memnite
+    """,
+    "lich": """
+        me: Nefarious Lich
+        me graveyard: Shock; Opt; Memnite
+        opp hand: Shock
+        start: opp main
+        opp cast Shock -> me; Memnite; Opt
+        = me life 20
+        = me graveyard Shock
+    """,
+    "serpent again": """
+        me graveyard: Lochmere Serpent
+        opp graveyard: Shock; Opt; Memnite; Murder; Island
+        activate Lochmere Serpent
+        = me hand Lochmere Serpent
+        = opp graveyard none
+    """,
+    "serpent four": """
+        me graveyard: Lochmere Serpent
+        opp graveyard: Shock; Opt; Memnite; Murder
+        = me cant activate Lochmere Serpent
+    """,
+    "future": """
+        me hand: Once and Future
+        me lands: Forest; 3 Island
+        me graveyard: Shock; Opt
+        cast Once and Future -> Shock; Opt
+        = me hand Shock
+        = me top Opt
+        = me exile Once and Future
+    """,
+    "future adamant": """
+        me hand: Once and Future
+        me lands: 4 Forest
+        me graveyard: Shock; Opt
+        cast Once and Future -> Shock; Opt
+        = me hand Shock; Opt
+    """,
+    "maker": """
+        me hand: Shai-Hulud
+        me: Sol Ring; Hill Giant
+        opp: Mox Pearl; Millstone; Darksteel Myr
+        me library: Forest; Forest; Island
+        cast Shai-Hulud -> Forest; Forest
+        = me library 31
+        = opp board Darksteel Myr
+        = me board Hill Giant; Shai-Hulud
+    """,
+    "maker one": """
+        me hand: Shai-Hulud
+        me: Hill Giant
+        opp: Mox Pearl; Millstone
+        me library: Forest; Forest; Island
+        cast Shai-Hulud -> Forest
+        = me library 32
+    """,
+    "mistcaller": """
+        me: Mistcaller
+        me hand: Reanimate; Memnite
+        me graveyard: Hill Giant
+        activate Mistcaller
+        cast Reanimate -> Hill Giant
+        = me exile Hill Giant
+        cast Memnite
+        = me board Memnite
+    """,
+    "crypt": """
+        me: Breathstealer's Crypt
+        me library: Hill Giant; Shock
+        me hand: Reach Through Mists; Reach Through Mists
+        cast Reach Through Mists -> no
+        = me graveyard Hill Giant; Reach Through Mists
+        cast Reach Through Mists
+        = me hand Shock
+        = me life 20
+    """,
+    "crypt paid": """
+        me: Breathstealer's Crypt
+        me library: Hill Giant
+        me hand: Reach Through Mists
+        cast Reach Through Mists -> yes
+        = me hand Hill Giant
+        = me life 17
+    """,
+    "trudge": """
+        me graveyard: Sproutback Trudge
+        me hand: Angel's Mercy
+        me lands: 14 Forest; 4 Plains
+        cast Angel's Mercy
+        to my end -> Sproutback Trudge
+        resolve
+        = me board Sproutback Trudge
+    """,
+    "trudge none": """
+        me graveyard: Sproutback Trudge
+        me lands: 14 Forest; 4 Plains
+        to my end
+        resolve
+        = me graveyard Sproutback Trudge
+    """,
+    "departed": """
+        me graveyard: Dearly Departed
+        me hand: Elite Vanguard; Memnite
+        cast Elite Vanguard
+        = Elite Vanguard 3/2
+        cast Memnite
+        = Memnite 1/1
+    """,
+    "darigaaz": """
+        me: Darigaaz Reincarnated
+        me hand: Murder
+        cast Murder -> Darigaaz Reincarnated
+        = me exile Darigaaz Reincarnated
+        to opp main
+        to my main
+        = me exile Darigaaz Reincarnated
+        to opp main
+        to my main
+        to opp main
+        to my main
+        = me board Darigaaz Reincarnated
+    """,
+    "hallow": """
+        me hand: All Hallow's Eve
+        me graveyard: Hill Giant; Shock
+        opp graveyard: Memnite
+        cast All Hallow's Eve
+        = me exile All Hallow's Eve
+        to opp main
+        to my main
+        = me exile All Hallow's Eve
+        to opp main
+        to my main
+        = me board Hill Giant
+        = opp board Memnite
+        = me graveyard Shock; All Hallow's Eve
+    """,
+    "responder": """
+        me: First Responder; Hill Giant
+        start: my main2
+        to opp upkeep -> Hill Giant
+        = me hand Hill Giant
+        = First Responder 6/6
+    """,
+    "responder no": """
+        me: First Responder; Hill Giant
+        start: my main2
+        to opp upkeep
+        = First Responder 3/3
+    """,
+    "primordial": """
+        me hand: Diluvian Primordial
+        opp graveyard: Shock; Memnite
+        cast Diluvian Primordial -> Shock; Shock; opp
+        = opp life 18
+        = opp exile Shock
+    """,
 }
 
 KINDS = [
@@ -3161,6 +4438,7 @@ KINDS = [
     "Arcane",
     "Artificer",
     "Assassin",
+    "Astartes",
     "Aura",
     "Avatar",
     "Background",
@@ -3178,6 +4456,7 @@ KINDS = [
     "Construct",
     "Crab",
     "Demon",
+    "Desert",
     "Detective",
     "Devil",
     "Dinosaur",
@@ -3190,17 +4469,21 @@ KINDS = [
     "Elemental",
     "Elf",
     "Equipment",
+    "Eternal",
     "Faerie",
     "Fox",
+    "Fungus",
     "Giant",
     "Goblin",
     "God",
+    "Golem",
     "Halfling",
     "Hero",
     "Horror",
     "Human",
     "Hydra",
     "Insect",
+    "Island",
     "Kavu",
     "Kirin",
     "Klingon",
@@ -3217,10 +4500,13 @@ KINDS = [
     "Noble",
     "Officer",
     "Ogre",
+    "Orc",
     "Otter",
     "Phyrexian",
     "Pilot",
     "Pirate",
+    "Plains",
+    "Raccoon",
     "Rat",
     "Robot",
     "Rogue",
@@ -3228,6 +4514,7 @@ KINDS = [
     "Samurai",
     "Saproling",
     "Scientist",
+    "Serpent",
     "Shade",
     "Shaman",
     "Shapeshifter",
@@ -3237,6 +4524,7 @@ KINDS = [
     "Spider",
     "Spirit",
     "Spy",
+    "Swamp",
     "Tower",
     "Treasure",
     "Treefolk",
@@ -3248,6 +4536,7 @@ KINDS = [
     "Warrior",
     "Wizard",
     "Wolf",
+    "Wurm",
     "Zombie",
     "Time Lord",
 ]
