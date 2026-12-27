@@ -249,6 +249,8 @@ VERBS = re.findall(
 )
 #: "Draw a card", without who does it.
 DO_IT = re.compile(rf"(?:{'|'.join(VERBS)})\b")
+#: Several players each decide, and what they do then doesn't show that any more.
+ALL_MAY = re.compile(r"(?:then )?(?:each|any) [\w ]+? may ", re.I)
 
 #: What can go on after a comma: one more thing that the same player does.
 LISTED = re.compile(r"(?:reveal|put|exile|attach|shuffle|discard|draw|lose|gain|return)(?:e?s)? ")
@@ -718,6 +720,11 @@ class Text(State):
         if m := re.fullmatch(rf"({'|'.join(COLORS)}) or ({'|'.join(COLORS)}) (.+)", p):
             front.append(f"OneOf([Color({COLORS[m[1]]}), Color({COLORS[m[2]]})])")
             p = m[3]
+        elif m := re.fullmatch(rf"({'|'.join(COLORS)}) or (artifact|enchantment) (creatures?)", p):
+            # "Black" says something about a creature, so both do. "Tapped artifact or creature"
+            # is another matter.
+            front.append(f"OneOf([Color({COLORS[m[1]]}), {TYPES[m[2]]}])")
+            p = m[3]
         elif each := self.each_its_own(p, card):
             return each
         while True:
@@ -1154,6 +1161,10 @@ class Text(State):
 
     def counted(self, p: str) -> str | None:
         """How often something happened this turn: "creatures that died this turn"."""
+        if m := re.fullmatch(r"creatures? that (crewed|saddled) (?:it|~) this turn", p):
+            # Also those that have left since. [CR 608.2i]
+            act = "Crew" if m[1] == "crewed" else "Saddle"
+            return f"HowMany(when: Does(act: {act}, what: [Type(Creature)], to: [This]))"
         if m := re.fullmatch(r"creatures? that convoked (~|this spell|it)", p):
             # Those that have left the battlefield since have convoked it too [CR 608.2i], which the
             # engine doesn't count for a static ability.
@@ -1191,6 +1202,8 @@ class Text(State):
     def effects(self, text: str, new: bool = True) -> list[str]:
         """All of this, or nothing."""
         text = text.strip()
+        if " this way" in text and (twice := done_twice(text)):
+            raise Refused(f"which of them were {twice} this way: {text!r}")
         failed = Refused(f"clause {text!r}")
         ends = [
             m for m in re.finditer(r"\.(?: |$)|, then |, and | and |(?<=[.\"]) |, |(?<=\")$", text)
@@ -1244,7 +1257,10 @@ class Text(State):
                 if (
                     not sep.startswith(".")
                     and found
-                    and found[-1].startswith(("May(", "MayPay("))
+                    and (
+                        found[-1].startswith(("May(", "MayPay("))
+                        or ALL_MAY.match(clause.rpartition(". ")[2])
+                    )
                     and DO_IT.match(rest)
                     and not re.match(r"put (?:it|them|that card|those cards) back\b", rest)
                 ):
@@ -2254,7 +2270,7 @@ class Text(State):
                 body = t.modal(head[:1].upper() + head[1:], [o.removeprefix("• ") for o in options])
             else:
                 body = t.body(effect)
-            if DIED.match(when):
+            if DIED.search(when):
                 # Its card is another object now, which `Other` says nothing about. [CR 400.7]
                 body = re.sub(
                     r"(\(what: \[[^\]]*?\bIn\(Graveyard\)[^\]]*?), Other(?=[,\]])",
@@ -6895,6 +6911,28 @@ AT_ONCE = re.compile(
     r"(?: (?:you|an opponent|your opponents|a player) controls?)?"
     r" (?:enter(?: the battlefield)?|attack(?: .+)?|deal (?:combat )?damage to a player|(?P<gone>die))"
 )
+#: What is done to cards and permanents, and how it is said that it was.
+DOING = {"discard": "discarded", "sacrifice": "sacrificed", "destroy": "destroyed", "mill": "milled",
+         "draw": "drawn"}  # fmt: skip
+
+
+def done_twice(text: str) -> str:
+    """ "Discard a card, then discard a card at random. For each card discarded this way": that is
+    about both, but only what the last effect did would be known."""
+    parts = re.split(r"\. |, then |,? and ", re.sub(r'"[^"]*"', "", text))
+    for word, done in DOING.items():
+        does = re.compile(rf"\b{word}s?\b", re.I)
+        asks = re.compile(rf"\b(?:{done}|{word}s?)\b.* this way\b", re.I)
+        at = next((i for i, p in enumerate(parts) if asks.search(p)), 0)
+        # What is done instead of something isn't done after it.
+        first = max(
+            (i for i, p in enumerate(parts[:at]) if re.search(r"\binstead\b", p)), default=0
+        )
+        if sum(bool(does.search(p)) for p in parts[first:at] if " this way" not in p) > 1:
+            return done
+    return ""
+
+
 REFERS = r"\b(?:it|its|that|those|them|they|this way)\b"
 
 
@@ -7315,6 +7353,8 @@ class Parser(Card):
         self.name = ""
         #: The front face has an ability that keeps which cards it exiled.
         self.exiles_first = False
+        #: The back face asks for what the front exiled, whether the front does so or not.
+        self.back_asks = False
         #: Why the rule for a line that looks like this one didn't take it.
         self.why: Refused | None = None
         #: Of a card that melds: the name of the other one.
@@ -7641,7 +7681,12 @@ class Parser(Card):
             kind = "Omen"
         if first["type_line"].endswith("Room"):
             kind = "Room"
-        front = self.face(first)
+        # An ability of one face can be linked to one of the other. [CR 607.1b]
+        self.back_asks = kind == "Back" and "exiled with " in second.get("oracle_text", "")
+        try:
+            front = self.face(first)
+        finally:
+            self.back_asks = False
         # What the front exiled is still exiled with it when the back is up. [CR 712.15]
         self.exiles_first &= kind == "Back"
         return f"({front}, other: {kind}({self.face(second)}))"

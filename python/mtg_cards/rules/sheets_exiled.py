@@ -9,6 +9,7 @@ from __future__ import annotations
 import re
 
 from mtg_cards.parse import (
+    COUNTERS,
     NUM,
     OF_FACE,
     Parser,
@@ -126,7 +127,8 @@ def to_others(ability: str) -> list[str]:
 
 def link_up(parser: Parser, abilities: list[str]) -> list[str]:
     text = "\n".join(abilities)
-    if EXILED not in text:
+    asked = EXILED in text
+    if not asked and not parser.back_asks:
         return abilities
     if own := OWN_LINK.findall(text):
         # What says so itself, however often, keeps all of them in one place. Two Hideaways don't.
@@ -148,7 +150,7 @@ def link_up(parser: Parser, abilities: list[str]) -> list[str]:
     out = [PAID.sub(PAID_AND_LINKED, link_one(a)) for a in abilities]
     if 'Link("exiled")' in str(out):
         parser.exiles_first = True
-    elif not parser.exiles_first:
+    elif asked and not parser.exiles_first:
         raise Refused("nothing is exiled with it")
     return out
 
@@ -549,6 +551,18 @@ def enough_exiled(t: Text, m: re.Match[str]) -> list[str]:
     """What is transformed is ~, whatever was exiled."""
     enough = f"Compare(Count({THESE}), Ge, {number(m[1])})"
     return [f"If(cond: {enough}, then: [Transform(This)])"]
+
+
+@rule(rf"exile (an? [^.,]*?you control) and put an? ({COUNTERS}) counter on it")
+def exile_marked(t: Text, m: re.Match[str]) -> list[str]:
+    """On what was exiled, whatever else "it" could be."""
+    slot = t.new_slot()
+    choose, move = t.clause(f"exile {m[1]}")
+    return [
+        choose,
+        f'{move[:-1]}, slot: "{slot}")',
+        f'PutCounters(kind: "{m[2]}", on: Slot("{slot}"))',
+    ]
 
 
 @rule(r"exile (an? [^.,]*?you control(?: other than ~)?)")

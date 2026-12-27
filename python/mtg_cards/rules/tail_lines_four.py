@@ -141,11 +141,17 @@ LINES |= {
     "number of creatures you control.": [
         triggered(
             DIES,
+            # Each of them gets all of its counters at once.
             'May(then: [Remember(slot: "left", value: Counters("+1/+1", Triggering)), '
-            'If(cond: Compare(Stored("left"), Ge, N(1)), then: [Process(does: ['
-            f'Choose(from: [Type(Creature), {YOURS}], slot: "it"), PutCounters(kind: "+1/+1", on: {IT}), '
-            'Remember(slot: "left", value: Sum([Stored("left"), N(-1)]))], '
-            'again: Compare(Stored("left"), Ge, N(1)))])])',
+            f'If(cond: AllOf([Compare(Stored("left"), Ge, N(1)), Exists([Type(Creature), {YOURS}])]), then: [Process(does: ['
+            f'Choose(from: [Type(Creature), {YOURS}, Not(Among(Slot("had")))], slot: "it"), '
+            f'Note(what: Each([Slot("had"), {IT}]), slot: "had"), '
+            f'If(cond: Exists([Type(Creature), {YOURS}, Not(Among(Slot("had")))]), '
+            'then: [ChooseNumber(min: 1, max: Stored("left"), slot: "some")], '
+            'or_else: [Remember(slot: "some", value: Stored("left"))]), '
+            f'PutCounters(kind: "+1/+1", count: Stored("some"), on: {IT}), '
+            'Remember(slot: "left", value: Sum([Stored("left"), Times(-1, Stored("some"))]))], '
+            f'again: AllOf([Compare(Stored("left"), Ge, N(1)), Exists([Type(Creature), {YOURS}, Not(Among(Slot("had")))])]))])])',
         )
     ],
     # Desmond Miles
@@ -262,7 +268,7 @@ CLAUSES |= {
         [],
         [
             'Mill(who: You, count: N(4), slot: "milled")',
-            f'Choose(from: [In(Graveyard), Among(Slot("milled")), OneOf([{PERMANENT}])], min: N(0), slot: "it")',
+            f'Choose(from: [OneOf([In(Graveyard), In(Exile)]), Among(Slot("milled")), OneOf([{PERMANENT}])], min: N(0), slot: "it")',
             f'Move(what: {IT}, to: Hand, slot: "back")',
             f"If(cond: AnyOf([{some('s').replace('Slot("s")', 'All([Subtype("Squirrel"), ControlledBy(You)])')}, "
             f'Is(Slot("back"), [Subtype("Squirrel")])]), then: [Create(token: Named(Food))])',

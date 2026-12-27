@@ -1538,6 +1538,8 @@ fn is_fixed(v: &Value, layer: Layer) -> bool {
         Value::Counters(_, r) | Value::AllCounters(r) => same(r),
         // Names and mana costs. [CR 613.1c]
         Value::DifferentNames(r) | Value::Devotion { who: r, .. } => layer > Layer::Text && same(r),
+        Value::ManaSymbols(_, r) | Value::ManaValue(r) => layer > Layer::Text && same(r),
+        Value::Unspent(_, r) => same(r),
         Value::Highest(Stat::ManaValue, r)
         | Value::Lowest(Stat::ManaValue, r)
         | Value::Different(Stat::ManaValue, r) => layer > Layer::Text && same(r),
