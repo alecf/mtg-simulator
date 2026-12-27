@@ -16,6 +16,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/decks.rs::rats_and_dwarves",
+  "python/tests/test_rules_statics_newer.py::test_what_there_is_already",
 ]
 
 ["201.2a"]

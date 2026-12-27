@@ -32,6 +32,7 @@ tests = [
   "crates/cards/tests/rules/layers.rs::cards_in_graveyards_lose_their_abilities",
   "crates/cards/tests/rules/meld_pairs.rs::titania",
   "crates/cards/tests/rules/outside.rs::characteristics_outside_the_game",
+  "python/tests/test_rules_statics_newer.py::test_what_it_is_in_every_zone",
 ]
 
 ["604.3a"]
@@ -43,6 +44,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/layers.rs::abilities_that_define_characteristics",
   "crates/cards/tests/rules/layers.rs::svogthos",
+  "python/tests/test_rules_statics_newer.py::test_what_it_is_in_every_zone",
 ]
 
 ["604.4"]

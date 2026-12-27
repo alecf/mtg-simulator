@@ -143,6 +143,9 @@ tests = [
   "python/tests/test_rules_statics.py::test_an_anchor_word",
   "python/tests/test_rules_statics.py::test_creatures_of_the_chosen_type",
   "python/tests/test_rules_statics.py::test_the_chosen_player",
+  "python/tests/test_rules_statics_newer.py::test_a_creature_that_is_chosen",
+  "python/tests/test_rules_statics_newer.py::test_a_number_that_is_chosen",
+  "python/tests/test_rules_statics_newer.py::test_haste_or_tapped_by_parity",
 ]
 
 ["607.2e"]

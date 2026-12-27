@@ -38,6 +38,7 @@ tests = [
   "crates/cards/tests/rules/permissions.rs::more_than_one_land",
   "crates/cards/tests/rules/turns.rs::one_land_per_turn",
   "crates/cards/tests/rules/wanted_too.rs::rules_for_somebody_else",
+  "python/tests/test_rules_statics_newer.py::test_a_creature_or_a_land",
 ]
 
 ["305.2a"]

@@ -347,6 +347,7 @@ tests = [
   "crates/cards/tests/rules/wanted_costs.rs::life_for_black_mana_in_other_costs",
   "crates/cards/tests/rules/wanted_too.rs::spells_for_life_from_the_library",
   "crates/cards/tests/rules/wanted_too.rs::the_first_spell_of_the_game",
+  "python/tests/test_rules_statics_newer.py::test_life_for_the_top_of_the_library",
   "python/tests/test_rules_statics_rare.py::test_spells_that_cost_nothing",
 ]
 
@@ -456,6 +457,7 @@ tests = [
   "crates/cards/tests/rules/triggers.rs::a_reflexive_trigger",
   "crates/cards/tests/rules/x.rs::paying_another_objects_mana_cost",
   "crates/cards/tests/rules/x.rs::x_chosen_on_resolution",
+  "python/tests/test_rules_statics_newer.py::test_its_own_mana_cost",
 ]
 examples = [
   { hash = "d802b11d0a90", tests = ["crates/cards/tests/rules/corners.rs::standstill"] },
