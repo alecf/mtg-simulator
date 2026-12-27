@@ -82,13 +82,16 @@ def test_something_else_instead() -> None:
     assert abilities(card(text, "Instant")) == written(spell)
 
 
+def test_one_opponent_alone_has_to_have_lost_that_much() -> None:
+    ron = PARSER.card(card(f"{END}if an opponent lost 3 or more life this turn, draw a card."))
+    assert 'only_if: Compare(Most(of: Opponents, each: LifeLost(Slot("it"))), Ge, N(3))' in ron
+
+
 @pytest.mark.parametrize(
     "text",
     [
         # This creature isn't the spell it was, so that would count as another one.
         "When this creature enters, if you've cast another spell this turn, draw a card.",
-        # One opponent alone has to have lost that much.
-        f"{END}if an opponent lost 3 or more life this turn, draw a card.",
         # Not the same thing with another number.
         "Draw a card. If a creature died this turn, you gain 8 life instead.",
     ],
