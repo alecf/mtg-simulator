@@ -27,9 +27,8 @@ def session(
         mtg_sim.Side(mine, hand=hand, library={"Mountain": 30}),
         mtg_sim.Side(theirs, library={"Wastes": 30}),
     ]
-    s = Session(Imported(), seed=1, position=mtg_sim.Position(sides), texts=TEXTS)
-    s.configure(stop_always=True, autotap=True)
-    return s
+    position = mtg_sim.Position(sides)
+    return Session(Imported(), seed=1, position=position, texts=TEXTS, stop_always=True)
 
 
 def walker(name: str, loyalty: int) -> Permanent:

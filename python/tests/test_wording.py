@@ -60,6 +60,26 @@ def test_lines_are_those_of_the_ability() -> None:
     assert told("+2 Mace", mace) == ["Equipped creature gets +2/+2.", "Equip {3}"]
 
 
+def test_abilities_that_share_a_sentence() -> None:
+    shard = "{3}, {T} or {R}, {T}: This artifact deals 1 damage to any target."
+    assert told("Granite Shard", shard) == [shard]
+    ranger = (
+        "(Gain the next level as a sorcery to add its ability.)\nWhen this Class enters, create a 2/2 "
+        "green Wolf creature token.\n{1}{G}: Level 2\nWhenever you attack, put a +1/+1 counter on "
+        "target attacking creature.\n{3}{G}: Level 3\nYou may look at the top card of your library "
+        "any time.\nYou may cast creature spells from the top of your library."
+    )
+    assert told("Ranger Class", ranger) == ranger.split("\n")[1:6]
+    solved = (
+        "Solved — You may look at the top card of your library any time, and you may play lands."
+    )
+    hothouse = (
+        "You may play an additional land on each of your turns.\nTo solve — You control seven or "
+        f"more lands. (If unsolved, solve at the beginning of your end step.)\n{solved}"
+    )
+    assert told("Case of the Locked Hothouse", hothouse)[-2:] == [solved, solved]
+
+
 def test_a_gained_ability_never_gets_a_printed_line() -> None:
     printed = CARDS["Basking Rootwalla"]["abilities"]
     text = "{1}{G}: It gets +2/+2.\nMadness {0}"
@@ -133,3 +153,30 @@ def test_triggers_waiting_for_the_stack_are_told_apart() -> None:
         "Shriekmaw — Evoke {1}{B}",
         "Shriekmaw — Triggered ability: destroy",
     ]
+
+
+def test_sentences_that_no_ability_fits_exactly_are_found_by_their_words() -> None:
+    texts = {
+        "Steel of the Godhead": "Enchant creature\n"
+        "As long as enchanted creature is white, it gets +1/+1 and has lifelink.\n"
+        "As long as enchanted creature is blue, it gets +1/+1 and can't be blocked.",
+        "Arcane Adaptation": "As this enchantment enters, choose a creature type.\n"
+        "Creatures you control are the chosen type in addition to their other types. The same is "
+        "true for creature spells you control and creature cards you own that aren't on the "
+        "battlefield.",
+        "Aeon Chronicler": "Aeon Chronicler's power and toughness are each equal to the number of "
+        "cards in your hand.\nSuspend X—{X}{3}{U}. X can't be 0.\n"
+        "Whenever a time counter is removed from this card while it's exiled, draw a card.",
+        "Iridescent Angel": "Flying\nProtection from each color",
+    }
+    told = {}
+    for n, text in texts.items():
+        t = Told(CARDS[n]["abilities"], text)
+        told[n] = [t.lines[i] for i in t.own()]
+    _, white, blue = texts["Steel of the Godhead"].split("\n")
+    steel = told["Steel of the Godhead"]
+    assert white in steel and steel[-1] == blue and None not in steel
+    chosen = texts["Arcane Adaptation"].split("\n")
+    assert set(told["Arcane Adaptation"][1:]) == {chosen[1]}
+    assert texts["Aeon Chronicler"].split("\n")[0] in told["Aeon Chronicler"]
+    assert told["Iridescent Angel"] == ["Flying", *["Protection from each color"] * 5]
