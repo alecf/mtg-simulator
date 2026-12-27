@@ -209,9 +209,12 @@ KEPT = 'Note(what: Each([Slot("kept"), Slot("foe\'s")]), slot: "kept")'
 #: What friends or foes do that isn't said of all players anywhere.
 SIDES = {
     "Each friend discards all cards from their hand, then draws that many cards plus one": [
-        'ForEach(what: Slot("friends"), slot: "each", do: ['
-        'Discard(who: Slot("each"), count: HandSize(Slot("each")), slot: "gone"), '
-        'Draw(who: Slot("each"), count: Sum([Count(Slot("gone")), N(1)]))])'
+        # All discard before anybody draws. [CR 101.4]
+        'Discard(who: Slot("friends"), count: HandSize(Slot("them")), slot: "gone")',
+        'Draw(who: Slot("friends"), count: Sum([Count(Those(Slot("gone"), [OwnedBy(Slot("them"))])), N(1)]))',
+    ],
+    "~ deals damage to each foe equal to the number of cards in their hand": [
+        'Damage(to: Slot("foes"), amount: HandSize(Slot("them")))'
     ],
     "Each foe chooses one untapped creature they control, then taps the rest": [
         f'ForEach(what: Slot("foes"), slot: "each", do: [{theirs("foe", "Untapped")}, {KEPT}])',
