@@ -349,3 +349,18 @@ def test_the_library_drops_what_the_parser_refuses(
     right = '(name: "Right", mana_cost: "{1}")'
     pool.write({"Wrong": "!some words", "Right": right}, texts)
     assert library.read(path) == {"Right": right, "Unknown": '(name: "Unknown")'}
+
+
+def test_the_library_leaves_out_what_waits_for_the_engine(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The parser may think that it understands such a card, but somebody has found out better."""
+    path, texts = tmp_path / "library.ron", Texts()
+    texts.cards = {"Too Hard": {"name": "Too Hard", "layout": "normal"}}
+    monkeypatch.setattr(library, "PATH", path)
+    monkeypatch.setattr(library, "CARDS", tmp_path / "cards")
+    file = library.path_of("Too Hard", tmp_path / "cards")
+    file.parent.mkdir(parents=True)
+    file.write_text("// Too Hard | f49c18ba\nneeds: something new\n", encoding="utf-8")
+    pool.write({"Too Hard": '(name: "Too Hard")'}, texts)
+    assert library.read(path) == {}
