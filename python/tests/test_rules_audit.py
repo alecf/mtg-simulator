@@ -422,3 +422,21 @@ def test_the_rest_goes_back_whatever_they_choose() -> None:
       to my upkeep -> yes
       = me top Swamp
     """)
+
+
+def test_each_other_player_is_not_the_one_who_did_it() -> None:
+    name = new(
+        "Test Chronicler",
+        "Whenever a player casts their first multicolored spell each turn, each other player "
+        "draws a card.",
+        "Artifact Creature — Golem",
+        power="1",
+        toughness="1",
+    )
+    play(f"""
+      me: {name}
+      me hand: Lightning Helix
+      cast Lightning Helix -> opp
+      = me library 30
+      = opp library 29
+    """)
