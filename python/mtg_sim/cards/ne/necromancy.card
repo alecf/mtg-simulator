@@ -1,0 +1,42 @@
+// Necromancy | 7cffb97b
+// parts: 2 2
+// despite: `CastAtOwnTime` is about sorceries
+(name: "Necromancy", mana_cost: "{2}{B}", types: [Enchantment], abilities: [AsThoughFlash(of: This), Replace(would: Enter(what: [This]), only_if: CastAtOwnTime, does: [Also([Delayed(ability: (when: Step(step: Cleanup, whose: Players), body: (effects: [Sacrifice(who: Controller(This), what: [This])])))])]), Triggered(when: Moves(what: [This], to: Battlefield), body: (targets: [(what: [In(Graveyard), Type(Creature)])], effects: [If(cond: Exists([This]), then: [Move(what: Target(0), to: Battlefield, under: You, slot: "it"), Link("it"), Lasting(what: This, does: [Subtypes(types: ["Aura"], keep: true), Gain([Enchant([Type(Creature), Among(Linked("it"))])])], until: Forever), Attach(what: This, to: Slot("it"))])])), Triggered(when: Moves(what: [This], from: Battlefield), body: (effects: [Sacrifice(who: Controller(Linked("it")), what: [Among(Linked("it"))])]))])
+
+- in my main phase it stays
+me: Hill Giant
+me hand: Necromancy; Disenchant
+me graveyard: Memnite; Shock
+opp graveyard: Craw Wurm
+cast Necromancy -> Craw Wurm
+= me board Hill Giant; Craw Wurm; Necromancy
+= Necromancy is Aura
+to opp main
+to my main
+= me board Hill Giant; Craw Wurm; Necromancy
+cast Disenchant -> Necromancy
+= me board Hill Giant
+= opp graveyard Craw Wurm
+
+- at another time only for the turn
+me hand: Necromancy
+me graveyard: Craw Wurm
+start: opp main
+cast Necromancy
+= me board Craw Wurm; Necromancy
+to opp end
+= me board Craw Wurm; Necromancy
+to my upkeep
+= me board none
+= me graveyard Craw Wurm; Necromancy
+
+- it enchants only a creature
+me hand: Necromancy
+me graveyard: Craw Wurm
+opp hand: Imprisoned in the Moon
+cast Necromancy
+= me board Craw Wurm; Necromancy
+to opp main
+opp cast Imprisoned in the Moon -> Craw Wurm
+= me board none
+= me graveyard has Necromancy

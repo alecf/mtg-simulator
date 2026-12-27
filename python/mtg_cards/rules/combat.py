@@ -158,7 +158,8 @@ def both_kinds(t: Text, p: str, source: str) -> str:
 
 @more("player", r"each other player")
 def others(t: Text, m: re.Match[str]) -> str:
-    return "All([Player, Not(Among(You))])"
+    """Other than the player that this has been about, who is you if there is none."""
+    return f"All([Player, Not(Among({t.that_player or 'You'}))])"
 
 
 @more("player", r"each other opponent")
@@ -192,7 +193,7 @@ def enchanted(t: Text, m: re.Match[str]) -> str:
     r"(controller|owner)",
 )
 def whose(t: Text, m: re.Match[str]) -> str:
-    of = t.pronoun("that creature")
+    of = t.pronoun(f"that {m[1].lower()}")
     return f"{m[2].title()}({of})"
 
 

@@ -205,14 +205,9 @@ def test_spells(text: str, expected: str) -> None:
         # The engine doesn't tell the kinds of landwalk apart.
         "Creatures with islandwalk can be blocked as though they didn't have islandwalk.",
         "Target creature loses islandwalk until end of turn.",
-        # Not the artifacts that come later. [CR 611.2c]
-        "When this creature enters, tap all other artifacts. They don't untap during their "
-        "controllers' untap steps for as long as this creature remains tapped.",
         # They aren't what they were called any more.
         "When this creature enters, gain control of all artifacts your opponents control until end "
         "of turn. Untap them.",
-        "When this creature enters, tap all untapped creatures. Those creatures gain haste until "
-        "end of turn.",
         # Which rules there are for "them" would change as others enter.
         "When this creature enters, goad all creatures your opponents control. Until your next "
         "turn, those creatures can't block.",

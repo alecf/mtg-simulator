@@ -341,3 +341,59 @@ def test_auras_are_behind_what_they_are_on(browser: Any) -> None:
     first = shown.page.locator(".unit").first
     assert first.locator(".plate").all_inner_texts() == ["Bonesplitter", "Hill Giant"]
     assert shown.page.locator(".unit").count() == 2
+
+
+# ---- What isn't a card of its own ----
+
+
+def test_whose_the_monarch_is() -> None:
+    s = session(["Plains"] * 4, [], "Palace Sentinels")
+    assert s.view(0)["markers"] == []
+    click(s, "Cast Palace Sentinels")
+    while not s.view(0)["markers"]:
+        click(s, "Pass")
+    assert s.view(0)["markers"] == [
+        {"name": "The Monarch", "player": 0, "count": None, "image": None}
+    ]
+
+
+def test_signs_are_beside_their_player_and_can_be_enlarged(browser: Any) -> None:
+    names = ["The Monarch", "The Initiative", "City's Blessing", "The Ring", "Max Speed"]
+    view = session(["Hill Giant"], ["Hill Giant"]).view(0)
+    shown = Shown(browser)
+    shown.show(view)
+    before = shown.page.locator("#board").bounding_box()
+    view["markers"] = [
+        {"name": n, "player": p, "count": 4 if n in names[3:] else None, "image": None}
+        for n in names
+        for p in (0, 1)
+    ] + [{"name": "Night", "player": None, "count": None, "image": None}]
+    crowd(view, 60, 0, 1)
+    shown.show(view)
+    page = shown.page
+    assert page.locator("#board").bounding_box() == before
+    assert page.locator("#me .sign").count() == page.locator("#opponents .sign").count() == 5
+    # Between the fields, over the edges where no card is.
+    covered = page.evaluate("""() => {
+      const t = document.querySelector("#time .sign").getBoundingClientRect();
+      return [...document.querySelectorAll(".unit")].some(u => {
+        const r = u.getBoundingClientRect();
+        return r.left < t.right && r.right > t.left && r.top < t.bottom && r.bottom > t.top;
+      });
+    }""")
+    assert not covered
+    page.locator("#me .sign").last.click(delay=600)
+    assert "Max Speed" in page.locator("#preview").inner_text()
+    shown.check()
+
+
+def test_the_picture_of_another_token_has_the_right_name(browser: Any) -> None:
+    view = session(["Hill Giant"], []).view(0)
+    view["battlefield"][0] |= {"name": "Kelp", "stand_in": True, "token": True, "size": "0/1"}
+    view["battlefield"][0]["image"] = "data:image/gif;base64,R0lGODlhAQABAAAAACw="
+    shown = Shown(browser)
+    shown.show(view)
+    card = shown.page.locator("#mine .card")
+    assert "Kelp" in card.inner_text() and "0/1" in card.inner_text()
+    card.click(delay=600)
+    assert "Kelp" in shown.page.locator("#preview .name").inner_text()
