@@ -233,7 +233,7 @@ impl Game {
         });
         (self.markers[i].going, self.markers[i].before_own) = (true, before_own);
         self.turn.rounds.begin(player, is_extra);
-        self.propose(vec![Event::TurnBegins { player, skips }]);
+        self.propose(vec![Event::TurnBegins { player, skips, extra: is_extra }]);
     }
 
     /// Who has the marker next, after a turn. [CR 807.4c, 807.4i, 807.4j]

@@ -202,6 +202,14 @@ pub struct ObjectView {
     pub dice: Vec<(u32, i32)>,
     /// It is a token rather than a card. [CR 111.1]
     pub token: bool,
+    /// Of a token or emblem: the name of the source of the effect that created it, as it was then.
+    /// [CR 111.2, 114.1]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub maker: Option<Arc<str>>,
+    /// Of a token: the characteristics it was created with, before anything changed them.
+    /// [CR 111.3]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub made: Option<Arc<Chars>>,
     pub summoning_sick: bool,
     /// For spells and abilities on the stack.
     pub announced: Option<AnnouncedView>,
@@ -257,6 +265,7 @@ impl Game {
     pub fn observe(&self, viewer: PlayerId) -> Observation {
         let view = |id: &ObjId| {
             let o = self.obj(*id);
+            let shown = o.face_down.is_none();
             ObjectView {
                 id: *id,
                 owner: o.owner,
@@ -285,6 +294,11 @@ impl Game {
                 damage: o.damage,
                 counters: o.counters.clone(),
                 token: o.kind.is_token(),
+                maker: o.maker.clone().filter(|_| shown),
+                made: match &o.kind {
+                    ObjKind::Token(c) if shown => Some(c.clone()),
+                    _ => None,
+                },
                 summoning_sick: o.zone == Zone::Battlefield
                     && self.chars(*id).is(CardType::Creature)
                     && self.is_summoning_sick(*id),

@@ -13,7 +13,7 @@ use crate::{
     event::Event,
     frame::Frame,
     kinds::Known,
-    layers::Lasting,
+    layers::{Lasting, Lasts},
     markers::TurnMarker,
     new_games::MainGame,
     planes::PlanarDecks,
@@ -359,6 +359,12 @@ pub struct Delayed {
     pub marker: u8,
     /// Only once even so: "when you next".
     pub next: bool,
+    /// For how long it can trigger, every time. [CR 603.7b, 611.2a]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lasts: Option<Lasts>,
+    /// The timestamp of the effect that does nothing but end when this does.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub with: Option<u64>,
 }
 
 /// Objects that were moved "until" something leaves the battlefield. [CR 610.3]
@@ -475,6 +481,17 @@ pub struct Object {
     pub(crate) used: Vec<(AbilityId, u32)>,
     /// Abilities it has used that can be activated only once. [CR 702.177a]
     pub(crate) spent: Vec<AbilityId>,
+    /// The modes chosen for its abilities that ask for one that hasn't been chosen, and in which
+    /// turn that was last. [CR 700.2]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) modes_chosen: Vec<(AbilityId, usize, u32)>,
+    /// Of a token or emblem: the name of the source of the effect that created it, as it was then.
+    /// [CR 111.2, 114.1]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) maker: Option<Arc<str>>,
+    /// The number of the turn in which it was drawn. A new object hasn't been.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) drawn: Option<u32>,
     /// Set while on the stack, and kept by the permanent a spell becomes.
     /// [CR 400.7d, 607.2i, 607.2q]
     pub announced: Option<Arc<Announced>>,
@@ -586,6 +603,9 @@ impl Object {
             known_by: PlayerSet::NONE,
             used: vec![],
             spent: vec![],
+            modes_chosen: vec![],
+            maker: None,
+            drawn: None,
             announced: None,
             linked: Default::default(),
             phased: None,
@@ -881,6 +901,17 @@ pub struct Player {
     pub(crate) resolved: std::collections::BTreeMap<Arc<str>, bool>,
     /// Whether they discarded a card this turn.
     pub(crate) discarded: bool,
+    /// How often they have cast spells with each name in this game, and spells without one.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub(crate) cast_names: BTreeMap<Arc<str>, u32>,
+    #[serde(default, skip_serializing_if = "crate::card::is_zero")]
+    pub(crate) cast_nameless: u32,
+    /// How often they have cycled cards with each name in this game.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub(crate) cycled_names: BTreeMap<Arc<str>, u32>,
+    /// How many extra turns they have begun in this game.
+    #[serde(default, skip_serializing_if = "crate::card::is_zero")]
+    pub(crate) extra_turns: u32,
     /// How much mana they have spent this turn to cast spells. [CR 700.14]
     pub(crate) expended: u32,
     /// How many permanent cards have been put into their graveyard this turn. [CR 700.11]
@@ -900,6 +931,9 @@ pub struct Player {
     pub mulligans: u32,
     /// When this player's most recent turn began; 0 before the first. [CR 302.6]
     pub(crate) turn_began: u64,
+    /// How many turns they have taken, this one among them.
+    #[serde(default)]
+    pub(crate) turns: u32,
     /// When their most recent upkeep began, and the one before that; 0 if there was none.
     /// [CR 702.30a]
     pub(crate) upkeep_began: u64,
@@ -1028,6 +1062,10 @@ pub struct Turn {
     pub attackers: Vec<Attacker>,
     /// Blocking creatures, even if they aren't blocking anything any more. [CR 509.1g]
     pub(crate) blockers: Vec<ObjId>,
+    /// Which attackers and blockers were in combat with each other as one of them left the
+    /// battlefield this turn. [CR 608.2h]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) last_blocks: Vec<(ObjId, ObjId)>,
     /// The attacks declared this turn. [CR 508.6, 608.2i]
     pub(crate) attacked: Vec<Attacked>,
     /// Who is, or last was, the defending player for creatures that attack or attacked
@@ -1082,6 +1120,7 @@ impl Turn {
     /// Before the first turn, which this player will have.
     pub(crate) fn before(player: PlayerId) -> Turn {
         Turn {
+            last_blocks: vec![],
             made_for: vec![],
             acted: false,
             done_once: vec![],

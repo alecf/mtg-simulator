@@ -121,27 +121,76 @@ TARGETS = ("Object", "Player")
 ANNOUNCING = ("Mode", "WhichCost", "OptionalCosts", "X")
 
 
+def whole(o: Json) -> Json:
+    """What a card is called and costs, all of it. A Room says so also while its doors are locked."""
+    c = o["face"] or o["chars"]
+    other = o.get("whole") or {}
+    return other if (other.get("other") or {}).get("layout") == "Room" else c
+
+
+def costs(c: Json) -> str:
+    """ "{1}{R} // {1}{U}" for a card with halves, each of which has its own cost."""
+    other = c.get("other") or {}
+    if other.get("layout") not in ("Split", "Room"):
+        return c["mana_cost"] or ""
+    return " // ".join(h["mana_cost"] or "" for h in other["each"])
+
+
+def level(c: Json) -> int:
+    """The level of a Class: the highest of those whose abilities it has."""
+    has, reached = [json.dumps(a) for a in c["abilities"]], 1
+    for a in c["abilities"]:
+        match a:
+            case {
+                "Static": {
+                    "only_if": {"Compare": [{"Level": "This"}, "Ge", {"N": n}]},
+                    "does": [{"Gain": given}],
+                }
+            } if all(json.dumps(g) in has for g in given):
+                reached = max(reached, n)
+    return reached
+
+
+def state(o: Json) -> list[str]:
+    """What has become of it that no counter shows and its picture can't."""
+    c, notes = o["chars"], []
+    if "Class" in c["subtypes"]:
+        notes.append(f"level {level(c)}")
+    if o.get("whole") and "Room" in c["subtypes"]:
+        halves = o["whole"]["other"]["each"]
+        open_ones = [h["name"] for i, h in enumerate(halves) if o["doors"] >> i & 1]
+        notes.append(f"unlocked: {' and '.join(open_ones)}" if open_ones else "both doors locked")
+    notes += ["prepared"] if o["prepared"] else []
+    notes += [words(d).lower() for d in c.get("designations", [])]
+    notes += [f"{o['sector'].lower()} sector"] if o.get("sector") else []
+    notes += [f"named {n}" for n in o.get("names", [])]
+    return notes + [f"rolled {result}" for _, result in o.get("dice", [])]
+
+
 def card(o: Json, texts: Texts | None = None, images: Images | None = None) -> Json:
     """What the page needs to draw something."""
-    c = o["face"] or o["chars"]
+    c, all_of_it = o["face"] or o["chars"], whole(o)
+    title = all_of_it["name"]
     # What has lost all abilities doesn't do what it says.
-    says = texts.of(c["name"]) if texts and c["name"] and c["abilities"] else None
+    says = texts.of(title) if texts and title and all_of_it["abilities"] else None
     told = told_of(o, texts)
     own = [(i, c["abilities"][i]) for i in told.own()]
     line = " ".join(c["supertypes"] + c["types"])
     if c["subtypes"]:
-        line += " — " + " ".join(c["subtypes"])
+        # A changeling has hundreds.
+        many = len(c["subtypes"]) > 50
+        line += " — " + ("every creature type" if many else " ".join(c["subtypes"]))
     image, stand_in = None, False
     if images and o["token"] and not o["face_down"]:
         image, stand_in = images.token(o)
-    elif images and c["name"]:
-        image = images.path(c["name"])
+    elif images and title:
+        image = images.path(title)
     size = None if c["power"] is None else f"{c['power']}/{c['toughness']}"
     return {
         "id": o["id"],
         "like": likeness(o),
         "owner": o["owner"],
-        "name": c["name"] or ("Face-down card" if o["face_down"] else "Ability"),
+        "name": title or ("Face-down card" if o["face_down"] else "Ability"),
         "text": says or "",
         "image": image,
         # The picture is of another token, because this one was never printed.
@@ -149,7 +198,7 @@ def card(o: Json, texts: Texts | None = None, images: Images | None = None) -> J
         # It does more than the keywords and activated abilities below, and there is no text.
         "unknown": says is None
         and any(keyword_of(a) is None and variant(a)[0] != "Activated" for _, a in own),
-        "cost": c["mana_cost"] or "",
+        "cost": costs(all_of_it),
         "type": line,
         "types": c["types"],
         "colors": c["colors"],
@@ -161,6 +210,11 @@ def card(o: Json, texts: Texts | None = None, images: Images | None = None) -> J
         "tapped": o["tapped"],
         "damage": o["damage"],
         "counters": o["counters"],
+        "state": state(o),
+        # Of a battle: who protects it.
+        "protector": o["protector"],
+        # Its picture has what it is now upside down.
+        "flipped": o["flipped"],
         "token": o["token"],
         "sick": o["summoning_sick"],
         "attached": o["attached"],
@@ -820,6 +874,18 @@ class Asked:
         return found[i] if i < len(found) else None
 
 
+def halves_of(o: Json) -> list[Json]:
+    """The halves of a Room, wherever it is."""
+    c = o.get("whole") or o["face"] or o["chars"]
+    return list((c.get("other") or {}).get("each", []))
+
+
+def other_face(o: Json) -> str | None:
+    """The name of the back of a card, if what is up is its front."""
+    faces = halves_of(o)
+    return faces[-1]["name"] if faces else None
+
+
 def cast_as(form: Json, o: Json | None, texts: Texts | None) -> str:
     kind, side = variant(form)
     if o is None:
@@ -879,6 +945,16 @@ def label(pick: Json, cards: dict[int, Json], me: int, ask: Asked | None = None)
     # Pick::Choose, with one of the engine's choices.
     kind, v = variant(v)
     match kind:
+        case "PlayBack" if v in cards and (back := other_face(cards[v])):
+            return result(f"Play {back}", v)
+        case "Door" if v["obj"] in cards and (halves := halves_of(cards[v["obj"]])):
+            o, half = cards[v["obj"]], halves[v["half"]]
+            if o["doors"] >> v["half"] & 1:
+                return result(f"Lock {half['name']}", v["obj"])
+            return result(f"Unlock {half['name']} {half['mana_cost'] or ''}".strip(), v["obj"])
+        case "Counter" if v["on"] in cards and v["kind"] < len(cards[v["on"]]["counters"]):
+            which = sorted(cards[v["on"]]["counters"])[v["kind"]]
+            return result(f"{which} counter from {name(v['on'])}", v["on"])
         case "PlayLand" | "PlayBack" | "Cast":
             return result(f"{'Cast' if kind == 'Cast' else 'Play'} {name(v)}", v)
         case "CastAs":
@@ -960,6 +1036,18 @@ def label(pick: Json, cards: dict[int, Json], me: int, ask: Asked | None = None)
             return result(f"{{{LETTERS[v]}}}")
         case "Spend":
             return result(f"{{{LETTERS[v['kind']]}}} from {name(v['source'])}")
+        case "PayGeneric":
+            return result(f"{{{v}}}")
+        case "PayPart":
+            return result("Pay the mana" if v == 0 else f"Pay the other cost, part {v}")
+        case "ToZone":
+            return result(f"To the {words(str(v)).lower()}")
+        case "Reroll":
+            return result(f"Reroll the {v['result']}")
+        case "AfterRoll":
+            to = f"{v['result']} into {v['result'] + v['change']}"
+            what = f"turn {to}" if v["change"] else f"reroll the {v['result']}"
+            return result(f"{name(v['obj'])} — {what}", v["obj"])
         case "Mode" | "OptionalCost" | "AlternativeCost" | "PayWith" | "Pile":
             return result(f"{words(kind)} {v + 1}")
     if v is None:

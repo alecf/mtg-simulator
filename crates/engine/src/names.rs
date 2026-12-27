@@ -33,7 +33,7 @@ pub struct Reference {
     all: Arc<OnceLock<Arc<Vec<Arc<CardDef>>>>>,
     /// What each of them needs from here, by its address, as far as games have had it. It is kept with it, so that
     /// nothing else can be there.
-    needs: Arc<RwLock<BTreeMap<usize, (Arc<CardDef>, Needs)>>>,
+    needs: Arc<RwLock<Known>>,
     /// The dungeon cards among them. Each player owns one of each outside the game. [CR 309.2]
     pub(crate) dungeons: Arc<Vec<Arc<Chars>>>,
     /// The names that stand for others. [CR 201.3a]
@@ -51,6 +51,7 @@ fn add_synonym(all: &mut Synonyms, c: &CardDef) {
         Arc::make_mut(all).insert(c.name.clone(), other.clone());
     }
 }
+type Known = BTreeMap<usize, (Arc<CardDef>, Needs)>;
 /// What the text of a card needs to know about all cards.
 #[derive(Clone, Copy, Debug)]
 struct Needs {
