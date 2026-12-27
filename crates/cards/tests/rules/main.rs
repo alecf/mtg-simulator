@@ -5,6 +5,7 @@ mod actions;
 mod ante;
 mod attractions;
 mod auras;
+mod autotap;
 mod banding;
 mod basics;
 mod battles;

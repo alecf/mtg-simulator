@@ -6,11 +6,12 @@ that a setting says not to ask about.
 
 from __future__ import annotations
 
+import copy
 import functools
 import json
 import random
 import re
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from typing import Any, Literal
 
 import mtg_sim
@@ -25,6 +26,7 @@ from .wording import (
     Told,
     is_just_mana,
     keyword_of,
+    makes_mana,
     modes,
     named_options,
     ways_to_pay,
@@ -69,6 +71,48 @@ QUESTIONS = {
     "Permission": "How do you play this?",
     "MergeOver": "Put this on top? No puts it underneath.",
 }
+#: Where passing leads to, as somebody would say it.
+PLACES = {
+    "Untap": "untap",
+    "Upkeep": "upkeep",
+    "Draw": "draw",
+    "PrecombatMain": "main phase",
+    "BeginCombat": "combat",
+    "DeclareAttackers": "attacks",
+    "DeclareBlockers": "blockers",
+    "CombatDamage": "damage",
+    "EndCombat": "end of combat",
+    "PostcombatMain": "second main phase",
+    "End": "end step",
+    "Cleanup": "end of turn",
+}
+#: What can turn out in several ways that nobody knows before.
+CHANCE = {"Shuffle", "Reveal", "Mill", "FlipCoin", "Coin", "RollDice", "Die", "PlanarDie"}
+#: So many answers are given without asking before somebody is asked again, whatever the settings say.
+AT_ONCE = 5000
+
+
+@dataclass(frozen=True)
+class Automations:
+    """What is done without asking."""
+
+    #: Pay mana costs, by the engine's `autotap`.
+    autotap: bool = True
+    #: Attack with everything that can.
+    attack_all: bool = False
+    #: Put triggered abilities on the stack in a random order.
+    random_triggers: bool = True
+    #: Not to pass where there usually is nothing to do.
+    stop_always: bool = False
+    #: Not to leave out of the list what only makes mana.
+    show_mana: bool = False
+
+    def but(self, changes: Json) -> Automations:
+        """With those of these that are settings."""
+        known = asdict(self).keys() & changes.keys()
+        return replace(self, **{k: bool(changes[k]) for k in known})
+
+
 #: What is asked about the spell or ability that is being put on the stack: the top one.
 ANNOUNCING = ("Mode", "WhichCost", "OptionalCosts", "X")
 
@@ -124,12 +168,12 @@ class Session:
         position: mtg_sim.Position | None = None,
         stop_always: bool = False,
         ask_all: bool = False,
+        automations: Automations | None = None,
     ) -> None:
         self.position, self.ask_all = position, ask_all
         self.deck, self.seats, self.texts, self.images = deck, seats, texts, images
-        self.stop_always = stop_always
-        self.auto_pay = True
-        self.random_triggers = not ask_all
+        usual = Automations(stop_always=stop_always, random_triggers=not ask_all)
+        self.automations = automations or usual
         self.restart(seed)
 
     def restart(self, seed: int | None = None, *, same_shuffle: bool = False) -> None:
@@ -141,6 +185,12 @@ class Session:
         self._random = random.Random(self.seed)
         #: Who has said before the engine asks whether they take another mulligan.
         self._declared: dict[int, bool] = {}
+        #: Attackers were declared without asking, and nobody could do anything since.
+        self._attacked = False
+        #: Somebody has just made mana, and gets to use it.
+        self._holding = False
+        #: What passing leads to, once that has been worked out.
+        self._passing: str | None = None
         if self.position is not None:
             # Only games with commanders know what one is. Life stays that of other games.
             there = [p for s in self.position.sides for p in s.battlefield]
@@ -204,36 +254,45 @@ class Session:
 
     def _advance(self) -> None:
         """Go on to the next question that a person has to answer."""
-        self._picks = []
-        while (d := self._decision()) is not None:
+        self._picks, self._passing = [], None
+        for _ in range(AT_ONCE):
+            if (d := self._decision()) is None:
+                return
             me = d["decider"]
             if d["reason"] not in ("Mulligan", "MulliganBottom", "CouldMulligan"):
                 self._declared = {}
+            answer: str | None
             if self.seats[me] == "idle":
                 answer = self._game.suggest('"Idle"', 0)
             elif d["reason"] == "Mulligan" and me in self._declared:
                 answer = self._first(d, 0 if self._declared.pop(me) else 1)
-            elif (index := self._automatic(d)) is not None:
-                answer = json.dumps({"Choose": index})
             else:
+                answer = self._automatic(d)
+            if answer is None:
                 return
             self._game.submit(answer)
 
-    def _automatic(self, d: Json) -> int | None:
-        """The option to take without asking, if the settings say so."""
+    def _automatic(self, d: Json) -> str | None:
+        """The answer to give without asking, if the settings say so."""
         kind, value = variant(d["kind"])
+        does, reason = self.automations, d["reason"]
+        if reason == "Priority":
+            self._attacked = False
+        if kind == "Attack" and does.attack_all and not self._attacked:
+            # If it is asked again, something was in the way, such as a cost that wasn't paid.
+            self._attacked = True
+            return self._everything(d, [])
         if kind != "Choose":
             return None
+        if does.autotap and reason in ("ManaAbilities", "SpendMana", "ManaColor"):
+            return self._game.autotap()
         options: list[Json] = value["options"]
-        if self.auto_pay and d["reason"] == "ManaAbilities":
-            advice = self._game.payment_advice()
-            return None if advice is None else options.index(json.loads(advice))
-        if self.auto_pay and d["reason"] == "SpendMana":
-            return 0
-        if self.random_triggers and d["reason"] == "TriggerOrder":
-            return self._random.randrange(len(options))
-        if d["reason"] == "Priority" and not self.stop_always and not self._stops(d, options):
-            return options.index("Pass")
+        if does.random_triggers and reason == "TriggerOrder":
+            return json.dumps({"Choose": self._random.randrange(len(options))})
+        if reason == "Priority" and "Pass" in options:
+            holding, self._holding = self._holding, False
+            if not (holding or does.stop_always or self._stops(d, options)):
+                return json.dumps({"Choose": options.index("Pass")})
         return None
 
     def _stops(self, d: Json, options: list[Json]) -> bool:
@@ -242,21 +301,82 @@ class Session:
         me = d["decider"]
         view = json.loads(self._game.observe(me))
         cards = self._cards(view)
-
-        def useful(option: Json) -> bool:
-            kind, value = variant(option)
-            if kind == "Activate" and value["obj"] in cards:
-                c = cards[value["obj"]]["chars"]
-                return not is_just_mana(c["abilities"][value["ability"]])
-            return kind != "Pass"
-
+        abilities = [self._activated(o, cards) for o in options]
         if view["stack"]:
-            others = any(o["controller"] != me for o in view["stack"])
-            return others and any(map(useful, options))
-        if view["active"] != me:
+            # "Activate only as an instant" is for mana while something is on the stack.
+            if any(a is not None and variant(a)[1]["as_instant"] for a in abilities):
+                return True
+            if all(o["controller"] == me for o in view["stack"]):
+                return False
+        elif view["active"] != me or view["step"] not in (
+            "PrecombatMain",
+            "DeclareAttackers",
+            "DeclareBlockers",
+            "PostcombatMain",
+        ):
             return False
-        steps = ("PrecombatMain", "DeclareAttackers", "DeclareBlockers", "PostcombatMain")
-        return view["step"] in steps and any(map(useful, options))
+        return any(
+            o != "Pass" and (a is None or not is_just_mana(a))
+            for o, a in zip(options, abilities, strict=True)
+        )
+
+    @staticmethod
+    def _activated(option: Json, cards: dict[int, Json]) -> Json:
+        """The activated ability that this option is about, if it is about one."""
+        kind, value = variant(option)
+        if kind != "Activate" or value["obj"] not in cards:
+            return None
+        return cards[value["obj"]]["chars"]["abilities"][value["ability"]]
+
+    def _where_passing_leads(self, me: int) -> str:
+        """What the button for passing says. It is found out in a game that looks the same to this
+        player, so it can't tell anything about hidden cards; and where that depends on what nobody
+        knows yet, such as the next card, it says only what is certain."""
+        view = json.loads(self._game.observe(me))
+        if view["stack"]:
+            top = view["stack"][-1]
+            source = self._cards(view).get(int((top["announced"] or {}).get("source") or -1))
+            name = card(top)["name"] if source is None else f"{card(source)['name']}'s ability"
+            mine = top["controller"] == me and "human" not in self._others(me)
+            return f"Resolve {name}" if mine else f"Let {name} resolve"
+        trial = copy.copy(self)
+        trial._random, trial._undo, trial._declared = random.Random(0), [], {}
+        trial._game = self._game.imagine(me, 0)
+        d = trial._decision()
+        trial._game.submit(json.dumps({"Choose": variant(d["kind"])[1]["options"].index("Pass")}))
+        trial._advance()
+        there = json.loads(trial._game.observe(me))
+        turns, attacks, seen = 0, False, set(self._cards(view))
+        for entry in json.loads(trial._game.log()):
+            kind, events = variant(entry)
+            for event in events if kind == "Events" else []:
+                name, value = variant(event)
+                turns += name == "TurnBegins"
+                attacks = attacks or (name == "Attack" and not turns and view["active"] == me)
+                if name == "Move":
+                    # A card that nobody has seen comes from a hidden zone.
+                    unseen = value["obj"] not in seen and value["cause"] != "Draw"
+                    seen.add(value["became"])
+                else:
+                    unseen = name in CHANCE or (name == "Draw" and value["player"] == me)
+                if unseen:
+                    return "Pass to next turn" if turns else "Pass"
+        d = trial._decision()
+        if d is None:
+            return "Pass to next turn" if turns else "Pass"
+        if d["decider"] != me:
+            return "Pass"
+        first = "Attack with everything, then pass" if attacks else "Pass"
+        if d["reason"] == "HandSize":
+            return f"{first} to discard"
+        place = PLACES[there["step"]]
+        if there["turn"] == view["turn"]:
+            return first if there["step"] == view["step"] else f"{first} to {place}"
+        whose = "your" if there["active"] == me else "opponent's"
+        return f"{first} to {whose} {place}"
+
+    def _others(self, me: int) -> list[Seat]:
+        return [s for p, s in enumerate(self.seats) if p != me]
 
     def _next(self, d: Json) -> list[Json]:
         step = json.loads(_native.next_picks(json.dumps(d), self._picks))
@@ -274,6 +394,7 @@ class Session:
         step = json.loads(_native.next_picks(json.dumps(d), self._picks))
         if "Done" in step:
             self._remember()
+            self._holding = self._makes_mana(d, step["Done"])
             real = self._decision()
             if d["reason"] != real["reason"]:  # Asked early.
                 self._declared[player] = again = index == 0
@@ -282,6 +403,14 @@ class Session:
             else:
                 self._game.submit(json.dumps(step["Done"]))
             self._advance()
+
+    def _makes_mana(self, d: Json, answer: Json) -> bool:
+        if d["reason"] != "Priority":
+            return False
+        option = variant(d["kind"])[1]["options"][answer["Choose"]]
+        cards = self._cards(json.loads(self._game.observe(d["decider"])))
+        ability = self._activated(option, cards)
+        return ability is not None and makes_mana(ability)
 
     def order_randomly(self, player: int) -> None:
         """Put all abilities that wait for this player to order them on the stack in any order."""
@@ -302,25 +431,39 @@ class Session:
         if d is None or d["decider"] != player or variant(d["kind"])[0] != "Attack":
             raise ValueError("this player isn't choosing attackers")
 
+        answer = self._everything(d, self._picks)
+        self._remember()
+        self._game.submit(answer)
+        self._advance()
+
+    @staticmethod
+    def _everything(d: Json, picks: list[int]) -> str:
         def wish(pick: Json) -> int:
             kind, value = variant(pick)
             return 0 if kind != "Attack" else 2 if "Player" in value[1] else 1
 
-        answered = len(self._undo)
-        while len(self._undo) == answered:
-            wishes = [wish(p) for p in self._next(d)]
-            self.pick(player, wishes.index(max(wishes)))
+        chosen = list(picks)
+        while "Done" not in (step := json.loads(_native.next_picks(json.dumps(d), chosen))):
+            wishes = [wish(p) for p in step["Pick"]]
+            chosen.append(wishes.index(max(wishes)))
+        return json.dumps(step["Done"])
 
     def undo(self) -> None:
-        """Back to the start of this answer, or else to the question before."""
+        """Back to the start of this answer, or else to the question before. What was done without
+        asking since then is taken back with it."""
         if self._picks:
             self._picks = []
         elif self._undo:
             self._game, self._declared = self._undo.pop()
+            self._attacked = self._holding = False
+            self._passing = None
 
-    def configure(self, *, stop_always: bool, auto_pay: bool, random_triggers: bool = True) -> None:
-        self.stop_always, self.auto_pay = stop_always, auto_pay
-        self.random_triggers = random_triggers
+    def configure(self, **changes: bool) -> None:
+        """Change some of the `Automations`. The question that is being asked stays."""
+        if odd := changes.keys() - asdict(self.automations).keys():
+            raise ValueError(f"no setting {', '.join(odd)}")
+        self.automations = self.automations.but(changes)
+        self._passing = None
 
     # ---- What a player sees ----
 
@@ -367,11 +510,21 @@ class Session:
             if d["reason"] == "Mulligan" and (real := self._decision())["reason"] != "Mulligan":
                 n = variant(real["kind"])[1]["min"]
                 text = f"Take another mulligan? If you keep, you put {n} card{'s' * (n > 1)} back"
+            options = [
+                {**label(p, cards, player, ask), "mana": self._just_mana(d, p, cards)}
+                for p in self._next(d)
+            ]
+            priority = d["reason"] == "Priority"
+            if priority and self._passing is None:
+                self._passing = self._where_passing_leads(player)
             question = {
                 "text": f"{card(about)['name']}: {text}" if about else text,
-                "priority": d["reason"] == "Priority",
+                "priority": priority,
                 "mulligan": d["reason"] == "Mulligan",
-                "options": [label(p, cards, player, ask) for p in self._next(d)],
+                "options": options,
+                # The option that goes on, which space takes, and what it is called if it passes.
+                "primary": primary(d["reason"], options),
+                "passing": self._passing if priority else None,
                 "started": bool(self._picks),
                 "attack": variant(d["kind"])[0] == "Attack",
                 "order": d["reason"] == "TriggerOrder",
@@ -380,7 +533,11 @@ class Session:
         winners = None if result is None else list(outcome_from_json(json.loads(result)).winners)
         return {
             "me": player,
-            "turn": o["turn"],
+            # As players count: it goes up once everybody has had a turn.
+            "turn": o["round"],
+            "extra_turn": o["extra_turn"],
+            # As the rules count.
+            "turns": o["turn"],
             "active": o["active"],
             "step": words(o["step"]),
             "players": [
@@ -401,10 +558,24 @@ class Session:
             "over": winners is not None,
             "winners": winners,
             "can_undo": bool(self._undo or self._picks),
-            "stop_always": self.stop_always,
-            "auto_pay": self.auto_pay,
-            "random_triggers": self.random_triggers,
+            "automations": asdict(self.automations),
         }
+
+    def _just_mana(self, d: Json, pick: Json, cards: dict[int, Json]) -> bool:
+        """Whether this is only good for paying, while nothing is being paid for."""
+        kind, option = variant(pick)
+        if d["reason"] != "Priority" or kind != "Choose":
+            return False
+        ability = self._activated(option, cards)
+        return ability is not None and is_just_mana(ability)
+
+
+def primary(reason: str, options: list[Json]) -> int | None:
+    """What somebody wants who doesn't want anything special: to say yes, pass, or finish choosing.
+    A hand is kept rather than taking a mulligan."""
+    texts = [o["text"] for o in options]
+    wanted = ["No"] if reason == "Mulligan" else ["Yes", "Pass", "Done", "Pay"]
+    return next((texts.index(w) for w in wanted if w in texts), None)
 
 
 def ability_of(source: Json | None, ability: Json, texts: Texts | None) -> str:

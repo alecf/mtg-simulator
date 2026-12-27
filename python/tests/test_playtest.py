@@ -111,7 +111,7 @@ def test_no_stops_just_to_make_mana() -> None:
         s.pick(0, next((i for i, t in enumerate(texts) if t.startswith("Play ")), 0))
     assert len(turns) > 3
     s = start("30 Shivan Reef\n30 Counterspell", seed=2)
-    s.configure(stop_always=True, auto_pay=True)
+    s.configure(stop_always=True, autotap=True)
     click(s, "Play Shivan Reef")
     assert s.view(0)["turn"] == 1
 
@@ -175,7 +175,7 @@ def triggers(*, randomly: bool) -> Session:
     s = Session(
         Imported(), seed=1, position=mtg_sim.Position([side, mtg_sim.Side(library={"Wastes": 9})])
     )
-    s.configure(stop_always=False, auto_pay=True, random_triggers=randomly)
+    s.configure(stop_always=False, autotap=True, random_triggers=randomly)
     click(s, "Cast Raging Goblin")
     return s
 
@@ -212,9 +212,7 @@ def test_random_games_with_all_cards_never_get_stuck() -> None:
         deck.main.update(rng.sample(names, 35))
         deck.main.update({b: 5 for b in ("Plains", "Island", "Swamp", "Mountain", "Forest")})
         s = Session(deck, seed=seed)
-        s.configure(
-            stop_always=seed % 4 == 0, auto_pay=seed % 3 != 0, random_triggers=seed % 2 == 0
-        )
+        s.configure(stop_always=seed % 4 == 0, autotap=seed % 3 != 0, random_triggers=seed % 2 == 0)
         for _ in range(600):
             view = s.view(0)
             if view["over"]:

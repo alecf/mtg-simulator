@@ -89,7 +89,12 @@
   #question { font-size: 16px; font-weight: 600; }
   #options { display: flex; flex-direction: column; gap: 5px; }
   h3 { margin: 6px 0 2px; font-size: 12px; font-weight: 600; color: #a4aeb5; }
-  .tools { display: flex; flex-wrap: wrap; gap: 5px; margin-top: auto; }
+  .tools { display: flex; flex-wrap: wrap; gap: 5px; }
+  #automate { margin-top: auto; }
+  #automate { align-self: start; } #automate::after { content: " ▾"; }
+  #automations { position: fixed; inset: auto; margin: 0; width: 266px; padding: 10px 12px; border: 1px solid #56626b; border-radius: 8px; background: #262e34; color: inherit; box-shadow: 0 6px 24px #000a; }
+  #automations label { display: grid; grid-template-columns: auto 1fr; gap: 0 8px; padding: 5px 0; cursor: pointer; }
+  #automations label .hint { grid-column: 2; }
   label { display: block; } .hint { color: #a4aeb5; font-size: 12px; }
 </style>
 
@@ -130,19 +135,25 @@
     <p class="hint" id="texts" hidden></p>
     <p class="hint" id="pictures" hidden></p>
     <p class="hint" id="made" hidden></p>
+    <button id="automate" popovertarget="automations" aria-haspopup="dialog">Automations</button>
+    <div id="automations" popover role="dialog" aria-label="Automations">
+      <label><input type="checkbox" name="autotap" checked> Autotap
+        <span class="hint">Pays mana costs with what you will miss least.</span></label>
+      <label><input type="checkbox" name="attack_all"> Auto attack all
+        <span class="hint">Attacks with everything that can, each combat.</span></label>
+      <label><input type="checkbox" name="random_triggers" checked> Order triggered abilities randomly</label>
+      <label><input type="checkbox" name="stop_always"> Stop at every step
+        <span class="hint">Otherwise steps where you usually do nothing, and the opponent's turn, are passed.</span></label>
+      <label><input type="checkbox" name="show_mana"> Show mana abilities
+        <span class="hint">Lists them here too. Lands can always be clicked.</span></label>
+    </div>
     <div class="tools">
       <button id="undo">Undo (Z)</button>
       <button id="again">Restart (R)</button>
       <button id="same">Same shuffle</button>
       <button id="leave">Change deck</button>
     </div>
-    <div>
-      <label><input type="checkbox" id="autopay"> Pay mana automatically</label>
-      <label><input type="checkbox" id="randomly" checked> Order triggered abilities randomly</label>
-      <label><input type="checkbox" id="stops"> Stop at every step</label>
-      <p class="hint">Hold the mouse down on a card, or rest it there for 3 seconds, to enlarge it. Space takes the yellow button. Steps where you usually do
-        nothing, and all of the opponent's turn, are passed unless you stop at every step.</p>
-    </div>
+    <p class="hint">Hold the mouse down on a card, or rest it there for 3 seconds, to enlarge it. Space takes the yellow button.</p>
   </aside>
 </div>
 
@@ -434,7 +445,7 @@ function draw() {
   shrink();
   $("setup").hidden = !!game; $("game").hidden = !game;
   if (!game) { viewing = null; $("viewer").close(); return; }
-  const bar = [el("b", "", `Turn ${game.turn} · ${game.step}`)];
+  const bar = [el("b", "", `Turn ${game.turn}${game.extra_turn ? " (extra)" : ""} · ${game.step}`)];
   const me = game.players[game.me], line = el("span", "player" + (game.me === game.active ? " active" : ""));
   line.append(el("b", "", `You ${me.life}`), " · " + aboutPlayer(me));
   $("bar").replaceChildren(...bar, line);
@@ -447,7 +458,7 @@ function draw() {
   fade();
 
   const all = options();
-  const shown = menu === null ? all : all.filter(o => menu.player === undefined ? o.card === menu : o.players.includes(menu.player));
+  const shown = menu === null ? all.filter(o => !o.mana || game.automations.show_mana) : all.filter(o => menu.player === undefined ? o.card === menu : o.players.includes(menu.player));
   $("question").textContent = game.over
     ? (game.winners.includes(game.me) ? `You won on turn ${game.turn}` : game.winners.length ? "You lost" : "The game is a draw")
     : game.question?.text ?? "Waiting for the other player";
@@ -456,7 +467,7 @@ function draw() {
   const all_at_once = el("button", "main", whole?.text);
   all_at_once.onclick = () => call(whole.action);
   $("options").replaceChildren(...(whole && menu === null ? [all_at_once] : []), ...shown.map(o => {
-    const b = el("button", o.index === quick ? "main" : "", o.text);
+    const b = el("button", o.index === quick ? "main" : "", (o.index === quick && game.question.passing) || o.text);
     b.onclick = () => call("pick", { index: o.index });
     return b;
   }));
@@ -486,8 +497,7 @@ function draw() {
   $("pictures").textContent = game.images === "loading" ? "Fetching card images…"
     : `${game.images === "failed" ? "Some images could not be fetched" : "There are no images"} for: ${game.without_image.join(", ")}`;
   $("undo").disabled = !game.can_undo;
-  $("autopay").checked = game.auto_pay; $("stops").checked = game.stop_always;
-  $("randomly").checked = game.random_triggers;
+  for (const box of boxes) box.checked = game.automations[box.name];
 }
 
 /** What answers the whole question at once, and what space does then. */
@@ -496,13 +506,30 @@ function shortcut() {
   if (game.question?.order) return { text: "Random order", action: "order_randomly" };
 }
 
-/** What space does otherwise: say yes, pass, or finish choosing. It keeps a hand rather than taking a mulligan. */
-function primary() {
-  const all = options(), o = all.find(o => o.text === (game.question?.mulligan ? "No" : "Yes")) ?? all.find(o => ["Pass", "Done", "Pay"].includes(o.text));
-  return o?.index;
-}
+/** What space does otherwise. */
+const primary = () => game.question?.primary ?? undefined;
 
-$("start").onclick = () => call("new", { deck: $("deck").value, images: $("images").checked });
+/** The settings of the last time, in this browser. */
+const boxes = [...document.querySelectorAll("#automations input")];
+const chosen = () => Object.fromEntries(boxes.map(b => [b.name, b.checked]));
+try {
+  const saved = JSON.parse(localStorage.getItem("automations") ?? "{}");
+  for (const b of boxes) if (typeof saved?.[b.name] === "boolean") b.checked = saved[b.name];
+} catch { /* Then they are as usual. */ }
+for (const b of boxes) b.onchange = () => {
+  try { localStorage.setItem("automations", JSON.stringify(chosen())); } catch { /* Only for this game then. */ }
+  call("settings", chosen());
+};
+/** Above its button, inside the window. */
+$("automations").onbeforetoggle = e => {
+  if (e.newState !== "open") return;
+  const at = $("automate").getBoundingClientRect(), style = $("automations").style;
+  style.right = Math.max(4, innerWidth - at.right - 200) + "px"; style.left = "auto";
+  style.bottom = innerHeight - at.top + 4 + "px"; style.top = "auto";
+};
+$("automations").ontoggle = e => { if (e.newState === "open") boxes[0].focus(); };
+
+$("start").onclick = () => call("new", { deck: $("deck").value, images: $("images").checked, automations: chosen() });
 $("undo").onclick = () => call("undo");
 $("again").onclick = () => call("restart");
 $("same").onclick = () => call("restart", { same_shuffle: true });
@@ -513,10 +540,10 @@ $("viewer").onclick = e => { if (e.target === $("viewer")) closeViewer(); };
 $("viewer").oncancel = e => { e.preventDefault(); closeViewer(); };
 addEventListener("resize", fade);
 $("leave").onclick = () => { game = null; draw(); };
-$("autopay").onchange = $("stops").onchange = $("randomly").onchange = () =>
-  call("settings", { auto_pay: $("autopay").checked, stop_always: $("stops").checked, random_triggers: $("randomly").checked });
 addEventListener("keydown", e => {
   if (!game || $("viewer").open || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+  // Keys work there as everywhere.
+  if (e.target === $("automate") || $("automations").matches(":popover-open")) return;
   if (e.key === " ") {
     e.preventDefault();
     if (shortcut()) call(shortcut().action);

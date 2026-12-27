@@ -26,6 +26,8 @@ use crate::{
 use serde::{Deserialize, Serialize};
 use std::{borrow::Cow, collections::BTreeMap, sync::Arc};
 
+mod autotap;
+
 #[derive(Clone, Hash, Debug, Serialize, Deserialize)]
 pub struct Announce {
     player: PlayerId,
