@@ -1,0 +1,21 @@
+// Midnight Clock | cf1b4acb
+(name: "Midnight Clock", mana_cost: "{2}{U}", types: [Artifact], abilities: [Activated(cost: [Tap], body: (effects: [AddMana([Blue])])), Activated(cost: [Mana("{2}{U}")], body: (effects: [PutCounters(kind: "hour", on: This)])), Triggered(when: Step(step: Upkeep, whose: Players), body: (effects: [PutCounters(kind: "hour", on: This)])), Triggered(when: CountersPut(kind: "hour", what: [This], nth: 12), body: (effects: [Move(what: Each([All([In(Hand), OwnedBy(You)]), All([In(Graveyard), OwnedBy(You)])]), to: Library), Shuffle(), Draw(who: You, count: N(7)), Move(what: This, to: Exile)]))])
+
+- the twelfth
+me: Midnight Clock (hour 11)
+me hand: Shock; Memnite
+me graveyard: Hill Giant
+me library: Air Elemental; Memnite
+activate Midnight Clock
+= me library 28
+= me hand lacks Shock
+= me graveyard none
+= me board none
+= me exile Midnight Clock
+
+- the eleventh
+me: Midnight Clock (hour 10)
+me hand: Shock
+activate Midnight Clock
+= Midnight Clock hour 11
+= me hand Shock
