@@ -229,7 +229,9 @@ def test_which_number_is_another() -> None:
 # ---- How much mana was spent ----
 
 
-@pytest.mark.parametrize(("victim", "left"), [("Sol Ring", []), ("Runeclaw Bear", ["Runeclaw Bear"])])
+@pytest.mark.parametrize(
+    ("victim", "left"), [("Sol Ring", []), ("Runeclaw Bear", ["Runeclaw Bear"])]
+)
 def test_the_colors_that_were_spent(victim: str, left: list[str]) -> None:
     """Prismatic Ending with X = 0, so that one color was spent."""
     name = new(
