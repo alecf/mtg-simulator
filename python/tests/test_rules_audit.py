@@ -474,3 +474,22 @@ def test_only_the_second_card_is_with_that() -> None:
       cast {name} -> Swamp
       = me hand Swamp
     """)
+
+
+def test_the_coin_that_is_flipped_later_decides_later() -> None:
+    ron = meaning(
+        "Whenever ~ attacks or blocks, flip a coin at end of combat. If you lose the flip, an "
+        "opponent gains control of ~."
+    )
+    assert ron.index("EndCombat") < ron.index("FlipCoin") < ron.index("Stored")
+    name = new(
+        "Test Efreet",
+        "Whenever ~ attacks or blocks, flip a coin at end of combat. If you lose the flip, an "
+        "opponent gains control of ~.",
+    )
+    # Not before the damage, however it lands.
+    play(f"""
+      me: {name}
+      attack {name}
+      = opp life 18
+    """)
