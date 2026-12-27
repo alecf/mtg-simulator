@@ -31,9 +31,11 @@ def one_stun(slot: str) -> str:
     )
 
 
+Table = dict[str, tuple[str, list[str], list[str]]]
+
 #: The text; how the event has to begin that it is about, or "also" if something with a target can come
 #: before; the targets; what it does. `@0` is the number of its own first target, `<<...>>` a number in words.
-LONE: dict[str, tuple[str, list[str], list[str]]] = {
+LONE: Table = {
     # ---- Libraries and hands ----
     "search your library for a Plains card. If target opponent controls more lands than you, you may search your library for an "
     "additional Plains card. Reveal those cards, put them into your hand, then shuffle": (
@@ -571,15 +573,14 @@ LONE: dict[str, tuple[str, list[str], list[str]]] = {
 }
 
 
-@rule(
-    "("
-    + "|".join(
-        f"(?i:{said[0]}){re.escape(said[1:])}" for said in sorted(LONE, key=len, reverse=True)
-    )
-    + ")"
-)
-def lone(t: Text, m: re.Match[str]) -> list[str]:
-    about, targets, does = LONE[m[1][0].lower() + m[1][1:]]
+def any_of(table: Table) -> str:
+    """The pattern for all texts of such a table, the longest first."""
+    texts = sorted(table, key=len, reverse=True)
+    return f"({'|'.join(f'(?i:{x[0]}){re.escape(x[1:])}' for x in texts)})"
+
+
+def as_said(table: Table, t: Text, m: re.Match[str]) -> list[str]:
+    about, targets, does = table[m[1][0].lower() + m[1][1:]]
     if about != "also" and (t.targets or not (t.when or "").startswith(about)):
         raise Refused(m[0])
     first = len(t.targets)
@@ -592,6 +593,11 @@ def lone(t: Text, m: re.Match[str]) -> list[str]:
     announce(t, [said(x) for x in targets])
     t.unclear = t.gone = True
     return [said(x) for x in does]
+
+
+@rule(any_of(LONE))
+def lone(t: Text, m: re.Match[str]) -> list[str]:
+    return as_said(LONE, t, m)
 
 
 @rule(r"draw another card")
