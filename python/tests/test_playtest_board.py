@@ -66,14 +66,14 @@ def test_options_have_names() -> None:
     # The first said "Mode 1", and the other `Door: a card {"half": 0}`.
     s = session(["Swamp", "Swamp", "Restricted Office"], [], "Boot Nipper")
     said = [o["text"] for o in s.view(0)["question"]["options"]]
-    assert "Unlock Restricted Office" not in said, "it can't be paid for"
+    assert not any(t.startswith("Unlock") for t in said), "it can't be paid for"
     click(s, "Cast Boot Nipper")
     while (question := s.view(0)["question"])["priority"]:
         click(s, "Pass")
     assert [o["text"] for o in question["options"]] == ["Deathtouch", "Lifelink"]
     s = session(["Plains"] * 4 + ["Restricted Office"], [])
     said = [o["text"] for o in s.view(0)["question"]["options"]]
-    assert "Unlock Restricted Office" in said
+    assert "Unlock Restricted Office {2}{W}{W}" in said
 
 
 def test_what_is_in_a_pile() -> None:
