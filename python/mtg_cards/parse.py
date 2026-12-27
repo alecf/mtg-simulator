@@ -1260,6 +1260,16 @@ class Text(State):
                         # what the card has become since. [CR 400.7]
                         more = [f.replace("Now(This)", MADE) for f in more]
                         made = made or MADE in str(more)
+                    if found and found[-1] == "Move(what: This, to: Exile)":
+                        # The same for "exile ~ ... return it": only what this has exiled.
+                        after = [
+                            f.replace("Now(This)", GONE)
+                            if f.startswith(("Move(", "Note(", "Delayed("))
+                            else f
+                            for f in more
+                        ]
+                        if after != more:
+                            found, more = [*found[:-1], EXILED], after
                     if made and MADE in str(more):
                         found[-1] = found[-1][:-1] + ', slot: "made")'
                     for name_it in NAMED_LATER:
