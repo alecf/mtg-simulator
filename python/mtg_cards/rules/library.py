@@ -217,7 +217,7 @@ def all_named(parser: object, abilities: list[str]) -> list[str]:
     for text in abilities:
         # A group that each player's choice is added to begins as nothing.
         text = re.sub(r'Each\(\[Slot\("[^"]+"\), Slot\("theirs"\)\]\)', "", text)
-        for m in re.finditer(r'Slot\("((?:it|then|top)(?: \d+)?)"\)', text):
+        for m in re.finditer(r'Slot\("((?:it|then|top|gone)(?: \d+)?)"\)', text):
             before = text[: m.start()]
             # In what a static ability does to several things, it is each of them.
             within = before[before.rfind("Static(what: ") :] if "Static(what: " in before else ""
@@ -237,7 +237,7 @@ def all_named(parser: object, abilities: list[str]) -> list[str]:
             of_next = m[1] == "it" and (at := before.rfind("NextSpell(")) >= 0
             if of_next and closing(text, at + len("NextSpell")) > m.start():
                 continue
-            noted = f': "{m[1]}"' in before or f'dealt: Some("{m[1]}")' in before
+            noted = any(f'{x}"{m[1]}"' in before for x in (": ", "dealt: Some(", "ThisWay("))
             if not noted and not each:
                 raise Refused(f"what {m[1]!r} is")
     return abilities

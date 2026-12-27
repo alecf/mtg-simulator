@@ -18,6 +18,7 @@ from mtg_cards.parse import (
 )
 
 from .for_a_time import RULES
+from .library import first_rule
 from .sheets_seldom import of_agenda
 
 #: What an effect can allow for a time, about whatever is there by then.
@@ -168,3 +169,16 @@ def size_there(found: list[str], later: list[str]) -> list[str]:
 
 
 NAMED_LATER.append(size_there)
+
+
+@first_rule(
+    r"([^.]+ loses that much life) unless they sacrifice that many permanents of their choice"
+)
+def loses_or_sacrifices(t: Text, m: re.Match[str]) -> list[str]:
+    """Fewer than that are not enough. [CR 118.3, 118.12a]"""
+    [lose] = t.effects(m[1] + ".")
+    n = re.fullmatch(r"LoseLife\(who: (.+), amount: (TriggeringAmount)\)", lose)
+    if not n:
+        raise Refused(m[0])
+    cost = f"[Sacrifice(what: [], count: {n[2]})]"
+    return [f"MayPay(who: {n[1]}, cost: {cost}, or_else: [{lose}])"]
