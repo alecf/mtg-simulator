@@ -80,7 +80,8 @@ SOLO: Table = {
         [],
         [
             f"Create(token: {token(0, 0, 'Green', 'Ooze', 'Keyword(Trample)')}, "
-            f'counters: [("+1/+1", Count(All([{CREATURE}, ControlledBy(You), Other])))])'
+            # Other than the token, which isn't there yet.
+            f'counters: [("+1/+1", Count(All([{CREATURE}, ControlledBy(You)])))])'
         ],
     ),
     "you may remove three quest counters from among permanents you control. When you do, put a +1/+1 counter on each creature you "
@@ -321,8 +322,9 @@ SOLO: Table = {
         "Moves(",
         [],
         [
-            'Move(what: Those(Now(This), [In(Graveyard)]), to: Battlefield, under: You, slot: "it")',
-            f'Lasting(what: {IT}, does: [Subtypes(types: ["Spirit"], keep: true)], {STAYS})',
+            # As it enters. [CR 611.2e]
+            "Move(what: Those(Now(This), [In(Graveyard)]), to: Battlefield, "
+            'being: [Subtypes(types: ["Spirit"], keep: true)], under: You)',
         ],
     ),
     "you control target opponent during their next turn": (
@@ -593,12 +595,8 @@ SOLO: Table = {
         "",
         [f"(what: [{CREATURE}])"],
         [
-            "Lasting(what: Target(0), does: [LoseThese(["
-            + ", ".join(
-                f'Landwalk([Subtype("{k}")])'
-                for k in ("Plains", "Island", "Swamp", "Mountain", "Forest")
-            )
-            + "])])"
+            # Nonbasic landwalk is one of them, too. [CR 702.14a]
+            "Lasting(what: Target(0), does: [Lose([Landwalk])])"
         ],
     ),
     "target creature loses first strike or swampwalk until end of turn": (
