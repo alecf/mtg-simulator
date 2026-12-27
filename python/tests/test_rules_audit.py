@@ -458,3 +458,19 @@ def test_what_others_discarded_isnt_what_you_discarded() -> None:
       cast {name}
       = me library 29
     """)
+
+
+def test_only_the_second_card_is_with_that() -> None:
+    name = new(
+        "Test Surveyor",
+        "Look at the top five cards of your library. You may reveal a land card or a card with "
+        "{X} in its mana cost from among them and put it into your hand. Put the rest on the "
+        "bottom of your library in a random order.",
+        "Sorcery",
+    )
+    play(f"""
+      me hand: {name}
+      me library: Shock; Shock; Swamp; Shock; Shock; Island
+      cast {name} -> Swamp
+      = me hand Swamp
+    """)
