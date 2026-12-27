@@ -1,7 +1,9 @@
 //! The turn-based actions of the combat phase (CR 508.1, 509.1, 510.1, 510.2).
 
 use crate::{
-    card::{Ability, Body, Cant, Condition, Cost, Filter, Keyword, Must, PowerUse, Ref, Value},
+    card::{
+        Ability, Body, Cant, Condition, Cost, Filter, HasteUse, Keyword, Must, PowerUse, Ref, Value,
+    },
     decision::{Answer, Kind, Rank, Reason},
     eval::Scope,
     event::{Event, Joins},
@@ -166,8 +168,12 @@ impl Game {
                 | Ability::BlockCost { .. }
                 | Ability::MoreBlocks { .. }
                 | Ability::AttackAsThough { .. }
-                | Ability::BlockAsThough { .. }
-                | Ability::Landwalk(_) => out.push(Rule { scope: scope(), ability, of: None }),
+                | Ability::BlockAsThough { .. } => {
+                    out.push(Rule { scope: scope(), ability, of: None })
+                }
+                Ability::Landwalk(_) => {
+                    out.push(Rule { scope: scope(), ability, of: Some(Keyword::Landwalk) })
+                }
                 _ => {}
             }
         }
@@ -194,7 +200,7 @@ impl Game {
             c.is(CardType::Creature)
                 && !c.is(CardType::Battle)
                 && !self.obj(*o).tapped
-                && !self.is_summoning_sick(*o)
+                && !self.is_held_back(*o, HasteUse::Attack)
         };
         let rules = self.rules();
         let mut p = Pairing::default();
@@ -852,14 +858,25 @@ impl Game {
     fn cant_block(&self, rules: &[Rule], b: ObjId, a: ObjId, defender: PlayerId) -> bool {
         // [CR 609.4]
         let though = |r: &Rule| match r.ability {
-            Ability::BlockAsThough { what, whom, attackers, keyword, has }
-                if self.is_like(b, what, &r.scope) && self.is_like(a, whom, &r.scope) =>
+            Ability::BlockAsThough { what, whom, attackers, keyword, has, land }
+                if land.is_empty()
+                    && self.is_like(b, what, &r.scope)
+                    && self.is_like(a, whom, &r.scope) =>
             {
                 Some((if *attackers { a } else { b }, *keyword, *has))
             }
             _ => None,
         };
         let though: Vec<_> = rules.iter().filter_map(though).collect();
+        // "As though they didn't have islandwalk".
+        let without = |walk: &[Filter]| {
+            rules.iter().any(|r| {
+                matches!(r.ability, Ability::BlockAsThough { what, whom, land, has: false, .. }
+                    if land[..] == *walk
+                        && self.is_like(b, what, &r.scope)
+                        && self.is_like(a, whom, &r.scope))
+            })
+        };
         rules.iter().any(|r| {
             let Some(s) = r.scope(defender, &though) else { return false };
             let s = Scope { attacker: self.obj(a).controller, ..s };
@@ -873,11 +890,10 @@ impl Game {
                 Ability::Cant { what: Cant::BlockAcrossSectors, .. } => {
                     self.obj(a).sector.is_some() && self.obj(a).sector != self.obj(b).sector
                 }
-                // [CR 702.14c]
                 // [CR 702.14c, 702.14d, 702.14e]
                 Ability::Landwalk(land) => {
                     let is = |o| self.is_like(o, land, &s) && self.chars(o).is(CardType::Land);
-                    a == s.source && self.controlled_by(defender).any(is)
+                    a == s.source && self.controlled_by(defender).any(is) && !without(land)
                 }
                 _ => false,
             }
@@ -1176,7 +1192,26 @@ impl Game {
             uses.contains(&to) && self.is_like(o, what, &w.scope())
         });
         let c = self.chars(o);
-        if tough { c.toughness.unwrap_or(0) } else { c.power.unwrap_or(0) }
+        if tough {
+            return c.toughness.unwrap_or(0);
+        }
+        // [CR 609.4]
+        let more = self.working(&[Has::StrongerFor]).map(|w| match w.ability {
+            Ability::StrongerFor { what, to: uses, by } if uses.contains(&to) => {
+                let s = w.scope();
+                if self.is_like(o, what, &s) { self.value(by, &s, None) } else { 0 }
+            }
+            _ => 0,
+        });
+        c.power.unwrap_or(0) + more.sum::<i32>()
+    }
+    /// Whether the "summoning sickness" rule stops it doing this. [CR 302.6, 609.4]
+    pub(crate) fn is_held_back(&self, o: ObjId, from: HasteUse) -> bool {
+        self.is_summoning_sick(o)
+            && !self.working(&[Has::AsThoughHaste]).any(|w| {
+                matches!(w.ability, Ability::AsThoughHaste { what, to }
+                    if to.contains(&from) && self.is_like(o, what, &w.scope()))
+            })
     }
     fn may_assign_as_unblocked(&self, o: ObjId) -> bool {
         self.turn.attackers.iter().any(|a| a.obj == o && a.blocked == Some(true))
