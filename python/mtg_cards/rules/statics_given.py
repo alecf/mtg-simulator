@@ -102,14 +102,10 @@ def targeted_by(t: Text, said: str) -> list[tuple[list[str], str]]:
         theirs = theirs or last
         if ones == others and theirs == last:
             return [(ones, theirs)]
-    out = []
-    if of_spells:
-        out.append((["Spell", *ones], theirs))
-    if of_abilities:
-        # A card that is still in a hand isn't a spell yet: it would be taken for the source of an
-        # ability, and couldn't be cast.
-        raise Refused(said)
-    return out
+    # Of spells alone: the source of "when you cast this spell" is a spell as well, though what has the
+    # target is an ability. Of abilities alone: a card that is still in a hand isn't a spell yet, would
+    # be taken for the source of an ability, and couldn't be cast. The engine doesn't tell them apart.
+    raise Refused(said)
 
 
 def cant_be_targets(p: Parser, what: str, said: str) -> list[str]:
