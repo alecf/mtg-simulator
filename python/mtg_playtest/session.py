@@ -924,7 +924,7 @@ class Asked:
         if top is None:
             return None
         ability = self.on_stack.get(top["id"])
-        source = None if ability is None else top["announced"]["source"]
+        source = -1 if ability is None else top["announced"]["source"]
         o: Json = cards.get(source) or self.gone.get(source) or top
         c = o["face"] or o["chars"]
         text = self.texts.of(c["name"]) if self.texts and c["name"] else None
