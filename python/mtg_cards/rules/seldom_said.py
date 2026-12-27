@@ -7,7 +7,7 @@ import re
 
 from ..parse import DURATIONS, NUM, Refused, Text, last_rule, listing, more, rule
 from .for_a_time import as_a_rule
-from .library import Cards, first_rule, kind_of, remember
+from .library import Cards, first_rule, kind_of, remember, seen
 
 __all__: list[str] = []
 
@@ -16,21 +16,29 @@ __all__: list[str] = []
 
 
 @rule(
-    rf"reveal cards from the top of your library until you reveal ({NUM}|that many) (.*?cards)"
-    r"( of that type| of the chosen type)?"
+    rf"reveal cards from the top of your library until (?:(?:you|they) reveal ({NUM}|X|a number of|that many)"
+    rf" (.*?cards)( of that type| of the chosen type)?((?:, where X is| equal to) [^.]+)?"
+    rf"|({NUM}) ([a-z -]*cards) are revealed)"
 )
 def reveal_so_many(t: Text, m: re.Match[str]) -> list[str]:
     """The cards down to the first like that, down to the first like that which isn't one of those,
     and so on."""
-    if m[3]:
+    count, kind = m[1] or m[5], m[2] or m[6]
+    if m[3] or (count == "a number of") != (m[4] or "").startswith(" equal to"):
         raise Refused(m[0])
-    n, f = t.amount(m[1]), kind_of(t, m[2])
+    if m[4]:
+        if count not in ("X", "a number of"):
+            raise Refused(m[0])
+        n = t.value(re.sub(r"^(?:, where X is| equal to) ", "", m[4]))
+    else:
+        n = t.amount(count)
+    f = kind_of(t, kind)
     if not f:
         raise Refused(m[0])
     all_, slot = t.new_slot(), t.new_slot()
     pile, one = (Cards(f'Slot("{x}")', True, "Library", "You", "revealed") for x in (all_, slot))
     remember(t, pile=pile, taken=(one.ref,), one=one, chosen=False)
-    t.notes["revealed until"] = m[2]
+    t.notes["revealed until"] = kind
     first = f'Note(what: TopUntil(what: {listing(f)}), slot: "{all_}")'
     further = (
         f'Note(what: TopUntil(what: {listing([*f, f"Not(Among({pile.ref}))"])}), slot: "{all_}")'
@@ -50,6 +58,25 @@ def reveal_so_many(t: Text, m: re.Match[str]) -> list[str]:
         f"Reveal(what: {pile.ref})",
         f'Note(what: Those({pile.ref}, {listing(f)}), slot: "{slot}")',
     ]
+
+
+@first_rule(
+    r"((?:(?:that player|target (?:player|opponent)) )?reveals? cards from the top of (?:your|their) "
+    r"library until (?:you|they) reveal [^.,]*?cards), then puts? those cards into (?:your|their) "
+    r"graveyard"
+)
+def all_of_them_go(t: Text, m: re.Match[str]) -> list[str]:
+    """With nothing said about the rest, "those cards" are all that were revealed."""
+    out = t.effects(m[1] + ".")
+    pile = seen(t).pile
+    if not pile:
+        raise Refused(m[0])
+    return [*out, f"Move(what: {pile.ref}, to: Graveyard)"]
+
+
+@rule(r"(reveal cards from the top of your library until) (an? [a-z -]*card) is revealed")
+def is_revealed(t: Text, m: re.Match[str]) -> list[str]:
+    return t.effects(f"{m[1]} you reveal {m[2]}.")
 
 
 # ---- Near the top, or at the bottom ----

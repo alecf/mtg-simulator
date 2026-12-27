@@ -1,0 +1,28 @@
+// Chandra, Hope's Beacon | da7b4545
+(name: "Chandra, Hope's Beacon", mana_cost: "{4}{R}{R}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Chandra"], loyalty: 5, abilities: [Triggered(when: Casts(who: You, what: [OneOf([Type(Instant), Type(Sorcery)])]), per_turn: 1, body: (effects: [Copy(what: Triggering, new_targets: true)])), Activated(cost: [Loyalty(N(2))], body: (effects: [AddManaOf(choices: AnyColor, count: N(2))])), Activated(cost: [Loyalty(N(1))], body: (effects: [Move(what: Top(count: N(5)), to: Exile, slot: "it"), Rules(rules: [MayPlay(what: Those(Slot("it"), [OneOf([Type(Instant), Type(Sorcery)])]), once: true)], until: EndOfNextTurn(You))])), Activated(cost: [Loyalty(Times(-1, X))], body: (targets: [(what: [AnyTarget], min: N(0), max: N(2))], effects: [Damage(to: Target(0), amount: X)]))])
+
+- one of them, this turn or the next
+me: Chandra, Hope's Beacon (loyalty 5)
+me library: Shock; Lava Spike; Hill Giant; Divination; Island; Opt
+activate Chandra, Hope's Beacon #2
+= Chandra, Hope's Beacon loyalty 6
+= me exile Shock; Lava Spike; Hill Giant; Divination; Island
+= me cant cast Hill Giant
+= me cant play Island
+= me can cast Shock
+to my main
+= me can cast Lava Spike
+cast Divination
+= me cant cast Shock
+= me cant cast Lava Spike
+
+- not after the next turn
+me: Chandra, Hope's Beacon (loyalty 5)
+me library: Shock; 2 Lava Spike; Hill Giant; Island
+activate Chandra, Hope's Beacon #2
+to opp main
+= me can cast Shock
+to my main
+to opp main
+= me cant cast Shock
+= me exile Shock; 2 Lava Spike; Hill Giant; Island
