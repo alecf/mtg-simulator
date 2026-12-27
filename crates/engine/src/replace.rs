@@ -250,6 +250,13 @@ impl Game {
                     f.items.push(item);
                     continue;
                 }
+                // Before there is anything for each of them.
+                if let Event::CreateTokens { count, more, .. } = &item.event {
+                    let more = more.iter().map(|(_, n)| *n as usize).sum::<usize>();
+                    if self.has_no_room(f.items.len() + *count as usize + more) {
+                        return false;
+                    }
+                }
                 let (stays, inner) = self.lower(&item.event);
                 if let Event::Move(Move { entry: Some(x), .. })
                 | Event::CreateToken { entry: Some(x), .. } = &item.event
@@ -1326,7 +1333,8 @@ impl Game {
                     used = 1;
                     if let Event::AddMana { mana, .. } = &mut item.event {
                         let all = std::mem::take(mana).into_iter();
-                        *mana = all.flat_map(|m| std::iter::repeat_n(m, *n as usize)).collect();
+                        let n = self.so_often(all.len() * *n as usize) / all.len().max(1);
+                        *mana = all.flat_map(|m| std::iter::repeat_n(m, n)).collect();
                     }
                 }
                 Instead::ManaOf { of, count } => {
@@ -1335,7 +1343,7 @@ impl Game {
                     let count = count.as_ref().map(|v| self.count(v, &scope));
                     if let Event::AddMana { mana, .. } = &mut item.event {
                         if let (Some(n), Some(first)) = (count, mana.first().cloned()) {
-                            *mana = vec![first; n];
+                            *mana = vec![first; self.so_often(n)];
                         }
                         match kind {
                             Some(kind) => mana.iter_mut().for_each(|m| m.kind = kind),

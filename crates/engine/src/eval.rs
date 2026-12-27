@@ -844,12 +844,14 @@ impl Game {
             Value::TriggeringAmount => s.cause.amount,
             Value::LifeOtherwise => s.cause.life,
             Value::Divided => it.map_or(0, |it| s.share(it)),
-            Value::Sum(v) => v.iter().map(|v| self.value(v, s, it)).sum(),
+            Value::Sum(v) => v.iter().map(|v| self.value(v, s, it)).fold(0, i32::saturating_add),
             Value::If(c, a, b) => self.value(if self.holds(c, s) { a } else { b }, s, it),
             Value::Max(v) => v.iter().map(|v| self.value(v, s, it)).max().unwrap_or(0),
             Value::Min(v) => v.iter().map(|v| self.value(v, s, it)).min().unwrap_or(0),
-            Value::Times(n, v) => n * self.value(v, s, it),
-            Value::Product(all) => all.iter().map(|v| self.value(v, s, it)).product(),
+            Value::Times(n, v) => self.value(v, s, it).saturating_mul(*n),
+            Value::Product(all) => {
+                all.iter().map(|v| self.value(v, s, it)).fold(1, i32::saturating_mul)
+            }
         }
     }
     /// A number in what something has to be like, which can be about that itself: `Slot("candidate")`.

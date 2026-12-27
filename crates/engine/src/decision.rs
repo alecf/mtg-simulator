@@ -758,6 +758,7 @@ impl Game {
         debug_assert!(self.answer.is_none() && self.pending.is_none());
         let Some(player) = self.answers_for(player, reason) else { return };
         self.decisions += 1;
+        self.steps = 0;
         if self.decisions > self.config.decision_limit {
             self.result = Some(GameResult::Aborted(AbortReason::DecisionLimit));
             return;

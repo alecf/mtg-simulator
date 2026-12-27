@@ -369,7 +369,7 @@ impl Game {
         if only_if.is_none_or(|c| self.holds(c, s)) {
             // "{X}, where X is ..." is known by now. [CR 508.1h, 509.1d]
             let known = self.concrete(cost, s);
-            vec![known.as_deref().unwrap_or(cost); self.count(times, s)].concat()
+            vec![known.as_deref().unwrap_or(cost); self.so_often(self.count(times, s))].concat()
         } else {
             vec![]
         }

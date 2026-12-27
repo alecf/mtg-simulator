@@ -188,6 +188,14 @@ def likeness(o: Json) -> str:
     return hashlib.blake2b(rest.encode(), digest_size=8).hexdigest()
 
 
+#: What the page says about a game that the engine has stopped by itself.
+STOPPED = {
+    "DecisionLimit": "The game was stopped: it goes on and on",
+    "StepLimit": "The game was stopped: what happens now never ends",
+    "ObjectLimit": "The game was stopped: there is far too much of something",
+}
+
+
 class Session:
     def __init__(
         self,
@@ -249,6 +257,17 @@ class Session:
         if raw != self._last[0]:
             self._last = raw, None if raw is None else json.loads(raw)
         return self._last[1]
+
+    def stopped(self) -> str | None:
+        """Why the engine cut the game short, if it did, and what was resolving. Nobody has won, and
+        it isn't a draw."""
+        result = self._game.outcome()
+        why = None if result is None else outcome_from_json(json.loads(result)).aborted
+        if why is None:
+            return None
+        stack = json.loads(self._game.observe(0))["stack"]
+        name = (stack[-1]["face"] or stack[-1]["chars"])["name"] if stack else ""
+        return STOPPED.get(why, why) + (f", with {name} on the stack" if name else "")
 
     def _early(self, d: Json) -> bool:
         """Whether to ask about another mulligan before cards are put back for the last one. By
@@ -606,6 +625,7 @@ class Session:
             "question": question,
             "over": winners is not None,
             "winners": winners,
+            "stopped": self.stopped(),
             "can_undo": bool(self._undo or self._picks),
             "stop_always": self.stop_always,
             "auto_pay": self.auto_pay,
