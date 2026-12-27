@@ -7,7 +7,8 @@ from typing import Any
 
 import pytest
 from test_keywords_given import card
-from test_library import BASICS, Table
+from test_library import BASICS, OPPONENT, Table
+from test_rules_combat_moves import until
 
 import mtg_sim
 from mtg_cards import Parser, Refused
@@ -238,3 +239,70 @@ def test_a_card_from_anywhere() -> None:
 def test_refused(text: str) -> None:
     with pytest.raises(Refused):
         PARSER.card(card(text, "Creature — Bear", power="2", toughness="2"))
+
+
+def test_a_target_of_the_number_that_was_paid() -> None:
+    """Halo Forager: the target is chosen once it is known what X is. [CR 603.12]"""
+    name = new(
+        "Test Forager",
+        "When this creature enters, you may pay {X}. When you do, you may cast target instant or "
+        "sorcery card with mana value X from a graveyard without paying its mana cost. If that spell "
+        "would be put into a graveyard, exile it instead.",
+    )
+    for number, life, exiled in (1, 17, ["Lightning Bolt"]), (2, 20, []):
+        t = Asked([], [name], graveyard=["Lightning Bolt"])
+        t.number = number
+        t.cast(name, *(["Lightning Bolt"] * 2 + [OPPONENT] if exiled else []))
+        assert t.life() == (20, life)
+        assert t.names("exile") == exiled
+        assert t.names("graveyard") == ([] if exiled else ["Lightning Bolt"])
+
+
+def test_the_card_that_was_paid_with() -> None:
+    """Nexus of Becoming: not the one that was drawn before."""
+    name = new(
+        "Test Nexus",
+        "Draw a card. Then you may exile an artifact or creature card from your hand. If you do, "
+        "create a token that's a copy of the exiled card.",
+        "Sorcery",
+    )
+    t = Table([], [name, "Centaur Courser", "Runeclaw Bear"])
+    t.cast(name, "Centaur Courser")
+    assert (t.names(), t.names("exile")) == (["Centaur Courser"], ["Centaur Courser"])
+    t = Table([], [name, "Centaur Courser"])
+    t.cast(name, yes=False)
+    assert (t.names(), t.names("exile")) == ([], [])
+
+
+def test_another_number_for_each_player() -> None:
+    """As with Imposing Grandeur, nobody draws as many as somebody else."""
+    name = new(
+        "Test Grandeur",
+        "Each player may draw cards equal to the number of creatures they control.",
+        "Sorcery",
+    )
+    t = Table(["Runeclaw Bear"], [name], ["Hill Giant", "Grizzly Bears", "Centaur Courser"])
+    t.cast(name)
+    assert (t.drawn(0), t.drawn(1)) == (1, 3)
+
+
+@pytest.mark.parametrize("number", [0, 3, 6])
+def test_what_blocking_costs(number: int) -> None:
+    """War Cadence: X is what was paid for the ability, however long ago that was."""
+    name = new(
+        "Test Cadence",
+        "{X}{R}: This turn, creatures can't block unless their controller pays {X} for each blocking "
+        "creature they control.",
+        "Enchantment",
+    )
+    t = Asked([name, "Gray Ogre"], [], ["Hill Giant", "Grizzly Bears"])
+    t.number = number
+    t.activate(name)
+    until(t, "Attackers")
+    t.game.submit(T.Attack({t.the("Gray Ogre").id: OPPONENT}))
+    d = until(t, "Blockers")
+    t.game.submit(
+        T.Block({t.the(b).id: (t.the("Gray Ogre").id,) for b in ("Hill Giant", "Grizzly Bears")})
+    )
+    until(t, "Priority")
+    assert d and sum(c.tapped for c in t.cards(player=1)) == 2 * number

@@ -208,6 +208,8 @@ def attacking(t: Text, said: str, whom: str, or_theirs: bool) -> list[str]:
 @first_rule(rf"([^\"]*\btapped and attacking) {AT}(, except [^.]+|\. .+)?")
 def attacks_that_player(t: Text, m: re.Match[str]) -> list[str]:
     rest = m[4] or ""
+    if re.match(r"for each (?:other )?(?:player|opponent)\b", m[1], re.I):
+        raise Refused("another player for each")
     if rest.startswith(". "):
         first = attacking(t, m[1], m[2], bool(m[3]))
         return [*first, *t.effects(rest[2:].removesuffix(".") + ".")]
