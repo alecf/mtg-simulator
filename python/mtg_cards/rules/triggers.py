@@ -569,7 +569,7 @@ def predicates(t: Text, s: Subject, p: str) -> str:
     else:
         t.__dict__.update(whole.__dict__)
     if t.together:
-        those_at_once(t, "Moves(" in found)
+        those_at_once(t, "Moves(" in found or found.startswith("Attacks("))
     return found
 
 
@@ -838,12 +838,13 @@ def casts_commander(t: Text, who: str, m: re.Match[str]) -> str:
 
 @does(r"play (a card|another land|an? .+)")
 def plays(t: Text, who: str, m: re.Match[str]) -> str:
+    if m[1] == "another land":
+        other = is_other(t)
+        t.it = "Triggering"
+        return f"PlaysLand(who: {who}, what: [{other}])"
     t.it = "Triggering"
     if m[1] == "a card":
         return f"AnyOf([PlaysLand(who: {who}), Casts(who: {who})])"
-    if m[1] == "another land":
-        is_other(t)
-        return f"PlaysLand(who: {who})"  # It wasn't there yet as it was played itself.
     p = m[1].partition(" ")[2]
     if " from " in p or not re.search(r"\bland$|^(?:Plains|Island|Swamp|Mountain|Forest)$", p):
         raise Refused(m[0])
