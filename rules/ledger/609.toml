@@ -79,13 +79,18 @@ hash = "38a7e8738a98"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::def",
+  "crates/engine/src/card.rs::hand",
+  "crates/engine/src/limits.rs::allows_any_mana",
+  "crates/engine/src/state.rs::cast_with",
   "crates/engine/src/total.rs::loosen",
+  "crates/engine/src/total.rs::spends_any_mana",
 ]
 tests = [
   "crates/cards/tests/rules/permissions.rs::mana_of_any_color",
   "crates/cards/tests/rules/permissions.rs::mana_of_any_color_is_not_colorless",
   "crates/cards/tests/rules/permissions.rs::mana_of_any_type_for_creature_spells",
   "crates/cards/tests/rules/wanted_costs.rs::mana_of_any_type_for_the_card_that_was_exiled",
+  "crates/cards/tests/rules/wanted_ways.rs::any_mana_for_those",
 ]
 
 ["609.5"]
