@@ -586,17 +586,10 @@ PARTS: Table = {
         "",
         [],
         [
-            'ForEach(what: Opponents, slot: "p", do: [Remember(slot: "n", value: Sum([Count(All([Type(Land), '
-            f'ControlledBy(Slot("p"))])), Times(-1, Count(All([{LAND}, {MINE}])))])), '
-            + when(
-                'Compare(Stored("n"), Ge, N(1))',
-                [
-                    'Damage(to: Slot("p"), amount: Stored("n"), total: "dealt")',
-                    'Remember(slot: "all", value: Sum([Stored("all"), Stored("dealt")]))',
-                ],
-            )
-            + "])",
-            'Create(token: Named(Treasure), count: Stored("all"))',
+            f"Damage(to: All([Opponent, Controls([{LAND}], Gt, Count(All([{LAND}, {MINE}])))]), "
+            f'amount: Sum([Count(All([{LAND}, ControlledBy(Slot("them"))])), Times(-1, Count(All([{LAND}, {MINE}])))]), '
+            'total: "dealt")',
+            'Create(token: Named(Treasure), count: Stored("dealt"))',
         ],
     ),
     # Vault 101: Birthday Party
@@ -630,7 +623,7 @@ PARTS: Table = {
     "you may cast the exiled card for as long as it remains exiled, and you may spend mana as though it were mana of any color to cast "
     "that spell": ("also", [], [
         rules(
-            f"MayPlay(what: {IT})",
+            f"MayPlay(what: Those({IT}, [Not(Type(Land))]))",
             f"AnyMana(of: Some(Spells(cast_by: Some(You), what: [Among(Now({IT}))])), colors_only: true)",
             more=FOREVER,
         )
@@ -638,7 +631,7 @@ PARTS: Table = {
     "you may cast the exiled card without paying its mana cost for as long as it remains exiled": (
         "also",
         [],
-        [rules(f"MayPlay(what: {IT}, paying: Some([]))", more=FOREVER)],
+        [rules(f"MayPlay(what: Those({IT}, [Not(Type(Land))]), paying: Some([]))", more=FOREVER)],
     ),
 }  # fmt: skip
 
