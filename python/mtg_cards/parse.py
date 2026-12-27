@@ -384,6 +384,8 @@ class Text:
     when: str = ""
     #: The cards that were looked at, found, or moved: see `rules/library.py`.
     seen: Any = None
+    #: What the cost was paid with: "sacrificed", for "the sacrificed creature", and that cost.
+    paid_for: dict[str, str] = field(default_factory=dict)
 
     # ---- What things are ----
 
@@ -728,6 +730,11 @@ class Text:
         if found := more_value(self, p):
             return found
         raise Refused(f"value {p!r}")
+
+    @open_to_more
+    def excepted(self, p: str) -> str:
+        """What comes after "except" of a copy, which `rules.effects_copies` reads."""
+        raise Refused(f"except {p!r}")
 
     @open_to_more
     def each(self, p: str) -> str:
@@ -1650,6 +1657,8 @@ class Text:
                 self.that_player = "TriggeringPlayer"
             if p in ("~ is turned face up", "~ becomes tapped", "~ mutates"):
                 self.it = "This"
+            if p.endswith(" life"):
+                self.much = "TriggeringAmount"
             return fixed[p]
         # What casts a spell.
         if m := re.fullmatch(
@@ -1676,12 +1685,12 @@ class Text:
             to = {"a player": "Player", "an opponent": "Opponent", "a creature": "Type(Creature)"}[
                 m[2]
             ]
-            self.it = "This"
+            self.it, self.much = "This", "TriggeringAmount"
             if to != "Type(Creature)":
                 self.that_player = "TriggeringOther"
             return f"Damage(source: [This], to: [{to}]{', combat_only: true' if m[1] else ''})"
         if p == "~ is dealt damage":
-            self.it = "This"
+            self.it, self.much = "This", "TriggeringAmount"
             return "Damage(source: [], to: [This])"
         if p in ("equipped creature attacks", "enchanted creature attacks"):
             return "Attacks(what: [Among(Host(This))])"
@@ -3546,6 +3555,42 @@ def no_article(p: str) -> str:
     return re.sub(r"^an? ", "", p)
 
 
+#: What a cost does to what it is paid with.
+DONE_TO = {
+    "Sacrifice": "sacrificed", "Discard": "discarded", "Exile": "exiled", "Reveal": "revealed",
+    "TapUntapped": "tapped", "Return": "returned",
+}  # fmt: skip
+
+
+def paid_things(costs: list[str]) -> dict[str, str]:
+    """What can be called "the sacrificed creature": those of the only cost that does that."""
+    words = [DONE_TO.get(c.partition("(")[0]) for c in costs]
+    return {
+        word: c
+        for word, c in zip(words, costs, strict=True)
+        if word and words.count(word) == 1 and "This]" not in c
+    }
+
+
+def with_slots(costs: str, body: str) -> str:
+    """The costs, with the slots that the rest asks about."""
+    for verb, word in DONE_TO.items():
+        if f'Slot("{word}")' in body and (m := re.search(rf"\b{verb}\(what: ", costs)):
+            end = closing(costs, m.start() + len(verb))
+            costs = f'{costs[:end]}, slot: "{word}"{costs[end:]}'
+    return costs
+
+
+def closing(text: str, at: int) -> int:
+    """Where the bracket that opens here is closed."""
+    depth = 0
+    for i, c in enumerate(text[at:], at):
+        depth += (c in "([") - (c in ")]")
+        if depth == 0:
+            return i
+    raise ValueError(text)
+
+
 def after_you(cost: str) -> str:
     """ "[You] pay {2}, "[you] discard a card": the way it is written as a cost."""
     # Only of mana is it not said there that it is paid.
@@ -4786,16 +4831,25 @@ def described_token(t: Text, m: re.Match[str]) -> list[str]:
                 raise Refused(part)
             out += t.clause(f"create {part}")
             continue
-        n = TOKEN.fullmatch(part)
+        lands = " that is every basic land type"
+        n = TOKEN.fullmatch(part.removesuffix(lands))
         if not n:
             raise Refused(f"token {part!r}")
         held = show(n[11], quotes) if n[11] else ""
         name = own_name or n[9]
         if name:
+            # "Named Kobolds of Kher Keep", on Kher Keep.
+            name = name.replace("~", t.cards.name)
             held = re.sub(rf"\b{re.escape(name)}\b", "~", held)
         has = token_has(t, held, "Equipment" in n[7]) if held else []
         has += token_has(t, m[4], "Equipment" in n[7]) if m[4] else []
-        out.append(new_token(t, n, who, value, name, has))
+        made = new_token(t, n, who, value, name, has)
+        if part.endswith(lands):
+            if "types: [Land]" not in made or "subtypes" in made:
+                raise Refused(f"token {part!r}")
+            every = 'subtypes: ["Plains", "Island", "Swamp", "Mountain", "Forest"]'
+            made = made.replace("types: [Land]", f"types: [Land], {every}")
+        out.append(made)
     return out
 
 
@@ -5591,7 +5645,9 @@ def token_and_more(t: Text, m: re.Match[str]) -> list[str]:
         raise Refused(f"colors {m[7]!r}")
     kinds = [t.subtype(w) for w in subtypes(t, m[8].strip())]
     types = ([m[9].strip().title()] if m[9] else []) + ["Creature"]
-    parts = [f'name: "{m[10]}"'] if m[10] else []
+    # "Named Kobolds of Kher Keep", on Kher Keep.
+    called = m[10].replace("~", t.cards.name) if m[10] else None
+    parts = [f'name: "{called}"'] if called else []
     if colors:
         parts.append(f"colors: {listing(colors)}")
     if m[4]:
@@ -5636,23 +5692,7 @@ def copy_token(t: Text, m: re.Match[str]) -> list[str]:
 
 def exceptions(t: Text, text: str) -> str:
     """What comes after "except" of a copy."""
-    out = []
-    for part in re.split(r",? and (?=it|its|the)|, (?=it|its|the)", text):
-        # "It's" is said once for several.
-        p = re.sub(r"^(?:it|they|the token|the copy)(?='|\b)", "it", part)
-        if p == "it isn't legendary":
-            out.append("Supertypes(lose: [Legendary])")
-        elif p == "it's legendary":
-            out.append("Supertypes(add: [Legendary])")
-        elif m := re.fullmatch(r"it's an? (.+) in addition to its other types", p):
-            out += becoming(t, m[1])
-        elif m := re.fullmatch(r"it has ([a-z ,]+)", p):
-            out.append(f"Gain({gained(t, m[1])})")
-        elif p == "its power and toughness are equal to ~'s power and toughness":
-            out.append("Base(power: Power(This), toughness: Toughness(This))")
-        else:
-            raise Refused(f"except {part!r}")
-    return f"[Is({listing(out)})]"
+    return t.excepted(text)
 
 
 def becoming(t: Text, text: str, *, keep: bool = True) -> list[str]:
@@ -6244,6 +6284,7 @@ class Parser:
         else:
             effect, extra = limits(t, effect)
         paid, zone = t.cost(cost)
+        t.paid_for = paid_things(paid)
         returning = {
             "Return this card from your graveyard to your hand.": "Move(what: This, to: Hand)",
             "Return this card from your graveyard to the battlefield.": "Move(what: This, to: Battlefield)",
@@ -6282,7 +6323,7 @@ class Parser:
         if paid == ['Mana("{0}")'] and "CardTypes(" in body:
             # The engine gets slower with each one, and random players do it again and again.
             raise Refused(f"free changes of type: {line}")
-        return [f"Activated(cost: {listing(paid)}, {where}{extra}body: {body})"]
+        return [f"Activated(cost: {with_slots(listing(paid), body)}, {where}{extra}body: {body})"]
 
     @open_to_more
     def static(self, line: str) -> list[str]:
@@ -6412,6 +6453,7 @@ class Parser:
             found, zone = Text(self).cost(m[1][:1].upper() + m[1][1:])
             if zone != "Battlefield":
                 raise Refused(line)
+            self.additional += found
             return [f"AdditionalCost({listing(found)})"]
         if m := re.fullmatch(r"this spell costs (\{\d+\}) less to cast for each (.+)", s):
             return [
@@ -6632,6 +6674,7 @@ class Parser:
         self.card_x = has_x = has_x or bool(WITH_X.search(text))
         self.morph_x = bool(re.search(r"^(?:Morph|Megamorph|Disguise) \S*\{X\}", text, re.M))
         turned_x = False
+        self.additional: list[str] = []
         for line in lines:
             before = len(out)
             self.why = None
@@ -6702,6 +6745,7 @@ class Parser:
                 ):
                     raise Refused("what overload changes")
                 used_x |= more_x
+                out = [with_slots(x, body) if x.startswith("AdditionalCost(") else x for x in out]
                 out.insert(at, "Spell" + body)
             except Refused as e:
                 out.insert(at, self.hole("\n".join(said), e))
@@ -6719,7 +6763,7 @@ class Parser:
 
     def spell(self, said: list[str], has_x: bool) -> tuple[str, bool]:
         """What it does, and whether that has to do with X."""
-        t = Text(self, has_x=has_x, spell=True)
+        t = Text(self, has_x=has_x, spell=True, paid_for=paid_things(self.additional))
         if any("\n" in s for s in said):
             if len(said) > 1:
                 raise Refused("modes and more")
