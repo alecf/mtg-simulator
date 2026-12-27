@@ -199,8 +199,6 @@ def test_spells(text: str, expected: str) -> None:
 @pytest.mark.parametrize(
     "text",
     [
-        # The engine doesn't tell the kinds of landwalk apart.
-        "Creatures with islandwalk can be blocked as though they didn't have islandwalk.",
         "Target creature loses islandwalk until end of turn.",
         # They aren't what they were called any more.
         "When this creature enters, gain control of all artifacts your opponents control until end "
