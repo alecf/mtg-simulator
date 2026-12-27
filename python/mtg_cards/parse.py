@@ -5338,7 +5338,9 @@ def goes_on(t: Text, clause: str, found: list[str], new: bool) -> bool:
     if "slot:" not in last:
         if last.startswith("Create("):
             t.made = "many" if last.startswith(("Create(count:", "Create(who:")) else "one"
-            if "CopyOf" in last and "Target" not in last and "This" not in last:
+            # Not the one that is copied, unless that is only a card.
+            card = re.search(r"\bcopy of (?:that|the \w+) card\b", clause)
+            if "CopyOf" in last and "Target" not in last and "This" not in last and not card:
                 t.made = None
         elif last.startswith("Move(what: Now(") and "to: Battlefield" in last:
             t.made = "one"

@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 from test_keywords_given import card
-from test_library import Table
+from test_library import BASICS, Table
 
 import mtg_sim
 from mtg_cards import Parser, Refused
@@ -111,6 +111,109 @@ def test_when_you_do_it_is_still_known() -> None:
         t = Table([name], ["Runeclaw Bear"])
         t.cast("Runeclaw Bear", yes=wants)
         assert t.size("Runeclaw Bear") == (size, size)
+
+
+def kill() -> str:
+    return new("Test Murder", "Destroy target creature.", "Instant")
+
+
+def test_life_as_much_as_its_power() -> None:
+    name = new(
+        "Test Broker",
+        "Whenever another creature you control enters, you may pay life equal to its power. If you "
+        "do, put that many +1/+1 counters on it.",
+        "Enchantment",
+    )
+    for wants, life, size in (True, 17, 6), (False, 20, 3):
+        t = Table([name], ["Centaur Courser"])
+        t.cast("Centaur Courser", yes=wants)
+        assert t.life()[0] == life and t.size("Centaur Courser") == (size, size)
+
+
+@pytest.mark.parametrize("wants", [True, False])
+def test_it_is_exiled_to_pay(wants: bool) -> None:
+    """The token is a copy of the creature as it was, and the card isn't in the graveyard."""
+    name = new(
+        "Test Coven",
+        "Whenever another nontoken creature you control dies, you may pay 2 life and exile it. If "
+        "you do, create a token that's a copy of that creature, except it's 1/1.",
+        "Enchantment",
+    )
+    t = Table([name, "Runeclaw Bear"], [kill()])
+    t.cast(kill(), "Runeclaw Bear", yes=wants)
+    assert t.life()[0] == (18 if wants else 20)
+    assert ("Runeclaw Bear" in t.names("exile")) == wants
+    assert ("Runeclaw Bear" in t.names("graveyard")) != wants
+    if wants:
+        assert t.size("Runeclaw Bear") == (1, 1)
+
+
+def test_a_copy_of_the_card_that_was_exiled() -> None:
+    name = new(
+        "Test Bones",
+        "Whenever another nontoken creature you control dies, you may exile it. If you do, create a "
+        "token that's a copy of that card, except it's 1/1. It gains haste until end of turn.",
+        "Enchantment",
+    )
+    t = Table([name, "Runeclaw Bear"], [kill()])
+    t.cast(kill(), "Runeclaw Bear")
+    assert t.names("exile") == ["Runeclaw Bear"] and t.size("Runeclaw Bear") == (1, 1)
+    assert t.keywords("Runeclaw Bear") == {"Haste"}
+
+
+def test_a_copy_of_the_card_that_was_discarded() -> None:
+    name = new(
+        "Test Fist",
+        "Whenever you discard a creature card, you may pay {2}. If you do, create a tapped token "
+        "that's a copy of that card, except it's a 4/4 black Bear.",
+        "Enchantment",
+    )
+    discard = new("Test Rummage", "Discard a card.", "Sorcery")
+    t = Table([name], [discard, "Centaur Courser", "Forest"])
+    t.cast(discard, "Centaur Courser")
+    assert t.size("Centaur Courser") == (4, 4) and t.the("Centaur Courser").tapped
+    t = Table([name], [discard, "Centaur Courser", "Forest"])
+    t.cast(discard, "Forest")
+    assert t.names() == [name]
+
+
+@pytest.mark.parametrize(("artifact", "drawn"), [(["Sol Ring"], 1), ([], 0)])
+def test_only_if_there_is_a_reason_to_pay(artifact: list[str], drawn: int) -> None:
+    name = new(
+        "Test Condition",
+        "You may pay {2} if you control an artifact. If you do, draw a card.",
+        "Sorcery",
+    )
+    t = Table(artifact, [name])
+    t.cast(name)
+    assert t.drawn() == drawn
+
+
+def test_a_token_or_another() -> None:
+    name = new(
+        "Test Nantuko",
+        "You may pay {1} if you control an artifact. If you do, create a 2/2 green Bear creature "
+        "token. If you didn't create a token this way, create a 1/1 red Goblin creature token.",
+        "Sorcery",
+    )
+    for artifact, wants, size in ("Sol Ring", True, 2), ("Sol Ring", False, 1), ("Plains", True, 1):
+        t = Table([artifact], [name])
+        t.cast(name, yes=wants)
+        [token] = [c for c in t.cards() if c.name not in ("Sol Ring", *BASICS)]
+        assert token.power == size
+
+
+def test_a_card_from_anywhere() -> None:
+    """The creature card is in the graveyard, whatever it was before."""
+    name = new(
+        "Test Collector",
+        "Whenever a creature card is put into an opponent's graveyard from anywhere, you may pay life "
+        "equal to its mana value. If you do, put it onto the battlefield under your control.",
+        "Enchantment",
+    )
+    t = Table([name], [kill()], ["Runeclaw Bear"])
+    t.cast(kill(), "Runeclaw Bear")
+    assert t.life()[0] == 18 and t.names() == ["Runeclaw Bear", name]
 
 
 @pytest.mark.parametrize(
