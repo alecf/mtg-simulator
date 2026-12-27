@@ -6792,6 +6792,13 @@ OTHER_USE = (
 NOT_ZERO = re.compile(r"(?<=\.) X can't be 0\.")
 
 
+#: The cards that are known by one of these, of which only those in exile matter.
+STILL_THERE = re.compile(
+    r'Those\(((?:Linked|Slot)\("[^"]*"\)|Now\((?:(?:Slot|Linked)\("[^"]*"\)|Target\(\d+\)|This)\)|'
+    r"Target\(\d+\)), \[In\(Exile\)"
+)
+
+
 class Parser(Card):
     """Needs to know all subtypes, to tell Elves from Merfolk."""
 
@@ -7102,6 +7109,10 @@ class Parser(Card):
 
     def card(self, c: Json) -> str:
         """The definition of a card, given as Scryfall has it, in RON."""
+        # `Those` asks each one where it was last: what has left exile would still count.
+        return STILL_THERE.sub(r"All([In(Exile), Among(\1)", self.whole_card(c))
+
+    def whole_card(self, c: Json) -> str:
         if c["layout"] in ("normal", "saga", "class", "case", "leveler", "mutate"):
             return f"({self.face(c)})"
         if c["layout"] == "prototype":
