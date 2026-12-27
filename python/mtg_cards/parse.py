@@ -6027,7 +6027,7 @@ def not_paid(effect: str, paid: dict[str, str]) -> str:
     if not m or re.search(r"\bits?\b|\btarget\b|~ or\b|\ban? \w+ (?:card|creature)\b", m[1]):
         return effect
     if re.search(
-        r"(?i)\b(?:the top|cards? from|choose|create|search|reveal|exile|for each)\b", m[1]
+        r"(?i)\b(?:the top|cards? from|chooses?|create|search|reveal|exile|for each)\b", m[1]
     ):
         return effect  # That is one of these.
     if len(paid) != 1 or "that" in m[3]:
