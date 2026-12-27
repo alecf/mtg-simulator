@@ -2404,7 +2404,7 @@ impl Game {
             }
         }
         if from == Zone::Battlefield {
-            self.remove_from_combat(id);
+            self.fall(id);
             self.turn.buried += u32::from(to == Zone::Graveyard);
             let types = self.chars(id).types;
             if !self.turn.left.contains(&types) {
@@ -2697,6 +2697,13 @@ impl Game {
     }
     pub(crate) fn is_walker(&self, e: Entity) -> bool {
         e.object().is_some_and(|o| self.chars(o).is(CardType::Planeswalker))
+    }
+    /// It leaves the battlefield. What it was doing is still known. [CR 506.4, 603.10a, 608.2h]
+    fn fall(&mut self, id: ObjId) {
+        let turn = &mut self.turn;
+        turn.fell_attacking.extend(turn.attackers.iter().filter(|a| a.obj == id).cloned());
+        turn.fell_blocking.extend(turn.blockers.contains(&id).then_some(id));
+        self.remove_from_combat(id);
     }
     /// [CR 506.4, 506.4c]
     pub(crate) fn remove_from_combat(&mut self, id: ObjId) {

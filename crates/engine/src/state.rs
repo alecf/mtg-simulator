@@ -1026,6 +1026,12 @@ pub struct Turn {
     pub attackers: Vec<Attacker>,
     /// Blocking creatures, even if they aren't blocking anything any more. [CR 509.1g]
     pub(crate) blockers: Vec<ObjId>,
+    /// Those that left the battlefield while they attacked or blocked, as they were then.
+    /// [CR 603.10a, 608.2h]
+    #[serde(default)]
+    pub(crate) fell_attacking: Vec<Attacker>,
+    #[serde(default)]
+    pub(crate) fell_blocking: Vec<ObjId>,
     /// The attacks declared this turn. [CR 508.6, 608.2i]
     pub(crate) attacked: Vec<Attacked>,
     /// Who is, or last was, the defending player for creatures that attack or attacked
@@ -1101,6 +1107,8 @@ impl Turn {
             phase: 0,
             begun: vec![],
             blockers: vec![],
+            fell_attacking: vec![],
+            fell_blocking: vec![],
             attacked: vec![],
             fought: false,
             struck: None,

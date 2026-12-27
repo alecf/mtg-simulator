@@ -62,6 +62,20 @@ def test_what_is_the_same_in_every_way_is_alike() -> None:
     assert len(set(like)) == 5  # Another player's isn't like them either.
 
 
+def test_options_have_names() -> None:
+    # The first said "Mode 1", and the other `Door: a card {"half": 0}`.
+    s = session(["Swamp", "Swamp", "Restricted Office"], [], "Boot Nipper")
+    said = [o["text"] for o in s.view(0)["question"]["options"]]
+    assert "Unlock Restricted Office" not in said, "it can't be paid for"
+    click(s, "Cast Boot Nipper")
+    while (question := s.view(0)["question"])["priority"]:
+        click(s, "Pass")
+    assert [o["text"] for o in question["options"]] == ["Deathtouch", "Lifelink"]
+    s = session(["Plains"] * 4 + ["Restricted Office"], [])
+    said = [o["text"] for o in s.view(0)["question"]["options"]]
+    assert "Unlock Restricted Office" in said
+
+
 def test_declaring_attackers_in_any_order() -> None:
     s = session(["Hill Giant"] * 3 + ["Raging Goblin", "Mountain"], [])
     to_attackers(s)
