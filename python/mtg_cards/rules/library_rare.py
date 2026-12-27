@@ -182,7 +182,7 @@ def if_still_exiled(t: Text, m: re.Match[str]) -> list[str]:
         said = re.sub(
             r" for each card put into your graveyard this way", " for each of those buried", m[2]
         )
-        u.notes["buried"] = f'Count(Those(Slot("{slot}"), [In(Graveyard), OwnedBy(You)]))'
+        u.notes["those buried"] = f'Count(Those(Slot("{slot}"), [In(Graveyard), OwnedBy(You)]))'
         does += u.effects(said.removeprefix(", then ").rstrip(".") + ".")
         if u.targets:
             raise Refused(m[0])
@@ -194,9 +194,9 @@ def if_still_exiled(t: Text, m: re.Match[str]) -> list[str]:
 
 @more("each", r"of those buried")
 def those_buried(t: Text, m: re.Match[str]) -> str:
-    if "buried" not in t.notes:
+    if "those buried" not in t.notes:
         raise Refused(m[0])
-    return t.notes["buried"]
+    return t.notes["those buried"]
 
 
 # ---- Several players, each for themselves ----

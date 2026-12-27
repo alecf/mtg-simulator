@@ -824,6 +824,12 @@ def label(pick: Json, cards: dict[int, Json], me: int, ask: Asked | None = None)
             return result(f"{which}counter from {name(v['on'])}", v["on"])
         case "PayWith" if ask and v < len(ways := ask.ways()):
             return result(ways[v])
+        case "Counter":
+            # One of the kinds on it, by the alphabet.
+            kinds = sorted((cards.get(v["on"]) or {}).get("counters") or {})
+            which = f"{kinds[v['kind']]} counter" if v["kind"] < len(kinds) else "counter"
+            article = "An" if which[0] in "aeiou" else "A"
+            return result(f"{article} {which} from {name(v['on'])}", v["on"])
         case "Sector":
             return result(f"{v} sector")
         case "Ignore":

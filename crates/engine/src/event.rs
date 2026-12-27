@@ -781,6 +781,9 @@ impl Game {
     /// Whether several different objects with continuous effects enter or become attached under
     /// this player's control at the same time, so that their order can matter. [CR 613.7m]
     fn order_matters(&self, events: &[Event], p: PlayerId) -> bool {
+        if events.len() < 2 {
+            return false;
+        }
         let all = arriving_with_effects(self, events, p);
         all.iter().any(|(_, c)| c.abilities != all[0].1.abilities)
     }
@@ -1592,7 +1595,7 @@ impl Game {
                 let used: Vec<_> =
                     self.objects.iter().filter(|o| !o.used.is_empty()).map(|o| o.id).collect();
                 for o in used {
-                    self.objects.get_mut(o).used.clear();
+                    self.objects.aside(o).used.clear();
                 }
                 let earlier = self.turn.number > 0;
                 self.turn.number = self.last_number() + 1;
@@ -1854,7 +1857,7 @@ impl Game {
             | Event::Do { .. }
             | Event::Excess { .. } => {}
             Event::PutSticker { obj, sticker, after, .. } => self.stick(*obj, *sticker, *after),
-            Event::Heal { obj } => self.objects.get_mut(*obj).damage = 0,
+            Event::Heal { obj } => self.objects.aside(*obj).damage = 0,
             Event::NoLonger { obj, is } => {
                 let made = |e: &Lasting| e.does.contains(&Modify::Become(*is));
                 for e in self.lasting.iter_mut().filter(|e| made(e)) {
@@ -2011,7 +2014,7 @@ impl Game {
             Event::Used { obj, ability, once, done } => {
                 self.count_use(*obj, *ability);
                 self.turn.done_once.extend(done.map(|p| (*obj, *ability, p)));
-                let spent = &mut self.objects.get_mut(*obj).spent;
+                let spent = &mut self.objects.aside(*obj).spent;
                 if *once && !spent.contains(ability) {
                     spent.push(*ability);
                 }
@@ -2065,8 +2068,8 @@ impl Game {
             Event::DrawFromEmpty { player } => {
                 self.players[player.index()].drew_from_empty = true;
             }
-            Event::Tap { obj } => self.objects.get_mut(*obj).tapped = true,
-            Event::Untap { obj } => self.objects.get_mut(*obj).tapped = false,
+            Event::Tap { obj } => self.objects.aside(*obj).tapped = true,
+            Event::Untap { obj } => self.objects.aside(*obj).tapped = false,
             Event::AddMana { player, mana, .. } => {
                 self.players[player.index()].mana.extend(mana.iter().cloned());
             }
@@ -2138,12 +2141,12 @@ impl Game {
                 }
             }
             Event::MarkDamage { obj, amount, deathtouch } => {
-                let o = self.objects.get_mut(*obj);
+                let o = self.objects.aside(*obj);
                 o.damage += *amount;
                 o.touched |= *deathtouch;
             }
             Event::HealDamage { obj } => {
-                let o = self.objects.get_mut(*obj);
+                let o = self.objects.aside(*obj);
                 (o.damage, o.touched) = (0, false);
             }
             Event::CreateTokens { .. } => unreachable!("they are created one by one"),
@@ -2165,7 +2168,7 @@ impl Game {
                     .filter(|o| self.obj(*o).damage > 0)
                     .collect(); // [CR 514.2]
                 for o in hurt {
-                    self.objects.get_mut(o).damage = 0;
+                    self.objects.aside(o).damage = 0;
                 }
             }
             Event::Leave { players, gone } => {
@@ -2645,7 +2648,7 @@ impl Game {
 
     pub(crate) fn show(&mut self, cards: &[ObjId], to: PlayerSet) {
         for id in cards {
-            let o = self.objects.get_mut(*id);
+            let o = self.objects.aside(*id);
             o.known_by = o.known_by.or(to);
         }
     }

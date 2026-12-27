@@ -323,13 +323,14 @@ def other_or(t: Text, m: re.Match[str]) -> tuple[list[str], str]:
     return [f"Sacrifice(what: [{either}])"], "Battlefield"
 
 
-@rule(r"investigate X times")
-def investigate_x(t: Text, m: re.Match[str]) -> list[str]:
+@rule(r"(investigate|proliferate|populate) (?:X times|a number of times equal to (.+))")
+def as_many_times(t: Text, m: re.Match[str]) -> list[str]:
     # One after the other: each time is an event of its own.
     left = 'Compare(Stored("left"), Ge, N(1))'
-    once = 'Act(act: Investigate), Remember(slot: "left", value: Sum([Stored("left"), N(-1)]))'
+    less = 'Remember(slot: "left", value: Sum([Stored("left"), N(-1)]))'
+    once = f"Act(act: {m[1].title()}), {less}"
     return [
-        f'Remember(slot: "left", value: {t.x()})',
+        f'Remember(slot: "left", value: {t.value(m[2] or "X")})',
         f"If(cond: {left}, then: [Process(does: [{once}], again: {left})])",
     ]
 
