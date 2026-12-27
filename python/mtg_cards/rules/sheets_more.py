@@ -521,11 +521,9 @@ def draw_for_empty_hands(t: Text, m: re.Match[str]) -> list[str]:
 @rule(r"each opponent (loses|gains) life equal to the life they (lost|gained) this turn")
 def life_again(t: Text, m: re.Match[str]) -> list[str]:
     does = "LoseLife" if m[1] == "loses" else "GainLife"
-    who = 'Slot("they")'
-    n = f"LifeLost({who})" if m[2] == "lost" else ""
-    if not n:
+    if m[2] != "lost":
         raise Refused(m[0])
-    return [f'ForEach(what: Opponents, slot: "they", do: [{does}(who: {who}, amount: {n})])']
+    return [f'{does}(who: Opponents, amount: LifeLost(Slot("them")))']
 
 
 @rule(r"for each opponent, (?:you )?(create an? [^.]+)")

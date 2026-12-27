@@ -131,7 +131,8 @@ def to_others(ability: str) -> list[str]:
 
 def link_up(parser: Parser, abilities: list[str]) -> list[str]:
     text = "\n".join(abilities)
-    if EXILED not in text:
+    asked = EXILED in text
+    if not asked and not parser.back_asks:
         return abilities
     if "exiled with this emblem" in parser.about or any(
         EXILED in x for a in abilities for x in to_others(a)
@@ -156,7 +157,7 @@ def link_up(parser: Parser, abilities: list[str]) -> list[str]:
     out = [PAID.sub(PAID_AND_LINKED, link_one(a)) for a in abilities]
     if 'Link("exiled")' in str(out):
         parser.exiles_first = True
-    elif not parser.exiles_first:
+    elif asked and not parser.exiles_first:
         raise Refused("nothing is exiled with it")
     return out
 
