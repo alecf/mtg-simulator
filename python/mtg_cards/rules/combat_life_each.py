@@ -50,7 +50,7 @@ def for_one(t: Text, said: str) -> Text:
     return one
 
 
-@rule(rf"({SEVERAL}(?: who [^,]+?)?) (gain|lose)s? (life equal to [^\"]+|[^\"]+? life for each [^\"]+|half their life, rounded (?:up|down)|"
+@last_rule(rf"({SEVERAL}(?: who [^,]+?)?) (gain|lose)s? (life equal to [^\"]+|[^\"]+? life for each [^\"]+|half their life, rounded (?:up|down)|"
       r"life for each [^\"]+)")  # fmt: skip
 def each_their_own(t: Text, m: re.Match[str]) -> list[str]:
     """The numbers are of what is there now: nobody's life changes what another one has."""

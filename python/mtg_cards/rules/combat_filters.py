@@ -13,7 +13,7 @@ CONTROL = (
 # ---- Lists ----
 
 #: What is said once at the front and is about each of them: "nontoken artifact or creature".
-FOR_ALL = ("nontoken", "tapped", "untapped", "attacking", "blocking")
+FOR_ALL = ("nontoken", "untapped", "attacking", "blocking")
 
 
 def described(t: Text, item: str) -> bool:
@@ -123,6 +123,8 @@ def most(t: Text, m: re.Match[str]) -> list[str]:
     among = t.filters(m[4]) if m[4] else what
     if "Other" in str(among) + str(what) or "In(" in str(what):
         raise Refused(m[0])
+    if not m[4] and "ControlledBy(Opponents)" in what:
+        raise Refused(f"among whose: {m[0]!r}")
     how, which = MOST[m[2]]
     size = SIZE[m[3]]
     return [*what, f"{size}({how}, {which}({size}, All({listing(among)})))"]

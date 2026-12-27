@@ -294,7 +294,7 @@ def three_of_them(t: Text, m: re.Match[str]) -> list[str]:
 
 @rule(
     rf"~ deals ({NUM}) damage to the creature with the (least|greatest) (power|toughness)\. If two or more creatures "
-    r"are tied for (?:least|greatest) (?:power|toughness), you choose one of them"
+    r"are tied for \2 \3, you choose one of them"
 )
 def at_the_least(t: Text, m: re.Match[str]) -> list[str]:
     what = t.filters(f"creature with the {m[2]} {m[3]} among creatures on the battlefield")

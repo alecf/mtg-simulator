@@ -132,7 +132,7 @@ def some_creature(t: Text, m: re.Match[str]) -> list[str]:
 @rule(
     r"destroy the (creature|artifact|permanent) with the (least|greatest|lowest|highest) (power|toughness|mana value)"
     r"(\. It can't be regenerated)?\. If two or more (?:creatures|artifacts|permanents) are tied for "
-    r"(?:least|greatest|lowest|highest) (?:power|toughness|mana value), you choose one of them"
+    r"\2 \3, you choose one of them"
 )
 def the_least(t: Text, m: re.Match[str]) -> list[str]:
     what = t.filters(f"{m[1]} with the {m[2]} {m[3]} among {m[1]}s on the battlefield")
