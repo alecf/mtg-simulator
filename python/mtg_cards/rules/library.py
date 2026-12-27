@@ -413,6 +413,10 @@ def all_named(parser: object, abilities: list[str]) -> list[str]:
             within = before[before.rfind("Static(what: ") :] if "Static(what: " in before else ""
             if m[1] == "it" and within and not re.search(r"\b(?:body|effects): ", within):
                 continue
+            # In what `NextSpell` gives, it is that spell.
+            next_one = before[before.rfind("NextSpell(") :] if "NextSpell(" in before else ""
+            if m[1] == "it" and next_one.count("(") > next_one.count(")"):
+                continue
             # `slot: "it"`, `dealt: "it"`; and `each: ..` goes through them as "it".
             if before.endswith("Note(what: Each(["):
                 continue  # One player's after the other's.
@@ -433,7 +437,7 @@ def all_named(parser: object, abilities: list[str]) -> list[str]:
 #: What only one player is asked for: with several, the engine takes the first.
 ASKED = re.compile(
     r"\b(?:Choose|ChooseNumber|ChooseWord|May|MayPay|AddManaOf|ActivateMana|ExileUntil|CastFree|"
-    r"CastFor|CastPaying|Copy)\([^()]*?who: (?:Players|Opponents|Each\(|All\()"
+    r"CastFor|CastPaying|Copy)\((?!secret: true)[^()]*?who: (?:Players|Opponents|Each\(|All\()"
 )
 
 
@@ -530,7 +534,12 @@ def exiled_before(t: Text, p: str) -> Cards | None:
     """ "The exiled card", if another ability of the same object exiled it. [CR 607.2a, 607.3]"""
     m = re.fullmatch(r"(?:the |all the )?exiled (cards?)", p)
     here = [line for line in t.cards.about.split("\n") if re.search(r"\bexiled cards?\b", line)]
-    if not m or seen(t).pile or any(re.search(r"\b[Ee]xiles?\b.*\bexiled card", x) for x in here):
+    if (
+        not m
+        or "exiled" in t.paid_for
+        or seen(t).pile
+        or any(re.search(r"\b[Ee]xiles?\b.*\bexiled card", x) for x in here)
+    ):
         return None
     return Cards(f"Those({EXILED}, [In(Exile)])", m[1] == "cards", "Exile", "", "exiled")
 
@@ -645,6 +654,9 @@ def owner_of(t: Text, m: re.Match[str]) -> str:
         ref = f"Target({objects[0]})"
     else:
         ref = cards_or_thing(t, what).ref
+        if m[2] == "controller":
+            # Who controlled it as it left: a card in a graveyard has no controller.
+            ref = re.sub(r"^Now\((.+)\)$", r"\1", ref)
     t.subject = f"{m[2].title()}({ref})"
     return t.subject
 
@@ -1341,31 +1353,34 @@ INTO = re.compile(
 )
 
 
-def is_buried(what: str, before: str) -> bool:
-    """Whether these cards are in a graveyard, as far as what was done with them before tells."""
+def is_buried(what: str, before: str) -> str:
+    """What says that these cards are in a graveyard, if what was done with them before does."""
     if "In(Exile)" in what or "Linked(" in what:
-        return False
+        return ""
     if "In(Graveyard)" in what:
-        return True
+        return what
     if what == "This":
         ability = before[max(before.rfind("Triggered("), before.rfind("Activated(")) :]
-        return "zone: Graveyard" in ability and "to: Exile" not in ability
+        there = "zone: Graveyard" in ability and "to: Exile" not in ability
+        return "OwnedBy(You)" if there else ""
     slot = re.search(r'Slot\("([^"]+)"\)', what)
     done = [m for m in INTO.finditer(before) if slot and m[2] == slot[1]]
     if not done:
-        return False
+        return ""
     if done[-1][1] == "Mill":
-        return True
+        return "OwnedBy(You)" if "who: You" in done[-1][0] else "Mill"
     if done[-1][1] == "Note" and (target := re.search(r"\bwhat: Target\((\d+)\)", done[-1][0])):
-        targets = before[before.rfind("targets: [") :]
-        return (
-            "In(Graveyard)"
-            in targets.partition("effects: [")[0].split("(what: ")[int(target[1]) + 1]
-        )
-    return done[-1][1] in ("Note", "Choose") and "In(Graveyard)" in done[-1][0]
+        targets = before[before.rfind("targets: [") :].partition("effects: [")[0]
+        said = targets.split("(what: ")[int(target[1]) + 1]
+    else:
+        said = done[-1][0] if done[-1][1] in ("Note", "Choose") else ""
+    return said if "In(Graveyard)" in said else ""
 
 
 def out_of_graveyards(parser: Parser, abilities: list[str]) -> list[str]:
+    """`MayPlay` is about cards in exile. For those in your graveyard there is `MayPlayFrom`; other
+    players' can't be played yet."""
+    out = []
     for text in abilities:
         for m in [*re.finditer(r"\bMayPlay\(what: ", text)][::-1]:
             end = depth = 0
@@ -1373,9 +1388,19 @@ def out_of_graveyards(parser: Parser, abilities: list[str]) -> list[str]:
                 depth += (text[end] in "([") - (text[end] in ")]")
                 if depth < 0 or depth == 0 and text[end] == ",":
                     break
-            if is_buried(text[m.end() : end], text[: m.start()]):
-                raise Refused("the engine lets cards be played only out of exile, yet")
-    return abilities
+            what = text[m.end() : end]
+            if not (said := is_buried(what, text[: m.start()])):
+                continue
+            by = re.search(r"\bRules\((who: )?(?:(?!\bRules\().)*$", text[: m.start()], re.S)
+            how = re.match(r"(?:, paying: Some\(\[\]\)|, any_mana: true)*\)", text[end:])
+            if "OwnedBy(You)" not in said or not by or by[1] or not how:
+                raise Refused("the engine lets no other cards be played out of graveyards, yet")
+            like = f"Among({what})"
+            if those := re.fullmatch(r'Those\((Slot\("[^"]+"\)), \[(.+)\]\)', what):
+                like = f"{those[2]}, Among({those[1]})"
+            text = f"{text[: m.start()]}MayPlayFrom(from: Graveyard, what: [{like}]{text[end:]}"
+        out.append(text)
+    return out
 
 
 OF_FACE.append(out_of_graveyards)

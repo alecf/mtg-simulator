@@ -210,3 +210,37 @@ def test_what_stays_refused() -> None:
         "without paying its mana cost."
     )
     assert "In(Graveyard), OwnedBy(Opponents)], min: N(0))" in ron
+
+
+def test_mana_of_any_type_while_it_is_being_paid() -> None:
+    """By then the card is a spell, and no longer where it was. [CR 601.2h, 609.4b]"""
+    thief = new(
+        "Casting Thief",
+        "When this creature enters, you may cast target instant or sorcery card from a graveyard, and mana of any type can "
+        "be spent to cast that spell. If that spell would be put into a graveyard, exile it instead.",
+        mana_cost="{U}",
+    )
+    play(f"""
+      me lands: 9 Island
+      me hand: {thief}
+      opp graveyard: Shock
+      cast {thief} -> Shock; Shock; opp
+      = opp life 18
+      = opp exile Shock
+    """)
+    reader = new(
+        "Casting Reader",
+        "When this creature enters, target opponent reveals their hand. You choose a nonland card from it. Exile that card.\n"
+        "As long as there are seven or more cards in your graveyard, you may cast the exiled card, and mana of any type can "
+        "be spent to cast that spell.",
+        mana_cost="{U}",
+    )
+    play(f"""
+      me lands: 9 Island
+      me hand: {reader}
+      me graveyard: 7 Memnite
+      opp hand: Llanowar Elves
+      cast {reader}
+      cast Llanowar Elves
+      = me board has Llanowar Elves
+    """)
