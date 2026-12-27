@@ -160,7 +160,7 @@ tests = [
 hash = "5617aa49c3a0"
 status = "implemented"
 code = [
-  "crates/engine/src/frame.rs",
+  "crates/engine/src/frame.rs::before",
   "crates/engine/src/frame.rs::step_priority",
 ]
 tests = [

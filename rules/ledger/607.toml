@@ -269,7 +269,7 @@ code = [
   "crates/engine/src/drafts.rs::set_aside",
   "crates/engine/src/drafts.rs::sets_aside",
   "crates/engine/src/event.rs::simple_move",
-  "crates/engine/src/frame.rs",
+  "crates/engine/src/frame.rs::before",
   "crates/engine/src/frame.rs::step_setup",
   "crates/engine/src/state.rs::cast_with",
 ]
