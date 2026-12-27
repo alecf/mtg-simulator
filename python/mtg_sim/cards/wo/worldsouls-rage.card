@@ -1,0 +1,18 @@
+// Worldsoul's Rage | 087e0571
+(name: "Worldsoul's Rage", mana_cost: "{X}{R}{G}", types: [Sorcery], abilities: [Spell(targets: [(what: [AnyTarget])], effects: [Damage(to: Target(0), amount: X), Choose(from: [OneOf([In(Hand), In(Graveyard)]), OwnedBy(You), Type(Land)], min: N(0), max: X, slot: "it"), Move(what: Slot("it"), to: Battlefield, tapped: true)])])
+
+- two
+me hand: Worldsoul's Rage; Darksteel Citadel; Memnite
+me graveyard: Wastes; Forest; Hill Giant
+opp graveyard: Island
+cast Worldsoul's Rage -> 2; opp; Darksteel Citadel; Wastes
+= opp life 18
+= me board Darksteel Citadel; Wastes
+= Darksteel Citadel tapped
+= me graveyard Forest; Hill Giant; Worldsoul's Rage
+
+- none
+me hand: Worldsoul's Rage; Darksteel Citadel
+cast Worldsoul's Rage -> 1; opp; none
+= me hand Darksteel Citadel
+= opp life 19

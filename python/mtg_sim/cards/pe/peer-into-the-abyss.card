@@ -1,0 +1,17 @@
+// Peer into the Abyss | 652e0638
+(name: "Peer into the Abyss", mana_cost: "{4}{B}{B}{B}", types: [Sorcery], abilities: [Spell(targets: [(what: [Player])], effects: [Draw(who: Target(0), count: Half(of: Count(All([In(Library), OwnedBy(Target(0))])), up: true)), LoseLife(who: Target(0), amount: Half(of: Life(Target(0)), up: true))])])
+
+- rounded up
+me hand: Peer into the Abyss
+opp life: 7
+opp library: Shock
+cast Peer into the Abyss -> opp
+= opp life 3
+= opp library 15
+= me life 20
+
+- even
+me hand: Peer into the Abyss
+cast Peer into the Abyss -> me
+= me life 10
+= opp library 30

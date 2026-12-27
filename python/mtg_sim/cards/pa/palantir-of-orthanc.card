@@ -1,0 +1,26 @@
+// Palantír of Orthanc | a68b5c20
+(name: "Palantír of Orthanc", mana_cost: "{3}", supertypes: [Legendary], types: [Artifact], abilities: [Triggered(when: Step(step: End, whose: You), body: (targets: [(what: [Opponent])], effects: [PutCounters(kind: "influence", on: This), Act(act: Scry, count: N(2)), May(who: Target(0), then: [Draw(who: You)], or_else: [Mill(who: You, count: Counters("influence", This), slot: "it"), LoseLife(who: Target(0), amount: ManaValue(Slot("it")))])]))])
+
+- a card for me
+me: Palantír of Orthanc
+me library: Hill Giant; Shock; Memnite
+to my end -> Shock; yes
+= Palantír of Orthanc influence 1
+= me hand Hill Giant
+= opp life 20
+
+- or not
+me: Palantír of Orthanc (influence 1)
+me library: Memnite; Craw Wurm; Hill Giant; Shock; Mind Stone
+to my end -> Memnite; no
+= Palantír of Orthanc influence 2
+= me hand none
+= me graveyard Craw Wurm; Hill Giant
+= opp life 10
+= me top Shock
+
+- only in my turn
+me: Palantír of Orthanc
+start: opp main
+to opp end
+= Palantír of Orthanc influence 0

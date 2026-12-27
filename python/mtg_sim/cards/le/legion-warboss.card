@@ -1,0 +1,16 @@
+// Legion Warboss | 5721f733
+(name: "Legion Warboss", mana_cost: "{2}{R}", types: [Creature], subtypes: ["Goblin", "Soldier"], power: 2, toughness: 2, abilities: [Keyword(Mentor), Triggered(when: Step(step: BeginCombat, whose: You), body: (effects: [Create(token: New(colors: [Red], types: [Creature], subtypes: ["Goblin"], power: N(1), toughness: N(1)), slot: "made"), Lasting(what: Slot("made"), does: [Gain([Keyword(Haste)])]), Rules(rules: [Must(what: Attack(what: [Among(Slot("made"))]))], until: EndOfCombat)]))])
+
+- it attacks
+me: Legion Warboss
+to my main2
+= me board Goblin; Legion Warboss
+= opp life 19
+= Goblin 1/1
+= Goblin is red
+
+- not in theirs
+me: Legion Warboss
+start: opp main
+to opp main2
+= me board Legion Warboss

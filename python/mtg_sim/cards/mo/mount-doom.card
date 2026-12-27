@@ -1,0 +1,27 @@
+// Mount Doom | 3f356814
+// untested: a third would only be offered
+(name: "Mount Doom", supertypes: [Legendary], types: [Land], abilities: [Activated(cost: [Tap, Life(N(1))], body: (effects: [AddManaOf(choices: These([Black, Red]))])), Activated(cost: [Mana("{1}{B}{R}"), Tap], body: (effects: [Damage(to: Opponents, amount: N(1))])), Activated(cost: [Mana("{5}{B}{R}"), Tap, Sacrifice(what: [This]), Sacrifice(what: [Supertype(Legendary), Type(Artifact)])], sorcery_speed: true, body: (effects: [Choose(from: [Type(Creature)], min: N(0), max: N(2), slot: "saved"), Destroy(All([Type(Creature), Not(Among(Slot("saved")))]))]))])
+
+- two are saved
+me: Mount Doom; Mox Amber; Memnite; Hill Giant; Mind Stone
+opp: Craw Wurm; Goblin Piker; Shivan Dragon
+activate Mount Doom #2 -> Hill Giant; Craw Wurm
+= me board Hill Giant; Mind Stone
+= opp board Craw Wurm
+= me graveyard Memnite; Mount Doom; Mox Amber
+
+- none
+me: Mount Doom; Mox Amber; Memnite; Hill Giant
+activate Mount Doom #2 -> none
+= me board none
+
+- nothing legendary
+me: Mount Doom; Mind Stone; Memnite
+= me cant activate Mount Doom #3
+
+- not at that time
+me: Mount Doom; Mox Amber; Memnite
+start: opp main
+= me cant activate Mount Doom #3
+to my main
+= me can activate Mount Doom #3
