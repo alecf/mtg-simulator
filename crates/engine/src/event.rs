@@ -1129,8 +1129,8 @@ impl Game {
     pub(crate) fn lower(&self, e: &Event) -> (bool, Vec<Event>) {
         match e {
             // Other moves from a library to a hand aren't draws. [CR 121.5]
-            Event::Draw { player } => match self.player(*player).library.last() {
-                Some(&obj) => (true, vec![simple_move(obj, Zone::Hand, MoveCause::Draw)]),
+            Event::Draw { player } => match self.cards_from_top(*player).next() {
+                Some(obj) => (true, vec![simple_move(obj, Zone::Hand, MoveCause::Draw)]),
                 None => (false, vec![Event::DrawFromEmpty { player: *player }]),
             },
             Event::Mill { player, count } => (true, self.mill(*player, *count as usize)),
@@ -1566,6 +1566,12 @@ impl Game {
         self.turn.blockers = blockers;
     }
 
+    /// That an ability of this has been activated, be it a mana ability or not. [CR 700.10]
+    pub(crate) fn note_activation(&mut self, by: PlayerId, source: ObjId) {
+        self.turn.sources.push(source);
+        self.turn.activations.push((by, source));
+    }
+
     fn counters_mut(&mut self, on: Entity) -> &mut Counters {
         match on {
             Entity::Player(p) => &mut self.players[p.index()].counters,
@@ -1630,6 +1636,7 @@ impl Game {
                 self.turn.cast_before = cast.into_iter().map(|(by, _)| by).collect();
                 self.turn.buried = 0;
                 self.turn.sources.clear();
+                self.turn.activations.clear();
                 self.turn.used.clear();
                 self.turn.done_once.clear();
                 self.turn.left.clear();
@@ -2178,7 +2185,7 @@ impl Game {
                 }
             }
             Event::Speed { player, to } => self.players[player.index()].speed = Some(*to),
-            Event::Activated { source, .. } => self.turn.sources.push(*source),
+            Event::Activated { player, source, .. } => self.note_activation(*player, *source),
             Event::Find { .. } => {}
             Event::UsePermission { source, this } => self.turn.used.push((*source, *this)),
             Event::Expend { player, now, .. } => self.players[player.index()].expended = *now,
@@ -2214,7 +2221,9 @@ impl Game {
                 let (team, turn) = (self.active_players(), self.turn.number);
                 self.lasting.retain(|e| match e.lasts {
                     Lasts::ThisTurn => e.marker != marker,
-                    Lasts::EndOfTurnOf(p, after) => !team.contains(&p) || turn <= after,
+                    Lasts::EndOfTurnOf(p, after) | Lasts::DuringTurnOf(p, after) => {
+                        !team.contains(&p) || turn <= after
+                    }
                     _ => true,
                 });
                 let hurt: Vec<_> = self

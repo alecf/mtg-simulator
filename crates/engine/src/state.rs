@@ -297,6 +297,10 @@ pub struct Links {
     /// Stored results: how many sides each die had, and its result. [CR 706.8a]
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub dice: Vec<(u32, i32)>,
+    /// Of an emblem: what made it, and which of its links. "Cards exiled with [the planeswalker]"
+    /// are those that are exiled later, too. [CR 607.2b]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub of: Option<(ObjId, u64)>,
 }
 
 /// What made an ability trigger.
@@ -1174,6 +1178,9 @@ pub struct Turn {
     pub(crate) activated: Vec<(PlayerId, Keyword)>,
     /// The sources of the abilities activated this turn. [CR 700.10]
     pub(crate) sources: Vec<ObjId>,
+    /// The same with who activated them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) activations: Vec<(PlayerId, ObjId)>,
     /// The permissions used this turn that work only once each turn: whose abilities they are.
     pub(crate) used: Vec<(ObjId, AbilityId)>,
     /// Who has done what an ability says to do only once each turn. [CR 603.2h]
@@ -1232,6 +1239,7 @@ impl Turn {
             cast: vec![],
             buried: 0,
             sources: vec![],
+            activations: vec![],
             used: vec![],
             left: vec![],
             hits: vec![],
