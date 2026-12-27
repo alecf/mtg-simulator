@@ -60,7 +60,7 @@ SPELL_TYPES = TYPES | {"instant": "Type(Instant)", "sorcery": "Type(Sorcery)"}
 SUPERTYPES = {"legendary": "Legendary", "basic": "Basic", "snow": "Snow"}
 CARD_TYPES = {
     *("Creature", "Artifact", "Enchantment", "Land", "Planeswalker", "Instant", "Sorcery"),
-    "Kindred", "Battle",
+    "Kindred", "Battle", "Conspiracy",
 }  # fmt: skip
 
 #: Keywords that are one word in the format.
@@ -2989,7 +2989,12 @@ def conditional(t: Text, m: re.Match[str]) -> list[str]:
     if ". " in m[2] or re.search(r"\binstead\b", m[2]):
         raise Refused(m[2])
     cond, before = t.condition(m[1]), len(t.targets)
+    unclear = t.unclear
+    if re.match(r"~ (?:is|has|isn't|doesn't)\b", m[1]) and not (t.targets or t.spell):
+        # "It" is not something that was made before.
+        t.made, t.it, t.unclear = None, "This", False
     then = t.effects(spell_does(t, m[1], m[2]) + ".")
+    t.unclear |= unclear
     if said := paid(m[1]):
         # Those are chosen only if it was paid. [CR 702.33g, 702.174m, 702.194c]
         if t.spell:
@@ -4914,7 +4919,7 @@ def asked(t: Text, p: str) -> str | None:
     if ref == "Host(This)" and t.it:
         # "If enchanted creature is red, tap it."
         t.it = ref
-    elif m[1] == "~" and t.it == "Triggering":
+    elif m[1] == "~" and (t.it == "Triggering" or not (t.it or t.targets or t.spell)):
         # "If ~ isn't a creature, it becomes one", which isn't about what the event was about.
         t.it = "This"
     negate = m[2] in ("isn't", "doesn't have") or bool(m[4])
@@ -5169,6 +5174,8 @@ def clear_it(effect: str) -> bool:
     if not first:
         return True
     before = effect[: first.start()]
+    if re.fullmatch(r"(?:Transform|Untap|Tap) ~, then \w+ |Put an? \S+ counter on ~\. .*", before):
+        return first[0] == "it"
     named = re.search(
         r"\btarget (?!player|opponent)|^(?:[Cc]reate|[Ss]earch your library for) ", before
     )
@@ -5724,6 +5731,8 @@ def if_done(t: Text, m: re.Match[str]) -> list[str]:
 
 @rule(r"if ([^.]+?), ([^.]+)\. Otherwise, (.+)")
 def otherwise(t: Text, m: re.Match[str]) -> list[str]:
+    if ". Then if " in m[3]:
+        raise Refused("where the other case ends")
     cond = t.condition(m[1])
     other = deepcopy(t)
     then, or_else = t.effects(m[2] + "."), other.effects(m[3] + ".")
@@ -6074,6 +6083,8 @@ class Parser:
         self.name = ""
         #: Why the rule for a line that looks like this one didn't take it.
         self.why: Refused | None = None
+        #: Of a card that melds: the name of the other one.
+        self.melds_with: str | None = None
         self.card_x = self.morph_x = False
 
     def __deepcopy__(self, memo: object) -> Parser:
@@ -6189,7 +6200,10 @@ class Parser:
             if others and not clear_it(effect):
                 raise Refused("what is it")
             itself = "~" in cost or "this card" in cost
-            named = re.match(r"(?:Until end of turn, )?~ ", effect)
+            named = re.match(
+                r"(?:Until end of turn, )?~ |(?:Transform|Untap|Tap) ~, |Put an? \S+ counter on ~\.",
+                effect,
+            )
             t.it = "This" if "~" in cost or effect.startswith("It ") or (others and named) else None
             if effect.startswith("It ") and not itself:
                 raise Refused("what is it")
@@ -6372,6 +6386,8 @@ class Parser:
                 raise Refused(line)
             small = f'mana_cost: "{m[1]}", power: {m[2]}, toughness: {m[3]}'
             return f"({self.face(c | {'oracle_text': rest})}, other: Prototype({small}))"
+        if c["layout"] == "meld":
+            return self.meld(c)
         kind = LAYOUTS.get(c["layout"])
         if kind is None or len(c.get("card_faces", [])) != 2:
             raise Refused(f"layout {c['layout']}")
@@ -6381,6 +6397,22 @@ class Parser:
         if first["type_line"].endswith("Room"):
             kind = "Room"
         return f"({self.face(first)}, other: {kind}({self.face(second)}))"
+
+    def meld(self, c: Json) -> str:
+        """One of two that meld. The one that says how also says what becomes of them."""
+        if "meld" not in c:
+            raise Refused("what it melds with isn't known")
+        other, result = c["meld"]["with"], c["meld"]["into"]
+        self.melds_with = other
+        try:
+            # The name of what they become can begin like that of this card.
+            into = f" into {result['name']}." if result else "."
+            text = c["oracle_text"].replace(f"meld them{into}", "meld them.")
+            face = self.face(c | {"oracle_text": text})
+        finally:
+            self.melds_with = None
+        into = f", into: ({self.face(result)})" if result else ""
+        return f'({face}, other: Meld(with: "{other}"{into}))'
 
     def draft(self, c: Json) -> Draft:
         """As much of it as is understood, for somebody else to finish. Raises Refused if that
