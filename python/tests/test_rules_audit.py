@@ -147,10 +147,10 @@ def test_each_player_may_do_all_of_it() -> None:
     ],
 )
 def test_the_engine_asks_only_one_player(text: str) -> None:
-    """So they are asked one after the other."""
+    """So they are asked one after the other, and do all of it themselves."""
     ron = meaning(text, "Sorcery")
     assert re.search(
-        r'ForEach\(what: (Players|Opponents), slot: "(they|p)", do: \[May\(who: Slot', ron
+        r'ForEach\(what: (Players|Opponents), slot: "[^"]+", do: \[May\(who: Slot', ron
     )
     assert ron.count("Players") + ron.count("Opponents") == 1
 
@@ -342,11 +342,12 @@ def test_where_a_name_ends() -> None:
         "Sorcery",
     )
     assert 'OneOf([Named("Halvar, God of Battle"), Subtype("Equipment")])' in ron
-    refused(
+    ron = meaning(
         "Search your library and graveyard for a card named Forest, a card named Grizzly Bears, "
         "and a card named Hill Giant. Reveal those cards, put them into your hand, then shuffle.",
         "Sorcery",
     )
+    assert re.findall(r'Named\("([^"]+)"\)', ron) == ["Forest", "Grizzly Bears", "Hill Giant"]
 
 
 def test_twice_its_own_power() -> None:
