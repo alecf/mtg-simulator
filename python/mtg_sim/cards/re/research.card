@@ -1,0 +1,19 @@
+// Research | 6718f036
+// untested: how much `done` is doesn't matter as long as it is something
+(name: "Research", mana_cost: "{G}{U}", types: [Instant], abilities: [Spell(effects: [Choose(from: [In(Outside), OwnedBy(You)], min: N(0), max: N(4), slot: "it"), Move(what: Slot("it"), to: Library), Shuffle()])], other: Split(name: "Development", mana_cost: "{3}{U}{R}", types: [Instant], abilities: [Spell(effects: [Process(does: [Remember(slot: "n", value: Sum([Stored("n"), N(1)])), Remember(slot: "done", value: N(0)), ForEach(what: Opponents, slot: "they", do: [If(cond: Compare(Stored("done"), Eq, N(0)), then: [May(who: Slot("they"), then: [Draw(who: You), Remember(slot: "done", value: N(1))])])]), If(cond: Compare(Stored("done"), Eq, N(0)), then: [Create(token: New(colors: [Red], types: [Creature], subtypes: ["Elemental"], power: N(3), toughness: N(1)))])], again: Compare(Stored("n"), Lt, N(3)))])]))
+
+- they choose each time
+me hand: Research
+me library: 5 Memnite
+cast Development -> yes; no; no
+= me hand Memnite
+= me count Elemental 2
+= Elemental 3/1
+= Elemental is red
+
+- always the cards
+me hand: Research
+me library: 5 Memnite
+cast Development -> yes; yes; yes
+= me hand 3 Memnite
+= me count Elemental 0

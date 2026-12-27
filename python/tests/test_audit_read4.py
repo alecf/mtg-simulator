@@ -35,6 +35,19 @@ def test_only_what_was_exiled_comes_back() -> None:
     t.settle()
     assert t.names() == []
     assert t.names("graveyard") == [name, "Murder"]
+    # The same if it returns only later.
+    for killed in (False, True):
+        t = Table(["Saltskitter"], ["Hill Giant", "Murder"], step="Upkeep")
+        t.to("PrecombatMain")
+        begin(t, T.Cast, "Hill Giant")
+        while "Hill Giant" not in t.names():
+            t.game.submit(T.Choose(0))
+        if killed:
+            begin(t, T.Cast, "Murder", "Saltskitter")
+        t.settle()
+        assert "Saltskitter" not in t.names()
+        t.to("End")
+        assert ("Saltskitter" in t.names()) is not killed
 
 
 # [CR 400.7]

@@ -265,3 +265,12 @@ fn a_leyline() {
     s.to_turn(A, Step::PrecombatMain);
     assert!(s.stack().is_empty());
 }
+
+// One that begins there without loyalty has no counters, and is gone at once. [CR 306.5b, 306.9, 704.5i]
+#[test]
+fn a_planeswalker_without_loyalty() {
+    let walker = r#"[(name: "Nobody", types: [Planeswalker], loyalty: 0)]"#;
+    let s = Scenario::with(|c| c.check_invariants = true).define(walker).battlefield(A, "Nobody");
+    let s = s.library(A, "Forest").library(B, "Forest").start(A, Step::Upkeep);
+    assert_eq!(s.names(A, Zone::Graveyard), ["Nobody"]);
+}
