@@ -5,7 +5,7 @@ use crate::{
     card::{Ability, Adjust, Affected, Condition, Cost, CostChange, Value},
     eval::{Paying, Scope},
     kinds::Has,
-    state::Game,
+    state::{Game, Zone},
     types::{ColorSet, Entity, EnumSet, ManaCost, ManaSymbol, ManaType, ObjId, PlayerId},
 };
 use serde::{Deserialize, Serialize};
@@ -247,15 +247,17 @@ impl Game {
         let all = &changers.costs;
         if s.paying == Paying::Else {
             let (mut mana, others) = split_cost(cost, s.x as usize);
-            if changers.any_mana {
+            self.settle_x_mana(&mut mana, s);
+            if changers.any_mana || self.spends_any_mana(s) {
                 self.loosen(&mut mana, s);
             }
             return (mana, others);
         }
         let (mut mana, others) = split_cost(&[cost, more].concat(), s.x as usize);
+        self.settle_x_mana(&mut mana, s);
         mana = least_left(&mana, self.reductions(all, s, true));
         pad(&mut mana, self.least_mana(all, s, true));
-        if changers.any_mana {
+        if changers.any_mana || self.spends_any_mana(s) {
             self.loosen(&mut mana, s);
         }
         (mana, others)
@@ -264,6 +266,13 @@ impl Game {
     /// Mana spent as though it were of any color or type. This changes only what can be
     /// spent, so what was spent remains what it was. [CR 609.4b, 118.14]
     pub(crate) fn loosen(&self, mana: &mut [Need], s: &Scope) {
+        if self.spends_any_mana(s) {
+            for need in mana.iter_mut() {
+                if let Need::Type(t) = need {
+                    *need = Need::Like(*t);
+                }
+            }
+        }
         for w in self.working(&[Has::AnyMana]) {
             let Ability::AnyMana { of, colors_only } = w.ability else { continue };
             let applies = w.you == s.you
@@ -277,6 +286,33 @@ impl Game {
                 }
             }
         }
+    }
+
+    /// Whether what lets this spell be cast says that mana of any type can be spent on it.
+    /// [CR 609.4b]
+    fn spends_any_mana(&self, s: &Scope) -> bool {
+        s.paying == Paying::Cast
+            && match self.obj(s.source) {
+                o if o.zone == Zone::Stack => o.any_mana,
+                o => self.allows_any_mana(s.you, o.id),
+            }
+    }
+    /// "Spend only [black] mana on X." [CR 107.3a]
+    pub(crate) fn settle_x_mana(&self, mana: &mut [Need], s: &Scope) {
+        let only = self.chars(s.source).abilities.iter().find_map(|a| match a {
+            Ability::XOnly(kind) => Some(*kind),
+            _ => None,
+        });
+        let Some(kind) = only.filter(|_| s.x > 0 && s.paying.is_total()) else { return };
+        let mut left = s.x;
+        for need in mana.iter_mut().filter(|n| **n == Need::Any) {
+            if left > 0 {
+                *need = Need::Type(kind);
+                left -= 1;
+            }
+        }
+        // The most particular ones come first.
+        mana.sort_by_key(|n| *n == Need::Any);
     }
 
     /// Whether this player has cast that many spells this turn.

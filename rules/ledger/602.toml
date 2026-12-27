@@ -21,6 +21,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/abilities.rs::exiling_cards_from_the_graveyard",
   "crates/cards/tests/rules/examples.rs::the_activation_cost",
+  "crates/cards/tests/rules/wanted_last.rs::unattached_to_pay",
 ]
 examples = [
   { hash = "f78ab8121104", tests = ["crates/cards/tests/rules/examples.rs::the_activation_cost"] },
@@ -72,7 +73,10 @@ code = [
 tests = [
   "crates/cards/tests/rules/abilities.rs::activating_an_ability",
   "crates/cards/tests/rules/abilities.rs::an_ability_in_the_graveyard",
+  "crates/cards/tests/rules/more_ways.rs::an_ability_in_exile",
   "crates/cards/tests/rules/ranges.rs::aether_storm",
+  "crates/cards/tests/rules/wanted_more.rs::an_ability_is_copied",
+  "crates/cards/tests/rules/x.rs::exiling_itself_from_the_graveyard",
 ]
 
 ["602.2a"]
@@ -100,6 +104,7 @@ code = [
   "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/card.rs::hand",
   "crates/engine/src/decision.rs",
+  "crates/engine/src/eval.rs::is_total",
   "crates/engine/src/event.rs",
   "crates/engine/src/keywords.rs",
   "crates/engine/src/total.rs::changes_said",
@@ -113,6 +118,8 @@ tests = [
   "crates/cards/tests/rules/crew_keywords.rs::frenzied_raider",
   "crates/cards/tests/rules/main.rs::counters_of_another_kind_do_not_pay",
   "crates/cards/tests/rules/mana.rs::food_chain",
+  "crates/cards/tests/rules/more_ways.rs::an_ability_that_costs_as_much_as_a_number",
+  "crates/cards/tests/rules/more_ways.rs::x_says_what_to_discard",
   "crates/cards/tests/rules/second_look.rs::an_opponent_chosen_for_x",
   "crates/cards/tests/rules/totals.rs::abilities_costing_less",
   "crates/cards/tests/rules/totals.rs::abilities_costing_more",
@@ -121,6 +128,8 @@ tests = [
   "crates/cards/tests/rules/wanted.rs::counted_before_it_is_paid",
   "crates/cards/tests/rules/wanted.rs::x_cannot_be_zero",
   "crates/cards/tests/rules/wanted_costs.rs::an_ability_that_costs_less_for_each",
+  "crates/cards/tests/rules/wanted_last.rs::not_the_target_of_abilities_only",
+  "crates/cards/tests/rules/x.rs::a_mode_and_an_ability_for_some_x",
   "crates/cards/tests/rules/x.rs::x_defined_by_the_ability",
 ]
 
@@ -201,6 +210,7 @@ code = [
   "crates/engine/src/announce.rs::may_use",
   "crates/engine/src/card.rs::hand",
   "crates/engine/src/event.rs",
+  "crates/engine/src/keywords.rs",
   "crates/engine/src/state.rs::cast_with",
 ]
 tests = [
@@ -210,6 +220,7 @@ tests = [
   "crates/cards/tests/rules/layer_corners.rs::gifts_are_different_abilities",
   "crates/cards/tests/rules/unnoticed.rs::a_mana_ability_once_each_turn",
   "crates/cards/tests/rules/vanguards.rs::chronatog_avatar",
+  "crates/cards/tests/rules/wanted_extra.rs::equipping_once_each_turn",
 ]
 
 ["602.5c"]
@@ -227,11 +238,13 @@ hash = "2430794f48a1"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::hand",
+  "crates/engine/src/limits.rs::as_though_flash",
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::only_as_a_sorcery",
   "crates/cards/tests/rules/hidden_keywords.rs::unearthing_nothing",
   "crates/cards/tests/rules/tokens.rs::mutagen",
+  "crates/cards/tests/rules/wanted_ways.rs::equipping_like_an_instant",
 ]
 
 ["602.5e"]
