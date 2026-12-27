@@ -37,7 +37,7 @@ Check:
   = me board has A   = me board lacks A   = me count Zombie 2    = me top Shock    = me library 28    = me poison 1
   = me untapped 18   (lands left after paying, of 20)    = opp saw Shock    = opp unseen Shock   (in a hand or library, once revealed)
   = X 3/3    = X has flying    = X lacks haste    = X tapped    = X +1/+1 2    = X loyalty 4    = X damage 2    = X is Goblin   (type, color, token, goaded; or isnt)
-  = me can cast X    = me cant activate X    = me cant attack X    = cast X targets A; opp   (all legal first targets)
+  = me can cast X    = me cant activate X #2    = me cant attack X    = cast X targets A; opp   (all legal first targets)
 """
 
 BASICS = ("Plains", "Island", "Swamp", "Mountain", "Forest")
@@ -538,7 +538,10 @@ class Table:
             d = t.decision()
             if d is None or d["reason"] != "Priority" or d["decider"] != player:
                 raise Wrong(f"nobody asks {('me', 'opp')[player]} that now: {d and d['reason']}")
-            can = bool(t.options(player, verb, name))
+            nth = 1
+            if m := re.fullmatch(r"(.+) #(\d+)", name):
+                name, nth = m[1], int(m[2])
+            can = len(t.options(player, verb, name)) >= nth
         if can != yes:
             raise Wrong(f"it {'can' if can else 'cannot'}")
 

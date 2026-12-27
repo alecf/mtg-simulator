@@ -1,0 +1,31 @@
+// Urza's Tower | cf8cd277
+(name: "Urza's Tower", types: [Land], subtypes: ["Urza's", "Tower"], abilities: [Activated(cost: [Tap], body: (effects: [If(cond: AllOf([Exists([Subtype("Urza's"), Subtype("Mine"), ControlledBy(You)]), Exists([Subtype("Urza's"), Subtype("Power-Plant"), ControlledBy(You)])]), then: [AddMana([Colorless, Colorless, Colorless])], or_else: [AddMana([Colorless])])]))])
+
+- all three
+me: Urza's Tower; Urza's Mine; Urza's Power Plant
+me lands: none
+me hand: Meteor Golem; Ulamog's Crusher
+cast Ulamog's Crusher
+= me hand Meteor Golem; Ulamog's Crusher
+cast Meteor Golem
+= me hand Ulamog's Crusher
+
+- without Urza's Power Plant
+me: Urza's Tower; Urza's Mine
+me lands: none
+me hand: Mind Stone; Manalith
+opp: Urza's Power Plant
+cast Manalith
+= me hand Manalith; Mind Stone
+cast Mind Stone
+= me hand Manalith
+
+- without Urza's Mine
+me: Urza's Tower; Urza's Power Plant
+me lands: none
+me hand: Mind Stone; Manalith
+opp: Urza's Mine
+cast Manalith
+= me hand Manalith; Mind Stone
+cast Mind Stone
+= me hand Manalith

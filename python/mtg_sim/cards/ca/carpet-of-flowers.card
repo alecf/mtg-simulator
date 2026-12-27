@@ -1,0 +1,38 @@
+// Carpet of Flowers | 02d84875
+(name: "Carpet of Flowers", mana_cost: "{G}", types: [Enchantment], abilities: [Triggered(when: AnyOf([Step(step: PrecombatMain, whose: You), Step(step: PostcombatMain, whose: You)]), only_if: Not(Compare(Stored("turn"), Eq, TurnNumber)), body: (targets: [(what: [Opponent])], effects: [May(then: [Remember(slot: "x", value: Count(All([Subtype("Island"), ControlledBy(Target(0))]))), If(cond: Compare(Stored("x"), Gt, N(0)), then: [AddManaOf(choices: AnyColor, count: Stored("x"), same: true), Remember(slot: "turn", value: TurnNumber), Link("turn")])])]))])
+
+- once in a turn
+me: Carpet of Flowers
+me lands: none
+me hand: Hill Giant; Mind Stone
+opp lands: 4 Island; Mountain
+start: opp main
+to my main -> yes; red
+= me can cast Hill Giant
+to my main2
+= me cant cast Mind Stone
+to opp main
+to my main -> yes; red
+= me can cast Hill Giant
+
+- one, and none
+me: Carpet of Flowers
+me lands: none
+me hand: Shock; Memnite
+opp lands: Island; Mountain
+start: opp main
+to my main -> yes; red
+= me can cast Shock
+to my main2
+= me cant cast Shock
+
+- in the second one, if not in the first
+me: Carpet of Flowers
+me lands: none
+me hand: Hill Giant
+opp lands: 4 Island; Mountain
+start: opp main
+to my main -> no
+= me cant cast Hill Giant
+to my main2 -> yes; red
+= me can cast Hill Giant
