@@ -132,6 +132,7 @@ tests = [
   "crates/cards/tests/rules/replacing.rs::a_thief_each",
   "crates/cards/tests/rules/replacing.rs::drawing_twice_as_many",
   "crates/cards/tests/rules/replacing.rs::twice_as_many_tokens",
+  "crates/cards/tests/rules/wanted_too.rs::one_token_of_each",
 ]
 examples = [
   { hash = "6771acb77839", tests = ["crates/cards/tests/rules/preventing.rs::doubled_twice"] },
@@ -239,6 +240,7 @@ tests = [
   "crates/cards/tests/rules/skipping.rs::savor_the_moment",
   "crates/cards/tests/rules/skipping.rs::stonehorn_dignitary",
   "crates/cards/tests/rules/skipping.rs::yosei",
+  "crates/cards/tests/rules/wanted_too.rs::extra_turns_are_skipped",
 ]
 
 ["614.10a"]
@@ -439,6 +441,7 @@ tests = [
   "crates/cards/tests/rules/entering.rs::galvanic_blast",
   "crates/cards/tests/rules/interactions.rs::countered_and_put_somewhere_else",
   "crates/cards/tests/rules/interactions.rs::not_countered_this_way",
+  "crates/cards/tests/rules/wanted_costs.rs::countered_and_put_off",
 ]
 
 ["614.16"]

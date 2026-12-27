@@ -27,6 +27,9 @@ note = "Ability words have no rules meaning; card data writes out the ability it
 code = [
   "crates/engine/src/card.rs::battlefield",
 ]
+tests = [
+  "crates/cards/tests/rules/wanted_costs.rs::less_from_the_command_zone",
+]
 
 ["207.2d"]
 hash = "8bea6e936f2a"
