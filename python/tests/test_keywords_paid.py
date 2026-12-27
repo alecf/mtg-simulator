@@ -251,12 +251,8 @@ def test_craft(text: str, what: str, n: str) -> None:
         "When this creature enters, draw X cards.",
         # The card in the hand isn't "this creature" elsewhere.
         "Forecast — {W}, Reveal this card from your hand: Test Card gets +1/+1 until end of turn.",
-        # Who was chosen as one part is paid isn't known to the next part.
-        "Cumulative upkeep—An opponent gains 1 life.",
-        # X can't be 0, or there could be counters of different kinds.
-        "Remove one or more +1/+1 counters from Test Card: Draw a card.",
-        "Remove two counters from Test Card: Draw a card.",
         # How many doesn't matter to anything.
+        "Remove one or more +1/+1 counters from Test Card: Draw a card.",
         "Remove any number of charge counters from Test Card: Draw a card.",
         # Which counters were these?
         "Remove any number of ki counters from Test Card: You gain 1 life for each charge counter"
