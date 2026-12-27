@@ -505,15 +505,6 @@ def draw_or_burn(t: Text, m: re.Match[str]) -> list[str]:
     ]
 
 
-@rule(r"shuffle (?:~|this card) into your library from your graveyard")
-def out_of_the_graveyard(t: Text, m: re.Match[str]) -> list[str]:
-    remember(t, pile=None, one=None, taken=())
-    return [
-        "If(cond: Is(Those(Now(This), [In(Graveyard)]), []), "
-        "then: [Move(what: Now(This), to: Library), Shuffle(who: Owner(This))])"
-    ]
-
-
 @more("value", r"the damage dealt to target opponent this turn")
 def hurt_already(t: Text, m: re.Match[str]) -> str:
     return f"DamageTaken({t.target('target opponent')})"
