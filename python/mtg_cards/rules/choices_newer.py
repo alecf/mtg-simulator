@@ -587,7 +587,7 @@ LINES: dict[str, list[str]] = {
             "AddMana([White, Blue, Black, Red, Green])",
             "Delayed(this_turn: true, next: true, ability: (when: Casts(who: You), body: (effects: ["
             f'ExileUntil(until: [{CARDS}, ManaValue(Lt, ManaValue(Triggering))], slot: "it", all: "all"), '
-            + rules(f"MayPlay(what: {IT}, {FREELY})")
+            + rules(f"MayPlay(what: Those({IT}, [Not(Type(Land))]), {FREELY})")
             + f", Move(what: Those({ALL}, [In(Exile), Not(Among({IT}))]), to: Library, bottom: true, random: true)])))",
         )
     ],
@@ -644,13 +644,6 @@ LINES: dict[str, list[str]] = {
     # Rosheen Meanderer
     "{T}: Add {C}{C}{C}{C}. Spend this mana only on costs that contain {X}.": [
         activated("Tap", "AddManaOf(choices: These([Colorless]), count: N(4), only: [ForX])")
-    ],
-    # Elfhame Druid
-    "{T}: Add {G}{G}. Spend this mana only to cast kicked spells.": [
-        activated(
-            "Tap",
-            'AddManaOf(choices: These([Green]), count: N(2), only: [Cast([PaidFor("Kicker")])])',
-        )
     ],
     # Consume Spirit
     "Spend only black mana on X.": ["XOnly(Black)"],
