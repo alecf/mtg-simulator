@@ -1030,8 +1030,8 @@ def label(pick: Json, cards: dict[int, Json], me: int, ask: Asked | None = None)
         case "Because" | "Reduce":
             # After its abilities, or instead of them, come the effects that it has made.
             by = v["obj"] if kind == "Because" else v["source"]
-            what = ("MayPlayFrom", "MayPayToActivate") if kind == "Because" else ("CostChange",)
-            known = by in cards and is_kind(cards[by], v["ability"], *what)
+            kinds_of = ("MayPlayFrom", "MayPayToActivate") if kind == "Because" else ("CostChange",)
+            known = by in cards and is_kind(cards[by], v["ability"], *kinds_of)
             text = f": {ability(by, v['ability'])}" if known else ""
             return result(f"Because of {name(by)}{text}", by)
         case "Counter":
