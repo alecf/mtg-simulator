@@ -99,6 +99,7 @@ hash = "6dc3fe7fb19d"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/event.rs",
   "crates/engine/src/frame.rs::step_turn",
   "crates/engine/src/resolve.rs::carry_out",
@@ -110,6 +111,8 @@ tests = [
   "crates/cards/tests/rules/entering_combat.rs::extra_turns",
   "crates/cards/tests/rules/skipping.rs::an_extra_turn_is_skipped",
   "crates/cards/tests/rules/skipping.rs::savor_the_moment",
+  "crates/cards/tests/rules/wanted_too.rs::an_extra_turn_only_once",
+  "crates/cards/tests/rules/wanted_too.rs::extra_turns_are_skipped",
 ]
 
 ["500.8"]
