@@ -256,10 +256,6 @@ LINES: dict[str, list[str]] = {
             more='only_if: Compare(Counters("charge", This), Ge, N(5)), ',
         )
     ],
-    # Jötun Grunt
-    "Cumulative upkeep—Put two cards from a single graveyard on the bottom of their owner's library.": [
-        "Named(word: CumulativeUpkeep, cost: [OnBottom(what: [In(Graveyard)], count: N(2), together: [SamePlayer])])"
-    ],
     # Notion Thief
     "If an opponent would draw a card except the first one they draw in each of their draw steps, instead that player skips that "
     "draw and you draw a card.": [
