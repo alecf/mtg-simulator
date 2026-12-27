@@ -428,3 +428,257 @@ def test_lands_from_the_graveyard() -> None:
     assert not t.options(T.Cast, "Shock")
     t = Table(graveyard=["Forest"])
     assert not t.options(T.PlayLand, "Forest")
+
+
+# ---- What is so only as long as something else is ----
+
+
+# [CR 205.1a]
+def test_a_god_without_enough_devotion() -> None:
+    god = new(
+        "Test God",
+        "Indestructible\nAs long as your devotion to red is less than three, this creature isn't a "
+        "creature.",
+        "Enchantment Creature — Bear",
+        mana_cost="{2}{R}",
+    )
+    t = Table([god], hand=["Goblin Piker", "Grizzly Bears", "Goblin Piker"])
+    for card, creature in (("Goblin Piker", False), ("Grizzly Bears", False)):
+        t.cast(card)
+        assert ("Creature" in t.the(god).types) == creature
+    t.cast("Goblin Piker")
+    assert "Creature" in t.the(god).types
+    assert "Enchantment" in t.the(god).types
+
+
+AURA = "Enchantment — Aura"
+ENCHANT = "Enchant creature\n"
+
+
+@pytest.mark.parametrize(
+    ("text", "bears", "elves"),
+    [
+        (
+            "Enchanted creature gets +2/+2 as long as it's an Elf. Otherwise, it gets -1/-1.",
+            (1, 1),
+            (3, 3),
+        ),
+        ("Enchanted creature gets +1/+1. If it's an Elf, it gets +0/+3 instead.", (3, 3), (1, 4)),
+        # Bears and Elves are there, and the other one of them is one other creature.
+        ("Enchanted creature gets +2/+2 for each other creature you control.", (4, 4), (3, 3)),
+        # And this is the only enchantment.
+        ("Enchanted creature gets +2/+2 for each other enchantment you control.", (2, 2), (1, 1)),
+        ("Enchanted creature gets +1/+1 for each Aura attached to it.", (3, 3), (2, 2)),
+        (
+            "Enchanted creature gets +0/+1 as long as its controller controls another creature.",
+            (2, 3),
+            (1, 2),
+        ),
+        (
+            "Enchanted creature gets +0/+1 as long as its controller controls no other creatures.",
+            (2, 2),
+            (1, 1),
+        ),
+        ("Enchanted creatures you control get +1/+0.", (3, 2), (2, 1)),
+    ],
+)
+def test_what_an_aura_does(text: str, bears: tuple[int, int], elves: tuple[int, int]) -> None:
+    aura = new(f"Test Aura {hash(text)}", ENCHANT + text, AURA)
+    for name, size in (("Grizzly Bears", bears), ("Llanowar Elves", elves)):
+        t = Table(["Grizzly Bears", "Llanowar Elves"], hand=[aura])
+        t.cast(aura, name)
+        assert t.size(name) == size
+
+
+# [CR 201.5a]
+def test_the_equipment_in_the_ability_that_it_gives() -> None:
+    torch = new(
+        "Test Torch",
+        'Equipped creature has "{T}, Sacrifice Test Torch: Test Torch deals 2 damage to any target."'
+        "\nEquip {1}",
+        "Artifact — Equipment",
+    )
+    t = Table([torch, "Grizzly Bears"])
+    assert not t.options(T.Activate, "Grizzly Bears")
+    t.activate(torch, "Grizzly Bears")
+    t.activate("Grizzly Bears", OPPONENT)
+    assert t.life() == (20, 18)
+    assert (t.names(), t.names("graveyard")) == (["Grizzly Bears"], [torch])
+
+
+# ---- The abilities of others, and those of cards in the hand ----
+
+
+def test_the_abilities_of_cards_in_graveyards() -> None:
+    ooze = new(
+        "Test Ooze",
+        "As long as this creature is on the battlefield, it has all activated abilities of all "
+        "creature cards in all graveyards.",
+    )
+    t = Table([ooze], hand=["Shock"], theirs=["Prodigal Pyromancer"])
+    assert not t.options(T.Activate, ooze)
+    t.cast("Shock", t.the("Prodigal Pyromancer").id)
+    t.activate(ooze, OPPONENT)
+    assert t.life() == (20, 19)
+
+
+# [CR 702.29a]
+def test_cards_in_hand_that_have_cycling() -> None:
+    mystic = new("Test Mystic", "Each creature card in your hand has cycling {1}{U}.")
+    t = Table([mystic], hand=["Grizzly Bears", "Shock"], their_hand=["Grizzly Bears"])
+    assert not t.options(T.Activate, "Shock")
+    t.activate("Grizzly Bears")
+    assert (t.names("graveyard"), t.drawn()) == (["Grizzly Bears"], 1)
+
+
+# [CR 305.1, 601.3]
+def test_colorless_spells_are_not_lands() -> None:
+    forge = new("Test Forge", "You may cast colorless spells from your graveyard.", "Artifact")
+    t = Table([forge], graveyard=["Forest", "Mind Stone", "Shock"])
+    assert t.options(T.Cast, "Mind Stone")
+    assert not t.options(T.Cast, "Shock")
+    assert not [i for i in t.options(T.PlayLand, "Forest")]
+
+
+# ---- What can't be a target, and what can't block ----
+
+
+# [CR 115.4, 702.11b]
+@pytest.mark.parametrize(
+    ("text", "possible"),
+    [
+        ("black spells or abilities from black sources.", False),
+        ("white or black spells.", False),
+        ("spells your opponents control.", False),
+        ("red spells or abilities from red sources.", True),
+        ("Aura spells.", True),
+    ],
+)
+def test_what_cannot_be_the_target(text: str, possible: bool) -> None:
+    warded = new(f"Test Warded {text}", f"This creature can't be the target of {text}")
+    t = Table(hand=["Doom Blade"], theirs=[warded, "Grizzly Bears"])
+    t.game.submit(T.Choose(t.options(T.Cast, "Doom Blade")[0]))
+    assert t.game.decision and isinstance(t.game.decision.kind, T.SelectObjects)
+    assert (t.the(warded).id in t.game.decision.kind.candidates) == possible
+
+
+def test_what_is_only_about_abilities_is_refused() -> None:
+    """A card in a hand would be taken for the source of an ability."""
+    with pytest.raises(Refused):
+        new("Test Shanna", "This creature can't be the target of abilities your opponents control.")
+
+
+def blockers(t: Table, attacker: str) -> set[int]:
+    while t.game.decision and t.game.decision.reason != "Blockers":
+        d = t.game.decision
+        attack = T.Attack({t.the(attacker).id: OPPONENT})
+        t.game.submit(attack if d.reason == "Attackers" else T.Choose(0))
+        if t.game.observe(0).step == "PostcombatMain":
+            return set()
+    assert t.game.decision and isinstance(t.game.decision.kind, T.DeclareBlockers)
+    return {b for b, _ in t.game.decision.kind.pairs}
+
+
+# [CR 509.1b]
+@pytest.mark.parametrize(
+    ("text", "who"),
+    [
+        ("Creatures with power less than this creature's power can't block it.", ["Grizzly Bears"]),
+        (
+            "This creature can't be blocked except by artifact creatures and/or white creatures.",
+            ["Ornithopter"],
+        ),
+        (
+            "This creature can't be blocked by creatures with greater power.",
+            ["Ornithopter", "Llanowar Elves", "Grizzly Bears"],
+        ),  # fmt: skip
+        ("Creatures your opponents control can't block.", []),
+    ],
+)
+def test_what_cannot_block_it(text: str, who: list[str]) -> None:
+    attacker = new(f"Test Attacker {text}", text)
+    t = Table([attacker], theirs=["Ornithopter", "Llanowar Elves", "Grizzly Bears", "Hill Giant"])
+    can = blockers(t, attacker)
+    everyone = {"Ornithopter", "Llanowar Elves", "Grizzly Bears", "Hill Giant"}
+    if text.startswith("Creatures with power"):
+        who = [*who, "Hill Giant"]
+    assert {n for n in everyone if t.the(n).id in can} == set(who)
+
+
+# ---- Players ----
+
+
+# [CR 119.7]
+def test_life_that_cannot_change() -> None:
+    emperor = new("Test Emperor", "Your life total can't change.")
+    t = Table([emperor], hand=["Shock", "Shock"])
+    t.cast("Shock", T.Player(0))
+    assert t.life() == (20, 20)
+    t.cast("Shock", OPPONENT)
+    assert t.life() == (20, 18)
+
+
+# [CR 614.12]
+def test_counters_for_opponents_who_lost_life() -> None:
+    gev = new(
+        "Test Gev",
+        "Other creatures you control enter with an additional +1/+1 counter on them for each "
+        "opponent who lost life this turn.",
+    )
+    t = Table([gev], hand=["Grizzly Bears", "Shock", "Llanowar Elves"])
+    t.cast("Grizzly Bears")
+    assert t.size("Grizzly Bears") == (2, 2)
+    t.cast("Shock", OPPONENT)
+    t.cast("Llanowar Elves")
+    assert t.size("Llanowar Elves") == (2, 2)
+
+
+# ---- What happens instead, and how often ----
+
+
+# [CR 603.2d]
+def test_abilities_that_trigger_again() -> None:
+    again = new(
+        "Test Again",
+        "If a creature entering causes a triggered ability of a permanent you control to trigger, "
+        "that ability triggers an additional time.",
+        "Artifact",
+    )
+    warden = "Soul Warden"
+    t = Table([again, warden], hand=["Grizzly Bears"])
+    t.cast("Grizzly Bears")
+    assert t.life() == (22, 20)
+    t = Table([warden], hand=["Grizzly Bears"], theirs=[again])
+    t.cast("Grizzly Bears")
+    assert t.life() == (21, 20)
+
+
+# [CR 305.7]
+def test_lands_that_are_something_else() -> None:
+    moon = new("Test Moon", "Nonbasic lands are Mountains.", "Enchantment")
+    t = Table([moon, "Azorius Chancery"])
+    assert t.the("Azorius Chancery").subtypes == ("Mountain",)
+    t = Table([moon])
+    assert not [c for c in t.cards() if c.name == "Forest" and "Mountain" in c.subtypes]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Enchanted creature gets +2/+2 as long as it's happy. Otherwise, it gets -1/-1.",
+        "Enchanted creature has flying. It gets +1/+1 instead as long as it's an Elf.",
+        "Creatures you control have all activated abilities of all creatures except mana abilities.",
+        "This creature can't be the target of spells or abilities from friends.",
+        "Each creature card in your hand has cycling.",
+        "Each creature card in your hand without flying has foretell {2}.",
+        "This creature can't be blocked except by artifact creatures and/or happy creatures.",
+        "This creature can't be blocked by enchanted creatures or enchantment creatures.",
+        "Your opponents can't lose heart.",
+        "Creatures can't attack you unless their controller pays {X}.",
+        "No more than two creatures can attack you or somebody else each combat.",
+        "If a creature entering causes a triggered ability to trigger, somebody sings.",
+    ],
+)
+def test_statics_that_are_not_clear(text: str) -> None:
+    with pytest.raises(Refused):
+        meaning(text)
