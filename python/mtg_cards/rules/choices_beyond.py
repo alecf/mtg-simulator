@@ -91,7 +91,7 @@ LINES: dict[str, list[str]] = {
             # What is sacrificed doesn't see the other discard, as if it went at the same time.
             'Sacrifice(who: Each([You, Defender]), what: [Among(Slot("all"))], count: N(2))',
             'Discard(who: Each([You, Defender]), these: Slot("all"))',
-            'Draw(who: You, count: Count(All([In(Graveyard), Type(Land), Not(Among(Slot("before")))])))',
+            'Draw(who: You, count: Count(All([In(Graveyard), Type(Land), Not(Token), Not(Among(Slot("before")))])))',
         )
     ],
     # Obeka, Brute Chronologist
