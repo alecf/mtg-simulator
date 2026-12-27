@@ -2738,7 +2738,7 @@ impl Game {
                 let source = f.scope.source;
                 self.frames.push(again(f, Doing::Nothing));
                 let kind = Kind::Choose { options, reverses: None };
-                return self.ask_about(p, Reason::ChooseWord, kind, Some(source));
+                self.ask_about(p, Reason::ChooseWord, kind, Some(source));
             }
             Effect::ChooseWord { who, from, other_than, except, slot, .. } => {
                 let words = match from {
@@ -2804,7 +2804,7 @@ impl Game {
                     return self.frames.push(Frame::Run(f));
                 };
                 self.frames.push(again(f, Doing::Nothing));
-                return self.ask(p, Reason::Amount, Kind::Number { min: (*min).min(max), max });
+                self.ask(p, Reason::Amount, Kind::Number { min: (*min).min(max), max });
             }
             Effect::ChooseNumber { who, min, max, random, slot, .. } => {
                 let max = self.count(max, s) as u32;

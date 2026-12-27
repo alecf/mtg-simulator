@@ -1879,7 +1879,7 @@ impl Game {
                 if self.object(*source).is_some_and(|o| !o.harmed) =>
             {
                 self.objects.get_mut(*source).harmed = true;
-                return self.apply(e);
+                self.apply(e);
             }
             Event::Damage { source, target: Entity::Player(p), amount, combat } => {
                 self.players[p.index()].hurt += *amount;

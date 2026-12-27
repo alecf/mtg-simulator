@@ -2988,20 +2988,20 @@ impl Game {
                             now.extend(
                                 self.take_objects().into_iter().flatten().map(Entity::Object),
                             );
-                            while now.len() < n {
+                            if now.len() < n {
                                 let rules = &pick.together;
                                 let next = self.next_together(&now, &from, n, rules, &f.scope);
                                 let all = [&now[..], &next[..]].concat();
                                 if all.len() == n && self.go_together(&all, rules, &f.scope) {
                                     now = all;
-                                    break;
+                                } else {
+                                    f.scope.slots.insert(so_far, now);
+                                    f.stage = PayStage::Other { part: *part, left };
+                                    self.frames.push(Frame::Pay(f));
+                                    let kind =
+                                        Kind::Select { from: next, min: 1, max: 1, ordered: false };
+                                    return self.ask(player, Reason::PayCost, kind);
                                 }
-                                f.scope.slots.insert(so_far, now);
-                                f.stage = PayStage::Other { part: *part, left };
-                                self.frames.push(Frame::Pay(f));
-                                let kind =
-                                    Kind::Select { from: next, min: 1, max: 1, ordered: false };
-                                return self.ask(player, Reason::PayCost, kind);
                             }
                             now.into_iter().filter_map(Entity::object).collect()
                         } else if from.len() == n && total.is_none() && least == n {

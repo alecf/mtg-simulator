@@ -298,7 +298,7 @@ impl Game {
             }
     }
     /// "Spend only [black] mana on X." [CR 107.3a]
-    pub(crate) fn settle_x_mana(&self, mana: &mut Vec<Need>, s: &Scope) {
+    pub(crate) fn settle_x_mana(&self, mana: &mut [Need], s: &Scope) {
         let only = self.chars(s.source).abilities.iter().find_map(|a| match a {
             Ability::XOnly(kind) => Some(*kind),
             _ => None,
