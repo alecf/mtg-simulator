@@ -64,7 +64,7 @@ hash = "660c27836920"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::def",
-  "crates/engine/src/limits.rs::borrows",
+  "crates/engine/src/limits.rs::is_one_of",
 ]
 tests = [
   "crates/cards/tests/rules/gaps.rs::other_graveyards",

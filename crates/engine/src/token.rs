@@ -422,6 +422,7 @@ impl Predefined {
                     reveal: false,
                     again: false,
                     together: vec![],
+                    up_to: false,
                     slot: "it".into(),
                 };
                 let put = Effect::Move {

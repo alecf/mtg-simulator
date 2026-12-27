@@ -249,7 +249,15 @@ impl Game {
         };
         let word = Some(Chosen::Named(all.swap_remove(i).1));
         let (given, slot) = (0, slot.into());
-        self.propose(vec![Event::Link { obj, given, slot, what: vec![], number: None, word }]);
+        self.propose(vec![Event::Link {
+            obj,
+            given,
+            slot,
+            what: vec![],
+            number: None,
+            word,
+            anew: false,
+        }]);
     }
     /// The player whom a conspiracy makes the starting player, if there is one. Of several, one is
     /// chosen at random. [CR 103.1c, 315.5a]
