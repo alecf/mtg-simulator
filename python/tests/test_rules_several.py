@@ -349,3 +349,29 @@ def test_done_once_whoever_wants_it() -> None:
         t = Table([], [name])
         t.cast(name, "Forest", yes=yes)
         assert (len(t.cards("hand")), len(t.cards("exile"))) == (hand, exiled)
+
+
+def test_a_card_for_each_who_wants_it() -> None:
+    """Development, for which each of the times counts by itself."""
+    name = new(
+        "Test Development",
+        "Create a 3/1 red Goblin creature token unless any opponent has you draw a card. "
+        "Repeat this process two more times.",
+    )
+    for yes, drawn, tokens in (True, 3, 0), (False, 0, 3):
+        t = Table([], [name])
+        t.cast(name, yes=yes)
+        assert (t.drawn(), len(t.names())) == (drawn, tokens)
+    # Nobody can have you draw a card if you can't.
+    t = Table([new("Test Silence", "Players can't draw cards.", "Enchantment")], [name])
+    t.cast(name)
+    assert len(t.names()) == 4
+    # Only the first time.
+    t, asked = Table([], [name]), []
+
+    def first(k: Any) -> Any:
+        asked.append(k)
+        return T.YesNo(len(asked) == 1)
+
+    watched(t, name, first)
+    assert (len(asked), t.drawn(), len(t.names())) == (3, 1, 2)

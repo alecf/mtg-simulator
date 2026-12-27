@@ -106,6 +106,20 @@ def anyone(t: Text, people: str, said: str, then: list[str] | None = None) -> li
             some = read('Compare(Count(Slot("paid")), Ge, N(1))')
             once = Node("If", [("cond", some), ("then", theirs[:1])])
             return [write(in_turn(people, [first])), write(once)]
+        if (
+            first.name == "May"
+            and len(theirs) == 1
+            and isinstance(draw := theirs[0], Node)
+            and draw.name == "Draw"
+            and draw.get("who") == Node("You")
+        ):
+            # "Have you draw a card": you do for each who wants it. Nobody can want it if you can't
+            # draw. [CR 121.3a]
+            first.set("then", [as_well("paid", THEY), *still_can(theirs, "paid", "You")])
+            drawn = Node("ForEach", [("what", read('Slot("paid")')), ("slot", Node('"p"')), ("do", theirs)])  # fmt: skip
+            return [write(in_turn(people, [first])), write(drawn)]
+        if first.name == "May":
+            first.set("then", [*inside, *after])
         if first.name == "MayPay":
             first.set("then", [*([] if then else [read(noted)]), *theirs])
     return [write(e) for e in everybody(t, people, does)]

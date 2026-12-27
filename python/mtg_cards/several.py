@@ -296,7 +296,7 @@ def in_turn(who: str, do: list[Tree]) -> Node:
     return Node("ForEach", [("what", read(who)), ("slot", Node('"they"')), ("do", do)])
 
 
-def still_can(does: list[Tree], name: str) -> list[Tree]:
+def still_can(does: list[Tree], name: str, who: str = write(THEY)) -> list[Tree]:
     """Whoever can't draw as many can't choose to, and only what can be chosen is offered: so what
     they decide about has to be there, too. They do it later, together with the others, and so it is
     nothing now that they are in this slot. [CR 121.2b, 121.3]"""
@@ -308,7 +308,7 @@ def still_can(does: list[Tree], name: str) -> list[Tree]:
         if e.name == "Draw":
             many = write(e.get("count") or read("N(1)"))
             wants = f"Is({write(THEY)}, [Among({write(slot(name))})])"
-            out.append(read(f"Draw(who: {write(THEY)}, count: If({wants}, N(0), {many}))"))
+            out.append(read(f"Draw(who: {who}, count: If({wants}, N(0), {many}))"))
     return out
 
 
