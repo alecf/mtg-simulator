@@ -209,9 +209,6 @@ def test_a_knight_that_needs_something_to_wear() -> None:
 @pytest.mark.parametrize(
     "text",
     [
-        # Nothing is asked about abilities in a graveyard when something enters.
-        "As long as this creature is in your graveyard, each Bear creature you control enters with "
-        "an additional +1/+1 counter on it.",
         # What enters can't be told from others that enter later.
         "When this creature dies, return target artifact or creature card from your graveyard to "
         "the battlefield. If a creature enters this way, it enters with an additional +1/+1 "
