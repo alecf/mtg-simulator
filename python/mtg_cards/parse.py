@@ -4768,16 +4768,25 @@ def described_token(t: Text, m: re.Match[str]) -> list[str]:
                 raise Refused(part)
             out += t.clause(f"create {part}")
             continue
-        n = TOKEN.fullmatch(part)
+        lands = " that is every basic land type"
+        n = TOKEN.fullmatch(part.removesuffix(lands))
         if not n:
             raise Refused(f"token {part!r}")
         held = show(n[11], quotes) if n[11] else ""
         name = own_name or n[9]
         if name:
+            # "Named Kobolds of Kher Keep", on Kher Keep.
+            name = name.replace("~", t.cards.name)
             held = re.sub(rf"\b{re.escape(name)}\b", "~", held)
         has = token_has(t, held, "Equipment" in n[7]) if held else []
         has += token_has(t, m[4], "Equipment" in n[7]) if m[4] else []
-        out.append(new_token(t, n, who, value, name, has))
+        made = new_token(t, n, who, value, name, has)
+        if part.endswith(lands):
+            if "types: [Land]" not in made or "subtypes" in made:
+                raise Refused(f"token {part!r}")
+            every = 'subtypes: ["Plains", "Island", "Swamp", "Mountain", "Forest"]'
+            made = made.replace("types: [Land]", f"types: [Land], {every}")
+        out.append(made)
     return out
 
 
@@ -5573,7 +5582,9 @@ def token_and_more(t: Text, m: re.Match[str]) -> list[str]:
         raise Refused(f"colors {m[7]!r}")
     kinds = [t.subtype(w) for w in subtypes(t, m[8].strip())]
     types = ([m[9].strip().title()] if m[9] else []) + ["Creature"]
-    parts = [f'name: "{m[10]}"'] if m[10] else []
+    # "Named Kobolds of Kher Keep", on Kher Keep.
+    called = m[10].replace("~", t.cards.name) if m[10] else None
+    parts = [f'name: "{called}"'] if called else []
     if colors:
         parts.append(f"colors: {listing(colors)}")
     if m[4]:
