@@ -490,6 +490,7 @@ def postponed(t: Text, text: str, when: str) -> list[str]:
     told = listing(t.effects(f"{text}."))
     # "Exile it, then return it": where the first of these has put it is known then.
     known = told.replace("Now(This)", "") if ", then " in text else told
+    known = re.sub(r'Stored\("flip"\)', "", known) if 'FlipCoin(slot: "flip")' in told else known
     if re.search(r"Triggering(?:Amount|Player)|Stored\(|\bX\b|Paid\(|Defender|Now\(", known):
         raise Refused(f"what it is by then: {text!r}")
     if t.gone and re.search(r"\bThis\b", told):
@@ -515,6 +516,12 @@ def when_combat_ends(t: Text, m: re.Match[str]) -> list[str]:
     if ". " in m[1]:
         raise Refused(m[0])
     return postponed(t, m[1] + (m[2] or ""), END_OF_COMBAT)
+
+
+@rule(r"flip a coin at end of combat\. (If you (?:win|lose) the flip, [^.\"]+)")
+def flipped_as_combat_ends(t: Text, m: re.Match[str]) -> list[str]:
+    """What the flip decides happens then, too."""
+    return postponed(t, f"flip a coin. {m[1]}", END_OF_COMBAT)
 
 
 @rule(r"at (?:this turn's next )?end of combat, ([^.\"]+)")
