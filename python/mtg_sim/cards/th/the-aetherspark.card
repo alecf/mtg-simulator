@@ -1,0 +1,33 @@
+// The Aetherspark | 80391b08
+// parts: 2
+(name: "The Aetherspark", mana_cost: "{4}", supertypes: [Legendary], types: [Artifact, Planeswalker], subtypes: ["Equipment"], loyalty: 4, abilities: [Static(what: [This], does: [Gain([Triggered(when: Damage(source: [Among(Host(This))], combat_only: true), provided: TurnOf(You), body: (effects: [PutCounters(kind: "loyalty", count: TriggeringAmount, on: This)]))])]), Cant(what: Attack(whom: Some(This)), only_if: Is(Host(This), [Type(Creature)])), Activated(cost: [Loyalty(N(1))], body: (targets: [(what: [Type(Creature), ControlledBy(You)], min: N(0))], effects: [Attach(to: Target(0)), PutCounters(kind: "+1/+1", on: Target(0))])), Activated(cost: [Loyalty(N(-5))], body: (effects: [Draw(who: You, count: N(2))])), Activated(cost: [Loyalty(N(-10))], body: (effects: [AddManaOf(choices: AnyColor, count: N(10), same: true)]))])
+
+- on a Giant
+me: The Aetherspark (loyalty 4); Hill Giant
+opp: Runeclaw Bear
+= activate The Aetherspark #1 targets Hill Giant (0 to 1)
+activate The Aetherspark #1 -> Hill Giant
+= Hill Giant 4/4
+= The Aetherspark loyalty 5
+attack Hill Giant
+= The Aetherspark loyalty 9
+= opp life 16
+to opp main
+= opp cant attack Runeclaw Bear at The Aetherspark
+
+- on nothing
+me: The Aetherspark (loyalty 4); Hill Giant
+opp: Runeclaw Bear
+attack Hill Giant
+= The Aetherspark loyalty 4
+to opp main
+= opp can attack Runeclaw Bear at The Aetherspark
+
+- in their turn
+me: The Aetherspark (loyalty 4); Hill Giant
+opp: Runeclaw Bear
+activate The Aetherspark #1 -> Hill Giant
+to opp main
+opp attack Runeclaw Bear | Hill Giant blocks Runeclaw Bear
+= opp graveyard Runeclaw Bear
+= The Aetherspark loyalty 5

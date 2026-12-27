@@ -1,0 +1,27 @@
+// Chandra, Dressed to Kill | d1ac4738
+(name: "Chandra, Dressed to Kill", mana_cost: "{1}{R}{R}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Chandra"], loyalty: 3, abilities: [Activated(cost: [Loyalty(N(1))], body: (targets: [(what: [OneOf([Player, Type(Planeswalker)])], min: N(0), max: N(1))], effects: [AddMana([Red]), Damage(to: Target(0), amount: N(1))])), Activated(cost: [Loyalty(N(1))], body: (effects: [Move(what: Top(), to: Exile, slot: "it"), Rules(rules: [MayPlay(what: Those(Slot("it"), [Color(Red), Not(Type(Land))]))])])), Activated(cost: [Loyalty(N(-7))], body: (effects: [Move(what: Top(count: N(5)), to: Exile, slot: "it"), Rules(rules: [MayPlay(what: Those(Slot("it"), [Color(Red), Not(Type(Land))]))]), Emblem(abilities: [Triggered(when: Casts(who: You, what: [Color(Red)]), body: (targets: [(what: [AnyTarget])], effects: [Damage(to: Target(0), amount: SpentOn(Triggering))]))])]))])
+
+- a red one
+me: Chandra, Dressed to Kill (loyalty 3)
+me library: Hill Giant
+activate Chandra, Dressed to Kill #2
+= me exile Hill Giant
+= Chandra, Dressed to Kill loyalty 4
+cast Hill Giant
+= me untapped 16
+= me board has Hill Giant
+
+- not later
+me: Chandra, Dressed to Kill (loyalty 3)
+me library: Shock
+activate Chandra, Dressed to Kill #2
+= me can cast Shock
+to my upkeep
+= me cant cast Shock
+
+- another
+me: Chandra, Dressed to Kill (loyalty 3)
+me library: Opt
+activate Chandra, Dressed to Kill #2
+= me exile Opt
+= me cant cast Opt

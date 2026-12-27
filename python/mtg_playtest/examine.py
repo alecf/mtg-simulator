@@ -167,18 +167,9 @@ def lint(name: str, text: str, ron: str) -> list[str]:
 KEEPS = {"exiled": "Hideaway", "devoured": "Devour"}
 
 
-def without(ron: str, starts: str) -> str:
-    """The text without the parts that begin like this, up to their last bracket."""
-    while m := re.search(starts, ron):
-        ron = ron[: m.start()] + ron[closing(ron, m.end() - 1) + 1 :]
-    return ron
-
-
 def dangling(ron: str) -> list[str]:
     """References to what nothing sets. In a game these are simply empty."""
     out = []
-    # "It" is each of those that a static ability or the most of something is about.
-    own_it = without(ron, r"\b(?:Static|Most)\(")
     for used, made in (
         (
             "Slot",
@@ -190,18 +181,21 @@ def dangling(ron: str) -> list[str]:
         for name in set(re.findall(rf'\b{used}\("([^"]+)"\)', ron)):
             if used == "Linked" and f"word: {KEEPS.get(name)}," in ron:
                 continue
-            if name == "it" and ("Rules(each: " in ron or 'Slot("it")' not in own_it):
+            if name == "it" and "Rules(each: " in ron:
                 continue  # Each of them, in the rules for it.
+            if name == "it" and re.search(r"\b(?:Boost|Base|Most)\(", ron):
+                continue  # Each of those that it changes or compares.
+            if name == "source" and "Damage(source: " in ron:
+                continue  # Each of those that deal damage.
             if not re.search(made.replace("{}", re.escape(name)), ron):
                 out.append(f'{used}("{name}") is used, but nothing sets it')
-    for m in re.finditer(r"\btargets: \[", ron):
+    # In the filters for spells and abilities, `targets` says what these target.
+    for m in re.finditer(r"\btargets: \[(?=\()", ron):
         # The effects are in the same brackets as the targets.
         depth, start = 0, m.start()
         while start and depth >= 0:
             start -= 1
             depth += {")": 1, "]": 1, "(": -1, "[": -1}.get(ron[start], 0)
-        if ron[:start].endswith("Abilities"):
-            continue  # What an ability has to target, for a rule about it.
         body = ron[start : closing(ron, start) + 1]
         count = len(elements(ron, m.end() - 1))
         for n in sorted({int(n) for n in re.findall(r"\bTarget\((\d+)\)", body)}):
@@ -215,8 +209,12 @@ def dangling(ron: str) -> list[str]:
                     and "AllTargets" not in body
                 ):
                     out.append(f"nothing happens to Target({n})")
-    ron = ron.replace("Must(what: Target(", "")  # What has to be a target, if it can be.
-    if "Target(" in ron and "targets:" not in ron and "Enchant" not in ron and "Named" not in ron:
+    if (
+        re.search(r"\bTarget\(\d", ron)
+        and "targets:" not in ron
+        and "Enchant" not in ron
+        and "Named" not in ron
+    ):
         out.append("Target(..) is used, but there are no targets")
     return out
 

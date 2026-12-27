@@ -1,0 +1,27 @@
+// Gideon, the Oathsworn | cf5094fa
+(name: "Gideon, the Oathsworn", mana_cost: "{4}{W}{W}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Gideon"], loyalty: 4, abilities: [Triggered(when: AttacksWith(who: You, what: [Type(Creature), Not(Subtype("Gideon"))], least: 2), body: (effects: [PutCounters(kind: "+1/+1", on: Triggering)])), Activated(cost: [Loyalty(N(2))], body: (effects: [Lasting(what: This, does: [CardTypes(types: [Creature], keep: true), Subtypes(types: ["Soldier"], keep: true), Colors(colors: [White]), Base(power: N(5), toughness: N(5))]), Rules(rules: [Replace(would: Damage(to: [This]), does: [Prevent(None)])])])), Activated(cost: [Loyalty(N(-9))], body: (effects: [Move(what: Each([This, All([Type(Creature), ControlledBy(Opponents)])]), to: Exile)]))])
+
+- two
+me: Gideon, the Oathsworn (loyalty 4); Hill Giant; Runeclaw Bear; Craw Wurm
+attack Hill Giant; Runeclaw Bear
+= Hill Giant 4/4
+= Runeclaw Bear 3/3
+= Craw Wurm 6/4
+
+- one
+me: Gideon, the Oathsworn (loyalty 4); Hill Giant
+attack Hill Giant
+= Hill Giant 3/3
+
+- one and himself
+me: Gideon, the Oathsworn (loyalty 4); Hill Giant; Runeclaw Bear
+activate Gideon, the Oathsworn #1
+attack Hill Giant; Gideon, the Oathsworn
+= Hill Giant 3/3
+
+- two and himself
+me: Gideon, the Oathsworn (loyalty 4); Hill Giant; Runeclaw Bear
+activate Gideon, the Oathsworn #1
+attack Hill Giant; Runeclaw Bear; Gideon, the Oathsworn
+= Hill Giant 4/4
+= Gideon, the Oathsworn 5/5

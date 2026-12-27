@@ -633,3 +633,15 @@ Measured as processor time or instructions, next to the version before, since ti
   game took 320 ms, because the names of all cards were gathered for it, and takes 1 to 2 ms.
 - Asking the engine less often from `session.py` made no difference that could be measured for `pick` (0.5 ms)
   and `view` (0.8 ms): most of the latter is making the texts.
+- **The layers are applied again only if something they look at has changed** (`calm.rs`). Each time, the engine notes
+  which kinds of things the effects at work look at: whose turn it is, life, hands, what is tapped, and so
+  on. Whatever isn't on the list of those that are understood counts as looking at anything, so a new filter or value is
+  slower, not wrong. `check_invariants` applies all of them anyway and compares, after every event of the random games.
+  Leaving out one thing at a time on purpose showed that the quick random games didn't notice it for life, what is tapped, and
+  combat: no deck had such an effect alone. `effects_that_look_at_other_things_keep_every_promise` does, and finds each.
+- **Questions about abilities pass over what can't have any** of that kind, now also for activated and mana abilities
+  (`kinds.rs`). Triggers, state-based actions, and what enters ask the cheap question first.
+- Games with random decks of 60 cards from the library (`cargo run --release -p mtg-sim --example library`) take
+  33 instead of 75 billion instructions between Random players and 35 instead of 70 between Heuristic ones. All of
+  them, and the random games of `properties.rs`, end in the same states as before.
+- `test_python_understands_every_card` plays its games in threads, since the engine lets go of Python's lock.
