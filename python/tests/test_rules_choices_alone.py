@@ -35,7 +35,8 @@ def against(library: dict[str, int], mine: list[str], held: list[str], **how: li
         printed(name)
     t = Finder()
     me = Side([*LANDS, *mine], hand=held, graveyard=how.get("graveyard", []), library=LIBRARY)
-    them = Side([*LANDS, *how.get("theirs", [])], library=library)
+    dead = how.get("their_graveyard", [])
+    them = Side([*LANDS, *how.get("theirs", [])], library=library, graveyard=dead)
     t.game = Game(Position([me, them], step="PrecombatMain", turn=5), check_invariants=True)
     return t
 
