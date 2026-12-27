@@ -1,5 +1,5 @@
 // Tablet of Discovery | 119f61c4
-(name: "Tablet of Discovery", mana_cost: "{2}{R}", types: [Artifact], abilities: [Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [Mill(who: You, count: N(1), slot: "it"), Lasting(what: Slot("it"), does: [Gain([MayCastFrom(zones: [Graveyard], play: true)])])])), Activated(cost: [Tap], body: (effects: [AddMana([Red])])), Activated(cost: [Tap], body: (effects: [AddManaOf(choices: These([Red]), count: N(2), only: [Cast([OneOf([Type(Instant), Type(Sorcery)])])])]))])
+(name: "Tablet of Discovery", mana_cost: "{2}{R}", types: [Artifact], abilities: [Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [Mill(who: You, count: N(1), slot: "it"), Lasting(what: Slot("it"), does: [Gain([MayCastFrom(zones: [Graveyard, Exile], play: true)])])])), Activated(cost: [Tap], body: (effects: [AddMana([Red])])), Activated(cost: [Tap], body: (effects: [AddManaOf(choices: These([Red]), count: N(2), only: [Cast([OneOf([Type(Instant), Type(Sorcery)])])])]))])
 
 - a land
 me hand: Tablet of Discovery
@@ -16,3 +16,12 @@ cast Tablet of Discovery
 = me can cast Hill Giant
 to my main
 = me cant cast Hill Giant
+
+- milled into exile
+me: Rest in Peace
+me hand: Tablet of Discovery
+me library: Shock
+cast Tablet of Discovery
+= me exile Shock
+cast Shock -> opp
+= opp life 18
