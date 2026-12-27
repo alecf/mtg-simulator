@@ -631,8 +631,9 @@ def test_twice_as_much_each_time() -> None:
         assert t.life() in ((21, 19), (19, 21))
     t = Chooser([], ["Game of Chaos"], seed=1)
     t.cast("Game of Chaos", THEM)
-    # Whoever wants to go on every time goes on until somebody has lost.
-    assert min(t.life()) <= 0 and sum(t.life()) == 40
+    # Nobody has lost until the spell has resolved, so they go on with ever larger stakes. These and
+    # the life totals stop at the largest number there is, instead of beginning again below zero.
+    assert min(t.life()) <= 0 < max(t.life())
 
 
 def test_only_what_was_cast_from_exile_chooses() -> None:

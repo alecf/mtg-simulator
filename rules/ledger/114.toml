@@ -44,6 +44,7 @@ code = [
   "crates/engine/src/state.rs::works_in",
 ]
 tests = [
+  "crates/cards/tests/rules/more_ways.rs::an_emblem_that_knows_what_is_exiled_later",
   "crates/cards/tests/rules/planeswalkers.rs::an_emblem",
   "crates/cards/tests/rules/wanted_last.rs::an_emblem_knows_the_word",
 ]
