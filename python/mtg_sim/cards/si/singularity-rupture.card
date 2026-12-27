@@ -1,5 +1,5 @@
 // Singularity Rupture | 0da10916
-(name: "Singularity Rupture", mana_cost: "{3}{U}{B}{B}", types: [Sorcery], abilities: [Spell(targets: [(what: [Player], min: N(0), max: N(99))], effects: [Destroy(All([Type(Creature)])), ForEach(what: Target(0), slot: "they", do: [Mill(who: Slot("they"), count: Half(of: CardsIn(Library, Slot("they"))))])])])
+(name: "Singularity Rupture", mana_cost: "{3}{U}{B}{B}", types: [Sorcery], abilities: [Spell(targets: [(what: [Player], min: N(0), max: Count(Players))], effects: [Destroy(All([Type(Creature)])), Mill(who: Target(0), count: Half(of: CardsIn(Library, Slot("them"))))])])
 
 - both
 me: Memnite
