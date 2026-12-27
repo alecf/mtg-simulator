@@ -46,7 +46,7 @@ def may_play(
     if mana:
         colors = ", colors_only: true" if mana == "color" else ""
         rules.append(
-            f"AnyMana(of: Some(Spells(cast_by: Some(You), what: [Among({cards.ref})])){colors})"
+            f"AnyMana(of: Some(Spells(cast_by: Some(You), what: [Among(Now({cards.ref}))])){colors})"
         )
     remember(t)
     return [f"Rules(rules: {listing(rules)}{HOW_LONG[until]})"]

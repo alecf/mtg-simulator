@@ -180,3 +180,36 @@ def test_a_card_that_was_not_cast_is_one_of_the_rest() -> None:
 def test_everybody_shuffles_what_they_own() -> None:
     ron = meaning("{T}: Shuffle ~ and target creature into their owners' libraries.")
     assert "Shuffle(who: Each([Owner(This), Owner(Target(0))]))" in ron
+
+
+# ---- Who and what is meant ----
+
+
+def test_another_player_is_somebody() -> None:
+    name = new(
+        "Test Well", "At the beginning of each other player's draw step, that player draws a card."
+    )
+    play(f"""
+      me: {name}
+      to opp main
+      = opp hand 2 Wastes
+      to my main
+      = me hand Wastes
+    """)
+
+
+def test_mana_of_any_type_for_a_card_that_became_a_spell() -> None:
+    name = new(
+        "Test Thief",
+        "Exile the top card of target opponent's library. You may cast that card for as long as it "
+        "remains exiled, and mana of any type can be spent to cast that spell.",
+        "Sorcery",
+    )
+    play(f"""
+      me hand: {name}
+      me lands: 4 Swamp; 3 Island; 1 Plains; 1 Forest
+      opp library: Hill Giant
+      cast {name}
+      cast Hill Giant
+      = me board Hill Giant
+    """)
