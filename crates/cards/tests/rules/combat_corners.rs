@@ -432,9 +432,8 @@ fn what_died_was_attacking() {
     ])]"#;
     for (mine, theirs) in [("Runeclaw Bear", "Craw Wurm"), ("Craw Wurm", "Runeclaw Bear")] {
         let mine_too = format!("Mourner; Memnite; {mine}");
-        let mut s = scene_with(cards, &mine_too, theirs)
-            .hand(A, "Farewell")
-            .start(A, PrecombatMain);
+        let mut s =
+            scene_with(cards, &mine_too, theirs).hand(A, "Farewell").start(A, PrecombatMain);
         // It doesn't attack.
         s.cast_at(A, "Farewell", "Memnite").resolve();
         assert_eq!((s.stack().len(), s.life(A)), (0, 20));
