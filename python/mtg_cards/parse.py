@@ -792,6 +792,8 @@ class Text:
             return f"HowOften(when: {self.moved_then('land', 'to: Battlefield', True)})"
         if p == "1 life your opponents have lost this turn":
             return "HowMuch(when: LosesLife(who: Opponents))"
+        if m := re.fullmatch(r"(.+?) that entered the battlefield under your control this turn", p):
+            return f"HowOften(when: {self.moved_then(m[1], 'to: Battlefield', True)})"
         if re.fullmatch(r"creatures? that attacked this turn", p):
             return "AttackedWith(Players)"  # Whatever has become of them.
         return None
@@ -821,6 +823,8 @@ class Text:
                     raise Refused(clause)  # The rest would happen in either case.
                 if sep in (" and ", ", and ") and re.match(r"[^.]*\bunless\b", rest):
                     raise Refused(text)  # Perhaps only if both aren't to happen.
+                if sep.startswith((",", " and")) and ELSE.search(clause):
+                    raise Refused(text)  # Both are what happens then.
                 time = OPENS.match(clause) if sep in (" and ", ", and ") else None
                 if time and not re.match(rf"[^.]* (?:{LASTS})\b", rest):
                     # "Until end of turn, this gets +1/+0 and creatures you control gain trample".
@@ -4988,6 +4992,10 @@ MADE = 'Slot("made")'
 
 def refers(refs: str) -> set[str]:
     return set(re.findall(r"Target\(\d+\)|\bThis\b|\bTriggering\b|Slot\(\"[^\"]+\"\)", refs))
+
+
+#: What is done otherwise, as far as it goes: "If you can't, sacrifice it".
+ELSE = re.compile(r"(?:^|\. )If (?:you|they|that player) can't, [^.]*$", re.I)
 
 
 def about_these(found: list[str]) -> set[str]:
