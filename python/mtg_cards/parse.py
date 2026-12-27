@@ -1696,6 +1696,7 @@ class Text:
             except Refused as e:
                 failed = failed if str(failed).startswith("clause") else e
                 continue
+            count_at_once(t, when)
             # What several sources deal to it at once is damage it is dealt once. [CR 603.2c]
             once = " dealt " in event and re.fullmatch(DEALT_ONCE, when) and not t.provided
             extra += "together: true, " if t.together or once else ""
@@ -5420,6 +5421,13 @@ TIMES = {
     "during the declare blockers step": "During(DeclareBlockers)",
     "during the end of combat step": "During(EndCombat)",
 }  # fmt: skip
+
+
+def count_at_once(t: Text, when: str) -> None:
+    """After "one or more creatures attack", "that many" is how many of them did. [CR 603.2c]"""
+    each = r"(?:Moves|Attacks|Sacrifices|Discards|Mills|Tapped|Untapped)\((?:(?! \w+\(what:).)*"
+    if t.together and t.much is None and re.fullmatch(each, when):
+        t.much = "Count(Triggering)"
 
 
 def limits(t: Text, effect: str) -> tuple[str, str]:
