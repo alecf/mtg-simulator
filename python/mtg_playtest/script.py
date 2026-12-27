@@ -37,7 +37,7 @@ Check:
   = me board has A   = me board lacks A   = me count Zombie 2    = me top Shock    = me library 28    = me poison 1
   = me untapped 18   (lands left after paying, of 20)    = opp saw Shock    = opp unseen Shock   (in a hand or library, once revealed)
   = X 3/3    = X has flying    = X lacks haste    = X tapped    = X +1/+1 2    = X loyalty 4    = X damage 2    = X is Goblin   (type, color, token, goaded; or isnt)
-  = me can cast X    = me cant activate X    = me cant attack X   (or X at Jace)    = cast X targets A; opp   (all legal first targets; `(0 to 3)` after them: how many are chosen)
+  = me can cast X    = me cant activate X #2    = me cant attack X   (or X at Jace)    = cast X targets A; opp   (all legal first targets; `(0 to 3)` after them: how many are chosen)
 """
 
 BASICS = ("Plains", "Island", "Swamp", "Mountain", "Forest")
@@ -450,7 +450,8 @@ class Table:
                 return
             else:
                 self.passes()
-        raise Wrong("the game is over")
+        if not any(re.fullmatch(r"= (?:me|opp) lost", line) for line in self.lines):
+            raise Wrong("the game is over")
 
     def attack(self, player: int, line: str, picks: list[str], hold: bool) -> None:
         """Up to the second main phase, or with ` ...` until attackers are declared."""

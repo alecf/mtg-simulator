@@ -1,0 +1,30 @@
+// Chandra, Chill of Compliance | b98b0274
+(name: "Chandra, Chill of Compliance", mana_cost: "{1}{U}{U}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Chandra"], loyalty: 3, abilities: [Activated(cost: [Loyalty(N(1))], body: (effects: [Note(what: Top(), slot: "it"), Act(act: Surveil, count: N(1)), If(cond: Is(Now(Slot("it")), [In(Graveyard), Not(Type(Creature)), Not(Type(Land))]), then: [Move(what: Now(Slot("it")), to: Hand)])])), Activated(cost: [Loyalty(N(1))], body: (effects: [AddManaOf(choices: These([Blue]), only: [Cast([Not(Type(Creature))])])])), Activated(cost: [Loyalty(Times(-1, X))], body: (targets: [(what: [OneOf([Type(Artifact), Type(Creature)])])], effects: [Tap(Target(0)), PutCounters(kind: "stun", count: X, on: Target(0))])), Activated(cost: [Loyalty(N(-6))], body: (effects: [Emblem(abilities: [Triggered(when: Casts(who: You), body: (effects: [Draw(who: You)]))])]))])
+
+- a spell
+me: Chandra, Chill of Compliance (loyalty 4)
+me library: Shock; Hill Giant
+activate Chandra, Chill of Compliance #1 -> Shock
+= Chandra, Chill of Compliance loyalty 5
+= me hand Shock
+= me graveyard none
+
+- a creature
+me: Chandra, Chill of Compliance (loyalty 4)
+me library: Hill Giant
+activate Chandra, Chill of Compliance #1 -> Hill Giant
+= me hand none
+= me graveyard Hill Giant
+
+- a land
+me: Chandra, Chill of Compliance (loyalty 4)
+me library: Island
+activate Chandra, Chill of Compliance #1 -> Island
+= me graveyard Island
+
+- it stays on top
+me: Chandra, Chill of Compliance (loyalty 4)
+me library: Shock
+activate Chandra, Chill of Compliance #1
+= me hand none
+= me top Shock

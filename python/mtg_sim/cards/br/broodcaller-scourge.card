@@ -1,0 +1,21 @@
+// Broodcaller Scourge | 16dfc405
+(name: "Broodcaller Scourge", mana_cost: "{5}{G}{G}", types: [Creature], subtypes: ["Dragon"], power: 5, toughness: 7, abilities: [Keyword(Flying), Triggered(when: Damage(source: [Subtype("Dragon"), ControlledBy(You)], to: [Player], combat_only: true), together: true, body: (effects: [Choose(from: [In(Hand), OwnedBy(You), Not(Type(Instant)), Not(Type(Sorcery)), ManaValue(Le, TriggeringAmount)], min: N(0), slot: "it"), Move(what: Slot("it"), to: Battlefield)]))])
+
+- five
+me: Broodcaller Scourge
+me hand: Air Elemental; Craw Wurm; Divination; Forest
+attack Broodcaller Scourge -> Air Elemental
+= me board Air Elemental; Broodcaller Scourge
+
+- together
+me: Broodcaller Scourge; Shivan Dragon
+me hand: Craw Wurm; Memnite
+attack Broodcaller Scourge; Shivan Dragon -> Craw Wurm
+= opp life 10
+= me hand Memnite
+
+- nothing
+me: Broodcaller Scourge
+me hand: Memnite
+attack Broodcaller Scourge -> none
+= me hand Memnite

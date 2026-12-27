@@ -1,0 +1,27 @@
+// Scourge of the Throne | 2e135112
+(name: "Scourge of the Throne", mana_cost: "{4}{R}{R}", types: [Creature], subtypes: ["Dragon"], power: 5, toughness: 5, abilities: [Keyword(Flying), Keyword(Dethrone), Triggered(when: Attacks(what: [This], first: true), only_if: Is(WhomAttacked(This), [Player, Life(Ge, Highest(Life, Players))]), body: (effects: [Untap(All([Type(Creature), Attacking])), Extra(what: [Combat])]))])
+
+- twice
+me: Scourge of the Throne; Hill Giant; Memnite (tapped)
+opp life: 30
+attack Scourge of the Throne; Hill Giant ...
+resolve
+= Hill Giant untapped
+= Memnite tapped
+attack Scourge of the Throne; Hill Giant
+= opp life 11
+= Scourge of the Throne tapped
+
+- they have less life
+me: Scourge of the Throne
+opp life: 19
+attack Scourge of the Throne
+= Scourge of the Throne tapped
+= opp life 14
+= Scourge of the Throne 5/5
+
+- a planeswalker isn't the player
+me: Scourge of the Throne
+opp: Jace Beleren (loyalty 9)
+attack Scourge of the Throne at Jace Beleren
+= Scourge of the Throne tapped

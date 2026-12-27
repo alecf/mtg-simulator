@@ -1,0 +1,38 @@
+// Smuggler's Share | 429eef54
+(name: "Smuggler's Share", mana_cost: "{2}{W}", types: [Enchantment], abilities: [Triggered(when: Step(step: End, whose: Players), body: (effects: [ForEach(what: Opponents, slot: "they", do: [If(cond: Compare(HowOften(when: Draws(who: Slot("they"))), Ge, N(2)), then: [Draw(who: You)])]), ForEach(what: Opponents, slot: "they", do: [If(cond: Compare(HowOften(when: Moves(what: [Type(Land), ControlledBy(Slot("they"))], to: Battlefield)), Ge, N(2)), then: [Create(token: Named(Treasure))])])]))])
+
+- cards
+me: Smuggler's Share
+opp hand: Divination
+start: opp main
+opp cast Divination
+to opp end
+= me hand Wastes
+= me board Smuggler's Share
+
+- one, and mine
+me: Smuggler's Share
+me hand: Divination
+start: my main
+cast Divination
+to my end
+= me hand Wastes; Wastes
+
+- lands
+me: Smuggler's Share
+opp hand: Rampant Growth; Wastes
+opp library: Shock; Wastes
+start: opp main
+opp cast Rampant Growth -> Wastes
+opp play Wastes
+to opp end
+= me board Smuggler's Share; Treasure
+= me hand none
+
+- one land
+me: Smuggler's Share
+opp hand: Wastes
+start: opp main
+opp play Wastes
+to opp end
+= me board Smuggler's Share

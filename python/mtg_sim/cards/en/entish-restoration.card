@@ -1,0 +1,35 @@
+// Entish Restoration | e5b8c85c
+// untested: one more would only be offered
+(name: "Entish Restoration", mana_cost: "{2}{G}", types: [Instant], abilities: [Spell(effects: [Sacrifice(who: You, what: [Type(Land)]), If(cond: Exists([Type(Creature), ControlledBy(You), Power(Ge, N(4))]), then: [Search(what: [Type(Land), Supertype(Basic)], max: N(3), slot: "it")], or_else: [Search(what: [Type(Land), Supertype(Basic)], max: N(2), slot: "it")]), Move(what: Slot("it"), to: Battlefield, tapped: true), Shuffle()])])
+
+- two
+me: Hill Giant
+me lands: 3 Forest
+me hand: Entish Restoration
+me library: Wastes; Island; Shock; Plains; Swamp; Mountain
+cast Entish Restoration -> Forest; Island; Plains
+= me untapped 0
+= me count Island 1
+= me count Plains 1
+= me count Forest 2
+= me graveyard Entish Restoration; Forest
+= me library 34
+
+- three
+me: Kird Ape; Air Elemental
+me lands: 3 Forest
+me hand: Entish Restoration
+me library: Island; Shock; Plains; Swamp; Mountain
+cast Entish Restoration -> Forest; Island; Plains; Swamp
+= me count Island 1
+= me count Plains 1
+= me count Swamp 1
+= me library 32
+= me untapped 0
+
+- shuffled
+me lands: 3 Forest
+me hand: Entish Restoration
+me library: Shock; Shock; Island
+cast Entish Restoration -> Forest; Island
+= me top Wastes

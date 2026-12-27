@@ -1,0 +1,25 @@
+// Emry, Lurker of the Loch | 0524469d
+(name: "Emry, Lurker of the Loch", mana_cost: "{2}{U}", supertypes: [Legendary], types: [Creature], subtypes: ["Merfolk", "Wizard"], power: 1, toughness: 2, abilities: [Named(word: Affinity, what: [Type(Artifact)]), Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [Mill(who: You, count: N(4))])), Activated(cost: [Tap], body: (targets: [(what: [Type(Artifact), In(Graveyard), OwnedBy(You)])], effects: [Lasting(what: Target(0), does: [Gain([MayCastFrom(zones: [Graveyard])])])]))])
+
+- cast from there
+me: Emry, Lurker of the Loch
+me lands: 2 Swamp
+me graveyard: Mind Stone; Hill Giant; Darksteel Citadel
+activate Emry, Lurker of the Loch -> Mind Stone
+cast Mind Stone
+= me board Emry, Lurker of the Loch; Mind Stone
+
+- only this turn
+me: Emry, Lurker of the Loch
+me graveyard: Mind Stone
+= me cant cast Mind Stone
+activate Emry, Lurker of the Loch
+= me can cast Mind Stone
+to my main
+= me cant cast Mind Stone
+
+- no lands
+me: Emry, Lurker of the Loch
+me graveyard: Darksteel Citadel
+activate Emry, Lurker of the Loch
+= me cant play Darksteel Citadel

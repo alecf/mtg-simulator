@@ -1,0 +1,21 @@
+// Stonespeaker Crystal | f9abe7b7
+(name: "Stonespeaker Crystal", mana_cost: "{4}", types: [Artifact], abilities: [Activated(cost: [Tap], body: (effects: [AddMana([Colorless, Colorless])])), Activated(cost: [Mana("{2}"), Tap, Sacrifice(what: [This])], body: (targets: [(what: [Player], min: N(0), max: N(99))], effects: [Move(what: All([In(Graveyard), OwnedBy(Target(0))]), to: Exile), Draw(who: You)]))])
+
+- both
+me: Stonespeaker Crystal
+me graveyard: Shock
+opp graveyard: Memnite; Forest
+activate Stonespeaker Crystal -> me; opp
+= me graveyard none
+= me exile Shock; Stonespeaker Crystal
+= opp graveyard none
+= me hand Wastes
+= me untapped 18
+
+- nobody
+me: Stonespeaker Crystal
+opp graveyard: Memnite
+activate Stonespeaker Crystal -> none
+= opp graveyard Memnite
+= me graveyard Stonespeaker Crystal
+= me hand Wastes

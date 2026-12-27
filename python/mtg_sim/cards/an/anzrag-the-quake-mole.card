@@ -1,0 +1,12 @@
+// Anzrag, the Quake-Mole | 29dee32c
+(name: "Anzrag, the Quake-Mole", mana_cost: "{2}{R}{G}", supertypes: [Legendary], types: [Creature], subtypes: ["Mole", "God"], power: 8, toughness: 4, abilities: [Triggered(when: BecomesBlocked(what: [This]), body: (effects: [Untap(All([Type(Creature), ControlledBy(You)])), Extra(what: [Combat])])), Activated(cost: [Mana("{3}{R}{R}{G}{G}")], body: (effects: [Rules(rules: [Must(what: BeBlocked(what: [This]))])]))])
+
+- a block and another combat
+me: Anzrag, the Quake-Mole; Hill Giant
+opp: Memnite
+activate Anzrag, the Quake-Mole
+= me untapped 13
+attack Anzrag, the Quake-Mole
+= opp life 20
+= opp board none
+= Anzrag, the Quake-Mole untapped

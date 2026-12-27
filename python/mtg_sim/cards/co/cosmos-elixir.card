@@ -1,0 +1,15 @@
+// Cosmos Elixir | ccc4f7d0
+(name: "Cosmos Elixir", mana_cost: "{4}", types: [Artifact], abilities: [Triggered(when: Step(step: End, whose: You), body: (effects: [If(cond: Compare(Life(You), Gt, StartingLife), then: [Draw(who: You)], or_else: [GainLife(who: You, amount: N(2))])]))])
+
+- life
+me: Cosmos Elixir
+to my end
+= me life 22
+= me hand none
+
+- a card
+me: Cosmos Elixir
+me life: 21
+to my end
+= me life 21
+= me hand Wastes
