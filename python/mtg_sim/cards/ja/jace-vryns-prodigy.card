@@ -1,0 +1,61 @@
+// Jace, Vryn's Prodigy | 682d7857
+(name: "Jace, Vryn's Prodigy", mana_cost: "{1}{U}", supertypes: [Legendary], types: [Creature], subtypes: ["Human", "Wizard"], power: 0, toughness: 2, abilities: [Activated(cost: [Tap], body: (effects: [Draw(who: You), Discard(who: You), If(cond: Compare(CardsIn(Graveyard, You), Ge, N(5)), then: [Move(what: This, to: Exile), Move(what: Now(This), to: Battlefield, under: Owner, transformed: true)])]))], other: Back(name: "Jace, Telepath Unbound", color_indicator: [Blue], supertypes: [Legendary], types: [Planeswalker], subtypes: ["Jace"], loyalty: 5, abilities: [Activated(cost: [Loyalty(N(1))], body: (targets: [(what: [Type(Creature)], min: N(0))], effects: [Lasting(what: Target(0), does: [Boost(power: N(-2))], until: NextTurn(You))])), Activated(cost: [Loyalty(N(-3))], body: (targets: [(what: [In(Graveyard), OwnedBy(You), OneOf([Type(Instant), Type(Sorcery)])])], effects: [Rules(rules: [MayPlayFrom(from: Graveyard, what: [Among(Target(0))]), Replace(would: Move(what: [Among(Now(Target(0)))], from: Stack, to: Graveyard), does: [To(zone: Exile)])])])), Activated(cost: [Loyalty(N(-9))], body: (effects: [Emblem(abilities: [Triggered(when: Casts(who: You), body: (targets: [(what: [Opponent])], effects: [Mill(who: Target(0), count: N(5))]))])]))]))
+
+- back
+me: Jace, Vryn's Prodigy
+me hand: Shock
+me library: Island; Opt
+me graveyard: 4 Hill Giant
+activate Jace, Vryn's Prodigy -> Shock
+= me board Jace, Telepath Unbound
+= Jace, Telepath Unbound loyalty 5
+
+- too few
+me: Jace, Vryn's Prodigy
+me hand: Shock
+me library: Island; Opt
+me graveyard: 3 Hill Giant
+activate Jace, Vryn's Prodigy -> Shock
+= me hand Island
+= me board Jace, Vryn's Prodigy
+
+- once more, for its cost
+me: Jace, Vryn's Prodigy (transformed) (loyalty 5)
+me lands: 1 Mountain
+me graveyard: Shock; Lava Spike; Hill Giant
+opp graveyard: Opt
+= activate Jace, Telepath Unbound #2 targets Shock; Lava Spike
+activate Jace, Telepath Unbound #2 -> Shock
+= Jace, Telepath Unbound loyalty 2
+= me cant cast Lava Spike
+cast Shock -> opp
+= opp life 18
+= me exile Shock
+= me untapped 0
+
+- only this turn
+me: Jace, Vryn's Prodigy (transformed) (loyalty 5)
+me graveyard: Shock
+activate Jace, Telepath Unbound #2 -> Shock
+= me can cast Shock
+to opp main
+= me cant cast Shock
+= me graveyard Shock
+
+- weaker until my next turn
+me: Jace, Vryn's Prodigy (transformed) (loyalty 5)
+opp: Hill Giant
+activate Jace, Telepath Unbound #1 -> Hill Giant
+= Hill Giant 1/3
+to opp main
+= Hill Giant 1/3
+to my main
+= Hill Giant 3/3
+
+- the emblem
+me: Jace, Vryn's Prodigy (transformed) (loyalty 9)
+me hand: Opt
+opp library: 6 Hill Giant
+activate Jace, Telepath Unbound #2
+cast Opt
+= opp graveyard 5 Hill Giant
