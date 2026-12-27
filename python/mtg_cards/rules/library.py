@@ -42,6 +42,7 @@ POSS = (
     r"each player's|each opponent's|defending player's|the player's|the owner's)"
 )
 ANY_NUMBER = "N(999)"
+SEVERAL = ("Players", "Opponents")
 
 
 @dataclass(frozen=True)
@@ -171,6 +172,8 @@ def name_later(found: list[str], more_: list[str]) -> list[str]:
 def all_named(parser: object, abilities: list[str]) -> list[str]:
     """No card may speak of something that wasn't noted before."""
     for text in abilities:
+        # A group that each player's choice is added to begins as nothing.
+        text = re.sub(r'Each\(\[Slot\("[^"]+"\), Slot\("theirs"\)\]\)', "", text)
         for m in re.finditer(r'Slot\("((?:it|then|top)(?: \d+)?)"\)', text):
             before = text[: m.start()]
             # `slot: "it"`, `dealt: "it"`; and `each: ..` goes through them as "it".
@@ -179,9 +182,38 @@ def all_named(parser: object, abilities: list[str]) -> list[str]:
     return abilities
 
 
+#: What only one player is asked for: with several, the engine takes the first.
+ASKED = re.compile(
+    r"\b(?:Choose|ChooseNumber|ChooseWord|May|MayPay|AddManaOf|ActivateMana|ExileUntil|CastFree|"
+    r"CastFor|CastPaying|Copy)\([^()]*?who: (?:Players|Opponents|Each\(|All\()"
+)
+
+
+def one_is_asked(parser: object, abilities: list[str]) -> list[str]:
+    """ "Each player may" has to go through the players one by one."""
+    if m := ASKED.search(str(abilities)):
+        raise Refused(f"only one player: {m[0]!r}")
+    return abilities
+
+
 AFTER.append(after)
 NAMED_LATER.append(name_later)
 TOGETHER.append(all_named)
+TOGETHER.append(one_is_asked)
+
+
+def apart_from(taken: tuple[str, ...]) -> list[str]:
+    return [x if x.startswith("In(") else f"Not(Among({x}))" for x in taken]
+
+
+def perhaps_taken(t: Text, cards: Cards) -> None:
+    """The card that was found may stay where it is, and is one of "the rest" then: "you may cast
+    that card. Put all revealed cards not cast this way on the bottom"."""
+    s = seen(t)
+    if s.pile and s.pile.zone and cards.ref in s.taken:
+        t.seen = replace(
+            s, taken=tuple(f"In({s.pile.zone})" if x == cards.ref else x for x in s.taken)
+        )
 
 
 def rest_of(t: Text) -> Cards:
@@ -190,7 +222,7 @@ def rest_of(t: Text) -> Cards:
         raise Refused("the rest of what")
     if not s.taken:
         raise Refused("the rest, but nothing was taken")
-    apart = listing(f"Not(Among({x}))" for x in s.taken)
+    apart = listing(apart_from(s.taken))
     return replace(s.pile, ref=f"Those({s.pile.ref}, {apart})", many=True)
 
 
@@ -613,7 +645,7 @@ def source_of(t: Text, p: str, who: str) -> tuple[str, list[str], Cards | None]:
             f"In({zone})",
             *([f"OwnedBy({pile.of})"] if pile.ref.startswith("All(") else [f"Among({pile.ref})"]),
         ]
-        base += [f"Not(Among({x}))" for x in s.taken if pile is s.pile]
+        base += apart_from(s.taken) if pile is s.pile else []
         return p[: m.start()] + p[m.end() :], base, pile
     if m := re.search(ZONE + r"(?= with |$)", p):
         zone = m["zone"].title()
@@ -730,10 +762,21 @@ def whose_in(base: list[str], pile: Cards | None) -> str:
 def chooses(
     who: str, f: list[str], least: str, most: str, slot: str, random: bool, ordered: bool
 ) -> str:
-    by = "" if who == "You" else f"who: {who}, "
     n = "" if least == "N(1)" else f"min: {least}, "
     n += "" if most == "N(1)" else f"max: {most}, "
     how = ("random: true, " if random else "") + ("ordered: true, " if ordered else "")
+    if who in SEVERAL or who.startswith("All("):
+        # `Choose` asks one player. Each has their own cards, and all that is chosen is one group.
+        # [CR 101.4]
+        if f"OwnedBy({who})" not in f or ordered:
+            raise Refused("which of them each player chooses")
+        f = [x.replace(f"OwnedBy({who})", 'OwnedBy(Slot("each"))') for x in f]
+        return (
+            f'ForEach(what: {who}, slot: "each", do: [Choose(who: Slot("each"), from: {listing(f)}, '
+            f'{n}{how}slot: "theirs"), '
+            f'Note(what: Each([Slot("{slot}"), Slot("theirs")]), slot: "{slot}")])'
+        )
+    by = "" if who == "You" else f"who: {who}, "
     return f'Choose({by}from: {listing(f)}, {n}{how}slot: "{slot}")'
 
 
