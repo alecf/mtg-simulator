@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from dataclasses import replace
 
 from ..parse import NUM, Refused, Text, listing, rule
 from .library import (
@@ -20,7 +21,9 @@ from .library import (
     place,
     put,
     remember,
+    rest_of,
     seen,
+    several,
     whose,
 )
 
@@ -42,15 +45,20 @@ def parts_of(p: str) -> list[tuple[str, str]]:
 def moved(t: Text, who: str, p: str, may: bool) -> list[str]:
     out: list[str] = []
     chosen = False
+    # Whoever searched, if they did, is the one who could have.
+    owner = t.notes.get(who, who)
     for i, (what, where) in enumerate(parts_of(p)):
         ordered = bool(re.search(r"\btop\b.* in any order$", where))
         found, cards, chooses = pick(t, what, who, may and i == 0, ordered)
         if may and not chooses:
             perhaps_taken(t, cards)
         own = (
-            "graveyard" not in what or "your graveyard" in what and who == "You" or cards.of == who
+            "graveyard" not in what
+            or "your graveyard" in what
+            and who == "You"
+            or cards.of == owner
         )
-        to = place(t, where, who, own and cards.of in ("", who) or cards.of == who)
+        to = place(t, where, who, own and cards.of in ("", owner) or cards.of == owner)
         if ordered and chooses:
             to = Place("Library", order="chosen")
         out += found
@@ -67,13 +75,20 @@ def moved(t: Text, who: str, p: str, may: bool) -> list[str]:
             out += put(t, cards, to, who)
         if i == 0:
             chosen = chooses
+        if to.zone == "Hand":
+            t.seen = replace(seen(t), kept=True)
         s = seen(t)
         if s.one and (s.one.ref == cards.ref or not known_ref(s.one, s.pile, cards)):
             now = Cards(cards.ref, cards.many, to.zone, cards.of, cards.how)
             remember(t, one=now, chosen=may and chooses)
+        elif s.one:
+            remember(t, one=s.one)  # What was picked from them is still "that card".
+        t.notes[f"put into {to.zone}"] = cards.ref
     # Cards that were put in an order are new objects, so that comes when nothing refers to them any more.
     out.sort(key=lambda e: e.startswith("Arrange("))
     if may and not chosen:
+        if several(who):
+            raise Refused("what several players may do")
         by = "" if who == "You" else f"who: {who}, "
         return [f"May({by}then: {listing(out)})"]
     return out
@@ -93,22 +108,40 @@ def may_put(t: Text, m: re.Match[str]) -> list[str]:
 
 @rule(rf"(?:({WHO}) )?(may )?(?:puts?|returns?) (.+)")
 def puts(t: Text, m: re.Match[str]) -> list[str]:
-    return moved(t, by_whom(t, m[1]), m[3], bool(m[2]))
+    return moved(t, by_whom(t, m[1], m[0]), m[3], bool(m[2]))
 
 
 @rule(rf"(?:({WHO}) )?(may )?exiles? (.+?)( face down)?")
 def exiles(t: Text, m: re.Match[str]) -> list[str]:
-    who = by_whom(t, m[1])
+    who = by_whom(t, m[1], m[0])
     found, cards, chooses = pick(t, m[3], who, bool(m[2]))
     down = ", face_down: ()" if m[4] else ""
     out = [*found, f"Move(what: {cards.ref}, to: Exile{down})"]
     if m[2] and not chooses:
         by = "" if who == "You" else f"who: {who}, "
         return [f"May({by}then: {listing(out)})"]
-    if chooses or cards.how:
+    s = seen(t)
+    if chooses and s.pile and cards.ref in s.taken:
+        # The rest of what they were chosen from is still to be spoken of.
+        now = Cards(cards.ref, cards.many, "Exile", cards.of, "exiled")
+        remember(t, one=now, chosen=bool(m[2]))
+    elif chooses or cards.how:
         now = Cards(cards.ref, cards.many, "Exile", cards.of, "exiled")
         remember(t, pile=now, taken=(), one=now, chosen=bool(m[2]))
     return out
+
+
+@first_rule(rf"exile (that card|it) and put the rest ({PLACE})")
+def exile_one_of_those(t: Text, m: re.Match[str]) -> list[str]:
+    """Of the cards that were revealed until there was one like that."""
+    s, card = seen(t), known(t, "that card")
+    if not card or card.many or not s.pile or card.ref not in s.taken or card == s.pile:
+        raise Refused(m[0])
+    slot = t.new_slot()
+    rest = put(t, rest_of(t), place(t, m[2], "You"))
+    now = Cards(f'Slot("{slot}")', False, "Exile", card.of, "exiled")
+    remember(t, pile=now, one=now, taken=(), chosen=False)
+    return [f'Move(what: {card.ref}, to: Exile, slot: "{slot}")', *rest]
 
 
 # ---- Into a library ----
@@ -116,13 +149,16 @@ def exiles(t: Text, m: re.Match[str]) -> list[str]:
 
 @rule(rf"(?:({WHO}) )?(may )?shuffles? (.+?) into {POSS} librar(?:y|ies)")
 def shuffles_in(t: Text, m: re.Match[str]) -> list[str]:
-    who = by_whom(t, m[1])
+    who = by_whom(t, m[1], m[0])
     refs: list[str] = []
     # Everybody whose library something goes into shuffles it.
     owners: list[str] = []
     owner = who
-    for x in re.split(r" and (?=(?:your|their|all|~|this|it$|target))", m[3]):
-        x = re.sub(r"^(?:all )?the cards (?:in|from) ", "", x)
+    for x in re.split(
+        r",? and (?=(?:your|their|all|~|this|it$|target|hand$|graveyard$))|, (?=(?:hand|graveyard)\b)",
+        m[3],
+    ):
+        x = re.sub(r"^(?:all (?:the )?|the )cards (?:in|from) ", "", x)
         if z := re.fullmatch(rf"({POSS}|a) (hand|graveyard)", x):
             owner = whose(t, z[1], who)
             f = [f"In({z[2].title()})", *([] if owner == "Players" else [f"OwnedBy({owner})"])]
@@ -164,6 +200,9 @@ def shuffles_in(t: Text, m: re.Match[str]) -> list[str]:
     owner = owners[0] if len(owners) == 1 else f"Each({listing(owners)})"
     shuffle = "Shuffle()" if owner == "You" else f"Shuffle(who: {owner})"
     out = [f"Move(what: {what}, to: Library)", shuffle]
+    if len(refs) == 1 and what.startswith("All([In(") and owner == "You" and not m[2]:
+        # "Draw that many cards": as many as were shuffled in.
+        t.notes["shuffled in"] = what
     t.subject = who
     if m[2]:
         by = "" if who == "You" else f"who: {who}, "
@@ -173,7 +212,7 @@ def shuffles_in(t: Text, m: re.Match[str]) -> list[str]:
 
 @rule(rf"(?:({WHO}) )?(?:shuffles?)(?: ({POSS}|that) librar(?:y|ies))?")
 def shuffles(t: Text, m: re.Match[str]) -> list[str]:
-    who = by_whom(t, m[1])
+    who = by_whom(t, m[1], m[0])
     if m[2] == "that":
         s = seen(t)
         if not s.pile:
@@ -183,6 +222,18 @@ def shuffles(t: Text, m: re.Match[str]) -> list[str]:
         who = whose(t, m[2], who)
     if m[0] == "shuffles" and who == "You":
         raise Refused("who shuffles")
+    one = seen(t).one
+    cast = one and t.notes.get("cast", "").startswith(f"{one.ref}|")
+    if (
+        one
+        and one.how == "found"
+        and one.zone == "Library"
+        and one.of == who
+        and not one.many
+        and not cast
+    ):
+        # What was found is still to be put somewhere, and couldn't be found again. [CR 701.24b]
+        return [f"Shuffle({'' if who == 'You' else f'who: {who}, '}except: {one.ref})"]
     return ["Shuffle()" if who == "You" else f"Shuffle(who: {who})"]
 
 
@@ -192,7 +243,7 @@ def shuffles(t: Text, m: re.Match[str]) -> list[str]:
 )
 def shuffle_under(t: Text, m: re.Match[str]) -> list[str]:
     """The card is set aside while the rest is shuffled."""
-    who = by_whom(t, m[1])
+    who = by_whom(t, m[1], m[0])
     cards = known(t, m[2])
     if not cards or cards.zone != "Library" or cards.many != bool(m[3]):
         raise Refused(m[0])
@@ -202,8 +253,6 @@ def shuffle_under(t: Text, m: re.Match[str]) -> list[str]:
 
 
 # ---- Seeing cards ----
-
-WHERE_X = r"(?:, where X is ([^.]+))?"
 
 
 def tops(t: Text, m: re.Match[str], n: str | None, of: str) -> str:
@@ -233,6 +282,8 @@ def top_cards(t: Text, m: re.Match[str], at: int, who: str) -> tuple[str, bool, 
         if (word2 == "a number of") != bool(equal) or (equal2 and equal):
             raise Refused(m[0])
         n = t.value(equal2 or equal)
+        if equal2 and not t.has_x:
+            t.notes["X of"] = n
     elif word2 == "a number of":
         raise Refused(m[0])
     else:
@@ -243,7 +294,7 @@ def top_cards(t: Text, m: re.Match[str], at: int, who: str) -> tuple[str, bool, 
 
 @rule(rf"(?:({WHO}) )?(may )?(looks? at|reveals?) {TOP}")
 def look_at_top(t: Text, m: re.Match[str]) -> list[str]:
-    who = by_whom(t, m[1])
+    who = by_whom(t, m[1], m[0])
     top, several, of = top_cards(t, m, 4, who)
     if of in ("Players", "Opponents") and "look" in m[3]:
         raise Refused(m[0])
@@ -261,23 +312,27 @@ def look_at_top(t: Text, m: re.Match[str]) -> list[str]:
 
 
 @rule(
-    rf"(?:({WHO}) )?(may )?reveals? cards from the top of ({POSS}) library until (?:you|they|that player) reveals? (an?|{NUM}) (.+)"
+    rf"(?:({WHO}) )?(may )?reveals? cards from the top of ({POSS}) library until (?:(?:you|they|that player) reveals? (an?|that many|{NUM}) (.+)|"
+    rf"({NUM}) (.+) are revealed)"
 )
 def reveal_until(t: Text, m: re.Match[str]) -> list[str]:
-    who = by_whom(t, m[1])
+    who = by_whom(t, m[1], m[0])
     of = whose(t, m[3], who)
-    if m[4] not in ("a", "an"):
-        raise Refused(m[0])
-    f = kind_of(t, m[5])
+    n = t.amount(m[4] or m[6])
+    f = kind_of(t, m[5] or m[7])
     if not f:
         raise Refused(m[0])
     all_, slot = t.new_slot(), t.new_slot()
     whom = "" if of == "You" else f"of: {of}, "
+    many = "" if n == "N(1)" else f", count: {n}"
     pile = Cards(f'Slot("{all_}")', True, "Library", of, "revealed")
-    one = Cards(f'Slot("{slot}")', False, "Library", of, "revealed")
+    one = Cards(f'Slot("{slot}")', bool(many), "Library", of, "revealed")
     remember(t, pile=pile, taken=(one.ref,), one=one, chosen=False)
+    t.notes["revealed until"] = m[5] or m[7]
+    if of.startswith(("Controller(", "Owner(")) and True not in t.players:
+        t.that_player = of
     out = [
-        f'Note(what: TopUntil({whom}what: {listing(f)}), slot: "{all_}")',
+        f'Note(what: TopUntil({whom}what: {listing(f)}{many}), slot: "{all_}")',
         f'Reveal(what: Slot("{all_}"))',
         f'Note(what: Those(Slot("{all_}"), {listing(f)}), slot: "{slot}")',
     ]
@@ -288,17 +343,36 @@ def reveal_until(t: Text, m: re.Match[str]) -> list[str]:
     return out
 
 
+def each_exiles_until(t: Text, who: str, f: list[str]) -> list[str]:
+    """Each player from their own library. What was found is a group, and so is all that was exiled."""
+    if who not in ("Players", "Opponents"):
+        raise Refused(f"who exiles: {who}")
+    all_, found = t.new_slot(), t.new_slot()
+    one, mine, last = t.new_slot(), t.new_slot(), t.new_slot()
+    pile = Cards(f'Slot("{all_}")', True, "Exile", who, "exiled")
+    cards = Cards(f'Slot("{found}")', True, "Exile", who, "exiled")
+    remember(t, pile=pile, taken=(cards.ref,), one=cards, chosen=False)
+    return [
+        f'ForEach(what: {who}, slot: "{one}", do: ['
+        f'ExileUntil(who: Slot("{one}"), until: {listing(f)}, slot: "{last}", all: "{mine}"), '
+        f'Note(what: Each([Slot("{found}"), Slot("{last}")]), slot: "{found}"), '
+        f'Note(what: Each([Slot("{all_}"), Slot("{mine}")]), slot: "{all_}")])'
+    ]
+
+
 @rule(
     rf"(?:({WHO}) )?exiles? cards from the top of ({POSS}) library until (?:you|they|that player) exiles? an? (.+)"
 )
 def exile_until_found(t: Text, m: re.Match[str]) -> list[str]:
-    who = by_whom(t, m[1])
+    who = by_whom(t, m[1], m[0])
     of = whose(t, m[2], who)
-    if of != who or who in ("Players", "Opponents"):
+    if of != who:
         raise Refused(m[0])
     f = kind_of(t, m[3])
     if not f:
         raise Refused(m[0])
+    if several(who):
+        return each_exiles_until(t, who, f)
     all_, slot = t.new_slot(), t.new_slot()
     pile = Cards(f'Slot("{all_}")', True, "Exile", of, "exiled")
     one = Cards(f'Slot("{slot}")', False, "Exile", of, "exiled")
@@ -309,7 +383,7 @@ def exile_until_found(t: Text, m: re.Match[str]) -> list[str]:
 
 @rule(rf"(?:({WHO}) )?(may )?exiles? {TOP}( face down)?")
 def exile_top(t: Text, m: re.Match[str]) -> list[str]:
-    who = by_whom(t, m[1])
+    who = by_whom(t, m[1], m[0])
     top, several, of = top_cards(t, m, 3, who)
     slot = t.new_slot()
     cards = Cards(f'Slot("{slot}")', several, "Exile", of, "exiled")
@@ -324,7 +398,7 @@ def exile_top(t: Text, m: re.Match[str]) -> list[str]:
 
 @rule(rf"(?:({WHO}) )?(?:puts?) {TOP} into {POSS} (hand|graveyard)s?")
 def top_into(t: Text, m: re.Match[str]) -> list[str]:
-    who = by_whom(t, m[1])
+    who = by_whom(t, m[1], m[0])
     top, several, of = top_cards(t, m, 2, who)
     slot = t.new_slot()
     cards = Cards(f'Slot("{slot}")', several, m[9].title(), of, "moved")
@@ -335,8 +409,8 @@ def top_into(t: Text, m: re.Match[str]) -> list[str]:
 @rule(rf"(?:({WHO}) )?(may )?reveals? (.+)")
 def reveals(t: Text, m: re.Match[str]) -> list[str]:
     """ "Reveal it", "you may reveal a creature card from among them"."""
-    who = by_whom(t, m[1])
-    if re.search(r"\b(?:until|library|hand)$|\buntil\b", m[3]):
+    who = by_whom(t, m[1], m[0])
+    if re.search(rf"\b(?:until|library)$|\buntil\b|^{POSS} hands?$", m[3]):
         raise Refused(m[0])
     found, cards, chooses = pick(t, m[3], who, bool(m[2]))
     if not cards.zone and not cards.how:
@@ -357,7 +431,7 @@ def reveals(t: Text, m: re.Match[str]) -> list[str]:
 
 @rule(rf"(?:({WHO}) )?(may )?(looks? at|reveals?) ({POSS}) hands?")
 def look_at_hand(t: Text, m: re.Match[str]) -> list[str]:
-    who = by_whom(t, m[1])
+    who = by_whom(t, m[1], m[0])
     of = whose(t, m[4], who)
     hand = "All([In(Hand)])" if of == "Players" else f"All([In(Hand), OwnedBy({of})])"
     shown = "look" not in m[3]
@@ -373,7 +447,7 @@ def look_at_hand(t: Text, m: re.Match[str]) -> list[str]:
 @rule(rf"(?:({WHO}) )?(may )?chooses? (.+)")
 def chooses_card(t: Text, m: re.Match[str]) -> list[str]:
     """ "You choose a nonland card from it"."""
-    who = by_whom(t, m[1])
+    who = by_whom(t, m[1], m[0])
     s = seen(t)
     if not s.pile and not re.search(r"\b(?:hand|graveyard)\b", m[3]):
         raise Refused(m[0])
