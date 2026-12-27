@@ -346,21 +346,18 @@ def test_capstone() -> None:
 
 
 def test_laughter() -> None:
-    laughter = one(
-        "Laughter", "each opponent exiles cards from the top of their library until", SORCERY
-    )
+    start = "each opponent exiles cards from the top of their library until that player"
+    laughter = one("Laughter", start, SORCERY)
+    up = new("Test Atop", "Put target creature on top of its owner's library.", INSTANT)
+    big = new("Test Twenty", "Trample", "Creature — Bear", mana_cost="{20}")
+    t = Lines(hand=[laughter, up], theirs=[big])
+    t.cast(up, big)
+    t.cast(laughter)
+    assert t.names("exile", 1) == [big]
     t = Lines(hand=[laughter])
     t.cast(laughter)
-    gone = t.cards("exile", 1)
-    values = {
-        "Shock": 1,
-        "Llanowar Elves": 1,
-        "Grizzly Bears": 2,
-        "Hill Giant": 4,
-        "Serra Angel": 5,
-    }
-    left = t.game.observe(0).players[1].library_size
-    assert len(gone) > 0 and (left == 0 or sum(values.get(c.name, 0) for c in gone) >= 0)
+    # Lands have no mana value.
+    assert t.game.observe(0).players[1].library_size == 0
 
 
 def test_courage() -> None:
