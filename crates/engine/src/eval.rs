@@ -9,17 +9,17 @@ use crate::view::{AbilityId, Chars, Layout};
 use crate::{
     card::{
         Ability, Activated, Chosen, Condition, Effect, Filter, Keyword, Palette, PowerUse, Ref,
-        Slot, Spending, Stat, Value,
+        Slot, SoFar, Spending, Stat, Value,
     },
     state::*,
     types::{
-        CardType, CardTypes, Color, CounterKind, Counters, Entity, EnumSet, Flag, ManaSymbol,
-        ManaType, ObjId, POISON, PlayerId, SubtypeKind, Supertype,
+        CardType, CardTypes, Color, ColorSet, CounterKind, Counters, Entity, EnumSet, Flag,
+        ManaSymbol, ManaType, ObjId, POISON, PlayerId, SubtypeKind, Supertype,
     },
     words::Word,
 };
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use std::{collections::BTreeMap, sync::Arc};
 
 /// What the words of a spell or ability refer to.
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
@@ -66,6 +66,9 @@ pub struct Scope {
     pub modes: Option<u32>,
     /// Range of influence doesn't matter for this. [CR 801.5c]
     pub beyond: bool,
+    /// What life can be paid for in the cost is settled, or offered as a choice already.
+    #[serde(default, skip_serializing_if = "crate::card::is_false")]
+    pub settled: bool,
 }
 
 /// What is known about the mana that permanents could produce. [CR 106.7]
@@ -133,6 +136,7 @@ impl Scope {
             assumed: vec![],
             modes: None,
             beyond: false,
+            settled: false,
         }
     }
     pub(crate) fn paying(self, paying: Paying) -> Self {
@@ -167,8 +171,16 @@ impl Scope {
             | Value::ColorCount(r)
             | Value::Highest(_, r)
             | Value::Lowest(_, r)
+            | Value::Different(_, r)
+            | Value::MostOfOneType(r)
+            | Value::MostOfOneName(r)
+            | Value::TurnsTaken(r)
+            | Value::SoFar(r, _)
+            | Value::ManaSymbols(_, r)
+            | Value::TimesMutated(r)
             | Value::ColorsAmong(r)
             | Value::TypesAmong(r)
+            | Value::BasicLandTypes(r)
             | Value::Counters(_, r)
             | Value::AllCounters(r)
             | Value::XOf(r)
@@ -177,6 +189,7 @@ impl Scope {
             | Value::CardsIn(_, r)
             | Value::Unspent(_, r) => self.about_lost(r),
             Value::Half { of, .. } | Value::Times(_, of) => self.unknown(of),
+            Value::Most { of, .. } => self.about_lost(of),
             Value::Sum(v) => v.iter().any(|v| self.unknown(v)),
             // It couldn't be worked out before.
             Value::Stored(slot) => !self.numbers.contains_key(slot) && !self.lost.is_empty(),
@@ -189,6 +202,8 @@ impl Scope {
             Ref::Controller(r)
             | Ref::Owner(r)
             | Ref::OpponentsOf(r)
+            | Ref::LeftOf(r)
+            | Ref::RightOf(r)
             | Ref::Now(r)
             | Ref::PairedWith(r)
             | Ref::TiedTo(r)
@@ -277,6 +292,14 @@ impl Game {
             Ref::Opponents => self.opponents_of(s.you).map(Entity::Player).collect(),
             // [CR 102.4]
             Ref::Team => self.team(s.you).map(Entity::Player).collect(),
+            Ref::LeftOf(r) => {
+                let of = self.ref_players(r, s);
+                of.into_iter().map(|p| Entity::Player(self.next_player(p))).collect()
+            }
+            Ref::RightOf(r) => {
+                let last = |p| self.players_from(p).filter(|q| *q != p).last().unwrap_or(p);
+                self.ref_players(r, s).into_iter().map(|p| Entity::Player(last(p))).collect()
+            }
             Ref::OpponentsOf(r) => {
                 let of = self.ref_players(r, s);
                 let against = |p: &PlayerId| of.iter().any(|q| self.are_opponents(*q, *p));
@@ -436,6 +459,7 @@ impl Game {
         match self.chosen(slot, s) {
             Some(Chosen::Word(Word::Subtype(t))) => Filter::Subtype(*t),
             Some(Chosen::Word(Word::Color(c))) => Filter::Color(*c),
+            Some(Chosen::Word(Word::CardType(t))) => Filter::Type(*t),
             Some(Chosen::Named(name)) => Filter::Named(name.clone()),
             Some(Chosen::Copy(_) | Chosen::Sector(_)) | None => Filter::OneOf(vec![]),
         }
@@ -521,8 +545,46 @@ impl Game {
                 let types = all.map(|o| self.chars(o).types);
                 types.fold(CardTypes::EMPTY, CardTypes::union).len() as i32
             }
+            Value::BasicLandTypes(r) => {
+                let all = self.refs(r, s).into_iter().filter_map(Entity::object);
+                let types = all.flat_map(|o| self.chars(o).subtypes.iter());
+                let colors = types.filter_map(|t| t.basic_land_color());
+                colors.fold(ColorSet::EMPTY, |all, c| all.union(EnumSet::of(&[c]))).len() as i32
+            }
             Value::Highest(stat, r) => self.stats(*stat, r, s).max().unwrap_or(0),
             Value::Lowest(stat, r) => self.stats(*stat, r, s).min().unwrap_or(0),
+            Value::Different(stat, r) => {
+                let all: std::collections::BTreeSet<_> = self.stats(*stat, r, s).collect();
+                all.len() as i32
+            }
+            Value::Most { of, each } => {
+                let one = |e: Entity| {
+                    let mut s = s.clone();
+                    s.slots.insert(crate::layers::IT.into(), vec![e]);
+                    self.value(each, &s, Some(e))
+                };
+                self.refs(of, s).into_iter().map(one).max().unwrap_or(0)
+            }
+            Value::MostOfOneType(r) => {
+                let all = self.refs(r, s).into_iter().filter_map(Entity::object);
+                let mut each = std::collections::BTreeMap::new();
+                for o in all {
+                    let types = self.chars(o).subtypes.iter();
+                    for t in types.filter(|t| t.kind() == SubtypeKind::Creature) {
+                        *each.entry(*t).or_insert(0) += 1;
+                    }
+                }
+                each.into_values().max().unwrap_or(0)
+            }
+            Value::ManaSymbols(of, r) => {
+                let of = crate::types::EnumSet::of(of);
+                objects(r, &|o| {
+                    self.chars(o).mana_cost.as_ref().map_or(0, |c| c.symbols_of(of) as i32)
+                })
+            }
+            Value::TimesMutated(r) => {
+                objects(r, &|o| self.merged_parts(self.obj(o)).len().saturating_sub(1) as i32)
+            }
             Value::ColorCount(r) => objects(r, &|o| self.chars(o).colors.len() as i32),
             Value::Life(r) => players(r, &|p| p.life),
             Value::HandSize(r) => players(r, &|p| self.hand_size(p) as i32),
@@ -645,6 +707,28 @@ impl Game {
             }
             Value::Buried => self.turn.buried as i32,
             Value::TurnNumber => self.turn.number as i32,
+            Value::TurnsTaken(who) => {
+                self.ref_players(who, s).iter().map(|p| self.player(*p).turns as i32).sum()
+            }
+            Value::SoFar(who, what) => {
+                let of = |names: &BTreeMap<Arc<str>, u32>, n: &str| names.get(n).copied();
+                let count = |p: &Player| match what {
+                    SoFar::Casts => p.cast_names.values().sum::<u32>() + p.cast_nameless,
+                    SoFar::CastsOf(n) => of(&p.cast_names, n).unwrap_or(0),
+                    SoFar::Cycled(n) => of(&p.cycled_names, n).unwrap_or(0),
+                    SoFar::ExtraTurns => p.extra_turns,
+                };
+                self.ref_players(who, s).iter().map(|p| count(self.player(*p)) as i32).sum()
+            }
+            Value::MostOfOneName(r) => {
+                let all: Vec<ObjId> =
+                    self.refs(r, s).into_iter().filter_map(Entity::object).collect();
+                let names = all.iter().flat_map(|o| self.chars(*o).names());
+                let alike = |n: &str| {
+                    all.iter().filter(|o| self.has_name(self.chars(**o), n)).count() as i32
+                };
+                names.map(alike).max().unwrap_or(0)
+            }
             Value::TriggeringAmount => s.cause.amount,
             Value::LifeOtherwise => s.cause.life,
             Value::Divided => it.map_or(0, |it| s.share(it)),
@@ -801,6 +885,15 @@ impl Game {
                 self.find_producers(&from, known);
                 could_be(&from, *colors_only, known).iter().collect()
             }
+            Palette::AnyOf(v) => {
+                let mut out = vec![];
+                for k in v.iter().flat_map(|p| self.palette_with(p, s, known)) {
+                    if !out.contains(&k) {
+                        out.push(k);
+                    }
+                }
+                out
+            }
         }
     }
 
@@ -880,16 +973,23 @@ impl Game {
                 let to = instead.get_or_insert(Producer { makes: EnumSet::EMPTY, from: vec![] });
                 match palette {
                     _ if chosen => to.makes.extend(self.palette(&Palette::AnyColor, scope)),
-                    Palette::CouldProduce { what, colors_only } => {
-                        let from = self.refs(what, scope).into_iter().filter_map(Entity::object);
-                        to.from.push((from.collect(), *colors_only));
-                    }
-                    _ => to.makes.extend(self.palette_with(palette, scope, known)),
+                    _ => self.may_make(palette, scope, known, to),
                 }
             }
         }
         if let Some(instead) = instead {
             *made = instead;
+        }
+    }
+    /// Add what one of these types can be, or what that depends on. [CR 106.7]
+    fn may_make(&self, of: &Palette, s: &Scope, known: &mut Producers, out: &mut Producer) {
+        match of {
+            Palette::CouldProduce { what, colors_only } => {
+                let from = self.refs(what, s).into_iter().filter_map(Entity::object);
+                out.from.push((from.collect(), *colors_only));
+            }
+            Palette::AnyOf(v) => v.iter().for_each(|p| self.may_make(p, s, known, out)),
+            _ => out.makes.extend(self.palette_with(of, s, known)),
         }
     }
     /// What this adds and how much, before anything replaces it.
@@ -905,12 +1005,7 @@ impl Game {
                 }
                 Effect::AddManaOf { choices, count, .. } if self.count(count, s) > 0 => {
                     n += self.count(count, s);
-                    if let Palette::CouldProduce { what, colors_only } = choices {
-                        let from = self.refs(what, s).into_iter().filter_map(Entity::object);
-                        out.from.push((from.collect(), *colors_only));
-                    } else {
-                        out.makes.extend(self.palette_with(choices, s, known));
-                    }
+                    self.may_make(choices, s, known, &mut out);
                 }
                 Effect::If { cond, then, or_else } => {
                     todo.extend(if self.holds(cond, s) { &**then } else { &**or_else });
@@ -1230,6 +1325,30 @@ impl Game {
                 let mut with = with.map(|o| self.chars(o).colors);
                 with.any(|colors| colors.iter().any(|x| c.colors.contains(x)))
             }
+            Filter::SharesCardType(r) | Filter::SharesPermanentType(r) => {
+                let any = matches!(f, Filter::SharesCardType(_));
+                let mut with = self.refs(r, s).into_iter().filter_map(Entity::object);
+                let mine = || {
+                    let permanent = |t: &CardType| CardTypes::of(&[*t]).is_permanent();
+                    c.types.iter().filter(move |t| any || permanent(t))
+                };
+                with.any(|o| mine().any(|t| self.chars(o).is(t)))
+            }
+            Filter::SourceIs(like) => match &o.kind {
+                ObjKind::Ability(a) => self.has_qualities(a.source.into(), like, s),
+                _ => false,
+            },
+            Filter::DrawnNow => {
+                o.zone == Zone::Hand && o.drawn.is_some_and(|turn| turn == self.turn.number)
+            }
+            Filter::CostIs(all) => c.mana_cost.as_ref().is_some_and(|m| all.contains(m)),
+            Filter::OutsideIdentity => {
+                self.identity(s.you).is_some_and(|all| c.colors.iter().any(|x| !all.contains(x)))
+            }
+            Filter::Pumped => {
+                let base = c.base_power_toughness().0;
+                c.power.is_some_and(|p| base.is_some_and(|b| p > b))
+            }
             Filter::SharesCreatureType(r) => {
                 let with = self.refs(r, s).into_iter().filter_map(Entity::object);
                 let mut with = with.map(|o| self.chars(o));
@@ -1242,6 +1361,7 @@ impl Game {
                 though.map_or_else(|| c.with(*k), |t| t.2)
             }
             Filter::Multicolored => c.colors.len() > 1,
+            Filter::HasExactly(a) => c.abilities.contains(a),
             // An object without a name shares it with nothing. [CR 201.2a]
             Filter::Named(name) => self.has_name(c, name),
             Filter::FirstPrintedIn(set) => c.names().any(|n| set.has(n)),
@@ -1252,6 +1372,7 @@ impl Game {
             Filter::Chosen(slot) => match self.chosen(slot, s) {
                 Some(Chosen::Word(Word::Color(x))) => c.colors.contains(*x),
                 Some(Chosen::Word(Word::Subtype(t))) => c.subtypes.contains(t),
+                Some(Chosen::Word(Word::CardType(t))) => c.is(*t),
                 Some(Chosen::Named(name)) => c.is_named(name),
                 Some(Chosen::Copy(_) | Chosen::Sector(_)) | None => false,
             },
@@ -1316,6 +1437,10 @@ impl Game {
                 let what = self.refs(r, s);
                 let mut all = self.turn.attackers.iter().filter(|a| a.obj == id);
                 all.any(|a| a.blockers.iter().any(|b| what.contains(&(*b).into())))
+                    // As it was when that left. [CR 608.2h]
+                    || self.turn.last_blocks.iter().any(|(a, b)| {
+                        *a == id && self.obj(*b).departed.is_some() && what.contains(&(*b).into())
+                    })
             }
             Filter::MadeFor(r) => {
                 let who = self.ref_players(r, s);
@@ -1325,6 +1450,9 @@ impl Game {
                 let what = self.refs(r, s);
                 let mut all = self.turn.attackers.iter();
                 all.any(|a| a.blockers.contains(&id) && what.contains(&a.obj.into()))
+                    || self.turn.last_blocks.iter().any(|(a, b)| {
+                        *b == id && self.obj(*a).departed.is_some() && what.contains(&(*a).into())
+                    })
             }
             Filter::Attacked => self.turn.attacked.iter().any(|a| a.obj == id),
             Filter::AttackedWhom(r) => {

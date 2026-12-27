@@ -112,8 +112,6 @@ def test_other_than_the_enchanted_one() -> None:
         # Which of them is the other one isn't said by one target slot.
         ("Two target creatures fight each other.", SPELL),
         ("Cast this spell only during your dreams.\nDraw a card.", SPELL),
-        ("During your turn, ~ assigns combat damage equal to its toughness rather than its power.",
-         "Creature"),
         # Those creatures, not the ones that come later.
         ("Creatures your opponents control get -1/-1 until end of turn. Those creatures attack "
          "this turn if able.", SPELL),
@@ -333,3 +331,21 @@ def test_when_it_can_be_cast() -> None:
     t.game.submit(T.Block({}))
     until(t, "Priority")
     assert t.options(T.Cast, late)
+
+
+def test_all_that_are_equipped() -> None:
+    sword = new("Test Blade", "Equip {1}", "Artifact — Equipment")
+    axe = new("Test Axe", "Equip {1}", "Artifact — Equipment")
+    poison = new(
+        "Test Poison",
+        "Each equipped creature and Equipment you control gains deathtouch until end of turn.",
+        SPELL,
+    )
+    t = Table([sword, axe, "Gray Ogre", "Hill Giant", "Grizzly Bears"], [poison])
+    t.activate(sword, "Gray Ogre")
+    t.activate(axe, "Hill Giant")
+    t.cast(poison)
+    assert "Deathtouch" in t.keywords("Gray Ogre")
+    assert "Deathtouch" in t.keywords("Hill Giant")
+    assert "Deathtouch" in t.keywords(axe)
+    assert "Deathtouch" not in t.keywords("Grizzly Bears")
