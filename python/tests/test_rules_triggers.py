@@ -253,7 +253,7 @@ def test_the_rest_goes_before_what_is_put_back() -> None:
         "Look at the top three cards of your library. You may put one of those cards back on top "
         "of your library. Put the rest into your graveyard."
     )
-    made = meaning(PARSER.card(card(text, "Sorcery")))
+    made = meaning(text, "Sorcery")
     assert made.index("to: Graveyard") < made.index("Arrange(")
 
 
