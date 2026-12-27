@@ -4,7 +4,7 @@ What is expected here was written from the text and the rules, not from the defi
 """
 
 import pytest
-from combat_texts import meaning, new, refused
+from combat_texts import asked, meaning, new, refused
 from test_library import OPPONENT, Table
 from test_rules_combat_moves import block, swing, until
 
@@ -124,7 +124,7 @@ def test_only_what_was_hurt() -> None:
     assert t.options(T.Cast, drop) == []
     t.cast("Shock", wall)
     t.game.submit(T.Choose(t.options(T.Cast, drop)[0]))
-    d = until(t, "Targets") if t.game.decision.reason != "Priority" else t.game.decision
+    d = until(t, "Targets") if asked(t.game).reason != "Priority" else asked(t.game)
     assert set(d.kind.candidates) == {t.the(wall).id}
     t.settle(wall)
     assert t.the(wall).damage == 3
@@ -141,11 +141,11 @@ def test_what_hurt_players_control() -> None:
     swing(t, kite)
     t.to("PostcombatMain")
     t.game.submit(T.Choose(t.options(T.Activate, kite)[0]))
-    while t.game.decision.reason != "Priority" or t.cards("stack"):
-        k = t.game.decision.kind
+    while asked(t.game).reason != "Priority" or t.cards("stack"):
+        k = asked(t.game).kind
         if isinstance(k, T.AskNumber):
             t.game.submit(T.Number(3))
-        elif t.game.decision.reason == "Priority":
+        elif asked(t.game).reason == "Priority":
             t.game.submit(T.Choose(0))
         else:
             t.answer([], True, False)
@@ -591,4 +591,4 @@ def test_no_extra_turns() -> None:
         t.cast(warp)
         t.to("End")
         t.to("Upkeep")
-        assert t.game.decision.player == next_is.number
+        assert asked(t.game).player == next_is.number

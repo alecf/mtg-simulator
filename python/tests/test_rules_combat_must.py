@@ -4,7 +4,7 @@ What is expected here was written from the text and the rules, not from the defi
 """
 
 import pytest
-from combat_texts import meaning, new, refused
+from combat_texts import asked, meaning, new, refused
 from test_library import OPPONENT, Table
 from test_rules_combat_moves import block, swing, until
 
@@ -161,7 +161,7 @@ def test_what_it_was_blocking() -> None:
     swing(t, "Hill Giant", "Gray Ogre")
     until(t, "Blockers")
     t.game.submit(block(t, {wall: "Hill Giant"}))
-    while t.game.decision.player != 1 or not t.options(T.Activate, wall):
+    while asked(t.game).player != 1 or not t.options(T.Activate, wall):
         t.game.submit(T.Choose(0))
     t.game.submit(T.Choose(t.options(T.Activate, wall)[0]))
     t.settle("Hill Giant")
