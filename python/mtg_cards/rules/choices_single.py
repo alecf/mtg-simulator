@@ -6,6 +6,7 @@ from __future__ import annotations
 import re
 
 from ..parse import Refused, Text, listing, rule
+from .choices_players import from_you
 
 ONE, IT, TOP, ALL = 'Slot("one")', 'Slot("it")', 'Slot("top")', 'Slot("all")'
 MANY = "N(1000)"
@@ -257,11 +258,16 @@ SINGLE: dict[str, tuple[list[str], list[str]]] = {
         [],
         [
             'Move(what: All([Not(Token)]), to: Exile, slot: "all")',
-            'Process(does: [ForEach(what: Players, slot: "p", do: ['
-            f'Choose(who: Slot("p"), from: [In(Exile), Among({ALL})], slot: "one"), '
-            # Whatever can't be put there has been chosen even so.
-            f'Note(what: Those({ALL}, [Not(Among({ONE}))]), slot: "all"), '
-            f'Move(what: {ONE}, to: Battlefield, tapped: true, under: Player(Slot("p")))])], '
+            "Process(does: ["
+            + ", ".join(
+                from_you(
+                    f'Choose(who: Slot("p"), from: [In(Exile), Among({ALL})], slot: "one"), '
+                    # Whatever can't be put there has been chosen even so.
+                    f'Note(what: Those({ALL}, [Not(Among({ONE}))]), slot: "all"), '
+                    f'Move(what: {ONE}, to: Battlefield, tapped: true, under: Player(Slot("p")))'
+                )
+            )
+            + "], "
             f"again: Compare(Count({ALL}), Gt, N(0)))",
         ],
     ),
@@ -690,7 +696,7 @@ SINGLE: dict[str, tuple[list[str], list[str]]] = {
         [],
         [
             look("N(10)", shown=""),
-            'ForEach(what: Opponents, slot: "p", do: ['
+            'ForEach(what: Opponents, slot: "p", after_you: true, do: ['
             + pick("Not(Type(Land))", f"Not(Among({ALL}))", least=1, who='Slot("p")')
             + f', Note(what: Each([{ALL}, {ONE}]), slot: "all")])',
             f"Move(what: {ALL}, to: Hand)",
@@ -1010,8 +1016,8 @@ SINGLE: dict[str, tuple[list[str], list[str]]] = {
     "chosen. Return each card chosen this way to the battlefield under your control": (
         [],
         [
-            'ForEach(what: Opponents, slot: "p", do: [Choose(who: Slot("p"), from: [In(Graveyard), Type(Creature), '
-            f'OwnedBy(You), Not(Among({ALL}))], slot: "one"), Note(what: Each([{ALL}, {ONE}]), slot: "all")]), '
+            'ForEach(what: Opponents, slot: "p", after_you: true, do: [Choose(who: Slot("p"), from: [In(Graveyard), '
+            f'Type(Creature), OwnedBy(You), Not(Among({ALL}))], slot: "one"), Note(what: Each([{ALL}, {ONE}]), slot: "all")]), '
             f"Move(what: {ALL}, to: Battlefield)",
         ],
     ),
@@ -1334,11 +1340,14 @@ SINGLE: dict[str, tuple[list[str], list[str]]] = {
             for x in ("Artifact", "Creature", "Enchantment", "Planeswalker", "Land")
         ],
         [
-            f'Note(what: Each([{", ".join(f"Target({i})" for i in range(5))}]), slot: "all"), Move(what: {ALL}, to: Exile)',
-            f'ForEach(what: {ALL}, slot: "two", do: [Note(what: Controller(Slot("two")), slot: "player"), '
+            f'Note(what: Each([{", ".join(f"Target({i})" for i in range(5))}]), slot: "all")',
+            # As they were on the battlefield, by who controlled them there. [CR 608.2h]
+            f'Note(what: {ALL}, slot: "were"), Move(what: {ALL}, to: Exile)',
+            f'ForEach(what: Slot("were"), slot: "two", do: [If(cond: Not(Is(Now(Slot("two")), [In(Battlefield)])), then: ['
+            f'Note(what: Controller(Slot("two")), slot: "player"), '
             f'Note(what: TopUntil(of: {PLAYER}, what: [SharesCardType(Slot("two"))]), slot: "top"), Reveal(what: {TOP}), '
             f'Move(what: Those({TOP}, [SharesCardType(Slot("two"))]), to: Battlefield, under: Player({PLAYER})), '
-            f"Shuffle(who: {PLAYER})])",
+            f"Shuffle(who: {PLAYER})])])",
         ],
     ),
     "tap it and up to one target creature an opponent controls. They don't untap during their controllers' next untap steps": (
