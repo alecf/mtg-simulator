@@ -415,6 +415,9 @@ pub enum Ability {
         #[serde(default = "one")]
         n: u32,
     },
+    /// "If you would copy a spell one or more times, instead copy it that many times plus an
+    /// additional time. You may choose new targets for the additional copy." [CR 707.10, 614.1a]
+    MoreCopies,
     /// "You may pay [cost] rather than pay the equip cost of [an ability you activate]". What else
     /// belongs to cycling, that the card is discarded, stays. "The first equip ability you activate
     /// each turn" is asked in `only_if`. [CR 118.9, 602.2b]
@@ -947,6 +950,9 @@ pub enum Instead {
         /// of something else after that. [CR 603.11, 707.9g]
         #[serde(default)]
         then: Effects,
+        /// "Until end of turn": how long it is one. [CR 611.2, 707.4]
+        #[serde(default = "forever", skip_serializing_if = "is_forever")]
+        until: Until,
     },
     /// It is this as well: a part of its copiable values. [CR 208.2b, 707.2]
     Being(Vec<Modify>),
@@ -1107,6 +1113,8 @@ pub enum Affected {
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         targets: Vec<Filter>,
     },
+    /// "Those abilities": the activated ones that this has given itself. [CR 613.1f]
+    OwnGiven,
     /// "Unlock costs you pay", "plotting cards from your hand". Only for what they cost.
     /// [CR 116.2k, 116.2m, 118.7]
     Special {
@@ -1167,6 +1175,9 @@ pub enum Except {
     Is(Vec<Modify>),
     /// "It has this ability": the one that is resolving. [CR 707.9a]
     ThisAbility,
+    /// "It has [this]'s other abilities": what it has printed besides the one that makes it a copy.
+    /// Only for something that enters as a copy. [CR 707.9a]
+    OtherAbilities,
     /// "It has no mana cost". [CR 707.9b]
     NoManaCost,
     /// "It doesn't copy that creature's color", but keeps its own. [CR 707.9c]
@@ -1889,6 +1900,9 @@ pub enum Together {
 fn library() -> Vec<Zone> {
     vec![Zone::Library]
 }
+fn is_forever(u: &Until) -> bool {
+    *u == Until::Forever
+}
 fn forever() -> Until {
     Until::Forever
 }
@@ -2032,6 +2046,10 @@ pub struct Activated {
     /// can ask about its targets. [CR 601.2f, 602.2b]
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub costs: Vec<Arc<CostChange>>,
+    /// "Spend only mana of the chosen color to activate this ability": the color with this name.
+    /// Without one it can't be paid for. [CR 602.1b, 607.2d]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub only_mana: Option<Slot>,
 }
 
 fn is_battlefield(z: &Zone) -> bool {
@@ -2519,6 +2537,9 @@ pub enum When {
     State(Condition),
     /// "Whenever [event] causes a triggered ability to trigger". [CR 603.3b]
     Triggers(Box<When>),
+    /// "Whenever a creature [entering] causes a triggered ability of that creature to trigger".
+    /// `Triggering` is that ability. [CR 603.3b]
+    TriggersOwn(Box<When>),
 }
 
 /// One component of a cost. [CR 118.1]
@@ -2985,6 +3006,9 @@ pub enum Effect {
     /// "You control [who] during that player's next turn." [CR 724.1]
     ControlNextTurn {
         who: Ref,
+        /// "After that turn, that player takes an extra turn." [CR 500.7]
+        #[serde(default, skip_serializing_if = "is_false")]
+        extra: bool,
     },
     /// "Venture into the dungeon", or "into [type]". [CR 701.49]
     Venture {
@@ -4945,9 +4969,14 @@ pub enum Filter {
     MadeFor(Ref),
     /// Attached to something like this. [CR 303.4b]
     AttachedTo(Vec<Filter>),
+    /// "An emblem". [CR 114.1]
+    Emblem,
     /// One of these. "Any other target" is `Not(Among(Target(0)))`.
     Among(Ref),
     Not(Box<Filter>),
+    /// Something for which this holds, where it is `Slot("candidate")` itself: whatever nothing else
+    /// here can say. "That doesn't have the same name as another permanent."
+    Where(Box<Condition>),
     OneOf(Vec<Filter>),
     /// Within `OneOf` or `Not`: all of these.
     AllOf(Vec<Filter>),
@@ -5248,6 +5277,7 @@ impl Activated {
             x_as_paid: false,
             costs: vec![],
             opponent: None,
+            only_mana: None,
         }
     }
     /// [CR 606.2]

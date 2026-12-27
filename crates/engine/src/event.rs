@@ -291,6 +291,9 @@ pub enum Event {
     ControlNextTurn {
         player: PlayerId,
         by: PlayerId,
+        /// They take an extra turn after that one. [CR 500.7]
+        #[serde(default, skip_serializing_if = "crate::card::is_false")]
+        extra: bool,
     },
     /// This dungeon card is brought into the game. [CR 309.2a]
     EnterDungeon {
@@ -1364,7 +1367,8 @@ impl Game {
             self.objects.get_mut(x.id).prepared = Some(None);
         }
         let Some(copy) = x.as_ref().and_then(|x| x.copy.clone()) else { return };
-        let id = x.expect("it has a copy").id;
+        let x = x.expect("it has a copy");
+        let (id, lasts) = (x.id, x.lasts.unwrap_or(Lasts::Forever));
         let scope = self.own_scope(id);
         self.lasting.push(Lasting {
             timestamp: copy.since,
@@ -1374,7 +1378,7 @@ impl Game {
             rules: vec![],
             next: None,
             becomes: Some(copy),
-            lasts: Lasts::Forever,
+            lasts,
             marker: 0,
             end: None,
         });
@@ -2118,7 +2122,11 @@ impl Game {
                 if *anew {
                     things.clear();
                 }
-                things.extend(what.iter().copied());
+                for e in what {
+                    if !things.contains(e) {
+                        things.push(*e);
+                    }
+                }
                 l.numbers.extend(number.map(|n| (slot.clone(), n)));
                 if let Some(w) = word
                     && let Some(old) = l.words.insert(slot.clone(), w.clone())
@@ -2195,7 +2203,10 @@ impl Game {
             Event::Take { player, title } => {
                 self.titles.insert(*title, *player);
             }
-            Event::ControlNextTurn { player, by } => self.to_control.push((*player, *by, now)),
+            Event::ControlNextTurn { player, by, extra } => {
+                self.to_control.push((*player, *by, now));
+                self.afterwards.extend(extra.then_some(*player));
+            }
             Event::EnterDungeon { player, card, became } => {
                 *became = Some(self.enter_dungeon(*player, card));
             }
@@ -3070,6 +3081,9 @@ pub struct Entry {
     pub id: ObjId,
     /// Its copiable values, if effects have changed them. `since` is the timestamp of that.
     pub copy: Option<Arc<Chars>>,
+    /// How long it has those, if that isn't as long as it is there. [CR 611.2]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) lasts: Option<Lasts>,
     /// It enters with these, and with these because of what comes after "except" in the last
     /// copy effect. [CR 707.9e]
     pub counters: Counters,

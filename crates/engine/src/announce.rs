@@ -274,6 +274,8 @@ pub(crate) enum Need {
     /// Generic mana in a waterbend cost. [CR 701.67b]
     Water,
     Any,
+    /// Mana of a color that hasn't been chosen: there is none.
+    Nothing,
 }
 
 impl Need {
@@ -282,6 +284,7 @@ impl Need {
             Need::Type(t) => m.kind == t,
             Need::Snow => m.snow,
             Need::Like(_) | Need::Water | Need::Any => true,
+            Need::Nothing => false,
         }
     }
 }
@@ -305,7 +308,7 @@ impl Helper {
             Need::Any => self.any,
             Need::Water => self.any || self.water,
             Need::Type(t) | Need::Like(t) => self.colors.iter().any(|c| t == (*c).into()),
-            Need::Snow => false,
+            Need::Snow | Need::Nothing => false,
         }
     }
 }
@@ -2666,6 +2669,7 @@ impl Game {
                 }
                 cheapest(&mut f.mana, std::mem::take(left));
                 pad(&mut f.mana, f.least);
+                self.only_chosen(&mut f.mana, &f.scope);
                 self.loosen(&mut f.mana, &f.scope);
                 let helps = self.has_assist(&f.scope) && f.mana.contains(&Need::Any);
                 f.stage = if helps { PayStage::WhoAssists } else { PayStage::Window };

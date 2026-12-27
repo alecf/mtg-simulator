@@ -633,6 +633,7 @@ impl Game {
             titles: Default::default(),
             in_control: None,
             to_control: vec![],
+            afterwards: vec![],
             resolving: None,
             dungeons: Arc::default(),
             synonyms: Arc::default(),
