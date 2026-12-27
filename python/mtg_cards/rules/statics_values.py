@@ -161,6 +161,8 @@ def that_are(t: Text, m: re.Match[str], zone: str | None) -> list[str]:
 @more("filters", r"creatures? named (~|[A-Z][\w', -]+?)((?: you control)?)")
 def creature_named(t: Text, m: re.Match[str], zone: str | None) -> list[str]:
     name = t.cards.name if m[1] == "~" else m[1]
+    if re.search(r", (?!the )[a-z]", m[1]):
+        raise Refused(m[0])  # The sentence goes on: "named Kobolds of Kher Keep, then ...".
     return ["Type(Creature)", f'Named("{name}")', *(["ControlledBy(You)"] if m[2] else [])]
 
 

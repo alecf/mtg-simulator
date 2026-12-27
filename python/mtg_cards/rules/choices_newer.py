@@ -587,7 +587,7 @@ LINES: dict[str, list[str]] = {
             "AddMana([White, Blue, Black, Red, Green])",
             "Delayed(this_turn: true, next: true, ability: (when: Casts(who: You), body: (effects: ["
             f'ExileUntil(until: [{CARDS}, ManaValue(Lt, ManaValue(Triggering))], slot: "it", all: "all"), '
-            + rules(f"MayPlay(what: {IT}, {FREELY})")
+            + rules(f"MayPlay(what: Those({IT}, [Not(Type(Land))]), {FREELY})")
             + f", Move(what: Those({ALL}, [In(Exile), Not(Among({IT}))]), to: Library, bottom: true, random: true)])))",
         )
     ],
