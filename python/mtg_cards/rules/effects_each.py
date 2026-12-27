@@ -10,7 +10,7 @@ from ..parse import AFTER, NUM, PLAYER, Refused, Text, listing, more, rule
 #: Players that are meant one by one.
 GROUPS = {
     "each player": "Players", "each opponent": "Opponents",
-    "each other player": "Those(Players, [Not(Among(You))])",
+    "each other player": "Those(Players, [Player, Not(Among(You))])",  # Without `Player` nobody fits.
 }  # fmt: skip
 GROUP = r"each (?:other )?player|each opponent"
 #: What can be done by one after the other as if they all did it at once, as nothing that one of them does
@@ -68,11 +68,11 @@ def such(t: Text, words: str) -> list[str]:
         cmp = "Ge" if m[2] == "more" else "Le"
         return [f"Controls({listing(t.filters(m[3]))}, {cmp}, {t.amount(m[1])})"]
     if words == "who lost life this turn":
-        return ["Happened(when: LosesLife(who: Players))"]
+        return ["Happened(when: LosesLife(who: Players), to: Player)"]
     if m := re.fullmatch(
         r"other than (its controller|its owner|target player|target opponent)", words
     ):
-        return [f"Not(Among({t.player(m[1])}))"]
+        return ["Player", f"Not(Among({t.player(m[1])}))"]
     raise Refused(f"players {words!r}")
 
 
