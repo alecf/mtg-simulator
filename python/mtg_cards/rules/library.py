@@ -174,6 +174,12 @@ def all_named(parser: object, abilities: list[str]) -> list[str]:
         for m in re.finditer(r'Slot\("((?:it|then|top)(?: \d+)?)"\)', text):
             before = text[: m.start()]
             # `slot: "it"`, `dealt: "it"`; and `each: ..` goes through them as "it".
+            # Or what is added to it, one player after the other.
+            added = re.match(
+                r'(Slot\("[^"]+"\)), Slot\("[^"]+"\)\]\), slot: "([^"]+)"', text[m.start() :]
+            )
+            if added and added[2] == m[1]:
+                continue
             if f': "{m[1]}"' not in before and not (m[1] == "it" and "each: " in before):
                 raise Refused(f"what {m[1]!r} is")
     return abilities

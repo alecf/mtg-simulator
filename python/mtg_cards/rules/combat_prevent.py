@@ -524,6 +524,11 @@ def always_redirected(p: Parser, m: re.Match[str]) -> list[str]:
     t = Text(p, it="This")
     e = would(t, m[3], static=True)
     settled(t, e)
+    if re.search(r"\bits\b", m[4]) and "~" not in m[3]:
+        # "Its controller" is that of what it would be dealt to.
+        if not re.search(r"\bto (?:enchanted|equipped) \w+$", m[3]):
+            raise Refused(f"whose: {m[4]!r}")
+        t.it = "Host(This)"
     to = elsewhere(t, m[4])
     settled(t, e)
     return [f"Replace(would: {e.ron()}{condition(p, m)}, does: [Redirect({to})])"]
