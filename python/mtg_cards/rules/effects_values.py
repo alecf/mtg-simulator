@@ -46,6 +46,8 @@ def someone(t: Text, who: str) -> str:
     if m := re.fullmatch(r"(?:that (\w+)|(its))'?s? (controller|owner)", who):
         what = one(t, f"that {m[1]}" if m[1] else "it")
         return f"{m[3].title()}({what})"
+    if who in ("they", "that player") and t.subject in ("Players", "Opponents"):
+        raise Refused(f"each of them: {who!r}")
     before = t.subject
     found = t.player("that player" if who == "that opponent" else who)
     t.subject = before
@@ -61,6 +63,8 @@ def sort_of(target: str) -> str:
 
 def one(t: Text, p: str) -> str:
     """The object in "that spell's mana value" or "counters on that creature"."""
+    if p in t.notes:
+        return t.notes[p]
     if p in ("~", "this spell", "this card"):
         return "This"
     if re.fullmatch(r"(?:enchanted|equipped) (?:creature|permanent|land|artifact)", p):
