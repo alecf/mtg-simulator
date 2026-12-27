@@ -2809,11 +2809,14 @@ impl Game {
                 let Some(p) = left.copied().filter(|_| !v.is_empty()) else {
                     return self.frames.push(Frame::Run(f));
                 };
-                let options = (0..v.len()).map(Choice::Mode).collect();
                 let source = f.scope.source;
                 self.frames.push(again(f, Doing::Nothing));
-                let kind = Kind::Choose { options, reverses: None };
-                self.ask_about(p, Reason::ChooseWord, kind, Some(source));
+                self.ask_about(
+                    p,
+                    Reason::ChooseWord,
+                    Kind::Name { names: v.clone() },
+                    Some(source),
+                );
             }
             Effect::ChooseWord { who, from, other_than, except, slot, .. } => {
                 let words = match from {
@@ -2842,10 +2845,16 @@ impl Game {
                     return self.frames.push(Frame::Run(f));
                 };
                 let Some(i) = self.take_choice() else {
-                    let options = all.iter().map(|(c, _)| *c).collect();
                     let source = s.source;
+                    let kind = if let Words::Named(_) | Words::Fresh(_) = from {
+                        let name =
+                            |w: Chosen| if let Chosen::Named(n) = w { Some(n) } else { None };
+                        Kind::Name { names: all.into_iter().filter_map(|(_, w)| name(w)).collect() }
+                    } else {
+                        let options = all.iter().map(|(c, _)| *c).collect();
+                        Kind::Choose { options, reverses: None }
+                    };
                     self.frames.push(again(f, Doing::Nothing));
-                    let kind = Kind::Choose { options, reverses: None };
                     return self.ask_about(p, Reason::ChooseWord, kind, Some(source));
                 };
                 let word = all.swap_remove(i).1;
@@ -3406,7 +3415,8 @@ impl Game {
             // [CR 603.12]
             Effect::Reflexive { body, x } => {
                 let x = x.as_ref().map_or(s.x, |x| self.value(x, s, None));
-                let ability = StackAbility::new(s.source, body.clone(), None, None);
+                let mut ability = StackAbility::new(s.source, body.clone(), None, None);
+                ability.whole = self.running_ability(&f);
                 let now = Pending {
                     id: self.new_id(),
                     slots: s.slots.clone(),

@@ -1204,3 +1204,88 @@ def test_satyas_tokens_go_unless_paid_for(more: Sequence[str], pays: bool, left:
             t.answer([], pays, False)
     assert t.names().count(ELF) == left
     assert t.game.observe(0).players[0].counters == {"energy": 1 if pays else 2}
+
+
+# ---- What one source deals to several at the same time ----
+
+GRAND, PRIEST = "Soulfire Grand Master", "Marauding Blight-Priest"
+YOU, THEM, THIRD = T.Player(0), T.Player(1), T.Player(2)
+
+
+@pytest.mark.parametrize(
+    ("name", "picks", "lives", "dealt"),
+    [
+        ("Char", [THEM], [20 - 2 + 6, 15, 19], {}),
+        ("Burn the Accursed", [ANGEL], [27, 17, 19], None),
+        ("Cunning Strike", [ANGEL, THIRD], [24, 19, 17], {ANGEL: 2}),
+        ("Boulder Dash", [THIRD, ANGEL], [23, 19, 17], {ANGEL: 1}),
+        ("Cone of Flame", [THEM, THIRD, ANGEL], [26, 18, 17], {ANGEL: 3}),
+        ("Radiating Lightning", [THEM], [25, 16, 19], {ANGEL: 1, GIANT: 1}),
+        ("Chandra's Fury", [THEM], [26, 15, 19], {ANGEL: 1, GIANT: 1}),
+        ("Reckless Rage", [GIANT, PRIEST], [26, 19, 19], None),
+        ("Self-Destruct", [PRIEST, ANGEL], [20, 20, 20], None),
+    ],
+)
+def test_damage_in_one_sentence_is_one_event(
+    name: str, picks: list[Any], lives: list[int], dealt: dict[str, int] | None
+) -> None:
+    """All of it is gained at once, so the priest triggers once. [CR 120.3f]"""
+    t = Round([GRAND, PRIEST], [ANGEL, GIANT], [], hands=[[name]])
+    t.cast(name, *picks)
+    assert t.lives() == lives
+    for card, damage in (dealt or {}).items():
+        assert t.the(card).damage == damage
+
+
+def test_an_ability_deals_to_two() -> None:
+    """Also one that a card gives, and one that hurts what deals it."""
+    for name, target, life in (("Fireslinger", THEM, 21), ("Psionic Sliver", THEM, 25)):
+        t = Round([name, PRIEST], [], [], hands=[["Lifelink"]])
+        t.cast("Lifelink", name)
+        t.activate(name, target)
+        # One damage to you and two gained, or five gained.
+        assert t.lives() == [life, 18 if name == "Fireslinger" else 17, 19]
+        assert (name in t.names()) == (name == "Fireslinger")
+
+
+def test_a_green_creature_is_dealt_two() -> None:
+    """Kaervek's Hex: "and an additional 1 damage to each green creature"."""
+    t = Round([GRAND, PRIEST], [ANGEL], ["Craw Wurm"], hands=[["Kaervek's Hex"]])
+    t.cast("Kaervek's Hex")
+    assert t.the("Craw Wurm").damage == 2 and t.the(ANGEL).damage == 1
+    assert t.the(PRIEST).damage == 0 and t.lives() == [24, 19, 19]
+
+
+def test_all_that_a_spike_hits_is_exiled() -> None:
+    n = "Serpentine Spike"
+    t = Round([GRAND, PRIEST], [BEAR, GIANT, ANGEL], [], hands=[[n]])
+    t.cast(n, BEAR, GIANT, ANGEL)
+    assert t.lives() == [29, 19, 19] and t.names(player=1) == []
+    assert t.names("exile", 1) == sorted([BEAR, GIANT, ANGEL])
+
+
+def test_a_fire_shared_with_the_controller() -> None:
+    n = "Liquid Fire"
+    t = Round([GRAND, PRIEST], [ANGEL], [], hands=[[n]])
+    t.cast(n, Mode(2), ANGEL)
+    assert t.lives() == [25, 16, 19] and t.the(ANGEL).damage == 2
+
+
+def test_two_sentences_are_two_events() -> None:
+    text = "~ deals 2 damage to any target. ~ deals 1 damage to you."
+    assert "and: [" not in meaning(text, "Sorcery")
+    assert "and: [(You, N(1))]" in meaning(
+        "~ deals 2 damage to any target and 1 damage to you.", "Sorcery"
+    )
+
+
+@pytest.mark.parametrize(
+    ("lands", "gained", "hurt"),
+    [(["Mountain"] * 3, 9, 0), (["Forest"] * 3, 3, 3), (["Mountain", "Forest", "Forest"], 12, 3)],
+)
+def test_a_spout_of_two_colors_is_one_event(lands: list[str], gained: int, hurt: int) -> None:
+    """Three creatures without flying, among them the priest, and an angel."""
+    t = Round([GRAND, PRIEST], [ANGEL, ELF], [], hands=[["Firespout"]], lands=lands)
+    t.cast("Firespout")
+    assert t.lives() == [20 + gained, 19, 19] and t.the(ANGEL).damage == hurt
+    assert t.names(player=1) == ([ELF, ANGEL] if gained == 3 else [ANGEL])

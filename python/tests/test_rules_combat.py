@@ -22,7 +22,7 @@ SPELL = "Instant"
         (
             "~ deals 3 damage to any target and 1 damage to you.",
             "Spell(targets: [(what: [AnyTarget])], effects: "
-            "[Damage(to: Target(0), amount: N(3)), Damage(to: You, amount: N(1))])",
+            "[Damage(to: Target(0), amount: N(3), and: [(You, N(1))])])",
         ),
         (
             "~ deals 2 damage to each creature and each player.",
