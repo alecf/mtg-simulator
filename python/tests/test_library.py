@@ -9,7 +9,7 @@ from typing import Any
 
 import pytest
 
-from mtg_sim import Game, Position, Side, _native, library, simulate
+from mtg_sim import Game, Position, Side, _native, conspiracy_names, library, simulate
 from mtg_sim import types as T
 
 BASICS = ("Plains", "Island", "Swamp", "Mountain", "Forest")
@@ -208,7 +208,8 @@ def test_every_card_is_there() -> None:
 def test_random_games(part: int) -> None:
     """Some hundred cards, others in each part, with everything that the engine checks about itself.
     All of those in `cards/` are in one of them."""
-    names = sorted(library.cards)[part * 97 :: 293] + sorted(library.written)[part::4]
+    own = library.cards.keys() - set(conspiracy_names())  # Those are for sideboards.
+    names = sorted(own)[part * 97 :: 293] + sorted(library.written)[part::4]
     deck = dict.fromkeys(names, 1) | dict.fromkeys(BASICS, 6)
     for outcome in simulate(
         [deck, deck],
