@@ -40,6 +40,17 @@ def test_the_process_x_times() -> None:
     assert t.life() == (20, 14)
 
 
+def test_each_time_has_a_token_of_its_own() -> None:
+    text = (
+        "Repeat the following process X times. Create a 1/1 white Soldier creature token, then put "
+        "a +1/+1 counter on it."
+    )
+    name = new("Test Troop", text, "Sorcery", mana_cost="{X}")
+    t = Poor(["Forest"] * 3, [name])
+    t.cast(name)
+    assert [(c.power, c.toughness) for c in t.cards() if c.name not in ("Forest",)] == [(2, 2)] * 3
+
+
 def test_also() -> None:
     text = (
         "Test Fury deals 3 damage to target creature. If you control an artifact, Test Fury also "
@@ -76,8 +87,6 @@ def test_time_counters_on_either() -> None:
     [
         "You gain half X life.",
         "Repeat the following process X times. Destroy target creature.",
-        "Repeat the following process X times. Create a 1/1 white Soldier creature token, then put "
-        "a +1/+1 counter on it.",
     ],
 )
 def test_what_is_refused(text: str) -> None:
