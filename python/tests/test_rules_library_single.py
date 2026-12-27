@@ -7,7 +7,6 @@ import pytest
 from combat_texts import new
 
 from mtg_cards import Refused
-
 from mtg_playtest import script
 
 
