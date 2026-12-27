@@ -467,6 +467,34 @@ fn controlling_a_team() {
     assert_eq!([A, B, C, D].map(|p| s.game.decider(p)), [A, B, C, D]);
 }
 
+// A turn of the team is one of each of its players. What happened before it is over for both, and isn't
+// kept either: that had grown with each turn of the game. [CR 805.4, 608.2i]
+#[test]
+fn since_the_last_turn_of_the_team() {
+    let s = scene().define(
+        r#"[(name: "Biter", types: [Creature], power: 1, toughness: 1),
+          (name: "Peace", types: [Artifact], abilities: [Activated(cost: [], body: (effects: [
+            If(cond: Compare(HowOften(when: Damage(source: [], to: [Among(You)], combat: true),
+                during: SinceYourLastTurn), Eq, N(0)),
+              then: [GainLife(who: You, amount: N(10))])]))])]"#,
+    );
+    let s = s.battlefield(A, "Peace").battlefield(B, "Peace").battlefield(C, "Biter");
+    let s = [A, B, C, D].into_iter().fold(s, |s, p| s.library(p, "20 Forest"));
+    let mut s = s.start(A, PrecombatMain);
+    for (bitten, turn) in [(true, 1), (false, 2), (false, 3), (true, 4), (false, 5)] {
+        s.to_turn(C, PrecombatMain);
+        if bitten {
+            s.attack_at(&[("Biter", "B")]).to(PostcombatMain);
+        }
+        s.to_turn(A, PrecombatMain);
+        let life = s.life(B);
+        s.priority(B).activate("Peace#2").resolve();
+        assert_eq!(s.life(B) - life, if bitten { 0 } else { 10 }, "{turn}");
+        let turns = serde_json::to_value(&s.game).unwrap()["turn"]["past_of"].clone();
+        assert!(turns.as_array().unwrap().len() <= 2, "{turn}");
+    }
+}
+
 // Permanents of both untap, and each player has their own limits. Both discard down to seven cards.
 // [CR 805.4]
 #[test]
