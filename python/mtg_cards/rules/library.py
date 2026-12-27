@@ -412,7 +412,9 @@ def all_named(parser: object, abilities: list[str]) -> list[str]:
             # `slot: "it"`, `dealt: "it"`; and `each: ..` goes through them as "it".
             if before.endswith("Note(what: Each(["):
                 continue  # One player's after the other's.
-            if f': "{m[1]}"' not in before and not (m[1] == "it" and "each: " in before):
+            if not re.search(rf'(?:: |ThisWay\()"{m[1]}"', before) and not (
+                m[1] == "it" and "each: " in before
+            ):
                 raise Refused(f"what {m[1]!r} is")
     return abilities
 
@@ -495,7 +497,7 @@ THEM = re.compile(
     r"(?:the|all|all the) cards (milled|exiled|revealed|discarded|chosen) this way"
 )
 REST = re.compile(
-    r"the rest(?: of (?:them|those cards|the cards|the revealed cards|the milled cards))?|the others?|"
+    r"the rest(?: of (?:them|those cards|the cards(?: revealed this way)?|the revealed cards|the milled cards))?|the others?|"
     r"the other cards?|the remaining cards?|"
     r"(?:all |any |the )?other cards (?:revealed|exiled|milled) this way|"
     r"(?:all |any )?(?:cards|the cards|(?:the )?revealed cards|(?:the )?exiled cards) (?:revealed this way |exiled this way )?(?:that weren't|not) (?:put|cast) "
@@ -843,7 +845,7 @@ def kind_of(t: Text, p: str) -> list[str]:
     """What "green creature cards with mana value X or less" are like. Without an article."""
     # In "a land card or a card with {X} in its mana cost", only the second one is with that.
     parts = re.split(
-        r"(?<= card)(?:,? or an? |,? or (?=[A-Z]\S+ card)|, an? (?=[^,]* card, ))|(?<= cards)(?:,? and/or )",
+        r"(?<= card)(?:,? or an? |,? or (?=(?:[A-Z]\S+|nonland permanent) card)|, an? (?=[^,]* card, ))|(?<= cards)(?:,? and/or )",
         p,
     )
     if len(parts) > 1:
@@ -884,11 +886,16 @@ def kind_of(t: Text, p: str) -> list[str]:
             name = {"mana value": "ManaValue", "power": "Power"}.get(m[3], "Toughness")
             cmp = "Lt" if m[2] == "lesser" else "Gt"
             out.insert(0, f"{name}({cmp}, {name}({just_gone(t)}))")
+        elif m := re.fullmatch(
+            r"(.*?cards?) with the same (mana value|power|toughness) as (that \w+)", p
+        ):
+            name = {"mana value": "ManaValue", "power": "Power"}.get(m[2], "Toughness")
+            out.insert(0, f"{name}(Eq, {name}({named_like(t, m[3])}))")
         elif m := re.fullmatch(r"(.*?creature cards?) with the same total power and toughness", p):
             if not re.match(r"Moves\(.*to: Battlefield", t.when) or t.together or t.targets:
                 raise Refused(p)
             out.insert(0, "PowerAndToughness(Eq, Sum([Power(Triggering), Toughness(Triggering)]))")
-        elif m := re.fullmatch(r"(.*?cards?) with a basic land type", p):
+        elif m := re.fullmatch(r"(.*?cards?) (?:with|that each have) a basic land type", p):
             out.insert(0, BASIC_TYPES)
         elif m := re.fullmatch(r"(.*?cards?) with \{X\} in its mana cost", p):
             out.insert(0, "HasX")
@@ -907,6 +914,8 @@ def kind_of(t: Text, p: str) -> list[str]:
             out.insert(
                 0, f"CostIs({listing(f'{chr(34)}{c}{chr(34)}' for c in m.groups()[1:] if c)})"
             )
+        elif m := re.fullmatch(r"(.*?cards?) other than (?:~|this card)", p):
+            out.insert(0, "Other")
         elif m := re.fullmatch(r"(.*?cards?) you own", p):
             out.insert(0, "OwnedBy(You)")
         elif m := re.fullmatch(r"(.*?creature cards?) with no abilities", p):
@@ -940,6 +949,9 @@ def one_like(t: Text, p: str) -> str:
     """What it shares something with: "that permanent", or any "legendary creature you control"."""
     if m := re.fullmatch(r"an? ([^.,]+ you control)", p):
         return f"All({listing(t.filters(m[1]))})"
+    if p == "it" and t.when.startswith("Moves(what: [This], to: Battlefield") and not t.targets:
+        # The card isn't the one that is like it: "a card that shares a creature type with it".
+        return "This"
     return named_like(t, p)
 
 
@@ -983,6 +995,8 @@ def plain_kind(t: Text, p: str) -> list[str]:
         return [one_of(["Supertype(Legendary)", *t.filters(m[2], "card")])]
     if m := re.fullmatch(r"([A-Z]\w+) (permanent cards?)", p):
         return [t.subtype(m[1]), *t.filters(m[2], "card")]
+    if re.fullmatch(r"land or double-faced cards?", p):
+        return [one_of(["Type(Land)", "DoubleFaced"])]
     if m := re.fullmatch(r"monocolored (cards?|.+ cards?)", p):
         return ["Not(Multicolored)", "Not(Colorless)", *plain_kind(t, m[1])]
     return t.filters(p, "card")
@@ -1170,7 +1184,7 @@ def pick(
 
 #: "Another creature you control", which nobody has targeted.
 YOURS = re.compile(
-    rf"(an?|{NUM}|up to {NUM}|any number of) (.+? (?:you control|they control))|(another .+? (?:you control|they control))"
+    rf"(an?|{NUM}|up to {NUM}|any number of) (.+? (?:you control|they control|you own))|(another .+? (?:you control|they control))"
 )
 
 
@@ -1261,6 +1275,16 @@ def chooses(
         )
     by = "" if who == "You" else f"who: {who}, "
     return f'Choose({by}from: {listing(f)}, {n}{how}slot: "{slot}")'
+
+
+def free_plays(ref: str, like: Sequence[str] = ()) -> list[str]:
+    """What lets cards be played without paying. The mana cost is what isn't paid, and a land has
+    none, so it needs a permission of its own. [CR 118.9]"""
+    lands, spells = listing([*like, "Type(Land)"]), listing([*like, "Not(Type(Land))"])
+    return [
+        f"MayPlay(what: Those({ref}, {lands}))",
+        f"MayPlay(what: Those({ref}, {spells}), paying: Some([]))",
+    ]
 
 
 def several(who: str) -> bool:

@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 
 from ..parse import NUM, Refused, Text, listing, more, number
-from .library import compared, first_rule, kind_of, remember, seen, source_of, whose
+from .library import compared, first_rule, free_plays, kind_of, remember, seen, source_of, whose
 from .library_known import played
 from .library_more import EXILED
 
@@ -221,8 +221,11 @@ def target_for_a_turn(t: Text, m: re.Match[str]) -> list[str]:
     ref = t.target(f"{m['what']}{m['q'] or ''} from {m['where']}")
     slot = t.new_slot()
     card = f'Slot("{slot}")'
-    what = card if m["verb"] == "play" else f"Those({card}, [Not(Type(Land))])"
-    rules = [f"MayPlay(what: {what}{', paying: Some([])' if m['free'] else ''})"]
+    if m["verb"] == "play":
+        rules = free_plays(card) if m["free"] else [f"MayPlay(what: {card})"]
+    else:
+        free = ", paying: Some([])" if m["free"] else ""
+        rules = [f"MayPlay(what: Those({card}, [Not(Type(Land))]){free})"]
     if m["instead"]:
         if m["kind"].strip():
             raise Refused(m[0])

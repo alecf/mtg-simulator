@@ -419,7 +419,6 @@ def test_what_stays_refused() -> None:
         "If this spell is the first spell you've cast this game, you gain 2 life.",
         # Which graveyard, if it wasn't an opponent's.
         "Exile target card from a graveyard. That player mills X cards.",
-        "Search your library for up to two cards, put them into your hand, then shuffle.",
         "Create a token that's a copy of target creature. It becomes plotted.",
     ):
         refused(text, "Sorcery")

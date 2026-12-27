@@ -66,6 +66,8 @@ def discards(t: Text, m: re.Match[str]) -> list[str]:
             chooses(who, [*hand, *kind_of(t, n[2])], "N(0)", most, picked, False, False),
             f'Discard(who: {who}, these: Slot("{picked}"), slot: "{slot}")',
         ]
+    elif n := re.fullmatch(r"(?:cards equal to|a number of cards equal to) (.+)", p):
+        out = [f'Discard(who: {who}, count: {t.value(n[1])}, slot: "{slot}")']
     elif n := re.fullmatch(rf"({NUM}) cards? for each (.+)", p):
         out = [f'Discard(who: {who}, count: {times_each(t, n[1], n[2])}, slot: "{slot}")']
     elif n := re.fullmatch(rf"({NUM}) (.+?)( at random)?", p):
@@ -77,8 +79,9 @@ def discards(t: Text, m: re.Match[str]) -> list[str]:
         out = [f'Discard(who: {who}{c}{w}{", random: true" if n[3] else ""}, slot: "{slot}")']
         if re.fullmatch(r"N\(\d+\)", count_):
             much = ""
-    elif n := re.fullmatch(r"(?:cards equal to|a number of cards equal to) (.+)", p):
-        out = [f'Discard(who: {who}, count: {t.value(n[1])}, slot: "{slot}")']
+        elif n[1] == "that many":
+            # "Draw that many cards, then discard that many cards. You gain that much life."
+            much = count_
     else:
         raise Refused(m[0])
     cards = Cards(f'Slot("{slot}")', many, "Graveyard", who, "discarded")

@@ -604,7 +604,8 @@ def first_of_the_game(p: Parser, m: re.Match[str]) -> list[str]:
 def countered_to_cast(t: Text, m: re.Match[str]) -> list[str]:
     ref, slot = t.target(m[1]), t.new_slot()
     card = f'Slot("{slot}")'
-    what = card if m[2] == "play" else f"Those({card}, [Not(Type(Land))])"
+    # What is countered is a spell, so it is no land.
+    what = f"Those({card}, [Not(Type(Land))])"
     remember(t, pile=None, one=None, taken=())
     return [
         f"CounterTo(what: {ref}, to: Exile)",
