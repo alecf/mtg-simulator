@@ -1003,3 +1003,192 @@ def test_a_snail_is_worth_its_power() -> None:
     assert t.the("Snail Token").counters == {"+1/+1": 1}
     t.activate(n)
     assert t.lives() == [20, 18, 18] and t.held()[0] == 2
+
+
+# ---- What several players do at once ----
+
+
+@pytest.mark.parametrize(
+    ("name", "each"),
+    [("Browbeat", 5), ("Vexing Devil", 4), ("Longhorn Firebeast", 5), ("Book Burning", 6)],
+)
+def test_everybody_decides_before_anybody_is_hurt(name: str, each: int) -> None:
+    """ "Any player may have it deal damage to them": in turn, and then to all of them. [CR 101.4]"""
+    t = Round([], [], [], hands=[[name]])
+    t.look = t.lives
+    if name == "Browbeat":
+        t.cast(name, T.Player(0), yes=(1, 2))
+    else:
+        t.cast(name, yes=(1, 2))
+    asked = [(p, lives) for p, reason, lives in t.asked if reason == "May"]
+    assert [a for a in asked if a[0]] == [(1, [20] * 3), (2, [20] * 3)]
+    assert t.lives() == [20, 20 - each, 20 - each] and t.held() == [0, 0, 0] and not t.names()
+
+
+def test_nobody_takes_five() -> None:
+    t = Round([], [], [], hands=[["Browbeat"]])
+    t.cast("Browbeat", T.Player(0), yes=())
+    assert t.lives() == [20, 20, 20] and t.held() == [3, 0, 0]
+
+
+def test_a_viper_asks_once_for_each_counter() -> None:
+    v = "Rottenmouth Viper"
+    t = Round([Permanent(v, counters={"blight": 1})], [BEAR], [], [], hands=[[], [], [ELF] * 3])
+    t.strike({v: T.Player(1)}, [], [BEAR], [], [])
+    # The second counter, so twice: a bear and then 4 life, after which the snake deals 6.
+    assert t.the(v).counters == {"blight": 2}
+    assert t.lives() == [20, 10, 12, 12] and t.boards() == [[v], [], [], []]
+
+
+def test_life_lost_by_each_as_they_stand() -> None:
+    t = Round([], [BEAR], [], [], hands=[["Skull Storm"]], lives=[20, 20, 15, 20])
+    t.cast("Skull Storm")
+    assert t.lives() == [20, 20, 7, 10] and t.boards() == [[], [], [], []]
+    t = Round(["Outpace Oblivion"], [], [])
+    t.activate("Outpace Oblivion")
+    assert t.lives() == [18, 18, 18]
+    g = "Gul Dukat, Colonial Prefect"
+    t = Round([g], [], [], hands=[["Lightning Bolt", "Shock"]])
+    t.cast("Lightning Bolt", T.Player(1))
+    t.cast("Shock", T.Player(2))
+    until_turn(t, 1)
+    assert t.lives() == [25, 14, 16]
+
+
+def test_each_mills_or_creates_a_number_of_their_own() -> None:
+    """The engine can do that only for one player after the other. [CR 608.2e]"""
+    refused(
+        "Destroy all creatures. For each creature destroyed this way, its controller creates a 2/2 black Phyrexian creature token.",
+        "Sorcery",
+    )
+    assert "Singularity Rupture" not in mtg_sim.card_names()
+
+
+# ---- What `read8` doubted ----
+
+
+@pytest.mark.parametrize("dead", [True, False])
+def test_orvar_copies_one_that_has_died(dead: bool) -> None:
+    """One of the two targets is still there, so the "if" is still true, and the other one is copied
+    as it last was. [CR 603.4, 608.2h]"""
+    o = "Orvar, the All-Form"
+    t = Round([o, BEAR, GIANT], [], hands=[["Symbiosis", "Terminate"]])
+    bear, giant = t.the(BEAR).id, t.the(GIANT).id
+    for name, targets in (("Symbiosis", [bear, giant]), ("Terminate", [bear])):
+        t.game.submit(T.Choose(t.options(T.Cast, name)[0]))
+        while (d := t.game.decision) and d.reason != "Priority":
+            t.answer(targets, True, False)
+    # The copy that Terminate made is a bear in any case.
+    t.settle(yes=dead)
+    assert t.names() == sorted([o, GIANT, BEAR, BEAR if dead else GIANT])
+
+
+@pytest.mark.parametrize("times", [1, 2, 3])
+def test_a_palace_counts_this_time_too(times: int) -> None:
+    """Nothing else makes white mana."""
+    boss, n = "Isamaru, Hound of Konda", "Opal Palace"
+    lands = ["Swamp", "Mountain"] * 9 + [n] * 9
+    t = Round([Permanent(boss, commander=True)], [], hands=[["Terminate"] * 3], lands=lands)
+    for i in range(times):
+        t.cast("Terminate", boss, boss)
+        from_palace(t, boss, n)
+        assert t.the(boss).counters == {"+1/+1": i + 1}
+
+
+def from_palace(t: Round, boss: str, n: str) -> None:
+    """Cast this commander with the mana of an Opal Palace."""
+    here = {c.id for c in t.cards() if c.name == n and not c.tapped}
+    led = {c.id for c in t.game.observe(0).command if c.name == boss}
+    makes = option(t, lambda o: isinstance(o, T.Activate) and o.source in here and o.ability == 1)
+    t.game.submit(T.Choose(makes))
+    while (d := t.game.decision) and d.reason != "Priority":
+        t.answer(["White"], True, False)
+    t.game.submit(T.Choose(option(t, lambda o: isinstance(o, T.Cast) and o.card in led)))
+    t.settle()
+
+
+def option(t: Round, fits: Any) -> int:
+    d = t.game.decision
+    assert d and isinstance(d.kind, T.ChooseOne)
+    return next(i for i, o in enumerate(d.kind.options) if fits(o))
+
+
+def acting(t: Round, step: str, active: int) -> None:
+    """Until the first player may act in this step of that player's turn."""
+    for _ in range(900):
+        d, seen = t.game.decision, t.game.observe(0)
+        assert d
+        if d.reason != "Priority":
+            t.answer([], True, False)
+        elif d.player == 0 and (seen.step, seen.active) == (step, active) and not seen.stack:
+            return
+        else:
+            t.game.submit(T.Choose(0))
+    raise AssertionError(step)
+
+
+def test_creature_spells_but_no_land_creatures() -> None:
+    """ "You may cast a creature spell from your graveyard" doesn't let a land be played. [CR 305.9]"""
+    arbor = "Dryad Arbor"
+
+    def offered(t: Round) -> list[int]:
+        return [
+            len(t.options(T.Cast, BEAR)),
+            *(len(t.options(k, arbor)) for k in (T.Cast, T.PlayLand)),
+        ]
+
+    t = Round(["Kotis, Sibsig Champion"], [], graveyards=[[arbor, BEAR, *[GIANT] * 4]])
+    assert offered(t) == [1, 0, 0]
+    t = Round(["Chainer, Nightmare Adept"], [], hands=[["Shock"]], graveyards=[[arbor, BEAR]])
+    t.activate("Chainer, Nightmare Adept")
+    assert offered(t) == [1, 0, 0]
+    t = Round(["Tarrian's Journal"], [], graveyards=[[arbor, BEAR]])
+    t.activate("Tarrian's Journal")
+    acting(t, "Upkeep", 1)
+    acting(t, "PrecombatMain", 0)
+    t.activate("The Tomb of Aclazotz")
+    assert offered(t) == [1, 0, 0]
+    t.cast(BEAR)
+    assert t.the(BEAR).counters == {"finality": 1} and "Vampire" in t.the(BEAR).subtypes
+
+
+def test_a_bandit_steals_the_top_card() -> None:
+    """The first spell in each opponent's turn, whoever it is aimed at."""
+    b, me, them = "Blightwing Bandit", ["Lightning Bolt", "Shock", "Shock"], [{ANGEL: 9}, {ELF: 9}]
+    t = Round([b], [], [], hands=[me], libraries=[FOREST, *them], lands=["Mountain"] * 8)
+
+    def gone() -> list[int]:
+        return [len(t.cards("exile", p)) for p in range(3)]
+
+    t.cast("Shock", T.Player(2))
+    assert gone() == [0, 0, 0]
+    for name in ("Lightning Bolt", "Shock"):
+        acting(t, "Upkeep", 1)
+        t.cast(name, T.Player(2))
+        assert gone() == [0, 1, 0]
+    acting(t, "PrecombatMain", 0)
+    [card] = t.cards("exile", 1)
+    t.game.submit(T.Choose(option(t, lambda o: isinstance(o, T.Cast) and o.card == card.id)))
+    t.settle()
+    assert t.names() == [b, ANGEL]  # With red mana only.
+
+
+@pytest.mark.parametrize(
+    ("more", "pays", "left"), [((), True, 2), ((), False, 1), (("Doubling Season",), False, 1)]
+)
+def test_satyas_tokens_go_unless_paid_for(more: Sequence[str], pays: bool, left: int) -> None:
+    s = "Satya, Aetherflux Genius"
+    t = Round([s, ELF, *more], [])
+    t.strike({s: T.Player(1)}, ELF)
+    assert t.names().count(ELF) == (3 if more else 2)
+    for _ in range(900):
+        d = t.game.decision
+        if t.game.observe(0).active:
+            break
+        assert d
+        if d.reason == "Priority":
+            t.game.submit(T.Choose(0))
+        else:
+            t.answer([], pays, False)
+    assert t.names().count(ELF) == left
+    assert t.game.observe(0).players[0].counters == {"energy": 1 if pays else 2}
