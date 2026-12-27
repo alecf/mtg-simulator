@@ -196,9 +196,10 @@ LEAVES = ("Move(what: Target(", "Destroy(Target(", "DestroyForGood(Target(", "Co
 
 #: Something is done to it, wherever it is by then.
 ACTED_ON = (
-    r"Lasting\(what: |PutCounters\(kind: \"[^\"]*\", (?:count: [^\"]+?, )?on: |Attach\(what: |MayPlay\(what: |"
+    r"Lasting\(what: |PutCounters\(kind: \"[^\"]*\", (?:count: [^\"]+?, )?on: |MayPlay\(what: |"
+    r"Attach\((?:what: (?:\w+|\w+\(\"?[\w ]+\"?\)), to: |to: |what: )|"
     r"(?:Tap|Untap|Destroy|Transform|Goad|RemoveFromCombat|Attacking|Now|CopyOf)\((?:of: )?|"
-    r"(?:Sacrifice|Attack|Block|Damage|Spells|UntapInStep|Move)\([^\"]*?Among\(|CastFree\([^\"]*?what: |Note\(what: "
+    r"(?:Sacrifice|Attack|Block|Damage|Spells|UntapInStep|Move)\([^\"]*?Among\(|Cast(?:Free|Paying)\((?:who: \w+(?:\(\"?[\w ]+\"?\))?, )?what: |Note\(what: "
 )
 WENT = re.compile(r'(?<!\w)Move\(what: (Slot\("[^"]+"\)|This), to: (Battlefield|Exile|Graveyard)')
 
