@@ -191,6 +191,8 @@ def dangling(ron: str) -> list[str]:
         while start and depth >= 0:
             start -= 1
             depth += {")": 1, "]": 1, "(": -1, "[": -1}.get(ron[start], 0)
+        if ron[:start].endswith("Abilities"):
+            continue  # What the abilities that something is about have as targets.
         body = ron[start : closing(ron, start) + 1]
         count = len(elements(ron, m.end() - 1))
         for n in sorted({int(n) for n in re.findall(r"\bTarget\((\d+)\)", body)}):
