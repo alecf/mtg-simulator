@@ -159,6 +159,17 @@ THEY_DO = "Scry|Surveil|Investigate|Proliferate"
 )
 def each_may(t: Text, m: re.Match[str]) -> list[str]:
     """One after the other decides, and does it."""
+    if "at once" in t.notes:
+        raise Refused(m[0])
+    if not m[4] and m[2].startswith(("return ", "search ")):
+        # There are words for all of them doing it at the same time. [CR 101.4]
+        u = deepcopy(t)
+        u.notes["at once"] = "yes"
+        with suppress(Refused):
+            found = u.clause(m[0])
+            t.__dict__.update(u.__dict__)
+            del t.notes["at once"]
+            return found
     who, before = t.player(m[1]), (t.that_player, t.players)
     if m[2].startswith("pay ") or re.search(r"\btarget\b", m[0]):
         raise Refused(m[0])
