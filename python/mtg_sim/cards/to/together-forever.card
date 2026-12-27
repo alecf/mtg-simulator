@@ -1,0 +1,28 @@
+// Together Forever | dd0ba2c7
+// untested: a third target would only be offered
+(name: "Together Forever", mana_cost: "{W}{W}", types: [Enchantment], abilities: [Triggered(when: Moves(what: [This], to: Battlefield), body: (targets: [(what: [Type(Creature)], min: N(0), max: N(2))], effects: [PutCounters(kind: "+1/+1", on: Target(0))])), Activated(cost: [Mana("{1}")], body: (targets: [(what: [Type(Creature), HasCounter(None)])], effects: [Note(what: Target(0), slot: "it"), Delayed(ability: (when: Moves(what: [Among(Slot("it"))], from: Battlefield, to: Graveyard), body: (effects: [Move(what: Now(Triggering), to: Hand)])), this_turn: true)]))])
+
+- both
+me: Hill Giant; Memnite; Ornithopter
+me hand: Together Forever; Murder
+cast Together Forever -> Hill Giant; Memnite
+= Hill Giant 4/4
+= Memnite 2/2
+= activate Together Forever targets Hill Giant; Memnite
+activate Together Forever -> Hill Giant
+cast Murder -> Hill Giant
+= me hand Hill Giant
+
+- only this turn
+me: Together Forever; Hill Giant (+1/+1 1)
+me hand: Murder
+activate Together Forever
+to my main
+cast Murder
+= me hand Wastes
+= me graveyard Hill Giant; Murder
+
+- nobody
+me hand: Together Forever
+cast Together Forever
+= me board Together Forever
