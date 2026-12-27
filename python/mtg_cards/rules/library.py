@@ -233,7 +233,8 @@ def all_named(parser: object, abilities: list[str]) -> list[str]:
             )
             if added and added[2] == m[1]:
                 continue
-            if f': "{m[1]}"' not in before and not each:
+            noted = f': "{m[1]}"' in before or f'dealt: Some("{m[1]}")' in before
+            if not noted and not each:
                 raise Refused(f"what {m[1]!r} is")
     return abilities
 
@@ -660,6 +661,10 @@ def kind_of(t: Text, p: str) -> list[str]:
             out.insert(0, "HasX")
         elif m := re.fullmatch(r"(.*?cards?) (?:that has an Adventure|that have an Adventure)", p):
             out.insert(0, "HasAdventure")
+        elif m := re.fullmatch(r"(.*?cards?) with mana cost (\{\S+\}) or (\{\S+\})", p):
+            out.insert(0, f'CostIs(["{m[2]}", "{m[3]}"])')
+        elif m := re.fullmatch(r"(.*?cards?) that's exactly two colors", p):
+            out[:0] = t.filters("card that's exactly two colors")
         elif m := re.fullmatch(r"(.*?cards?) you own", p):
             out.insert(0, "OwnedBy(You)")
         else:
