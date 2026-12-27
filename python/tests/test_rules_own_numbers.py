@@ -90,10 +90,13 @@ def test_a_loyalty_counter_rather_than_crewing() -> None:
     = Heart of Kiran is Creature
     """)  # fmt: skip
     # Not enough power, and nobody with a loyalty counter.
-    play("Heart of Kiran", """
+    play(
+        "Heart of Kiran",
+        """
     me: Heart of Kiran; Memnite
     = me cant activate Heart of Kiran
-    """)
+    """,
+    )
 
 
 def test_the_first_equip_ability_each_turn() -> None:
@@ -115,11 +118,14 @@ def test_the_first_equip_ability_of_your_turns_at_any_time() -> None:
     activate Loxodon Warhammer -> Memnite
     = Memnite 4/1
     """)  # fmt: skip
-    play("Forge Anew", """
+    play(
+        "Forge Anew",
+        """
     me: Forge Anew; Loxodon Warhammer; Memnite
     start: opp main
     = me cant activate Loxodon Warhammer
-    """)
+    """,
+    )
 
 
 def test_cycling_for_nothing_with_a_full_hand() -> None:
@@ -131,12 +137,15 @@ def test_cycling_for_nothing_with_a_full_hand() -> None:
     activate Drifting Meadow
     = me graveyard Drifting Meadow
     """)  # fmt: skip
-    play("New Perspectives", """
+    play(
+        "New Perspectives",
+        """
     me: New Perspectives
     me lands: none
     me hand: Drifting Meadow; 5 Wastes
     = me cant activate Drifting Meadow
-    """)
+    """,
+    )
 
 
 def test_the_first_card_cycled_each_turn() -> None:
