@@ -1,0 +1,16 @@
+// Dovin Baan | 41c0ed2e
+(name: "Dovin Baan", mana_cost: "{2}{W}{U}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Dovin"], loyalty: 3, abilities: [Activated(cost: [Loyalty(N(1))], body: (targets: [(what: [Type(Creature)], min: N(0))], effects: [Lasting(what: Target(0), does: [Boost(power: N(-3))], until: NextTurn(You)), Rules(rules: [Cant(what: Use(Abilities(of: [Among(Target(0))])))], until: NextTurn(You))])), Activated(cost: [Loyalty(N(-1))], body: (effects: [GainLife(who: You, amount: N(2)), Draw(who: You)])), Activated(cost: [Loyalty(N(-7))], body: (effects: [Emblem(abilities: [Cant(what: UntapMoreThan(n: 2, what: [ControlledBy(Opponents)]))])]))])
+
+- a Pyromancer
+me: Dovin Baan (loyalty 3)
+opp: Prodigal Pyromancer; Llanowar Elves; Royal Assassin
+= activate Dovin Baan #1 targets Prodigal Pyromancer; Llanowar Elves; Royal Assassin (0 to 1)
+activate Dovin Baan #1 -> Prodigal Pyromancer
+= Prodigal Pyromancer -2/1
+= Dovin Baan loyalty 4
+to opp main
+= opp cant activate Prodigal Pyromancer
+= opp can activate Llanowar Elves
+to my main
+= Prodigal Pyromancer 1/1
+= opp can activate Prodigal Pyromancer

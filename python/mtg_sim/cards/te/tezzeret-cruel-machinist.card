@@ -1,0 +1,25 @@
+// Tezzeret, Cruel Machinist | 7605c76a
+(name: "Tezzeret, Cruel Machinist", mana_cost: "{4}{U}{U}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Tezzeret"], loyalty: 4, abilities: [Activated(cost: [Loyalty(N(1))], body: (effects: [Draw(who: You)])), Activated(cost: [Loyalty(N(0))], body: (targets: [(what: [Type(Artifact), ControlledBy(You)])], effects: [Lasting(what: Target(0), does: [CardTypes(types: [Creature], keep: true), Base(power: N(5), toughness: N(5))], until: NextTurn(You))])), Activated(cost: [Loyalty(N(-7))], body: (effects: [Choose(from: [In(Hand), OwnedBy(You)], min: N(0), max: N(99), slot: "those"), Move(what: Slot("those"), to: Battlefield, face_down: (being: [CardTypes(types: [Artifact, Creature]), Base(power: N(5), toughness: N(5))]))]))])
+
+- two of three
+me: Tezzeret, Cruel Machinist (loyalty 8)
+me hand: Shock; Sol Ring; Hill Giant
+activate Tezzeret, Cruel Machinist #2 -> Shock; Sol Ring
+= me hand Hill Giant
+= Shock 5/5
+= Shock is artifact
+= Shock is creature
+= Shock isnt red
+= Sol Ring 5/5
+= opp unseen Shock
+to my main
+attack Shock; Sol Ring
+= opp life 10
+= Tezzeret, Cruel Machinist loyalty 1
+
+- none
+me: Tezzeret, Cruel Machinist (loyalty 8)
+me hand: Shock
+activate Tezzeret, Cruel Machinist #2
+= me hand Shock
+= Tezzeret, Cruel Machinist loyalty 1

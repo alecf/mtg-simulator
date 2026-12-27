@@ -1,0 +1,27 @@
+// Kaya, Orzhov Usurper | f8039fa7
+(name: "Kaya, Orzhov Usurper", mana_cost: "{1}{W}{B}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Kaya"], loyalty: 3, abilities: [Activated(cost: [Loyalty(N(1))], body: (targets: [(what: [In(Graveyard)], min: N(0)), (what: [In(Graveyard), OwnedBy(Owner(Target(0))), Not(Among(Target(0)))], min: N(0))], effects: [Move(what: Each([Target(0), Target(1)]), to: Exile, slot: "gone"), If(cond: Is(Those(Slot("gone"), [Type(Creature)]), []), then: [GainLife(who: You, amount: N(2))])])), Activated(cost: [Loyalty(N(-1))], body: (targets: [(what: [Not(Type(Land)), ManaValue(Le, N(1))])], effects: [Move(what: Target(0), to: Exile)])), Activated(cost: [Loyalty(N(-5))], body: (targets: [(what: [Player])], effects: [Remember(slot: "n", value: Count(All([In(Exile), OwnedBy(Target(0))]))), Damage(to: Target(0), amount: Stored("n")), GainLife(who: You, amount: Stored("n"))]))])
+
+- two cards of one graveyard
+me: Kaya, Orzhov Usurper (loyalty 3)
+me graveyard: Runeclaw Bear
+opp graveyard: Shock; Hill Giant; Craw Wurm
+activate Kaya, Orzhov Usurper #1 -> Shock; Hill Giant
+= opp exile Shock; Hill Giant
+= opp graveyard Craw Wurm
+= me life 22
+= Kaya, Orzhov Usurper loyalty 4
+
+- no creature card
+me: Kaya, Orzhov Usurper (loyalty 3)
+opp graveyard: Shock; Hill Giant
+activate Kaya, Orzhov Usurper #1 -> Shock
+= opp exile Shock
+= me life 20
+
+- the cards that they own in exile
+me: Kaya, Orzhov Usurper (loyalty 5)
+me exile: Shock
+opp exile: Shock; Hill Giant; Island
+activate Kaya, Orzhov Usurper #2 -> opp
+= opp life 17
+= me life 23
