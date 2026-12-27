@@ -206,6 +206,12 @@ LISTED = re.compile(r"(?:reveal|put|exile|attach|shuffle|discard|draw|lose|gain|
 
 #: Called with every clause that was read and what it means, to remember what the next one can refer to.
 AFTER: list[Callable[[Text, str, list[str]], None]] = []
+#: A condition about nothing but this, which is "it" after that.
+ABOUT_THIS = r"~ (?!.*\b(?:attached|enchant\w*|equip\w*|another|other|controls|target)\b)"
+#: "It", before there is a target that it could be as well.
+SAID_FIRST = re.compile(r"(?:(?!\btarget\b).)*?\bit\b")
+#: Called with the words of an event and of what happens then, to say what the second can refer to.
+AFTER_EVENT: list[Callable[[Text, str, str], None]] = []
 #: Given effects and those after them, they add the slots that the later ones refer to.
 NAMED_LATER: list[Callable[[list[str], list[str]], list[str]]] = []
 #: Given the abilities of a card, they add what one of them has to remember for another.
@@ -466,7 +472,7 @@ class Text(State):
     #: The kind of counters that an effect has just removed, if later ones ask how many.
     taken: str | None = None
     #: What was done to `Slot("done")`, and whether those still there have to be left out.
-    done: tuple[str, bool] | None = None
+    done: tuple[str, bool, str] | None = None
     #: "Those creatures" that were noted.
     these: str | None = None
     #: The one object that a static ability is about.
@@ -782,6 +788,10 @@ class Text(State):
 
     def moving(self, p: str) -> str:
         """The same, for something that is to be moved."""
+        if self.known_as.get(p) == "TriggeringOther":
+            return "TriggeringOther"
+        if self.known_as.get(p, "").startswith("Target(") and not self.gone:
+            return self.known_as[p]
         what = self.thing(p)
         if self.moved and what == self.it or self.this_left and what == "This":
             return f"Now({what})"
@@ -820,6 +830,8 @@ class Text(State):
 
     def x(self) -> str:
         if not self.has_x:
+            if self.when.startswith("Casts(who: You, what: [This]"):
+                return "XOf(Triggering)"  # The one announced for that spell. [CR 107.3i]
             raise Refused("X isn't announced")
         self.used_x = True
         return "X"
@@ -946,7 +958,9 @@ class Text(State):
                     raise Refused(clause)  # And this would happen now.
                 if sep.strip(" .") and re.search(r"\. If you do, [^.]*$", clause):
                     raise Refused(text)  # The rest would happen even if they don't.
-                if sep in (" and ", ", and ") and re.match(r"[^.]*\bunless\b", rest):
+                if sep in (" and ", ", and ") and re.match(
+                    r"[^.]*\b(?:unless|if (?!able|not|you do|[^.]*\bwould\b))\b", rest
+                ):
                     raise Refused(text)  # Perhaps only if both aren't to happen.
                 if sep.startswith((",", " and")) and ELSE.search(clause):
                     raise Refused(text)  # Both are what happens then.
@@ -1009,6 +1023,10 @@ class Text(State):
             return
         if sep.startswith(".") and not re.search(r"\b(?:it|its|that)\b", clause):
             self.it = "This"
+        elif (self.it is None and not self.unclear or self.when.startswith("Casts(")) and not (
+            re.search(r"\bthat\b", clause)
+        ):
+            self.it, self.moved = "This", False  # A spell isn't what "it gains flying" is about.
         elif self.it:
             self.unclear = True
 
@@ -1790,6 +1808,8 @@ class Text(State):
         # Where the event ends isn't marked, since it can have commas of its own.
         for comma in re.finditer(", ", rest.partition("\n")[0]):
             event, effect = rest[: comma.start()], rest[comma.end() :]
+            if re.match(r"(?:blocks|attacks|dies), or ", effect):
+                continue  # One of several events.
             t = self.copy()
             try:
                 when = t.when = t.event(event)
@@ -1797,6 +1817,8 @@ class Text(State):
             except Refused as e:
                 failed = failed if str(failed).startswith("clause") else e
                 continue
+            for f in AFTER_EVENT:
+                f(t, event, effect)
             if t.provided:
                 extra += f"provided: {both(t.provided)}, "
             # What several sources deal to it at once is damage it is dealt once. [CR 603.2c]
@@ -1819,6 +1841,9 @@ class Text(State):
                     if re.search(r"^if (?:~|this card) is in your ", effect):
                         # "You may return it": what has been mentioned last.
                         u.it, u.moved, u.unclear = "This", False, False
+                    then = SAID_FIRST.match(effect[c.end() :])
+                    if u.it is None and then and re.match(ABOUT_THIS, effect[3 : c.start()]):
+                        u.it = "This"
                     t, effect = u, effect[c.end() :]
                     break
                 else:
@@ -2729,9 +2754,19 @@ def life(t: Text, m: re.Match[str]) -> list[str]:
     return [f"{m[2].title()}Life(who: {subject(t, m)}, amount: {t.amount(m[3])})"]
 
 
+def same_for_all(who: str, amount: str) -> None:
+    """Refuses "each opponent loses life equal to the number of cards in their hand": another number for
+    each of them, and none of a player who was mentioned before."""
+    if re.match(r"Players|Opponents|All\(|Each\(", who) and re.search(
+        r"\b(?:they|their)\b", amount
+    ):
+        raise Refused(f"another number for each of them: {amount!r}")
+
+
 @rule(rf"(?:({PLAYER}) )?(gain|lose)s? (\d+) life for each (.+)")
 def life_each(t: Text, m: re.Match[str]) -> list[str]:
     who, n = subject(t, m), t.each(m[4])
+    same_for_all(who, m[4])
     return [
         f"{m[2].title()}Life(who: {who}, amount: {n if m[3] == '1' else f'Times({m[3]}, {n})'})"
     ]
@@ -2741,6 +2776,7 @@ def life_each(t: Text, m: re.Match[str]) -> list[str]:
 @rule(rf"(?:({PLAYER}) )?(gain|lose)s? X life, where X is (.+)")
 def life_equal(t: Text, m: re.Match[str]) -> list[str]:
     who = subject(t, m)
+    same_for_all(who, m[3])
     return [f"{m[2].title()}Life(who: {who}, amount: {t.value(m[3])})"]
 
 
@@ -2970,8 +3006,8 @@ def sacrifice_this(t: Text, m: re.Match[str]) -> list[str]:
 def sacrifice(t: Text, m: re.Match[str]) -> list[str]:
     who, other = subject(t, m), ["Other"] if m[2] == "another" else []
     n = "" if other or t.amount(m[2]) == "N(1)" else f", count: {t.amount(m[2])}"
-    if "control" in m[3]:
-        raise Refused(m[3])
+    if "control" in m[3] or other and who.startswith("Controller("):
+        raise Refused(m[3])  # Another than theirs, which isn't this.
     return [f"Sacrifice(who: {who}, what: {listing(t.filters(m[3]) + other)}{n})"]
 
 
@@ -3223,6 +3259,8 @@ def may(t: Text, m: re.Match[str]) -> list[str]:
         raise Refused(m[1])  # "Then you put the rest on the bottom": that isn't up to them.
     if re.search(r" at the beginning of (?:the|your) next ", m[1]):
         raise Refused("whether it is decided now or then")
+    if re.search(r" (?:unless (?!you\b)|if (?!able\b))", m[1]):
+        raise Refused(m[1])  # That is decided first.
     return [f"May(then: {listing(t.effects(m[1] + '.'))})"]
 
 
@@ -6655,7 +6693,8 @@ class Parser(Card):
         if effect in returning:
             body, zone = f"(effects: [{returning[effect]}])", "Graveyard"
         else:
-            if "this card" in effect:
+            from_there = r"[Ss]huffle this card into your library from your graveyard"
+            if "this card" in re.sub(from_there, "", effect):
                 raise Refused(effect)
             others = re.search(
                 r"(?:Sacrifice|Discard|Exile|Tap|Return|Reveal) (?!~|this card|enchanted)", cost
@@ -7182,7 +7221,7 @@ def all_subtypes(cards: Iterable[Json]) -> set[str]:
 
     Give only cards that tournaments know: joke cards have types like "Elves".
     """
-    out: set[str] = set()
+    out = {"Blood", "Map", "Junk", "Lander", "Powerstone", "Mutagen"}  # Only tokens have those.
     for c in cards:
         for line in c.get("type_line", "").split(" // "):
             _, _, back = line.partition(" — ")

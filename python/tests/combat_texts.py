@@ -53,9 +53,17 @@ def meaning(text: str, types: str = "Creature — Bear") -> str:
     return ron
 
 
+#: The cards that tests made, by name.
+MADE: dict[str, tuple[str, str, dict[str, str]]] = {}
+
+
 def new(name: str, text: str, types: str = "Creature — Bear", **more: str) -> str:
-    """The engine gets this card, once."""
-    if name not in mtg_sim.card_names():
+    """The engine gets this card, once. No two tests can call different cards the same."""
+    if name in MADE:
+        assert MADE[name] == (text, types, more), f"another card is called {name}"
+    else:
+        assert name not in mtg_sim.card_names()
+        MADE[name] = (text, types, more)
         _native.add_cards(f"[{PARSER.card(card(text, types, name=name, **more))}]")
     return name
 

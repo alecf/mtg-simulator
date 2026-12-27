@@ -112,14 +112,8 @@ def test_other_than_the_enchanted_one() -> None:
         # Which of them is the other one isn't said by one target slot.
         ("Two target creatures fight each other.", SPELL),
         ("Cast this spell only during your dreams.\nDraw a card.", SPELL),
-        # Those creatures, not the ones that come later.
-        ("Creatures your opponents control get -1/-1 until end of turn. Those creatures attack "
-         "this turn if able.", SPELL),
         ("Creatures can't attack you unless their controller pays {X} for each of those creatures.",
          "Enchantment"),
-        # What it was blocking isn't known any more once it has left combat.
-        ("When ~ dies, destroy all creatures blocking or blocked by it.", "Creature"),
-        ("Sacrifice ~: Destroy target creature ~ is blocking.", "Creature"),
     ],
 )  # fmt: skip
 def test_refused(text: str, types: str) -> None:
@@ -349,3 +343,27 @@ def test_all_that_are_equipped() -> None:
     assert "Deathtouch" in t.keywords("Hill Giant")
     assert "Deathtouch" in t.keywords(axe)
     assert "Deathtouch" not in t.keywords("Grizzly Bears")
+
+
+def test_what_blocked_it_as_it_died() -> None:
+    abu = new("Test Abu", "When ~ dies, destroy all creatures blocking or blocked by it.")
+    t = Table([abu], [], ["Craw Wurm", "Hill Giant"])
+    swing(t, abu)
+    until(t, "Blockers")
+    t.game.submit(block(t, {"Craw Wurm": abu}))
+    t.to("PostcombatMain")
+    assert (t.names(), t.names(player=1)) == ([], ["Hill Giant"])
+
+
+def test_sacrificed_while_blocking() -> None:
+    corpses = new("Test Corpses", "Sacrifice ~: Destroy target creature ~ is blocking.")
+    t = Table([corpses], [], ["Craw Wurm", "Hill Giant"], active=1)
+    until(t, "Attackers")
+    t.game.submit(T.Attack({t.the(n).id: T.Player(0) for n in ("Craw Wurm", "Hill Giant")}))
+    until(t, "Blockers")
+    t.game.submit(block(t, {corpses: "Craw Wurm"}))
+    while t.game.decision.reason != "Priority" or t.game.decision.player:
+        t.game.submit(T.Choose(0))
+    t.activate(corpses, "Craw Wurm")
+    t.to("PostcombatMain")
+    assert (t.names(), t.names(player=1), t.life()) == ([], ["Hill Giant"], (17, 20))
