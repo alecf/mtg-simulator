@@ -112,7 +112,7 @@ def understood(made: Made) -> int:
     return sum(not r.startswith("!") for r in made.values())
 
 
-def compare(old: Made, new: Made, texts: Texts, only: str = "", most: int = 40) -> bool:
+def compare(old: Made, new: Made, texts: Texts, only: str = "", most: int = 400) -> bool:
     """Prints what differs. False if a card was lost, or can't be read by the engine."""
 
     def shown(names: list[str], what: str) -> None:
