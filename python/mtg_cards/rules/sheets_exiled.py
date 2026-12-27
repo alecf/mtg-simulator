@@ -261,7 +261,9 @@ def may_play_them(p: Parser, m: re.Match[str]) -> list[str]:
     out = [f"MayPlay(what: {these}{when})"]
     if color := m[5] or m[6]:
         only = ", colors_only: true" if color == "color" else ""
-        out.append(f"AnyMana(of: Some(Spells(cast_by: Some(You), what: [Among({these})])){only})")
+        out.append(
+            f"AnyMana(of: Some(Spells(cast_by: Some(You), what: [Among(Now({EXILED}))])){only})"
+        )
     return out
 
 
@@ -415,7 +417,9 @@ def for_this_turn(t: Text, m: re.Match[str]) -> list[str]:
     rules = [f"MayPlay(what: {these})"]
     if color := m[3] or m[4]:
         only = ", colors_only: true" if color == "color" else ""
-        rules.append(f"AnyMana(of: Some(Spells(cast_by: Some(You), what: [Among({these})])){only})")
+        rules.append(
+            f"AnyMana(of: Some(Spells(cast_by: Some(You), what: [Among(Now({EXILED}))])){only})"
+        )
     return [f"Rules(rules: {listing(rules)})"]
 
 
