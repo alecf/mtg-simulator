@@ -1,0 +1,29 @@
+// Laelia, the Blade Reforged | 99ae1c9d
+(name: "Laelia, the Blade Reforged", mana_cost: "{2}{R}", supertypes: [Legendary], types: [Creature], subtypes: ["Spirit", "Warrior"], power: 2, toughness: 2, abilities: [Keyword(Haste), Triggered(when: Attacks(what: [This]), body: (effects: [Move(what: Top(), to: Exile, slot: "it"), Rules(rules: [MayPlay(what: Slot("it"))])])), Triggered(when: AnyOf([Moves(what: [OwnedBy(You), Not(Token)], from: Library, to: Exile), Moves(what: [OwnedBy(You), Not(Token)], from: Graveyard, to: Exile)]), together: true, body: (effects: [PutCounters(kind: "+1/+1", on: This)]))])
+
+- its own attack
+me: Laelia, the Blade Reforged
+me library: Memnite
+attack Laelia, the Blade Reforged
+= opp life 17
+= Laelia, the Blade Reforged +1/+1 1
+cast Memnite
+= me board Laelia, the Blade Reforged; Memnite
+
+- a graveyard, mine and theirs, all at once
+me: Laelia, the Blade Reforged
+me hand: Tormod's Crypt; Tormod's Crypt
+me graveyard: Shock; Memnite; Island
+opp graveyard: Memnite
+cast Tormod's Crypt
+activate Tormod's Crypt -> opp
+= Laelia, the Blade Reforged +1/+1 0
+cast Tormod's Crypt
+activate Tormod's Crypt -> me
+= Laelia, the Blade Reforged +1/+1 1
+
+- from the hand or the battlefield
+me: Laelia, the Blade Reforged; Hill Giant
+me hand: Swords to Plowshares
+cast Swords to Plowshares -> Hill Giant
+= Laelia, the Blade Reforged +1/+1 0

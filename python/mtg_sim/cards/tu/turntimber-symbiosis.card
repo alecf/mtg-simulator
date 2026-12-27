@@ -1,0 +1,29 @@
+// Turntimber Symbiosis | afc7ed6f
+(name: "Turntimber Symbiosis", mana_cost: "{4}{G}{G}{G}", types: [Sorcery], abilities: [Spell(effects: [Note(what: Top(count: N(7)), slot: "top"), Reveal(what: Slot("top"), to: You), Choose(from: [Type(Creature), In(Library), Among(Slot("top"))], min: N(0), slot: "it"), If(cond: Is(Slot("it"), [ManaValue(Le, N(3))]), then: [Move(what: Slot("it"), to: Battlefield, counters: [("+1/+1", N(3))])], or_else: [Move(what: Slot("it"), to: Battlefield)]), Move(what: Those(Slot("top"), [In(Library)]), to: Library, bottom: true, random: true)])], other: Modal(name: "Turntimber, Serpentine Wood", types: [Land], abilities: [Replace(would: Enter(), does: [First([MayPay(cost: [Life(N(3))], or_else: [Change([Tapped])])])]), Activated(cost: [Tap], body: (effects: [AddMana([Green])]))]))
+
+- a small one
+me hand: Turntimber Symbiosis
+me library: Shock; Shock; Craw Wurm; Shock; Shock; Shock; Grizzly Bears; Memnite; Shock
+cast Turntimber Symbiosis -> Grizzly Bears
+= Grizzly Bears 5/5
+= me top Memnite
+= me library 38
+
+- a big one
+me hand: Turntimber Symbiosis
+me library: Hill Giant; Shock; Grizzly Bears
+cast Turntimber Symbiosis -> Hill Giant
+= Hill Giant 3/3
+
+- three
+me hand: Turntimber Symbiosis
+me library: Trained Armodon; Grizzly Bears
+cast Turntimber Symbiosis -> Trained Armodon
+= Trained Armodon 6/6
+
+- none
+me hand: Turntimber Symbiosis
+me library: Craw Wurm; Hill Giant
+cast Turntimber Symbiosis -> none
+= me board none
+= me library 32

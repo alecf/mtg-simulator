@@ -1,0 +1,28 @@
+// Dark Depths | 757fb905
+(name: "Dark Depths", supertypes: [Legendary, Snow], types: [Land], abilities: [Replace(would: Enter(), does: [Counters(kind: "ice", count: N(10))]), Activated(cost: [Mana("{3}")], body: (effects: [RemoveCounters(kind: "ice", count: N(1), from: This)])), Triggered(when: State(Compare(Counters("ice", This), Eq, N(0))), body: (effects: [Sacrifice(who: You, what: [This], slot: "gone"), If(cond: Compare(Count(Slot("gone")), Ge, N(1)), then: [Create(token: New(name: "Marit Lage", supertypes: [Legendary], colors: [Black], types: [Creature], subtypes: ["Avatar"], power: N(20), toughness: N(20), abilities: [Keyword(Flying), Keyword(Indestructible)]))])]))])
+
+- it enters
+me hand: Dark Depths
+play Dark Depths
+= Dark Depths ice 10
+activate Dark Depths
+= Dark Depths ice 9
+= me untapped 18
+
+- the last one
+me: Dark Depths (ice 1)
+me hand: Murder
+activate Dark Depths
+= me board Marit Lage
+= me graveyard Dark Depths
+= Marit Lage 20/20
+= Marit Lage has flying
+= Marit Lage has indestructible
+= Marit Lage is Legendary
+= Marit Lage is black
+
+- one left
+me: Dark Depths (ice 2)
+activate Dark Depths
+= me board Dark Depths
+= Dark Depths ice 1

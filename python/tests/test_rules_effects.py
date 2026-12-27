@@ -370,7 +370,6 @@ def test_different_counters_here_and_there() -> None:
         "Double the number of counters on it.",
         "Put a +1/+1 counter on target creature for each.",
         "Move a counter from target creature.",
-        "Remove a counter from target creature.",
         "Put those counters on target creature.",
         "You get a shiny counter.",
     ],

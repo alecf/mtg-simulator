@@ -1,0 +1,14 @@
+// Dread Summons | 65f4b690
+(name: "Dread Summons", mana_cost: "{X}{B}{B}", types: [Sorcery], abilities: [Spell(effects: [Mill(who: Players, count: X, slot: "it"), Create(count: Count(Those(Slot("it"), [In(Graveyard), Type(Creature)])), token: New(colors: [Black], types: [Creature], subtypes: ["Zombie"], power: N(2), toughness: N(2)), tapped: true)])])
+
+- three
+me hand: Dread Summons
+me library: Memnite; Shock; Memnite
+opp library: Hill Giant; Memnite; Memnite
+cast Dread Summons -> 2
+= me board 3 Zombie
+= Zombie 2/2
+= Zombie tapped
+= Zombie is Black
+= me library 31
+= opp library 31

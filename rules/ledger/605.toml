@@ -78,10 +78,12 @@ status = "implemented"
 code = [
   "crates/engine/src/announce.rs::is_characteristic",
   "crates/engine/src/announce.rs::step_mana_ability",
+  "crates/engine/src/card.rs::you",
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::a_mana_ability_that_adds_nothing",
   "crates/cards/tests/rules/abilities.rs::a_mana_ability_with_x",
+  "crates/cards/tests/rules/more_ways.rs::the_first_ability_of_a_turn",
 ]
 
 ["605.3a"]
@@ -100,6 +102,7 @@ tests = [
   "crates/cards/tests/rules/costs.rs::mana_abilities_during_resolution",
   "crates/cards/tests/rules/limits.rs::abilities_that_cant_be_activated",
   "crates/cards/tests/rules/mana.rs::drain_power",
+  "crates/cards/tests/rules/more_ways.rs::what_lands_that_count_can_pay_for",
   "crates/cards/tests/rules/turns.rs::both_mana_pools_empty",
 ]
 

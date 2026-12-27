@@ -97,13 +97,13 @@ def link_one(text: str) -> str:
 
 
 def given_away(text: str) -> list[str]:
-    """The abilities of other objects in this one, but not of emblems: they know what their maker has exiled."""
-    out, after = [], 0
+    """The abilities of other objects in this one. An emblem knows what its maker has exiled."""
+    out, emblem = [], 0
     for m in re.finditer(r"\b(?:Gain|Emblem|AddText)\(|\babilities: \[", text):
-        if m.start() < after:
+        if m.start() < emblem:
             continue
         if m[0] == "Emblem(":
-            after = closing(text, m.end() - 1)
+            emblem = closing(text, m.end() - 1)
             continue
         out.append(text[m.start() : closing(text, m.end() - 1)])
     return out
@@ -121,7 +121,9 @@ def link_up(parser: Parser, abilities: list[str]) -> list[str]:
         r"\b(?:Exile|ExileTop)\((?!what: \[This\])", re.sub(r"what: \[[^\n]*?In\(Exile\)", "", text)
     ) and (re.search(r"\bcost: \[[^\n]*\bExile\(what: \[(?!This\])", text)):
         raise Refused("what is exiled as a cost")
-    if any(EXILED in x for a in abilities for x in given_away(a)):
+    if "exiled with this emblem" in parser.about or any(
+        EXILED in x for a in abilities for x in given_away(a)
+    ):
         raise Refused("which object exiled it")
     if "face_down: " in text and OF_A_KIND.search(text):
         raise Refused("what a face-down card is like")
@@ -223,6 +225,12 @@ MANA = (
 )
 
 
+def as_spells(like: list[str]) -> str:
+    """Those cards while they are paid for: they are on the stack by then, not in exile. The engine knows
+    them by the link alone, so that nothing is put around it. [CR 400.7h, 601.2a, 601.2h]"""
+    return listing([f"Among({EXILED})", *like])
+
+
 @more(
     "static",
     r"((?:During your turn(?:, (?:if|as long as) [^,]+)?|As long as [^,]+), )?[Yy]ou may (play lands and cast spells|play cards|cast (.*?)spells) "
@@ -259,7 +267,7 @@ def may_play_them(p: Parser, m: re.Match[str]) -> list[str]:
     out = [f"MayPlay(what: {these}{when})"]
     if color := m[5] or m[6]:
         only = ", colors_only: true" if color == "color" else ""
-        out.append(f"AnyMana(of: Some(Spells(cast_by: Some(You), what: [Among({these})])){only})")
+        out.append(f"AnyMana(of: Some(Spells(cast_by: Some(You), what: {as_spells(like)})){only})")
     return out
 
 
@@ -413,7 +421,9 @@ def for_this_turn(t: Text, m: re.Match[str]) -> list[str]:
     rules = [f"MayPlay(what: {these})"]
     if color := m[3] or m[4]:
         only = ", colors_only: true" if color == "color" else ""
-        rules.append(f"AnyMana(of: Some(Spells(cast_by: Some(You), what: [Among({these})])){only})")
+        rules.append(
+            f"AnyMana(of: Some(Spells(cast_by: Some(You), what: {as_spells(like)})){only})"
+        )
     return [f"Rules(rules: {listing(rules)})"]
 
 

@@ -96,10 +96,12 @@ hash = "179e65ef03dc"
 status = "implemented"
 code = [
   "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/state.rs::is_paid_as",
 ]
 tests = [
   "crates/cards/tests/rules/entering.rs::sutured_ghoul",
   "crates/cards/tests/rules/entering.rs::void_maw",
+  "crates/cards/tests/rules/more_ways.rs::an_emblem_that_knows_what_is_exiled_later",
 ]
 
 ["607.2c"]
