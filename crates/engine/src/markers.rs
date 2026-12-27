@@ -226,12 +226,13 @@ impl Game {
             (None, Some(n)) => (Some(self.owed.remove(n)), true),
             (None, None) => (None, false),
         };
+        let is_extra = extra.is_some();
         let ExtraTurn { player, skips } = extra.unwrap_or_else(|| {
             self.turn.regular = holder;
             ExtraTurn { player: holder, skips: vec![] }
         });
         (self.markers[i].going, self.markers[i].before_own) = (true, before_own);
-        self.propose(vec![Event::TurnBegins { player, skips }]);
+        self.propose(vec![Event::TurnBegins { player, skips, extra: is_extra }]);
     }
 
     /// Who has the marker next, after a turn. [CR 807.4c, 807.4i, 807.4j]
