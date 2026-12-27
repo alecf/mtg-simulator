@@ -158,21 +158,18 @@ def favored(p: Parser, m: re.Match[str]) -> list[str]:
 PAID = "Buyback|Blitz|Dash|Escape|Evoke|Bestow|Spectacle|Mutate|Overload|Kicker"
 
 
-@clause(
-    rf"((?i:{PAID})) costs (you pay |your opponents pay |)cost ({MANA}) (less|more)"
-    r"( for each time you've cast your commander from the command zone this game)?"
-)
+@clause(rf"((?i:{PAID})) costs (you pay |your opponents pay |)cost ({MANA}) (less|more)")
 def named_costs(p: Parser, m: re.Match[str]) -> list[str]:
     """Of the spells that are cast for that. [CR 118.7]"""
-    if m[4] == "less" and m[1].title() in ("Buyback", "Kicker"):
-        # The engine would take it off all that the spell costs, not only off what is paid for that.
+    if m[4] == "less":
+        # The engine would take it off all that the spell costs, not only off what is paid for that:
+        # off what Sphere of Resistance adds as well. [CR 118.7a]
         raise Refused(m[0])
     who = {"you pay ": "cast_by: You, ", "your opponents pay ": "cast_by: Opponents, "}.get(
         m[2], ""
     )
-    by = f'Less(mana: "{m[3]}")' if m[4] == "less" else f'More([Mana("{m[3]}")])'
-    times = ", times: CommanderCasts" if m[5] else ""
-    return [f'CostChange(of: Spells({who}paid: "{m[1].title()}"), by: {by}{times})']
+    by = f'More([Mana("{m[3]}")])'
+    return [f'CostChange(of: Spells({who}paid: "{m[1].title()}"), by: {by})']
 
 
 @line_rule(
