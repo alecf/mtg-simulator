@@ -279,8 +279,8 @@ def each_with_its_player(t: Text, m: re.Match[str]) -> list[str]:
     t.players.append(False)
     t.slots, t.used_x, t.gone = one.slots, one.used_x, one.gone
     t.last = {"Target(0)"}
-    if len(found) == 1:
-        return found
+    if len(found) == 1 and not re.search(r"\b(?:May|MayPay|Choose\w*)\(", found[0]):
+        return found  # A choice is made for each of them.
     for e in found:
         node = read(e)
         if not isinstance(node, Node) or re.search(r"Delayed|Reflexive", e):

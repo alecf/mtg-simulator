@@ -25,6 +25,16 @@ def of_next_spell(t: Text, said: str) -> None:
 @rule(rf"(?:that creature|it) enters with ({NUM}) additional \+1/\+1 counters? on it")
 def next_enters_with(t: Text, m: re.Match[str]) -> list[str]:
     of_next_spell(t, m[0])
+    if m[1] == "X":
+        # What X counts isn't about the spell, and is counted now. [CR 608.2h]
+        enters = (
+            'Replace(would: Enter(what: [Among(Now(Triggering))]), does: [Counters(kind: "+1/+1", '
+            'count: Stored("more"))])'
+        )
+        return [
+            f'Remember(slot: "more", value: {t.x()})',
+            f"Rules(rules: [{enters}], until: Forever)",
+        ]
     count = "" if m[1] in ("a", "an") else f", count: {number(m[1])}"
     enters = f'Replace(would: Enter(), does: [Counters(kind: "+1/+1"{count})])'
     return [f"Lasting(what: Triggering, does: [Gain([{enters}])], until: Forever)"]

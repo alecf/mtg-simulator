@@ -355,6 +355,7 @@ tests = [
   "crates/cards/tests/rules/corners.rs::rarer_hybrid_symbols",
   "crates/cards/tests/rules/costs.rs::hybrid_mana",
   "crates/cards/tests/rules/costs.rs::monocolored_hybrid_mana",
+  "crates/cards/tests/rules/layer_corners.rs::many_that_count_mana_symbols",
   "crates/cards/tests/rules/second_look.rs::symbols_with_several_ways_in_what_makes_a_spell_cost_more",
   "crates/cards/tests/rules/wanted_costs.rs::life_for_black_mana",
   "crates/engine/src/types.rs::colors_come_from_mana_symbols",

@@ -2496,7 +2496,7 @@ class Text(State):
                 body = t.body(effect)
             # The effect can say that as well: "return this card from your graveyard to your hand".
             extra += f"zone: {t.works_in}, " if t.works_in else ""
-            if DIED.match(when):
+            if DIED.search(when):
                 # Its card is another object now, which `Other` says nothing about. [CR 400.7]
                 body = re.sub(
                     r"(\(what: \[[^\]]*?\bIn\(Graveyard\)[^\]]*?), Other(?=[,\]])",

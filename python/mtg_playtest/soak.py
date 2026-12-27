@@ -50,8 +50,9 @@ STAGES = ("bare", "page", "promises")
 WORKERS = 4
 #: Seconds of processor time for one answer, and in all for one job, after which something is wrong.
 SLOW, HANGS = 2.0, 240.0
-#: Megabytes that one program may hold. They need a few hundred.
-FAT = 1500
+#: Megabytes that one program may hold. They need 750, and up to 1800 for a while if a card's name is
+#: chosen, or if a large game is saved and loaded.
+FAT = 2400
 #: How many cards are in one game, and how many different games there are for one card at most.
 TOGETHER = {"bare": 1, "page": 3, "promises": 3}
 SCENES = 15
@@ -677,7 +678,7 @@ class Worker:
 
     def give(self, job: Any) -> None:
         # What the games before it have left behind isn't this one's.
-        if megabytes(self.process.pid) > FAT * 2 // 3:
+        if megabytes(self.process.pid) > FAT // 2:
             self.stop()
             self.start()
         self.job, self.since = job, time.monotonic()
