@@ -250,10 +250,9 @@ def is_near(look: Look, kind: Kind) -> bool:
     d = kind.look.distance(look)
     if named(kind.look.name) != named(look.name):
         return kind.look.is_old(look)
-    # Some are only named: "a Treasure token".
-    return (
-        d <= APART or look.size is None and (look.types <= kind.look.types or len(look.types) < 2)
-    )
+    # Some are only named, "a Treasure token", and Everywhere doesn't say that it is a Forest.
+    types, printed = look.types, kind.look.types
+    return d <= APART or look.size is None and (types <= printed or printed <= types)
 
 
 def build() -> Json:
