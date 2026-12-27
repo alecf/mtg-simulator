@@ -837,6 +837,7 @@ impl Game {
             }
             return self.turn_passes(player);
         }
+        self.turn.rounds.begin(player, is_extra);
         self.propose(vec![Event::TurnBegins { player, skips, extra: is_extra, with }]);
     }
 
@@ -1006,7 +1007,14 @@ impl Game {
                     // Then the active player gets priority. [CR 504.1, 504.2, 405.6, 405.6e, 703.4d]
                     // Each player of the active team draws. [CR 121.2d, 805.4b, 805.6a]
                     Step::Draw => {
-                        let draws = team.iter().map(|p| (*p, 1)).collect();
+                        let mut draws: Vec<_> = team.iter().map(|p| (*p, 1)).collect();
+                        for w in self.working(&[Has::AlsoDraws]) {
+                            let Ability::AlsoDraws { in_step_of } = w.ability else { continue };
+                            let of = self.ref_players(in_step_of, &w.scope());
+                            if of.iter().any(|p| team.contains(p)) {
+                                draws.push((w.you, 1));
+                            }
+                        }
                         self.frames.push(Frame::TeamDraws(draws));
                     }
                     // [CR 506.2a, 507.1]

@@ -232,6 +232,7 @@ impl Game {
             ExtraTurn { player: holder, skips: vec![], with: vec![] }
         });
         (self.markers[i].going, self.markers[i].before_own) = (true, before_own);
+        self.turn.rounds.begin(player, is_extra);
         self.propose(vec![Event::TurnBegins { player, skips, extra: is_extra, with }]);
     }
 

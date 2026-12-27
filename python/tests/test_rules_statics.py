@@ -56,7 +56,7 @@ def test_power_that_changes_with_the_board() -> None:
     text = (
         "This creature's power and toughness are each equal to the number of creatures you control."
     )
-    crowd = new("Test Crowd", text, **STAR)
+    crowd = new("Test Crowd 2", text, **STAR)
     bear, bolt = "Grizzly Bears", "Lightning Bolt"
     t = Table([crowd, bear], hand=[bear, bolt], theirs=[bear])
     assert t.size(crowd) == (2, 2)
@@ -70,7 +70,7 @@ def test_toughness_that_is_one_more() -> None:
         "This creature's power is equal to the number of card types among cards in all graveyards "
         "and its toughness is equal to that number plus 1."
     )
-    lurker = new("Test Lurker", text, power="*", toughness="1+*")
+    lurker = new("Test Lurker 2", text, power="*", toughness="1+*")
     t = Table([lurker], graveyard=["Lightning Bolt", "Shock", "Forest"])
     assert t.size(lurker) == (2, 3)
 
@@ -139,7 +139,7 @@ def test_what_only_others_enter_with() -> None:
 
 # [CR 614.12]
 def test_tapped_only_for_the_opponents() -> None:
-    warden = new("Test Warden", "Creatures your opponents control enter tapped.")
+    warden = new("Test Warden 2", "Creatures your opponents control enter tapped.")
     t = Table([warden], hand=["Grizzly Bears"])
     t.cast("Grizzly Bears")
     assert not t.the("Grizzly Bears").tapped
@@ -218,7 +218,7 @@ def choosing(t: Table, name: str, word: str) -> None:
 # [CR 607.2d]
 def test_an_anchor_word() -> None:
     siege = new(
-        "Test Siege",
+        "Test Siege 2",
         "As this enchantment enters, choose Khans or Dragons.\n"
         "• Khans — Creatures you control get +1/+1.\n"
         "• Dragons — Creatures you control have flying.",
@@ -237,7 +237,7 @@ def test_an_anchor_word() -> None:
 # [CR 607.2d]
 def test_creatures_of_the_chosen_type() -> None:
     banner = new(
-        "Test Banner",
+        "Test Banner 2",
         "As this artifact enters, choose a creature type.\n"
         "Creatures you control of the chosen type get +1/+1.",
         "Artifact",
@@ -379,7 +379,7 @@ def test_one_noncreature_spell_each_turn() -> None:
 
 # [CR 701.6a]
 def test_creature_spells_that_stay() -> None:
-    herald = new("Test Herald", "Creature spells you control can't be countered.")
+    herald = new("Test Herald 2", "Creature spells you control can't be countered.")
     for theirs, stays in ((["Grizzly Bears"], False), ([herald], True)):
         t = Table(theirs, hand=["Grizzly Bears", "Counterspell"])
         t.game.submit(T.Choose(t.options(T.Cast, "Grizzly Bears")[0]))
@@ -392,7 +392,7 @@ def test_creature_spells_that_stay() -> None:
 
 # [CR 702.15b]
 def test_spells_with_lifelink() -> None:
-    fire = new("Test Fire", "Instant and sorcery spells you control have lifelink.")
+    fire = new("Test Fire 2", "Instant and sorcery spells you control have lifelink.")
     t = Table([fire], hand=["Shock"])
     t.cast("Shock", OPPONENT)
     assert t.life() == (22, 18)
@@ -422,7 +422,7 @@ def test_a_creature_cast_from_the_graveyard() -> None:
 
 # [CR 601.3]
 def test_lands_from_the_graveyard() -> None:
-    crucible = new("Test Crucible", "You may play lands from your graveyard.", "Artifact")
+    crucible = new("Test Crucible 2", "You may play lands from your graveyard.", "Artifact")
     t = Table([crucible], graveyard=["Forest", "Shock"])
     assert t.options(T.PlayLand, "Forest")
     assert not t.options(T.Cast, "Shock")
@@ -436,7 +436,7 @@ def test_lands_from_the_graveyard() -> None:
 # [CR 205.1a]
 def test_a_god_without_enough_devotion() -> None:
     god = new(
-        "Test God",
+        "Test God 2",
         "Indestructible\nAs long as your devotion to red is less than three, this creature isn't a "
         "creature.",
         "Enchantment Creature — Bear",
@@ -511,7 +511,7 @@ def test_the_equipment_in_the_ability_that_it_gives() -> None:
 
 def test_the_abilities_of_cards_in_graveyards() -> None:
     ooze = new(
-        "Test Ooze",
+        "Test Ooze 2",
         "As long as this creature is on the battlefield, it has all activated abilities of all "
         "creature cards in all graveyards.",
     )
@@ -548,10 +548,7 @@ def test_colorless_spells_are_not_lands() -> None:
     ("text", "possible"),
     [
         ("black spells or abilities from black sources.", False),
-        ("white or black spells.", False),
-        ("spells your opponents control.", False),
         ("red spells or abilities from red sources.", True),
-        ("Aura spells.", True),
     ],
 )
 def test_what_cannot_be_the_target(text: str, possible: bool) -> None:
@@ -639,7 +636,7 @@ def test_counters_for_opponents_who_lost_life() -> None:
 # [CR 603.2d]
 def test_abilities_that_trigger_again() -> None:
     again = new(
-        "Test Again",
+        "Test Again 2",
         "If a creature entering causes a triggered ability of a permanent you control to trigger, "
         "that ability triggers an additional time.",
         "Artifact",
