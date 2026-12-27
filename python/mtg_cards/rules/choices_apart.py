@@ -28,8 +28,9 @@ APART: dict[str, tuple[str, list[str], list[str]]] = {
             f"(what: {MINE}{CREATURE}], min: N(0), max: N(3), together: [Total(ManaValue, Le, N(8))])"
         ],
         [
-            'Move(what: Target(0), to: Battlefield, counters: [("necrodermis", N(1))], slot: "it")',
-            'Lasting(what: Slot("it"), does: [CardTypes(types: [Artifact], keep: true)], until: Forever)',
+            # They are that as they enter. [CR 611.2e]
+            'Move(what: Target(0), to: Battlefield, counters: [("necrodermis", N(1))], '
+            "being: [CardTypes(types: [Artifact], keep: true)])",
         ],
     ),
     "exile all creature cards from target player's graveyard in a face-down pile, shuffle that pile, then manifest those "

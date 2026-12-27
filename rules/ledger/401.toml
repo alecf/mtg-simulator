@@ -52,6 +52,7 @@ tests = [
   "crates/cards/tests/rules/interface.rs::the_rest_after_some_were_put_back",
   "crates/cards/tests/rules/spells.rs::putting_cards_back",
   "crates/cards/tests/rules/x.rs::two_activations_with_different_x",
+  "python/tests/test_audit_read4.py::test_owners_arrange_their_own_cards",
 ]
 
 ["401.5"]
