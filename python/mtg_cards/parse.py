@@ -243,6 +243,8 @@ LISTED = re.compile(r"(?:reveal|put|exile|attach|shuffle|discard|draw|lose|gain|
 AFTER: list[Callable[[Text, str, list[str]], None]] = []
 #: Given effects and those after them, they add the slots that the later ones refer to.
 NAMED_LATER: list[Callable[[list[str], list[str]], list[str]]] = []
+#: Given all that an ability does, they put it into the form that the engine has for it.
+FINISH: list[Callable[[Text, list[str]], list[str]]] = []
 #: Given the abilities of a card, they add what one of them has to remember for another.
 TOGETHER: list[Callable[[Parser, list[str]], list[str]]] = []
 
@@ -965,7 +967,7 @@ class Text(State):
             state = fresh or self.copy()
             fresh = state
             try:
-                if sep.startswith((",", " and")) and re.search(r"\binstead\b|^[Uu]nless ", clause):
+                if sep.startswith((",", " and")) and re.search(r"\binstead\b|\b[Uu]nless ", clause):
                     raise Refused(clause)  # The rest would happen in either case.
                 if sep in (" and ", ", and ") and re.match(r"[^.]*\bunless\b", rest):
                     raise Refused(text)  # Perhaps only if both aren't to happen.
@@ -1054,6 +1056,8 @@ class Text(State):
     def finish(self, effects: list[str]) -> str:
         if not effects:
             raise Refused("it does nothing")
+        for form in FINISH:
+            effects = form(self, effects)
         targets = f"targets: {listing(self.targets)}, " if self.targets else ""
         return f"({targets}effects: {listing(effects)})"
 
@@ -6618,8 +6622,7 @@ class Parser(Card):
             others = re.search(
                 r"(?:Sacrifice|Discard|Exile|Tap|Return|Reveal) (?!~|this card|enchanted)", cost
             )
-            if others and not clear_it(effect):
-                raise Refused("what is it")
+            unnamed = others and not clear_it(effect)
             itself = "~" in cost or "this card" in cost
             named = re.match(
                 r"(?:Until end of turn, )?~ |(?:Transform|Untap|Tap) ~, |Put an? \S+ counter on ~\.",
@@ -6628,6 +6631,9 @@ class Parser(Card):
             t.it = "This" if "~" in cost or effect.startswith("It ") or (others and named) else None
             if effect.startswith("It ") and not itself:
                 raise Refused("what is it")
+            if unnamed:
+                # It isn't this object, and what it was paid with has a name of its own.
+                t.it = None
             # What was sacrificed as a cost isn't there to be moved.
             t.moved = bool(re.search(r"(?:Sacrifice|Exile) ~|sacrifice it|this card", cost))
             body = t.modal(*split_modes(effect)) if "\n" in effect else t.body(effect)

@@ -276,7 +276,9 @@ def as_a_cost(t: Text, may: bool, text: str, when: str, then: str, or_else: str)
 
 
 def as_an_action(t: Text, may: bool, text: str, when: str, then: str, or_else: str) -> list[str]:
-    if re.match(r"(?:pay|have (?!(?:~|it) deal )|cast|play|look|reveal|choose|copy) ", text):
+    if re.match(
+        r"(?:pay|have (?!(?:~|it) deal |target )|cast|play|look|reveal|choose|copy) ", text
+    ):
         raise Refused(f"clause {text!r}")
     found = t.effects(f"{'you may ' if may else ''}{text}.")
     inner = found
