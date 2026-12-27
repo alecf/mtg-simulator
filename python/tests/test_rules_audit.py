@@ -308,3 +308,30 @@ def test_you_are_no_permanent() -> None:
         "until end of turn.",
         "Instant",
     )
+
+
+def test_what_is_in_the_graveyard_returns_itself() -> None:
+    ron = meaning(
+        "Whenever you attack with your commander, if this card is in your graveyard, you may "
+        "return it to your hand."
+    )
+    assert "Move(what: This, to: Hand)" in ron
+    ron = meaning(
+        "Whenever an opponent mills a nonland card, if this creature is in your graveyard, you "
+        "may return it to your hand."
+    )
+    assert "Move(what: This, to: Hand)" in ron
+
+
+def test_where_a_name_ends() -> None:
+    ron = meaning(
+        "Search your library for a card named Halvar, God of Battle or an Equipment card, reveal "
+        "it, put it into your hand, then shuffle.",
+        "Sorcery",
+    )
+    assert 'OneOf([Named("Halvar, God of Battle"), Subtype("Equipment")])' in ron
+    refused(
+        "Search your library and graveyard for a card named Forest, a card named Grizzly Bears, "
+        "and a card named Hill Giant. Reveal those cards, put them into your hand, then shuffle.",
+        "Sorcery",
+    )
