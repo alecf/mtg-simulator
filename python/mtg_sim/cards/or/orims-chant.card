@@ -1,0 +1,25 @@
+// Orim's Chant | 3a9642c0
+(name: "Orim's Chant", mana_cost: "{W}", types: [Instant], abilities: [Named(word: Kicker, cost: [Mana("{W}")]), Spell(targets: [(what: [Player])], effects: [Rules(rules: [Cant(what: Use(Spells(cast_by: Some(Target(0)))))]), If(cond: Paid("Kicker"), then: [Rules(rules: [Cant(what: Attack(what: [Type(Creature)]))])])])])
+
+- no spells
+opp: Hill Giant
+opp hand: Shock
+me hand: Orim's Chant; Shock
+start: opp upkeep
+= opp can cast Shock
+cast Orim's Chant -> opp
+= opp cant cast Shock
+= me can cast Shock
+to opp main
+opp attack Hill Giant
+= me life 17
+to my main
+= opp can cast Shock
+
+- kicked
+opp: Hill Giant
+me hand: Orim's Chant
+start: opp main
+cast Orim's Chant -> Optional cost 2; opp
+= me untapped 18
+= opp cant attack Hill Giant
