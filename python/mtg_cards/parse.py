@@ -832,6 +832,13 @@ class Text(State):
             return f"Target({objects[0]})"
         if self.it is None or (p != "it" and self.it == "This"):
             raise Refused(f"what is {p!r}")
+        if (
+            p == "it"
+            and self.it == "This"
+            and self.last != {"This"}
+            and any(re.search(r"AnyTarget|OneOf\(\[(?:Player|Opponent)", x) for x in self.targets)
+        ):
+            raise Refused("which one is 'it'")  # Perhaps the target, which can be a creature.
         return self.it
 
     def moving(self, p: str) -> str:
@@ -1927,6 +1934,9 @@ class Text(State):
                 self.that_player = "TriggeringPlayer"
             if p in ("~ is turned face up", "~ becomes tapped", "~ mutates"):
                 self.it = "This"
+            if p == "you cycle this card":
+                # The card is in the graveyard by then.
+                self.it, self.moved, self.notes["cycled"] = "This", True, "yes"
             if p.endswith(" life"):
                 self.much = "TriggeringAmount"
             return fixed[p]
@@ -5322,6 +5332,8 @@ def goes_on(t: Text, clause: str, found: list[str], new: bool) -> bool:
     clear = (
         re.search(r"\bthat (?:creature|permanent|artifact|land)\b", clause)
         or "Control(You)" in last
+        # A card that was cycled is in the graveyard, and only it was mentioned before.
+        or (t.notes.get("cycled") and not re.search(r"(?<!\w)(?:~|[Ii]t\b)", clause))
     )
     if about and not (t.last == about and not new):
         t.last = about if clear or t.last == about else None
