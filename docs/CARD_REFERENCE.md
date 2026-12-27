@@ -749,7 +749,7 @@ A number computed from the game. [CR 608.2h]
 | `HowOften(when: When, during?: During)` | How many times something has happened: "the number of [creatures that died] this turn", as they were then and wherever they are now. Whatever a triggered ability can wait for can be asked, except for what counts by itself (`first`, `exactly`) and for steps. [CR 608.2i] |
 | `HowMany(when: When, during?: During)` | How many different ones have done it, each counted once: "three or more sources you controlled dealt damage this turn". [CR 608.2i] |
 | `NumberOf(Slot, Ref)` | The number that this player chose secretly. See `Effect::ChooseNumber`. |
-| `HowMuch(when: When, during?: During)` | The same, but all the amounts together: "the amount of [life you gained] this turn". [CR 608.2i] |
+| `HowMuch(when: When, during?: During, of_one?: true or false)` | The same, but all the amounts together: "the amount of [life you gained] this turn". [CR 608.2i]<br>`of_one`: Only those of the one with the most: "a source you controlled dealt 5 or more damage this turn". |
 | `Divided` | This recipient's share of the amount divided on announcement. [CR 601.2d] |
 | `Sum([Value])` |  |
 | `Max([Value])` | The greatest of these: "minus N, but not less than 0" is `Max([.., N(0)])`. |

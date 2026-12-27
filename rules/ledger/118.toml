@@ -196,6 +196,8 @@ tests = [
   "crates/cards/tests/rules/meld_pairs.rs::urza_makes_it_cheaper",
   "crates/cards/tests/rules/mode_keywords.rs::emerge_leaves_colored_mana",
   "crates/cards/tests/rules/paying_instead.rs::cheaper_waterbending",
+  "crates/cards/tests/rules/settled_doubts.rs::blitz_costs_less",
+  "crates/cards/tests/rules/settled_doubts.rs::flashback_costs_less",
   "crates/cards/tests/rules/totals.rs::costing_less",
   "crates/cards/tests/rules/totals.rs::paying_less_than_x",
   "crates/engine/src/announce.rs::reducing_a_cost",
@@ -440,6 +442,7 @@ tests = [
   "crates/cards/tests/rules/casting_keywords.rs::jump_start_for_an_alternative_cost",
   "crates/cards/tests/rules/mode_keywords.rs::escalate_for_free",
   "crates/cards/tests/rules/rare_keywords.rs::everdream",
+  "crates/cards/tests/rules/settled_doubts.rs::flashback_costs_less",
   "crates/cards/tests/rules/totals.rs::a_free_spell_costing_more",
   "crates/cards/tests/rules/totals.rs::an_alternative_cost_increased",
 ]

@@ -607,7 +607,9 @@ impl Game {
             }
             Value::HowOften { when, during } => self.times_happened(when, *during, s),
             Value::HowMany { when, during } => self.different_ones(when, *during, s),
-            Value::HowMuch { when, during } => self.amount_happened(when, *during, s),
+            Value::HowMuch { when, during, of_one } => {
+                self.amount_happened(when, (*during, *of_one), s)
+            }
             Value::Half { of, up } => {
                 let n = self.value(of, s, it);
                 (n + i32::from(*up)).div_euclid(2)

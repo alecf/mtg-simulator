@@ -4,6 +4,7 @@ random or by somebody else, and choices that several abilities share."""
 from __future__ import annotations
 
 import re
+from itertools import combinations
 
 from ..parse import Parser, Refused, line_rule
 from .choices_lines import (
@@ -81,8 +82,26 @@ def by_color(size: str) -> str:
     )
 
 
-def named_there(name: str, slot: str, zones: str, more: str = "") -> str:
-    return f'Search(zones: [{zones}], what: [Named("{name}")], {more}slot: "{slot}")'
+def may(does: list[str]) -> str:
+    return f"May(then: [{', '.join(does)}])"
+
+
+def searched(
+    zones: tuple[str, ...], what: str, *then: str, more: str = "", who: str = "You"
+) -> list[str]:
+    """ "Search your library and/or graveyard ... If you search your library this way, shuffle": they
+    say first where they search. [CR 701.23a]"""
+    out = [some for n in range(1, len(zones) + 1) for some in combinations(zones, n)]
+    words = [" and ".join(z).lower() for z in out]
+    they = "" if who == "You" else f"who: {who}, "
+    names = ", ".join(f'"{w}"' for w in words)
+    does = [f'ChooseWord({they}from: Named([{names}]), slot: "where")']
+    for word, these in zip(words, out, strict=True):
+        look = f"Search({they}zones: [{', '.join(these)}], "
+        parts = [f"{look}{w})" for w in (what, more) if w]
+        shuffled = [f"Shuffle(who: {who})"] if "Library" in these else []
+        does.append(when(f'Chose("where", "{word}")', [*parts, *then, *shuffled]))
+    return does
 
 
 def in_excess(what: str) -> str:
@@ -938,11 +957,14 @@ LINES: dict[str, list[str]] = {
     "put them onto the battlefield. If you search your library this way, shuffle.": [
         triggered(
             ENTERS,
-            "May(then: ["
-            + named_there("Magnifying Glass", "one", "Graveyard, Hand, Library")
-            + ", "
-            + named_there("Thinking Cap", "two", "Graveyard, Hand, Library", "again: true, ")
-            + ', Move(what: Each([Slot("one"), Slot("two")]), to: Battlefield), Shuffle()])',
+            may(
+                searched(
+                    ("Graveyard", "Hand", "Library"),
+                    'what: [Named("Magnifying Glass")], slot: "one"',
+                    'Move(what: Each([Slot("one"), Slot("two")]), to: Battlefield)',
+                    more='again: true, what: [Named("Thinking Cap")], slot: "two"',
+                )
+            ),
         )
     ],
     # Ajani's Aid
@@ -950,9 +972,13 @@ LINES: dict[str, list[str]] = {
     "If you search your library this way, shuffle.": [
         triggered(
             ENTERS,
-            "May(then: ["
-            + named_there("Ajani, Valiant Protector", "it", "Graveyard, Library", "reveal: true, ")
-            + f", Move(what: {IT}, to: Hand), Shuffle()])",
+            may(
+                searched(
+                    ("Library", "Graveyard"),
+                    'what: [Named("Ajani, Valiant Protector")], reveal: true, slot: "it"',
+                    f"Move(what: {IT}, to: Hand)",
+                )
+            ),
         )
     ],
     "Sacrifice ~: Prevent all combat damage a creature of your choice would deal this turn.": [

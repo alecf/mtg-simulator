@@ -204,13 +204,14 @@ impl Game {
     }
     /// [CR 118.7, 601.2f]
     pub(crate) fn reductions(&self, all: &[Changer], s: &Scope, guess: bool) -> Vec<Reduction> {
-        // "Buyback costs cost {2} less" takes nothing from the rest. [CR 118.7, 118.7a]
+        // "Buyback costs cost {2} less" takes nothing from the rest, nor does "flashback costs"
+        // from what else is added to these. [CR 118.7, 118.7a]
         let mut generic: BTreeMap<Slot, u32> = BTreeMap::new();
         let one = |((from, ability, c), n): (Changer, usize)| match &c.by {
             Adjust::Less { mana, colored_only, leaves_one } => {
                 let mut mana: Vec<_> = std::iter::repeat_n(&mana.0, n).flatten().copied().collect();
                 if let Affected::Spells { paid: Some(name), .. } = &c.of
-                    && let Some(all) = self.generic_added(name, s)
+                    && let Some(all) = self.generic_in(name, s)
                 {
                     let left = generic.entry(name.clone()).or_insert(all);
                     for m in &mut mana {
@@ -239,13 +240,18 @@ impl Game {
         };
         self.changes_for(all, s, guess).into_iter().filter_map(one).collect()
     }
-    /// The generic mana in this additional cost of a spell, as often as it is paid. `None` if that is
-    /// no additional cost of it.
-    fn generic_added(&self, name: &Slot, s: &Scope) -> Option<u32> {
+    /// The generic mana in this additional or alternative cost of a spell, as often as it is paid.
+    /// `None` if the spell has no such cost.
+    fn generic_in(&self, name: &Slot, s: &Scope) -> Option<u32> {
         let c = self.chars(s.source);
         let paid = self.obj(s.source).announced.as_ref().map(|a| &a.paid);
         let of_one = c.abilities.iter().enumerate().filter_map(|(i, a)| {
-            let Ability::OptionalCost { name: own, cost, .. } = a else { return None };
+            let (own, cost) = match a {
+                Ability::OptionalCost { name, cost, .. } => (name, cost),
+                Ability::AlternativeCost { name: Some(name), cost, .. }
+                | Ability::MayCastFrom { name: Some(name), paying: Some(cost), .. } => (name, cost),
+                _ => return None,
+            };
             let own = paid_as(own, c.ability_id(i).link);
             is_paid_as(&own, name).then(|| {
                 let times = paid.and_then(|p| p.get(&own)).copied().unwrap_or(0);
@@ -253,7 +259,13 @@ impl Game {
                 let each =
                     cost.iter().flat_map(|c| if let Cost::Mana(m) = c { &m.0[..] } else { &[] });
                 times
-                    * each.map(|m| if let ManaSymbol::Generic(n) = m { *n } else { 0 }).sum::<u32>()
+                    * each
+                        .map(|m| match m {
+                            ManaSymbol::Generic(n) => *n,
+                            ManaSymbol::X => s.x.max(0) as u32,
+                            _ => 0,
+                        })
+                        .sum::<u32>()
             })
         });
         of_one.fold(None, |sum, n| Some(sum.unwrap_or(0) + n))

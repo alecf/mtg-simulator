@@ -1,5 +1,5 @@
 // Run Away Together | be092f93
-(name: "Run Away Together", mana_cost: "{1}{U}", types: [Instant], abilities: [Spell(targets: [(what: [Type(Creature)]), (what: [Type(Creature), Not(ControlledBy(Controller(Target(0))))])], effects: [Move(what: Each([Target(0), Target(1)]), to: Hand)])])
+(name: "Run Away Together", mana_cost: "{1}{U}", types: [Instant], abilities: [Spell(targets: [(what: [Type(Creature), Not(ControlledBy(Controller(Target(1))))]), (what: [Type(Creature), Not(ControlledBy(Controller(Target(0))))])], effects: [Move(what: Each([Target(0), Target(1)]), to: Hand)])])
 
 - one each
 me: Memnite; Hill Giant
@@ -13,3 +13,21 @@ cast Run Away Together -> Memnite; Craw Wurm
 me: Memnite; Hill Giant
 me hand: Run Away Together
 = me cant cast Run Away Together
+
+- both are one player's by then: neither is a legal target
+me: Memnite
+me hand: Run Away Together; Ray of Command
+opp: Craw Wurm
+cast Run Away Together -> Memnite; Craw Wurm ...
+cast Ray of Command -> Craw Wurm
+= me board Memnite; Craw Wurm
+= me hand none
+
+- one of them has gone
+me: Memnite
+me hand: Run Away Together; Terminate
+opp: Craw Wurm
+cast Run Away Together -> Memnite; Craw Wurm ...
+cast Terminate -> Craw Wurm
+= me hand Memnite
+= opp graveyard Craw Wurm

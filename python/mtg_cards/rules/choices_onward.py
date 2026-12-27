@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import re
 
-from ..parse import Parser, Refused, Text, line_rule, rule
+from ..parse import Parser, Refused, Text, destroyed, line_rule, rule
 from .choices_lines import (
     CARDS,
     CREATURE,
@@ -41,7 +41,12 @@ HIT = 'In(Exile), OwnedBy(TriggeringOther), HasCounter("hit")'
 LOST_THREE = "Opponent, LostLife(Ge, N(3))"
 GANG = 'OneOf([Subtype("Goblin"), Subtype("Orc"), Subtype("Army")])'
 # The dice of one roll are numbered. More players than this aren't attacked at a time.
-BEST_ROLL = f"Max([{', '.join(f'Stored("roll {i}")' for i in range(1, 11))}])"
+#: As far as the table asks: 20, 10 or more, or less, or 0 if nobody is attacked. Of any number of dice.
+BEST_ROLL = "Max([{}])".format(
+    ", ".join(
+        f'If(Compare(Rolled("roll", Is(Ge, {i})), Ge, N(1)), N({i}), N(0))' for i in (1, 10, 20)
+    )
+)
 
 
 def zombies(more: str) -> str:
@@ -876,8 +881,7 @@ PARTS: Table = {
         "",
         ["(what: [Type(Artifact)], min: N(0), max: X)"],
         [
-            "Destroy(Target(0))",
-            'ThisWay("gone")',
+            *destroyed("Target(0)"),
             when(
                 "Compare(X, Ge, N(5))",
                 [

@@ -4463,6 +4463,10 @@ pub enum Value {
         when: Box<When>,
         #[serde(default)]
         during: During,
+        /// Only those of the one with the most: "a source you controlled dealt 5 or more damage
+        /// this turn".
+        #[serde(default, skip_serializing_if = "is_false")]
+        of_one: bool,
     },
     /// This recipient's share of the amount divided on announcement. [CR 601.2d]
     Divided,
