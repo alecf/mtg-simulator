@@ -201,7 +201,9 @@ class Images:
         `made` is what it was when it was created, and `maker` the name of what created it. Without
         them, it is the token that comes nearest to what is there now.
         """
-        look = object_look(o.get("made") or o["chars"])
+        now, made = o["chars"], o.get("made")
+        # With another name it has turned over, or become a copy of something else.
+        look = object_look(made if made and made["name"] == now["name"] else now)
         if not look.name:
             return None, False
         maker = plain(o.get("maker") or "").lower()
