@@ -182,7 +182,7 @@ def one_or_two(t: Text, m: re.Match[str]) -> str:
 
 
 @more("thing", r"([^,]+), ([^,]+), and ([^,]+ you control)")
-@more("thing", r"(?!.*\btarget\b)([^,]+) and ()((?:other )?[^,]+ you control)")
+@more("thing", r"(?!.*\b(?:target|except)\b)([^,]+) and ()((?:other )?[^,]+ you control)")
 def several_kinds(t: Text, m: re.Match[str]) -> str:
     """ "Auras, Equipment, and modified creatures you control"."""
     if re.search(r"\btarget\b", m[0]):

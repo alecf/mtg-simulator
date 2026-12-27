@@ -1,0 +1,46 @@
+// Narset Transcendent | 294ea099
+(name: "Narset Transcendent", mana_cost: "{2}{W}{U}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Narset"], loyalty: 6, abilities: [Activated(cost: [Loyalty(N(1))], body: (effects: [Note(what: Top(), slot: "it"), Reveal(what: Slot("it"), to: You), If(cond: Is(Slot("it"), [Not(Type(Creature)), Not(Type(Land))]), then: [May(then: [Reveal(what: Slot("it")), Move(what: Slot("it"), to: Hand)])])])), Activated(cost: [Loyalty(N(-2))], body: (effects: [Delayed(this_turn: true, next: true, ability: (when: Casts(who: You, what: [OneOf([Type(Instant), Type(Sorcery)]), CastFrom(Hand)]), body: (effects: [Lasting(what: Triggering, does: [Gain([Keyword(Rebound)])], until: Forever)])))])), Activated(cost: [Loyalty(N(-9))], body: (effects: [Emblem(abilities: [Cant(what: Use(Spells(cast_by: Opponents, what: [Not(Type(Creature))])))])]))])
+
+- a spell
+me: Narset Transcendent (loyalty 6)
+me library: Shock; Hill Giant
+activate Narset Transcendent #1 -> yes
+= me hand Shock
+= opp saw Shock
+= Narset Transcendent loyalty 7
+
+- a creature
+me: Narset Transcendent (loyalty 6)
+me library: Hill Giant
+activate Narset Transcendent #1
+= me hand none
+= me saw Hill Giant
+= opp unseen Hill Giant
+
+- a land
+me: Narset Transcendent (loyalty 6)
+me library: Island
+activate Narset Transcendent #1
+= me hand none
+
+- rebound
+me: Narset Transcendent (loyalty 6)
+me hand: 2 Lava Spike; Hill Giant
+activate Narset Transcendent #2
+= Narset Transcendent loyalty 4
+cast Hill Giant
+cast Lava Spike -> opp
+= opp life 17
+= me exile Lava Spike
+cast Lava Spike -> opp
+= me graveyard Lava Spike
+to my draw -> Lava Spike; opp
+= opp life 11
+
+- only this turn
+me: Narset Transcendent (loyalty 6)
+me hand: Lava Spike
+activate Narset Transcendent #2
+to my main
+cast Lava Spike -> opp
+= me graveyard Lava Spike

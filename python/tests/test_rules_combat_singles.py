@@ -35,6 +35,13 @@ ME = T.Player(0)
             "Creature",
             "Count(All([Opponent, Life(Lt, Half(of: StartingLife, up: true))]))",
         ),
+        (
+            # One of yours isn't among them, however strong it is.
+            "Destroy target creature with the greatest power among creatures your opponents control.",
+            SPELL,
+            "(what: [Type(Creature), ControlledBy(Opponents), Power(Ge, Highest(Power, "
+            "All([Type(Creature), ControlledBy(Opponents)])))])",
+        ),
     ],
 )
 def test_words(text: str, types: str, expected: str) -> None:

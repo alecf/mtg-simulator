@@ -274,11 +274,11 @@ def would(t: Text, p: str, static: bool = False) -> Event:
             whole = rest.removeprefix("to ")
             ways = [(None, whole)]
             ways += [(whole[x.end() :], whole[: x.start()]) for x in re.finditer(" by ", whole)]
-    elif m := re.fullmatch(
-        r"(combat |noncombat )?damage (?:that )?(.+?) would deal(?: to (.+))?", p
-    ):
+    elif m := re.fullmatch(r"(combat |noncombat )?damage (that )?(.+?) would deal(?: to (.+))?", p):
         kind(m[1])
-        ways = [(m[2], m[3])]
+        # "Damage that creatures would deal" is about any, "damage that creature would deal" isn't.
+        one = m[2] and re.fullmatch(r"(?:creature|permanent|source|spell|artifact)", m[3])
+        ways = [(f"that {m[3]}" if one else m[3], m[4])]
     elif m := re.fullmatch(
         r"(.+?) would (?:deal|be dealt) (combat |noncombat )?damage(?: to (.+))?", p
     ):

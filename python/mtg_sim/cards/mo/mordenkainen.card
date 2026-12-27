@@ -1,0 +1,13 @@
+// Mordenkainen | aa25f6b0
+(name: "Mordenkainen", mana_cost: "{4}{U}{U}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Mordenkainen"], loyalty: 5, abilities: [Activated(cost: [Loyalty(N(2))], body: (effects: [Draw(who: You, count: N(2)), Choose(from: [In(Hand), OwnedBy(You)], slot: "it"), Move(what: Slot("it"), to: Library, bottom: true)])), Activated(cost: [Loyalty(N(-2))], body: (effects: [Create(token: New(colors: [Blue], types: [Creature], subtypes: ["Dog", "Illusion"], power: N(0), toughness: N(0), abilities: [Defines([Base(power: Times(2, HandSize(You)), toughness: Times(2, HandSize(You)))])]))])), Activated(cost: [Loyalty(N(-10))], body: (effects: [ExchangeCards(what: All([In(Hand), OwnedBy(You)]), from: Hand, with: All([In(Library), OwnedBy(You)]), in_zone: Library), Shuffle(), Emblem(abilities: [HandSize(who: You, to: Unlimited)])]))])
+
+- the whole library
+me: Mordenkainen (loyalty 11)
+me hand: Shock; 8 Hill Giant; Shock
+activate Mordenkainen #3
+= me hand 30 Wastes
+= me library 10
+= me top Hill Giant
+= Mordenkainen loyalty 1
+to opp upkeep
+= me hand 30 Wastes

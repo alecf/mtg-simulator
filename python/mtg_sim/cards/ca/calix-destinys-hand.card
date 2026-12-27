@@ -1,0 +1,15 @@
+// Calix, Destiny's Hand | 52a4b2ad
+(name: "Calix, Destiny's Hand", mana_cost: "{2}{G}{W}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Calix"], loyalty: 4, abilities: [Activated(cost: [Loyalty(N(1))], body: (effects: [Note(what: Top(count: N(4)), slot: "it"), Reveal(what: Slot("it"), to: You), Choose(from: [In(Library), Among(Slot("it")), Type(Enchantment)], min: N(0), slot: "it 2"), Reveal(what: Slot("it 2")), Move(what: Slot("it 2"), to: Hand), Move(what: Those(Slot("it"), [Not(Among(Slot("it 2")))]), to: Library, bottom: true, random: true)])), Activated(cost: [Loyalty(N(-3))], body: (targets: [(what: [OneOf([Type(Creature), Type(Enchantment)]), Not(ControlledBy(You))]), (what: [Type(Enchantment), ControlledBy(You)])], effects: [ExileUntilLeaves(what: Target(0), host: Target(1))])), Activated(cost: [Loyalty(N(-7))], body: (effects: [Move(what: All([Type(Enchantment), In(Graveyard), OwnedBy(You)]), to: Battlefield)]))])
+
+- until the enchantment leaves
+me: Calix, Destiny's Hand (loyalty 4); Glorious Anthem; Hill Giant
+me hand: Disenchant
+me lands: 2 Plains
+opp: Craw Wurm; Honor of the Pure; Mind Stone
+= activate Calix, Destiny's Hand #2 targets Craw Wurm; Honor of the Pure
+activate Calix, Destiny's Hand #2 -> Craw Wurm; Glorious Anthem
+= opp exile Craw Wurm
+= Calix, Destiny's Hand loyalty 1
+cast Disenchant -> Glorious Anthem
+= opp exile none
+= opp board Honor of the Pure; Mind Stone; Craw Wurm
