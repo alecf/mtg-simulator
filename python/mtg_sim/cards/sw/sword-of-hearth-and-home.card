@@ -1,0 +1,32 @@
+// Sword of Hearth and Home | 79a47009
+(name: "Sword of Hearth and Home", mana_cost: "{3}", types: [Artifact], subtypes: ["Equipment"], abilities: [Static(what: [Among(Host(This))], does: [Boost(power: N(2), toughness: N(2)), Gain([Named(word: Protection, what: [Color(Green)]), Named(word: Protection, what: [Color(White)])])]), Triggered(when: Damage(source: [Among(Host(This))], to: [Player], combat_only: true), body: (targets: [(what: [Type(Creature), OwnedBy(You)], min: N(0))], effects: [Move(what: Target(0), to: Exile, slot: "it"), Search(what: [Type(Land), Supertype(Basic)], slot: "land"), Move(what: Each([Slot("it"), Slot("land")]), to: Battlefield, under: You), Shuffle()])), Named(word: Equip, cost: [Mana("{2}")])])
+
+- both
+me: Sword of Hearth and Home; Memnite; Wall of Omens
+me library: Craw Wurm; Shock; Wastes; Shock
+activate Sword of Hearth and Home -> Memnite
+attack Memnite -> Wall of Omens; Wastes
+= opp life 17
+= me board Memnite; Sword of Hearth and Home; Wall of Omens; Wastes
+= me hand has Wastes
+= Wastes untapped
+
+- no creature
+me: Sword of Hearth and Home; Memnite
+me library: Shock; Wastes; Craw Wurm
+activate Sword of Hearth and Home -> Memnite
+attack Memnite -> none; Wastes
+= Memnite 3/3
+= me board Memnite; Sword of Hearth and Home; Wastes
+= me hand none
+= me top Wastes
+
+- mine under their control
+me: Sword of Hearth and Home; Memnite; Hill Giant
+opp hand: Control Magic
+start: opp main
+opp cast Control Magic -> Hill Giant
+to my main
+activate Sword of Hearth and Home -> Memnite
+attack Memnite -> Hill Giant; none
+= me board has Hill Giant
