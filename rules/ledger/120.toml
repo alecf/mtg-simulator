@@ -273,6 +273,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/basics.rs::damage_by_one_source_of_several",
   "crates/cards/tests/rules/details.rs::the_player_and_the_amount",
+  "crates/cards/tests/rules/past.rs::damage_dealt",
 ]
 
 ["120.10"]

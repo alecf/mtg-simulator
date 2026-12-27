@@ -54,6 +54,13 @@ Every question goes through one function, `ask(player, kind)`. It applies
 player control (724), handles players who have left (800.4f–h), auto-answers
 forced choices if configured, and records the choice either way.
 
+### What has happened
+`turn.past` holds this turn's batches, `turn.past_before` those of the turn before (`past.rs`), each with
+`Arc`s of the objects involved, so remembering copies only what changes later. A batch is noted before
+characteristics are worked out again, because a static ability may ask about it, and completed before
+triggers are looked for. A question goes through `Game::causes`, as for triggers, on a copy of the game
+in which those objects are as they were (608.2h, 608.2i).
+
 ### Decisions
 `Decision { player, decider, kind }`. `player` is whose choice it is under the
 rules; `decider` is who answers. Kinds are few and structural (choose an action,

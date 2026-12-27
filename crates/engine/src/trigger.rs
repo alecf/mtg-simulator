@@ -23,12 +23,12 @@ fn reaches(least: u32, now: usize, new: usize, before: bool) -> bool {
 
 impl When {
     /// The trigger conditions it consists of.
-    fn parts(&self) -> &[When] {
+    pub(crate) fn parts(&self) -> &[When] {
         if let When::AnyOf(v) = self { v } else { std::slice::from_ref(self) }
     }
     /// Whether one of these events is of a kind that this can be about. Most events are about nothing
     /// that is being waited for, so this saves looking closer.
-    fn could_be_one_of(&self, events: &[Event]) -> bool {
+    pub(crate) fn could_be_one_of(&self, events: &[Event]) -> bool {
         events.iter().any(|e| match self {
             When::Step { step, .. } => matches!(e, Event::StepBegins { step: s, .. } if s == step),
             When::MainPhase { .. } => matches!(e, Event::StepBegins { step, .. } if step.is_main()),
@@ -40,7 +40,16 @@ impl When {
             When::Takes { .. } => matches!(e, Event::Take { .. }),
             When::RollsPlanarDie { .. } => matches!(e, Event::PlanarDie { .. }),
             When::Casts { .. } => matches!(e, Event::SpellCast { .. }),
-            When::Attacks { .. } => matches!(e, Event::Attack { .. }),
+            When::Attacks { .. } | When::AttacksWith { .. } => matches!(e, Event::Attack { .. }),
+            When::GainsLife { .. } => matches!(e, Event::GainLife { .. }),
+            When::Draws { .. } => matches!(e, Event::Draw { .. }),
+            When::Discards { .. } | When::Mills { .. } | When::Sacrifices { .. } => {
+                matches!(e, Event::Move(_))
+            }
+            When::Does { .. } => matches!(e, Event::Did { .. }),
+            When::Activates { .. } => matches!(e, Event::Activated { .. }),
+            When::PlaysLand { .. } => matches!(e, Event::Move(_)),
+            When::CountersPut { .. } => matches!(e, Event::PutCounters { .. }),
             _ => true,
         })
     }
@@ -488,7 +497,7 @@ impl Game {
 
     /// What in this event is what the ability triggers on. The rest of the batch is there for
     /// what triggers once for several events.
-    fn causes(&self, when: &When, e: &Event, batch: &[Event], s: &Scope) -> Vec<Cause> {
+    pub(crate) fn causes(&self, when: &When, e: &Event, batch: &[Event], s: &Scope) -> Vec<Cause> {
         let mut out = vec![];
         let object = |o: ObjId| Cause { objects: vec![o], ..Cause::default() };
         let is = |o: ObjId, what: &[_]| self.has_qualities(Entity::Object(o), what, s);

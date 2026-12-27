@@ -37,4 +37,33 @@
             ])]),
         ])])),
     ]),
+    (name: "Searing Blaze", mana_cost: "{R}{R}", types: [Instant], abilities: [Spell(
+        targets: [
+            (what: [OneOf([Player, Type(Planeswalker)])]),
+            (what: [Type(Creature), ControlledBy(Each([Target(0), Controller(Target(0))]))]),
+        ],
+        effects: [If(
+            cond: Happened(when: Moves(what: [Type(Land), ControlledBy(You)], to: Battlefield)),
+            then: [Damage(to: Each([Target(0), Target(1)]), amount: N(3))],
+            or_else: [Damage(to: Each([Target(0), Target(1)]), amount: N(1))],
+        )],
+    )]),
+    (name: "Ocelot Pride", mana_cost: "{W}", types: [Creature], subtypes: ["Cat"], power: 1, toughness: 1, abilities: [
+        Keyword(FirstStrike),
+        Keyword(Lifelink),
+        Keyword(Ascend),
+        Triggered(
+            when: Step(step: End, whose: You),
+            only_if: Happened(when: GainsLife(who: You)),
+            body: (effects: [
+                Create(token: New(
+                    colors: [White], types: [Creature], subtypes: ["Cat"], power: N(1), toughness: N(1),
+                )),
+                If(
+                    cond: Is(You, [Designated(CitysBlessing)]),
+                    then: [Create(token: CopyOf(of: All([Token, ControlledBy(You), EnteredNow])))],
+                ),
+            ]),
+        ),
+    ]),
 ]

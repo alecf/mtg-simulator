@@ -72,6 +72,7 @@ mod newer;
 mod newest_keywords;
 mod odds;
 mod outside;
+mod past;
 mod paying_instead;
 mod permissions;
 mod phasing;
@@ -136,8 +137,8 @@ fn documented_phrases() {
         ("effects", format!("Spell({two}, effects: [@])"), 53),
         ("costs", "Activated(cost: [@], body: (effects: []))".into(), 9),
         ("triggers", "Triggered(when: @, body: (effects: []))".into(), 23),
-        ("conditions", "Static(only_if: @, does: [])".into(), 12),
-        ("numbers", "Spell(effects: [GainLife(who: You, amount: @)])".into(), 11),
+        ("conditions", "Static(only_if: @, does: [])".into(), 16),
+        ("numbers", "Spell(effects: [GainLife(who: You, amount: @)])".into(), 13),
         ("descriptions", "Static(what: [@], does: [])".into(), 16),
         ("durations", "Spell(effects: [Lasting(does: [], until: @)])".into(), 5),
     ];

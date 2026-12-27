@@ -328,6 +328,7 @@ A quality an object or player may have. A list means all of them.  Objects are l
 | `Attacking` |  |
 | `BandedWith(Ref)` | In an attacking band with this, which isn't one of them itself. [CR 702.22c] |
 | `EnteredNow` | "That entered this turn". |
+| `Happened(when: When, during?: During, to?: Party)` | "That [was dealt damage] this turn", "who [lost life] this turn". See `Value::HowOften`. [CR 608.2i]<br>`to`: Which part this had in it. |
 | `ChosenToAttack` | A player has just chosen to attack with it, and pays what that costs. [CR 508.1g] |
 | `SummoningSick` | It can't attack because its controller hasn't controlled it since their turn began. [CR 302.6] |
 | `Paired` | [CR 702.95b] |
@@ -400,7 +401,7 @@ A quality an object or player may have. A list means all of them.  Objects are l
 | `OneOf([Filter])` |  |
 | `AllOf([Filter])` | Within `OneOf` or `Not`: all of these. |
 
-See [Act](#act), [CardType](#cardtype), [Cmp](#cmp), [Color](#color), [Designation](#designation), [Expansion](#expansion), [Keyword](#keyword), [Ref](#ref), [StickerKind](#stickerkind), [Supertype](#supertype), [Title](#title), [Value](#value), [Zone](#zone).
+See [Act](#act), [CardType](#cardtype), [Cmp](#cmp), [Color](#color), [Designation](#designation), [During](#during), [Expansion](#expansion), [Keyword](#keyword), [Party](#party), [Ref](#ref), [StickerKind](#stickerkind), [Supertype](#supertype), [Title](#title), [Value](#value), [When](#when), [Zone](#zone).
 
 ## Cost
 
@@ -452,6 +453,7 @@ See [Filter](#filter), [ManaType](#manatype), [Pick](#pick), [Ref](#ref), [Value
 | `Is(Ref, [Filter])` | The object matches; with last-known information if it has left. |
 | `Paid(Slot)` | An optional cost was paid for this, such as collecting evidence. [CR 118.8b, 701.59c] |
 | `WasCast(Ref)` | "If you cast it", of this object or the spell it was: it was cast, by them. [CR 400.7d] |
+| `Happened(when: When, during?: During)` | "If [you gained life] this turn": something has happened, whatever has become of what it happened to. See `Value::HowOften`. [CR 608.2i] |
 | `HasHit([Filter])` | "If a player was dealt combat damage this turn by a source that, at the time it dealt that damage, was under your control and" like this. [CR 702.76a, 702.173a] |
 | `WasCastFrom(Zone)` | This was cast from this zone. |
 | `Chose(Slot, text)` | This word was chosen. [CR 607.2m, 614.12c] |
@@ -476,7 +478,7 @@ See [Filter](#filter), [ManaType](#manatype), [Pick](#pick), [Ref](#ref), [Value
 | `AnyOf([Condition])` |  |
 | `AllOf([Condition])` |  |
 
-See [Act](#act), [Cmp](#cmp), [Designation](#designation), [Filter](#filter), [Keyword](#keyword), [Ref](#ref), [Step](#step), [TimeOfDay](#timeofday), [Value](#value), [Zone](#zone).
+See [Act](#act), [Cmp](#cmp), [Designation](#designation), [During](#during), [Filter](#filter), [Keyword](#keyword), [Ref](#ref), [Step](#step), [TimeOfDay](#timeofday), [Value](#value), [When](#when), [Zone](#zone).
 
 ## Designation
 
@@ -656,12 +658,14 @@ A number computed from the game. [CR 608.2h]
 | `TriggeringAmount` | The amount of the trigger event: damage dealt, life gained. |
 | `LifeOtherwise` | In a replacement effect about losing life: what that player's life total would be after everything else that happens at the same time. [CR 120.4d] |
 | `AttackedWith(Ref)` | How many creatures they attacked with this turn. [CR 608.2i] |
+| `HowOften(when: When, during?: During)` | How many times something has happened: "the number of [creatures that died] this turn", as they were then and wherever they are now. Whatever a triggered ability can wait for can be asked, except for what counts by itself (`first`, `exactly`) and for steps. [CR 608.2i] |
+| `HowMuch(when: When, during?: During)` | The same, but all the amounts together: "the amount of [life you gained] this turn". [CR 608.2i] |
 | `Divided` | This recipient's share of the amount divided on announcement. [CR 601.2d] |
 | `Sum([Value])` |  |
 | `Times(number, Value)` |  |
 | `Product([Value])` |  |
 
-See [Color](#color), [ManaType](#manatype), [Ref](#ref), [Stat](#stat), [StickerKind](#stickerkind), [Zone](#zone).
+See [Color](#color), [During](#during), [ManaType](#manatype), [Ref](#ref), [Stat](#stat), [StickerKind](#stickerkind), [When](#when), [Zone](#zone).
 
 ## Keyword
 
@@ -1279,6 +1283,26 @@ Tells the abilities of an object apart while effects add and remove some. Each i
 | `Ge` |  |
 | `Lt` | Less than. |
 | `Gt` | More than. |
+
+## During
+
+How far something looks back. [CR 608.2i]
+
+| | |
+|---|---|
+| `Turn` |  |
+| `LastTurn` | The turn before this one, whoever's it was. |
+| `Combat` | "This combat", or the last one of this turn. |
+
+## Party
+
+Who or what has a part in an event.
+
+| | |
+|---|---|
+| `It` | What an ability that triggers on it would call `Ref::Triggering`: what died, or what dealt damage. |
+| `Player` | `Ref::TriggeringPlayer`: who gained life, or was dealt damage. |
+| `Other` | `Ref::TriggeringOther`: what was dealt damage, or was attacked. |
 
 ## Title
 

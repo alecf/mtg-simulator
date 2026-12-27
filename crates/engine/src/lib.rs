@@ -44,6 +44,7 @@ pub mod names;
 pub mod new_games;
 pub mod observe;
 pub mod pairing;
+pub mod past;
 pub mod phasing;
 pub mod planes;
 mod prepare;

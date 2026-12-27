@@ -5648,6 +5648,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/newest_keywords.rs::ascend",
+  "crates/cards/tests/rules/written.rs::ocelot_pride",
 ]
 
 ["702.131c"]

@@ -506,7 +506,13 @@ class Text:
             return f'Counters("{m[1]}", This)'
         if m := re.fullmatch(r"the greatest (power|toughness) among (.+)", p):
             return f"Highest({m[1].title()}, All({listing(self.filters(m[2]))}))"
+        if m := re.fullmatch(
+            r"the (?:total )?amount of life you(?:'ve)? (gained|lost) this turn", p
+        ):
+            return f"HowMuch(when: {'GainsLife' if m[1] == 'gained' else 'LosesLife'}(who: You))"
         if m := re.fullmatch(r"the number of (.+)", p):
+            if found := self.counted(m[1]):
+                return found
             what = m[1].removesuffix(" on the battlefield")
             return f"Count(All({listing(self.filters(what))}))"
         raise Refused(f"value {p!r}")
@@ -517,7 +523,26 @@ class Text:
             return self.value(p)
         if m := re.fullmatch(rf"({COUNTERS}) counter on ~", p):
             return f'Counters("{m[1]}", This)'
+        if found := self.counted(p):
+            return found
         return f"Count(All({listing(self.filters(p.removesuffix(' on the battlefield')))}))"
+
+    def counted(self, p: str) -> str | None:
+        """How often something happened this turn: "creatures that died this turn"."""
+        if re.fullmatch(r"cards? you(?:'ve| have) drawn this turn", p):
+            return "HowOften(when: Draws(who: You))"
+        if re.fullmatch(r"cards? you(?:'ve| have) discarded this turn", p):
+            return "HowOften(when: Discards(who: You))"
+        if m := re.fullmatch(r"(other )?(.*?spells?) you(?:'ve| have) cast this turn", p):
+            return f"HowOften(when: {self.casts(m[2], bool(m[1]))})"
+        if m := re.fullmatch(r"(.+?) that died( under your control)? this turn", p):
+            how = "from: Battlefield, to: Graveyard"
+            return f"HowOften(when: {self.moved_then(m[1], how, bool(m[2]))})"
+        if re.fullmatch(r"lands? you had enter the battlefield under your control this turn", p):
+            return f"HowOften(when: {self.moved_then('land', 'to: Battlefield', True)})"
+        if p == "1 life your opponents have lost this turn":
+            return "HowMuch(when: LosesLife(who: Opponents))"
+        return None
 
     def new_slot(self) -> str:
         self.slots += 1
@@ -645,7 +670,7 @@ class Text:
             "you have no cards in hand": "Compare(HandSize(You), Eq, N(0))",
             "~ is tapped": "Is(This, [Tapped])", "~ is untapped": "Is(This, [Untapped])",
             "~ is attacking": "Is(This, [Attacking])",
-            "a creature died this turn": None, "you cast it": "WasCast(You)",
+            "you cast it": "WasCast(You)",
             "~ was kicked": 'Paid("Kicker")', "this spell was kicked": 'Paid("Kicker")',
             "it was kicked": 'Paid("Kicker")',
         }  # fmt: skip
@@ -674,7 +699,78 @@ class Text:
             return f"Compare(Life(You), {'Le' if m[2] == 'less' else 'Ge'}, {number(m[1])})"
         if m := re.fullmatch(rf"you have ({NUM}) or more cards in hand", p):
             return f"Compare(HandSize(You), Ge, {number(m[1])})"
-        raise Refused(f"condition {p!r}")
+        if m := re.fullmatch(rf"(you) (gained|lost) ({NUM}) or more life this turn", p):
+            when, _ = self.past(f"{m[1]} {m[2]} life this turn")
+            return f"Compare(HowMuch(when: {when}), Ge, {number(m[3])})"
+        when, least = self.past(p)
+        if least == "N(1)":
+            return f"Happened(when: {when})"
+        return f"Compare(HowOften(when: {when}), Ge, {least})"
+
+    def past(self, p: str) -> tuple[str, str]:
+        """What happened this turn, as something that an ability could trigger on, and how often
+        it has to have happened: "two or more creatures died this turn"."""
+        if not p.endswith(" this turn"):
+            raise Refused(f"condition {p!r}")
+        p = p.removesuffix(" this turn")
+        some = rf"(an?|another|{NUM} or more) (.+?)"
+        fixed = {
+            "you gained life": "GainsLife(who: You)", "you lost life": "LosesLife(who: You)",
+            "you gained or lost life": "AnyOf([GainsLife(who: You), LosesLife(who: You)])",
+            "an opponent lost life": "LosesLife(who: Opponents)",
+            "an opponent gained life": "GainsLife(who: Opponents)",
+            "an opponent was dealt damage": "Damage(source: [], to: [Opponent])",
+        }  # fmt: skip
+        if found := fixed.get(p):
+            return found, "N(1)"
+        if m := re.fullmatch(r"you(?:'ve| have)? (drawn|discarded) (.+?) cards?", p):
+            what = {"drawn": "Draws", "discarded": "Discards"}[m[1]]
+            return f"{what}(who: You)", self.at_least(m[2])
+        if m := re.fullmatch(rf"you(?:'ve| have)? cast {some}", p):
+            return self.casts(m[2], m[1] == "another"), self.at_least(m[1])
+        places = {
+            "died": "from: Battlefield, to: Graveyard",
+            "left the battlefield": "from: Battlefield",
+            "entered the battlefield": "to: Battlefield",
+        }
+        # Whose it was is asked of it as it was then.
+        if m := re.fullmatch(rf"{some} ({'|'.join(places)})( under your control)?", p):
+            return self.moved_then(m[2], places[m[3]], bool(m[4]), m[1]), self.at_least(m[1])
+        if m := re.fullmatch(rf"you had {some} enter the battlefield under your control", p):
+            return self.moved_then(m[2], places["entered the battlefield"], True, m[1]), (
+                self.at_least(m[1])
+            )
+        raise Refused(f"condition {p + ' this turn'!r}")
+
+    def at_least(self, word: str) -> str:
+        if word in ("a", "an", "another"):
+            return "N(1)"
+        n = re.fullmatch(rf"({NUM}) or more", word)
+        if not n or number(n[1]) == "X":
+            raise Refused(f"how many: {word!r}")
+        return number(n[1])
+
+    def casts(self, what: str, other: bool = False) -> str:
+        m = re.fullmatch(r"(?:(.+) )?spells?", what)
+        if not m:
+            raise Refused(f"cast {what!r}")
+        found = self.noun(m[1], card=True) if m[1] else []
+        if other:
+            # A permanent isn't the spell that it was, which would count as another one.
+            if not self.spell:
+                raise Refused("another than which")
+            found.append("Other")
+        return f"Casts(who: You{f', what: {listing(found)}' if found else ''})"
+
+    def moved_then(self, what: str, how: str, yours: bool, word: str = "a") -> str:
+        found = self.filters(re.sub(r" you controlled$", " you control", what))
+        if yours:
+            found.append("ControlledBy(You)")
+        if word == "another":
+            if self.spell or self.it not in (None, "This"):
+                raise Refused("another than which")
+            found.append("Other")
+        return f"Moves(what: {listing(found)}, {how})"
 
     # ---- Triggers ----
 
@@ -842,6 +938,13 @@ SUFFIXES: list[tuple[str, Any]] = [
     (r"with toughness (\d+)(?: or (less|greater))?", compare("Toughness")),
     (r"with mana value (\d+)(?: or (less|greater))?", compare("ManaValue")),
     (r"with a \+1/\+1 counter on (?:it|them)", ['HasCounter("+1/+1")']),
+    (r"that was dealt damage this turn", ["Happened(when: Damage(source: []), to: Other)"]),
+    (r"that entered this turn", ["EnteredNow"]),
+    (r"that attacked this turn", ["Happened(when: Attacks(what: []))"]),
+    (
+        r"that (?:was|were) put there from the battlefield this turn",
+        ["Happened(when: Moves(from: Battlefield, to: Graveyard))"],
+    ),
     (
         r"with(out)? (flying|defender|reach|trample|haste|deathtouch|first strike|lifelink|vigilance)",
         lambda m: [f"Not(Has({PLAIN[m[3]]}))" if m[2] else f"Has({PLAIN[m[3]]})"],
@@ -1458,6 +1561,24 @@ def may(t: Text, m: re.Match[str]) -> list[str]:
     return [f"May(then: {listing(t.effects(m[1] + '.'))})"]
 
 
+@rule(r"([^.]+)\. If ([^.,]+), (?:instead ([^.]+)|([^.]+) instead)")
+def instead(t: Text, m: re.Match[str]) -> list[str]:
+    # Only if it does the same with another number: anything else could need other targets.
+    usual = t.clause(m[1])
+    then = deepcopy(t)
+    other = then.clause(m[3] or m[4])
+    kind = [re.match(r"\w+", e[0]) for e in (usual, other)]
+    if (
+        len(usual) != 1
+        or len(other) != 1
+        or str(kind[0] and kind[0][0]) != str(kind[1] and kind[1][0])
+    ):
+        raise Refused(m[0])
+    if then.targets != t.targets:
+        raise Refused("instead of which target")
+    return [f"If(cond: {t.condition(m[2])}, then: {listing(other)}, or_else: {listing(usual)})"]
+
+
 @rule(r"if (.+?), (.+)")
 def conditional(t: Text, m: re.Match[str]) -> list[str]:
     if ". " in m[2] or " instead" in m[2]:
@@ -1841,6 +1962,9 @@ class Parser:
                         ):
                             raise
                 if spell:
+                    if said and re.match(r"If [^.]+ instead\b", line):
+                        said[-1] += " " + line
+                        continue
                     if not said:
                         at = len(out)
                     said.append(line)

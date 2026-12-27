@@ -3543,6 +3543,30 @@ pub enum Ref {
     Slot(Slot),
 }
 
+/// How far something looks back. [CR 608.2i]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
+pub enum During {
+    #[default]
+    Turn,
+    /// The turn before this one, whoever's it was.
+    LastTurn,
+    /// "This combat", or the last one of this turn.
+    Combat,
+}
+
+/// Who or what has a part in an event.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
+pub enum Party {
+    /// What an ability that triggers on it would call `Ref::Triggering`: what died, or what dealt
+    /// damage.
+    #[default]
+    It,
+    /// `Ref::TriggeringPlayer`: who gained life, or was dealt damage.
+    Player,
+    /// `Ref::TriggeringOther`: what was dealt damage, or was attacked.
+    Other,
+}
+
 /// A number computed from the game. [CR 608.2h]
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -3684,6 +3708,23 @@ pub enum Value {
     LifeOtherwise,
     /// How many creatures they attacked with this turn. [CR 608.2i]
     AttackedWith(Ref),
+    /// How many times something has happened: "the number of [creatures that died] this turn", as
+    /// they were then and wherever they are now. Whatever a triggered ability can wait for can be
+    /// asked, except for what counts by itself (`first`, `exactly`) and for steps. [CR 608.2i]
+    HowOften {
+        #[serde(deserialize_with = "crate::past::read")]
+        when: Box<When>,
+        #[serde(default)]
+        during: During,
+    },
+    /// The same, but all the amounts together: "the amount of [life you gained] this turn".
+    /// [CR 608.2i]
+    HowMuch {
+        #[serde(deserialize_with = "crate::past::read")]
+        when: Box<When>,
+        #[serde(default)]
+        during: During,
+    },
     /// This recipient's share of the amount divided on announcement. [CR 601.2d]
     Divided,
     Sum(Vec<Value>),
@@ -3746,6 +3787,14 @@ pub enum Condition {
     Paid(Slot),
     /// "If you cast it", of this object or the spell it was: it was cast, by them. [CR 400.7d]
     WasCast(Ref),
+    /// "If [you gained life] this turn": something has happened, whatever has become of what it
+    /// happened to. See `Value::HowOften`. [CR 608.2i]
+    Happened {
+        #[serde(deserialize_with = "crate::past::read")]
+        when: Box<When>,
+        #[serde(default)]
+        during: During,
+    },
     /// "If a player was dealt combat damage this turn by a source that, at the time it dealt
     /// that damage, was under your control and" like this. [CR 702.76a, 702.173a]
     HasHit(Vec<Filter>),
@@ -3914,6 +3963,17 @@ pub enum Filter {
     BandedWith(Ref),
     /// "That entered this turn".
     EnteredNow,
+    /// "That [was dealt damage] this turn", "who [lost life] this turn". See `Value::HowOften`.
+    /// [CR 608.2i]
+    Happened {
+        #[serde(deserialize_with = "crate::past::read")]
+        when: Box<When>,
+        #[serde(default)]
+        during: During,
+        /// Which part this had in it.
+        #[serde(default)]
+        to: Party,
+    },
     /// A player has just chosen to attack with it, and pays what that costs. [CR 508.1g]
     ChosenToAttack,
     /// It can't attack because its controller hasn't controlled it since their turn began.

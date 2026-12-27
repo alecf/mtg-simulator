@@ -1,0 +1,253 @@
+//! What has happened: every event of this turn and of the one before it, with the objects that it
+//! was about as they were then. Cards ask about it in the words of triggers: whatever an ability
+//! can trigger on, something can look back at. [CR 608.2i]
+
+use std::sync::Arc;
+
+use serde::{Deserialize, Deserializer, Serialize};
+
+use crate::{
+    card::{During, Party, When},
+    eval::Scope,
+    event::Event,
+    state::{Attacker, Cause, Game, Object, Step},
+    types::{Entity, ObjId},
+};
+
+/// Events that happened at the same time.
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub struct Past {
+    pub(crate) events: Vec<Event>,
+    /// What they were about, as it was directly afterwards; what left, as it last was.
+    pub(crate) objects: Vec<Arc<Object>>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) attackers: Vec<Attacker>,
+}
+
+impl Event {
+    /// Whether nothing can ever ask about it: it is only how something is done, or what leads to
+    /// other events that say what happened. Whatever is new is remembered unless it is added here.
+    fn is_bookkeeping(&self) -> bool {
+        matches!(
+            self,
+            Event::ShuffleDeck { .. }
+                | Event::Reveal { .. }
+                | Event::EndEffect { .. }
+                | Event::AddMana { .. }
+                | Event::SpendMana { .. }
+                | Event::EmptyMana { .. }
+                | Event::DrawCards { .. }
+                | Event::SeeDrawn { .. }
+                | Event::CreateTokens { .. }
+                | Event::Find { .. }
+                | Event::UsePermission { .. }
+                | Event::Do { .. }
+                | Event::PutOnStack { .. }
+                | Event::Link { .. }
+                | Event::Arrange { .. }
+                | Event::Cease { .. }
+                | Event::Used { .. }
+                | Event::CreateDelayed(_)
+                | Event::CreateReturn(_)
+                | Event::MarkDamage { .. }
+                | Event::HealDamage { .. }
+                | Event::UseShield { .. }
+                | Event::CleanupEffects
+                | Event::CombatEnds
+                | Event::Lasting(_)
+        )
+    }
+    /// The objects that it is about.
+    fn involves(&self, out: &mut Vec<ObjId>) {
+        let entity = |e: &Entity| e.object();
+        match self {
+            Event::Move(m) => {
+                out.push(m.obj);
+                out.extend(m.all_new());
+            }
+            Event::CreateToken { became, .. }
+            | Event::EnterDungeon { became, .. }
+            | Event::CopyCard { became, .. }
+            | Event::CopyNamedCard { became, .. } => out.extend(became),
+            Event::TurnFaceUp { obj, .. }
+            | Event::TurnFaceDown { obj }
+            | Event::Transform { obj }
+            | Event::ControlChanged { obj, .. }
+            | Event::PutSticker { obj, .. }
+            | Event::Tap { obj }
+            | Event::Untap { obj }
+            | Event::TappedForMana { obj, .. }
+            | Event::Flip { obj }
+            | Event::Door { obj, .. }
+            | Event::Level { obj, .. }
+            | Event::Prepare { obj, .. }
+            | Event::Counter { obj, .. }
+            | Event::PhaseOut { obj, .. }
+            | Event::PhaseIn { obj, .. }
+            | Event::Regenerated { obj }
+            | Event::Destroy { obj, .. }
+            | Event::Excess { obj, .. }
+            | Event::BecomeBlocked { obj }
+            | Event::Join { obj, .. }
+            | Event::EnterRoom { dungeon: obj, .. }
+            | Event::CompleteDungeon { dungeon: obj, .. }
+            | Event::Activated { source: obj, .. }
+            | Event::SpellCast { spell: obj } => out.push(*obj),
+            Event::Merge { spell, onto, .. } => out.extend([spell, onto]),
+            Event::Damage { source, target, .. } | Event::Prevented { source, target, .. } => {
+                out.push(*source);
+                out.extend(entity(target));
+            }
+            Event::PutCounters { on, .. } | Event::RemoveCounters { from: on, .. } => {
+                out.extend(entity(on))
+            }
+            Event::Attach { obj, to, from } => {
+                out.push(*obj);
+                out.extend(entity(to).into_iter().chain(from.as_ref().and_then(entity)));
+            }
+            Event::Unattach { obj, from } => {
+                out.push(*obj);
+                out.extend(from.as_ref().and_then(entity));
+            }
+            Event::Did { what, to, .. } => out.extend(what.iter().chain(to)),
+            Event::Announce { obj, targets, .. } => {
+                out.push(*obj);
+                out.extend(targets.iter().filter_map(entity));
+            }
+            Event::Leave { gone, .. } => out.extend(gone),
+            Event::Attack { attackers, .. } => {
+                for (o, target) in attackers {
+                    out.push(*o);
+                    out.extend(entity(target));
+                }
+            }
+            Event::Block { blocks, .. } => out.extend(blocks.iter().flat_map(|(b, a)| [b, a])),
+            _ => {}
+        }
+    }
+}
+
+impl When {
+    /// Whether it can be asked of the past. What counts how often something has happened by then,
+    /// or isn't about an event, can't.
+    fn can_be_past(&self) -> bool {
+        match self {
+            When::AnyOf(v) => v.iter().all(When::can_be_past),
+            When::Attacks { first, .. } | When::Does { first, .. } => !first,
+            When::Blocks { exactly, .. } | When::BecomesBlocked { exactly, .. } => {
+                exactly.is_none()
+            }
+            When::Step { .. }
+            | When::MainPhase { .. }
+            | When::State(_)
+            | When::Triggers(_)
+            | When::Room { .. }
+            | When::UnlocksThis { .. } => false,
+            _ => true,
+        }
+    }
+}
+
+/// Refuse what `can_be_past` does, as the card is read.
+pub(crate) fn read<'a, D: Deserializer<'a>>(from: D) -> Result<Box<When>, D::Error> {
+    let when = Box::<When>::deserialize(from)?;
+    if when.can_be_past() {
+        return Ok(when);
+    }
+    Err(serde::de::Error::custom(format!("this can't be asked of the past: {when:?}")))
+}
+
+impl Game {
+    /// Remember these events before anything else sees what they have led to, so that what asks
+    /// about them as it applies is right. The objects are still as they are. [CR 611.3a]
+    pub(crate) fn begin_past(&mut self, events: &[Event]) {
+        let events: Vec<_> = events.iter().filter(|e| !e.is_bookkeeping()).cloned().collect();
+        self.turn.past.push(Arc::new(Past { events, objects: vec![], attackers: vec![] }));
+    }
+    /// The same batch once everything is settled, with what else happened after the first `known`.
+    pub(crate) fn settle_past(&mut self, events: &[Event], known: usize) {
+        let Some(mut past) = self.turn.past.pop() else { return };
+        let more = events[known..].iter().filter(|e| !e.is_bookkeeping());
+        let it = Arc::make_mut(&mut past);
+        it.events.extend(more.cloned());
+        if it.events.is_empty() {
+            return;
+        }
+        let mut about = vec![];
+        it.events.iter().for_each(|e| e.involves(&mut about));
+        about.sort();
+        about.dedup();
+        it.objects = about.into_iter().filter_map(|o| self.objects.shared(o)).collect();
+        it.attackers = self.turn.attackers.clone();
+        self.turn.past.push(past);
+    }
+
+    /// The game with everything that a batch was about as it was then.
+    fn back_then(&self, past: &Past) -> Game {
+        let mut g = self.clone();
+        for o in &past.objects {
+            g.objects.restore(o.clone());
+        }
+        g.turn.attackers = past.attackers.clone();
+        g
+    }
+
+    /// Each time that this happened, as it would have been for an ability that triggers on it.
+    /// [CR 608.2i]
+    fn times(&self, when: &When, during: During, s: &Scope) -> Vec<(Cause, &Past)> {
+        let all = match during {
+            During::LastTurn => &self.turn.past_before[..],
+            During::Turn => &self.turn.past[..],
+            During::Combat => {
+                let begins =
+                    |e: &Event| matches!(e, Event::StepBegins { step: Step::BeginCombat, .. });
+                let from = self.turn.past.iter().rposition(|p| p.events.iter().any(begins));
+                &self.turn.past[from.unwrap_or(self.turn.past.len())..]
+            }
+        };
+        let mut out = vec![];
+        for past in all {
+            let parts = when.parts().iter().filter(|w| w.could_be_one_of(&past.events));
+            let parts: Vec<_> = parts.collect();
+            if parts.is_empty() {
+                continue;
+            }
+            // Nothing has changed since if that isn't settled yet.
+            let then = (!past.objects.is_empty()).then(|| self.back_then(past));
+            let then = then.as_ref().unwrap_or(self);
+            for e in &past.events {
+                // Once, even if it is several of these.
+                let causes = parts.iter().map(|w| then.causes(w, e, &past.events, s));
+                let first = causes.into_iter().find(|c| !c.is_empty());
+                out.extend(first.into_iter().flatten().map(|c| (c, &**past)));
+            }
+        }
+        out
+    }
+    pub(crate) fn times_happened(&self, when: &When, during: During, s: &Scope) -> i32 {
+        self.times(when, during, s).len() as i32
+    }
+    pub(crate) fn amount_happened(&self, when: &When, during: During, s: &Scope) -> i32 {
+        self.times(when, during, s).iter().map(|(c, _)| c.amount).sum()
+    }
+    /// Whether this is what it happened to. A card that was put somewhere then is still what it
+    /// happened to while it is there. [CR 400.7]
+    pub(crate) fn it_happened_to(
+        &self,
+        e: Entity,
+        (when, during, to): (&When, During, Party),
+        s: &Scope,
+    ) -> bool {
+        self.times(when, during, s).iter().any(|(c, past)| match to {
+            Party::It => c.objects.iter().any(|o| {
+                let became = |x: &Event| {
+                    matches!(x, Event::Move(m) if m.obj == *o
+                        && m.all_new().any(|new| e == new.into()))
+                };
+                e == (*o).into() || past.events.iter().any(became)
+            }),
+            Party::Player => c.player.is_some_and(|p| e == p.into()),
+            Party::Other => c.other == Some(e),
+        })
+    }
+}

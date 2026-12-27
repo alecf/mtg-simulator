@@ -479,6 +479,8 @@ impl Game {
                 all.dedup();
                 all.len() as i32
             }
+            Value::HowOften { when, during } => self.times_happened(when, *during, s),
+            Value::HowMuch { when, during } => self.amount_happened(when, *during, s),
             Value::Half { of, up } => {
                 let n = self.value(of, s, it);
                 (n + i32::from(*up)).div_euclid(2)
@@ -943,6 +945,7 @@ impl Game {
                 let of = self.obj(s.source).announced.as_deref().and_then(|a| a.cast_by);
                 of.is_some_and(|p| by.contains(&p))
             }
+            Condition::Happened { when, during } => self.times_happened(when, *during, s) > 0,
             Condition::HasHit(what) => self.turn.hits.iter().any(|h| {
                 h.by == s.you && self.with_past(h).has_qualities(h.source.into(), what, s)
             }),
@@ -1085,6 +1088,10 @@ impl Game {
                 | Filter::Life(..)
                 | Filter::Controls(..)
                 | Filter::AttackedBy(..)
+                | Filter::Happened {
+                    to: crate::card::Party::Player | crate::card::Party::Other,
+                    ..
+                }
                 | Filter::Holds(..)
                 | Filter::SpellsCast(..)
                 | Filter::SpellsCastLastTurn(..)
@@ -1110,6 +1117,9 @@ impl Game {
     fn quality(&self, e: Entity, f: &Filter, s: &Scope) -> bool {
         match f {
             Filter::OneOf(v) => return v.iter().any(|f| self.quality(e, f, s)),
+            Filter::Happened { when, during, to } => {
+                return self.it_happened_to(e, (when, *during, *to), s);
+            }
             Filter::AllOf(v) | Filter::Bracketed(v) => {
                 return v.iter().all(|f| self.quality(e, f, s));
             }
@@ -1165,6 +1175,7 @@ impl Game {
             Filter::OneOf(_)
             | Filter::AllOf(_)
             | Filter::Bracketed(_)
+            | Filter::Happened { .. }
             | Filter::Not(_)
             | Filter::Among(_)
             | Filter::Player

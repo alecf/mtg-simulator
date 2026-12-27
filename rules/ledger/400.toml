@@ -100,6 +100,7 @@ status = "implemented"
 code = [
   "crates/engine/src/event.rs",
   "crates/engine/src/event.rs::move_object",
+  "crates/engine/src/past.rs::it_happened_to",
   "crates/engine/src/state.rs::works_in",
   "crates/engine/src/trigger.rs::remembered",
 ]

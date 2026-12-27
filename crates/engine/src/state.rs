@@ -712,6 +712,24 @@ impl Objects {
         self.known.insert(i, Known::default());
         self.reindex(i);
     }
+    pub fn shared(&self, id: ObjId) -> Option<Arc<Object>> {
+        self.position(id).map(|i| self.list[i].clone())
+    }
+    /// It is as it was then, whether or not it is still there.
+    pub fn restore(&mut self, o: Arc<Object>) {
+        self.at_work = Known::default();
+        let i = self.list.partition_point(|x| x.id < o.id);
+        if let Some(x) = self.list.get_mut(i).filter(|x| x.id == o.id) {
+            *x = o;
+            self.settled[i] = false;
+            self.known[i] = Known::default();
+            return;
+        }
+        self.list.insert(i, o);
+        self.settled.insert(i, false);
+        self.known.insert(i, Known::default());
+        self.reindex(i);
+    }
     pub fn iter(&self) -> impl Iterator<Item = &Object> {
         self.list.iter().map(|o| &**o)
     }
@@ -1049,6 +1067,11 @@ pub struct Turn {
     /// The sources that dealt combat damage to players this turn, as they were then, and who
     /// controlled them. [CR 702.76a]
     pub(crate) hits: Vec<Hit>,
+    /// Everything that has happened this turn, and during the one before it. [CR 608.2i]
+    #[serde(default)]
+    pub(crate) past: Shared<Arc<crate::past::Past>>,
+    #[serde(default)]
+    pub(crate) past_before: Shared<Arc<crate::past::Past>>,
     /// Effects of static abilities that players ignore this turn. [CR 116.2d]
     pub(crate) ignored: Vec<(PlayerId, ObjId, AbilityId)>,
 }
@@ -1087,6 +1110,8 @@ impl Turn {
             used: vec![],
             left: vec![],
             hits: vec![],
+            past: Shared::default(),
+            past_before: Shared::default(),
             discarded: vec![],
             worked: vec![],
             visited: vec![],

@@ -1374,6 +1374,8 @@ impl Game {
                 self.objects.get_mut(*id).arrived = self.clock;
             }
         }
+        let known = events.len();
+        self.begin_past(&events);
         // Before anything can trigger from what has entered. [CR 603.6b]
         let changed = self.refresh();
         events.extend(changed);
@@ -1419,6 +1421,7 @@ impl Game {
                 self.begin_with(*id, by);
             }
         }
+        self.settle_past(&events, known);
         self.notice_triggers(&events, &before, again);
         if !again {
             self.note_mana_events(&events);
@@ -1593,6 +1596,7 @@ impl Game {
                 self.turn.left.clear();
                 self.turn.cast_for.clear();
                 self.turn.hits.clear();
+                self.turn.past_before = std::mem::take(&mut self.turn.past);
                 self.turn.discarded.clear();
                 self.turn.worked.clear();
                 self.turn.visited.clear();

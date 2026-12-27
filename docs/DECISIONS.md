@@ -518,6 +518,16 @@ decklist) until a card has been brought in without being shown.
 - **They need no rebuild**: `_native.add_cards` adds to the cards for new games. A running or saved game has
   its own definitions. The page says which cards of a deck were made this way.
 
+## What has happened this turn
+- **Everything that happens is remembered** (`past.rs`): each batch of events of this turn and the one before,
+  with the objects it was about as they were then. Cards ask in the words of triggers (`Happened`, `HowOften`,
+  `HowMuch`), and the code that finds triggers answers, so whatever can trigger an ability can be asked
+  about, without a new counter for each question. The older counters (`AttackedWith`, `LifeLost`, ...) stay,
+  since cards and keywords use them. Events are left out by name, so a new kind is remembered unless
+  somebody decides otherwise. This made games between Heuristic agents about 2% slower and those between
+  Random ones about 15%. It was chosen over recording only what a deck asks about, which would leave
+  cards added or created later without a past. "This game" isn't covered.
+
 ## Testing only what changed
 - **`./verify` skips a test only if nothing it depends on has changed since it passed**, not by which
   rules a change seems to be about: in the engine nearly everything touches everything.

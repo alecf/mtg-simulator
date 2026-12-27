@@ -212,6 +212,10 @@ ability triggers only once each turn" is `per_turn: 1`.
 | "if you have no cards in hand" | `Compare(HandSize(You), Eq, N(0))` |
 | "if there are seven or more cards in your graveyard" (threshold) | `Compare(CardsIn(Graveyard, You), Ge, N(7))` |
 | "if it's your turn", "if it's not your turn" | `AnyOf([TurnOf(You), Not(TurnOf(You))])` |
+| "if a creature died this turn" (morbid) | `Happened(when: Moves(what: [Type(Creature)], from: Battlefield, to: Graveyard))` |
+| "if you gained 3 or more life this turn" | `Compare(HowMuch(when: GainsLife(who: You)), Ge, N(3))` |
+| "if you had a land enter the battlefield under your control this turn" | `Happened(when: Moves(what: [Type(Land), ControlledBy(You)], to: Battlefield))` |
+| "if you've cast two or more spells this turn" | `Compare(HowOften(when: Casts(who: You)), Ge, N(2))` |
 | "if you attacked this turn" (raid) | `Compare(AttackedWith(You), Ge, N(1))` |
 | "if it has a +1/+1 counter on it" | `Is(Triggering, [HasCounter("+1/+1")])` |
 | "as long as this creature is tapped" | `Is(This, [Tapped])` |
@@ -221,6 +225,13 @@ ability triggers only once each turn" is `per_turn: 1`.
 "If an opponent controls more" with several opponents compares with all of them together when it is
 written like that; "if any one opponent does" is `Exists` with a player filter, or `ForEach`.
 
+**What has happened** is asked in the words of triggers: whatever comes after "whenever" can be asked of the
+turn so far, and it is as things were then, wherever they are now (608.2i). `Happened(when: ..)` is a
+condition, `HowOften(when: ..)` a number of times, and `HowMuch(when: ..)` the amounts together. The filter
+`Happened(when: .., to: ..)` is what it happened to: `It` (what died, what dealt the damage), `Player`, or
+`Other` (what was dealt damage). `during: LastTurn` and `during: Combat` look elsewhere. What counts by
+itself (`first`, `exactly`), and steps, can't be asked, and the card is refused.
+
 ### Everyday numbers
 
 | Oracle text | Value |
@@ -228,6 +239,8 @@ written like that; "if any one opponent does" is `Exists` with a player filter, 
 | "X" of the cost | `X` |
 | "the number of creatures you control" | `Count(All([Type(Creature), ControlledBy(You)]))` |
 | "twice the number of cards in your hand" | `Times(2, HandSize(You))` |
+| "the number of creatures that died this turn" | `HowOften(when: Moves(what: [Type(Creature)], from: Battlefield, to: Graveyard))` |
+| "the amount of life you gained this turn" | `HowMuch(when: GainsLife(who: You))` |
 | "its power", "that spell's mana value" | `Sum([Power(Target(0)), ManaValue(Target(0))])` |
 | "half their life, rounded up" | `Half(of: Life(Target(0)), up: true)` |
 | "the number of cards in all graveyards" | `CardsIn(Graveyard, Players)` |
