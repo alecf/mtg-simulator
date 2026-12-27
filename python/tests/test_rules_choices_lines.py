@@ -3,7 +3,7 @@ written from their text, the rulings, and the rules."""
 
 import pytest
 from test_rules_choices import Chooser, Mode, refused
-from test_rules_choices_alone import Finder, against, hand
+from test_rules_choices_alone import against, hand
 from test_rules_choices_solo import counters, my_next
 from test_rules_choices_still import size_of_library
 
