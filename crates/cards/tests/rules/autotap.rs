@@ -143,7 +143,7 @@ fn filters_that_pay_for_each_other() {
             while let Some(a) = s.game.autotap() {
                 s.answer(a);
             }
-            let d = s.decision().reason.clone();
+            let d = s.decision().reason;
             assert_eq!((s.stack().len(), d), (1, Reason::Priority), "{rest}, {tapped_before}");
         }
     }
