@@ -3896,6 +3896,7 @@ def lines_of(text: str) -> list[str]:
         flags=re.M,
     )
     text = re.sub(r"^(?=(?:\{P\})+ — )", "• ", text, flags=re.M)
+    text = re.sub(r"^(\d+) or less \|", r"1—\1 |", text, flags=re.M)  # Of a results table.
     if m := re.search(r"^As an additional cost to cast this spell, you may (collect evidence|behold an? \w+)", text, re.M):  # fmt: skip
         done = "evidence was collected" if m[1][0] == "c" else rf"a{m[1][8:]} was beheld"
         text = re.sub(rf"(?i)\b{done}\b", "this spell's additional cost was paid", text)
@@ -5639,7 +5640,7 @@ def your_spells(t: Text, kind: str) -> str:
 TOKEN = re.compile(
     rf"({NUM}) (tapped )?(?:and attacking )?(legendary )?(?:(\d+|X)/(\d+|X) )?"
     rf"(?:({COLOR_WORDS}(?:(?:, |,? and ){COLOR_WORDS})*|colorless) )?((?:[A-Z][\w'-]* )*)"
-    r"((?:artifact |enchantment |creature |land )+)tokens?(?: named ([A-Z](?:(?! for each | that's | attached to )[\w' ,-])*?))?( that's all colors)?"
+    r"((?:artifact |enchantment |creature |land )+)tokens?(?: named ([A-Z](?:(?!, then | for each | that's | attached to )[\w' ,-])*?))?( that's all colors)?"
     r"(?: with (.+?))?( (?:that's|that are) tapped and attacking)?"
 )
 
@@ -6624,7 +6625,7 @@ def gain_quoted(t: Text, m: re.Match[str]) -> list[str]:
 @rule(
     rf"(?:({PLAYER}) )?creates? ({NUM}) (tapped )?(legendary )?(\d+|X)/(\d+|X) ([a-z, ]+?) "
     r"((?:[A-Z][\w'-]+ )+)((?:artifact |enchantment )?)creature tokens?"
-    r"(?: named ([A-Z](?:(?! that's )[^\".])+?))?"
+    r"(?: named ([A-Z](?:(?!, then | that's )[^\".])+?))?"
     r"(?: with ((?:[a-z ,]+)?\"[^\"]+\"(?: and \"[^\"]+\")?|[a-z, ]+?))?"
     r"( that's tapped and attacking)?(?: for each ([^.\"]+))?"
 )
@@ -7485,8 +7486,10 @@ class Parser(Card):
             if zone != "Battlefield" or re.search(r"\bX\b", str(found)):
                 raise Refused(line)
             return [f'OptionalCost(name: "extra", cost: {listing(found)})']
-        if m := re.fullmatch(r"as an additional cost to cast this spell, ([^.]+)", s):
-            found, zone = Text(self).cost(m[1][:1].upper() + m[1][1:])
+        if m := re.fullmatch(
+            r"as an additional cost to cast this spell, (?!choose a number )([^.]+)", s
+        ):
+            found, zone = Text(self, has_x=self.card_x).cost(m[1][:1].upper() + m[1][1:])
             if zone != "Battlefield":
                 raise Refused(line)
             self.additional += found
