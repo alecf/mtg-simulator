@@ -3985,6 +3985,8 @@ def where_x(t: Text, m: re.Match[str]) -> list[str]:
     value = t.value(m[2])
     if "Other" in value or "{X}" in str(found):
         raise Refused(m[0])
+    if sum(bool(re.search(r"\bX\b", f)) for f in found) > 1:
+        raise Refused("worked out only once")  # `where_any_x` can. [CR 608.2h]
     new = [re.sub(r"\bX\b", value, x) for x in t.targets[before:]]
     # How many targets there are is decided before anything else can be counted.
     if new != t.targets[before:] and "TimesPaid" not in value:
