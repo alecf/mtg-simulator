@@ -18,6 +18,8 @@ def with_this(kind: list[str]) -> str:
 def linked_cards(t: Text, p: str) -> Cards | None:
     """ "The exiled card", if nothing in this ability was exiled, and "cards exiled with this"."""
     if m := re.fullmatch(r"the exiled card(s)?", p):
+        if "exiled" in t.paid_for:
+            return None  # The one that this ability was paid with.
         if (s := seen(t)).pile and s.pile and s.pile.how == "exiled":
             return None
         return Cards(LINKED, bool(m[1]), "Exile", "", "linked")
