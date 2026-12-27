@@ -224,7 +224,8 @@ def more(method: str, pattern: str) -> Callable[[Callable[..., Any]], Callable[.
 
     A function for "filters" can ask for the zone as well, with a third parameter. Two that aren't
     methods are open, too: "subject", for what a static ability is about (as `those`), and "says",
-    for what is said about it: `f(t, m, out, own, number_of)` adds to a `Said`."""
+    for what is said about it: `f(t, m, out, own, number_of)` adds to a `Said`. "Quality" is what
+    protection and hexproof can be from: `f(p, m)` as `other_quality`."""
     compiled = re.compile(pattern)
 
     def add(f: Callable[..., Any]) -> Callable[..., Any]:
@@ -4147,6 +4148,9 @@ def other_quality(written: str, whole: str, p: Parser) -> list[str]:
         return [f"ManaValue({'Le' if m[2] == 'less' else 'Ge'}, N({m[1]}))"]
     if re.fullmatch(r"(?:non-)?[A-Za-z]+ creatures|[A-Z][a-z]+", written):
         return [", ".join(Text(p).filters(written))]
+    for pattern, f in MORE.get("quality", ()):
+        if m := pattern.fullmatch(written):
+            return f(p, m)  # type: ignore[no-any-return]
     raise Refused(whole)
 
 
