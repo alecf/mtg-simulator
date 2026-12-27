@@ -385,7 +385,8 @@ def gone_for_as_many(t: Text, m: re.Match[str]) -> list[str]:
     """As many as the event was: what is sacrificed is one."""
     if not t.much or m[1] == "it" and t.it != "This":
         raise Refused(m[0])
-    return [*t.clause(m[2]), *t.clause("sacrifice ~")]
+    many = t.clause(m[2])
+    return [*t.clause("sacrifice ~"), *many]
 
 
 @rule(
