@@ -6463,7 +6463,7 @@ class Parser:
         out = [" ".join(said[:i]) for i in range(n, 0, -1)]
         if n > 2:
             out.append(f"{said[0]} {said[n - 1]}")
-        words = {name, first, "The", "Space", *self.subtypes}
+        words = {name, first, "The", "Space", *self.subtypes, *(k.capitalize() for k in PLAIN)}
         # Not the beginning of another name.
         more = r"(?! (?:(?:of|the|and) )?(?:the )?[A-Z])"
         short = [rf"(?<!named ){re.escape(x)}{more}" for x in out if x not in words]
