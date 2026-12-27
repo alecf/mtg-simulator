@@ -155,15 +155,15 @@ def its_stat(t: Text, m: re.Match[str]) -> str:
 DID = r"(milled|discarded|exiled|revealed|drawn)"
 
 
-def done_to(t: Text, p: str, how: str) -> str:
-    """Those of the cards "milled this way" that are like that."""
+def done_to(t: Text, p: str, how: str, yours: bool = False) -> str:
+    """Those of the cards "milled this way" that are like that, perhaps only yours."""
     s = seen(t)
     pile = s.pile
     if not pile or pile.how != how:
         pile = next((c for c in reversed(s.earlier) if c.how == how), None)
     if not pile:
         raise Refused(f"cards {how} this way")
-    f = kind_of(t, p)
+    f = [*kind_of(t, p), *(["OwnedBy(You)"] if yours else [])]
     those = s.did if s.did and s.pile is s.one else pile.ref
     return f"Those({those}, {listing(f)})" if f else those
 
@@ -192,12 +192,15 @@ def choose_target(t: Text, m: re.Match[str]) -> list[str]:
 @more("condition", rf"(an?|{NUM} or more|no) (.*?cards?) (?:is|are|was|were) {DID} this way")
 @more("condition", rf"you {DID} (an?|{NUM} or more|no) (.*?cards?) this way")
 def were_there(t: Text, m: re.Match[str]) -> str:
-    n, p, how = (m[2], m[3], m[1]) if m[0].startswith("you ") else (m[1], m[2], m[3])
+    you = m[0].startswith("you ")
+    n, p, how = (m[2], m[3], m[1]) if you else (m[1], m[2], m[3])
+    # Others may have discarded, too. What you exile may be anyone's.
+    those = done_to(t, p, how, yours=you and how in ("discarded", "drawn", "milled"))
     if n in ("a", "an", "no"):
-        found = f"Is({done_to(t, p, how)}, [])"
+        found = f"Is({those}, [])"
         return f"Not({found})" if n == "no" else found
     cmp, value = t.how_many(n)
-    return f"Compare(Count({done_to(t, p, how)}), {cmp}, {value})"
+    return f"Compare(Count({those}), {cmp}, {value})"
 
 
 @more("condition", r"you (do|don't|did|didn't)")
