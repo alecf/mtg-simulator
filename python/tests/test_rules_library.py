@@ -901,18 +901,15 @@ def test_what_is_done_to_a_card_that_was_moved() -> None:
     assert any(isinstance(o, T.PlayLand) for o in d.kind.options)
 
 
-@pytest.mark.parametrize(
-    "text",
-    [
-        # "When you do" is about then.
+def test_when_you_do_is_about_then() -> None:
+    ron = meaning(
         "When this creature enters, put a creature card from your hand onto the battlefield. At "
         "the beginning of the next end step, put it on the bottom of your library. When you do, "
         "draw a card.",
-    ],
-)
-def test_refused_later(text: str) -> None:
-    with pytest.raises(Refused):
-        meaning(text, "Creature")
+        "Creature",
+    )
+    assert ron.index("Delayed(") < ron.index("to: Library") < ron.index("Reflexive(")
+    assert "Draw(" in ron[ron.index("Reflexive(") :]
 
 
 def test_what_you_may_do_later_is_decided_then() -> None:
