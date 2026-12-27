@@ -50,7 +50,7 @@ def called(t: Text, m: re.Match[str]) -> list[str]:
 
 #: What makes "A if B" something else than "if B, A".
 NOT_LATER = re.compile(
-    r"\b(?:if|unless|instead|may|when|whenever|where|then|until your next|as long)\b|\"|: "
+    r"\b(?:if|unless|instead|may|when|whenever|where|then|until your next|as long|at the beginning|at end)\b|\"|: "
 )
 
 
