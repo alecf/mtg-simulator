@@ -68,7 +68,7 @@ hash = "67e7015f9225"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs",
-  "crates/engine/src/names.rs",
+  "crates/engine/src/names.rs::cards",
   "crates/engine/src/view.rs::tap_for",
 ]
 tests = [
@@ -81,7 +81,7 @@ status = "implemented"
 code = [
   "crates/engine/src/frame.rs::state_based_actions",
   "crates/engine/src/layers.rs::modify",
-  "crates/engine/src/names.rs",
+  "crates/engine/src/names.rs::cards",
   "crates/engine/src/names.rs::has_name",
   "crates/engine/src/state.rs::default",
   "crates/engine/src/view.rs::names",
