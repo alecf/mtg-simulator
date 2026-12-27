@@ -6,7 +6,6 @@ this mana as steps and phases end. When you spend this mana to cast [...], [...]
 
 import re
 from collections.abc import Callable
-from copy import deepcopy
 
 from ..parse import (
     COLORS,
@@ -53,6 +52,18 @@ def with_count(what: str, value: str, same: bool = False) -> str:
     return f"{what}{n}{', same: true' if same and n else ''}"
 
 
+#: Said of mana that was just made, also after something else.
+STAYS = r"([Uu]ntil end of turn|[Uu]ntil end of combat), you don't lose this mana as steps(?: and phases)? end"
+
+
+@rule(rf"(add [^.]+?)( and [^.]+)\. ({STAYS})")
+def stays(t: Text, m: re.Match[str]) -> list[str]:
+    """What is between them changes nothing about the mana."""
+    if "mana" in m[2]:
+        raise Refused(m[0])
+    return [*t.effects(f"{m[1]}. {m[3]}."), *t.effects(m[2].removeprefix(" and ") + ".")]
+
+
 def how_much(t: Text, p: str) -> list[str]:
     """The fields of one `AddManaOf` after another."""
     if m := re.fullmatch(r"(.+), where X is (.+)", p):
@@ -74,6 +85,10 @@ def how_much(t: Text, p: str) -> list[str]:
         return [with_count(these(symbols(m[2])), t.amount(m[1]))]
     if m := re.fullmatch(rf"an amount of ({ONE}) equal to (.+)", p):
         return [f"{these(symbols(m[1]))}, count: {t.value(m[2])}"]
+    if m := re.fullmatch(rf"({ONE}) or ({ONE}) for each (.+)", p):
+        # Each of them can be either. [CR 106.4]
+        kinds = [symbols(m[1])[0], symbols(m[2])[0]]
+        return [f"{these(kinds)}, count: {t.each(m[3])}"]
     # "{G} or {W}", "X {G} or X {W}", "{B}{B} or {G}{G}": all of it is of one kind.
     parts = words(p.replace(", or ", " or ")) if " or " in p else [p]
     if len(parts) > 1:
@@ -97,7 +112,7 @@ def how_much(t: Text, p: str) -> list[str]:
                 if len(combinations) == 3:
                     return [with_count(these(two), "N(2)")]
         raise Refused(p)
-    if m := re.fullmatch(rf"({NUM}) mana in any combination of (.+)", p):
+    if m := re.fullmatch(rf"({NUM}|that much) mana in any combination of (.+)", p):
         n = t.amount(m[1])
         if m[2] == "colors":
             return [with_count("choices: AnyColor", n)]
@@ -132,6 +147,8 @@ def palette(t: Text, p: str, n: str) -> str:
         return "ColorsOf(This)"
     if m := re.fullmatch(r"any color among (.+)", p):
         return f"ColorsOf(All({listing(t.filters(m[1]))}))"
+    if m := re.fullmatch(r"any type (the sacrificed land) could produce", p):
+        return f"CouldProduce(what: {t.thing(m[1])})"
     if m := re.fullmatch(r"any (color|type) that (?:an? )?(.+) could produce", p):
         what = m[2]
         whose = re.fullmatch(r"(.+) (you control|an opponent controls)", what)
@@ -274,7 +291,10 @@ def spent(t: Text, how: str, on: str, then: str) -> str:
         for pattern, does in AT_ONCE:
             if m := re.fullmatch(pattern, then):
                 return f"when_spent: (at_once: true, on: {kinds[0]}, body: (effects: [{does(m)}]))"
-        raise Refused(f"what is done with it: {then!r}")
+        does_it = Text(t.cards, it="Triggering", when="Casts(who: You)").clause(then)
+        if not re.match(r"(?:it|that creature) enters with", then):
+            raise Refused(f"what is done with it: {then!r}")
+        return f"when_spent: (at_once: true, on: {kinds[0]}, body: (effects: {listing(does_it)}))"
     body = Text(t.cards, it="Triggering", when="Casts(who: You)").body(then + ".")
     return f"when_spent: (on: {kinds[0]}, body: {body})"
 
@@ -361,5 +381,5 @@ def copy_and_choose(t: Text, m: re.Match[str]) -> list[str]:
 def both_legendary(t: Text, m: re.Match[str]) -> list[str]:
     """ "Legendary creatures and planeswalkers" are all legendary."""
     kinds = one_of([f"Type({m[1].title()})", "Type(Planeswalker)"])
-    rest = deepcopy(t).filters("permanents" + (m[3] or ""))
+    rest = t.copy().filters("permanents" + (m[3] or ""))
     return [kinds, "Supertype(Legendary)", *rest]
