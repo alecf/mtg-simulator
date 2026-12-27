@@ -1,0 +1,30 @@
+// Mangara, the Diplomat | d55444db
+(name: "Mangara, the Diplomat", mana_cost: "{3}{W}", supertypes: [Legendary], types: [Creature], subtypes: ["Human", "Cleric"], power: 2, toughness: 4, abilities: [Keyword(Lifelink), Triggered(when: AttacksWith(who: Opponents), only_if: Compare(Count(All([Type(Creature), AttackingWhom(Each([You, All([Type(Planeswalker), ControlledBy(You)])]))])), Ge, N(2)), body: (effects: [Draw(who: You)])), Triggered(when: Casts(who: Opponents), provided: Compare(HowOften(when: Casts(who: TriggeringPlayer)), Eq, N(2)), body: (effects: [Draw(who: You)]))])
+
+- two
+me: Mangara, the Diplomat
+me library: Shock
+opp: Hill Giant; Memnite
+start: opp main
+opp attack Hill Giant; Memnite
+= me hand Shock
+
+- one
+me: Mangara, the Diplomat
+opp: Hill Giant; Memnite
+start: opp main
+opp attack Hill Giant
+= me hand none
+
+- one of them at a planeswalker
+me: Mangara, the Diplomat; Jace Beleren (loyalty 5)
+me library: Shock
+opp: Hill Giant; Memnite
+start: opp main
+opp attack Hill Giant at Jace Beleren; Memnite
+= me hand Shock
+
+- my own attack
+me: Mangara, the Diplomat; Hill Giant; Memnite
+attack Hill Giant; Memnite
+= me hand none
