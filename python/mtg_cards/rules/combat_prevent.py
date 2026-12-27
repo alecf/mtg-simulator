@@ -1,0 +1,623 @@
+"""Effects that prevent, change or redirect damage. [CR 609.7, 614.9, 615]
+
+What would happen is read by `would` whatever order it is told in: "combat damage that would be
+dealt this turn to you by creatures" and "all combat damage creatures would deal to you this turn"
+are the same event. What happens instead is read by `instead`.
+"""
+
+from __future__ import annotations
+
+import re
+from copy import deepcopy
+from dataclasses import dataclass, field
+
+from mtg_cards.parse import (
+    NUM,
+    Parser,
+    Refused,
+    Text,
+    both,
+    listing,
+    more,
+    number,
+    one_of,
+    rule,
+)
+
+from .combat import aim, whom
+
+PREVENTED = 'Stored("prevented")'
+
+
+@dataclass
+class Event:
+    """Damage that would be dealt, as filters for what deals it and what it is dealt to."""
+
+    by: list[str] = field(default_factory=list)
+    to: list[str] = field(default_factory=list)
+    combat: bool | None = None
+    #: What has to be chosen first.
+    before: list[str] = field(default_factory=list)
+    #: How long this counts, if it says so.
+    until: str | None = None
+    #: All that is dealt at once is one event: "if damage would be dealt to".
+    whole: bool = False
+    #: Told by an ability that works for as long as its permanent is there.
+    static: bool = False
+
+    def ron(self) -> str:
+        parts = []
+        if self.by:
+            parts.append(f"by: {listing(self.by)}")
+        if self.to:
+            parts.append(f"to: {listing(self.to)}")
+        if self.combat is not None:
+            parts.append(f"combat: {str(self.combat).lower()}")
+        if self.whole:
+            parts.append("whole: true")
+        return f"Damage({', '.join(parts)})"
+
+
+# ---- What deals it, and what it is dealt to ----
+
+HOST = r"(?:enchanted|equipped) creature"
+
+
+def adjectives(t: Text, p: str) -> list[str]:
+    """ "Red", "artifact", "black or red", "instant or sorcery", of a source."""
+    if not p:
+        return []
+    if re.search(r"\b(?:attacking|blocking|tapped|other|another|token)\b", p):
+        raise Refused(f"source {p!r}")
+    return t.noun(p, card=True)
+
+
+def source(t: Text, p: str, e: Event) -> list[str]:
+    """What deals damage, as filters."""
+    if p in ("a source", "any source", "sources"):
+        return []
+    if m := re.fullmatch(r"(~|itself)", p):
+        return ["This"]
+    if re.fullmatch(HOST, p):
+        return host(t, e)
+    if re.fullmatch(r"it|that (?:creature|permanent)", p):
+        return [f"Among({t.thing(p)})"]
+    if m := re.fullmatch(r"an? (?:(.+) )?source of your choice(?: of (the chosen color))?", p):
+        what = adjectives(t, m[1]) if m[1] else []
+        if m[2]:
+            what.append(chosen_color(t))
+        slot = t.new_slot()
+        only = f"what: {listing(what)}, " if what else ""
+        e.before.append(f'ChooseSource({only}slot: "{slot}")')
+        # It has to be like that still as it deals the damage. [CR 609.7b]
+        return [f'Among(Slot("{slot}"))', *what]
+    if m := re.fullmatch(r"sources of the color of your choice", p):
+        slot = "color"
+        e.before.append(f'ChooseWord(from: Any(Color), slot: "{slot}")')
+        return [f'Chosen("{slot}")']
+    if m := re.fullmatch(
+        r"(?:an? |any )?(another |other )?(?:(.+?) )?sources?"
+        r"(?: (you control|you don't control|an opponent controls|your opponents control))?"
+        r"(?: of (the (?:last )?chosen color))?",
+        p,
+    ):
+        what = adjectives(t, m[2]) if m[2] else []
+        if m[1]:
+            what.append("Other")
+        what += {
+            "you control": ["ControlledBy(You)"], "you don't control": ["Not(ControlledBy(You))"],
+            "an opponent controls": ["ControlledBy(Opponents)"],
+            "your opponents control": ["ControlledBy(Opponents)"],
+        }.get(m[3], [])  # fmt: skip
+        if m[4]:
+            what.append(chosen_color(t))
+        return what
+    m = re.fullmatch(r"(?:an? )?(?:(.+) )?spells?(?: (you control|an opponent controls))?", p)
+    if m and not p.startswith("target"):
+        what = adjectives(t, m[1]) if m[1] else []
+        whose = {
+            "you control": ["ControlledBy(You)"],
+            "an opponent controls": ["ControlledBy(Opponents)"],
+        }
+        return ["In(Stack)", "Spell", *what, *whose.get(m[2], [])]
+    if re.search(r"\btarget\b", p):
+        return [f"Among({aim(t, p)})"]
+    p = re.sub(r"^(?:an?|each|all) ", "", p)
+    if re.match(r"(?:another|other) ", p) and (t.spell or t.it not in (None, "This") or t.targets):
+        raise Refused("other than which")
+    return t.filters(p)
+
+
+def chosen_color(t: Text) -> str:
+    if not re.search(r"\bchoose a color\b", t.cards.about, re.I):
+        raise Refused("which color")
+    return 'Chosen("color")'
+
+
+ANYBODY = {
+    "a player": ["Player"], "players": ["Player"], "one or more players": ["Player"],
+    "an opponent": ["Opponent"], "opponents": ["Opponent"], "each opponent": ["Opponent"],
+}  # fmt: skip
+
+
+def host(t: Text, e: Event) -> list[str]:
+    """What this is attached to as this resolves, though it may have been sacrificed for it."""
+    if e.static:
+        return ["Among(Host(This))"]
+    slot = t.new_slot()
+    e.before.append(f'Note(what: Host(This), slot: "{slot}")')
+    return [f'Among(Slot("{slot}"))']
+
+
+def victim(t: Text, p: str, e: Event) -> list[str]:
+    """What damage would be dealt to, as filters."""
+    p = re.sub(r"^(?:to )", "", p.strip())
+    if p in ("a permanent or player", "a player or permanent", "any target or player"):
+        return []
+    if found := ANYBODY.get(p):
+        return list(found)
+    if p in ("~", "itself"):
+        return ["This"]
+    if re.search(r"\btarget\b", p):
+        return [f"Among({whom(t, p)})"]
+    if re.fullmatch(HOST, p):
+        return host(t, e)
+    if p in ("you", "it", "that creature", "that permanent", "that player", "them", "enchanted player",
+             "those creatures", "that permanent or player"):  # fmt: skip
+        return [f"Among({whom(t, p)})"]
+    parts = re.split(r", and/or | and/or |, and |, or | and | or |, ", p)
+    if len(parts) > 1 and any(x in ANYBODY or x in ("you", "~", "that player") for x in parts):
+        out = []
+        for part in parts:
+            f = victim(t, part, e)
+            if not f:
+                raise Refused(p)
+            # A player is nothing that "you control" could be said of.
+            person = f[0] in ("Player", "Opponent", "This") or f[0].startswith("Among(")
+            out.append(f[0] if person and len(f) == 1 else f"Among(All({listing(f)}))")
+        return [one_of(out)]
+    p = re.sub(r"^(?:an?|each|all) ", "", p)
+    if re.match(r"(?:another|other) ", p) and (t.spell or t.it not in (None, "This") or t.targets):
+        raise Refused("other than which")
+    return t.filters(p)
+
+
+NOW = {"this turn": "EndOfTurn", "this combat": "EndOfCombat"}
+
+
+def would(t: Text, p: str, static: bool = False) -> Event:
+    """ "[Combat] damage that would be dealt [to] [by]", or "[what] would deal"."""
+    e = Event(static=static)
+    times = re.findall(r" this (?:turn|combat)\b", p)
+    past = re.search(r"\b(?:dealt damage|entered|attacked|blocked|died)\b[^,]* this turn", p)
+    if len(times) > 1 or past:
+        raise Refused(f"when: {p!r}")
+    if times:
+        e.until = NOW[times[0].strip()]
+        p = p.replace(times[0], "", 1)
+    if re.search(r"\bduring\b", p):
+        raise Refused(p)
+
+    def kind(word: str | None) -> None:
+        e.combat = {"combat ": True, "noncombat ": False}.get(word or "")
+
+    ways: list[tuple[str | None, str | None]] = []
+    if m := re.fullmatch(r"(combat |noncombat )?damage (?:that )?would be dealt(?: (.+))?", p):
+        kind(m[1])
+        rest = m[2] or ""
+        if not rest:
+            return e
+        if rest.startswith("by "):
+            whole = rest.removeprefix("by ")
+            ways = [(whole, None)]
+            ways += [(whole[: x.start()], whole[x.end() :]) for x in re.finditer(" to ", whole)]
+        elif rest.startswith("to "):
+            whole = rest.removeprefix("to ")
+            ways = [(None, whole)]
+            ways += [(whole[x.end() :], whole[: x.start()]) for x in re.finditer(" by ", whole)]
+    elif m := re.fullmatch(
+        r"(combat |noncombat )?damage (?:that )?(.+?) would deal(?: to (.+))?", p
+    ):
+        kind(m[1])
+        ways = [(m[2], m[3])]
+    elif m := re.fullmatch(
+        r"(.+?) would (?:deal|be dealt) (combat |noncombat )?damage(?: to (.+))?", p
+    ):
+        kind(m[2])
+        if "would be dealt" in p:
+            if m[3]:
+                raise Refused(p)
+            ways, e.whole = [(None, m[1])], True
+        else:
+            ways = [(m[1], m[3])]
+    failed = Refused(f"damage {p!r}")
+    for by, to in ways:
+        state, event = deepcopy(t), deepcopy(e)
+        try:
+            # What is a target is announced in the order of the text.
+            first = p.find(by or "\0") < p.find(to or "\0")
+            if by and first:
+                event.by = source(state, by, event)
+            if to:
+                event.to = victim(state, to, event)
+            if by and not first:
+                event.by = source(state, by, event)
+        except Refused as why:
+            failed = why
+            continue
+        t.__dict__.update(state.__dict__)
+        return event
+    raise failed
+
+
+# ---- What happens instead ----
+
+
+def instead(t: Text, p: str) -> list[str]:
+    """What happens to the damage: "prevent that damage", "it deals double that damage instead"."""
+    much = "TriggeringAmount"
+    if p in ("prevent that damage", "that damage is prevented"):
+        return ["Prevent(None)"]
+    if m := re.fullmatch(rf"prevent ({NUM}) of that damage", p):
+        return [f"Prevent({number(m[1]) if m[1] != 'X' else t.x()})"]
+    if m := re.fullmatch(rf"prevent all but ({NUM}) of that damage", p):
+        return [f"Prevent(Sum([{much}, N(-{number(m[1])[2:-1]})]))"]
+    if m := re.fullmatch(r"prevent half that damage, rounded (up|down)", p):
+        return [f"Prevent(Half(of: {much}{', up: true' if m[1] == 'up' else ''}))"]
+    whom_ = r"(?: to (?:that|the) (?:\w+)(?: or (?:that )?\w+)?| to you| to it)?"
+    who = r"(?:it|that source|that creature|~|the source)"
+    if m := re.fullmatch(
+        rf"{who} deals (double|triple|twice) that(?: much)? damage{whom_} instead", p
+    ):
+        return [f"Amount(Times({3 if m[1] == 'triple' else 2}, {much}))"]
+    if m := re.fullmatch(rf"{who} deals that much damage (plus|minus) ({NUM}){whom_} instead", p):
+        n = t.x() if m[2] == "X" else number(m[2])
+        if m[1] == "minus":
+            n = f"N(-{n[2:-1]})" if n != "X" else "Times(-1, X)"
+        return [f"Amount(Sum([{much}, {n}]))"]
+    if m := re.fullmatch(
+        rf"{who} deals that much damage plus an amount of damage equal to ([^.]+?) instead", p
+    ):
+        return [f"Amount(Sum([{much}, {t.value(m[1])}]))"]
+    if m := re.fullmatch(rf"{who} deals half that damage, rounded (up|down),{whom_} instead", p):
+        return [f"Amount(Half(of: {much}{', up: true' if m[1] == 'up' else ''}))"]
+    if m := re.fullmatch(
+        r"(?:that damage is dealt to|is dealt to|(?:it|that source|that creature|~) deals that damage to) (.+?) instead",
+        p,
+    ):
+        return [f"Redirect({elsewhere(t, m[1], True)})"]
+    raise Refused(f"instead {p!r}")
+
+
+def elsewhere(t: Text, p: str, caused: bool = False) -> str:
+    """What it is dealt to instead. `caused` if this is told after the event."""
+    if caused:
+        if p == "that source's controller":
+            return "Controller(Triggering)"
+        if p == "itself":
+            return "Triggering"
+        if re.search(r"\bits\b", p):
+            raise Refused("whose")
+    if p == "its owner" and t.it in (None, "This"):
+        return "Owner(This)"
+    return whom(t, p)
+
+
+def also(t: Text, p: str) -> list[str]:
+    """What happens with the damage that was prevented: "you gain that much life". [CR 615.5]"""
+    state = deepcopy(t)
+    state.much = PREVENTED
+    state.begun = True
+    p = p[:1].lower() + p[1:]
+    p = re.sub(r"^if damage is prevented this way, ", "", p)
+    if re.match(r"(?:when|if|at) ", p):
+        raise Refused(p)
+    p = p.replace("life equal to the damage prevented this way", "that much life")
+    if m := re.fullmatch(
+        r"for each 1 damage prevented this way, put an? ([^ ]+) counter on (.+)", p
+    ) or re.fullmatch(r"put an? ([^ ]+) counter on (.+) for each 1 damage prevented this way", p):
+        p = f"put that many {m[1]} counters on {m[2]}"
+    if "this way" in p:
+        raise Refused(p)
+    found = state.effects(p + ".")
+    t.targets, t.players, t.slots = state.targets, state.players, state.slots
+    t.used_x |= state.used_x
+    return found
+
+
+def cause(t: Text, e: Event) -> Text:
+    """What "it" and "that player" are in what happens instead: they are about the event."""
+    out = deepcopy(t)
+    # For damage, `Triggering` is its source.
+    out.it = "This" if e.to == ["This"] else "TriggeringOther" if e.to else None
+    out.that_other, out.unclear = None, False
+    if e.to and e.to[0] in ("Player", "Opponent"):
+        out.that_player = "TriggeringPlayer"
+    return out
+
+
+def shield(e: Event, does: list[str], next_: str = "", only: str = "") -> list[str]:
+    return [
+        *e.before,
+        f"Rules(rules: [Replace(would: {e.ron()}{only}{next_}, does: {listing(does)})]"
+        f"{'' if e.until == 'EndOfTurn' else f', until: {e.until}'})",
+    ]
+
+
+# ---- For a time ----
+
+TAIL = (
+    r"(?:\. ((?:You gain life|If damage is prevented this way|For each 1 damage|Put an?)\b[^.]+))?"
+)
+
+
+def lasting(t: Text, e: Event, until: str | None) -> None:
+    """Settles how long it is, which has to be said exactly once."""
+    if until:
+        if e.until:
+            raise Refused("how long")
+        e.until = until
+    if not e.until:
+        raise Refused("how long")
+
+
+UNTIL = {
+    "until end of turn": "EndOfTurn", "until your next turn": "NextTurn(You)",
+    "until end of combat": "EndOfCombat",
+}  # fmt: skip
+WHILE = "|".join(UNTIL)
+
+
+def both_ways(p: str) -> list[str]:
+    """ "To and dealt by that creature" is about two kinds of events."""
+    if m := re.fullmatch(r"(.*\bdealt) (?:to and dealt by|by and dealt to|to and) (.+)", p):
+        return [f"{m[1]} to {m[2]}", f"{m[1]} by {m[2]}"]
+    return [p]
+
+
+@rule(rf"(?:({WHILE}), )?prevent all ([^.]*?damage [^.]+?)(?: ({WHILE}))?{TAIL}")
+def prevent_all(t: Text, m: re.Match[str]) -> list[str]:
+    ways = both_ways(m[2])
+    if len(ways) > 1 and m[4]:
+        raise Refused(m[0])
+    out = []
+    for i, p in enumerate(ways):
+        if i and "target" in p:
+            # It is the same one, not another.
+            p = re.sub(r"\bby (?:up to \w+ )?target .*?(?= this turn|$)", "by it", p)
+            e = would(same_target(t), p)
+        else:
+            e = would(t, p)
+        lasting(t, e, UNTIL.get(m[1] or m[3]))
+        does = ["Prevent(None)"]
+        if m[4]:
+            does.append(f"Also({listing(also(t, m[4]))})")
+        out += shield(e, does)
+    if len(out) == 2 and all(x.startswith("Rules(rules: [") for x in out):
+        # One effect with two rules.
+        end = "" if "], until: " not in out[0] else out[0][out[0].rindex("], until: ") + 1 : -1]
+        first, second = (x.removeprefix("Rules(rules: [")[: -len(end) - 2] for x in out)
+        return [f"Rules(rules: [{first}, {second}]{end})"]
+    return out
+
+
+def same_target(t: Text) -> Text:
+    """In what follows, "it" is the last target."""
+    n = len(t.targets) - 1
+    out = deepcopy(t)
+    out.it, out.targets, out.players, out.unclear = f"Target({n})", [], [], False
+    return out
+
+
+@rule(rf"prevent the next ({NUM}) ([^.]*?damage [^.]+?){TAIL}")
+def prevent_next(t: Text, m: re.Match[str]) -> list[str]:
+    n = t.amount(m[1])
+    if " divided " in m[2]:
+        raise Refused(m[0])
+    e = would(t, m[2])
+    lasting(t, e, None)
+    does = ["Prevent(None)"]
+    if m[3]:
+        does.append(f"Also({listing(also(t, m[3]))})")
+    if " to each " in m[2]:
+        # Each has its own. [CR 615.7]
+        what, e.to = f"All({listing(e.to)})", ['Among(Slot("it"))']
+        if any(x in str(does) + str(e.before) for x in ('Slot("it")', 'slot: "it"')):
+            raise Refused("two kinds of it")
+        return [
+            shield(e, does, f", next: Damage({n})")[0].replace("Rules(", f"Rules(each: {what}, ", 1)
+        ]
+    return shield(e, does, f", next: Damage({n})")
+
+
+@rule(rf"the next time ([^.,]+ would [^.,]+), ([^.,]+(?:, rounded (?:up|down))?){TAIL}")
+def next_time(t: Text, m: re.Match[str]) -> list[str]:
+    e = would(t, m[1])
+    e.whole = False
+    lasting(t, e, None)
+    c = cause(t, e)
+    c.targets, c.players = t.targets, t.players
+    found = instead(c, m[2])
+    t.targets, t.players = c.targets, c.players
+    if m[3]:
+        if not found[0].startswith("Prevent("):
+            raise Refused(m[0])
+        found.append(f"Also({listing(also(t, m[3]))})")
+    return shield(e, found, ", next: Time")
+
+
+@rule(
+    rf"(?:({WHILE}), )?(?:the next ({NUM})|all) ([^.]*?damage [^.]+?) (is dealt to [^.]+? instead)"
+)
+def redirected(t: Text, m: re.Match[str]) -> list[str]:
+    n = t.amount(m[2]) if m[2] else None
+    e = would(t, m[3])
+    lasting(t, e, UNTIL.get(m[1]))
+    if e.to == ["This"] and "its owner" in m[4]:
+        return shield(e, ["Redirect(Owner(This))"], f", next: Damage({n})" if n else "")
+    does = [f"Redirect({elsewhere(t, m[4][len('is dealt to ') : -len(' instead')])})"]
+    return shield(e, does, f", next: Damage({n})" if n else "")
+
+
+@rule(rf"(?:({WHILE}), )?if ([^.,]+ would (?:deal|be dealt)\b[^.,]*), ([^.]+)")
+def changed(t: Text, m: re.Match[str]) -> list[str]:
+    e = would(t, m[2])
+    lasting(t, e, UNTIL.get(m[1]))
+    return shield(e, whatever(t, e, m[3]))
+
+
+def whatever(t: Text, e: Event, p: str) -> list[str]:
+    """What happens instead, and what else: "prevent that damage and draw that many cards"."""
+    c = cause(t, e)
+    try:
+        return instead(c, p)
+    except Refused:
+        if m := re.fullmatch(r"(prevent that damage)(?:, then |,? and |, |\. )(.+)", p):
+            found = [*instead(c, m[1]), f"Also({listing(also(c, m[2]))})"]
+        elif m := re.fullmatch(r"(put [^.]+) instead", p):
+            c.much = "TriggeringAmount"
+            found = [f"Do({listing(c.effects(m[1] + '.'))})"]
+        else:
+            raise
+        if c.targets != t.targets:
+            raise Refused("a target of something that isn't announced") from None
+        return found
+
+
+# ---- As long as it is there ----
+
+
+def only_if(p: Parser, said: str | None) -> str:
+    return f", only_if: {Text(p, it='This').condition(said)}" if said else ""
+
+
+COND = r"(?:As long as ([^.,]+), |(During your turn), )?"
+
+
+def condition(p: Parser, m: re.Match[str]) -> str:
+    return ", only_if: TurnOf(You)" if m[2] else only_if(p, m[1])
+
+
+@more("static", rf"{COND}[Pp]revent all ([^.]*?damage [^.]+?)( during your turn)?\.")
+def always_prevented(p: Parser, m: re.Match[str]) -> list[str]:
+    out = []
+    only = condition(p, m)
+    if m[4]:
+        if only:
+            raise Refused(m[0])
+        only = ", only_if: TurnOf(You)"
+    for way in both_ways(m[3]):
+        t = Text(p, it="This")
+        e = would(t, way, static=True)
+        settled(t, e)
+        out.append(f"Replace(would: {e.ron()}{only}, does: [Prevent(None)])")
+    return out
+
+
+def settled(t: Text, e: Event) -> None:
+    if t.targets or e.before or e.until:
+        raise Refused("only for a time")
+
+
+@more("static", rf"{COND}[Aa]ll ([^.]*?damage [^.]+?) is dealt to ([^.]+?) instead\.")
+def always_redirected(p: Parser, m: re.Match[str]) -> list[str]:
+    t = Text(p, it="This")
+    e = would(t, m[3], static=True)
+    settled(t, e)
+    to = elsewhere(t, m[4])
+    settled(t, e)
+    return [f"Replace(would: {e.ron()}{condition(p, m)}, does: [Redirect({to})])"]
+
+
+@more(
+    "static",
+    r"If ([^.]+? would (?:deal|be dealt)\b[^.,]*?)(?: while ([^.,]+))?, ([^.]+(?:\. [^.]+)?)\.",
+)
+def always_changed(p: Parser, m: re.Match[str]) -> list[str]:
+    return changes(p, m[1], only_if(p, m[2]), m[3])
+
+
+@more(
+    "static",
+    r"As long as ([^.,]+), if ([^.]+? would (?:deal|be dealt)\b[^.,]*?), ([^.]+(?:\. [^.]+)?)\.",
+)
+def changed_as_long(p: Parser, m: re.Match[str]) -> list[str]:
+    return changes(p, m[2], only_if(p, m[1]), m[3])
+
+
+def changes(p: Parser, event: str, only: str, does: str) -> list[str]:
+    t = Text(p, it="This")
+    e = would(t, event, static=True)
+    settled(t, e)
+    may = ""
+    if does.startswith("you may "):
+        may, does = ", may: true", does.removeprefix("you may ")
+    value = None
+    if m := re.fullmatch(r"(.+), where X is ([^.]+)", does):
+        does, value = m[1], Text(p, it="This").value(m[2])
+        t.has_x = True
+    found = whatever(t, e, does)
+    if value:
+        found = [re.sub(r'(?<![\w"{])X(?![\w"}])', value, f) for f in found]
+    return [f"Replace(would: {e.ron()}{only}{may}, does: {listing(found)})"]
+
+
+@more("static", r"Double all damage (?:that )?([^.]+?) would deal\.")
+def doubled(p: Parser, m: re.Match[str]) -> list[str]:
+    t = Text(p, it="This")
+    e = Event(static=True)
+    e.by = source(t, m[1], e)
+    settled(t, e)
+    return [f"Replace(would: {e.ron()}, does: [Amount(Times(2, TriggeringAmount))])"]
+
+
+@more(
+    "static",
+    r"(?:As long as ([^.,]+), |If ([^.,]+), )?[Dd]amage that would reduce your life total to less than 1 "
+    r"reduces it to 1 instead\.",
+)
+def last_life(p: Parser, m: re.Match[str]) -> list[str]:
+    said = m[1] or m[2]
+    few = "Compare(Sum([LifeOtherwise, Times(-1, TriggeringAmount)]), Le, N(0))"
+    if said:
+        few = both([Text(p, it="This").condition(said), few])
+    return [
+        f"Replace(would: LoseLife(who: You, from_damage: true), only_if: {few}, "
+        "does: [Amount(Sum([LifeOtherwise, N(-1)]))])"
+    ]
+
+
+@more("static", r"(Combat d|D)amage(?: that would be dealt by ([^.]+))? can't be prevented\.")
+def unpreventable(p: Parser, m: re.Match[str]) -> list[str]:
+    e, t = Event(static=True), Text(p, it="This")
+    parts = []
+    if m[2]:
+        e.by = source(t, m[2], e)
+        settled(t, e)
+        parts.append(f"by: {listing(e.by)}")
+    if m[1].startswith("Combat"):
+        parts.append("combat: true")
+    return [f"Cant(what: PreventDamage({', '.join(parts)}))"]
+
+
+# ---- What dies of it ----
+
+
+@more(
+    "filters",
+    r"(.+?) (?:that was )?dealt damage by (~|equipped creature|enchanted creature) this turn",
+)
+def hurt_by(t: Text, m: re.Match[str]) -> list[str]:
+    by = "This" if m[2] == "~" else "Among(Host(This))"
+    return [*t.filters(m[1]), f"Happened(when: Damage(source: [{by}]), to: Other)"]
+
+
+@more("static", r"If (an? [^.]+?) would (?:die|be put into a graveyard), exile it instead\.")
+def exiled_instead(p: Parser, m: re.Match[str]) -> list[str]:
+    what = Text(p, it="This").filters(m[1].partition(" ")[2])
+    if re.search(r"\bcard\b", m[1]) or "In(" in str(what):
+        raise Refused(m[0])
+    return [
+        f"Replace(would: Move(what: {listing(what)}, from: Battlefield, to: Graveyard), "
+        "does: [To(zone: Exile)])"
+    ]
