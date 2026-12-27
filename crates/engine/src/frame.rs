@@ -1159,7 +1159,7 @@ impl Game {
             self.players.iter_mut().for_each(|p| p.drew_from_empty = false);
             for id in [&self.battlefield[..], &self.phased_out].concat() {
                 if self.obj(id).touched {
-                    self.objects.get_mut(id).touched = false;
+                    self.objects.aside(id).touched = false;
                 }
             }
             // [CR 312.7, 704.6f]
@@ -1475,19 +1475,20 @@ impl Game {
         let mut out = vec![];
         for player in self.apnap() {
             let p = self.player(player);
-            if self.cant_lose(player) {
-                // Nothing happens, so these aren't actions to repeat. [CR 104.3b, 704.3]
-            } else if p.life <= 0 && !self.outlives(player) {
+            let reason = if p.life <= 0 && !self.outlives(player) {
                 // Of a team, if it shares its life total. [CR 704.6a, 810.8c]
-                out.push(Event::LoseGame { player, reason: LossReason::Life });
+                Some(LossReason::Life)
             } else if p.drew_from_empty {
-                out.push(Event::LoseGame { player, reason: LossReason::EmptyLibrary });
+                Some(LossReason::EmptyLibrary)
             } else if self.counters_on(player.into(), &POISON) >= self.config.deadly_poison() {
                 // [CR 122.1f, 704.5c]
-                out.push(Event::LoseGame { player, reason: LossReason::Poison });
-            } else if self.is_overrun(player) {
-                out.push(Event::LoseGame { player, reason: LossReason::CommanderDamage });
-            }
+                Some(LossReason::Poison)
+            } else {
+                self.is_overrun(player).then_some(LossReason::CommanderDamage)
+            };
+            // If they can't lose, nothing happens, so these aren't actions to repeat. [CR 104.3b, 704.3]
+            let loses = reason.filter(|_| !self.cant_lose(player));
+            out.extend(loses.map(|reason| Event::LoseGame { player, reason }));
             out.extend(self.finished_dungeon(player));
         }
         out.extend(self.finished_schemes());
@@ -1664,8 +1665,12 @@ impl Game {
         // [CR 111.7, 407.4, 704.5d, 704.5e, 707.10a]
         let elsewhere = self.players.iter().flat_map(|p| [&p.library, &p.hand, &p.graveyard]);
         let outside = self.players.iter().map(|p| &p.outside); // [CR 707.13]
-        for &obj in elsewhere.chain([&self.exile, &self.ante]).chain(outside).flatten() {
-            let gone = matches!(self.obj(obj).kind, ObjKind::Copy(_) | ObjKind::Token(_));
+        let elsewhere = elsewhere.chain([&self.exile, &self.ante]).chain(outside).flatten();
+        let made = |o: &Object| matches!(o.kind, ObjKind::Copy(_) | ObjKind::Token(_));
+        // Most of the time there is none, which is quickly seen.
+        let any = self.objects.unsettled().any(|o| made(o) && o.zone != Zone::Battlefield);
+        for &obj in elsewhere.filter(|_| any) {
+            let gone = made(self.obj(obj));
             if gone && !self.is_kept_ready(obj) {
                 out.push(Event::Cease { obj });
             }
