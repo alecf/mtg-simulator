@@ -159,6 +159,52 @@ CRASH = triggered(
 
 
 LINES: dict[str, list[str]] = {
+    # Arcum's Sleigh. Without an attacking creature that it is about, "defending player" is any one of them. [CR 508.5a]
+    "{2}, {T}: Target creature gains vigilance until end of turn. Activate only during combat and only if defending player controls a snow "
+    "land.": [
+        'Activated(cost: [Mana("{2}"), Tap], only_if: AllOf([Combat(during: true), '
+        "Exists([Type(Land), Supertype(Snow), ControlledBy(All([Defending]))])]), body: (targets: [(what: [Type(Creature)])], "
+        "effects: [Lasting(what: Target(0), does: [Gain([Keyword(Vigilance)])])]))"
+    ],
+    # Kjeldoran Guard
+    "{T}: Target creature gets +1/+1 until end of turn. When that creature leaves the battlefield this turn, sacrifice ~. Activate only "
+    "during combat and only if defending player controls no snow lands.": [
+        "Activated(cost: [Tap], only_if: AllOf([Combat(during: true), "
+        "Exists([Defending, Controls([Type(Land), Supertype(Snow)], Eq, N(0))])]), body: (targets: [(what: [Type(Creature)])], "
+        "effects: [Lasting(what: Target(0), does: [Boost(power: N(1), toughness: N(1))]), "
+        'Note(what: Target(0), slot: "watched"), Delayed(this_turn: true, ability: ('
+        'when: Moves(what: [Among(Slot("watched"))], from: Battlefield), '
+        "body: (effects: [Sacrifice(who: You, what: [This])])))]))"
+    ],
+    # Yare
+    "Target creature defending player controls gets +3/+0 until end of turn. That creature can block up to two additional creatures this "
+    "turn.": [
+        "Spell(targets: [(what: [Type(Creature), ControlledBy(All([Defending]))])], effects: ["
+        "Lasting(what: Target(0), does: [Boost(power: N(3))]), "
+        "Rules(rules: [MoreBlocks(what: [Among(Target(0))], n: 2)])])"
+    ],
+    # Stensia Uprising
+    "At the beginning of your end step, create a 1/1 red Human creature token. Then if you control exactly thirteen permanents, you may "
+    "sacrifice ~. When you do, it deals 7 damage to any target.": [
+        triggered(
+            "Step(step: End, whose: You)",
+            'Create(token: New(colors: [Red], types: [Creature], subtypes: ["Human"], power: N(1), toughness: N(1)))',
+            when(
+                "Compare(Count(All([ControlledBy(You)])), Eq, N(13))",
+                [
+                    "MayPay(cost: [Sacrifice(what: [This])], then: [Reflexive(body: ("
+                    "targets: [(what: [AnyTarget])], effects: [Damage(to: Target(0), amount: N(7))]))])"
+                ],
+            ),
+        )
+    ],
+    # Wick, the Whorled Mind
+    "{U}{B}{R}, Sacrifice a Snail: ~ deals damage equal to the sacrificed creature's power to each opponent. Then draw cards equal to the "
+    "sacrificed creature's power.": [
+        'Activated(cost: [Mana("{U}{B}{R}"), Sacrifice(what: [Subtype("Snail")], slot: "sacrificed")], body: (effects: ['
+        'Damage(to: Opponents, amount: Power(PaidWith("sacrificed"))), '
+        'Draw(who: You, count: Power(PaidWith("sacrificed")))]))'
+    ],
     # Messenger Jays
     "When ~ enters, starting with you, each player votes for feather or quill. Put a +1/+1 counter on ~ for each feather vote and draw a "
     "card for each quill vote. For each card drawn this way, discard a card.": [
