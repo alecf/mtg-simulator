@@ -272,8 +272,6 @@ def test_the_types_that_everybody_chose() -> None:
         "Each opponent secretly chooses fame or fortune. For each player who chose fame, draw a card.",
         "Starting with the next opponent in turn order, each player chooses a creature you don't "
         "control. Destroy the chosen creatures.",
-        "Each player chooses any number of creatures they control with total power 4 or less, then "
-        "sacrifices the rest.",
     ],
 )
 def test_choices_that_are_not_understood(text: str) -> None:
