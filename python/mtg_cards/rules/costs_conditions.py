@@ -107,6 +107,9 @@ def so_often_activated(t: Text, m: re.Match[str]) -> str:
     """Which is told by its source, so there can't be another ability."""
     if len(re.findall(r"^[^\"\n]*?: ", t.cards.about, re.M)) != 1:
         raise Refused("which ability")
+    # `Activates` isn't about mana abilities. [CR 605.1a]
+    if re.search(r"^[^\"\n]*?: Add ", t.cards.about, re.M):
+        raise Refused("how often a mana ability has been activated")
     cmp, n = t.how_many(m[1])
     return f"Compare(HowOften(when: Activates(what: [This])), {cmp}, {n})"
 

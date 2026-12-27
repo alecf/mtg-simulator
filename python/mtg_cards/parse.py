@@ -168,10 +168,9 @@ COUNTERS = r"[+-]\d/[+-]\d|[a-z]+(?: strike)?"
 PT = r"([+-])(\d+|X)/([+-])(\d+|X)"
 MANA = r"(?:\{[^}]+\})+"
 SELF = r"(?:~|it)"
-#: Damage that is dealt to one object, or to a player, by whatever deals it.
+#: Damage that is dealt to something, by whatever deals it.
 DEALT_ONCE = (
-    r"Damage\(source: \[\], to: \[(?:This|Player|Opponent|Among\((?:You|Host\(This\))\))\]"
-    r"(?:, combat_only: true|, combat: Some\(false\))?\)"
+    r"Damage\(source: \[\], to: \[.+\](?:, combat_only: true|, combat: (?:Some\()?\w+\)?)?\)"
 )
 #: "Whenever this deals combat damage", whatever it is dealt to: once for each that deals it. [CR 603.2c]
 DEALS_ONCE = r"Damage\(source: \[(?:(?!\bto: ).)*\](?:, combat_only: true|, combat: Some\((?:true|false)\))?\)"
@@ -2171,7 +2170,12 @@ class Text(State):
             ):
                 t.much, t.group = t.much or "TriggeringAmount", t.group or "Triggering"
             # What several sources deal to it at once is damage it is dealt once. [CR 603.2c]
-            once = " dealt " in event and re.fullmatch(DEALT_ONCE, when) and not t.provided
+            # "By a single source" is about what each of them deals.
+            once = (
+                " dealt " in event
+                and re.fullmatch(DEALT_ONCE, when)
+                and (not t.provided or "during: Earlier" in t.provided)
+            )
             if re.fullmatch(DEALS_ONCE, when) and not when.startswith("Damage(source: [], "):
                 once = not re.search(r"TriggeringOther|TriggeringAmount", str(t.provided))
             extra += "together: true, " if t.together or once else ""

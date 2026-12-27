@@ -265,7 +265,9 @@ def that_either(t: Text, m: re.Match[str]) -> str:
     r"(?:the )?(?:player or planeswalker|player, planeswalker, or battle) (?:it's|~ is|that creature is) attacking",
 )
 def what_it_attacks(t: Text, m: re.Match[str]) -> str:
-    return f"WhomAttacked({t.pronoun('it') if '~' not in m[0] else 'This'})"
+    whom = f"WhomAttacked({t.pronoun('it') if '~' not in m[0] else 'This'})"
+    # It can attack a battle, which is neither.
+    return whom if "battle" in m[0] else f"Those({whom}, [OneOf([Player, Type(Planeswalker)])])"
 
 
 @more("thing", r"(.*\btarget [^.]+?),? and ((?:up to one )?(?:other |another )?target [^.]+)")
