@@ -197,6 +197,15 @@ impl Run {
     pub(crate) fn source(&self) -> ObjId {
         self.scope.source
     }
+    /// While an instruction is carried out: the one before it in the same list, and the one after it.
+    fn instruction_before(&self) -> Option<&Effect> {
+        let block = self.blocks.last()?;
+        block.effects.get(block.next.checked_sub(2)?)
+    }
+    fn instruction_next(&self) -> Option<&Effect> {
+        let block = self.blocks.last()?;
+        block.effects.get(block.next)
+    }
     /// Remember this for the instructions that are left.
     pub(crate) fn store(&mut self, slot: Slot, what: Vec<Entity>) {
         self.scope.slots.insert(slot, what);
@@ -283,7 +292,15 @@ impl Game {
                 let legal_still = |t: &Entity| {
                     self.is_legal_target(*t, &spec.what, &scope) && self.is_still_theirs(*t, each)
                 };
-                let keep: Vec<bool> = part.targets[i].iter().map(legal_still).collect();
+                let mut keep: Vec<bool> = part.targets[i].iter().map(legal_still).collect();
+                // "Controlled by the same player": if they aren't any more, none of them is legal.
+                if !spec.together.is_empty() && spec.each.is_none() {
+                    let left = part.targets[i].iter().zip(&keep).filter(|x| *x.1);
+                    let left: Vec<_> = left.map(|x| *x.0).collect();
+                    if !self.go_together(&left, &spec.together, &scope) {
+                        keep.fill(false);
+                    }
+                }
                 targeted |= !keep.is_empty();
                 legal |= keep.contains(&true);
                 if keep.contains(&false) {
@@ -1478,8 +1495,23 @@ impl Game {
             // As it last was where it was. [CR 608.2h]
             Effect::ThisWay(slot) => {
                 let mut out: Vec<Entity> = vec![];
+                // Only what was done as it was said: what regenerated wasn't destroyed, nor was
+                // something exiled that went elsewhere instead. [CR 614.6, 701.8b, 701.19]
+                let aims = f.scope.slots.remove("#aims");
+                let to = match f.instruction_before() {
+                    Some(Effect::Move { to, .. }) => Some(*to),
+                    _ => None,
+                };
                 for e in &self.committed {
                     let it = match e {
+                        Event::Move(m)
+                            if to.is_some_and(|to| m.to != to)
+                                || aims.as_ref().is_some_and(|v| !v.contains(&m.obj.into())) =>
+                        {
+                            continue;
+                        }
+                        // It was tapped as it regenerated.
+                        Event::Tap { .. } if aims.is_some() => continue,
                         Event::Move(m) => m.obj.into(),
                         Event::Tap { obj, .. }
                         | Event::Untap { obj }
@@ -1502,7 +1534,14 @@ impl Game {
                 };
                 let on_battlefield = |o: &ObjId| self.obj(*o).zone == Zone::Battlefield;
                 let v = self.ref_objects(what, s).into_iter().filter(on_battlefield);
-                let events = v.map(|obj| Event::Destroy { obj, by }).collect();
+                let events: Vec<_> = v.map(|obj| Event::Destroy { obj, by }).collect();
+                if matches!(f.instruction_next(), Some(Effect::ThisWay(_))) {
+                    let aims = events.iter().filter_map(|e| match e {
+                        Event::Destroy { obj, .. } => Some((*obj).into()),
+                        _ => None,
+                    });
+                    f.scope.slots.insert("#aims".into(), aims.collect());
+                }
                 self.go_on(f, events);
             }
             Effect::Move {
@@ -4119,6 +4158,13 @@ impl Game {
         }
     }
 
+    /// Whether this could be the only target of a copy of that spell or ability.
+    pub(crate) fn could_be_aimed(&self, spell: ObjId, at: ObjId) -> bool {
+        let Some(announced) = self.obj(spell).announced.as_deref() else { return false };
+        let announced = self.with_current_text(spell, announced);
+        let scope = self.stack_scope(spell, &announced);
+        self.aimed(&Retarget::new(spell, None, scope, Change::New, announced), at.into())
+    }
     /// Whether this could be the only target of a copy, for each time it says "target".
     /// [CR 707.10d, 707.10e]
     fn aimed(&self, r: &Retarget, at: Entity) -> bool {

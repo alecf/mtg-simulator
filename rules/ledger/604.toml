@@ -4,95 +4,40 @@
 hash = "17b4877f9bfa"
 status = "definitional"
 note = "What static abilities are. Each kind of effect they have is in its own rules (601.2f, 611, 613, 614)."
-code = [
-  "crates/engine/src/card.rs::everybody",
-]
 
 ["604.2"]
 hash = "207c861409b2"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::def",
-  "crates/engine/src/layers.rs::active",
-]
-tests = [
-  "crates/cards/tests/rules/keeping.rs::living_plane",
-]
 
 ["604.3"]
 hash = "7d0cf5872cdf"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::def",
-  "crates/engine/src/layers.rs::active",
-  "crates/engine/src/layers.rs::has_effects_elsewhere",
-]
 tests = [
-  "crates/cards/tests/rules/layer_corners.rs::many_that_count_names",
-  "crates/cards/tests/rules/layer_corners.rs::many_that_look_into_graveyards",
-  "crates/cards/tests/rules/layers.rs::abilities_that_define_characteristics",
-  "crates/cards/tests/rules/layers.rs::cards_in_graveyards_lose_their_abilities",
-  "crates/cards/tests/rules/meld_pairs.rs::titania",
-  "crates/cards/tests/rules/outside.rs::characteristics_outside_the_game",
   "python/tests/test_rules_statics_newer.py::test_what_it_is_in_every_zone",
 ]
 
 ["604.3a"]
 hash = "ad27b4aa524a"
 status = "implemented"
-code = [
-  "crates/engine/src/layers.rs::active",
-]
 tests = [
-  "crates/cards/tests/rules/layers.rs::abilities_that_define_characteristics",
-  "crates/cards/tests/rules/layers.rs::svogthos",
   "python/tests/test_rules_statics_newer.py::test_what_it_is_in_every_zone",
 ]
 
 ["604.4"]
 hash = "2fb6704455d8"
 status = "implemented"
-code = [
-  "crates/engine/src/layers.rs::applies_to",
-]
-tests = [
-  "crates/cards/tests/rules/keyword_costs.rs::homing_sliver",
-  "crates/cards/tests/rules/layers.rs::a_land_gets_its_abilities_back",
-  "crates/cards/tests/rules/layers.rs::rune_of_flight_on_a_hammer",
-]
 
 ["604.5"]
 hash = "4cd629f5f472"
 status = "implemented"
-code = [
-  "crates/engine/src/announce.rs::step_announce",
-]
-tests = [
-  "crates/cards/tests/rules/costs.rs::sacrificing_a_creature_to_cast",
-  "crates/cards/tests/rules/limits.rs::a_spell_that_cant_be_countered",
-]
 
 ["604.6"]
 hash = "49ebad729310"
 status = "implemented"
-code = [
-  "crates/engine/src/card.rs::def",
-  "crates/engine/src/limits.rs::own_permits",
-]
 tests = [
-  "crates/cards/tests/rules/corners.rs::castable_from_one_zone_on_a_condition",
-  "crates/cards/tests/rules/permissions.rs::casting_a_card_from_the_graveyard_or_exile",
   "python/tests/test_rules_statics.py::test_a_creature_cast_from_the_graveyard",
 ]
 
 ["604.7"]
 hash = "4b04c124a3d6"
 status = "implemented"
-code = [
-  "crates/engine/src/eval.rs",
-  "crates/engine/src/eval.rs::all_refs",
-  "crates/engine/src/eval.rs::is_past",
-]
-tests = [
-  "crates/cards/tests/rules/characteristics.rs::a_static_ability_about_something_gone",
-]
