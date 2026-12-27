@@ -19,7 +19,7 @@ OUTLAWS = ", ".join(
     f'Subtype("{t}")' for t in ("Assassin", "Mercenary", "Pirate", "Rogue", "Warlock")
 )
 #: "[These] can be played for as long as they remain exiled, and mana of any type can be spent to cast them."
-KEPT = 'Rules(until: Forever, rules: [MayPlay(what: Slot("those"), name: "such"), AnyMana(of: Spells(paid: "such"))])'
+KEPT = 'Rules(until: Forever, rules: [MayPlay(what: Slot("those"), any_mana: true)])'
 MANIFEST = "Move(what: Top(), to: Battlefield, face_down: (manifest: true))"
 REST_BELOW = "to: Library, bottom: true, random: true"
 
