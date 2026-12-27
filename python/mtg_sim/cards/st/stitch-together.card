@@ -1,0 +1,16 @@
+// Stitch Together | 3179e609
+(name: "Stitch Together", mana_cost: "{B}{B}", types: [Sorcery], abilities: [Spell(targets: [(what: [Type(Creature), In(Graveyard), OwnedBy(You)])], effects: [If(cond: Compare(CardsIn(Graveyard, You), Ge, N(7)), then: [Move(what: Target(0), to: Battlefield)], or_else: [Move(what: Target(0), to: Hand)])])])
+
+- six cards
+me hand: Stitch Together
+me graveyard: Hill Giant; 5 Shock
+cast Stitch Together -> Hill Giant
+= me hand Hill Giant
+= me board none
+
+- seven
+me hand: Stitch Together
+me graveyard: Hill Giant; 6 Shock
+cast Stitch Together -> Hill Giant
+= me board Hill Giant
+= me hand none

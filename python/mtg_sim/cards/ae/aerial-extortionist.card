@@ -1,0 +1,25 @@
+// Aerial Extortionist | ea319af9
+(name: "Aerial Extortionist", mana_cost: "{3}{W}{W}", types: [Creature], subtypes: ["Bird", "Soldier"], power: 4, toughness: 3, abilities: [Keyword(Flying), Triggered(when: AnyOf([Moves(what: [This], to: Battlefield), Damage(source: [This], to: [Player], combat_only: true)]), body: (targets: [(what: [Not(Type(Land))], min: N(0))], effects: [Move(what: Target(0), to: Exile, slot: "it"), Rules(rules: [MayPlay(what: Those(Slot("it"), [Not(Type(Land))]), by_owner: true)], until: Forever)])), Triggered(when: Casts(who: Those(Players, [Player, Not(Among(You))]), what: [Not(CastFrom(Hand))]), body: (effects: [Draw(who: You)]))])
+
+- they cast it again
+me hand: Aerial Extortionist
+opp: Hill Giant
+cast Aerial Extortionist -> Hill Giant
+= opp exile Hill Giant
+= me cant cast Hill Giant
+to opp main
+opp cast Hill Giant
+= opp board Hill Giant
+= me hand Wastes
+
+- as it hits
+me: Aerial Extortionist
+opp: Mind Stone
+attack Aerial Extortionist -> Mind Stone
+= opp exile Mind Stone
+
+- nothing
+me hand: Aerial Extortionist
+opp: Hill Giant
+cast Aerial Extortionist -> none
+= opp board Hill Giant

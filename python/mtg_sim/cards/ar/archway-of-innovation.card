@@ -1,0 +1,12 @@
+// Archway of Innovation | abefe9d8
+(name: "Archway of Innovation", types: [Land], abilities: [Replace(would: Enter(), only_if: Not(Exists([Subtype("Island"), ControlledBy(You)])), does: [Tapped]), Activated(cost: [Tap], body: (effects: [AddMana([Blue])])), Activated(cost: [Mana("{U}"), Tap], body: (effects: [NextSpell(does: [Gain([Keyword(Improvise)])])]))])
+
+- the next one only
+me: Archway of Innovation; Darksteel Pendant
+me lands: 2 Island
+me hand: Mind Stone; Ornithopter; Prophetic Prism
+activate Archway of Innovation
+cast Mind Stone
+= Darksteel Pendant tapped
+= me board Archway of Innovation; Darksteel Pendant; Mind Stone
+= me cant cast Prophetic Prism

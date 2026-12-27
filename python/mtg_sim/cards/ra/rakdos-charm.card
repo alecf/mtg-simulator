@@ -1,0 +1,24 @@
+// Rakdos Charm | cd4ed863
+(name: "Rakdos Charm", mana_cost: "{B}{R}", types: [Instant], abilities: [Spell(modes: (options: [(targets: [(what: [Player])], effects: [Move(what: All([In(Graveyard), OwnedBy(Target(0))]), to: Exile)]), (targets: [(what: [Type(Artifact)])], effects: [Destroy(Target(0))]), (effects: [ForEach(what: Players, slot: "they", do: [Damage(source: All([Type(Creature), ControlledBy(Slot("they"))]), to: Slot("they"), amount: N(1))])])]))])
+
+- a graveyard
+me hand: Rakdos Charm
+me graveyard: Shock
+opp graveyard: Memnite; Island
+cast Rakdos Charm -> mode 1; opp
+= opp graveyard none
+= me graveyard Rakdos Charm; Shock
+
+- an artifact
+me hand: Rakdos Charm
+opp: Mind Stone; Memnite; Hill Giant
+cast Rakdos Charm -> mode 2; Mind Stone
+= opp board Hill Giant; Memnite
+
+- each creature
+me: Memnite
+me hand: Rakdos Charm
+opp: Hill Giant; Memnite; Craw Wurm; Mind Stone
+cast Rakdos Charm -> mode 3
+= opp life 17
+= me life 19

@@ -1,0 +1,21 @@
+// Mindbreak Trap | 91832c8c
+// parts: 2
+(name: "Mindbreak Trap", mana_cost: "{2}{U}{U}", types: [Instant], subtypes: ["Trap"], abilities: [AlternativeCost(cost: [Mana("{0}")], only_if: Exists([Opponent, SpellsCast(Ge, 3)])), Spell(targets: [(what: [In(Stack), Spell], min: N(0), max: N(99))], effects: [Move(what: Target(0), to: Exile)])])
+
+- of none
+me hand: Mindbreak Trap
+= me can cast Mindbreak Trap
+
+- two of three
+me hand: Mindbreak Trap
+me lands: 0 Island
+opp hand: Shock; Shock; Shock
+opp cast Shock -> me ...
+opp cast Shock -> me ...
+= me cant cast Mindbreak Trap
+opp cast Shock -> me ...
+cast Mindbreak Trap -> Shock; Shock
+resolve
+= opp exile Shock; Shock
+= opp graveyard Shock
+= me life 18
