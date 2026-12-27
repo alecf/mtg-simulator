@@ -229,14 +229,25 @@ def named_and_milled(t: Text, m: re.Match[str]) -> list[str]:
     r"each player may draw up to (\w+) cards\. For each card less than \1 a player draws this way, that player gains (\d+) life"
 )
 def cards_or_life(t: Text, m: re.Match[str]) -> list[str]:
-    n, one, many = t.new_slot(), t.new_slot(), t.amount(m[1])
+    """All of them choose, then all draw, and then all gain life. [CR 101.4, 121.2c, 608.2c]"""
+    n, one, drawn = t.new_slot(), t.new_slot(), t.new_slot()
+    many = int(number(m[1])[2:-1])
     forget(t)
-    who = f'Slot("{one}")'
-    drawn = t.new_slot()
-    left = f'Sum([{many}, Times(-1, Count(Slot("{drawn}")))])'
+    who, them = f'Slot("{one}")', 'Slot("them")'
+    # Who draws at least one, at least two and so on.
+    steps = [(i, t.new_slot()) for i in range(1, many + 1)]
+    notes = [
+        f'If(cond: Compare(Stored("{n}"), Ge, N({i})), then: [Note(what: Each([Slot("{s}"), {who}]), slot: "{s}")])'
+        for i, s in steps
+    ]
+    each = [f'If(Is({them}, [Among(Slot("{s}"))]), N(1), N(0))' for _, s in steps]
+    theirs = f'Count(Those(Slot("{drawn}"), [OwnedBy({them})]))'
+    left = f"Sum([N({many}), Times(-1, {theirs})])"
+    choose = f'ChooseNumber(who: {who}, max: N({many}), slot: "{n}")'
     return [
-        f'ForEach(what: Players, slot: "{one}", do: [ChooseNumber(who: {who}, max: {many}, slot: "{n}"), '
-        f'Draw(who: {who}, count: Stored("{n}"), slot: "{drawn}"), GainLife(who: {who}, amount: Times({m[2]}, {left}))])'
+        f'ForEach(what: Players, slot: "{one}", do: {listing([choose, *notes])})',
+        f'Draw(who: Players, count: Sum({listing(each)}), slot: "{drawn}")',
+        f"GainLife(who: Players, amount: Times({m[2]}, {left}))",
     ]
 
 
