@@ -186,8 +186,8 @@ def dangling(ron: str) -> list[str]:
         for name in set(re.findall(rf'\b{used}\("([^"]+)"\)', ron)):
             if used == "Linked" and f"word: {KEEPS.get(name)}," in ron:
                 continue
-            if name == "it" and re.search(r"Rules\(each: |\bNextSpell\(", ron):
-                continue  # Each of them, or the spell, in the rules for it.
+            if name == "it" and ("Rules(each: " in ron or "NextSpell(" in ron):
+                continue  # Each of them, or that spell, in the rules for it.
             if name in GIVEN:
                 continue
             if name == "it" and re.search(r"\b(?:Boost|Base|Most)\(", ron):
