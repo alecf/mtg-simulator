@@ -74,6 +74,8 @@ class Seen:
     did: str = ""
     #: Something was put into a hand: "if you didn't put a card into your hand this way".
     kept: bool = False
+    #: A library of yours may have been searched: "if you search your library this way, shuffle".
+    searched: bool = False
     #: Set by the rule that has just been applied.
     new: bool = False
     n: int = 0
@@ -170,11 +172,26 @@ def bring_up(t: Text, clause: str, found: list[str]) -> None:
             # It may not have been moved, and "it" is the same card all the same: "Otherwise, put it ...".
             cards = replace(cards, ref=s.one.ref)
             t.seen = Seen(
-                cards, (), cards, fresh=True, chosen=True, did=ref, kept=s.kept, n=s.n + 1
+                cards,
+                (),
+                cards,
+                fresh=True,
+                chosen=True,
+                did=ref,
+                kept=s.kept,
+                searched=s.searched,
+                n=s.n + 1,
             )
             return
         t.seen = Seen(
-            cards, (), cards, fresh=True, chosen=found[-1] != last, kept=s.kept, n=s.n + 1
+            cards,
+            (),
+            cards,
+            fresh=True,
+            chosen=found[-1] != last,
+            kept=s.kept,
+            searched=s.searched,
+            n=s.n + 1,
         )
         return
     if t.seen:
@@ -195,15 +212,26 @@ def bring_up(t: Text, clause: str, found: list[str]) -> None:
 KEPT = 'Slot("kept")'
 
 
+#: Whether you searched your library, whatever was found.
+SEARCHED = 'Stored("searched")'
+DID_SEARCH = 'Remember(slot: "searched", value: N(1))'
+
+
+#: "Each card exiled from their hand this way", which are noted before that.
+FROM_HAND = 'Slot("from hand")'
+
+
 def name_later(found: list[str], more_: list[str]) -> list[str]:
     """Slots for what later effects refer to, and "reveal it" as a part of the search."""
     text = str(more_)
     last = found[-1] if found else ""
     if (
-        last.startswith("May(")
+        last.startswith(("May(", "If("))
         and "Search(" in last
         and "Shuffle(" not in last
         and "Shuffle(" in text
+        and SEARCHED not in text
+        and "or_else: " not in last
     ):
         raise Refused("who shuffles, if nobody searched")
     for name in dict.fromkeys(re.findall(r'Slot\("(then \d+)"\)', text)):
@@ -213,6 +241,18 @@ def name_later(found: list[str], more_: list[str]) -> list[str]:
         if inner.startswith(("Move(", "Mill(", "Discard(", "Draw(")) and "slot: " not in inner:
             whole = found[-1][: len(found[-1]) - len(end)]
             found = [*found[:-1], f'{whole[:-1]}, slot: "{name}"){end}']
+    if SEARCHED in text and SEARCHED.replace("Stored(", "slot: ")[:-1] not in str(found) + text:
+        for i in reversed(range(len(found))):
+            head, there, tail = found[i].rpartition("Search(")
+            if there:
+                found = [*found[:i], f"{head}{DID_SEARCH}, {there}{tail}", *found[i + 1 :]]
+                break
+    if FROM_HAND in text and 'slot: "from hand"' not in str(found) + text:
+        for i in reversed(range(len(found))):
+            if m := re.match(r"Move\(what: (.+), to: Exile", found[i]):
+                note = f'Note(what: Those({m[1]}, [In(Hand)]), slot: "from hand")'
+                found = [*found[:i], note, *found[i:]]
+                break
     if KEPT in text and 'slot: "kept"' not in text:
         for i in reversed(range(len(found))):
             head, there, tail = found[i].rpartition("to: Hand")
@@ -245,12 +285,43 @@ ASKS_ALL = re.compile(
 )
 
 
+def pieces(text: str) -> list[str]:
+    """What is listed here, up to the bracket that closes it."""
+    depth, at = 0, 0
+    out: list[str] = []
+    for i, c in enumerate(text):
+        depth += (c in "([") - (c in ")]")
+        if depth < 0:
+            return [*out, text[at:i]]
+        if depth == 0 and text.startswith(", ", i):
+            out.append(text[at:i])
+            at = i + 2
+    return [*out, text[at:]]
+
+
+def either_way(text: str) -> None:
+    """What is spoken of after "if ..., instead ..." has to have been brought up in either case."""
+    for m in re.finditer(r"If\(cond: ", text):
+        inside = pieces(text[m.end() :])
+        ways = [
+            {x for x in re.findall(r'slot: "([^"]+)"', p)}
+            for p in inside
+            if p.startswith(("then: ", "or_else: "))
+        ]
+        after_ = ", ".join(pieces(text[m.end() + len(", ".join(inside)) + 1 :].removeprefix(", ")))
+        if len(ways) == 2 and (ways[0] ^ ways[1]) & {
+            x for x in re.findall(r'(?:Slot|Stored)\("([^"]+)"\)', after_)
+        }:
+            raise Refused("what was brought up only in one case")
+
+
 def all_named(parser: object, abilities: list[str]) -> list[str]:
     """No card may speak of something that wasn't noted before, nor ask several players as one."""
     for text in abilities:
+        either_way(text)
         if m := ASKS_ALL.search(text):
             raise Refused(f"several players at once: {m[0]}")
-        for m in re.finditer(r'Slot\("((?:it|then|top|kept)(?: \d+)?)"\)', text):
+        for m in re.finditer(r'Slot\("((?:it|then|top|kept|from hand)(?: \d+)?)"\)', text):
             before = text[: m.start()]
             # `slot: "it"`, `dealt: "it"`; and `each: ..` goes through them as "it".
             if before.endswith("Note(what: Each(["):
@@ -620,6 +691,9 @@ def named(t: Text, p: str) -> str:
 
 def kind_of(t: Text, p: str) -> list[str]:
     """What "green creature cards with mana value X or less" are like. Without an article."""
+    # "Instant card or a card with flash": what follows the last is about the last.
+    if len(parts := re.split(r"(?<= card)(?:,? or an? )", p)) > 1:
+        return [one_of([all_of(kind_of(t, x)) for x in parts])]
     out: list[str] = []
     while True:
         if m := re.fullmatch(
@@ -632,7 +706,7 @@ def kind_of(t: Text, p: str) -> list[str]:
         elif m := re.fullmatch(r"(.*?cards?) with (?:that name|the chosen name)", p):
             out.insert(0, name_chosen(t, "chosen" in p))
         elif m := re.fullmatch(r"(.*?cards?) with the same name as (.+)", p):
-            out.insert(0, f"NameOf({t.thing(m[2])})")
+            out.insert(0, f"NameOf({named_like(t, m[2])})")
         elif m := re.fullmatch(r"(.*?cards?) of that (?:type|color)", p):
             raise Refused(p)
         elif m := re.fullmatch(
@@ -646,12 +720,28 @@ def kind_of(t: Text, p: str) -> list[str]:
             out.insert(0, "HasX")
         elif m := re.fullmatch(r"(.*?cards?) (?:that has an Adventure|that have an Adventure)", p):
             out.insert(0, "HasAdventure")
+        elif m := re.fullmatch(r"(.*?cards?) other than a basic land card", p):
+            out.insert(0, "Not(AllOf([Type(Land), Supertype(Basic)]))")
         elif m := re.fullmatch(r"(.*?cards?) you own", p):
             out.insert(0, "OwnedBy(You)")
         else:
             break
         p = m[1]
     return [*plain_kind(t, p), *out]
+
+
+def named_like(t: Text, p: str) -> str:
+    """What has the name that others are to have. It has that name wherever it is by now."""
+    if (cards := known(t, p)) and not cards.many:
+        return cards.ref
+    if re.fullmatch(r"that (?:spell|card|creature|land|artifact|enchantment|permanent)", p):
+        objects = [i for i, player in enumerate(t.players) if not player]
+        if not objects:
+            return t.thing(p)
+        if len(objects) != 1 or "max" in t.targets[objects[0]]:
+            raise Refused(f"which one is {p!r}")
+        return f"Target({objects[0]})"
+    return t.thing(p)
 
 
 BASIC = ("Plains", "Island", "Swamp", "Mountain", "Forest")
@@ -668,8 +758,8 @@ def name_chosen(t: Text, chosen: bool) -> str:
 def plain_kind(t: Text, p: str) -> list[str]:
     if p in ("card", "cards"):
         return []
-    # "Artifact card or a card with flash", "basic land cards and/or Gate cards".
-    parts = re.split(r"(?<= card)(?:,? or an? )|(?<= cards)(?:,? and/or )", p)
+    # "Basic land cards and/or Gate cards".
+    parts = re.split(r"(?<= cards)(?:,? and/or )", p)
     if len(parts) > 1:
         return [one_of([all_of(kind_of(t, x)) for x in parts])]
     if m := re.fullmatch(r"basic ([A-Z]\w+)((?:, [A-Z]\w+)*),? or ([A-Z]\w+) (cards?)", p):
@@ -755,7 +845,8 @@ def pick(
         p += " of them"
     if (
         re.fullmatch(
-            r"(?:~|this card|it|them|that card|those cards|that creature|all .+|each .+)", p
+            r"(?:~|this card|it|them|that card|those cards|that creature|the exiled cards?|all .+|each .+)",
+            p,
         )
         and not re.search(SOURCE, p)
         and (not re.search(ZONE, p) or p.startswith("this"))

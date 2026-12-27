@@ -17,6 +17,7 @@ from mtg_sim import types as T
 PARSER = Parser(
     [
         "Aura",
+        "Equipment",
         "Bear",
         "Dragon",
         "Forest",
@@ -728,3 +729,163 @@ def test_the_rest_after_casting_one() -> None:
     t = Known(["Shock", "Runeclaw Bear", "Opt"], [name])
     t.cast(name, yes=False)
     assert t.names("graveyard")[-1] == name and t.size_of() == len(REST)
+
+
+# ---- Later, and what has been moved since ----
+
+KILL = ("Test Kill", "Destroy target creature.", "Instant")
+
+
+def test_back_to_the_hand_at_the_end() -> None:
+    """[CR 603.7c]"""
+    name = new(
+        "Test Deploy",
+        "You may put a creature card from your hand onto the battlefield. At the beginning of the "
+        "next end step, return that creature to your hand.",
+    )
+    t = Known([], [name, "Runeclaw Bear"])
+    t.cast(name, "Runeclaw Bear")
+    assert t.names() == ["Runeclaw Bear"]
+    t.to("End")
+    assert t.names() == [] and t.names("hand") == ["Runeclaw Bear"]
+    # It is another object if it has died before.
+    kill = new(*KILL)
+    t = Known([], [name, "Runeclaw Bear", kill])
+    t.cast(name, "Runeclaw Bear")
+    t.cast(kill, "Runeclaw Bear")
+    t.to("End")
+    assert t.names("hand") == [] and "Runeclaw Bear" in t.names("graveyard")
+
+
+def test_those_that_are_left_are_exiled() -> None:
+    name = new(
+        "Test Rally",
+        "Return each creature card from your graveyard to the battlefield. Exile those creatures "
+        "at the beginning of the next end step.",
+    )
+    kill = new(*KILL)
+    t = Known([], [name, kill], graveyard=["Runeclaw Bear", "Goblin Piker"])
+    t.cast(name)
+    t.cast(kill, "Goblin Piker")
+    t.to("End")
+    assert t.names("exile") == ["Runeclaw Bear"] and "Goblin Piker" in t.names("graveyard")
+
+
+def test_returns_what_died_later() -> None:
+    name = new(
+        "Test Rose",
+        "Whenever another creature you control dies, return that card to the battlefield under "
+        "your control at the beginning of the next end step.",
+        "Enchantment",
+    )
+    kill = new(*KILL)
+    t = Known([], [kill], [name, "Runeclaw Bear"])
+    t.cast(kill, "Runeclaw Bear")
+    assert t.names() == [name]
+    t.to("End")
+    assert t.names() == ["Runeclaw Bear", name]
+
+
+def test_an_aura_returns_itself_or_what_it_enchanted() -> None:
+    """[CR 400.7f]"""
+    kill = new(*KILL)
+    when = "Enchant creature\nWhen enchanted creature dies, "
+    aura = new("Test Rancor", when + "return this card to its owner's hand.", "Enchantment — Aura")
+    t = Known([], [aura, kill], ["Runeclaw Bear"])
+    t.cast(aura, "Runeclaw Bear")
+    t.cast(kill, "Runeclaw Bear")
+    assert t.names("hand") == [aura]
+    aura = new(
+        "Test Demise",
+        when + "return that card to the battlefield under your control.",
+        "Enchantment — Aura",
+    )
+    t = Known([], [aura, kill], [], ["Runeclaw Bear"])
+    t.cast(aura, "Runeclaw Bear")
+    t.cast(kill, "Runeclaw Bear")
+    assert t.names() == ["Runeclaw Bear"] and t.names(player=1) == []
+
+
+def test_exiles_itself_and_returns() -> None:
+    name = new(
+        "Test Skitter",
+        "Whenever another creature enters, exile this creature. Return this creature to the "
+        "battlefield under its owner's control at the beginning of the next end step.",
+        "Creature",
+    )
+    t = Known([], ["Runeclaw Bear"], [name])
+    t.cast("Runeclaw Bear")
+    assert t.names("exile") == [name]
+    t.to("End")
+    assert name in t.names()
+
+
+def test_your_next_upkeep_is_not_theirs() -> None:
+    name = new(
+        "Test Titan",
+        "When this creature dies, return it to the battlefield at the beginning of your next upkeep.",
+        "Creature",
+    )
+    kill = new(*KILL)
+    t = Known([], [kill], [name])
+    t.cast(kill, name)
+    t.to("End")
+    t.to("Draw")
+    assert t.names() == []
+    t.to("End")
+    t.to("Draw")
+    assert t.names() == [name]
+
+
+def test_what_is_done_to_a_card_that_was_moved() -> None:
+    """It is another object by then. [CR 400.7]"""
+    name = new(
+        "Test Race",
+        "You may put an artifact card from your hand onto the battlefield. That artifact gains haste.",
+    )
+    t = Known([], [name, "Memnite"])
+    t.cast(name, "Memnite")
+    assert t.keywords("Memnite") == {"Haste"}
+    name = new(
+        "Test Iteration",
+        "Look at the top three cards of your library. Put one of them into your hand, put one of "
+        "them on the bottom of your library, and exile one of them. You may play the exiled card "
+        "this turn.",
+    )
+    t = Known(["Shock", "Runeclaw Bear", "Forest"], [name])
+    t.cast(name, "Shock", "Runeclaw Bear", "Forest")
+    d = t.game.decision
+    assert d and isinstance(d.kind, T.ChooseOne)
+    assert any(isinstance(o, T.PlayLand) for o in d.kind.options)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        # When is that decided?
+        "Whenever another creature dies, you may return it to its owner's hand at the beginning "
+        "of the next end step.",
+        # "When you do" is about then.
+        "When this creature enters, put a creature card from your hand onto the battlefield. At "
+        "the beginning of the next end step, put it on the bottom of your library. When you do, "
+        "draw a card.",
+    ],
+)
+def test_refused_later(text: str) -> None:
+    with pytest.raises(Refused):
+        meaning(text, "Creature")
+
+
+def test_when_you_discard_a_card_like_that() -> None:
+    """[CR 603.12]"""
+    name = new(
+        "Test Frye",
+        "Discard a card. When you discard a creature card this way, target creature gets +2/+2 "
+        "until end of turn.",
+    )
+    t = Known([], [name, "Runeclaw Bear"], ["Memnite"])
+    t.cast(name, "Memnite")
+    assert t.size("Memnite") == (3, 3)
+    t = Known([], [name, "Shock"], ["Memnite"])
+    t.cast(name)
+    assert t.size("Memnite") == (1, 1)
