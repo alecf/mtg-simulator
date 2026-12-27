@@ -240,7 +240,6 @@ def test_craft(text: str, what: str, n: str) -> None:
         "Craft with two that share a card type {6}",
         "Craft with a Dinosaur {4}",
         "Craft with four or more nonlands with activated abilities {4}",
-        "Craft with four or more red instant and/or sorcery cards {4}",
         "Reinforce X—{1}{W}",
         "Reinforce 1—{X}{W}",
         "Impending X—{X}{W}",

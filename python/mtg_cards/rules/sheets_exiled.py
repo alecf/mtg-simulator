@@ -129,7 +129,8 @@ def link_up(parser: Parser, abilities: list[str]) -> list[str]:
     if EXILED not in text:
         return abilities
     if own := OWN_LINK.findall(text):
-        if len({*own}) > 1:
+        # What says so itself, however often, keeps all of them in one place. Two Hideaways don't.
+        if len(own) > 1 and {*own} != {'Link("exiled")'}:
             raise Refused("which of them exiled it")
         return abilities
     if re.search(
