@@ -431,6 +431,12 @@ def words(text: str) -> list[str]:
     return re.split(r",? (?:and/or|or|and) (?!from )|, (?!(?:and )?from )", text)
 
 
+#: Subtypes of something that needn't be a creature.
+NO_CREATURES = re.compile(
+    r"\b(?:Equipment|Vehicle|Aura|Saga|Curse|Shrine|Spacecraft|Treasure|Food|Clue|Blood|Map|Class|Case|Room)s?\b"
+)
+
+
 @dataclass
 class Text(State):
     """What has been read of one spell or ability."""
@@ -617,6 +623,14 @@ class Text(State):
         if len(kinds) > 1:
             if "" in kinds:
                 raise Refused(p)
+            if (
+                p[:1].isupper()
+                and (last := re.fullmatch(r"(Type\(Creature\)); Subtype.*", kinds[-1]))
+                and all(re.fullmatch(r"Subtype\(.*", k) for k in kinds[:-1])
+                and not NO_CREATURES.search(p)
+            ):
+                # "Angel, Demon, or Dragon creature": each of them has to be a creature.
+                kinds = [f"{last[1]}; {k}" for k in kinds[:-1]] + [kinds[-1]]
             return [one_of([all_of(k.split("; ")) for k in kinds]), *front]
         main = [k for k in kinds[0].split("; ") if k]
         if not main and not front:

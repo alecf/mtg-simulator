@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from copy import deepcopy
 
 from ..parse import AFTER, Refused, Text, last_rule, listing, more, rule
 from ..ron import Node, Tree, nodes, read, write
@@ -36,8 +37,10 @@ def count_of(what: str, whose: str) -> str:
 def who_did(t: Text, m: re.Match[str]) -> list[str]:
     if m[1].lower() not in (m[3].lower().replace("for each", "each"), "each player"):
         raise Refused(m[0])
-    if t.targets or " may " in m[2]:
+    if any(t.players) or " may " in m[2]:
         raise Refused(m[0])
+    if t.players == [False] and t.made and re.search(r"copy of that creature", m[2]):
+        t.made, t.unclear = None, False  # Not the token that is a copy of it.
     who, may = t.player(m[1]), m[2].startswith("may ")
     those = t.player(m[3].lower().replace("for each", "each"))
     said = as_you(m[2], True, True)
@@ -48,7 +51,18 @@ def who_did(t: Text, m: re.Match[str]) -> list[str]:
     did = slot(name)
     mark = as_well(name, THEY)
     out: list[Tree] = []
-    if may and (chosen := chosen_and_moved(t, found)):
+    chosen = None
+    if may:
+        steps = found
+        if len(steps) == 1 and isinstance(only := steps[0], Node) and only.name == "May":
+            # "May return a creature card": who takes none hasn't.
+            offered = only.get("then")
+            if not only.get("or_else") and isinstance(offered, list) and len(offered) == 2:
+                steps = deepcopy(offered)
+                if isinstance(first := steps[0], Node) and first.get("min") is None:
+                    first.set("min", read("N(0)"))
+        chosen = chosen_and_moved(t, steps)
+    if chosen:
         picks, after = chosen
         first = picks[0]
         assert isinstance(first, Node)
@@ -68,7 +82,10 @@ def who_did(t: Text, m: re.Match[str]) -> list[str]:
         last = does[-1]
         assert isinstance(last, Node)
         alone = len(does) == 1 and last.name in ("Draw", "GainLife", "LoseLife", "Create")
-        if alone and last.get("who") == THEY and last.get("slot") is None:
+        about = last.get("who") == THEY
+        if len(does) == 1 and last.name == "PutCounters":
+            alone = about = Node("ControlledBy", [("", THEY)]) in nodes(last)
+        if alone and about and last.get("slot") is None:
             # First everybody decides, and then it happens. [CR 101.4]
             out = [
                 in_turn(read(who), [Node("May", [("who", THEY), ("then", [mark])])]),
@@ -110,7 +127,9 @@ def who_did(t: Text, m: re.Match[str]) -> list[str]:
         group = write(did)
     else:
         group = f"Those({write(did)}, {listing([kind, *others])})"
-    t.unclear, t.made, t.they, t.last = True, None, None, None
+    # The target is still what "that creature" is, if nothing else was chosen.
+    t.unclear = bool(chosen) or not t.targets
+    t.made, t.they, t.last = None, None, None
     t.that_player = None
     if m[3].lower().startswith("for each"):
         t.that_player = write(THEY)

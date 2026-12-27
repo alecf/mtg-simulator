@@ -55,6 +55,8 @@ class Cards:
     of: str = "You"
     #: What was done to them: "the milled cards", "cards exiled this way".
     how: str = ""
+    #: What it was on the battlefield, if it has just left that: "its power" is what it was there.
+    was: str = ""
 
 
 @dataclass(frozen=True)
@@ -126,7 +128,7 @@ def after(t: Text, clause: str, found: list[str]) -> None:
     last = innermost(found[-1])[0] if found else ""
     word = last.partition("(")[0]
     if word in ("Move", *DONE) and "slot:" not in last:
-        ref = f'Slot("then {s.n + 1}")'
+        ref, m = f'Slot("then {s.n + 1}")', None
         if word == "Move":
             m = re.match(r"Move\(what: (.+?), to: (\w+)", last)
             if not m:
@@ -142,7 +144,15 @@ def after(t: Text, clause: str, found: list[str]) -> None:
             many, zone, how = "count: " in last or "these: " in last, "", DONE[word]
             zone = {"Mill": "Graveyard", "Draw": "Hand", "Discard": "Graveyard"}[word]
         who = re.search(r"who: ((?:\w+\()?\w+\)?)", last)
-        cards = Cards(ref, many, zone, who[1] if who else "You", how)
+        was = ""
+        if word == "Move" and m and zone != "Battlefield" and not many:
+            left = (
+                "In(" not in t.targets[int(target[1])]
+                if target
+                else m[1] == "Triggering" and t.when.startswith("Attacks(")
+            )
+            was = m[1] if left else ""
+        cards = Cards(ref, many, zone, who[1] if who else "You", how, was)
         t.seen = Seen(cards, (), cards, fresh=True, chosen=found[-1] != last, n=s.n + 1)
         return
     if t.seen:
