@@ -83,8 +83,14 @@ LINES: dict[str, list[str]] = {
         triggered(
             ATTACKS,
             'Note(what: All([In(Graveyard), Type(Land)]), slot: "before")',
-            'ForEach(what: Each([You, Defender]), slot: "one", do: [MayPay(must: true, who: Slot("one"), cost: ['
-            'OneOf([[Discard(what: [In(Hand), OwnedBy(Slot("one"))])], [Sacrifice(what: [ControlledBy(Slot("one"))])]])])])',
+            # Both choose, in turn order, before anything goes. [CR 101.4]
+            'Note(what: Each([]), slot: "all")',
+            'ForEach(what: Each([You, Defender]), slot: "one", do: [Choose(who: Slot("one"), from: [OneOf(['
+            'AllOf([In(Hand), OwnedBy(Slot("one"))]), AllOf([In(Battlefield), ControlledBy(Slot("one"))])])], slot: "it"), '
+            'Note(what: Each([Slot("all"), Slot("it")]), slot: "all")])',
+            # What is sacrificed doesn't see the other discard, as if it went at the same time.
+            'Sacrifice(who: Each([You, Defender]), what: [Among(Slot("all"))], count: N(2))',
+            'Discard(who: Each([You, Defender]), these: Slot("all"))',
             'Draw(who: You, count: Count(All([In(Graveyard), Type(Land), Not(Among(Slot("before")))])))',
         )
     ],
