@@ -174,6 +174,18 @@ def test_losing_one_landwalk() -> None:
     assert "Island" in str(has) and "Forest" not in str(has)
 
 
+# ---- Free changes of type ----
+
+
+def test_an_idol_that_wakes_up_for_nothing() -> None:
+    text = "{0}: This artifact becomes a 3/3 Turtle artifact creature until end of turn."
+    name = new("Test Idol", text, "Artifact")
+    t = Table([name])
+    for _ in range(30):
+        t.activate(name)
+    assert t.size(name) == (3, 3)
+
+
 # ---- Flashback costs ----
 
 
@@ -188,15 +200,3 @@ def test_flashback_for_less(stone: bool, lands: int) -> None:
     t.cast(spell)
     assert t.life() == (23, 20) and t.names("exile") == [spell]
     assert sum(c.tapped for c in t.cards()) == lands
-
-
-# ---- Free changes of type ----
-
-
-def test_an_idol_that_wakes_up_for_nothing() -> None:
-    text = "{0}: This artifact becomes a 3/3 Turtle artifact creature until end of turn."
-    name = new("Test Idol", text, "Artifact")
-    t = Table([name])
-    for _ in range(30):
-        t.activate(name)
-    assert t.size(name) == (3, 3)

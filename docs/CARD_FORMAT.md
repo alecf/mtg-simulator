@@ -615,7 +615,7 @@ put on the stack (601.2a), and the spell keeps the ability when what gave it has
 | "You may cast this card from your graveyard using its warp ability" | `MayCastFrom(zones: [Graveyard], word: Warp)` |
 | "Plotting cards from your hand costs {2} less", "unlock costs you pay cost {1} less" | `CostChange(of: Special(of: Plot, by: You, what: [In(Hand)]), by: Less(mana: "{2}"))`, `Special(of: Unlock, by: You)` |
 | "Players can't pay life to cast spells or to activate abilities that aren't mana abilities" | `Cant(what: PayWith(life: true, but_mana: true))` |
-| "Buyback costs cost {2} less" | `CostChange(of: Spells(paid: "Buyback"), by: Less(mana: "{2}"))`: the name of an additional cost takes only from the generic mana in that cost |
+| "Buyback costs cost {2} less", "flashback costs cost {2} less" | `CostChange(of: Spells(paid: "Buyback"), by: Less(mana: "{2}"))`: with the name of an additional or alternative cost it takes only from the generic mana in that cost |
 | "X damage divided evenly, rounded down, among any number of targets" | `Damage(to: Target(0), amount: Quotient(X, Count(Target(0))))` |
 | "It deals 2 damage to target creature and 1 damage to target opponent" | `Damage(to: Target(0), amount: N(2), and: [(Target(1), N(1))])`: all at the same time |
 | "Lands that could produce {C}" | the filter `CouldProduce(Colorless)` |
@@ -632,6 +632,7 @@ put on the stack (601.2a), and the spell keeps the ability when what gave it has
 | "The number of creature types among ..." | `CreatureTypesAmong(All([..]))` |
 | "That its controller hasn't controlled continuously since the beginning of the turn", haste or not | the filter `NewlyControlled` |
 | "The total mana value of other spells you've cast this turn" | `HowMuch(when: Casts(who: You, what: [Other]))` |
+| "5 or more damage dealt by a source you controlled this turn": the most that one of them dealt | `HowMuch(when: Damage(source: [ControlledBy(You)]), of_one: true)` |
 | "Choose a creature type other than Wall" | `ChooseWord(from: Any(CreatureType), except: [Subtype("Wall")], slot: "type")` |
 | "Until this card is cast from exile" | `until: CastFromExile(Now(This))` |
 | "The chosen color is green" | `Chose("color", "Green")` |

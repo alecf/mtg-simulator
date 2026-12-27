@@ -2,7 +2,7 @@
 //! was about as they were then. Cards ask about it in the words of triggers: whatever an ability
 //! can trigger on, something can look back at. [CR 608.2i]
 
-use std::sync::Arc;
+use std::{collections::BTreeMap, sync::Arc};
 
 use serde::{Deserialize, Deserializer, Serialize};
 
@@ -247,8 +247,22 @@ impl Game {
         all.dedup();
         all.len() as i32
     }
-    pub(crate) fn amount_happened(&self, when: &When, during: During, s: &Scope) -> i32 {
-        self.times(when, during, s).iter().map(|(c, _)| c.amount).sum()
+    /// `of_one`: only what the one that did the most of it did.
+    pub(crate) fn amount_happened(
+        &self,
+        when: &When,
+        (during, of_one): (During, bool),
+        s: &Scope,
+    ) -> i32 {
+        let all = self.times(when, during, s);
+        if !of_one {
+            return all.iter().map(|(c, _)| c.amount).sum();
+        }
+        let mut each: BTreeMap<ObjId, i32> = BTreeMap::new();
+        for (c, _) in &all {
+            c.objects.iter().for_each(|o| *each.entry(*o).or_default() += c.amount);
+        }
+        each.into_values().max().unwrap_or(0)
     }
     /// Whether this is what it happened to. A card that was put somewhere then is still what it
     /// happened to while it is there. [CR 400.7]
