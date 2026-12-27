@@ -13,7 +13,8 @@ import re
 from collections.abc import Callable, Iterable
 from copy import copy, deepcopy
 from dataclasses import dataclass, field
-from typing import Any
+from functools import wraps
+from typing import Any, cast
 
 Json = dict[str, Any]
 
@@ -189,6 +190,51 @@ def rule(pattern: str) -> Callable[[Rule], Rule]:
     return add
 
 
+#: What the modules in `mtg_cards/rules` add to the methods of `Text`: by the name of a method, patterns
+#: and what they mean. They are tried where the method itself refuses.
+MORE: dict[str, list[tuple[re.Pattern[str], Callable[..., Any]]]] = {}
+
+
+def more(method: str, pattern: str) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
+    """More that a method of `Text` or `Parser` understands: `@more("event", r"you win a clash")`. The
+    function gets what the method was called on and the match, and gives what the method gives.
+    It can raise `Refused`. What it changes in a `Text` is kept only if it doesn't."""
+    compiled = re.compile(pattern)
+
+    def add(f: Callable[..., Any]) -> Callable[..., Any]:
+        MORE.setdefault(method, []).append((compiled, f))
+        return f
+
+    return add
+
+
+def open_to_more[Method: Callable[..., Any]](method: Method) -> Method:
+    name = method.__name__
+    rules = MORE.setdefault(name, [])
+
+    @wraps(method)
+    def tried(self: Any, p: str, *args: Any, **kwargs: Any) -> Any:
+        before = dict(self.__dict__)
+        try:
+            return method(self, p, *args, **kwargs)
+        except Refused as e:
+            for pattern, f in rules:
+                if m := pattern.fullmatch(p):
+                    state = deepcopy(self) if isinstance(self, Text) else self
+                    if state is not self:
+                        state.__dict__.update(deepcopy(before))
+                    try:
+                        found = f(state, m)
+                    except Refused:
+                        continue
+                    if state is not self:
+                        self.__dict__.update(state.__dict__)
+                    return found
+            raise e
+
+    return cast(Method, tried)
+
+
 def number(word: str) -> str:
     """As a `Value`."""
     if word == "X":
@@ -316,6 +362,7 @@ class Text:
 
     # ---- What things are ----
 
+    @open_to_more
     def filters(self, phrase: str, zone: str | None = None) -> list[str]:
         """What a description means: "nonblack creature you control"."""
         out: list[str] = []
@@ -456,6 +503,7 @@ class Text:
                 return f'Not(Subtype("{rest.capitalize()}"))'
         return None
 
+    @open_to_more
     def target(self, phrase: str) -> str:
         """Announce a target: "target creature", "up to two target lands"."""
         phrase = re.sub(r"^any number of ", "up to 99 ", phrase)
@@ -503,6 +551,7 @@ class Text:
             return out, False
         return self.filters(p), False
 
+    @open_to_more
     def thing(self, p: str) -> str:
         """The objects that an effect is about."""
         if p == "~":
@@ -576,6 +625,7 @@ class Text:
             return f"Now({what})"
         return what
 
+    @open_to_more
     def player(self, p: str) -> str:
         p = p.strip().lower()
         who = {
@@ -619,6 +669,7 @@ class Text:
         n = number(word)
         return self.x() if n == "X" else n
 
+    @open_to_more
     def value(self, p: str) -> str:
         """ "The number of creatures you control"."""
         if p == "X":
@@ -653,6 +704,7 @@ class Text:
             return found
         raise Refused(f"value {p!r}")
 
+    @open_to_more
     def each(self, p: str) -> str:
         """What there is one of for each: "creature you control"."""
         if p in ("card in your hand", "card in your graveyard"):
@@ -799,6 +851,7 @@ class Text:
 
     # ---- Costs ----
 
+    @open_to_more
     def cost(self, text: str) -> tuple[list[str], str]:
         """What to pay, and the zone that the ability works in."""
         out, zone = [], "Battlefield"
@@ -863,6 +916,7 @@ class Text:
         self.has_x |= bool(re.search(r"\bX\b", str(out)))
         return out, zone
 
+    @open_to_more
     def condition(self, p: str) -> str:
         """What has to be so: who or what, and what is said of them. What isn't one of the common
         sentences is taken apart: "you have two or fewer cards in hand"."""
@@ -1510,6 +1564,7 @@ class Text:
             return f"Triggered(when: {when}, {only_if}{extra}body: {body})"
         raise failed
 
+    @open_to_more
     def event(self, p: str) -> str:
         steps = {
             "the beginning of your upkeep": ("Upkeep", "You"),
@@ -6131,6 +6186,7 @@ class Parser:
             raise Refused(f"free changes of type: {line}")
         return [f"Activated(cost: {listing(paid)}, {where}{extra}body: {body})"]
 
+    @open_to_more
     def static(self, line: str) -> list[str]:
         """Of a permanent."""
         if (found := paid_line(self, line)) is not None:
