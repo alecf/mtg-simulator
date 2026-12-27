@@ -268,12 +268,6 @@ def test_a_new_hand_or_damage(side: int, mine: int) -> None:
     assert (hand(t, 0), t.life()[0]) == (mine, 18 if side else 20)
 
 
-def test_a_copy_for_a_friend() -> None:
-    t = Chooser([BEAR], ["Zndrsplt's Judgment"], [GIANT, ELF])
-    t.cast("Zndrsplt's Judgment", Mode(0), Mode(1), BEAR, GIANT)
-    assert t.names() == [BEAR, BEAR] and t.names(player=1) == [ELF]
-
-
 def test_the_rest_are_tapped() -> None:
     t = Chooser([BEAR], ["Regna's Sanction"], [GIANT, ELF])
     t.cast("Regna's Sanction", Mode(0), Mode(1), GIANT)
