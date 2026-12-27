@@ -71,6 +71,7 @@ tests = [
   "crates/cards/tests/rules/fine_points.rs::a_token_with_loyalty",
   "crates/cards/tests/rules/more_ways.rs::loyalty_of_the_face_that_is_up",
   "crates/cards/tests/rules/planeswalkers.rs::starting_loyalty",
+  "crates/cards/tests/rules/setup.rs::a_planeswalker_without_loyalty",
   "crates/cards/tests/rules/wanted_too.rs::a_copy_with_another_loyalty",
 ]
 
@@ -129,4 +130,5 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/planeswalkers.rs::the_last_loyalty",
+  "crates/cards/tests/rules/setup.rs::a_planeswalker_without_loyalty",
 ]

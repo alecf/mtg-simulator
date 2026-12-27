@@ -851,6 +851,7 @@ class Text(State):
             "colorless": "Colorless", "multicolored": "Multicolored", "tapped": "Tapped",
             "untapped": "Untapped", "attacking": "Attacking", "blocking": "Blocking",
             "other": "Other", "another": "Other", "historic": "Historic", "token": "Token",
+            "double-faced": "DoubleFaced",
             "modified": "Modified", "commander": "Commander", "goaded": "Goaded",
         }  # fmt: skip
         if w in plain:
@@ -1260,6 +1261,16 @@ class Text(State):
                         # what the card has become since. [CR 400.7]
                         more = [f.replace("Now(This)", MADE) for f in more]
                         made = made or MADE in str(more)
+                    if found and found[-1] == "Move(what: This, to: Exile)":
+                        # The same for "exile ~ ... return it": only what this has exiled.
+                        after = [
+                            f.replace("Now(This)", GONE)
+                            if f.startswith(("Move(", "Note(", "Delayed("))
+                            else f
+                            for f in more
+                        ]
+                        if after != more:
+                            found, more = [*found[:-1], EXILED], after
                     if made and MADE in str(more):
                         found[-1] = found[-1][:-1] + ', slot: "made")'
                     for name_it in NAMED_LATER:
@@ -2746,6 +2757,8 @@ class Text(State):
             yours = [*what, "OwnedBy(You)"] if "your graveyard" in p else what
             if card:
                 yours = [*yours, "Not(Token)"]
+                if p.endswith("anywhere"):  # Nor is a copy of a spell a card. [CR 108.2]
+                    yours = [*yours, "Not(SpellCopy)"]
             origin = {"battlefield": f"{field}, ", "library": "from: Library, "}.get(
                 p.split(" ")[-1], ""
             )
@@ -3895,6 +3908,7 @@ def lines_of(text: str) -> list[str]:
         flags=re.M,
     )
     text = re.sub(r"^(?=(?:\{P\})+ — )", "• ", text, flags=re.M)
+    text = re.sub(r"^(\d+) or less \|", r"1—\1 |", text, flags=re.M)  # Of a results table.
     if m := re.search(r"^As an additional cost to cast this spell, you may (collect evidence|behold an? \w+)", text, re.M):  # fmt: skip
         done = "evidence was collected" if m[1][0] == "c" else rf"a{m[1][8:]} was beheld"
         text = re.sub(rf"(?i)\b{done}\b", "this spell's additional cost was paid", text)
@@ -5638,7 +5652,7 @@ def your_spells(t: Text, kind: str) -> str:
 TOKEN = re.compile(
     rf"({NUM}) (tapped )?(?:and attacking )?(legendary )?(?:(\d+|X)/(\d+|X) )?"
     rf"(?:({COLOR_WORDS}(?:(?:, |,? and ){COLOR_WORDS})*|colorless) )?((?:[A-Z][\w'-]* )*)"
-    r"((?:artifact |enchantment |creature |land )+)tokens?(?: named ([A-Z](?:(?! for each | that's | attached to )[\w' ,-])*?))?( that's all colors)?"
+    r"((?:artifact |enchantment |creature |land )+)tokens?(?: named ([A-Z](?:(?!, then | for each | that's | attached to )[\w' ,-])*?))?( that's all colors)?"
     r"(?: with (.+?))?( (?:that's|that are) tapped and attacking)?"
 )
 
@@ -6623,7 +6637,7 @@ def gain_quoted(t: Text, m: re.Match[str]) -> list[str]:
 @rule(
     rf"(?:({PLAYER}) )?creates? ({NUM}) (tapped )?(legendary )?(\d+|X)/(\d+|X) ([a-z, ]+?) "
     r"((?:[A-Z][\w'-]+ )+)((?:artifact |enchantment )?)creature tokens?"
-    r"(?: named ([A-Z](?:(?! that's )[^\".])+?))?"
+    r"(?: named ([A-Z](?:(?!, then | that's )[^\".])+?))?"
     r"(?: with ((?:[a-z ,]+)?\"[^\"]+\"(?: and \"[^\"]+\")?|[a-z, ]+?))?"
     r"( that's tapped and attacking)?(?: for each ([^.\"]+))?"
 )
@@ -7202,6 +7216,8 @@ class Parser(Card):
         #: Of the card that is being read: its name, and whether there is an X that is announced
         #: as it is cast, or as it is turned face up.
         self.name = ""
+        #: The front face has an ability that keeps which cards it exiled.
+        self.exiles_first = False
         #: Why the rule for a line that looks like this one didn't take it.
         self.why: Refused | None = None
         #: Of a card that melds: the name of the other one.
@@ -7322,7 +7338,7 @@ class Parser(Card):
             effect == "Put ~ onto the battlefield from the command zone." and zone == "Battlefield"
         ):
             effect, zone = "Put ~ onto the battlefield.", "Command"
-        if "this card" in effect and zone != "Exile":
+        if "this card" in re.sub(r'"[^"]*"', "", effect) and zone != "Exile":
             raise Refused(effect)
         others = re.search(
             r"(?:Sacrifice|Discard|Exile|Tap|Return|Reveal) (?!~|this card|enchanted)", cost
@@ -7482,8 +7498,10 @@ class Parser(Card):
             if zone != "Battlefield" or re.search(r"\bX\b", str(found)):
                 raise Refused(line)
             return [f'OptionalCost(name: "extra", cost: {listing(found)})']
-        if m := re.fullmatch(r"as an additional cost to cast this spell, ([^.]+)", s):
-            found, zone = Text(self).cost(m[1][:1].upper() + m[1][1:])
+        if m := re.fullmatch(
+            r"as an additional cost to cast this spell, (?!choose a number )([^.]+)", s
+        ):
+            found, zone = Text(self, has_x=self.card_x).cost(m[1][:1].upper() + m[1][1:])
             if zone != "Battlefield":
                 raise Refused(line)
             self.additional += found
@@ -7504,6 +7522,7 @@ class Parser(Card):
         return STILL_THERE.sub(r"All([In(Exile), Among(\1)", self.whole_card(c))
 
     def whole_card(self, c: Json) -> str:
+        self.exiles_first = False
         if c["layout"] in ("normal", "saga", "class", "case", "leveler", "mutate"):
             return f"({self.face(c)})"
         if c["layout"] == "prototype":
@@ -7524,7 +7543,10 @@ class Parser(Card):
             kind = "Omen"
         if first["type_line"].endswith("Room"):
             kind = "Room"
-        return f"({self.face(first)}, other: {kind}({self.face(second)}))"
+        front = self.face(first)
+        # What the front exiled is still exiled with it when the back is up. [CR 712.15]
+        self.exiles_first &= kind == "Back"
+        return f"({front}, other: {kind}({self.face(second)}))"
 
     def meld(self, c: Json) -> str:
         """One of two that meld. The one that says how also says what becomes of them."""
@@ -7898,7 +7920,7 @@ def all_subtypes(cards: Iterable[Json]) -> set[str]:
 
     Give only cards that tournaments know: joke cards have types like "Elves".
     """
-    out: set[str] = set()
+    out: set[str] = {"Urza"}  # Only what is melded from two cards has it.
     for c in cards:
         for line in c.get("type_line", "").split(" // "):
             _, _, back = line.partition(" — ")

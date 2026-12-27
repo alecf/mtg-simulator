@@ -116,8 +116,9 @@ def crew(t: Text, m: re.Match[str]) -> list[str]:
 
 @more("condition", r"(an? .+) crewed (?:~|it) this turn")
 def crewed_by(t: Text, m: re.Match[str]) -> str:
+    """Also one that has left the battlefield since. [CR 702.122c]"""
     what = t.filters(re.sub("^an? ", "", m[1]))
-    return f"Exists({listing([*what, 'TappedFor(Crew, This)'])})"
+    return f"Happened(when: Does(act: Crew, what: {listing(what)}, to: [This]))"
 
 
 # ---- One of each ----
