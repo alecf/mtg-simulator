@@ -52,7 +52,7 @@ WORKERS = 4
 SLOW, HANGS = 2.0, 240.0
 #: How many cards are in one game, and how many different games there are for one card at most.
 TOGETHER = {"bare": 1, "page": 3, "promises": 3}
-SCENES = 9
+SCENES = 15
 PERMANENT = {"Artifact", "Creature", "Enchantment", "Land", "Planeswalker", "Battle"}
 
 BASICS = ["Plains", "Island", "Swamp", "Mountain", "Forest"]
@@ -75,6 +75,29 @@ DEEDS = (
     "Control Magic", "Act of Treason", "Dragon Fodder", "Fling", "Naturalize", "Boros Charm", "Flicker",
     "Negate", "Bone Splinters", "Evolving Wilds", "Turn Aside",
 )  # fmt: skip
+#: What a card waits for that says this in its definition. These are in the hand and in the library.
+NEEDS = {
+    '"GainsLife"': ("Healing Salve", "Fountain of Youth"),
+    '"Token"|"CreateToken': ("Raise the Alarm", "Dragon Fodder"),
+    '"CountersPut"|"Modified"|1/.1"': ("Travel Preparations", "Holy Strength"),
+    '"Targets"|"Targeted"|"Aura"': ("Holy Strength", "Rancor", "Giant Growth"),
+    '"Multicolored"|"ColorCount"|"ColorsAmong"': ("Watchwolf", "Mortify"),
+    '"HasAdventure"': ("Beluna's Gatekeeper", "Curious Pair"),
+    '"FaceDown"|"TurnedFaceUp"|"Megamorph"|"Morph"': ("Sandstorm Charger", "Marsh Hulk"),
+    '"CastFrom"|"Flashback"': ("Think Twice", "Chill of Foreboding"),
+    '"Flips"': ("Krark's Thumb", "Goblin Bomb"),
+    '"Surveil"': ("Contingency Plan", "Fuss"),
+    '"Transforms"|"Transformed"': ("Kessig Prowler", "Bonded Herdbeast"),
+    '"energy"': ("Tune the Narrative", "Sage of Shaila's Claim"),
+    '"Exhaust"': ("Prowcatcher Specialist", "Skystreak Engineer"),
+    '"Planeswalker"|"loyalty": true': ("Jace Beleren", "Ajani Goldmane"),
+    '"Legendary"': ("Jedit Ojanen", "Isamaru, Hound of Konda"),
+    '"ManaValue"|"Power"|"Ge"': ("Boulderfall", "Rime Chill", "Siege Wurm"),
+    '"Discard': ("Merfolk Looter", "Mind Rot"),
+    '"Sacrific': ("Viscera Seer", "Village Rites"),
+    '"Copy"|"Stack"': ("Shock", "Giant Growth", "Merfolk Looter"),
+    '"HasX"|"X"': ("Blaze", "Rolling Thunder"),
+}
 GRAVE = ("Runeclaw Bear", "Shock", "Divination", "Mind Stone", "Wastes", "Hill Giant", "Glorious Anthem")  # fmt: skip
 
 
@@ -158,7 +181,18 @@ def helpers(names: Sequence[str]) -> list[str]:
     wanted = {s for n in names for s in find(known()[n], "Subtype") if isinstance(s, str)}
     for n in names:
         wanted |= {s for c in sides(n) if "Creature" in c["types"] for s in c.get("subtypes", [])}
-    return sorted({of_subtype()[s] for s in wanted if s in of_subtype()} - set(names))[:6]
+    kinds = {of_subtype()[s] for s in wanted if s in of_subtype()}
+    # Those that are named come first.
+    can_play = set(mtg_sim.card_names())
+    named = {s for n in names for s in find(known()[n], "Named") if isinstance(s, str)}
+    return [*sorted(named & can_play - set(names)), *sorted(kinds - named - set(names))][:6]
+
+
+def needed(names: Sequence[str]) -> list[str]:
+    """What makes the abilities of these cards trigger, or can be paid with, or copied."""
+    text = json.dumps([known()[n] for n in names])
+    every = [n for what, some in NEEDS.items() if re.search(what, text) for n in some]
+    return [n for n in every if n in known()]
 
 
 def stays(name: str) -> bool:
@@ -187,11 +221,18 @@ def position(names: Sequence[str], scene: int) -> Position:
     more = helpers(names)
     lie = [n for n in more if stays(n)]
     causes, deeds = rng.sample(CAUSES, 5), rng.sample(DEEDS, 5)
+    needs = needed(names) if scene >= 2 else []
+    rng.shuffle(needs)
+    leader: list[str] = []
     mine: list[Permanent | str] = [*LANDS, *COMPANY, *lie[:4]]
     yours: list[Permanent | str] = [*LANDS[8:], *BASICS, *OTHERS, *lie[:2]]
     if scene:
         mine += causes[:3]
         yours += causes[3:]
+        mine += [n for n in needs if stays(n)][:3]
+    if scene >= 3 and '"Commander' in json.dumps([known()[n] for n in names]):
+        mine.append(Permanent("Jedit Ojanen", commander=True))
+        leader = ["Isamaru, Hound of Konda"]
     if scene % 3 != 1:  # In the others everything has to be cast.
         mine += map(used_for_long, there) if scene >= 3 else there
     if scene % 3 == 2:
@@ -222,10 +263,13 @@ def position(names: Sequence[str], scene: int) -> Position:
         (20, 20),
     ][scene % 9]
     poor = scene % 9 == 7
-    hand = [] if poor else [*SPELLS, *(deeds[:3] if scene else []), *more[-3:], "Forest"]
+    hand = (
+        [] if poor else [*SPELLS, *(deeds[:3] if scene else []), *needs[:4], *more[-3:], "Forest"]
+    )
     return Position(
         [
-            Side(mine, hand=[*names, *names, *hand], library=piles, life=life[0],
+            Side(mine, hand=[*names, *names, *hand], life=life[0],
+                 library=mtg_sim.DeckWithSideboard(piles, commanders=leader),
                  graveyard=[] if poor else [*GRAVE, *names, *more[:2]],
                  counters={} if poor else {"energy": 6}),
             Side(yours, hand=[*names, *SPELLS, *deeds[3:]], library=piles, graveyard=[*GRAVE, *names], life=life[1]),
@@ -233,6 +277,14 @@ def position(names: Sequence[str], scene: int) -> Position:
         active=int(scene % 9 == 5),
         step=("PrecombatMain", "Upkeep")[scene % 2],
     )  # fmt: skip
+
+
+def rules(at: Position) -> dict[str, Any]:
+    """What a game from there needs: only some games know what a commander is."""
+    there = [p for s in at.sides for p in s.battlefield]
+    if any(isinstance(p, Permanent) and p.commander for p in there):
+        return {"commander": "Commander", "starting_life": 20}
+    return {}
 
 
 # ---- One card in the engine alone ----
@@ -280,8 +332,15 @@ class Play:
         self.name, self.scene = name, scene
         self.faces = {c["name"] for c in sides(name)}
         self.rng = random.Random(f"{name} {scene} {seed}")
+        at = position([name], scene)
+        #: What a player says who has to choose a word.
+        self.words = {
+            s for z in (at.sides[0].battlefield, at.sides[0].hand) for c in z
+            for s in known()[c if isinstance(c, str) else c.card].get("subtypes", [])
+        }  # fmt: skip
         self.game = mtg_sim.Game(
-            position([name], scene),
+            at,
+            **rules(at),
             seed=self.rng.getrandbits(60),
             check_invariants=True,
             ask_graveyard_order=False,
@@ -332,6 +391,10 @@ class Play:
                 return rng.choice(rest)
             others = [i for i, o in enumerate(options) if not self.is_mana(o)]
             return options.index("Pass") if rng.random() < 0.85 else rng.choice(others)
+        # A creature type that is there, most of the time.
+        here = [i for i, o in enumerate(options) if self.words & set(find(o, "Subtype"))]
+        if here and d["reason"] == "ChooseWord" and rng.random() < 0.8:
+            return rng.choice(here)
         return rng.randrange(len(options))
 
     def is_new(self, option: Json) -> bool:
@@ -386,7 +449,8 @@ class Play:
         answer = self.answer(d, text)
         said = json.loads(answer)
         if "Choose" in said:
-            said = d["kind"]["Choose"]["options"][said["Choose"]]
+            chosen = next(iter(d["kind"].values()))
+            said = chosen.get("options", chosen.get("names"))[said["Choose"]]
             self.taken(said)
             if (obj := about(said)) in self.names:
                 said = f"{self.names[obj or 0]}: {json.dumps(said)}"
@@ -556,8 +620,9 @@ def play_promises(
     names: Sequence[str], scene: int, seed: int
 ) -> tuple[dict[str, list[str]], str | None]:
     try:
-        out = mtg_sim.simulate(position(names, scene), games=2, seed=seed, agents="Random",
-                               check=40, decision_limit=700, threads=1)  # fmt: skip
+        at = position(names, scene)
+        out = mtg_sim.simulate(at, games=2, seed=seed, agents="Random", check=40, decision_limit=700,
+                               threads=1, **rules(at))  # fmt: skip
         aborted = [o.aborted for o in out.outcomes if o.aborted not in (None, "DecisionLimit")]
         return {}, f"aborted: {aborted[0]}" if aborted else None
     except BaseException as e:

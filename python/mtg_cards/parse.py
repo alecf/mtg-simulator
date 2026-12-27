@@ -1373,6 +1373,9 @@ class Text:
             if m[1] not in ("~", "this card") or m[3] or not self.can_say_where:
                 raise Refused(p)
             self.works_in = "Graveyard"
+            # It was mentioned last: "if this card is in your graveyard, you may return it".
+            if self.it != "This":
+                self.it, self.moved = "This", False
         for word, kind in (("equipped", "Equipment"), ("enchanted", "Aura")):
             if m[4] == word and m[2] == "is":
                 found = f'Exists([Subtype("{kind}"), AttachedTo([Among({self.the(m[1])})])])'
