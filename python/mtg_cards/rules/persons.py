@@ -216,6 +216,11 @@ def as_you(said: str, several: bool, same: bool) -> str:
     for i, s in enumerate(re.split(r"(?<=\.) ", said)):
         out.append(sentence(s, i == 0, several, same))
     said = " ".join(out)
+    whom = r"they|that player|the player" if same or several else "they"
+    if m := re.search(rf"\bunless (?:{whom}) ((?:{THIRD}|{PLAIN_VERB})\b[^.]+)", said):
+        # "Unless that player pays {2} or discards a card".
+        does = re.sub(r" of their choice\b", " of your choice", predicate(m[1], True))
+        said = f"{said[: m.start()]}unless you {does}{said[m.end() :]}"
     if same:
         said = re.sub(r"\b(?:that player|the player)'s\b", "your", said)
         said = re.sub(r"\b(?:that player|the player) (controls|owns)\b", "you control", said)

@@ -10,9 +10,7 @@ import re
 from copy import deepcopy
 
 from ..parse import (
-    COUNTERS,
     MADE,
-    NUM,
     Refused,
     Text,
     after_you,
@@ -26,7 +24,7 @@ from ..ron import Node, read, write
 
 #: What anybody can do who wants to.
 ALWAYS = re.compile(
-    r"Draw|Create|GainLife|LoseLife|Damage|Shuffle|Take|Search|Note|"
+    r"Draw|Create|AddMana|GainLife|LoseLife|Damage|Shuffle|Take|Search|Note|"
     r"Act\(act: (?:Scry|Surveil|Investigate|Proliferate|Incubate|Amass|ManifestDread)"
 )
 #: Of these a slot says what it happened to.
@@ -38,14 +36,9 @@ def paid_with(t: Text, text: str, rest: str) -> tuple[list[str], bool]:
     """A cost to pay while this resolves, and whether X is chosen for it."""
     c = Text(t.cards)
     c.it, c.much = "This" if t.it == "This" else None, t.much
-    if m := re.fullmatch(rf"put ({NUM}) ({COUNTERS}) counters? on (target .+)", text):
-        # What is a target can still be what a cost is paid with, and then it is known whether it was.
-        what = f"[Among({t.thing(m[3])})]"
-        cost = [f'PutCounters(kind: "{m[2]}", count: {t.amount(m[1])}, on: (what: {what}))']
-        return cost, False
     said = text
     gone = re.search(
-        r"\bThis\b.*\bto: (?!Battlefield)", t.when
+        r"Moves\(what: .*\bThis\b.*\b(?:to: (?!Batt)|from: Batt)", t.when
     )  # Another object by now. [CR 400.7]
     if not gone and (t.it == "This" or t.it is None and not about_another(t)):
         said = re.sub(
@@ -114,6 +107,11 @@ def witness(t: Text, found: list[str], text: str) -> str | None:
         want = "Tapped" if text.startswith("un") else "Not(Tapped)"
         if n and want in t.targets[int(n)] and "max" not in t.targets[int(n)]:
             return None  # It has to be so for the target to be legal.
+    if last.startswith("PutCounters(") and len(found) == 1:
+        # None at all, if that is gone or can't have any.
+        slot = t.new_slot()
+        found[-1] = f'{last[:-1]}, slot: "{slot}")'
+        return f'Compare(Stored("{slot}"), Ge, N(1))'
     if not last.startswith(KNOWN) or any(f.startswith(("If(", "May", "ForEach(")) for f in found):
         raise Refused(f"whether it was done: {text!r}")
     if t.made and "slot:" not in last:
@@ -126,9 +124,10 @@ def witness(t: Text, found: list[str], text: str) -> str | None:
     return f'Compare(Count(Slot("{slot}")), Ge, N(1))'
 
 
-def reflexive(t: Text, text: str) -> str:
+def reflexive(t: Text, text: str) -> list[str]:
     """ "When you do": another ability, for which the slots are kept, but no targets."""
     u = Text(t.cards)
+    kept = keep(t, u)
     u.slots, u.has_x = t.slots, t.has_x
     u.it = "This" if t.it == "This" else None
     u.paid_for = t.paid_for
@@ -145,13 +144,55 @@ def reflexive(t: Text, text: str) -> str:
         raise Refused("what it was about")
     t.slots = u.slots
     again = f"Reflexive(body: {body})"
-    return f"If(cond: {now}, then: [{again}])" if now else again
+    notes = [
+        f'Note(what: {of}, slot: "{slot}")'
+        for slot, of in kept.items()
+        if f'"{slot}"' in body + now
+    ]
+    return [*notes, f"If(cond: {now}, then: [{again}])" if now else again]
+
+
+def keep(t: Text, u: Text) -> dict[str, str]:
+    """Lets the ability that triggers now mean what the first one was about, and gives what is to be
+    noted for that: neither the event nor the targets of the first one are its own."""
+    kept: dict[str, str] = {}
+
+    def slot(of: str) -> str:
+        if not re.match(r"Target\(|Triggering", of):
+            return of
+        name = next((n for n, o in kept.items() if o == of), f"kept {len(kept) + 1}")
+        kept[name] = of
+        return f'Slot("{name}")'
+
+    people = [i for i, player in enumerate(t.players) if player]
+    if t.that_player and not people:
+        u.that_player = slot(t.that_player)
+    elif (
+        len(people) == 1
+        and not t.that_player
+        and not re.search(r"Any|OneOf|max", t.targets[people[0]])
+    ):
+        u.that_player = slot(f"Target({people[0]})")
+    things = [i for i, player in enumerate(t.players) if not player]
+    if len(things) == 1 and not t.that_other and "max" not in t.targets[things[0]] and not t.gone:
+        words = (
+            re.findall(r"Type\((\w+)\)", t.targets[things[0]])
+            if "OneOf" not in t.targets[things[0]]
+            else []
+        )
+        for word in [w.lower() for w in words[:1]]:
+            u.known_as[f"that {word}"] = slot(f"Target({things[0]})")
+    elif not things and (t.that_other or "").startswith("Triggering"):
+        u.that_other = slot(t.that_other or "")
+    for word, of in t.known_as.items():
+        u.known_as[word] = slot(of)
+    return kept
 
 
 def then_do(t: Text, when: str, text: str) -> list[str]:
     text = text.removesuffix(".")
     if when == "When":
-        return [reflexive(t, text)]
+        return reflexive(t, text)
     one_condition(text)
     return t.effects(text + ".")
 
@@ -181,15 +222,36 @@ def if_you_do(t: Text, m: re.Match[str]) -> list[str]:
     raise failed
 
 
-def other(t: Text, text: str) -> str:
+def other(t: Text, text: str, then: str = "") -> str:
     if not text:
         return ""
     before = len(t.targets)
     one_condition(text)
+    if (
+        "~" in then
+        and not about_another(t)
+        and not re.search(rf"\b(?:target|token|{KIND})\b", then)
+    ):
+        # "Put a counter on this creature. Otherwise, sacrifice it".
+        text = re.sub(r"\bit\b", "~", text)
     found = t.effects(text.removesuffix(".") + ".")
     if len(t.targets) > before:
         raise Refused("a target for only one of two")
     return f", or_else: {listing(found)}"
+
+
+def both(before: Text, t: Text, when: str, then: str, or_else: str) -> str:
+    """What is done otherwise, given how things were before, and after what is done if so."""
+    new = len(t.targets) - len(before.targets)
+    if not or_else or not new:
+        return other(before, or_else, then)
+    # The target is chosen before it is known which it will be, so that both have to be about it.
+    word = re.search(rf"\btarget (?:[\w-]+ )*?({KIND})\b", then)
+    if new != 1 or when == "When" or not word or not or_else.startswith(f"that {word[1]} "):
+        raise Refused("a target for only one of two")
+    before.targets, before.players = [*t.targets], [*t.players]
+    before.last = None
+    return other(before, or_else)
 
 
 def as_a_cost(t: Text, may: bool, text: str, when: str, then: str, or_else: str) -> list[str]:
@@ -206,10 +268,7 @@ def as_a_cost(t: Text, may: bool, text: str, when: str, then: str, or_else: str)
         if "X" not in re.findall(r"\bX\b", str(does)):
             raise Refused("what X is for")
     other_t.slots = t.slots
-    before = len(other_t.targets)
-    if or_else and len(t.targets) > before:
-        raise Refused("a target for only one of two")
-    not_done = other(other_t, or_else)
+    not_done = both(other_t, t, when, then, or_else)
     must = "" if may else "must: true, "
     choose = "choose_x: true, " if x else ""
     paid = with_slots(listing(cost), str(does))
@@ -217,7 +276,7 @@ def as_a_cost(t: Text, may: bool, text: str, when: str, then: str, or_else: str)
 
 
 def as_an_action(t: Text, may: bool, text: str, when: str, then: str, or_else: str) -> list[str]:
-    if re.match(r"(?:pay|have|cast|play|look|reveal|choose|copy) ", text):
+    if re.match(r"(?:pay|have (?!(?:~|it) deal )|cast|play|look|reveal|choose|copy) ", text):
         raise Refused(f"clause {text!r}")
     found = t.effects(f"{'you may ' if may else ''}{text}.")
     inner = found
@@ -234,18 +293,16 @@ def as_an_action(t: Text, may: bool, text: str, when: str, then: str, or_else: s
     asked = witness(t, inner, text)
     # It is no longer unclear what "it" is: what was just done was done by them alone.
     state = deepcopy(t)
-    if n := re.search(r"what: (?:Now\()?(Triggering|Target\(\d\))\b", inner[-1]):
+    if n := re.search(r"(?:what|on): (?:Now\()?(Triggering|Target\(\d\))\b", inner[-1]):
         # As it was before it left.
         call(t, then, n[1])
     more_ = then_do(t, when, then)
     if MADE in str(more_) and '"made"' not in str(inner):
         raise Refused("what was made")
-    not_done = other(state, or_else)
-    if or_else and len(t.targets) > len(state.targets):
-        raise Refused("a target for only one of two")
+    not_done = both(state, t, when, then, or_else)
     if asked:
         more_ = [f"If(cond: {asked}, then: {listing(more_)}{not_done})"]
-    elif or_else and len(found) != 1:
+    elif or_else and (len(found) != 1 or not may):
         raise Refused(text)
     out = [*inner, *more_]
     if inner is found:
@@ -266,15 +323,13 @@ def as_two_sentences(
     state = deepcopy(t)
     first = state.effects(f"{text}.")
     one_condition(then)
-    both = t.effects(f"{text}. {then[:1].upper()}{then[1:].removesuffix('.')}.")
-    if len(first) != 1 or len(both) < 2 or without_slot(first[0]) != without_slot(both[0]):
+    joint = t.effects(f"{text}. {then[:1].upper()}{then[1:].removesuffix('.')}.")
+    if len(first) != 1 or len(joint) < 2 or without_slot(first[0]) != without_slot(joint[0]):
         raise Refused(f"clause {text!r}")
-    found = both[:1]
+    found = joint[:1]
     asked = witness(t, found, text)
-    not_done = other(state, or_else)
-    if or_else and len(t.targets) > len(state.targets):
-        raise Refused("a target for only one of two")
-    does = both[1:]
+    not_done = both(state, t, when, then, or_else)
+    does = joint[1:]
     if asked:
         does = [f"If(cond: {asked}, then: {listing(does)}{not_done})"]
     elif or_else and not may:
@@ -313,3 +368,50 @@ def this_way(t: Text, m: re.Match[str]) -> list[str]:
     one_condition(m[5])
     then = t.effects(m[5].removesuffix(".") + ".")
     return [*found, f"If(cond: Compare(Count({those}), Ge, N(1)), then: {listing(then)})"]
+
+
+# ---- What can't be done ----
+
+
+@rule(r"((?!.*\bmay\b)[^.]+)\. If (you|they|the player|that player|that opponent) can't, (.+)")
+def if_impossible(t: Text, m: re.Match[str]) -> list[str]:
+    """ "Sacrifice a creature. If you can't, ..." [CR 609.3]"""
+    said, who = m[1], m[2]
+    before = deepcopy(t)
+    if who == "you" and re.match(r"(?:pay|remove) ", said):
+        cost, x = paid_with(t, said, "")
+        if x or not re.search(r"^Energy|^RemoveCounters\(kind: [^,]+\)", str(cost[0])):
+            raise Refused(m[0])
+        return [f"MayPay(must: true, cost: {listing(cost)}{other(before, m[3], said)})"]
+    found = t.effects(said + ".")
+    last = read(found[-1])
+    assert isinstance(last, Node)
+    if last.name == "Move" and len(found) > 1 and found[-2].startswith("Choose("):
+        chosen = read(found[-2])
+        assert isinstance(chosen, Node)
+        # "Put a land card from among them into your hand": there may be none.
+        if chosen.get("min") or chosen.get("max") or chosen.get("who") or who != "you":
+            raise Refused(m[0])
+        slot = str(write(chosen.get("slot") or [])).strip('"')
+        if last.get("what") != read(f'Slot("{slot}")'):
+            raise Refused(m[0])
+    elif last.name in ("Sacrifice", "Discard"):
+        # Of several, as many as possible, and it isn't said what happens then.
+        doer = write(last.get("who") or Node("You"))
+        if (
+            last.get("count")
+            or (doer == "You") != (who == "you")
+            or doer in ("Players", "Opponents")
+        ):
+            raise Refused(m[0])
+        slot = "cannot"
+        if last.get("slot"):
+            raise Refused(m[0])
+        last.set("slot", Node(f'"{slot}"'))
+        found[-1] = write(last)
+    else:
+        raise Refused(m[0])
+    if re.search(r"\bthis way\b|\. ", m[3].removesuffix(".")):
+        raise Refused(m[0])
+    then = t.effects(m[3].removesuffix(".") + ".")
+    return [*found, f'If(cond: Compare(Count(Slot("{slot}")), Eq, N(0)), then: {listing(then)})']
