@@ -565,11 +565,15 @@ hash = "5c794df037ee"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/eval.rs::attacks_of",
+  "crates/engine/src/event.rs::fall",
+  "crates/engine/src/state.rs::plan",
   "crates/engine/src/trigger.rs::additional_times",
   "crates/engine/src/trigger.rs::looks_back",
 ]
 tests = [
   "crates/cards/tests/rules/auras.rs::when_enchanted_creature_dies",
+  "crates/cards/tests/rules/combat_corners.rs::what_died_was_attacking",
   "crates/cards/tests/rules/counters.rs::counters_of_something_that_died",
   "crates/cards/tests/rules/details.rs::a_spell_returned_to_its_owners_hand",
   "crates/cards/tests/rules/details.rs::the_card_that_was_drawn",

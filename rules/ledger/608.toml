@@ -183,9 +183,11 @@ hash = "e4eb3b30cd02"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::you",
+  "crates/engine/src/eval.rs::attacks_of",
   "crates/engine/src/eval.rs::quality",
   "crates/engine/src/eval.rs::value",
   "crates/engine/src/event.rs::carry_out_batch",
+  "crates/engine/src/event.rs::fall",
   "crates/engine/src/resolve.rs::carry_out",
   "crates/engine/src/resolve.rs::tokens_of",
   "crates/engine/src/state.rs::plan",

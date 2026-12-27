@@ -460,17 +460,20 @@ impl Game {
     /// Being double-faced isn't one of these. [CR 712.6d, 707.8, 716.2b, 719.2a, 721.2b]
     /// A copy of something that is another side of a card is that side. [CR 716.3c, 719.3c, 719.3d, 721.3c]
     pub(crate) fn copiable(&self, id: ObjId) -> Chars {
+        let base = (**self.copiable_base(id)).clone();
+        let other = base.other.filter(|s| !s.layout.is_double_faced());
+        Chars { since: 0, designations: Designations::EMPTY, other, ..base }
+    }
+    /// The same but for a few things that copies don't have. Its abilities are all there.
+    pub(crate) fn copiable_base(&self, id: ObjId) -> &Arc<Chars> {
         let o = self.obj(id);
         let whole = self.ordinary_chars(o);
-        let base = match (&o.face_down, &o.copiable) {
+        match (&o.face_down, &o.copiable) {
             (Some(f), _) => &f.chars,
             // Also of a spell that is one half. [CR 709.5b]
             (None, None) if whole.other.as_ref().is_some_and(|s| s.layout == Layout::Room) => whole,
             _ => self.before_status(o),
-        };
-        let base = (**base).clone();
-        let other = base.other.filter(|s| !s.layout.is_double_faced());
-        Chars { since: 0, designations: Designations::EMPTY, other, ..base }
+        }
     }
     /// What a token or another copy is made with, if it is made as a copy of this: both faces if
     /// it is double-faced, with the same one up. `change` is what comes after "except".
@@ -796,9 +799,18 @@ impl Game {
             return 0;
         }
         // Most effects can't depend on another in this layer, whatever that one does.
-        let taken = left.iter().any(|e| e.parts(layer).any(takes_abilities));
+        let takes = |e: &Active| {
+            e.parts(layer).any(|m| match m {
+                // Only that of a basic land takes any. [CR 305.7]
+                Modify::ChosenType { .. } => {
+                    takes_abilities(&self.settle(m, &e.scope(self), e.scope.source))
+                }
+                m => takes_abilities(m),
+            })
+        };
+        let taken = left.iter().any(|e| takes(e));
         let could = |e: &Arc<Active>| {
-            !settled(e) && (taken && e.on.is_none() || fits(e) || could_depend(e, layer))
+            !settled(e) && (taken && e.on.is_none() || fits(e) || could_depend(e, layer, types))
         };
         let free: Vec<_> = left.iter().map(|e| !could(e)).collect();
         if free.iter().all(|f| *f) {
@@ -1389,7 +1401,6 @@ fn takes_abilities(m: &Modify) -> bool {
         Modify::Subtypes { types, keep } => {
             !keep && types.iter().any(|t| t.basic_land_color().is_some())
         }
-        Modify::ChosenType { keep, .. } => !keep,
         _ => false,
     }
 }
@@ -1428,8 +1439,9 @@ fn types_after(now: CardTypes, m: &Modify) -> CardTypes {
     }
 }
 /// Whether what this effect applies to or does, or the condition for it, could be changed by
-/// something applied in this layer. It may say yes for no reason. [CR 613.8a]
-fn could_depend(e: &Active, layer: Layer) -> bool {
+/// something applied in this layer, where `types` says whether anything sets card types. It may
+/// say yes for no reason. [CR 613.8a]
+fn could_depend(e: &Active, layer: Layer, types: bool) -> bool {
     let plain = |m: &Modify| match m {
         Modify::Base { power, toughness } => {
             power.iter().chain(toughness).all(|v| is_fixed(v, layer))
@@ -1444,9 +1456,10 @@ fn could_depend(e: &Active, layer: Layer) -> bool {
         return true;
     }
     let Source::Static(s) = &e.source else { return !e.parts(layer).all(plain) };
+    let same = |f: &Filter| layer == Layer::Type && !types && matches!(f, Filter::Type(_));
     s.only_if.is_some()
         || !e.parts(layer).all(plain)
-        || e.on.is_none() && !s.what.iter().all(|f| is_settled(f, layer))
+        || e.on.is_none() && !s.what.iter().all(|f| same(f) || is_settled(f, layer))
 }
 /// Whether its numbers can't depend on which object it changes. If in doubt, they do.
 fn is_same_for_all(m: &Modify) -> bool {
@@ -1487,11 +1500,17 @@ fn is_one_question(f: &Filter) -> bool {
 fn is_fixed(v: &Value, layer: Layer) -> bool {
     let same = |r: &Ref| match r {
         Ref::All(what) => what.iter().all(|f| is_settled(f, layer)),
+        Ref::Host(h) => **h == Ref::This,
         r => matches!(r, Ref::This | Ref::You | Ref::Team | Ref::Opponents | Ref::Players),
     };
     match v {
         Value::N(_) => true,
         Value::Count(r) | Value::Life(r) | Value::HandSize(r) | Value::CardsIn(_, r) => same(r),
+        Value::Counters(_, r) | Value::AllCounters(r) => same(r),
+        // Names and mana costs. [CR 613.1c]
+        Value::DifferentNames(r) | Value::Devotion { who: r, .. } => layer > Layer::Text && same(r),
+        Value::Party(r) => layer > Layer::Type && same(r),
+        Value::ColorsAmong(r) => layer > Layer::Color && same(r),
         Value::TypesAmong(r) | Value::BasicLandTypes(r) => layer > Layer::Type && same(r),
         Value::Sum(v) => v.iter().all(|v| is_fixed(v, layer)),
         Value::Times(_, v) | Value::Half { of: v, .. } => is_fixed(v, layer),
@@ -1507,12 +1526,18 @@ fn is_settled(f: &Filter, layer: Layer) -> bool {
         }
         Filter::Not(f) => is_settled(f, layer),
         Filter::This | Filter::Other | Filter::In(_) | Filter::Token | Filter::Tapped => true,
-        Filter::Commander => true,
+        Filter::Commander | Filter::Untapped | Filter::HasCounter(_) | Filter::FaceDown => true,
         Filter::Stickered(_) => true,
+        Filter::AttachedTo(v) => v.iter().all(|f| is_settled(f, layer)),
+        Filter::Named(_) => layer > Layer::Text,
+        Filter::Has(_) => layer > Layer::Ability,
         Filter::Topmost(v) => v.iter().all(|f| is_settled(f, layer)),
-        Filter::Among(r) => matches!(r, Ref::Host(h) if **h == Ref::This),
+        Filter::Among(r) => match r {
+            Ref::Host(h) => **h == Ref::This,
+            r => *r == Ref::This,
+        },
         Filter::Type(_) | Filter::Subtype(_) | Filter::Supertype(_) => layer > Layer::Type,
-        Filter::Color(_) => layer > Layer::Color,
+        Filter::Color(_) | Filter::Colorless => layer > Layer::Color,
         Filter::OwnedBy(r) => matches!(r, Ref::You | Ref::Team | Ref::Opponents),
         Filter::ControlledBy(r) => {
             layer > Layer::Control && matches!(r, Ref::You | Ref::Team | Ref::Opponents)
