@@ -2287,11 +2287,17 @@ def damage(t: Text, m: re.Match[str]) -> list[str]:
 def damage_equal(t: Text, m: re.Match[str]) -> list[str]:
     if m[1] == "it" and t.it != "This":
         raise Refused("what deals damage")
-    to = recipient(t, m[3])
     value = m[2] or m[4]
     if value.startswith("its "):
         raise Refused("whose power")
-    return [f"Damage(to: {to}, amount: {t.value(value)})"]
+    amount = None
+    if re.search(r"\bit\b", value) and m[1] == "~" and not t.targets:
+        # "~ deals damage equal to the number of counters on it to target creature".
+        state = deepcopy(t)
+        state.it = "This"
+        amount = state.value(value)
+    to = recipient(t, m[3])
+    return [f"Damage(to: {to}, amount: {amount or t.value(value)})"]
 
 
 def recipient(t: Text, p: str) -> str:
@@ -4279,6 +4285,13 @@ def say(t: Text, text: str, *, own: bool = False, value: str | None = None) -> S
         one_thing(t, show(piece, quotes), out, own, value)
     # What it loses goes first: "loses all other abilities" isn't about what it gets here.
     out.does.sort(key=lambda d: not d.startswith("Lose"))
+    # Only what a card or a token has by itself defines a characteristic. [CR 604.3a]
+    out.does = [
+        d.replace("Defines([Base(", "Static(what: [This], does: [Base(")
+        if "Create(" not in d
+        else d
+        for d in out.does
+    ]
     return out
 
 
@@ -5495,6 +5508,12 @@ def where_any_x(t: Text, m: re.Match[str]) -> list[str]:
     found = t.effects(f"{m[1]}{m[3] or ''}.")
     t.has_x = t.used_x = False
     x = r'(?<![\w"{])X(?![\w"}])'
+    if value != "X":
+        # What is paid as something resolves: "unless its controller pays {X}".
+        found = [s.replace('cost: [Mana("{X}")]', f"cost: [Generic({value})]")
+                 if s.startswith("MayPay(") else s for s in found]  # fmt: skip
+        if "{X}" in str(found) or "{X}" in str(t.targets[before:]):
+            raise Refused(m[0])
     t.targets[before:] = [re.sub(x, value, s) for s in t.targets[before:]]
     return [re.sub(x, value, s) for s in found]
 
@@ -6120,6 +6139,8 @@ class Parser:
         #: Why the rule for a line that looks like this one didn't take it.
         self.why: Refused | None = None
         self.card_x = self.morph_x = False
+        #: Whether a rule for a line has used the X that the card is cast for.
+        self.x_said = False
 
     def __deepcopy__(self, memo: object) -> Parser:
         # Each `Text` that is tried has one, and copying all the subtypes took most of the time.
@@ -6578,7 +6599,7 @@ class Parser:
         used_x, at = False, 0
         self.card_x = has_x = has_x or bool(WITH_X.search(text))
         self.morph_x = bool(re.search(r"^(?:Morph|Megamorph|Disguise) \S*\{X\}", text, re.M))
-        turned_x = False
+        turned_x = self.x_said = False
         for line in lines:
             before = len(out)
             self.why = None
@@ -6656,6 +6677,7 @@ class Parser:
             raise Refused("a spell that says nothing")
         if self.holes is not None:
             return [x.replace("OncePaid(", "TimesPaid(") for x in out]
+        used_x |= self.x_said
         if has_x and not used_x and "Keyword(Ravenous)" not in out or self.morph_x and not turned_x:
             raise Refused("X means nothing")
         paid_is_there(out)
