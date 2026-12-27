@@ -4,6 +4,7 @@ import re
 
 from ..parse import AFTER, NAMED_LATER, Refused, Text, listing, more, number, rule
 from .combat import either_player
+from .effects_permanents import gone_of
 
 # ---- Dealt damage this way ----
 
@@ -233,6 +234,4 @@ def yours_or_token(t: Text, m: re.Match[str]) -> str:
     if not t.done or t.done[0] != "destroyed":
         raise Refused(m[0])
     like = "OneOf([ControlledBy(You), Token])"
-    those = f'Count(Those(Slot("done"), [{like}]))'
-    still = f'Count(All([Among(Slot("done")), {like}]))'
-    return f"Compare(Sum([{those}, Times(-1, {still})]), Ge, N(1))"
+    return f"Compare(Count({gone_of([like])}), Ge, N(1))"
