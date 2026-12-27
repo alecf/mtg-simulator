@@ -59,7 +59,7 @@ def found_like(t: Text, p: str) -> list[tuple[str, list[str], bool]]:
 
 @rule(rf"(?:({WHO}) )?(may )?search(?:es)? ({POSS}) ({ZONES}) for (.+)")
 def search(t: Text, m: re.Match[str]) -> list[str]:
-    who = by_whom(t, m[1])
+    who = by_whom(t, m[1], m[0])
     of = whose(t, m[3], who)
     if of in ("Players", "Opponents") and of != who:
         raise Refused(m[0])
