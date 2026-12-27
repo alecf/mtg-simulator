@@ -1,0 +1,42 @@
+// Deflecting Swat | a9f5fa8c
+// despite: `ChangeTargets(how: New)` is "may"
+(name: "Deflecting Swat", mana_cost: "{2}{R}", types: [Instant], abilities: [AlternativeCost(cost: [], only_if: Exists([Commander, ControlledBy(You)])), Spell(targets: [(what: [In(Stack), OneOf([Spell, TriggeredAbility, ActivatedAbility])])], effects: [ChangeTargets(what: Target(0), how: New)])])
+
+- a spell
+me: Memnite
+me hand: Deflecting Swat
+opp hand: Shock
+start: opp main
+opp cast Shock -> me ...
+cast Deflecting Swat -> Shock; opp
+= me life 20
+= opp life 18
+
+- the ability of a creature
+me hand: Deflecting Swat
+opp: Prodigal Sorcerer
+start: opp main
+opp activate Prodigal Sorcerer -> me ...
+cast Deflecting Swat -> opp
+= me life 20
+= opp life 19
+
+- for nothing with a commander
+me: Memnite (commander)
+me lands: none
+me hand: Deflecting Swat
+opp hand: Shock
+start: opp main
+opp cast Shock -> me ...
+cast Deflecting Swat -> opp
+= opp life 18
+
+- somebody else's commander, or none
+me: Memnite
+me lands: none
+me hand: Deflecting Swat
+opp: Memnite (commander)
+opp hand: Shock
+start: opp main
+opp cast Shock -> me ...
+= me cant cast Deflecting Swat
