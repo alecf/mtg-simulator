@@ -59,14 +59,11 @@ def too_weak_to_block(p: Parser, m: re.Match[str]) -> list[str]:
     return [f"Cant(what: Block(what: [Type(Creature), Power({cmp}, {value})], whom: [This]))"]
 
 
-@more("says", r"can't be blocked by creatures with (greater|lesser|lower|equal or greater) power")
-def blocked_by_greater(t: Text, m: re.Match[str], out: Said, own: bool, number_of: object) -> None:
-    if not own:
-        raise Refused("whose power")
+@clause(r"~ can't be blocked by creatures with (greater|lesser|lower|equal or greater) power")
+def blocked_by_greater(p: Parser, m: re.Match[str]) -> list[str]:
     cmp = {"greater": "Gt", "lesser": "Lt", "lower": "Lt"}.get(m[1], "Ge")
-    out.rules.append(
-        f"Cant(what: Block(what: [Type(Creature), Power({cmp}, Power(This))], whom: WHAT))"
-    )
+    power = f"Power({cmp}, Power(This))"
+    return [f"Cant(what: Block(what: [Type(Creature), {power}], whom: [This]))"]
 
 
 @clause(r"(.+?) can block only (creatures? .+)")
