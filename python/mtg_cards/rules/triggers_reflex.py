@@ -523,11 +523,9 @@ def hurt_by_yours(t: Text, m: re.Match[str], zone: str | None) -> list[str]:
     r"a creature an opponent controls with the greatest power among creatures that player controls dies",
 )
 def their_greatest_dies(t: Text, m: re.Match[str]) -> str:
-    """As it was right before. [CR 603.10a]"""
-    when = t.event("a creature an opponent controls dies")
-    all_theirs = "All([Type(Creature), ControlledBy(Controller(Triggering))])"
-    t.provided.append(f"Compare(Power(Triggering), Ge, Highest(Power, {all_theirs}))")
-    return when
+    """The others would have to be compared as they were right before, but those that die together are
+    gone by then. [CR 603.10a]"""
+    raise Refused(m[0])
 
 
 @more("event", r"a Vehicle crewed by ~ this turn attacks")
