@@ -399,6 +399,11 @@ impl<'a> Search<'a> {
 }
 /// Find something for the `n`th, moving others if necessary. (Bipartite matching.)
 fn place(n: usize, table: &[Vec<usize>], used: &mut [Option<usize>], seen: &mut [bool]) -> bool {
+    // What nothing uses yet is taken before others have to change theirs, which takes longer.
+    if let Some(i) = table[n].iter().find(|i| used[**i].is_none()) {
+        used[*i] = Some(n);
+        return true;
+    }
     table[n].iter().any(|i| {
         if std::mem::replace(&mut seen[*i], true) {
             return false;
