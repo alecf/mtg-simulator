@@ -69,7 +69,10 @@ def like_that_then(t: Text, m: re.Match[str]) -> list[str]:
     if len(found) != 2 or not last or not kept:
         raise Refused(m[0])
     cond = t.condition(f"it {m[2]} {m[3]}")
-    if not cond.startswith(f"Is({kept[1]}, ") or cond.count(kept[1]) != 1:
+    if (
+        not re.match(rf"(?:Is|Compare\(\w+)\({re.escape(kept[1])}[,)]", cond)
+        or cond.count(kept[1]) != 1
+    ):
         raise Refused(m[0])
     cond = cond.replace(kept[1], 'Slot("later")')
     then = f"[If(cond: {cond}, then: {last[3]})]"

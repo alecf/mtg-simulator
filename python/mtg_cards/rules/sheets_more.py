@@ -72,6 +72,8 @@ def if_so(t: Text, m: re.Match[str]) -> list[str]:
             raise
     if len(before.targets) != len(t.targets) and before.targets != t.targets[: len(before.targets)]:
         raise Refused(m[0])
+    if any(x.startswith("Delayed(") for x in found):
+        raise Refused(m[0])  # "Sacrifice it at end of turn if ...": it is asked about then.
     return [f"If(cond: {cond}, then: {listing(found)})"]
 
 
@@ -647,6 +649,7 @@ def may_copy(t: Text, m: re.Match[str]) -> list[str]:
 
 @rule(r"tap any number of untapped ([^.]+)\. When you do, ([^.]+)")
 def tap_any_number(t: Text, m: re.Match[str]) -> list[str]:
+    """Whoever taps none has done that, too: X is 0 (a ruling about Teferi Akosa of Zhalfir)."""
     what = listing([*t.filters(m[1]), "Untapped"])
     if "ControlledBy(You)" not in what or t.targets:
         raise Refused(m[0])
@@ -660,8 +663,7 @@ def tap_any_number(t: Text, m: re.Match[str]) -> list[str]:
     return [
         f'Choose(from: {what}, min: N(0), max: N(99), slot: "{slot}")',
         f'Tap(Slot("{slot}"))',
-        f'If(cond: Exists([Among(Slot("{slot}"))]), '
-        f'then: [Reflexive(x: Count(Slot("{slot}")), body: {then})])',
+        f'Reflexive(x: Count(Slot("{slot}")), body: {then})',
     ]
 
 

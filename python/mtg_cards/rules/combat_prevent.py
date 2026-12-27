@@ -476,7 +476,7 @@ def prevent_next(t: Text, m: re.Match[str]) -> list[str]:
     does = ["Prevent(None)"]
     if m[3]:
         does.append(f"Also({listing(also(t, m[3]))})")
-    if " to each " in m[2]:
+    if " to each " in m[2] or " and each other " in m[2]:
         # Each has its own. [CR 615.7]
         what, e.to = f"All({listing(e.to)})", ['Among(Slot("it"))']
         if any(x in str(does) + str(e.before) for x in ('Slot("it")', 'slot: "it"')):
