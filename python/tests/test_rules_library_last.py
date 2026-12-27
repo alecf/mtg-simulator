@@ -468,3 +468,40 @@ def test_only_you_draw_for_what_you_discarded() -> None:
       = opp graveyard Shock
       = opp hand none
     """)
+
+
+def test_attached_to_what_was_just_put_there() -> None:
+    """Deathrender and Shifting Shadow: the creature is another object by then. [CR 400.7]"""
+    name = new(
+        "Test Render",
+        "Equipped creature gets +2/+2.\nWhenever equipped creature dies, you may put a creature card from your "
+        "hand onto the battlefield and attach this Equipment to it.\nEquip {2}",
+        "Artifact — Equipment",
+    )
+    play(f"""
+      me: {name}; Memnite
+      me hand: Hill Giant; Lightning Bolt
+      activate {name} -> Memnite
+      = Memnite 3/3
+      cast Lightning Bolt -> Memnite; yes
+      = Hill Giant 5/5
+    """)
+    name = new(
+        "Test Shadow",
+        'Enchant creature\nEnchanted creature has haste and "At the beginning of your upkeep, destroy this '
+        "creature. Reveal cards from the top of your library until you reveal a creature card. Put that card "
+        "onto the battlefield and attach Test Shadow to it, then put all other cards revealed this way on the "
+        'bottom of your library in a random order."',
+        "Enchantment — Aura",
+        mana_cost="{R}",
+    )
+    play(f"""
+      me: Memnite
+      me hand: {name}
+      me library: Wastes; Shock; Grizzly Bears; Opt
+      cast {name} -> Memnite
+      to my upkeep
+      = me graveyard Memnite
+      = me board has Grizzly Bears; {name}
+      = me top Opt
+    """)
