@@ -4431,7 +4431,8 @@ def being(t: Text, p: str, own: bool, number_of: Callable[[str], str]) -> list[s
     if shown == "all colors" and not keep:
         return [f"Colors(colors: {listing(COLORS.values())})"]
     still = re.fullmatch(
-        r"(.+?) (?:that's|that is|that are) still (?:an? )?(lands?|artifacts?)", shown
+        r"(.+?) (?:that's|that is|that are) still (?:an? )?(lands?|artifacts?|planeswalkers?)",
+        shown,
     )
     if still:
         shown = still[1]
@@ -4541,7 +4542,7 @@ def lasting(t: Text, who: str, text: str, until: str, value: str | None = None) 
 
 
 CLAUSE_LASTS = re.compile(
-    rf"(?:({LASTS}), )?(.+?)(?: ({LASTS}))?(?:, where X is ([^.]+))?(\. (?:It's|They're) still (?:an? )?(?:lands?|artifacts?))?",
+    rf"(?:({LASTS}), )?(.+?)(?: ({LASTS}))?(?:, where X is ([^.]+))?(\. (?:It's|They're|~ is) still (?:an? )?(?:lands?|artifacts?|planeswalkers?))?",
     re.S,
 )
 
@@ -6121,6 +6122,14 @@ class Draft:
     holes: list[tuple[str, str]]
 
 
+#: Where the short name of a card isn't the card: "a Jace planeswalker", "a token named Ajani's
+#: Pridemate", "empower Jace 2".
+OTHER_USE = (
+    r"(?<!\ba )(?<!\ban )(?<!\bnon-)(?<!named )(?<!reate )(?<!mpower )(?<!other )",
+    r"(?! planeswalker)",
+)
+
+
 class Parser:
     """Needs to know all subtypes, to tell Elves from Merfolk."""
 
@@ -6498,8 +6507,11 @@ class Parser:
         stats = (
             ("loyalty",) if "Spacecraft" in names else ("power", "toughness", "loyalty", "defense")
         )
+        announced = c.get("loyalty") == "X"
         for stat in stats:
             if (v := c.get(stat)) is not None:
+                if announced and stat == "loyalty":
+                    v = "0"  # It enters with X counters, see below. [CR 306.5b]
                 if not re.fullmatch(r"-?\d+", v):
                     # An ability says what it is. Without that, the asterisk is 0. [CR 208.2]
                     star = stat in ("power", "toughness") and STAR.fullmatch(v)
@@ -6511,6 +6523,8 @@ class Parser:
                 parts.append(f"{stat}: {v}")
         spell = bool({"Instant", "Sorcery"} & set(types))
         text, has_x = self.clean(c), "{X}" in c.get("mana_cost", "")
+        if announced:
+            text += "\n~ enters with X loyalty counters on it."
         self.about = text
         if re.search(r"^LEVEL \d", text, re.M):
             abilities = leveler(self, text)
@@ -6526,7 +6540,7 @@ class Parser:
             parts.append(f"abilities: {listing(abilities)}")
         return ", ".join(parts)
 
-    def short_names(self, name: str) -> list[str]:
+    def short_names(self, name: str, walker: bool) -> list[str]:
         """What else a legendary card may call itself, the longest first: "Mirri" of "Mirri the
         Cursed", "Captain Archer" of "Captain Jonathan Archer". [CR 201.5c]"""
         first, comma, _ = name.partition(",")
@@ -6537,10 +6551,13 @@ class Parser:
         if n > 2:
             out.append(f"{said[0]} {said[n - 1]}")
         words = {name, first, "The", "Space", *self.subtypes, *(k.capitalize() for k in PLAIN)}
+        # The type of a planeswalker is its name as well.
+        words -= {said[0]} & set(self.subtypes) if walker and n > 1 else set()
         # Not the beginning of another name.
         more = r"(?! (?:(?:of|the|and) )?(?:the )?[A-Z])"
-        short = [rf"(?<!named ){re.escape(x)}{more}" for x in out if x not in words]
-        return [re.escape(first), *short] if comma else short
+        before, after = OTHER_USE
+        short = [rf"{before}{re.escape(x)}{more}{after}" for x in out if x not in words]
+        return [f"{before}{re.escape(first)}{after}", *short] if comma else short
 
     def clean(self, c: Json) -> str:
         """Its text without what means nothing, and with "~" for itself."""
@@ -6548,7 +6565,7 @@ class Parser:
         self.name = c["name"].replace('"', '\\"')
         names = [re.escape(c["name"])]
         if "Legendary" in c["type_line"]:
-            names += self.short_names(c["name"])
+            names += self.short_names(c["name"], "Planeswalker" in c["type_line"])
         for n in names:
             # In quotation marks it isn't what has the ability, so that is left as it is.
             text = re.sub(rf'"[^"]*"|(?<![\w-]){n}(?![\w-])',
@@ -6578,7 +6595,10 @@ class Parser:
             # He and she are always the card itself.
             text = re.sub(r"\b(?:his|her) (owner|other types)", r"its \1", text)
             text = re.sub(r"\b(?:his|her) (power|toughness|mana value|loyalty)\b", r"~'s \1", text)
-            text = re.sub(r"\b(?:[Hh]e|[Ss]he|him|her)\b(?!')", "~", text)
+            text = re.sub(r"\b(?:his|her) (loyalty abilities)\b", r"~'s \1", text)
+            text = re.sub(r"\b(?:[Hh]e|[Ss]he)'s\b", "~ is", text)
+            text = re.sub(r"\b(?:[Hh]e|[Ss]he|him|her|himself|herself)\b(?!')", "~", text)
+            text = re.sub(r"(~ (?:has|enters with) [^.,]*?counters?) on ~", r"\1 on it", text)
         # Not the spell that made it trigger.
         text = text.replace(
             "if ~ is an enchantment, it becomes", "if ~ is an enchantment, ~ becomes"
