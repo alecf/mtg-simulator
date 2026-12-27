@@ -178,23 +178,6 @@ def to_hand_first(t: Text, m: re.Match[str]) -> list[str]:
 
 
 @first_rule(
-    r"you may exile another creature card from your graveyard\. When you do, (put a \+1/\+1 counter on each creature you control other than "
-    r"~) that shares a creature type with the exiled card"
-)
-def its_kin(t: Text, m: re.Match[str]) -> list[str]:
-    slot = t.new_slot()
-    f = [*BURIED, "Type(Creature)", "Not(Among(Now(This)))"]
-    forget(t)
-    card = f'Slot("{slot}")'
-    kin = f"All([Type(Creature), Not(Among(This)), ControlledBy(You), SharesCreatureType({card})])"
-    return [
-        chooses("You", f, "N(0)", "N(1)", slot, False, False),
-        f'If(cond: Is({card}, []), then: [Move(what: {card}, to: Exile, slot: "{slot}"), '
-        f'Reflexive(body: (effects: [PutCounters(kind: "+1/+1", on: {kin})]))])',
-    ]
-
-
-@first_rule(
     r"return target permanent card in an opponent's graveyard to the battlefield under their control\. When that permanent enters, "
     r"return up to one target permanent card with equal or lesser mana value from your graveyard to the battlefield"
 )
