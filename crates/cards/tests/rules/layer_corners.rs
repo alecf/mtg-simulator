@@ -12,6 +12,13 @@ const CARDS: &str = r#"[
     Static(what: [Type(Creature)], does: [Base(power: N(3), toughness: N(3))])]),
   (name: "Counter of Lands", types: [Creature], power: 0, toughness: 0, abilities: [
     Defines([Base(power: Count(All([Type(Land)])), toughness: Count(All([Type(Land)])))])]),
+  (name: "Clan", mana_cost: "{0}", types: [Enchantment], abilities: [
+    Replace(would: Enter(), does: [First([ChooseWord(from: Any(CreatureType), slot: "type"),
+      Link("type")])]),
+    Static(what: [Type(Creature), ControlledBy(You)], does: [ChosenType(slot: "type")]),
+    Static(what: [Type(Creature), In(Library)], does: [ChosenType(slot: "type")]),
+    Static(what: [Type(Creature), In(Hand)], does: [ChosenType(slot: "type")]),
+    Static(what: [Type(Creature), In(Graveyard)], does: [ChosenType(slot: "type")])]),
   (name: "Counter of Names", types: [Creature], abilities: [
     Defines([Base(power: DifferentNames(All([Type(Land), ControlledBy(You)])),
       toughness: Sum([N(1), ColorsAmong(All([Type(Land)])), Counters("oil", This)]))])]),
@@ -212,6 +219,22 @@ fn many_that_count_names() {
     assert_eq!(pt(&s, "Counter of Names"), (3, 1));
     let c = s.game.chars(s.find(Zone::Hand, A, "Counter of Names"));
     assert_eq!((c.power, c.toughness), (Some(3), Some(1)));
+}
+
+// A chosen creature type takes no abilities, as that of a basic land would, and nothing here sets card
+// types, so none of these depends on another: the last one counts. Each more than doubled the time.
+// [CR 305.7, 613.7, 613.8a]
+#[test]
+fn one_clan_after_another() {
+    let mut s = scene("Gray Ogre; Forest")
+        .library(A, "60 Hill Giant")
+        .hand(A, "20 Clan")
+        .start(A, PrecombatMain);
+    for i in 0..20 {
+        s.cast(A, "Clan").pass().pass().word(A, if i % 2 == 0 { "Goblin" } else { "Elf" });
+    }
+    let c = s.game.chars(s.permanent("Gray Ogre"));
+    assert_eq!(c.subtypes.iter().map(ToString::to_string).collect::<Vec<_>>(), ["Elf"]);
 }
 
 // A Swamp that becomes a Swamp has one ability to tap for {B}, not two. [CR 305.6]
