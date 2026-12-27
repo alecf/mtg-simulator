@@ -69,10 +69,9 @@ fn is_creature(s: &Play, name: &str) -> bool {
 fn counters(s: &Play, name: &str) -> u32 {
     s.game.object(s.permanent(name)).unwrap().counters.values().sum()
 }
-/// The mode with this name, of those Garth One-Eye can still choose.
+/// This name, of those Garth One-Eye can still choose.
 fn garth(s: &mut Play, name: &str) {
-    let all = ["Disenchant", "Braingeyser", "Terror", "Shivan Dragon", "Regrowth", "Black Lotus"];
-    s.expects(A, Reason::ChooseWord).mode(all.iter().position(|n| *n == name).unwrap());
+    s.pick_name(A, name);
 }
 
 // ---- Copies of cards by name ----
@@ -108,7 +107,7 @@ fn garth_chooses_each_name_once() {
     assert!(s.game.observe(A).players[0].sideboard.is_empty());
     s.to_turn(A, PrecombatMain).activate("Garth One-Eye").pass().pass();
     assert_eq!(s.options().len(), 5);
-    assert!(!s.options().contains(&Choice::Mode(5)));
+    assert!(!s.card_names().contains(&"Black Lotus".to_string()));
     // Without the mana for it, it can't be cast.
     garth(&mut s, "Shivan Dragon");
     s.expects(A, Reason::Priority);
