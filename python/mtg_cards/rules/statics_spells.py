@@ -507,30 +507,33 @@ def cant_be_countered(p: Parser, m: re.Match[str]) -> list[str]:
 OWN = {"your graveyard": "Graveyard", "the top of your library": "Library"}
 
 
+def no_lands(spells: Spells) -> list[str]:
+    """What can be cast. A card that is like this can be a land as well."""
+    if any("Type(Instant), Type(Sorcery)" in f and "Not(" not in f for f in spells.what):
+        return spells.what
+    return [*spells.what, "Not(Type(Land))"]
+
+
 @clause(
-    r"(once during each of your turns, )?you may (?:(play lands)(?: and cast (.*?)spells)?|cast (.*?)spells(.*?))"
+    r"(once during each of your turns, )?you may (?:play ((?:[a-z]+ )?lands|Plains|Islands|Swamps|Mountains|Forests)"
+    r"(?: and cast (.*?)spells([^.]*?))?|cast (.*?)spells(.*?)|(play) cards)"
     r" from (your graveyard|the top of your library)"
 )
 def play_from(p: Parser, m: re.Match[str]) -> list[str]:
-    kinds = []
+    where, once = OWN[m[8]], ", once: true" if m[1] else ""
+    kinds, every = [], bool(m[7])
     if m[2]:
-        kinds.append("Type(Land)")
-    every = False
-    if (kind := m[4] if m[4] is not None else m[3]) is not None:
-        spells = Spells(p, f"{kind}spells{m[5] or ''}")
+        kinds.append(all_of(Text(p).filters(m[2])))
+    kind, more = (m[5], m[6]) if m[5] is not None else (m[3], m[4])
+    if kind is not None:
+        spells = Spells(p, f"{kind}spells{more or ''}")
         if spells.by or spells.zones:
             raise Refused(m[0])
-        every = not spells.what and bool(m[2])
-        kinds.append(all_of(spells.what) if spells.what else "Not(Type(Land))")
-    what = (
-        []
-        if every
-        else [one_of(kinds)]
-        if len(kinds) > 1 or "AllOf" not in kinds[0]
-        else [kinds[0]]
-    )
-    once = ", once: true" if m[1] else ""
-    return [f"MayPlayFrom(from: {OWN[m[6]]}, what: {listing(what)}{once})"]
+        every = not spells.what and m[2] == "lands"
+        # Something has to say that lands can't be cast: an artifact land is an artifact card.
+        kinds.append(all_of(spells.what if m[2] == "lands" and spells.what else no_lands(spells)))
+    what = [] if every else [one_of(kinds)] if len(kinds) > 1 or m[2] else no_lands(spells)
+    return [f"MayPlayFrom(from: {where}, what: {listing(what)}{once})"]
 
 
 @clause(
@@ -547,7 +550,7 @@ def play_one_from(p: Parser, m: re.Match[str]) -> list[str]:
         spells = Spells(p, m[3])
         if spells.by or spells.zones:
             raise Refused(m[0])
-        what = spells.what or ["Not(Type(Land))"]
+        what = no_lands(spells)
     return [f"MayPlayFrom(from: {OWN[m[4]]}, what: {listing(what)}, once: true)"]
 
 
