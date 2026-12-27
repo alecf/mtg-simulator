@@ -10,6 +10,7 @@ code = [
   "crates/engine/src/card.rs::you",
 ]
 tests = [
+  "crates/cards/tests/rules/layer_corners.rs::many_that_count_mana_symbols",
   "crates/cards/tests/rules/wanted_too.rs::an_exact_mana_cost",
   "python/tests/test_rules_statics_newer.py::test_its_own_mana_cost",
   "python/tests/test_rules_statics_newer.py::test_symbols_in_a_mana_cost",
@@ -124,6 +125,7 @@ code = [
   "crates/engine/src/view.rs::mana_value",
 ]
 tests = [
+  "crates/cards/tests/rules/layer_corners.rs::many_that_count_mana_symbols",
   "crates/cards/tests/rules/layer_corners.rs::many_that_look_into_graveyards",
   "crates/cards/tests/rules/more_ways.rs::how_much_was_cast",
   "crates/engine/src/types.rs::mana_value",

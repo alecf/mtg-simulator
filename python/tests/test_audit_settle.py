@@ -905,3 +905,117 @@ def test_who_convoked_and_died_connives() -> None:
     t.settle()
     assert t.names() == [ELF]
     assert [reason for _, reason, _ in t.asked].count("Discard") == 2
+
+
+# ---- The defending player ----
+
+
+def attack(t: Round, who: dict[str, int]) -> None:
+    """These attack these players, and the attacking player has priority then."""
+    while (d := t.game.decision) and d.reason != "Attackers":
+        t.game.submit(T.Choose(0)) if d.reason == "Priority" else t.answer([], True, False)
+    t.game.submit(T.Attack({t.the(n).id: T.Player(p) for n, p in who.items()}))
+    while (d := t.game.decision) and d.reason != "Priority":
+        t.answer([], True, False)
+
+
+def test_each_attacker_has_its_own_defending_player() -> None:
+    """[CR 508.5, 508.5a]"""
+    t = Round(["Brutal Hordechief", BEAR, GIANT], [], [], [])
+    t.strike({BEAR: T.Player(1), GIANT: T.Player(3)})
+    assert t.lives() == [22, 20 - 2 - 1, 20, 20 - 3 - 1]
+    bear, n = Permanent(BEAR), "Captain America's Shield"
+    t = Round([bear, Permanent(n, on=bear), GIANT], [ELF], [ANGEL], [])
+    t.strike({BEAR: T.Player(2), GIANT: T.Player(1)})
+    assert t.the(ANGEL).tapped and not t.the(ELF).tapped
+    n = "Ancient Hellkite"
+    t = Round([n, BEAR], [ELF], [ANGEL])
+    attack(t, {n: 2, BEAR: 1})
+    t.activate(n)
+    assert t.the(ANGEL).damage == 1 and t.the(ELF).damage == 0
+    t = Round(["Within Range", BEAR, GIANT, ELF], [], [], [])
+    t.strike({BEAR: T.Player(1), GIANT: T.Player(1), ELF: T.Player(2)})
+    assert t.lives() == [20, 20 - 2 - 3 - 2, 20 - 1 - 1, 20]
+
+
+def test_who_defends_when_the_attacker_has_died() -> None:
+    n, bolt = "Brutal Hordechief", "Lightning Bolt"
+    t = Round([n, BEAR], [], [], hands=[[bolt]])
+    attack(t, {BEAR: 2})
+    t.cast(bolt, BEAR)
+    t.settle()
+    assert t.lives() == [21, 20, 19]
+
+
+@pytest.mark.parametrize(("player", "blocks"), [(1, False), (2, True)])
+def test_can_be_blocked_by_who_has_no_enchantment(player: int, blocks: bool) -> None:
+    n = "Bubbling Beebles"
+    t = Round([n], ["Rest in Peace", BEAR], [GIANT])
+    attack(t, {n: player})
+    while (d := t.game.decision) and d.reason != "Blockers":
+        t.game.submit(T.Choose(0))
+    assert d and d.player == player
+    blocker = t.the(BEAR if player == 1 else GIANT).id
+    assert d.allows(T.Block({blocker: (t.the(n).id,)})) == blocks
+
+
+def test_any_defending_player() -> None:
+    """For what isn't about an attacking creature, any one of them. [CR 508.5a]"""
+    sleigh, guard, yare = "Arcum's Sleigh", "Kjeldoran Guard", "Yare"
+    snow = "Snow-Covered Island"
+    for boards, sleds, guards in (([[], []], 0, 1), ([[], [snow]], 1, 1), ([[snow], [snow]], 1, 0)):
+        t = Round([sleigh, guard, BEAR], *boards)
+        assert not t.options(T.Activate, sleigh) and not t.options(T.Activate, guard)
+        attack(t, {BEAR: 1})
+        assert len(t.options(T.Activate, sleigh)) == sleds
+        assert len(t.options(T.Activate, guard)) == guards
+    t = Round([BEAR], [], [GIANT], hands=[[yare]])
+    attack(t, {BEAR: 1})
+    t.cast(yare, GIANT)
+    assert t.the(GIANT).power == 6
+
+
+def test_a_prowler_that_blocked_isnt_worth_a_card() -> None:
+    n, bolt = "Guildsworn Prowler", "Lightning Bolt"
+    t = Round([n], [GIANT], hands=[[bolt]])
+    t.cast(bolt, n)
+    assert t.held() == [1, 0]
+    for active, cards in ((0, 1), (1, 0)):  # Blocked, and blocking.
+        t = Round([n], [GIANT], active=active)
+        mine, theirs = t.the(n).id, t.the(GIANT).id
+        at, by = (theirs, mine) if active else (mine, theirs)
+        while n in t.names() or t.game.observe(0).stack:
+            d = t.game.decision
+            assert d and t.game.observe(0).step != "End"
+            if d.reason == "Attackers":
+                t.game.submit(T.Attack({at: T.Player(1 - active)}))
+            elif d.reason == "Blockers":
+                t.game.submit(T.Block({by: (at,)}))
+            else:
+                t.game.submit(T.Choose(0))
+        assert t.held()[0] == cards and not t.names(player=1)
+
+
+def test_an_elf_that_is_no_creature() -> None:
+    """As Wellgabber Apothecary."""
+    text = "{1}{W}: Prevent all damage that would be dealt to target tapped Elf or Goblin creature this turn."
+    both = [f'AllOf([Type(Creature), Subtype("{kind}")])' for kind in ("Elf", "Goblin")]
+    assert f"(what: [OneOf([{', '.join(both)}]), Tapped])" in meaning(text)
+
+
+@pytest.mark.parametrize("more", [0, 1])
+def test_thirteen_permanents(more: int) -> None:
+    n = "Stensia Uprising"
+    t = Round([n], [], lands=["Mountain"] * (11 + more))
+    until_turn(t, 1)  # Somebody is the target.
+    assert sum(t.lives()) == (40 if more else 33) and (n in t.names()) == bool(more)
+
+
+def test_a_snail_is_worth_its_power() -> None:
+    n, rat = "Wick, the Whorled Mind", "Typhoid Rats"
+    t = Round([], [], [], hands=[[n, rat]])
+    t.cast(n)
+    t.cast(rat)
+    assert t.the("Snail Token").counters == {"+1/+1": 1}
+    t.activate(n)
+    assert t.lives() == [20, 18, 18] and t.held()[0] == 2

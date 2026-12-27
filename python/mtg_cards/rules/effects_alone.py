@@ -157,9 +157,10 @@ def half_of_everything(t: Text, m: re.Match[str]) -> list[str]:
 def goes_over(t: Text, m: re.Match[str]) -> list[str]:
     """It has been sacrificed: the card is found where it went. [CR 400.7j]"""
     who = t.player(m[1])
-    back = f"Move(what: Now(This), to: Battlefield, under: Player({who}))"
+    back = 'Move(what: Now(This), to: Battlefield, under: Player(Slot("whose")))'
     return [
-        f"Delayed(ability: (when: Step(step: Upkeep, whose: {who}), body: (effects: [{back}])))"
+        f'Note(what: {who}, slot: "whose")',  # "it" would be the card.
+        f'Delayed(ability: (when: Step(step: Upkeep, whose: Slot("whose")), body: (effects: [{back}])))',
     ]
 
 
