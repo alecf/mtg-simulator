@@ -2,7 +2,7 @@
 makes it again."""
 
 import pytest
-from combat_texts import meaning, new
+from combat_texts import meaning, new, refused
 
 from mtg_playtest import script
 
@@ -103,3 +103,80 @@ def test_the_time_is_for_all_of_the_sentence(time: str, until: str) -> None:
     )
     assert "Forever" not in ron
     assert f"does: [Gain([Keyword(Hexproof)])]{until})" in ron
+
+
+# ---- What each player chooses ----
+
+
+def test_each_player_chooses_a_card_of_their_own() -> None:
+    name = new(
+        "Test Exhume",
+        "Each player puts a creature card from their graveyard onto the battlefield.",
+        "Sorcery",
+    )
+    play(f"""
+      me hand: {name}
+      me graveyard: Hill Giant; Shock
+      opp graveyard: Gray Ogre; Runeclaw Bear
+      cast {name} -> Hill Giant; Gray Ogre
+      = me board Hill Giant
+      = opp board Gray Ogre
+    """)
+
+
+def test_each_player_may_do_all_of_it() -> None:
+    name = new(
+        "Test Windfall", "Each player may discard their hand and draw seven cards.", "Sorcery"
+    )
+    play(f"""
+      me hand: {name}; Shock
+      opp hand: 2 Shock
+      cast {name} -> no; yes
+      = me hand Shock
+      = opp hand 7 Wastes
+    """)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Each player may draw up to three cards.",
+        "Each opponent may sacrifice a creature and scry 2.",
+    ],
+)
+def test_the_engine_asks_only_one_player(text: str) -> None:
+    refused(text, "Sorcery")
+
+
+# ---- "Its" and "the rest" ----
+
+
+def test_its_own_power_is_not_that_of_the_card() -> None:
+    ron = meaning(
+        "Each creature you control with toughness greater than its power assigns combat damage "
+        "equal to its toughness rather than its power."
+    )
+    assert "TougherThanStrong" in ron
+    assert "Power(This)" not in ron
+
+
+def test_a_card_that_was_not_cast_is_one_of_the_rest() -> None:
+    name = new(
+        "Test Keeper",
+        "Reveal cards from the top of your library until you reveal a nonland card with mana value "
+        "3 or less. You may cast that card without paying its mana cost. Put all revealed cards "
+        "not cast this way on the bottom of your library in a random order.",
+        "Sorcery",
+    )
+    play(f"""
+      me hand: {name}
+      me library: Island; Gray Ogre; Hill Giant
+      cast {name}
+      = me top Hill Giant
+      = me library 33
+    """)
+
+
+def test_everybody_shuffles_what_they_own() -> None:
+    ron = meaning("{T}: Shuffle ~ and target creature into their owners' libraries.")
+    assert "Shuffle(who: Each([Owner(This), Owner(Target(0))]))" in ron
