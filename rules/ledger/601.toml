@@ -258,6 +258,7 @@ tests = [
   "crates/cards/tests/rules/x.rs::x_defined_by_the_target",
   "crates/engine/src/total.rs::the_order_of_reductions",
   "python/tests/test_rules_statics.py::test_the_first_creature_spell_each_turn",
+  "python/tests/test_rules_statics_tail.py::test_less_for_each_target",
 ]
 
 ["601.2g"]
@@ -324,6 +325,7 @@ tests = [
   "crates/cards/tests/rules/wanted_costs.rs::less_for_each_card_exiled_to_cast_it",
   "crates/cards/tests/rules/wanted_ways.rs::only_black_for_x",
   "crates/cards/tests/rules/x.rs::discarding_the_rest_of_the_hand",
+  "python/tests/test_rules_statics_late.py::test_unless_two_colors_were_spent",
   "python/tests/test_rules_triggers_tail.py::test_three_mana_of_one_color",
 ]
 examples = [
@@ -395,6 +397,7 @@ tests = [
   "python/tests/test_rules_statics.py::test_lands_from_the_graveyard",
   "python/tests/test_rules_statics.py::test_one_noncreature_spell_each_turn",
   "python/tests/test_rules_statics_newer.py::test_too_early_in_the_game",
+  "python/tests/test_rules_statics_players.py::test_one_from_the_top_each_turn",
 ]
 
 ["601.3a"]
