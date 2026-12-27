@@ -111,6 +111,7 @@ tests = [
   "crates/cards/tests/rules/two_headed.rs::teams_choose_who_goes_first",
   "crates/cards/tests/rules/unnoticed.rs::blocks_in_turn_order_from_anywhere",
   "crates/cards/tests/rules/wanted_last.rs::starting_with_the_next_opponent",
+  "python/tests/test_audit_read3.py::test_all_have_discarded_before_anybody_draws",
 ]
 examples = [
   { hash = "e23b6a46f36a", tests = ["crates/cards/tests/rules/spells.rs::each_player_sacrifices"] },
