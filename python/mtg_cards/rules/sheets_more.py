@@ -9,6 +9,8 @@ from itertools import combinations
 from mtg_cards.parse import (
     COLORS,
     COUNTERS,
+    EXILED,
+    GONE,
     MANA,
     NUM,
     Parser,
@@ -53,6 +55,10 @@ def if_so(t: Text, m: re.Match[str]) -> list[str]:
     """ "Draw a card if you control a Wizard"."""
     if re.search(r"\b(?:only|even|as|instead|unless|whether|except|may|then)\b|,", m[1]):
         raise Refused(m[0])
+    if re.search(r"\bat (?:the beginning|the end|end) of\b", m[1]):
+        raise Refused(
+            m[0]
+        )  # "Sacrifice it at the next end step if it's red" is asked at that time.
     if re.search(r"\b(?:instead|this way|unless)\b", m[2]) or (paid(m[2]) and "target" in m[1]):
         raise Refused(m[0])
     if not all_of_it(t, m[0]):
@@ -690,8 +696,8 @@ def pay_x(t: Text, m: re.Match[str]) -> list[str]:
 def spell_turns_over(t: Text, m: re.Match[str]) -> list[str]:
     with_ = f', counters: [("{m[1]}", N(1))]' if m[1] else ""
     then = [
-        "Move(what: This, to: Exile)",
-        f"Move(what: Now(This), to: Battlefield, under: Owner, transformed: true{with_})",
+        EXILED,
+        f"Move(what: {GONE}, to: Battlefield, under: Owner, transformed: true{with_})",
     ]
     return [f"If(cond: WasCastFrom(Graveyard), then: {listing(then)})"]
 

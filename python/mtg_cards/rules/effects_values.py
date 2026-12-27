@@ -46,6 +46,8 @@ def someone(t: Text, who: str) -> str:
     if m := re.fullmatch(r"(?:that (\w+)|(its))'?s? (controller|owner)", who):
         what = one(t, f"that {m[1]}" if m[1] else "it")
         return f"{m[3].title()}({what})"
+    if who in ("they", "that player") and t.subject in ("Players", "Opponents"):
+        raise Refused(f"each of them: {who!r}")
     before = t.subject
     found = t.player("that player" if who == "that opponent" else who)
     t.subject = before
@@ -61,6 +63,8 @@ def sort_of(target: str) -> str:
 
 def one(t: Text, p: str) -> str:
     """The object in "that spell's mana value" or "counters on that creature"."""
+    if p in t.notes:
+        return t.notes[p]
     if p in ("~", "this spell", "this card"):
         return "This"
     if re.fullmatch(r"(?:enchanted|equipped) (?:creature|permanent|land|artifact)", p):
@@ -204,7 +208,8 @@ def all_like(t: Text, p: str) -> str:
         raise Refused("other than which")
     p = re.sub(r"^(?:all |the )", "", p)
     if p in ("those creatures", "them", "they"):
-        return t.thing("those creatures")
+        # Numbers are asked of them as they last were on the battlefield. [CR 608.2h]
+        return "Triggering" if t.group == "Now(Triggering)" else t.thing("those creatures")
     return f"All({listing(t.filters(p.removesuffix(' on the battlefield')))})"
 
 

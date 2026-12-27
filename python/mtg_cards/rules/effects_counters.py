@@ -7,7 +7,7 @@ from copy import deepcopy
 
 from ..parse import COUNTERS, NUM, PLAYER, Refused, Text, listing, more, rule
 
-HOW_MANY = rf"twice that many|that many|a number of|another|{NUM}"
+HOW_MANY = rf"twice that many|twice X|that many|a number of|another|{NUM}"
 ONE = rf"(?:{HOW_MANY}) (?:additional )?(?:{COUNTERS}) counters?"
 SEVERAL = rf"{ONE}(?:(?:, | and |, and ){ONE})*"
 #: Words before "counter" that aren't a kind of counter.
@@ -34,6 +34,8 @@ def held(t: Text, text: str) -> list[tuple[str, str]]:
             n = "N(1)"
         elif m[1] == "twice that many":
             n = f"Times(2, {t.amount('that many')})"
+        elif m[1] == "twice X":
+            n = f"Times(2, {t.x()})"
         else:
             n = t.amount(m[1])
         out.append((kind_of(m[2]), n))
@@ -76,6 +78,9 @@ def on_what(t: Text, p: str) -> tuple[list[str], str]:
     except Refused:
         if re.search(r"\btarget\b", p) and "that target" not in p:
             raise
+    if m := re.fullmatch(r"one of (them|those creatures|those permanents)", p):
+        them, slot = t.thing(m[1]), t.new_slot()
+        return [f'Choose(from: [Among({them})], slot: "{slot}")'], f'Slot("{slot}")'
     m = CHOSEN.fullmatch(p)
     if not m or not re.search(r"\bcontrols?\b|on the battlefield", m["what"]):
         raise Refused(f"on what: {p!r}")
