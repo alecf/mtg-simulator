@@ -217,6 +217,16 @@ def test_whoever_declines_the_other_thing_gets_the_usual_one() -> None:
         """)
 
 
+def test_where_it_is_played_from_is_said_of_lands_too() -> None:
+    ron = meaning(
+        "Whenever you play a land or cast a spell from anywhere other than your hand, ~ deals 1 "
+        "damage to each opponent."
+    )
+    places = "[Library, Graveyard, Exile, Command, Outside]"
+    assert f"PlaysLand(who: You, from: {places})" in ron
+    assert "Casts(who: You, what: [Not(CastFrom(Hand))])" in ron
+
+
 def test_what_is_found_either_way_goes_where_it_is_said() -> None:
     name = new(
         "Test Triumph",
@@ -370,7 +380,8 @@ def test_this_creature_is_another_object_once_it_was_exiled() -> None:
 def test_what_comes_then_waits_as_long() -> None:
     galleon = "When ~ attacks, exile it at end of combat, then return it to the battlefield."
     assert "to: Battlefield)])))" in meaning(galleon)
-    refused("When ~ attacks, exile it at the beginning of the next end step, then draw a card.")
+    later = "When ~ attacks, exile it at the beginning of the next end step, then draw a card."
+    assert "Move(what: This, to: Exile), Draw(who: You)])))" in meaning(later)
 
 
 def test_all_that_follows_if_you_do_needs_it() -> None:
@@ -534,3 +545,36 @@ def test_the_first_time_is_not_the_first_of_any_kind() -> None:
         "turn, draw a card."
     )
     meaning("Whenever you attack for the first time each turn, draw a card.")
+
+
+# ---- Who and what is meant ----
+
+
+def test_another_player_is_somebody() -> None:
+    name = new(
+        "Test Well", "At the beginning of each other player's draw step, that player draws a card."
+    )
+    play(f"""
+      me: {name}
+      to opp main
+      = opp hand 2 Wastes
+      to my main
+      = me hand Wastes
+    """)
+
+
+def test_mana_of_any_type_for_a_card_that_became_a_spell() -> None:
+    name = new(
+        "Test Thief",
+        "Exile the top card of target opponent's library. You may cast that card for as long as it "
+        "remains exiled, and mana of any type can be spent to cast that spell.",
+        "Sorcery",
+    )
+    play(f"""
+      me hand: {name}
+      me lands: 4 Swamp; 3 Island; 1 Plains; 1 Forest
+      opp library: Hill Giant
+      cast {name}
+      cast Hill Giant
+      = me board Hill Giant
+    """)

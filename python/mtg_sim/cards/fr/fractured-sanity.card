@@ -1,0 +1,15 @@
+// Fractured Sanity | 8ed69bfe
+// parts: 2
+(name: "Fractured Sanity", mana_cost: "{U}{U}{U}", types: [Sorcery], abilities: [Spell(effects: [Mill(who: Opponents, count: N(14))]), Triggered(when: Does(act: Cycle, what: [This]), body: (effects: [Mill(who: Opponents, count: N(4))])), Named(word: Cycling, cost: [Mana("{1}{U}")])])
+
+- cast
+me hand: Fractured Sanity
+cast Fractured Sanity
+= opp library 16
+= me library 30
+
+- cycled
+me hand: Fractured Sanity
+activate Fractured Sanity
+= opp library 26
+= me library 29

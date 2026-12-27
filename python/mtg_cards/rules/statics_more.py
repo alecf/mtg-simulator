@@ -522,7 +522,7 @@ def noted(t: Text, name: str, cond: str) -> str:
 def with_notes(p: Parser, found: list[str]) -> list[str]:
     said = dict.fromkeys(re.findall(r'SoAsCast\("([^"]+)"\)', " ".join(found)))
     notes = p.__dict__.get("notes", {})
-    return [*(f'NotesAsCast(name: "{n}", only_if: {notes[n]})' for n in said), *found]
+    return [*(f'NotesAsCast(name: "{n}", only_if: {notes[n]})' for n in said if n in notes), *found]
 
 
 TOGETHER.append(with_notes)

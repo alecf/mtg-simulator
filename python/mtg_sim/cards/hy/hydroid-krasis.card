@@ -1,0 +1,16 @@
+// Hydroid Krasis | 64af865c
+(name: "Hydroid Krasis", mana_cost: "{X}{G}{U}", types: [Creature], subtypes: ["Jellyfish", "Hydra", "Beast"], power: 0, toughness: 0, abilities: [Triggered(when: Casts(who: You, what: [This]), zone: Stack, body: (effects: [GainLife(who: You, amount: Half(of: X)), Draw(who: You, count: Half(of: X))])), Keyword(Flying), Keyword(Trample), Replace(would: Enter(), does: [Counters(kind: "+1/+1", count: X)])])
+
+- five
+me hand: Hydroid Krasis
+cast Hydroid Krasis -> 5
+= me life 22
+= me hand Wastes; Wastes
+= Hydroid Krasis 5/5
+
+- countered
+me hand: Hydroid Krasis; Counterspell
+cast Hydroid Krasis -> 4 ...
+cast Counterspell -> Hydroid Krasis
+= me life 22
+= me graveyard Counterspell; Hydroid Krasis

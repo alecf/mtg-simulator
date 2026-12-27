@@ -1,0 +1,18 @@
+// Crackling Doom | 97600206
+(name: "Crackling Doom", mana_cost: "{R}{W}{B}", types: [Instant], abilities: [Spell(effects: [Damage(to: Opponents, amount: N(2)), ForEach(what: Opponents, slot: "they", do: [Sacrifice(who: Slot("they"), what: [Type(Creature), Power(Ge, Highest(Power, All([Type(Creature), ControlledBy(Slot("they"))])))])])])])
+
+- the greatest
+me: Craw Wurm
+opp: Memnite; Hill Giant; Serra Angel
+me hand: Crackling Doom
+cast Crackling Doom
+= opp life 18
+= opp board Hill Giant; Memnite
+= me board Craw Wurm
+= me life 20
+
+- tied
+opp: Memnite; Hill Giant; Trained Armodon
+me hand: Crackling Doom
+cast Crackling Doom -> Trained Armodon
+= opp board Hill Giant; Memnite

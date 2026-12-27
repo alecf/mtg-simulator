@@ -1,0 +1,22 @@
+// Nylea, Keen-Eyed | c96a6e1e
+(name: "Nylea, Keen-Eyed", mana_cost: "{3}{G}", supertypes: [Legendary], types: [Enchantment, Creature], subtypes: ["God"], power: 5, toughness: 6, abilities: [Keyword(Indestructible), Static(what: [This], only_if: Compare(Devotion(to: [Green]), Lt, N(5)), does: [LoseCardTypes([Creature])]), CostChange(of: Spells(cast_by: You, what: [Type(Creature)]), by: Less(mana: "{1}")), Activated(cost: [Mana("{2}{G}")], body: (effects: [Note(what: Top(), slot: "it"), Reveal(what: Slot("it")), If(cond: Is(Slot("it"), [Type(Creature)]), then: [Move(what: Slot("it"), to: Hand)], or_else: [May(then: [Move(what: Slot("it"), to: Graveyard)])])]))])
+
+- a creature, and not
+me: Nylea, Keen-Eyed
+me library: Hill Giant; Shock; Divination
+activate Nylea, Keen-Eyed
+= me hand Hill Giant
+= opp saw Hill Giant
+activate Nylea, Keen-Eyed -> yes
+= me graveyard Shock
+activate Nylea, Keen-Eyed -> no
+= me top Divination
+= me untapped 11
+
+- devotion four
+me: Nylea, Keen-Eyed; Leatherback Baloth
+= Nylea, Keen-Eyed isnt Creature
+
+- devotion five
+me: Nylea, Keen-Eyed; Leatherback Baloth; Llanowar Elves
+= Nylea, Keen-Eyed is Creature

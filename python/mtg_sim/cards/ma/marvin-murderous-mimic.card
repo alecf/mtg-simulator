@@ -1,0 +1,17 @@
+// Marvin, Murderous Mimic | 4bb2a2aa
+(name: "Marvin, Murderous Mimic", mana_cost: "{2}", supertypes: [Legendary], types: [Artifact, Creature], subtypes: ["Toy"], power: 2, toughness: 2, abilities: [Static(what: [This], does: [GainActivated(All([Type(Creature), ControlledBy(You), Not(NameOf(This))]))])])
+
+- of mine, not of theirs
+me: Marvin, Murderous Mimic; Prodigal Sorcerer
+opp: Shivan Dragon
+activate Marvin, Murderous Mimic -> opp
+= opp life 19
+= Marvin, Murderous Mimic tapped
+= Prodigal Sorcerer untapped
+= me cant activate Marvin, Murderous Mimic
+
+- it is gone with the other
+me: Marvin, Murderous Mimic; Prodigal Sorcerer; Mind Stone
+me hand: Unsummon
+cast Unsummon -> Prodigal Sorcerer
+= me cant activate Marvin, Murderous Mimic

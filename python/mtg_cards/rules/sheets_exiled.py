@@ -97,9 +97,14 @@ def link_one(text: str) -> str:
 
 
 def given_away(text: str) -> list[str]:
-    """The abilities of other objects in this one."""
-    out = []
+    """The abilities of other objects in this one. An emblem knows what its maker has exiled."""
+    out, emblem = [], 0
     for m in re.finditer(r"\b(?:Gain|Emblem|AddText)\(|\babilities: \[", text):
+        if m.start() < emblem:
+            continue
+        if m[0] == "Emblem(":
+            emblem = closing(text, m.end() - 1)
+            continue
         out.append(text[m.start() : closing(text, m.end() - 1)])
     return out
 
@@ -116,7 +121,9 @@ def link_up(parser: Parser, abilities: list[str]) -> list[str]:
         r"\b(?:Exile|ExileTop)\((?!what: \[This\])", re.sub(r"what: \[[^\n]*?In\(Exile\)", "", text)
     ) and (re.search(r"\bcost: \[[^\n]*\bExile\(what: \[(?!This\])", text)):
         raise Refused("what is exiled as a cost")
-    if any(EXILED in x for a in abilities for x in given_away(a)):
+    if "exiled with this emblem" in parser.about or any(
+        EXILED in x for a in abilities for x in given_away(a)
+    ):
         raise Refused("which object exiled it")
     if "face_down: " in text and OF_A_KIND.search(text):
         raise Refused("what a face-down card is like")

@@ -1,0 +1,12 @@
+// Whelming Wave | 5f5de63c
+(name: "Whelming Wave", mana_cost: "{2}{U}{U}", types: [Sorcery], abilities: [Spell(effects: [Move(what: All([Type(Creature), Not(Subtype("Kraken")), Not(Subtype("Leviathan")), Not(Subtype("Octopus")), Not(Subtype("Serpent"))]), to: Hand)])])
+
+- all but those
+me: Hill Giant; Mind Stone
+opp: Memnite; Sea Serpent; Giant Octopus; Kraken Hatchling
+me hand: Whelming Wave
+cast Whelming Wave
+= me board Mind Stone
+= me hand Hill Giant
+= opp hand Memnite
+= opp board Giant Octopus; Kraken Hatchling; Sea Serpent

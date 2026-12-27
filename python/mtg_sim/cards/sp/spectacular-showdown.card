@@ -1,0 +1,24 @@
+// Spectacular Showdown | c00f4e3f
+(name: "Spectacular Showdown", mana_cost: "{1}{R}", types: [Sorcery], abilities: [Spell(targets: [(what: [Type(Creature)])], effects: [PutCounters(kind: "double strike", on: Target(0)), Lasting(what: Those(Target(0), [CanGetCounters]), does: [Goaded], until: NextTurn(You))]), Named(word: Overload, cost: [Mana("{4}{R}{R}{R}")])])
+
+- one
+me: Memnite
+opp: Hill Giant
+me hand: Spectacular Showdown
+cast Spectacular Showdown -> Hill Giant
+= Hill Giant has double strike
+= Hill Giant is goaded
+= Memnite isnt goaded
+to my main
+= Hill Giant isnt goaded
+= Hill Giant has double strike
+
+- each
+me: Memnite
+opp: Hill Giant
+me hand: Spectacular Showdown
+cast Spectacular Showdown -> Alternative cost 3
+= Hill Giant is goaded
+= Memnite has double strike
+to opp main
+= Hill Giant is goaded

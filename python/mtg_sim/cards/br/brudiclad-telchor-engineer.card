@@ -1,0 +1,31 @@
+// Brudiclad, Telchor Engineer | 717b7c3e
+(name: "Brudiclad, Telchor Engineer", mana_cost: "{4}{U}{R}", supertypes: [Legendary], types: [Artifact, Creature], subtypes: ["Phyrexian", "Artificer"], power: 4, toughness: 4, abilities: [Static(what: [Type(Creature), Token, ControlledBy(You)], does: [Gain([Keyword(Haste)])]), Triggered(when: Step(step: BeginCombat, whose: You), body: (effects: [Create(token: New(colors: [Blue], types: [Artifact, Creature], subtypes: ["Phyrexian", "Myr"], power: N(2), toughness: N(1))), Choose(from: [Token, ControlledBy(You)], min: N(0), slot: "it"), BecomeCopy(what: All([Token, ControlledBy(You), Not(Among(Slot("it")))]), of: Slot("it"), until: Forever)]))])
+
+- all become Myr
+me: Brudiclad, Telchor Engineer; Memnite
+me hand: Raise the Alarm
+cast Raise the Alarm
+to my combat -> Phyrexian Myr
+= me count Myr 3
+= Phyrexian Myr 2/1
+= Phyrexian Myr is blue
+= Phyrexian Myr is Artifact
+= Phyrexian Myr has haste
+= Memnite 1/1
+to my main
+= me count Myr 3
+
+- all become Soldiers
+me: Brudiclad, Telchor Engineer
+me hand: Raise the Alarm
+cast Raise the Alarm
+to my combat -> Soldier
+= me count Soldier 3
+
+- none
+me: Brudiclad, Telchor Engineer
+me hand: Raise the Alarm
+cast Raise the Alarm
+to my combat -> none
+= me count Soldier 2
+= me count Myr 1

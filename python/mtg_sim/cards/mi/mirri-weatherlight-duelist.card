@@ -1,0 +1,30 @@
+// Mirri, Weatherlight Duelist | 0e9f8365
+// despite: the creatures are those that can block or attack, so the filter only says whose
+(name: "Mirri, Weatherlight Duelist", mana_cost: "{1}{G}{W}", supertypes: [Legendary], types: [Creature], subtypes: ["Cat", "Warrior"], power: 3, toughness: 2, abilities: [Keyword(FirstStrike), Triggered(when: Attacks(what: [This]), body: (effects: [ForEach(what: Opponents, slot: "they", do: [Rules(rules: [Cant(what: BlockMoreThan(n: 1, what: [ControlledBy(Slot("they"))]))], until: EndOfCombat)])])), Cant(what: AttackMoreThan(n: 1, whom: You), only_if: Is(This, [Tapped]))])
+
+- one blocker
+me: Mirri, Weatherlight Duelist; Hill Giant; Lure (on Hill Giant)
+opp: Memnite; Memnite
+attack Mirri, Weatherlight Duelist; Hill Giant
+= opp life 17
+= Hill Giant damage 1
+
+- only if she attacks
+me: Mirri, Weatherlight Duelist; Hill Giant; Lure (on Hill Giant)
+opp: Memnite; Memnite
+attack Hill Giant
+= Hill Giant damage 2
+
+- one attacker
+me: Mirri, Weatherlight Duelist (tapped); Grand Melee
+opp: Memnite; Memnite; Memnite
+start: opp main
+to opp main2
+= me life 19
+
+- untapped
+me: Mirri, Weatherlight Duelist; Grand Melee
+opp: Memnite; Memnite; Memnite
+start: opp main
+to opp main2
+= me life 18
