@@ -72,12 +72,31 @@ GREATEST = re.compile(
 )
 
 
+def from_you(does: str) -> list[str]:
+    """ "Starting with you, each player": in turn order from there, whoever's turn it is."""
+    others = 'ForEach(what: Those(Players, [Player, Not(Among(You))]), slot: "p", after_you: true'
+    return [f'ForEach(what: You, slot: "p", do: [{does}])', f"{others}, do: [{does}])"]
+
+
+#: How each player pays into "the total amount of mana paid this way".
+PAYS_IN = (
+    f'MayPay(who: {EACH}, cost: [Mana("{{X}}")], choose_x: true, '
+    'then: [Remember(slot: "paid", value: Sum([Stored("paid"), X]))])'
+)
+
+
 def for_each(who: str, choose: str) -> str:
     """Each of these players' things are chosen, one player after the other. [CR 101.4]"""
-    return (
-        f'ForEach(what: {who}, slot: "p", do: [{choose}slot: "theirs"), '
-        f'Note(what: Each([{CHOSEN}, Slot("theirs")]), slot: "chosen")])'
-    )
+    return f'ForEach(what: {who}, slot: "p", do: [{keeps(choose)}])'
+
+
+def keeps(choose: str) -> str:
+    return f'{choose}slot: "theirs"), Note(what: Each([{CHOSEN}, Slot("theirs")]), slot: "chosen")'
+
+
+def for_each_said(said: str, who: str, choose: str) -> list[str]:
+    """The same, for "each player" or "starting with you, each player"."""
+    return from_you(keeps(choose)) if said.startswith("starting") else [for_each(who, choose)]
 
 
 WHAT = r"[^.,]+?"
@@ -110,7 +129,7 @@ def they_choose(t: Text, m: re.Match[str]) -> list[str]:
     choose, what = pick(t, m[2], m[3], EACH, EACH)
     t.notes["picked many"] = t.notes["picked many"] or ("yes" if "each" in m[1] else "")
     t.notes["picked for"] = who
-    out = [for_each(who, choose)]
+    out = for_each_said(m[1], who, choose)
     if m[4]:
         rest = t.filters(singular(m[5]) if m[5] else what)
         out.append(
@@ -137,7 +156,7 @@ def they_choose_any(t: Text, m: re.Match[str]) -> list[str]:
     choose, _ = pick(t, "up to one" if "may" in m[2] else m[3], m[4], theirs, EACH)
     t.notes |= {"picked many": "yes", "picked for": who}
     t.unclear = True
-    return [for_each(who, choose)]
+    return for_each_said(m[1], who, choose)
 
 
 @rule(rf"(an opponent|target opponent|target player|that player|defending player) chooses (an?|{SEVERAL}) ({WHAT}) you control")  # fmt: skip

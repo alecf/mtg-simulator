@@ -336,3 +336,16 @@ def test_all_have_chosen_what_they_discard() -> None:
     assert seen[:2] == [(0, ([4, 5], [])), (1, ([4, 5], []))]
     assert (len(t.cards("hand")), len(t.cards("hand", 1))) == (2, 3)
     assert t.life() == (10, 10)
+
+
+def test_done_once_whoever_wants_it() -> None:
+    """Distant Memories."""
+    name = new(
+        "Test Memories",
+        "Search your library for a card, exile it, then shuffle. Any opponent may have you put "
+        "that card into your hand. If no player does, you draw three cards.",
+    )
+    for yes, hand, exiled in (True, 1, 0), (False, 3, 1):
+        t = Table([], [name])
+        t.cast(name, "Forest", yes=yes)
+        assert (len(t.cards("hand")), len(t.cards("exile"))) == (hand, exiled)

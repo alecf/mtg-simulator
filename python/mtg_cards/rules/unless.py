@@ -61,6 +61,20 @@ def unless(t: Text, m: re.Match[str]) -> list[str]:
 NOBODY = 'Compare(Count(Slot("paid")), Eq, N(0))'
 
 
+def one_thing(does: list[Tree]) -> bool:
+    """What was named before is moved, whoever it is that wants it, and noted if it was."""
+    move, *rest = does
+    return (
+        isinstance(move, Node)
+        and move.name == "Move"
+        and isinstance(what := move.get("what"), Node)
+        and what.name == "Slot"
+        and what != THEY
+        and THEY not in nodes(move)
+        and all(isinstance(e, Node) and e.name == "If" for e in rest)
+    )
+
+
 def anyone(t: Text, people: str, said: str, then: list[str] | None = None) -> list[str]:
     """Each of them has the choice in turn, whatever those before did, and it is noted if one does it.
 
@@ -86,6 +100,12 @@ def anyone(t: Text, people: str, said: str, then: list[str] | None = None) -> li
                 write(in_turn(people, [first])),
                 *(write(for_all(e, read('Slot("paid")'))) for e in theirs),
             ]
+        if first.name == "May" and theirs and one_thing(theirs):
+            # "Have you put that card into your hand": once, if anybody wants it.
+            first.set("then", [as_well("paid", THEY)])
+            some = read('Compare(Count(Slot("paid")), Ge, N(1))')
+            once = Node("If", [("cond", some), ("then", theirs[:1])])
+            return [write(in_turn(people, [first])), write(once)]
         if first.name == "MayPay":
             first.set("then", [*([] if then else [read(noted)]), *theirs])
     return [write(e) for e in everybody(t, people, does)]
