@@ -105,6 +105,9 @@ def either(t: Text, usual: str, cond: str, other: str, rest: str) -> list[str]:
     before = len(t.targets)
     first = deepcopy(t)
     done = first.effects(f"{usual}.{after}")
+    if t.begun and "Arrange(" in str(done):
+        # The card isn't kept apart from the library, which was shuffled already.
+        raise Refused(f"where the card was: {usual!r}")
     alone = deepcopy(t)
     just = alone.effects(usual + ".")
     middle = len(alone.targets)
@@ -209,7 +212,7 @@ def instead_if_so(t: Text, m: re.Match[str]) -> list[str]:
 @more("condition", r"you cast this spell during your main phase")
 def in_main_phase(t: Text, m: re.Match[str]) -> str:
     # It resolves in the phase in which it was cast. A copy wasn't cast.
-    return f"AllOf([WasCast(This), {t.condition('it is your main phase')}])"
+    return f"AllOf([WasCast(You), {t.condition('it is your main phase')}])"
 
 
 @more(
