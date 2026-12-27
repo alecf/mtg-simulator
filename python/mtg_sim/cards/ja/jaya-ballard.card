@@ -1,6 +1,6 @@
 // Jaya Ballard | 9d22d784
 // untested: a test can't show that a fourth card can't be chosen; all else was changed in turn
-(name: "Jaya Ballard", mana_cost: "{2}{R}{R}{R}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Jaya"], loyalty: 5, abilities: [Activated(cost: [Loyalty(N(1))], body: (effects: [AddManaOf(choices: These([Red]), count: N(3), only: [Cast([OneOf([Type(Instant), Type(Sorcery)])])])])), Activated(cost: [Loyalty(N(1))], body: (effects: [Choose(from: [In(Hand), OwnedBy(You)], min: N(0), max: N(3), slot: "those"), Discard(who: You, these: Slot("those"), slot: "gone"), Draw(who: You, count: Count(Slot("those")))])), Activated(cost: [Loyalty(N(-8))], body: (effects: [Emblem(abilities: [MayPlayFrom(from: Graveyard, what: [OneOf([Type(Instant), Type(Sorcery)])]), Replace(would: Move(what: [Spell, CastFrom(Graveyard), ControlledBy(You), OneOf([Type(Instant), Type(Sorcery)])], from: Stack, to: Graveyard), does: [To(zone: Exile)])])]))])
+(name: "Jaya Ballard", mana_cost: "{2}{R}{R}{R}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Jaya"], loyalty: 5, abilities: [Activated(cost: [Loyalty(N(1))], body: (effects: [AddManaOf(choices: These([Red]), count: N(3), only: [Cast([OneOf([Type(Instant), Type(Sorcery)])])])])), Activated(cost: [Loyalty(N(1))], body: (effects: [Choose(from: [In(Hand), OwnedBy(You)], min: N(0), max: N(3), slot: "those"), Discard(who: You, these: Slot("those"), slot: "gone"), Draw(who: You, count: Count(Slot("those")))])), Activated(cost: [Loyalty(N(-8))], body: (effects: [Emblem(abilities: [MayPlayFrom(from: Graveyard, what: [OneOf([Type(Instant), Type(Sorcery)])], gains: [Gain([Replace(would: Move(what: [This], from: Stack, to: Graveyard), zone: Stack, does: [To(zone: Exile)])])])])]))])
 
 - three cards
 me: Jaya Ballard (loyalty 5)
@@ -30,3 +30,12 @@ cast Lava Spike -> opp
 cast Shock -> opp
 = me graveyard Hill Giant; Shock
 = Jaya Ballard loyalty 1
+
+- not by way of the emblem
+me: Jaya Ballard (loyalty 8)
+me graveyard: Flame Jab
+me hand: Mountain
+activate Jaya Ballard #3
+cast Flame Jab -> Flame Jab; opp
+= opp life 19
+= me graveyard has Flame Jab
