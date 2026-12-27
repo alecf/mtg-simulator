@@ -6,6 +6,7 @@ from typing import Any
 import pytest
 from test_library import OPPONENT
 from test_rules_costs import Poor, meaning, new
+from test_rules_costs_pay import play
 
 from mtg_cards import Refused
 from mtg_sim import types as T
@@ -119,3 +120,106 @@ def test_paying_that_to_cast_it() -> None:
     name = new("Test Hazard", text, mana_cost="{5}{R}")
     assert Poor(["Mountain", "Grizzly Bears"], [name]).can_cast(name)
     assert not Poor(["Mountain", "Hill Giant"], [name]).can_cast(name)
+
+
+# ---- Whose library it was, and what was attached before ----
+
+
+def test_only_their_own_library() -> None:
+    """An opponent who searches yours hasn't searched "their library"."""
+    trap = new(
+        "Test Archive Trap",
+        "If an opponent searched their library this turn, you may pay {0} rather than pay this "
+        "spell's mana cost.\nTarget opponent mills thirteen cards.",
+        "Instant",
+        mana_cost="{3}{U}{U}",
+    )
+    bribe = new(
+        "Test Bribe",
+        "Search target opponent's library for a creature card and put that card onto the battlefield "
+        "under your control. Then that player shuffles.",
+        "Sorcery",
+    )
+    fetch = new(
+        "Test Fetch",
+        "Search your library for a basic land card, reveal it, put it into your hand, then shuffle.",
+        "Sorcery",
+        mana_cost="{U}",
+    )
+    for searched, can in ((bribe, "cant"), (fetch, "can")):
+        play(f"""
+          start: opp main
+          me hand: {trap}
+          me lands: none
+          me library: Hill Giant
+          opp hand: {searched}
+          = me cant cast {trap}
+          opp cast {searched}
+          = me {can} cast {trap}
+        """)
+    # Yours doesn't count either.
+    play(f"""
+      me hand: {trap}; {fetch}
+      me lands: 1 Island
+      cast {fetch}
+      = me cant cast {trap}
+    """)
+
+
+def test_only_what_was_attached_before_is_spared() -> None:
+    """[CR 702.16p]"""
+    blessing = new(
+        "Test Benevolence",
+        "Flash\nEnchant creature\nAs this Aura enters, choose a color.\nEnchanted creature has "
+        "protection from the chosen color. This effect doesn't remove Auras and Equipment you "
+        "control that are already attached to it.",
+        "Enchantment — Aura",
+        mana_cost="{W}",
+    )
+    curse = new(
+        "Test Curse",
+        "Enchant creature\nEnchanted creature gets +1/+1.",
+        "Enchantment — Aura",
+        mana_cost="{B}",
+    )
+    blade = new(
+        "Test Blade of Ink",
+        "Equipped creature gets +2/+0.\nEquip {0}",
+        "Artifact — Equipment",
+        mana_cost="{1}",
+    )
+    ink = new("Test Ink", "Target permanent becomes black until end of turn.", "Instant")
+    # Yours stays and the opponent's doesn't, though both were there.
+    play(f"""
+      start: opp main
+      me: Hill Giant
+      me hand: {blessing}; {curse}
+      opp hand: {curse}
+      opp cast {curse} -> Hill Giant
+      to my main
+      cast {curse} -> Hill Giant
+      cast {blessing} -> Hill Giant; black
+      = me board Hill Giant; {curse}; {blessing}
+      = opp board none
+      = Hill Giant 4/4
+    """)
+    # What comes later can't be attached, whoever controls it.
+    play(f"""
+      me: Hill Giant; Gray Ogre
+      me hand: {blessing}; {curse}
+      cast {blessing} -> Hill Giant; black
+      = cast {curse} targets Gray Ogre
+    """)
+    # Attached later while it could be, it isn't one of those that were there already.
+    for first, power in ((True, 5), (False, 3)):
+        equip = f"activate {blade} -> Hill Giant"
+        bless = f"cast {blessing} -> Hill Giant; black"
+        play(f"""
+          me: Hill Giant; {blade}
+          me hand: {blessing}; {ink}
+          {equip if first else bless}
+          {bless if first else equip}
+          cast {ink} -> {blade}
+          = me board Hill Giant; {blade}; {blessing}
+          = Hill Giant {power}/3
+        """)
