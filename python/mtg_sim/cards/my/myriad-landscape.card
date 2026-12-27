@@ -1,0 +1,63 @@
+// Myriad Landscape | 2e4b863c
+(name: "Myriad Landscape", types: [Land], abilities: [Replace(would: Enter(), does: [Tapped]), Activated(cost: [Tap], body: (effects: [AddMana([Colorless])])), Activated(cost: [Mana("{2}"), Tap, Sacrifice(what: [This])], body: (effects: [Search(what: [Supertype(Basic), Type(Land)], slot: "it"), If(cond: Is(Slot("it"), [Subtype("Plains")]), then: [Search(what: [Supertype(Basic), Type(Land), Subtype("Plains"), Not(Among(Slot("it")))], again: true, slot: "it 2")], or_else: [If(cond: Is(Slot("it"), [Subtype("Island")]), then: [Search(what: [Supertype(Basic), Type(Land), Subtype("Island"), Not(Among(Slot("it")))], again: true, slot: "it 2")], or_else: [If(cond: Is(Slot("it"), [Subtype("Swamp")]), then: [Search(what: [Supertype(Basic), Type(Land), Subtype("Swamp"), Not(Among(Slot("it")))], again: true, slot: "it 2")], or_else: [If(cond: Is(Slot("it"), [Subtype("Mountain")]), then: [Search(what: [Supertype(Basic), Type(Land), Subtype("Mountain"), Not(Among(Slot("it")))], again: true, slot: "it 2")], or_else: [If(cond: Is(Slot("it"), [Subtype("Forest")]), then: [Search(what: [Supertype(Basic), Type(Land), Subtype("Forest"), Not(Among(Slot("it")))], again: true, slot: "it 2")])])])])]), Move(what: Each([Slot("it"), Slot("it 2")]), to: Battlefield, tapped: true), Shuffle()]))])
+
+- two of Plains
+me: Myriad Landscape
+me lands: 2 Wastes
+me library: Plains; Island; Plains; Hill Giant
+activate Myriad Landscape -> Plains; Plains
+= me count Plains 2
+= me untapped 0
+
+- two of Island
+me: Myriad Landscape
+me lands: 2 Wastes
+me library: Island; Swamp; Island; Hill Giant
+activate Myriad Landscape -> Island; Island
+= me count Island 2
+= me untapped 0
+
+- two of Swamp
+me: Myriad Landscape
+me lands: 2 Wastes
+me library: Swamp; Mountain; Swamp; Hill Giant
+activate Myriad Landscape -> Swamp; Swamp
+= me count Swamp 2
+= me untapped 0
+
+- two of Mountain
+me: Myriad Landscape
+me lands: 2 Wastes
+me library: Mountain; Forest; Mountain; Hill Giant
+activate Myriad Landscape -> Mountain; Mountain
+= me count Mountain 2
+= me untapped 0
+
+- two of Forest
+me: Myriad Landscape
+me lands: 2 Wastes
+me library: Forest; Plains; Forest; Hill Giant
+activate Myriad Landscape -> Forest; Forest
+= me count Forest 2
+= me untapped 0
+
+- shuffled
+me: Myriad Landscape
+me library: Shock; Shock; Forest
+activate Myriad Landscape -> Forest
+= me top Wastes
+
+- only one
+me: Myriad Landscape
+me lands: 2 Wastes
+me library: Forest; Island
+activate Myriad Landscape -> Forest
+= me count Forest 1
+= me board Wastes; Wastes
+
+- Wastes have no land type
+me: Myriad Landscape
+me lands: 2 Swamp
+me library: Forest; Island
+activate Myriad Landscape -> Wastes
+= me board Wastes

@@ -1,0 +1,33 @@
+// Repulsive Mutation | 6981b62d
+(name: "Repulsive Mutation", mana_cost: "{X}{G}{U}", types: [Instant], abilities: [Spell(targets: [(what: [Type(Creature), ControlledBy(You)]), (what: [In(Stack), Spell], min: N(0))], effects: [PutCounters(kind: "+1/+1", count: X, on: Target(0)), MayPay(who: Controller(Target(1)), cost: [Generic(Highest(Power, All([Type(Creature), ControlledBy(You)])))], or_else: [Counter(Target(1))])])])
+
+- countered
+me: Hill Giant; Memnite
+me hand: Repulsive Mutation
+start: opp main
+opp hand: Craw Wurm
+opp lands: 10 Forest
+opp cast Craw Wurm ...
+cast Repulsive Mutation -> 2; Memnite; Craw Wurm
+resolve
+= Memnite 3/3
+= opp board Craw Wurm
+= opp untapped 1
+
+- can't pay
+me: Hill Giant; Memnite
+me hand: Repulsive Mutation
+start: opp main
+opp hand: Craw Wurm
+opp lands: 8 Forest
+opp cast Craw Wurm ...
+cast Repulsive Mutation -> 2; Memnite; Craw Wurm
+resolve
+= opp board none
+= opp graveyard Craw Wurm
+
+- only counters
+me: Memnite
+me hand: Repulsive Mutation
+cast Repulsive Mutation -> 3
+= Memnite 4/4

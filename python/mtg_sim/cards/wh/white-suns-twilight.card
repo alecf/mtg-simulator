@@ -1,0 +1,35 @@
+// White Sun's Twilight | 94a3f1b6
+(name: "White Sun's Twilight", mana_cost: "{X}{W}{W}", types: [Sorcery], abilities: [Spell(effects: [GainLife(who: You, amount: X), Create(count: X, token: New(types: [Artifact, Creature], subtypes: ["Phyrexian", "Mite"], power: N(1), toughness: N(1), abilities: [Named(word: Toxic, n: N(1)), Cant(what: Block(what: [This]))]), slot: "they"), If(cond: Compare(X, Ge, N(5)), then: [Destroy(All([Type(Creature), Not(Among(Slot("they")))]))])])])
+
+- four
+me: Memnite
+opp: Hill Giant
+me hand: White Sun's Twilight
+cast White Sun's Twilight -> 4
+= me life 24
+= me count Mite 4
+= Phyrexian Mite 1/1
+= Phyrexian Mite is Artifact
+= opp board Hill Giant
+to my main
+attack Phyrexian Mite
+= opp poison 1
+= opp life 19
+
+- five
+me: Memnite
+opp: Hill Giant; Mind Stone
+me hand: White Sun's Twilight
+cast White Sun's Twilight -> 5
+= me life 25
+= me board Phyrexian Mite; Phyrexian Mite; Phyrexian Mite; Phyrexian Mite; Phyrexian Mite
+= opp board Mind Stone
+
+- they can't block
+me: Grand Melee
+opp: Hill Giant
+me hand: White Sun's Twilight
+cast White Sun's Twilight -> 2
+to opp main
+opp attack Hill Giant
+= me life 19

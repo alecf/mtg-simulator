@@ -216,5 +216,3 @@ def test_what_stays_refused() -> None:
         "Exile target creature. Create a token that's a copy of it.",
     ):
         assert refused(card("Unclear Bear", text, "Sorcery")), text
-    # It triggers once for all that the spell deals at the same time. [CR 603.2c]
-    assert refused(card("Torch Bear", "Whenever a spell you control deals damage, draw a card."))

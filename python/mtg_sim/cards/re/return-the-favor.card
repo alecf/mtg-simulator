@@ -1,0 +1,12 @@
+// Return the Favor | e50908af
+// despite: `new_targets` is an offer
+(name: "Return the Favor", mana_cost: "{R}{R}", types: [Instant], abilities: [Keyword(Spree), Spell(modes: (max: 2, options: [(cost: [Mana("{1}")], targets: [(what: [In(Stack), OneOf([AllOf([Spell, OneOf([Type(Instant), Type(Sorcery)])]), TriggeredAbility, ActivatedAbility])])], effects: [Copy(what: Target(0), new_targets: true)]), (cost: [Mana("{1}")], targets: [(what: [In(Stack), OneOf([Spell, TriggeredAbility, ActivatedAbility]), TargetCount(Eq, 1)])], effects: [ChangeTargets(what: Target(0), how: All)])]))])
+
+- both
+me lands: 4 Mountain
+me hand: Return the Favor
+opp hand: Lightning Bolt
+opp cast Lightning Bolt -> me ...
+cast Return the Favor -> mode 1; mode 2; opp
+= opp life 14
+= me life 20

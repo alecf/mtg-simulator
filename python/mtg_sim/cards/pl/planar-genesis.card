@@ -1,0 +1,26 @@
+// Planar Genesis | 7a1219ed
+(name: "Planar Genesis", mana_cost: "{G}{U}", types: [Instant], abilities: [Spell(effects: [Note(what: Top(count: N(4)), slot: "top"), Reveal(what: Slot("top"), to: You), Choose(from: [In(Library), Among(Slot("top")), Type(Land)], min: N(0), slot: "land"), Move(what: Slot("land"), to: Battlefield, tapped: true), If(cond: Compare(Count(Slot("land")), Eq, N(0)), then: [Choose(from: [In(Library), Among(Slot("top"))], slot: "it"), Move(what: Slot("it"), to: Hand)]), Move(what: Those(Slot("top"), [In(Library)]), to: Library, bottom: true, random: true)])])
+
+- a land
+me hand: Planar Genesis
+me library: Shock; Mishra's Factory; Hill Giant; Memnite; Ornithopter
+cast Planar Genesis -> Mishra's Factory
+= me board Mishra's Factory
+= Mishra's Factory tapped
+= me hand none
+= me top Ornithopter
+= opp unseen Shock
+
+- another card
+me hand: Planar Genesis
+me library: Shock; Mishra's Factory; Hill Giant; Memnite; Ornithopter
+cast Planar Genesis -> none; Memnite
+= me board none
+= me hand Memnite
+= me top Ornithopter
+
+- a land in the hand
+me hand: Planar Genesis
+me library: Shock; Mishra's Factory; Hill Giant; Memnite; Ornithopter
+cast Planar Genesis -> none; Mishra's Factory
+= me hand Mishra's Factory

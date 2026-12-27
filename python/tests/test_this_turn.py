@@ -87,6 +87,11 @@ def test_something_else_instead() -> None:
     assert abilities(card(text, "Instant")) == written(spell)
 
 
+def test_one_opponent_alone_has_to_have_lost_that_much() -> None:
+    ron = PARSER.card(card(f"{END}if an opponent lost 3 or more life this turn, draw a card."))
+    assert 'only_if: Compare(Most(of: Opponents, each: LifeLost(Slot("it"))), Ge, N(3))' in ron
+
+
 @pytest.mark.parametrize(
     "text",
     [

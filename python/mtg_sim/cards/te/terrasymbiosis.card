@@ -1,0 +1,12 @@
+// Terrasymbiosis | 09890f7b
+(name: "Terrasymbiosis", mana_cost: "{2}{G}", types: [Enchantment], abilities: [Triggered(when: CountersPut(kind: "+1/+1", what: [Type(Creature), ControlledBy(You)], by: You), do_once: true, body: (effects: [May(then: [Draw(who: You, count: TriggeringAmount)])]))])
+
+- two
+me: Terrasymbiosis; Memnite; Ornithopter
+me hand: Battlegrowth; Battlegrowth; Battlegrowth
+cast Battlegrowth -> Memnite; no
+= me hand Battlegrowth; Battlegrowth
+cast Battlegrowth -> Memnite; yes
+= me hand Battlegrowth; Wastes
+cast Battlegrowth -> Memnite
+= me hand Wastes

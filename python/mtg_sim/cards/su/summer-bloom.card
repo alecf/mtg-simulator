@@ -1,0 +1,15 @@
+// Summer Bloom | 9cce75fd
+(name: "Summer Bloom", mana_cost: "{1}{G}", types: [Sorcery], abilities: [Spell(effects: [Rules(rules: [MoreLands(3)])])])
+
+- four lands
+me hand: Summer Bloom; 6 Forest
+play Forest
+= me cant play Forest
+cast Summer Bloom
+play Forest
+play Forest
+play Forest
+= me cant play Forest
+to my main
+play Forest
+= me cant play Forest
