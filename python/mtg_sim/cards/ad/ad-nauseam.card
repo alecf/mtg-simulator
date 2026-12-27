@@ -1,0 +1,18 @@
+// Ad Nauseam | 77f0b8cf
+(name: "Ad Nauseam", mana_cost: "{3}{B}{B}", types: [Instant], abilities: [Spell(effects: [Process(does: [Note(what: You, slot: "done"), Note(what: Top(), slot: "it"), Reveal(what: Slot("it")), Remember(slot: "cost", value: ManaValue(Slot("it"))), Move(what: Slot("it"), to: Hand), LoseLife(who: You, amount: Stored("cost")), May(then: [Note(what: This, slot: "done")])], again: Is(Slot("done"), [In(Stack)]))])])
+
+- three times
+me hand: Ad Nauseam
+me library: Hill Giant; Island; Shock; Memnite
+cast Ad Nauseam -> yes; yes; no
+= me hand Hill Giant; Island; Shock
+= me life 15
+= opp saw Shock
+= opp unseen Memnite
+
+- once
+me hand: Ad Nauseam
+me library: Hill Giant; Island
+cast Ad Nauseam -> no
+= me hand Hill Giant
+= me life 16

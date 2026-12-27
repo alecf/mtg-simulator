@@ -1,0 +1,36 @@
+// Selvala, Heart of the Wilds | 25281573
+(name: "Selvala, Heart of the Wilds", mana_cost: "{1}{G}{G}", supertypes: [Legendary], types: [Creature], subtypes: ["Elf", "Scout"], power: 2, toughness: 3, abilities: [Triggered(when: Moves(what: [Type(Creature), Other], to: Battlefield), body: (effects: [If(cond: Not(Exists([Type(Creature), Not(Among(Triggering)), Power(Ge, Power(Triggering))])), then: [May(who: Controller(Triggering), then: [Draw(who: Controller(Triggering))])])])), Activated(cost: [Mana("{G}"), Tap], body: (effects: [AddManaOf(choices: AnyColor, count: Highest(Power, All([Type(Creature), ControlledBy(You)])))]))])
+
+- the strongest
+me: Selvala, Heart of the Wilds
+me hand: Hill Giant
+me library: Shock
+cast Hill Giant -> yes
+= me hand Shock
+
+- as strong as another
+me: Selvala, Heart of the Wilds
+opp: Hill Giant
+me hand: Hill Giant
+cast Hill Giant
+= me hand none
+
+- an opponent's
+me: Selvala, Heart of the Wilds
+opp hand: Hill Giant
+opp library: Shock
+start: opp main
+opp cast Hill Giant -> yes
+= opp hand Shock
+= me hand none
+
+- no
+me: Selvala, Heart of the Wilds
+me hand: Hill Giant
+cast Hill Giant -> no
+= me hand none
+
+- not herself
+me hand: Selvala, Heart of the Wilds
+cast Selvala, Heart of the Wilds
+= me hand none
