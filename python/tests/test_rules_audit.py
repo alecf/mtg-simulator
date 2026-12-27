@@ -4,7 +4,7 @@ makes it again."""
 import re
 
 import pytest
-from combat_texts import meaning, new
+from combat_texts import meaning, new, refused
 
 from mtg_playtest import script
 
