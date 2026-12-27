@@ -1,0 +1,17 @@
+// Kaito, Dancing Shadow | d1159335
+(name: "Kaito, Dancing Shadow", mana_cost: "{2}{U}{B}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Kaito"], loyalty: 3, abilities: [Triggered(when: Damage(source: [Type(Creature), ControlledBy(You)], to: [Player], combat_only: true), together: true, body: (effects: [Choose(from: [Among(Triggering)], min: N(0), slot: "it"), If(cond: Is(Slot("it"), []), then: [Move(what: Slot("it"), to: Hand), Rules(rules: [LoyaltyTwice([This])])])])), Activated(cost: [Loyalty(N(1))], body: (targets: [(what: [Type(Creature)], min: N(0))], effects: [Rules(rules: [Cant(what: Attack(what: [Among(Target(0))])), Cant(what: Block(what: [Among(Target(0))]))], until: NextTurn(You))])), Activated(cost: [Loyalty(N(0))], body: (effects: [Draw(who: You)])), Activated(cost: [Loyalty(N(-2))], body: (effects: [Create(token: New(types: [Artifact, Creature], subtypes: ["Drone"], power: N(2), toughness: N(2), abilities: [Keyword(Deathtouch), Triggered(when: Moves(what: [This], from: Battlefield), body: (effects: [LoseLife(who: Opponents, amount: N(2)), GainLife(who: You, amount: N(2))]))]))]))])
+
+- twice
+me: Kaito, Dancing Shadow (loyalty 3); Hill Giant; Runeclaw Bear
+attack Hill Giant; Runeclaw Bear -> Runeclaw Bear
+= opp life 15
+= me hand Runeclaw Bear
+activate Kaito, Dancing Shadow #1
+= me can activate Kaito, Dancing Shadow
+
+- once
+me: Kaito, Dancing Shadow (loyalty 3); Hill Giant
+attack Hill Giant -> none
+= me hand none
+activate Kaito, Dancing Shadow #1
+= me cant activate Kaito, Dancing Shadow

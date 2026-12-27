@@ -210,15 +210,27 @@ def all_who_want(t: Text, who: str, does: str) -> list[str]:
     found = they.effects(f"that player {does}.")
     if not all(re.match(AT_ONCE, e) for e in found):
         raise Refused(f"not at once: {does!r}")
-    if re.search(r'(?:count|amount): [^,]*Slot\("p"\)', str(found)):
-        raise Refused(f"another number for each: {does!r}")
+    for i, e in enumerate(found):
+        # Theirs is what they discard. Any other number is another one for each of them.
+        whole_hand = 'these: All([In(Hand), OwnedBy(Slot("p"))])'
+        if e.replace(whole_hand, "").count('Slot("p")') > 1:
+            if not e.startswith("Draw("):
+                raise Refused(f"another number for each: {does!r}")
+            # One player draws after the other in any case. [CR 121.2c]
+            one = e.replace('Slot("p")', 'Slot("one")')
+            found[i] = f'ForEach(what: Slot("did"), slot: "one", do: [{one}])'
     if they.targets or t.targets:
         raise Refused("targets of an offer")
+    want = 'May(who: Slot("p"), then: [Note(what: Each([Slot("did"), Slot("p")]), slot: "did")])'
+    # Nobody can discard a card they don't have, so they didn't. [CR 608.2d]
+    if any(e.startswith("Discard(") and "these: All(" not in e for e in found):
+        if any(e.startswith("Discard(") and "count:" in e for e in found):
+            raise Refused(f"how many of them can: {does!r}")
+        want = f'If(cond: Is(Slot("p"), [HasCards(Hand, Ge, N(1))]), then: [{want}])'
     t.notes["did"] = "yes"
     t.used_x |= they.used_x
     t.slots = they.slots
     return [
-        f'ForEach(what: {who}, slot: "p", do: [May(who: Slot("p"), then: ['
-        'Note(what: Each([Slot("did"), Slot("p")]), slot: "did")])])',
+        f'ForEach(what: {who}, slot: "p", do: [{want}])',
         *(e.replace('Slot("p")', 'Slot("did")') for e in found),
     ]

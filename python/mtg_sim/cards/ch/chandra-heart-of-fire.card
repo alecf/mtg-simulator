@@ -1,0 +1,31 @@
+// Chandra, Heart of Fire | 9615e2aa
+// despite: six {R} are written one by one
+(name: "Chandra, Heart of Fire", mana_cost: "{3}{R}{R}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Chandra"], loyalty: 5, abilities: [Activated(cost: [Loyalty(N(1))], body: (effects: [Discard(who: You, these: All([In(Hand), OwnedBy(You)])), Move(what: Top(count: N(3)), to: Exile, slot: "it"), Rules(rules: [MayPlay(what: Slot("it"))])])), Activated(cost: [Loyalty(N(1))], body: (targets: [(what: [AnyTarget])], effects: [Damage(to: Target(0), amount: N(2))])), Activated(cost: [Loyalty(N(-9))], body: (effects: [Choose(from: [In(Graveyard), OwnedBy(You), Color(Red), OneOf([Type(Instant), Type(Sorcery)])], min: N(0), max: N(99), slot: "some"), Search(what: [Color(Red), OneOf([Type(Instant), Type(Sorcery)])], max: N(99), slot: "found"), Move(what: Each([Slot("some"), Slot("found")]), to: Exile, slot: "it"), Shuffle(), Rules(rules: [MayPlay(what: Slot("it"))]), AddMana([Red, Red, Red, Red, Red, Red])]))])
+
+- six mana for them
+me: Chandra, Heart of Fire (loyalty 10)
+me lands: 1 Island
+me graveyard: 2 Lava Spike; Divination; Shock
+me library: Hill Giant; Lightning Strike; Shock; Shock
+activate Chandra, Heart of Fire #3 -> Lava Spike; Lava Spike; none; Lightning Strike; Shock
+= me exile 2 Lava Spike; Lightning Strike; Shock
+= me graveyard Divination; Shock
+= Chandra, Heart of Fire loyalty 1
+= me top Wastes
+cast Lava Spike -> opp
+cast Lightning Strike -> opp
+= opp life 14
+= me can cast Shock
+
+- nothing has to be found
+me: Chandra, Heart of Fire (loyalty 10)
+me graveyard: Shock
+activate Chandra, Heart of Fire #3 -> none
+= me graveyard Shock
+
+- only this turn
+me: Chandra, Heart of Fire (loyalty 10)
+me graveyard: Shock
+activate Chandra, Heart of Fire #3 -> Shock
+to my main
+= me cant cast Shock
