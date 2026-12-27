@@ -103,6 +103,7 @@ tests = [
   "crates/cards/tests/rules/triggers.rs::drawing_cards",
   "crates/cards/tests/rules/triggers.rs::dying_together",
   "crates/cards/tests/rules/triggers.rs::one_or_more",
+  "crates/cards/tests/rules/wanted_costs.rs::each_creature_that_is_dealt_damage",
   "crates/cards/tests/rules/wanted_too.rs::suspended_for_x",
 ]
 examples = [

@@ -84,6 +84,7 @@ tests = [
   "crates/cards/tests/rules/permissions.rs::mana_of_any_color",
   "crates/cards/tests/rules/permissions.rs::mana_of_any_color_is_not_colorless",
   "crates/cards/tests/rules/permissions.rs::mana_of_any_type_for_creature_spells",
+  "crates/cards/tests/rules/wanted_costs.rs::mana_of_any_type_for_the_card_that_was_exiled",
 ]
 
 ["609.5"]
