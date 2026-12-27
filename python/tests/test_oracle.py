@@ -3,6 +3,7 @@
 import gzip
 import json
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -67,6 +68,34 @@ def test_texts_are_kept_and_survive_being_offline(tmp_path: Path) -> None:
     broken = Texts(kept, (tmp_path / "gone").as_uri())
     broken.update()
     assert (broken.state, broken.of("Shock")) == ("failed", None)
+
+
+def test_what_an_older_version_kept_is_fetched_again_once(tmp_path: Path) -> None:
+    kept = tmp_path / "oracle.json"
+    old = read_bulk(lines())
+    del old["frame"]
+    kept.write_text(json.dumps(old))
+    bulk, index = tmp_path / "bulk.jsonl.gz", tmp_path / "index.json"
+    siege: dict[str, Any] = {
+        "name": "A // B",
+        "layout": "transform",
+        "card_faces": [{"name": "A", "defense": "5"}],
+    }
+    siege |= {"legalities": {"vintage": "legal"}}
+    bulk.write_bytes(gzip.compress(json.dumps(siege).encode()))
+    index.write_text(
+        json.dumps({"data": [{"type": "oracle_cards", "jsonl_download_uri": bulk.as_uri()}]})
+    )
+    texts = Texts(kept, index.as_uri())
+    assert (texts.outdated, texts.of("Shock")) == (True, SHOCK)
+    texts.update()
+    assert not texts.outdated
+    assert texts.cards["A // B"]["card_faces"][0]["defense"] == "5"
+    # Now it is recent and has everything.
+    index.unlink()
+    again = Texts(kept, index.as_uri())
+    again.update()
+    assert (again.state, again.outdated) == ("ready", False)
 
 
 @pytest.fixture
