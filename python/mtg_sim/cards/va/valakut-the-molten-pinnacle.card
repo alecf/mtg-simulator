@@ -1,0 +1,31 @@
+// Valakut, the Molten Pinnacle | cabb6533
+(name: "Valakut, the Molten Pinnacle", types: [Land], abilities: [Replace(would: Enter(), does: [Tapped]), Triggered(when: Moves(what: [Subtype("Mountain"), ControlledBy(You)], to: Battlefield), only_if: Compare(Count(All([Subtype("Mountain"), ControlledBy(You), Not(Among(Triggering))])), Ge, N(5)), body: (targets: [(what: [AnyTarget])], effects: [May(then: [Damage(to: Target(0), amount: N(3))])])), Activated(cost: [Tap], body: (effects: [AddMana([Red])]))])
+
+- the sixth
+me: Valakut, the Molten Pinnacle
+me lands: 5 Mountain
+me hand: Mountain
+play Mountain -> opp
+= opp life 17
+
+- the fifth
+me: Valakut, the Molten Pinnacle
+me lands: 4 Mountain; 3 Forest
+me hand: Mountain
+play Mountain
+= opp life 20
+= me life 20
+
+- it needn't
+me: Valakut, the Molten Pinnacle
+me lands: 5 Mountain
+me hand: Mountain
+play Mountain -> opp; no
+= opp life 20
+
+- another land
+me: Valakut, the Molten Pinnacle
+me lands: 6 Mountain
+me hand: Forest
+play Forest
+= opp life 20
