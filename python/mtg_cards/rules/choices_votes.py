@@ -184,21 +184,41 @@ def offer(t: Text, m: re.Match[str]) -> list[str]:
 AT_ONCE = r'(?:Draw|Create|Mill|GainLife|LoseLife|Discard)\(who: Slot\("p"\)'
 
 
+@rule(r"(each player|each opponent|each other player) may ([^.]+)")
+def each_may(t: Text, m: re.Match[str]) -> list[str]:
+    """ "Each player may discard their hand and draw seven cards"."""
+    return all_who_want(t, t.player(m[1]), m[2])
+
+
 def offered(t: Text, theirs: str, yours: str) -> list[str]:
-    """Everybody decides, all who want to do it at once, and then you do it as often. [CR 101.4]"""
-    they = Text(t.cards, that_player='Slot("p")', has_x=t.has_x)
-    theirs = re.sub(r" and (?=create |draw |gain |lose |mill )", " and that player ", theirs)
-    does = they.effects(f"that player {theirs}.")
-    if not all(re.match(AT_ONCE, e) for e in does):
-        raise Refused(f"not at once: {theirs!r}")
+    """What everybody is offered, and then you do yours as often. [CR 101.4]"""
+    found = all_who_want(t, "Opponents", theirs)
     you = Text(t.cards, has_x=t.has_x)
     then = you.effects(yours + ".")
-    if they.targets or you.targets or t.targets:
+    if you.targets:
         raise Refused("targets of an offer")
-    t.used_x |= they.used_x or you.used_x
+    t.used_x |= you.used_x
+    return [*found, f'ForEach(what: Slot("did"), slot: "p", do: [{", ".join(then)}])']
+
+
+def all_who_want(t: Text, who: str, does: str) -> list[str]:
+    """Everybody decides in turn, and then all who want to do it at once. [CR 101.4]"""
+    if "did" in t.notes:
+        raise Refused("another offer")
+    they = Text(t.cards, that_player='Slot("p")', has_x=t.has_x, slots=t.slots)
+    does = re.sub(r" and (?=create |draw |gain |lose |mill )", " and that player ", does)
+    found = they.effects(f"that player {does}.")
+    if not all(re.match(AT_ONCE, e) for e in found):
+        raise Refused(f"not at once: {does!r}")
+    if re.search(r'(?:count|amount): [^,]*Slot\("p"\)', str(found)):
+        raise Refused(f"another number for each: {does!r}")
+    if they.targets or t.targets:
+        raise Refused("targets of an offer")
+    t.notes["did"] = "yes"
+    t.used_x |= they.used_x
+    t.slots = they.slots
     return [
-        'ForEach(what: Opponents, slot: "p", do: [May(who: Slot("p"), then: ['
+        f'ForEach(what: {who}, slot: "p", do: [May(who: Slot("p"), then: ['
         'Note(what: Each([Slot("did"), Slot("p")]), slot: "did")])])',
-        *(e.replace('Slot("p")', 'Slot("did")') for e in does),
-        f'ForEach(what: Slot("did"), slot: "p", do: [{", ".join(then)}])',
+        *(e.replace('Slot("p")', 'Slot("did")') for e in found),
     ]
