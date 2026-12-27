@@ -6156,22 +6156,6 @@ def both_draw(t: Text, m: re.Match[str]) -> list[str]:
 
 
 @rule(
-    r"for each (opponent|player), ([^.]*?target [^.]+?) that player controls( until ~ leaves the battlefield)?"
-)
-def for_each_player(t: Text, m: re.Match[str]) -> list[str]:
-    """As many targets for each of them. [CR 608.2f]"""
-    if t.targets:
-        raise Refused(m[0])
-    whose = " an opponent controls" if m[1] == "opponent" else ""
-    found = t.clause(m[2] + whose + (m[3] or ""))
-    if len(t.targets) != 1 or t.players[0]:
-        raise Refused(m[0])
-    who = "Opponents" if m[1] == "opponent" else "Players"
-    t.targets[0] = f"{t.targets[0][:-1]}, each: {who})"
-    return found
-
-
-@rule(
     r"(tap (?:up to one )?target [^.]+)\. (?:It|That creature) doesn't untap during its controller's (?:(next) untap step|untap step for as long as (you control ~|~ remains on the battlefield))"
 )
 def stays_tapped(t: Text, m: re.Match[str]) -> list[str]:
