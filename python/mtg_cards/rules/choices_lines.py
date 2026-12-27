@@ -7,7 +7,7 @@ import re
 
 from ..parse import Parser, Refused, Text, line_rule, rule
 from .choices_lone import Table, any_of, as_said, when
-from .choices_single import look, pick
+from .choices_single import look
 from .choices_solo import token
 
 CREATURE, LAND, MINE = "Type(Creature)", "Type(Land)", "ControlledBy(You)"
