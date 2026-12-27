@@ -24,7 +24,7 @@ def test_all_that_it_was_is_lost() -> None:
         "creature types.",
         AURA,
     )
-    muse = new("Test Muse", "Flying", "Enchantment Creature — Bear")
+    muse = new("Test Muse 2", "Flying", "Enchantment Creature — Bear")
     t = Table([muse, ELVES], hand=[mutation])
     t.cast(mutation, muse)
     it = t.the(muse)
@@ -95,11 +95,11 @@ def test_something_to_return_first(pays: bool, size: int) -> None:
 # [CR 122.6]
 def test_counters_of_every_kind() -> None:
     thief = new(
-        "Test Thief",
+        "Test Thief 2",
         "As this creature enters, remove all counters from all permanents. This creature enters "
         "with a +1/+1 counter on it for each counter removed this way.",
     )
-    growth = new("Test Growth", "Put two +1/+1 counters on target creature.", "Sorcery")
+    growth = new("Test Growth 6", "Put two +1/+1 counters on target creature.", "Sorcery")
     t = Table([ELVES], theirs=[BEARS], hand=[growth, growth, thief])
     t.cast(growth, ELVES)
     t.cast(growth, t.the(BEARS).id)
@@ -109,7 +109,7 @@ def test_counters_of_every_kind() -> None:
 
 def test_others_of_the_same_name() -> None:
     box = new(
-        "Test Box",
+        "Test Box 2",
         "Each nontoken creature you control gets +1/+1 for each other creature you control with the "
         "same name as that creature.",
         "Artifact",
@@ -131,7 +131,7 @@ def test_hexproof_that_does_not_help(mine: bool) -> None:
         "you control as though they didn't have hexproof.",
         "Artifact",
     )
-    shy = new("Test Shy", "Hexproof")
+    shy = new("Test Shy 2", "Hexproof")
     t = Table([light] if mine else [], theirs=[shy], hand=["Shock"])
     t.game.submit(T.Choose(t.options(T.Cast, "Shock")[0]))
     k = t.game.decision and t.game.decision.kind
@@ -141,7 +141,7 @@ def test_hexproof_that_does_not_help(mine: bool) -> None:
 
 def test_a_whole_tribe_rushes() -> None:
     swarm = new(
-        "Test Swarm",
+        "Test Swarm 3",
         "Each Bear you control has trample, attacks each combat if able, and gets +X/+0, where X is "
         "the number of other Bears you control.",
         "Enchantment",

@@ -304,3 +304,31 @@ def test_black_or_artifact() -> None:
         else:
             t.answer([], True, False)
     assert offered == ["Ornithopter", "Vampire Nighthawk"]
+
+
+# ---- Written as one after the other ----
+
+
+@pytest.mark.parametrize(
+    ("text", "life"),
+    [
+        ("Each player's life total becomes the number of creatures they control.", (1, 2)),
+        ("Each opponent loses half their life, rounded up.", (20, 10)),
+    ],
+)
+def test_life_of_all_at_once(text: str, life: tuple[int, int]) -> None:
+    name = new(f"Test {text[5:20]}", text)
+    assert "ForEach" not in meaning(text)
+    t = Table(["Runeclaw Bear"], [name], theirs=["Runeclaw Bear", "Centaur Courser"])
+    t.cast(name)
+    assert t.life() == life
+
+
+def test_all_have_chosen_what_they_discard() -> None:
+    """Pox Plague: the second player doesn't see yet what the first one's hand has lost."""
+    t = Table([], ["Pox Plague", *["Forest"] * 4], their_hand=["Plains"] * 5)
+    seen = watched(t, "Pox Plague", lambda k: T.Select(k.candidates[: k.min]))
+    of_cards = [who for who in seen if who[1][0] == [4, 5]]
+    assert [p for p, _ in of_cards][:2] == [0, 1]
+    assert (len(t.cards("hand")), len(t.cards("hand", 1))) == (2, 3)
+    assert t.life() == (10, 10)

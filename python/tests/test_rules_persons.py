@@ -80,7 +80,7 @@ def meaning(text: str, types: str = "Sorcery") -> str:
         ),
         (
             "Each opponent who controls a creature loses 2 life.",
-            "LoseLife(who: All([Opponent, Controls([Type(Creature)], Ge, N(1))]), amount: N(2))",
+            "LoseLife(who: Those(Opponents, [Controls([Type(Creature)], Ge, N(1))]), amount: N(2))",
         ),
         (
             "You draw two cards, then each other player draws a card.",

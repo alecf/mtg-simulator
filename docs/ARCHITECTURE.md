@@ -252,6 +252,11 @@ inference from behavior; that limit is documented for users.
 - A mandatory sequence that keeps growing never repeats exactly. The decision limit
   ends it as `Aborted { DecisionLimit }`, because the engine has not proved a loop. The same
   limit ends games in which players go on forever by choice.
+- Work without decisions is bounded too (`bounds.rs`): `step_limit` counts the steps since the last
+  decision, and `object_limit` is about the number of objects and of simultaneous
+  events. A number that an effect names is compared with it before anything is made of
+  it. Such games are `Aborted` with a reason of their own. Only a `Process` whose condition always
+  holds, and in which nobody chooses anything, is known to be endless: that is a draw.
 
 ## 10. Hard cases
 
