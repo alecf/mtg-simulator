@@ -1812,7 +1812,12 @@ class Text(State):
             if other not in zones:
                 raise Refused(p)
             found = f"WasCastFrom({zones[other]})"
-            return f"Not({found})" if bool(m[1]) != (other != m[2]) else found
+            if other != m[2]:
+                if m[1]:
+                    raise Refused(p)
+                # A copy wasn't cast from anywhere. [CR 707.10]
+                return f"AllOf([WasCast(Players), Not({found})])"
+            return f"Not({found})" if m[1] else found
         if m := re.fullmatch(r"(an? .+?|" + MANY + r" .+?) (?:is|are) attacking( you)?", p):
             attacks = "AttackingWhom(You)" if m[2] else "Attacking"
             if one := re.fullmatch(r"an? (.+)", m[1]):
@@ -6838,6 +6843,11 @@ def otherwise(t: Text, m: re.Match[str]) -> list[str]:
     then, or_else = t.effects(m[2] + "."), other.effects(m[3] + ".")
     if t.targets != other.targets:
         raise Refused("targets that depend on something")
+    # "You may do this if ... Otherwise, ...": the other is done also by who chooses not to.
+    if re.search(r"\b[Yy]ou may [^.]+ if [^.]+\. Otherwise, ", t.cards.about):
+        if len(then) != 1 or not (may := re.fullmatch(r"May\((then: \[.+\])\)", then[0])):
+            raise Refused(m[0])
+        then = [f"May({may[1]}, or_else: {listing(or_else)})"]
     return [f"If(cond: {cond}, then: {listing(then)}, or_else: {listing(or_else)})"]
 
 
