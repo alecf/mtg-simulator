@@ -2937,12 +2937,6 @@ def duress(t: Text, m: re.Match[str]) -> list[str]:
 @rule(r"add (.+)")
 def add_mana(t: Text, m: re.Match[str]) -> list[str]:
     text = m[1]
-    if n := re.fullmatch(rf"({NUM}) mana of (the chosen|that) color", text):
-        t.chosen("color", n[2] == "that")
-        many = t.amount(n[1])
-        return [
-            f'AddManaOf(choices: Chosen("color"){"" if many == "N(1)" else f", count: {many}"})'
-        ]
     if re.fullmatch(MANA, text):
         found = [SYMBOLS.get(s) for s in re.findall(r"\{([^}]+)\}", text)]
         if None in found:

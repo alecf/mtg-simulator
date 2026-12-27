@@ -121,10 +121,8 @@ def palette(t: Text, p: str, n: str) -> str:
     p = p.replace("any one ", "any ")
     if p == "any color in your commander's color identity":
         return "CommanderIdentity"
-    if p in ("the chosen color", "that color") and t.chosen_color:
-        return 'Chosen("color")'
-    if p == "the chosen color" and "choose a color" in t.cards.about.lower():
-        return 'Chosen("color")'
+    if p in ("the chosen color", "that color"):
+        return f'Chosen("{t.chosen("color", that=p == "that color")}")'
     if p == "any of ~'s colors":
         return "ColorsOf(This)"
     if m := re.fullmatch(r"any color among (.+)", p):
@@ -160,11 +158,9 @@ def one_spell(t: Text, p: str) -> str:
                 raise Refused("kicked spells")
             what += t.noun(said, card=True)
     if m2 := re.fullmatch(r"(.*?) ?of the chosen (type|color)", rest):
-        if m2[1] or f"choose a {'creature type' if m2[2] == 'type' else 'color'}" not in (
-            t.cards.about.lower()
-        ):
+        if m2[1]:
             raise Refused(rest)
-        what.append(f'Chosen("{m2[2]}")')
+        what.append(f'Chosen("{t.chosen(m2[2])}")')
     elif m2 := re.fullmatch(r"with mana value (\d+)(?: or (less|greater))?", rest):
         how = {"less": "Le", "greater": "Ge", None: "Eq"}[m2[2]]
         what.append(f"ManaValue({how}, N({m2[1]}))")
