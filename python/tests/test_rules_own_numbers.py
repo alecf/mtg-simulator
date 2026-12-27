@@ -4,7 +4,7 @@ Played as the texts and the rules say, in the language of the cards' tests.
 """
 
 import pytest
-from test_rules_choices import printed
+from test_rules_choices import new, printed
 
 from mtg_playtest import script
 
@@ -179,3 +179,25 @@ def test_a_spell_from_exile_costs_two_more() -> None:
     """
     play("Elite Spellbinder", game.format(2) + "= opp cant cast Shock")
     play("Elite Spellbinder", game.format(3) + "opp cast Shock -> me\n= me life 18")
+
+
+# ---- Tokens for the controllers of several things ----
+
+
+def test_tokens_for_what_was_destroyed_come_at_once() -> None:
+    """[CR 111.2, 603.2c, 608.2h] "One or more" sees them once, whoever gets them, and nobody gets one
+    for what wasn't destroyed."""
+    new("One Or More", "Whenever one or more creatures enter, you gain 1 life.", "Enchantment")
+    text = "Destroy all creatures. They can't be regenerated. For each creature destroyed this way, its "
+    text += "controller creates a 1/1 white Spirit creature token with flying."
+    new("March Of All", text, "Sorcery")
+    play("Hill Giant", """
+    me: Hill Giant; Memnite; One Or More
+    opp: Goblin Piker; Darksteel Myr
+    me hand: March Of All
+    cast March Of All
+    = me count Spirit 2
+    = opp count Spirit 1
+    = opp board has Darksteel Myr
+    = me life 21
+    """)  # fmt: skip
