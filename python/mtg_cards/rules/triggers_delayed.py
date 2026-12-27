@@ -203,9 +203,10 @@ def later(t: Text, word: str, event: str, effect: str, how: str) -> list[str]:
     u = Text(t.cards, slots=t.slots, has_x=t.has_x)
     about = re.fullmatch(rf"({IT}) ({VERB}.*)", event)
     several = about and re.match(r"(?:either|any|one) of (those .+)", about[1])
-    if several and not re.match(r"(?:dies|deals|leaves|attacks|blocks)\b", about[2]):
+    if about and several and not re.match(r"(?:dies|deals|leaves|attacks|blocks)\b", about[2]):
         raise Refused(event)
-    if about and (one := t.thing(several[1] if several else about[1])) != "This":
+    those = several[1] if several else about[1] if about else ""
+    if about and (one := t.thing(those)) != "This":
         slot = t.new_slot()
         u.slots = t.slots
         notes = [f'Note(what: {one}, slot: "{slot}")']

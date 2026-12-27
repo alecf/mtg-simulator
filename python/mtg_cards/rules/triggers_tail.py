@@ -25,7 +25,6 @@ from .triggers import (
     n_of,
     of_spell,
     subject,
-    those_at_once,
 )
 from .triggers_delayed import done, kept
 
@@ -256,15 +255,6 @@ def discards_or_mills(p: Parser, m: re.Match[str]) -> list[str]:
     ]
 
 
-@more(
-    "event", r"another creature becomes the target of an ability of (a land you control named .+)"
-)
-def targeted_by_ability_of(t: Text, m: re.Match[str]) -> str:
-    by = listing(["Not(Spell)", f"SourceIs({listing(t.filters(m[1].partition(' ')[2]))})"])
-    t.it = "Triggering"
-    return f"Targeted(what: [Type(Creature), In(Battlefield), Other], by: {by})"
-
-
 # ---- What has to be so ----
 
 
@@ -377,15 +367,6 @@ def those_that_fought(t: Text, m: re.Match[str]) -> list[str]:
 
 
 # ---- One card each, but played often ----
-
-
-@more("event", r"(a player|an opponent) mills one or more (.*?)cards")
-def mills_some(t: Text, m: re.Match[str]) -> str:
-    what = t.noun(m[2].strip(), card=True) if m[2] else []
-    t.that_player, t.it, t.together = "TriggeringPlayer", None, True
-    those_at_once(t, True)
-    who = "Players" if m[1] == "a player" else "Opponents"
-    return f"Mills(who: {who}{f', what: {listing(what)}' if what else ''})"
 
 
 @more("condition", r"(it|~)(?:'s| is) blocking or blocked by an? (.+)")
