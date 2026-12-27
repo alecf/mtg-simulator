@@ -1,0 +1,22 @@
+// Lethal Scheme | 3324e403
+(name: "Lethal Scheme", mana_cost: "{2}{B}{B}", types: [Instant], abilities: [Keyword(Convoke), Spell(targets: [(what: [OneOf([Type(Creature), Type(Planeswalker)])])], effects: [Destroy(Target(0)), Act(act: Connive, what: PaidWith("Convoke"))])])
+
+- two convoke
+me: Hill Giant; Memnite
+me lands: 2 Swamp
+me hand: Lethal Scheme; Shock; Island
+me library: Divination; Mountain; Craw Wurm
+opp: Craw Wurm
+cast Lethal Scheme -> Craw Wurm; Shock; Island
+= opp board none
+= me hand Divination; Mountain
+= Hill Giant 4/4
+= Memnite 1/1
+= me graveyard Island; Lethal Scheme; Shock
+
+- nobody convokes
+me hand: Lethal Scheme; Shock
+opp: Jace Beleren
+cast Lethal Scheme -> Jace Beleren
+= opp board none
+= me hand Shock

@@ -1,0 +1,19 @@
+// Hope of Ghirapur | 0e605fd5
+(name: "Hope of Ghirapur", mana_cost: "{1}", supertypes: [Legendary], types: [Artifact, Creature], subtypes: ["Thopter"], power: 1, toughness: 1, abilities: [Keyword(Flying), Activated(cost: [Sacrifice(what: [This])], body: (targets: [(what: [Player, Happened(when: Damage(source: [This], combat_only: true), to: Other)])], effects: [Rules(rules: [Cant(what: Use(Spells(cast_by: Target(0), what: [Not(Type(Creature))])))], until: NextTurn(You))]))])
+
+- silenced
+me: Hope of Ghirapur
+opp hand: Shock; Memnite
+attack Hope of Ghirapur
+= activate Hope of Ghirapur targets opp
+activate Hope of Ghirapur
+= me board none
+to opp main
+= opp cant cast Shock
+= opp can cast Memnite
+to my main
+= opp can cast Shock
+
+- nobody
+me: Hope of Ghirapur
+= me cant activate Hope of Ghirapur

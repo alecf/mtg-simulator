@@ -1,0 +1,23 @@
+// Berserk | 825da3be
+(name: "Berserk", mana_cost: "{G}", types: [Instant], abilities: [CastOnlyIf(Combat(before: Some(CombatDamage))), Spell(targets: [(what: [Type(Creature)])], effects: [Note(what: Target(0), slot: "it"), Lasting(what: Target(0), does: [Gain([Keyword(Trample)]), Boost(power: Power(Target(0)))]), Delayed(ability: (when: Step(step: End, whose: Players), body: (effects: [If(cond: Is(Slot("it"), [Attacked]), then: [Destroy(Slot("it"))])])))])])
+
+- attacked
+me: Hill Giant
+me hand: Berserk
+cast Berserk
+= Hill Giant 6/3
+= Hill Giant has trample
+attack Hill Giant
+= opp life 14
+= me cant cast Berserk
+to my end
+= me graveyard Berserk; Hill Giant
+
+- stayed
+me: Hill Giant
+me hand: Berserk; Shock
+cast Berserk
+to my end
+= me board Hill Giant
+to opp main
+= Hill Giant 3/3

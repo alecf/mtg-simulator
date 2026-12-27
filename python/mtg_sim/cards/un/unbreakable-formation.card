@@ -1,0 +1,37 @@
+// Unbreakable Formation | dccde4f9
+(name: "Unbreakable Formation", mana_cost: "{2}{W}", types: [Instant], abilities: [Spell(effects: [Note(what: All([Type(Creature), ControlledBy(You)]), slot: "those"), Lasting(what: Slot("those"), does: [Gain([Keyword(Indestructible)])]), If(cond: AllOf([WasCast(You), TurnOf(You), AnyOf([During(PrecombatMain), During(PostcombatMain)])]), then: [PutCounters(kind: "+1/+1", on: Slot("those")), Lasting(what: Slot("those"), does: [Gain([Keyword(Vigilance)])])])])])
+
+- in my main phase
+me: Hill Giant
+opp: Memnite
+me hand: Unbreakable Formation
+cast Unbreakable Formation
+= Hill Giant 4/4
+= Hill Giant has vigilance
+= Hill Giant has indestructible
+= Memnite 1/1
+= Memnite lacks indestructible
+
+- in the second one
+me: Hill Giant
+me hand: Unbreakable Formation
+to my main2
+cast Unbreakable Formation
+= Hill Giant 4/4
+
+- in combat
+me: Hill Giant
+me hand: Unbreakable Formation
+to my combat
+cast Unbreakable Formation
+= Hill Giant 3/3
+= Hill Giant lacks vigilance
+= Hill Giant has indestructible
+
+- in their main phase
+me: Hill Giant
+me hand: Unbreakable Formation
+start: opp main
+cast Unbreakable Formation
+= Hill Giant 3/3
+= Hill Giant has indestructible

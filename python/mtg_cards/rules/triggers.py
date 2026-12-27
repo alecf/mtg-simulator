@@ -139,6 +139,7 @@ RECIPIENTS = {
     "one of your opponents": "Opponent", "defending player": "Defending",
     "another player": "Player, Not(Among(You))", "enchanted player": "Among(Host(This))",
     "the monarch": "Player, Holds(Monarch)",
+    "the player who has the initiative": "Player, Holds(Initiative)",
     "the player with the most life or tied for most life":
         "Player, Life(Ge, Highest(Life, Players))",
     "a permanent or player": "", "a player or permanent": "",
@@ -271,6 +272,8 @@ def exiled(t: Text, s: Subject, m: re.Match[str]) -> str:
 def leaves_graveyard(t: Text, s: Subject, m: re.Match[str]) -> str:
     _, whose = place(t, f"{m[1]} graveyard")
     t.moved = True
+    if s.card and s.this:
+        t.works_in = "Graveyard"  # As it was there. [CR 603.10a]
     return f"Moves(what: {listing([*s.what, *whose])}, from: Graveyard)"
 
 
@@ -570,7 +573,7 @@ def predicates(t: Text, s: Subject, p: str) -> str:
     else:
         t.__dict__.update(whole.__dict__)
     if t.together:
-        those_at_once(t, "Moves(" in found)
+        those_at_once(t, "Moves(" in found or found.startswith("Attacks("))
     return found
 
 
@@ -627,6 +630,19 @@ def of_spell(pattern: str) -> Callable[[OfSpell], OfSpell]:
     return add
 
 
+def spell_kind(t: Text, kind: str) -> list[str]:
+    """ "Noncreature or Otter", "multicolored instant or sorcery"."""
+    try:
+        return t.noun(kind, card=True)
+    except Refused:
+        if m := re.fullmatch(r"(\w+) (instant or sorcery)", kind):
+            return [*t.noun(m[1], card=True), *t.noun(m[2], card=True)]
+        words = kind.split(" or ")
+        if len(words) != 2 or any(" " in w for w in words):
+            raise
+        return [one_of([all_of(t.noun(w, card=True)) for w in words])]
+
+
 def spells(t: Text, p: str) -> list[str]:
     """Which spells: "a spell with cascade", "another spell that's both red and white"."""
     article, _, p = p.partition(" ")
@@ -650,7 +666,7 @@ def spells(t: Text, p: str) -> list[str]:
     if kind == "permanent":
         out = ["Not(OneOf([Type(Instant), Type(Sorcery)]))", *out]
     elif kind:
-        out = [*t.noun(kind, card=True), *out]
+        out = [*spell_kind(t, kind), *out]
     if article == "another":
         # Where it has become a permanent, no other spell is this one.
         out.append(is_other(t))
@@ -831,6 +847,11 @@ def casts(t: Text, who: str, m: re.Match[str]) -> str:
     return f"Casts(who: {who}{with_what(what)})"
 
 
+@does(r"draw a card")
+def draws(t: Text, who: str, m: re.Match[str]) -> str:
+    return f"Draws(who: {who})"
+
+
 @does(r"cast your commander")
 def casts_commander(t: Text, who: str, m: re.Match[str]) -> str:
     t.it = "Triggering"
@@ -839,12 +860,13 @@ def casts_commander(t: Text, who: str, m: re.Match[str]) -> str:
 
 @does(r"play (a card|another land|an? .+)")
 def plays(t: Text, who: str, m: re.Match[str]) -> str:
+    if m[1] == "another land":
+        other = is_other(t)
+        t.it = "Triggering"
+        return f"PlaysLand(who: {who}, what: [{other}])"
     t.it = "Triggering"
     if m[1] == "a card":
         return f"AnyOf([PlaysLand(who: {who}), Casts(who: {who})])"
-    if m[1] == "another land":
-        is_other(t)
-        return f"PlaysLand(who: {who})"  # It wasn't there yet as it was played itself.
     p = m[1].partition(" ")[2]
     if " from " in p or not re.search(r"\bland$|^(?:Plains|Island|Swamp|Mountain|Forest)$", p):
         raise Refused(m[0])
@@ -1030,7 +1052,8 @@ def player_dealt(t: Text, who: str, m: re.Match[str]) -> str:
 ATTACKED = "|".join(
     sorted(
         ("you", "enchanted player", "a player", "an opponent", "one of your opponents",
-         "another player", "you or a planeswalker you control", "a player or planeswalker"),
+         "another player", "you or a planeswalker you control", "a player or planeswalker",
+         "the player who has the initiative"),
         key=len, reverse=True,
     )
 )  # fmt: skip
@@ -1117,7 +1140,9 @@ def players_do(t: Text, p: str) -> str | None:
             continue
         several = m[1].startswith("one or more")
         if u.together and not t.together and who in ("Players", "Opponents") and not several:
-            raise Refused(p)  # Once for each player who does it.
+            if not found.startswith(("Discards(", "Mills(")):
+                raise Refused(p)
+            u.by_player = True  # Once for each player who does it.
         if several:
             # Which of them isn't settled, and damage is counted for each of them.
             if found.startswith(("Damage(", "AttacksWith(")):

@@ -1,0 +1,13 @@
+// Enduring Curiosity | f545a090
+(name: "Enduring Curiosity", mana_cost: "{2}{U}{U}", types: [Enchantment, Creature], subtypes: ["Cat", "Glimmer"], power: 4, toughness: 3, abilities: [Keyword(Flash), Triggered(when: Damage(source: [Type(Creature), ControlledBy(You)], to: [Player], combat_only: true), body: (effects: [Draw(who: You)])), Triggered(when: Moves(what: [This], from: Battlefield, to: Graveyard), only_if: Is(This, [Type(Creature)]), body: (effects: [Move(what: Now(This), to: Battlefield, under: Owner, being: [CardTypes(types: [Enchantment])])]))])
+
+- it comes back without being a creature
+me: Enduring Curiosity
+me hand: Murder; Disenchant
+cast Murder -> Enduring Curiosity
+= me board Enduring Curiosity
+= Enduring Curiosity is Enchantment
+= Enduring Curiosity isnt Creature
+cast Disenchant
+= me board none
+= me graveyard Disenchant; Enduring Curiosity; Murder

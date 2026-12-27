@@ -1,0 +1,29 @@
+// The Black Gate | 514c650d
+(name: "The Black Gate", supertypes: [Legendary], types: [Land], subtypes: ["Gate"], abilities: [Replace(would: Enter(), does: [First([MayPay(cost: [Life(N(3))], or_else: [Change([Tapped])])])]), Activated(cost: [Tap], body: (effects: [AddMana([Black])])), Activated(cost: [Mana("{1}{B}"), Tap], body: (targets: [(what: [Type(Creature)])], effects: [Choose(from: [Player, Life(Ge, Highest(Life, Players))], slot: "they"), Rules(rules: [Cant(what: Block(what: [ControlledBy(Slot("they"))], whom: [Among(Target(0))]))])]))])
+
+- the opponent has more
+me: The Black Gate; Hill Giant; Memnite
+me life: 5
+opp: Watchdog
+activate The Black Gate -> Hill Giant
+attack Hill Giant
+= opp life 18
+to opp main
+to my main
+attack Hill Giant
+= opp life 18
+
+- I have more
+me: The Black Gate; Hill Giant
+opp life: 5
+opp: Wall of Omens
+activate The Black Gate -> Hill Giant
+attack Hill Giant | Wall of Omens blocks Hill Giant
+= opp life 5
+
+- as much
+me: The Black Gate; Hill Giant
+opp: Watchdog
+activate The Black Gate -> Hill Giant; opp
+attack Hill Giant
+= opp life 18
