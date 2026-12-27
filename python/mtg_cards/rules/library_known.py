@@ -187,7 +187,7 @@ def choose_name(t: Text, m: re.Match[str]) -> list[str]:
 
 
 def named_somewhere(p: Parser) -> None:
-    if not re.search(r"card name|Hidden agenda", p.about):
+    if not re.search(r"card name|choose the name of|Hidden agenda", p.about):
         raise Refused("which name")
 
 

@@ -7211,6 +7211,7 @@ class Parser(Card):
         if (
             zone != "Exile"
             and not gone
+            and "until this card is cast from exile" not in effect
             and "this card" in re.sub(r"\"[^\"]*\"", "", effect[both_.end() :] if both_ else effect)
         ):
             raise Refused(effect)
@@ -7736,7 +7737,10 @@ class Parser(Card):
         used_x |= self.x_said
         # What X was says how much mana was spent, or of how many colors. [CR 107.3a, 702.44a]
         used_x |= (
-            re.search(r"\bColorsSpent\b|\bSpentOn\(This\)|Keyword\(Sunburst\)", str(out))
+            re.search(
+                r"\bColorsSpent\b|\bSpentOn\(This\)|\bManaSpent\([A-Z][a-z]+\)|Keyword\(Sunburst\)",
+                str(out),
+            )
             is not None
         )
         if has_x and not used_x and "Keyword(Ravenous)" not in out or self.morph_x and not turned_x:

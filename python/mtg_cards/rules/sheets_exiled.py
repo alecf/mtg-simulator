@@ -77,6 +77,12 @@ def link_one(text: str) -> str:
         elif re.match(r"(?:Now\()?This\b", first):
             out += whole
         elif m[0] == "ExileUntilLeaves(":
+            if first.startswith("All("):
+                # All of them, as they were chosen before anything moved.
+                every = closing(first, 0)
+                out += f'Note(what: {first[:every]}, slot: "leaving"), '
+                whole = whole.replace(first[:every], 'Slot("leaving")', 1)
+                first = 'Slot("leaving")'
             if not (one := re.match(r'(Target\(\d+\)|Triggering|Slot\("[^"]+"\))\)?$', first)):
                 raise Refused(f"what is exiled: {first}")
             slot = f'Note(what: Those(Now({one[1]}), [In(Exile)]), slot: "exiled")'
@@ -121,7 +127,8 @@ def link_up(parser: Parser, abilities: list[str]) -> list[str]:
     if "face_down: " in text and OF_A_KIND.search(text):
         raise Refused("what a face-down card is like")
     if own := OWN_LINK.findall(text):
-        if len(own) > 1:
+        # Hideaway twice is the same link twice.
+        if len(set(own)) > 1 or "Hideaway" not in own[0] and len(own) > 1:
             raise Refused("which of them exiled it")
         return abilities
     if re.search(
