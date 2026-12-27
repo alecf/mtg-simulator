@@ -1,0 +1,26 @@
+// Etali, Primal Conqueror | 996301c1
+// despite: `CastFree` is "may"
+(name: "Etali, Primal Conqueror", mana_cost: "{5}{R}{R}", supertypes: [Legendary], types: [Creature], subtypes: ["Elder", "Dinosaur"], power: 7, toughness: 7, abilities: [Keyword(Trample), Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [ForEach(what: Players, slot: "they", do: [ExileUntil(who: Slot("they"), until: [Not(Type(Land))], slot: "one", all: "all"), Note(what: Each([Slot("those"), Slot("one")]), slot: "those")]), CastFree(what: Slot("those"), any_number: true)])), Activated(cost: [Mana("{9}{G/P}")], sorcery_speed: true, body: (effects: [Transform(This)]))], other: Back(name: "Etali, Primal Sickness", color_indicator: [Green, Red], supertypes: [Legendary], types: [Creature], subtypes: ["Phyrexian", "Elder", "Dinosaur"], power: 11, toughness: 11, abilities: [Keyword(Trample), Keyword(Indestructible), Triggered(when: Damage(source: [This], to: [Player], combat_only: true), body: (effects: [PutCounters(kind: "poison", count: TriggeringAmount, on: TriggeringOther)]))]))
+
+- one of each
+me hand: Etali, Primal Conqueror
+me library: Island; Island; Hill Giant; Memnite
+opp library: Craw Wurm; Memnite
+cast Etali, Primal Conqueror -> Craw Wurm; Hill Giant
+= me board Etali, Primal Conqueror; Craw Wurm; Hill Giant
+= me exile Island; Island
+= me top Memnite
+= opp top Memnite
+
+- not cast
+me hand: Etali, Primal Conqueror
+me library: Shock
+opp library: Island; Memnite
+cast Etali, Primal Conqueror -> none
+= me exile Shock
+= opp exile Island; Memnite
+
+- turned
+me: Etali, Primal Conqueror (transformed)
+attack Etali, Primal Sickness
+= opp poison 11

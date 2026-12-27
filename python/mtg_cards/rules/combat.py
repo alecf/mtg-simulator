@@ -203,7 +203,7 @@ def enchanted(t: Text, m: re.Match[str]) -> str:
     r"(controller|owner)",
 )
 def whose(t: Text, m: re.Match[str]) -> str:
-    of = t.pronoun("that creature")
+    of = t.pronoun(f"that {m[1].lower()}")
     return f"{m[2].title()}({of})"
 
 
