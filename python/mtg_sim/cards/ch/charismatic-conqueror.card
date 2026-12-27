@@ -1,0 +1,35 @@
+// Charismatic Conqueror | 0ce5390e
+(name: "Charismatic Conqueror", mana_cost: "{1}{W}", types: [Creature], subtypes: ["Vampire", "Soldier"], power: 2, toughness: 2, abilities: [Keyword(Vigilance), Triggered(when: Moves(what: [OneOf([Type(Artifact), Type(Creature)]), ControlledBy(Opponents), Untapped], to: Battlefield), body: (effects: [MayPay(who: Controller(Triggering), cost: [TapUntapped(what: [Among(Triggering)])], or_else: [Create(token: New(colors: [White], types: [Creature], subtypes: ["Vampire"], power: N(1), toughness: N(1), abilities: [Keyword(Lifelink)]))])]))])
+
+- they tap it
+me: Charismatic Conqueror
+opp hand: Hill Giant
+opp: Memnite
+start: opp main
+opp cast Hill Giant -> yes
+= Hill Giant tapped
+= Memnite untapped
+= me count Vampire 1
+
+- they don't
+me: Charismatic Conqueror
+opp hand: Mind Stone
+start: opp main
+opp cast Mind Stone -> no
+= Mind Stone untapped
+= me count Vampire 2
+= me board has Vampire
+= Vampire 1/1
+= Vampire has lifelink
+= Vampire is white
+
+- tapped, an enchantment, or mine
+me: Charismatic Conqueror
+me hand: Memnite
+opp hand: Glorious Anthem; Diregraf Ghoul
+start: opp main
+opp cast Glorious Anthem
+opp cast Diregraf Ghoul
+to my main
+cast Memnite
+= me count Vampire 1
