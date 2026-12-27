@@ -70,9 +70,8 @@ def test_rocco() -> None:
 @pytest.mark.parametrize("where", ["hand", "graveyard"])
 def test_anrakyr(where: str) -> None:
     a = "Anrakyr the Traveller"
-    held = {"hand": ["Bonesplitter"]} if where == "hand" else {}
-    dead = {"graveyard": ["Bonesplitter"]} if where == "graveyard" else {}
-    t = Chooser([a], held.get("hand", []), **dead)
+    held, dead = (["Bonesplitter"], []) if where == "hand" else ([], ["Bonesplitter"])
+    t = Chooser([a], held, graveyard=dead)
     t.attack(a, picks=["Bonesplitter", "Bonesplitter"])
     assert "Bonesplitter" in t.names() and t.life()[0] == 19
 
