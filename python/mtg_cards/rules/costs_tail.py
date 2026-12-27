@@ -58,19 +58,6 @@ def you_and_yours_have(t: Text, m: re.Match[str]) -> list[str]:
     ]
 
 
-# ---- Untapping more often ----
-
-
-@line_rule(r"Untap (.+) during each other player's untap step\.")
-def also_untaps(p: Parser, m: re.Match[str]) -> list[str]:
-    if m[1] == "~":
-        return ["AlsoUntaps([This])"]
-    what = re.fullmatch(r"(?:all|each) (.+? you control(?: .+)?)", m[1])
-    if not what:
-        raise Refused(m[0])
-    return [f"AlsoUntaps({listing(Text(p).filters(what[1]))})"]
-
-
 # ---- What was paid with ----
 
 
