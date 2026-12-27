@@ -58,6 +58,9 @@ def do_later(t: Text, m: re.Match[str]) -> list[str]:
     """Its targets are chosen now."""
     if "before that step" in m[0]:
         raise Refused(m[0])
+    if (n := re.fullmatch(r"([^,]+), and (you [^,]+)", m[1])) and not m[4]:
+        # "You gain 2 life, and you return this card ... at that time": only the second is for later.
+        return [*t.clause(n[1]), *later(t, n[2], when(t, m))]
     return later(t, m[1] + (m[4] or ""), when(t, m))
 
 

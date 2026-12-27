@@ -905,7 +905,7 @@ PARTS: Table = {
         "",
         ["(what: [In(Graveyard), Not(AllOf([Type(Land), Supertype(Basic)]))])"],
         [
-            "Search(of: Owner(Target(0)), zones: [Library, Graveyard, Hand], what: [NameOf(Target(0))], max: N(999), slot: \"it\")",
+            "Search(of: Owner(Target(0)), zones: [Library, Graveyard, Hand], what: [NameOf(Target(0))], max: N(999), up_to: true, slot: \"it\")",
             f"Move(what: {IT}, to: Exile)",
             "Shuffle(who: Owner(Target(0)))",
         ],

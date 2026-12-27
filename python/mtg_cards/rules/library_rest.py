@@ -375,9 +375,10 @@ def travels(t: Text, m: re.Match[str]) -> list[str]:
     if not t.when.startswith("Moves(what: [Among(Host(This))]") or t.together:
         raise Refused(m[0])
     forget(t)
-    # Under their control, and so they choose what it enchants. [CR 303.4f]
+    # Under their control, and so they choose what it enchants. [CR 303.4f] Only out of the graveyard: it
+    # may have been exiled instead.
     return [
-        "Move(what: Now(This), to: Battlefield, under: Player(Controller(Triggering)))",
+        "Move(what: Those(Now(This), [In(Graveyard)]), to: Battlefield, under: Player(Controller(Triggering)))",
     ]
 
 
