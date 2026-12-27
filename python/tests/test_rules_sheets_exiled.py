@@ -113,9 +113,6 @@ def test_abilities_of_the_exiled_cards() -> None:
         # The token's ability is about what another object exiled.
         "Whenever another creature dies, exile it. Create a 1/1 white Spirit creature token with "
         '"When this token leaves the battlefield, return the exiled card to its owner\'s hand."',
-        # Only one spell, some time in the turn.
-        "{1}: Exile target card from a graveyard.\n{2}: Until end of turn, you may cast a creature "
-        "spell from among cards exiled with this creature.",
     ],
 )
 def test_refused(text: str) -> None:

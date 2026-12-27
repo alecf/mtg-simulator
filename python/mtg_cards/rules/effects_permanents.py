@@ -243,6 +243,7 @@ def and_as_many(t: Text, m: re.Match[str]) -> list[str]:
     state_ = deepcopy(t)
     state_.done = (word, gone, what)
     state_.much = count
+    state_.subject = None  # It is you who did it, whosever they were.
     rest = state_.effects(re.sub(r"^Then ", "", m[2].rstrip(".")) + ".")
     if 'Slot("done")' not in str(rest):
         raise Refused(m[0])

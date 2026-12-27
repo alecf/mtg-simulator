@@ -37,7 +37,7 @@ ENCHANTED = 'Among(Host(All([Subtype("Aura")])))'
         ),
         (
             "Counter target red instant or sorcery spell.",
-            "[In(Stack), Spell, Color(Red), OneOf([Type(Instant), Type(Sorcery)])]",
+            "[In(Stack), Spell, OneOf([Type(Instant), Type(Sorcery)]), Color(Red)]",
         ),
         ("Destroy all creatures that aren't enchanted.", f"[Type(Creature), Not({ENCHANTED})]"),
         (

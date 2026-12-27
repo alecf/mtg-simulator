@@ -310,6 +310,8 @@ def on_stack(t: Text, p: str) -> list[str]:
         kinds = {"triggered": "TriggeredAbility", "activated": "ActivatedAbility"}
         what = kinds.get(m[1]) or "OneOf([ActivatedAbility, TriggeredAbility])"
         return ["In(Stack)", what, *(["ControlledBy(You)"] if m[2] else [])]
+    if p == "spell you control that wasn't cast":
+        return ["In(Stack)", "Spell", "ControlledBy(You)", "Not(WasCast(Players))"]
     if m := re.fullmatch(r"(.+ ability(?: you control)?) from an? ([a-z]+) source", p):
         kind = t.adjective(m[2]) or t.kind(m[2], dict(KINDS), False)
         if not kind or ";" in kind:
