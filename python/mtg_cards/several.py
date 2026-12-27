@@ -289,8 +289,15 @@ def for_all(v: Tree, who: Tree) -> Tree:
     if v.name in FOR_THEM | SO_MANY and v.fields:
         # What is dealt to a creature is about its controller. [CR 608.2h]
         them = THEM
-        own = {"SetLife": ("to",), **dict.fromkeys(SO_MANY, ("count", "token"))}.get(v.name, ("amount",))
-        if v.name == "Damage" and v.get("to") != THEY or v.name == "PutCounters" and v.get("on") != THEY:
+        own = {"SetLife": ("to",), **dict.fromkeys(SO_MANY, ("count", "token"))}.get(
+            v.name, ("amount",)
+        )
+        if (
+            v.name == "Damage"
+            and v.get("to") != THEY
+            or v.name == "PutCounters"
+            and v.get("on") != THEY
+        ):
             them = Node("Each", [("", [THEM, Node("Controller", [("", THEM)])])])
         return Node(
             v.name,
@@ -560,7 +567,9 @@ def together(loop: Node) -> list[Tree]:
         same = [(k, who if k == whose else swapped(v, one)) for k, v in act.fields or []]
         return [Node(act.name, same)]
     if act.name in ("Mill", "Create"):
-        if any(n == one for k, v in act.fields or [] if k not in ("who", "count") for n in nodes(v)):
+        if any(
+            n == one for k, v in act.fields or [] if k not in ("who", "count") for n in nodes(v)
+        ):
             return [loop]
         own = {"who": who, "count": swapped(act.get("count") or read("N(1)"), one)}
         return [Node(act.name, [(k, own.get(k, v)) for k, v in act.fields or []])]
@@ -613,7 +622,12 @@ def created_at_once(loop: Node) -> list[Tree]:
         return [loop]
     one, still = Node("Slot", [("", name)]), False
     here = read(f"If(cond: Not(Exists([In(Battlefield), Among({write(one)})])), then: [])")
-    if len(does) == 1 and isinstance(does[0], Node) and does[0].name == "If" and isinstance(here, Node):
+    if (
+        len(does) == 1
+        and isinstance(does[0], Node)
+        and does[0].name == "If"
+        and isinstance(here, Node)
+    ):
         if does[0].get("cond") != here.get("cond") or does[0].get("or_else"):
             return [loop]
         does, still = does[0].get("then"), True
@@ -621,7 +635,11 @@ def created_at_once(loop: Node) -> list[Tree]:
         return [loop]
     act = does[0]
     keys = {k for k, _ in act.fields or []}
-    if act.name != "Create" or act.get("who") != Node("Controller", [("", one)]) or loop.get("after_you"):
+    if (
+        act.name != "Create"
+        or act.get("who") != Node("Controller", [("", one)])
+        or loop.get("after_you")
+    ):
         return [loop]
     if keys - {"who", "token"} or one in nodes(act.get("token") or []):
         return [loop]
@@ -639,7 +657,16 @@ def created_at_once(loop: Node) -> list[Tree]:
     else:
         those = Node("Those", [("", those), ("", theirs)])
     count = Node("Count", [("", those)])
-    return [Node("Create", [("who", read("Players")), ("count", count), *[(k, v) for k, v in act.fields or [] if k != "who"]])]
+    return [
+        Node(
+            "Create",
+            [
+                ("who", read("Players")),
+                ("count", count),
+                *[(k, v) for k, v in act.fields or [] if k != "who"],
+            ],
+        )
+    ]
 
 
 def in_turn_of(loop: Node, do: list[Tree]) -> Node:
@@ -671,7 +698,9 @@ def all_together(v: Tree) -> Tree:
 
 def not_in_turn(p: Parser, abilities: list[str]) -> list[str]:
     loops = (ONE_THING, CREATES)
-    return [write(all_together(read(a))) if any(x.search(a) for x in loops) else a for a in abilities]
+    return [
+        write(all_together(read(a))) if any(x.search(a) for x in loops) else a for a in abilities
+    ]
 
 
 OF_FACE.append(not_in_turn)
