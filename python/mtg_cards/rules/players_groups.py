@@ -18,6 +18,7 @@ from .persons import ABOUT_THEM, THEY, as_you, they_each
 #: What is said of one, in the singular.
 SINGULAR = {
     "control": "controls", "have": "has", "do not": "does not", "don't": "doesn't", "own": "owns",
+    "were": "was",
 }  # fmt: skip
 ZONES = r"(?:their )?(hand|graveyard)"
 
@@ -125,8 +126,8 @@ def as_condition(t: Text, said: str) -> list[str]:
 KIND = r"(opponents?|players?|other players?)"
 
 
-@more("each", rf"(?:of your )?{KIND} who (.+)")
-@more("value", rf"the number of (?:your )?{KIND} who (.+)")
+@more("each", rf"(?:of your )?{KIND} (?:who|that) (.+)")
+@more("value", rf"the number of (?:your )?{KIND} (?:who|that) (.+)")
 def how_many_players(t: Text, m: re.Match[str]) -> str:
     return f"Count(All({listing(who_are(t, m[1].removesuffix('s'), m[2]))}))"
 
@@ -448,3 +449,21 @@ def if_it_can_die(t: Text, m: re.Match[str]) -> list[str]:
     cond = t.condition(m[1][3:])
     does = [*t.clause(m[2]), *t.clause(m[3])]
     return [f"If(cond: {cond}, then: {listing(does)})"]
+
+
+# ---- "That card", where nothing was found or moved since ----
+
+
+@more("thing", r"that card|the (exiled|sacrificed|discarded|revealed) card")
+def the_card(t: Text, m: re.Match[str]) -> str:
+    """What was paid with, or else what the event was about, which is a card somewhere by now."""
+    if t.unclear or not all(t.players):
+        raise Refused(f"object {m[0]!r}")
+    slot = re.fullmatch(r'Slot\("([a-z]+)"\)', t.that_other or "")
+    if slot and slot[1] in t.paid_for and m[1] in (None, slot[1]):
+        return slot[0]
+    if m[1] in (None, "exiled") and "Triggering" in t.paid_for.get("exiled", ""):
+        return 'Slot("exiled")'  # "You may exile it": it isn't in the graveyard any more.
+    if m[1] or not (t.it == "Triggering" and t.moved) or t.that_other:
+        raise Refused(f"object {m[0]!r}")
+    return "Now(Triggering)"
