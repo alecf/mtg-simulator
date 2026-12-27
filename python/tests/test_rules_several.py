@@ -326,9 +326,13 @@ def test_life_of_all_at_once(text: str, life: tuple[int, int]) -> None:
 
 def test_all_have_chosen_what_they_discard() -> None:
     """Pox Plague: the second player doesn't see yet what the first one's hand has lost."""
-    t = Table([], ["Pox Plague", *["Forest"] * 4], their_hand=["Plains"] * 5)
-    seen = watched(t, "Pox Plague", lambda k: T.Select(k.candidates[: k.min]))
-    of_cards = [who for who in seen if who[1][0] == [4, 5]]
-    assert [p for p, _ in of_cards][:2] == [0, 1]
+    name = new(
+        "Test Pox",
+        "Each player loses half their life, then discards half the cards in their hand, then "
+        "sacrifices half the permanents they control of their choice. Round down each time.",
+    )
+    t = Table([], [name, *["Forest"] * 4], their_hand=["Plains"] * 5)
+    seen = watched(t, name, lambda k: T.Select(k.candidates[: k.min]))
+    assert seen[:2] == [(0, ([4, 5], [])), (1, ([4, 5], []))]
     assert (len(t.cards("hand")), len(t.cards("hand", 1))) == (2, 3)
     assert t.life() == (10, 10)
