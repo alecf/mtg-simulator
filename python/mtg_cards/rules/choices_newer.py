@@ -645,13 +645,6 @@ LINES: dict[str, list[str]] = {
     "{T}: Add {C}{C}{C}{C}. Spend this mana only on costs that contain {X}.": [
         activated("Tap", "AddManaOf(choices: These([Colorless]), count: N(4), only: [ForX])")
     ],
-    # Elfhame Druid
-    "{T}: Add {G}{G}. Spend this mana only to cast kicked spells.": [
-        activated(
-            "Tap",
-            'AddManaOf(choices: These([Green]), count: N(2), only: [Cast([PaidFor("Kicker")])])',
-        )
-    ],
     # Consume Spirit
     "Spend only black mana on X.": ["XOnly(Black)"],
     # Simic Manipulator
