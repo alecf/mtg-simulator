@@ -29,6 +29,8 @@ def sides(cond: Tree) -> tuple[Tree, Tree, str]:
                 return read(f"HandSize({ref})"), fields[2], write(fields[1])
             if is_.name == "Life":
                 return read(f"Life({ref})"), fields[1], write(fields[0])
+            if is_.name in ("Power", "Toughness", "ManaValue"):
+                return read(f"{is_.name}({ref})"), fields[1], write(fields[0])
     raise Refused(f"the difference between what: {write(cond)}")
 
 
