@@ -741,6 +741,8 @@ class Text(State):
         """The objects that an effect is about."""
         if p == "~":
             return "This"
+        if p.startswith("the chosen ") and p in self.known_as:
+            return self.known_as[p]
         if self.made == "one" and re.fullmatch(r"it|(?:that|the) (?:creature|permanent|token)", p):
             return MADE
         if self.made == "many" and re.fullmatch(r"they|them|(?:those|the) (?:creatures|tokens)", p):
@@ -815,7 +817,7 @@ class Text(State):
 
     def moving(self, p: str) -> str:
         """The same, for something that is to be moved."""
-        if p in self.known_as:
+        if p in self.known_as and not p.startswith("the chosen "):
             raise Refused(f"where {p!r} is now")
         what = self.thing(p)
         if self.moved and what == self.it:
@@ -6211,6 +6213,22 @@ def about_it(t: Text, sentence: str, slot: str) -> str:
         return f'PutCounters(kind: "{m[2]}"{count(m[1])}, on: {it})'
     if m := re.fullmatch(rf"{IT} is an? (.+) in addition to its other types", s):
         return f"Lasting(what: {it}, does: {listing(becoming(t, m[1]))}, until: Forever)"
+    if m := re.fullmatch(r"(?:it's (?=an? )|they're )([^\".]+)", s):
+        # From now on: "it becomes a Zombie in addition to its other types".
+        state = t.copy()
+        state.known_as["it"], state.unclear, before = it, False, len(t.targets)
+        kind = m[1]
+        if s.startswith("they"):
+            # "Black Zombies in addition to their other types", said of each of them.
+            kind = "a " + re.sub(r"(\w)s(?= in addition |$)", r"\1", kind, count=1)
+            kind = kind.replace(" their ", " its ")
+        found = state.clause(f"it becomes {kind}")
+        if (
+            len(found) == 1
+            and found[0].startswith(f"Lasting(what: {it}, ")
+            and (len(state.targets) == before and found[0].endswith(", until: Forever)"))
+        ):
+            return found[0]
     raise Refused(f"clause {sentence!r}")
 
 
@@ -6235,6 +6253,11 @@ def then_it(t: Text, m: re.Match[str]) -> list[str]:
     if not old:
         first[-1] = slotted(first[-1], slot)
     more = [about_it(t, s, slot) for s in re.split(r"\. ", m[2].rstrip("."))]
+    is_a = rf'Lasting\(what: Slot\("{slot}"\), does: (.+), until: Forever\)'
+    if "face_down: ()" in first[-1] and (being := re.fullmatch(is_a, more[0])):
+        # What it is as long as it is face down, and no longer. [CR 708.2]
+        first[-1] = first[-1].replace("face_down: ()", f"face_down: (being: {being[1]})")
+        more = more[1:]
     if later:
         return [*first[:-1], f"{later}{', '.join([first[-1], *more])}{end}"]
     return first + more

@@ -24,7 +24,7 @@ from ..ron import Node, read, write
 
 #: What anybody can do who wants to.
 ALWAYS = re.compile(
-    r"Draw|Create|AddMana|GainLife|LoseLife|Damage|Shuffle|Take|Search|Note|"
+    r"Draw|Create|AddMana|Get|GainLife|LoseLife|Damage|Shuffle|Take|Search|Note|"
     r"Act\(act: (?:Scry|Surveil|Investigate|Proliferate|Incubate|Amass|ManifestDread)"
 )
 #: Of these a slot says what it happened to.
@@ -102,11 +102,18 @@ def witness(t: Text, found: list[str], text: str) -> str | None:
     if all(ALWAYS.match(f) for f in found) or found[0].startswith("Search("):
         return None
     last = found[-1]
-    if len(found) == 1 and re.fullmatch(r"(?:un)?tap target .+", text):
-        [n] = re.findall(r"Target\((\d+)\)", last) or [""]
-        want = "Tapped" if text.startswith("un") else "Not(Tapped)"
-        if n and want in t.targets[int(n)] and "max" not in t.targets[int(n)]:
-            return None  # It has to be so for the target to be legal.
+    of = re.search(r"\bTarget\((\d+)\)", last)
+    if len(found) == 1 and of and "max" not in t.targets[int(of[1])]:
+        # What follows can have a target that is still there when this one isn't. [CR 608.2b]
+        if text.startswith("gain control of ") and last.startswith(f"Lasting(what: {of[0]}, "):
+            return f"Is({of[0]}, [ControlledBy(You)])"
+        if text.startswith("have ") and last.startswith(f"Lasting(what: {of[0]}, "):
+            return f"Compare(Count({of[0]}), Ge, N(1))"  # It is still there.
+        if m := re.match(r"(un)?tap (?:another )?target ", text):
+            # It has to be the other way for the target to be legal.
+            was, now = ("Tapped", "Untapped") if m[1] else ("Untapped", "Tapped")
+            if re.search(rf"\b{was}\b", t.targets[int(of[1])]):
+                return f"Is({of[0]}, [{now}])"
     if last.startswith("PutCounters(") and len(found) == 1:
         # None at all, if that is gone or can't have any.
         slot = t.new_slot()

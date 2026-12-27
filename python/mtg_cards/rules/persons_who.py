@@ -1,0 +1,244 @@
+"""Players by what they did a moment ago, "each opponent who can't", and whose thing it was."""
+
+from __future__ import annotations
+
+import re
+
+from ..parse import AFTER, Refused, Text, last_rule, listing, more, rule
+from ..ron import Node, Tree, nodes, read, write
+from .persons import THEY, as_well, as_you, chosen_and_moved, done_by, for_all, slot, they_each
+
+# ---- "Each opponent discards a card. Each opponent who can't loses 3 life" ----
+
+#: How it is said that somebody did what a sentence says.
+AGAIN = {
+    "Draw": r"drew (?:a card|cards)", "Discard": r"discarded (?:a card|cards)",
+    "Sacrifice": r"sacrificed (?:a |an )?[a-z ]+", "Shuffle": r"shuffled",
+}  # fmt: skip
+#: These happen for all of them at the same time, and what became of whose is known after that.
+AT_ONCE = {"Discard": "OwnedBy", "Sacrifice": "ControlledBy"}
+WHO = r"[Ee]ach (?:player|opponent|other player)"
+
+
+def in_turn(who: Tree, do: list[Tree]) -> Node:
+    return Node("ForEach", [("what", who), ("slot", Node('"they"')), ("do", do)])
+
+
+def count_of(what: str, whose: str) -> str:
+    return f"Compare(Count(Those({what}, {whose})), Ge, N(1))"
+
+
+@last_rule(
+    rf"({WHO}) ([^.]+?)(?:\. (?:Then )?|, then )({WHO}|[Ff]or each (?:player|opponent)) who "
+    r"((?:drew|discarded|sacrificed|didn't discard|didn't sacrifice) [^.]*? this way|"
+    r"can't|doesn't|does|didn't|did),? (.+)"
+)
+def who_did(t: Text, m: re.Match[str]) -> list[str]:
+    if m[1].lower() not in (m[3].lower().replace("for each", "each"), "each player"):
+        raise Refused(m[0])
+    if t.targets or " may " in m[2]:
+        raise Refused(m[0])
+    who, may = t.player(m[1]), m[2].startswith("may ")
+    those = t.player(m[3].lower().replace("for each", "each"))
+    said = as_you(m[2], True, True)
+    found = done_by(t, write(THEY), said)
+    if any(n.name == "Slot" and n != THEY for e in found for n in nodes(e)) and not may:
+        raise Refused(m[0])
+    name = t.new_slot()
+    did = slot(name)
+    mark = as_well(name, THEY)
+    out: list[Tree] = []
+    if may and (chosen := chosen_and_moved(t, found)):
+        picks, after = chosen
+        first = picks[0]
+        assert isinstance(first, Node)
+        if write(first.get("min") or Node("-")) != "N(0)":
+            raise Refused(m[0])
+        cond = f"Compare(Count(Slot({write(first.get('slot') or [])})), Ge, N(1))"
+        out = [
+            in_turn(read(who), [*picks, read(f"If(cond: {cond}, then: [{write(mark)}])")]),
+            *after,
+        ]
+    elif may:
+        [first] = found if len(found) == 1 else [Node("-")]
+        if not isinstance(first, Node) or first.name != "May" or first.get("or_else"):
+            raise Refused(m[0])
+        does = first.get("then")
+        assert isinstance(does, list)
+        last = does[-1]
+        assert isinstance(last, Node)
+        alone = len(does) == 1 and last.name in ("Draw", "GainLife", "LoseLife", "Create")
+        if alone and last.get("who") == THEY and last.get("slot") is None:
+            # First everybody decides, and then it happens. [CR 101.4]
+            out = [
+                in_turn(read(who), [Node("May", [("who", THEY), ("then", [mark])])]),
+                for_all(last, did),
+            ]
+        elif len(does) == 1 and last.name in AT_ONCE and last.get("slot") is None:
+            wants = t.new_slot()
+            out = [
+                in_turn(
+                    read(who), [Node("May", [("who", THEY), ("then", [as_well(wants, THEY)])])]
+                ),
+                *at_once(t, last, slot(wants), name, []),
+            ]
+        else:
+            raise Refused(m[0])
+    else:
+        [only] = found if len(found) == 1 else [Node("-")]
+        if not isinstance(only, Node) or only.name not in AT_ONCE or only.get("slot"):
+            raise Refused(m[0])
+        kinds = which(t, m[4], only.name)
+        out = at_once(t, only, read(who), name, kinds)
+    if m[4].endswith("this way"):
+        what = found[0]
+        assert isinstance(what, Node)
+        doing = what.get("then")
+        first = doing[0] if isinstance(doing, list) else what
+        assert isinstance(first, Node)
+        word = m[4].removeprefix("didn't ").removesuffix(" this way")
+        if may and not re.fullmatch(AGAIN.get(first.name, "-"), word):
+            raise Refused(m[0])
+    no = m[4] in ("can't", "doesn't") or m[4].startswith("didn't")
+    if may if m[4] == "can't" else not may and not m[4].endswith("this way"):
+        raise Refused(m[0])
+    kind = "Opponent" if those == "Opponents" else "Player"
+    others = ["Not(Among(You))"] if "other" in m[3] else []
+    if no:
+        group = f"All({listing([kind, *others, f'Not(Among({write(did)}))'])})"
+    elif those == who:
+        group = write(did)
+    else:
+        group = f"Those({write(did)}, {listing([kind, *others])})"
+    t.unclear, t.made, t.they, t.last = True, None, None, None
+    t.that_player = None
+    if m[3].lower().startswith("for each"):
+        t.that_player = write(THEY)
+        then = t.effects(m[5].removesuffix(".") + ".")
+        t.that_player = None
+        return [*map(write, out), write(in_turn(read(group), [read(e) for e in then]))]
+    return [*map(write, out), *they_each(t, group, as_you(m[5], True, True), False)]
+
+
+def which(t: Text, said: str, name: str) -> list[str]:
+    """ "Who didn't discard a nonland card this way": only such a card counts."""
+    m = re.fullmatch(
+        r"(?:didn't )?(discard|sacrifice|discarded|sacrificed) (?:an? )?(.+) this way", said
+    )
+    if not m:
+        return []
+    if m[1][:7] != name.lower()[:7]:
+        raise Refused(said)
+    noun = m[2]
+    if noun in ("card", "permanent"):
+        return []
+    if name == "Discard":
+        return t.noun(noun.removesuffix(" card"), card=True)
+    return t.filters(noun)
+
+
+def at_once(t: Text, effect: Node, who: Tree, name: str, kinds: list[str]) -> list[Tree]:
+    """All of them do it, and then it is noted who did."""
+    done = t.new_slot()
+    all_do = for_all(effect, who)
+    assert isinstance(all_do, Node)
+    all_do.set("slot", Node(f'"{done}"'))
+    theirs = listing([*kinds, f"{AT_ONCE[effect.name]}({write(THEY)})"])
+    asked = count_of(f'Slot("{done}")', theirs)
+    noted = read(f"If(cond: {asked}, then: [{write(as_well(name, THEY))}])")
+    return [all_do, in_turn(who, [noted])]
+
+
+# ---- "That player" ----
+
+
+#: Somebody else controls something by now, so that who does isn't who did.
+CHANGED = "who controls it"
+
+
+def changed(t: Text, clause: str, found: list[str]) -> None:
+    if any("[Control(" in f or f.startswith("Exchange") for f in found):
+        t.known_as[CHANGED] = ""
+
+
+AFTER.append(changed)
+
+
+@rule(r"gain control of (target [^.]+ an opponent controls)\. That (?:player|opponent) ([^.]+)")
+def taken_from(t: Text, m: re.Match[str]) -> list[str]:
+    """Who controlled it before that."""
+    found = t.clause(f"gain control of {m[1]}")
+    if t.that_player or any(t.players) or len(t.targets) != 1 or "max" in t.targets[0]:
+        raise Refused(m[0])
+    name = t.new_slot()
+    note = f'Note(what: Each([Controller(Target(0))]), slot: "{name}")'
+    t.that_player = f'Slot("{name}")'
+    return [note, *found, *t.clause(f"that player {m[2]}")]
+
+
+@more("player", r"that (?:player|opponent)|they")
+def who_controls_that(t: Text, m: re.Match[str]) -> str:
+    """ "Whenever a creature an opponent controls enters, that player loses 1 life", and "destroy target
+    creature an opponent controls. That player loses 3 life"."""
+    if t.that_player or any(t.players) or CHANGED in t.known_as:
+        raise Refused(m[0])
+    if t.targets:
+        if (
+            len(t.targets) > 1
+            or "max" in t.targets[0]
+            or "ControlledBy(Opponents)" not in t.targets[0]
+        ):
+            raise Refused(m[0])
+        who = "Controller(Target(0))"
+    else:
+        theirs = re.findall(r"(?:ControlledBy|OwnedBy)\((?:Opponents|Host\(This\)|You)\)", t.when)
+        # What the event is about, and nothing else in it.
+        if len(theirs) != 1 or "You" in theirs[0] or "OwnedBy" in theirs[0] or not re.match(
+            r"(?:Moves|Attacks|Tapped|Untapped)\(what: \[", t.when
+        ):  # fmt: skip
+            raise Refused(m[0])
+        if "Triggering" not in (t.it or "", t.that_other or ""):
+            raise Refused(m[0])
+        who = "Controller(Triggering)"
+    t.subject = who
+    return who
+
+
+# ---- You, too ----
+
+
+@rule(
+    r"you and ((?:permanents|creatures|planeswalkers)) you control gain "
+    r"(hexproof|shroud|protection from everything)(?: (until end of turn))"
+)
+def you_as_well(t: Text, m: re.Match[str]) -> list[str]:
+    """What a player gets is a rule for them. [CR 702.11c]"""
+    yours = t.clause(f"{m[1]} you control gain {m[2]} {m[3]}")
+    if len(yours) != 1 or not (n := re.search(r"does: \[Gain\((\[.+\])\)\]", yours[0])):
+        raise Refused(m[0])
+    return [f"Rules(rules: [PlayersHave(have: {n[1]})])", *yours]
+
+
+# ---- "The chosen creature" ----
+
+KIND = r"creature|permanent|card|artifact|land|enchantment|planeswalker"
+CHOICE = re.compile(r"(?s:.*\. )?[Cc]hoose (?:up to )?(?:\w+ )?(?:other )?target ([^.]*)")
+
+
+def chosen_target(t: Text, clause: str, found: list[str]) -> None:
+    """What is said of "the chosen creature" is about this target, whatever else there is."""
+    if any("Target(0)" in f and re.match(r"Move|Destroy|Sacrifice|May|If", f) for f in found):
+        t.known_as = {k: v for k, v in t.known_as.items() if not k.startswith("the chosen ")}
+    if found or len(t.targets) != 1 or t.players[0] or not (m := CHOICE.fullmatch(clause)):
+        return
+    kinds = re.findall(rf"\b({KIND})(s?)\b", re.sub(r" (?:that|with|in|from|you|an) .*", "", m[1]))
+    if not kinds:
+        return
+    kind, s = kinds[-1]
+    if bool(s) == ("max" in t.targets[0]):
+        # "Artifact, creature, or enchantment": it could be called each of them.
+        names = {kind, "permanent"} - ({"permanent"} if kind == "card" else set())
+        t.known_as |= {f"the chosen {k}{s}": "Target(0)" for k in sorted(names)}
+
+
+AFTER.append(chosen_target)
