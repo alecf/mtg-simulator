@@ -113,6 +113,7 @@ tests = [
   "crates/cards/tests/rules/skipping.rs::savor_the_moment",
   "crates/cards/tests/rules/wanted_too.rs::an_extra_turn_only_once",
   "crates/cards/tests/rules/wanted_too.rs::extra_turns_are_skipped",
+  "python/tests/test_rules_statics_newer.py::test_an_extra_turn_that_is_skipped",
 ]
 
 ["500.8"]
