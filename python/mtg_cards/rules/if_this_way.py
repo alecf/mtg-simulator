@@ -165,6 +165,7 @@ def done_this_way(t: Text, m: re.Match[str]) -> list[str]:
     def about(u: Text) -> Text:
         u.it = u.that_other = u.much = u.made = u.last = u.they = u.group = u.seen = None
         u.moved = u.unclear = False
+        u.subject = None  # Whoever did that isn't who does this.
         if amount.startswith("Ge") and (single or "cards" not in said):
             u.much = f"Count({those})"
         if single and not never:

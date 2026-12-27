@@ -116,7 +116,7 @@ def done(t: Text, text: str) -> tuple[list[str], str | None]:
 
 def named(t: Text) -> str:
     """The name that `rules/library.py` has for what was just moved, or a new one."""
-    ref = t.seen.one.ref if t.seen and t.seen.one else ""
+    ref = (t.seen.did or t.seen.one.ref) if t.seen and t.seen.one else ""
     return ref[6:-2] if ref.startswith('Slot("then ') else t.new_slot()
 
 

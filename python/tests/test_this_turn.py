@@ -46,6 +46,11 @@ def written(ron: str) -> Any:
         ("you gained life", "Happened(when: GainsLife(who: You))"),
         ("you gained 3 or more life", "Compare(HowMuch(when: GainsLife(who: You)), Ge, N(3))"),
         ("an opponent lost life", "Happened(when: LosesLife(who: Opponents))"),
+        # One opponent alone has to have lost that much.
+        (
+            "an opponent lost 3 or more life",
+            'Compare(Most(of: Opponents, each: LifeLost(Slot("it"))), Ge, N(3))',
+        ),
         ("you've drawn two or more cards", "Compare(HowOften(when: Draws(who: You)), Ge, N(2))"),
         (
             "you've cast a noncreature spell",
