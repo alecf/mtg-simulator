@@ -3,7 +3,10 @@
 What is expected here was written from the text and the rules, not from the definitions.
 """
 
+import pytest
 from combat_texts import new
+
+from mtg_cards import Refused
 
 from mtg_playtest import script
 
@@ -56,3 +59,15 @@ def test_play_the_milled_card() -> None:
       play Island
       = me count Island 5
     """)
+
+
+def test_a_cost_that_is_only_given_stays_refused() -> None:
+    """Ninja Teen: on the stack the engine forgets the given ability, and undoes the cast without a
+    word. [CR 400.7g]"""
+    with pytest.raises(Refused):
+        new(
+            "Lending Class",
+            "Creature cards in your graveyard have sneak {3}{B}.\nYou may cast creature spells from "
+            "your graveyard using their sneak abilities.",
+            "Enchantment",
+        )
