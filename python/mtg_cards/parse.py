@@ -898,8 +898,9 @@ class Text(State):
                 kinds = [k + permanent for k in kinds[:-1]] + [kinds[-1]]
             return [one_of([all_of(k.split("; ")) for k in kinds]), *front]
         main = [k for k in kinds[0].split("; ") if k]
-        if not main and not front:
-            return []
+        if not main and any(f.startswith("Among(Host(All(") for f in front):
+            # "Enchanted permanent": a player can be enchanted, too, but isn't a permanent.
+            main = ["In(Battlefield)"]
         return [*main, *front]
 
     def each_its_own(self, p: str, card: bool) -> list[str] | None:
@@ -1433,6 +1434,11 @@ class Text(State):
                             used = re.search(rf'(?:Slot|Stored)\("{re.escape(slot)}"\)', str(more))
                             if used and f'slot: "{slot}"' not in str([*found[:-1], *more]):
                                 raise Refused(text)
+                    if found and found[-1].startswith("Move(what: This, to: Battlefield"):
+                        # "Return ~ to the battlefield. ... exile ~": what has returned, and not
+                        # what the card has become since. [CR 400.7]
+                        more = [f.replace("Now(This)", MADE) for f in more]
+                        made = made or MADE in str(more)
                     if made and MADE in str(more):
                         found[-1] = found[-1][:-1] + ', slot: "made")'
                     for name_it in NAMED_LATER:
@@ -5778,6 +5784,10 @@ def new_token(
 
 #: What the last effect made or moved.
 MADE = 'Slot("made")'
+#: "Exile ~, then return it": only what this has exiled. A card that was already in a graveyard by
+#: then stays there. [CR 400.7]
+GONE = 'Slot("gone")'
+EXILED = 'Move(what: This, to: Exile, slot: "gone")'
 
 
 def other_kind(p: str, target: str) -> bool:
@@ -6495,8 +6505,8 @@ def return_transformed(t: Text, m: re.Match[str]) -> list[str]:
         raise Refused(m[0])
     under = "You" if m[1] == "your" else "Owner"
     return [
-        "Move(what: This, to: Exile)",
-        f"Move(what: Now(This), to: Battlefield, under: {under}, transformed: true)",
+        EXILED,
+        f"Move(what: {GONE}, to: Battlefield, under: {under}, transformed: true)",
     ]
 
 
@@ -7108,7 +7118,7 @@ def prevent_to(t: Text, m: re.Match[str]) -> list[str]:
 def return_front(t: Text, m: re.Match[str]) -> list[str]:
     if t.targets or t.moved:
         raise Refused(m[0])
-    return ["Move(what: This, to: Exile)", "Move(what: Now(This), to: Battlefield, under: You)"]
+    return [EXILED, f"Move(what: {GONE}, to: Battlefield, under: You)"]
 
 
 @rule(r"(double) the power and toughness of (.+?) until end of turn")
