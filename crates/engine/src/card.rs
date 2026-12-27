@@ -453,6 +453,12 @@ pub enum Ability {
     MayPlayFrom {
         from: Zone,
         what: Vec<Filter>,
+        /// "Using their [sneak] abilities": only for the alternative costs of this keyword.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        word: Option<Keyword>,
+        /// "And mana of any type can be spent to cast those spells." [CR 609.4b]
+        #[serde(default, skip_serializing_if = "is_false")]
+        any_mana: bool,
         /// "Once during each of your turns".
         #[serde(default, skip_serializing_if = "is_false")]
         once: bool,
@@ -499,6 +505,17 @@ pub enum Ability {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         only_if: Option<Condition>,
     },
+    /// "You choose which creatures attack", "you choose which creatures block this turn and how
+    /// those creatures block": for each player. They still pay for it themselves.
+    /// [CR 508.1, 509.1]
+    ChoosesCombat {
+        #[serde(default, skip_serializing_if = "is_false")]
+        attacks: bool,
+        #[serde(default, skip_serializing_if = "is_false")]
+        blocks: bool,
+    },
+    /// "Spend only [black] mana on X", for this spell or the abilities of this. [CR 107.3a, 601.2h]
+    XOnly(ManaType),
     /// "[This] can't have more than N [kind] counters on it." [CR 122.4]
     MaxCounters {
         kind: CounterKind,
@@ -525,6 +542,9 @@ pub enum Ability {
         /// "You may cast this card transformed". [CR 702.146a, 712.8a]
         #[serde(default, skip_serializing_if = "is_false")]
         transformed: bool,
+        /// "Using its [blitz] ability": only for the alternative costs of this keyword.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        word: Option<Keyword>,
     },
     /// "While you're searching your library, you may cast this card from your library."
     /// [CR 608.2g, 113.6e]
@@ -1298,6 +1318,9 @@ pub enum Until {
     While(Condition),
     /// "Until another player gains control of it", which this one controls now. [CR 701.54a]
     TakenFrom(Ref),
+    /// "Until this card is cast from exile": where it is now. If it isn't there any more, it is
+    /// over already.
+    CastFromExile(Ref),
     /// "Until a player planeswalks". [CR 901.11]
     Planeswalk,
     /// "Until a player planeswalks away from a plane", not only from a phenomenon. [CR 901.11]
@@ -1335,6 +1358,8 @@ pub enum Cant {
     WinGame(Ref),
     /// Spells or abilities like this can't be countered.
     BeCountered(Vec<Filter>),
+    /// "This spell can't be copied." [CR 101.2, 113.6g]
+    BeCopied(Vec<Filter>),
     /// Damage dealt by [by], or any damage, can't be prevented. [CR 615.12]
     PreventDamage {
         #[serde(default)]
@@ -1896,6 +1921,9 @@ pub struct MayPlay {
     /// "For any [foretell] cost it has". [CR 702.143d]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub word: Option<Keyword>,
+    /// "And mana of any type can be spent to cast it." [CR 609.4b]
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub any_mana: bool,
     /// Whether it was cast like this is asked with `Condition::Paid(name)`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<Slot>,
@@ -1981,6 +2009,10 @@ pub struct Triggered {
     /// players": once for all of whom they deal it to. [CR 603.2c]
     #[serde(default, skip_serializing_if = "is_false")]
     pub to_all: bool,
+    /// Together with `together`, "is dealt 3 or more damage": only if the amounts of all that
+    /// happens at once are at least this together. [CR 603.2c]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub least: Option<u32>,
     /// "This ability triggers only once each turn."
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub per_turn: Option<u32>,
@@ -2075,6 +2107,13 @@ pub enum When {
     /// the battlefield. The other party is what it was attached to. [CR 603.10c, 701.3d]
     Unattached {
         what: Vec<Filter>,
+    },
+    /// "Whenever [what] becomes attached to [to]", also as it enters. The other party is what it is
+    /// attached to now. [CR 303.4f, 701.3a, 701.3b]
+    Attached {
+        what: Vec<Filter>,
+        #[serde(default)]
+        to: Vec<Filter>,
     },
     /// "Whenever [what] attacks". [CR 508.3a]
     ///
@@ -2177,6 +2216,9 @@ pub enum When {
         /// "For {U}", if it says so.
         #[serde(default)]
         kind: Option<ManaType>,
+        /// "For mana of the chosen color".
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        chosen: Option<Slot>,
     },
     /// "Whenever a spell or ability of [what] causes [who] to add mana", whether or not anything
     /// was tapped for it. [CR 605.1b]
@@ -2185,9 +2227,12 @@ pub enum When {
         who: Ref,
         #[serde(default)]
         what: Vec<Filter>,
-        /// "Of the chosen color", "one or more {U}", if it says so.
+        /// "One or more {U}", if it says so.
         #[serde(default)]
         kind: Option<ManaType>,
+        /// "Of the chosen color".
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        chosen: Option<Slot>,
     },
     /// "Whenever [source] deals [combat] damage to [to]", or to anything if it is empty.
     /// The amount is `Value::TriggeringAmount`. [CR 120.9]
@@ -2217,6 +2262,9 @@ pub enum When {
     },
     LosesLife {
         who: Ref,
+        /// "Whenever [who] pays life". [CR 119.4]
+        #[serde(default, skip_serializing_if = "is_false")]
+        paid: bool,
     },
     Draws {
         who: Ref,
@@ -2275,6 +2323,9 @@ pub enum When {
     /// "Whenever [what] becomes tapped". [CR 603.2e]
     Tapped {
         what: Vec<Filter>,
+        /// "Whenever you tap [what]", also to pay for something or to attack.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        by: Option<Ref>,
     },
     /// "Whenever [what] becomes untapped", which is what inspired abilities are about.
     /// [CR 207.2c, 603.2e]
@@ -2648,6 +2699,9 @@ pub struct Pick {
     /// "Any number of [what] with total [power] N or greater", instead of `count`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub total: Option<(Stat, Value)>,
+    /// What they have to be like together: `[SamePlayer]` is "from a single graveyard".
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub together: Vec<Together>,
     /// The keyword action that this is. [CR 701.59a, 701.61a]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub act: Option<Act>,
@@ -2679,6 +2733,7 @@ impl Pick {
             what: vec![],
             count: value_one(),
             total: None,
+            together: vec![],
             act: None,
             slot: None,
             early: false,
@@ -2803,6 +2858,10 @@ pub enum Effect {
         by: Ref,
         #[serde(default = "you")]
         chooser: Ref,
+        /// "Into a face-down pile and a face-up pile": the first one is shown to everybody, and what
+        /// is in the other is known to those who know it already. [CR 700.3]
+        #[serde(default, skip_serializing_if = "is_false")]
+        face_down: bool,
         slot: Slot,
         other: Slot,
     },
@@ -3188,6 +3247,9 @@ pub enum Effect {
         /// "Third from the top" is 3. [CR 401.7]
         #[serde(default, skip_serializing_if = "is_zero")]
         nth: u32,
+        /// "Just beneath the top X cards". [CR 401.7]
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        beneath: Option<Value>,
         /// In a random order.
         #[serde(default)]
         random: bool,
@@ -3501,6 +3563,11 @@ pub enum Effect {
         /// "At random": nobody chooses.
         #[serde(default, skip_serializing_if = "is_false")]
         random: bool,
+        /// "Each player secretly chooses a number. Then those numbers are revealed": all of `who`
+        /// do, in turn order, each with a number of their own: `Value::NumberOf`,
+        /// `Filter::ChoseNumber`.
+        #[serde(default, skip_serializing_if = "is_false")]
+        secret: bool,
         slot: Slot,
     },
     /// "Copy [spell or ability]. You may choose new targets." [CR 707.10, 700.2g]
@@ -3607,6 +3674,13 @@ pub enum Effect {
         /// "Another color": not what was chosen as one of these.
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         other_than: Vec<Slot>,
+        /// "A creature type other than Wall".
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        except: Vec<Word>,
+        /// "Each player secretly chooses [A] or [B]": all of `who` do: `Filter::ChoseWord`. Only
+        /// for `Named` words.
+        #[serde(default, skip_serializing_if = "is_false")]
+        secret: bool,
         slot: Slot,
     },
     /// Remember what is in a slot, be it objects, players, a number, or a word, for the
@@ -3822,8 +3896,25 @@ pub enum Spending {
     Activate(Vec<Filter>),
     /// "On equip abilities": those of a keyword, whatever they are of.
     Word(Keyword),
+    /// "On costs that contain {X}".
+    ForX,
+    /// "To turn creatures face up", "to unlock doors", "to foretell cards", of what is like this.
+    Special {
+        of: SpecialCost,
+        #[serde(default)]
+        what: Vec<Filter>,
+    },
     /// Anything else: "this mana can't be spent to ...".
     Except(Box<Spending>),
+}
+
+/// A special action with a cost. [CR 116.2b, 116.2h, 116.2m]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub enum SpecialCost {
+    TurnFaceUp,
+    Foretell,
+    Unlock,
 }
 
 /// How long mana isn't lost. [CR 106.4, 500.5]
@@ -3914,6 +4005,9 @@ pub enum Ref {
     LeftOf(Box<Ref>),
     /// "The player to your right".
     RightOf(Box<Ref>),
+    /// "The next player in the chosen direction": the word chosen for this slot is "left" or
+    /// "right". Nobody if there is none.
+    Toward(Slot, Box<Ref>),
     Players,
     /// "Your commander", wherever it is and as it is there. [CR 702.124e, 903.3e]
     Commanders,
@@ -3927,6 +4021,13 @@ pub enum Ref {
     All(Vec<Filter>),
     /// The top cards of their libraries, highest first.
     Top {
+        #[serde(default)]
+        of: Box<Ref>,
+        #[serde(default)]
+        count: Box<Value>,
+    },
+    /// The bottom cards of their libraries, lowest first.
+    Bottom {
         #[serde(default)]
         of: Box<Ref>,
         #[serde(default)]
@@ -4014,6 +4115,16 @@ pub enum During {
     LastTurn,
     /// "This combat", or the last one of this turn.
     Combat,
+    /// "During your last turn": the one before this one, or if this is yours, before it.
+    YourLastTurn,
+}
+
+/// What a die shows.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub enum Rolls {
+    Even,
+    Odd,
+    Is(Cmp, i32),
 }
 
 /// Who or what has a part in an event.
@@ -4047,6 +4158,13 @@ pub enum Value {
         #[serde(default)]
         up: bool,
     },
+    /// "A third of [it], rounded up". [CR 107.1a]
+    Share {
+        of: Box<Value>,
+        parts: u32,
+        #[serde(default, skip_serializing_if = "is_false")]
+        up: bool,
+    },
     /// How much unspent mana of this type they have.
     Unspent(ManaType, Ref),
     /// How many objects or players there are.
@@ -4056,6 +4174,9 @@ pub enum Value {
     /// Added up, if there are several objects.
     Power(Ref),
     Toughness(Ref),
+    /// Without what counters and other effects add. [CR 208.4b]
+    BasePower(Ref),
+    BaseToughness(Ref),
     ManaValue(Ref),
     Life(Ref),
     HandSize(Ref),
@@ -4087,6 +4208,9 @@ pub enum Value {
     Visited(Ref),
     /// "The greatest number of stored results on it of the same value". [CR 706.8a, 706.8c]
     MostStoredAlike,
+    /// "For each even result", "if you rolled 6 exactly seven times": how many of the dice whose
+    /// results are in this slot show that.
+    Rolled(Slot, Rolls),
     /// Only in `keywords.ron`: the number that a card gives.
     Given,
     /// How many times an optional cost was paid for this. [CR 118.8b]
@@ -4224,6 +4348,16 @@ pub enum Value {
         #[serde(default)]
         during: During,
     },
+    /// How many different ones have done it, each counted once: "three or more sources you
+    /// controlled dealt damage this turn". [CR 608.2i]
+    HowMany {
+        #[serde(deserialize_with = "crate::past::read")]
+        when: Box<When>,
+        #[serde(default)]
+        during: During,
+    },
+    /// The number that this player chose secretly. See `Effect::ChooseNumber`.
+    NumberOf(Slot, Ref),
     /// The same, but all the amounts together: "the amount of [life you gained] this turn".
     /// [CR 608.2i]
     HowMuch {
@@ -4510,6 +4644,15 @@ pub enum Filter {
     /// [CR 613.2c, 702.44a]
     Copiable(Vec<Filter>),
     Attacking,
+    /// "Attacking alone": the only attacking creature. [CR 506.5]
+    AttackingAlone,
+    /// This optional cost was paid for it: `PaidFor("Kicker")` is a kicked spell, or the permanent
+    /// that it became. [CR 702.33d]
+    PaidFor(Slot),
+    /// A player who secretly chose a number like this. See `Effect::ChooseNumber`.
+    ChoseNumber(Slot, Cmp, Value),
+    /// A player who secretly chose this word. See `Effect::ChooseWord`.
+    ChoseWord(Slot, Arc<str>),
     /// In an attacking band with this, which isn't one of them itself. [CR 702.22c]
     BandedWith(Ref),
     /// "That entered this turn".
@@ -4530,6 +4673,11 @@ pub enum Filter {
     /// It can't attack because its controller hasn't controlled it since their turn began.
     /// [CR 302.6]
     SummoningSick,
+    /// Its controller hasn't controlled it continuously since their most recent turn began,
+    /// whether or not it has haste.
+    NewlyControlled,
+    /// "With a mana ability". [CR 605.1]
+    HasManaAbility,
     /// [CR 702.95b]
     Paired,
     /// Attacking one of these: "attacking you".
@@ -4684,13 +4832,16 @@ impl Ref {
             | Ref::OpponentsOf(r)
             | Ref::LeftOf(r)
             | Ref::RightOf(r)
+            | Ref::Toward(_, r)
             | Ref::Now(r)
             | Ref::PairedWith(r)
             | Ref::TargetsOf(r)
             | Ref::TiedTo(r)
             | Ref::Host(r) => r.about_targets(),
             Ref::All(f) => f.iter().any(Filter::about_targets),
-            Ref::Top { of, count } => of.about_targets() || count.about_targets(),
+            Ref::Top { of, count } | Ref::Bottom { of, count } => {
+                of.about_targets() || count.about_targets()
+            }
             Ref::Those(r, f) => r.about_targets() || f.iter().any(Filter::about_targets),
             Ref::Each(v) => v.iter().any(Ref::about_targets),
             _ => false,
@@ -4705,6 +4856,8 @@ impl Value {
             | Value::DifferentNames(r)
             | Value::Power(r)
             | Value::Toughness(r)
+            | Value::BasePower(r)
+            | Value::BaseToughness(r)
             | Value::ManaValue(r)
             | Value::Life(r)
             | Value::HandSize(r)
@@ -4729,7 +4882,9 @@ impl Value {
             Value::Most { of, each } => of.about_targets() || each.about_targets(),
             Value::Sum(v) | Value::Max(v) | Value::Min(v) => v.iter().any(Value::about_targets),
             Value::If(_, a, b) => a.about_targets() || b.about_targets(),
-            Value::Times(_, v) | Value::Half { of: v, .. } => v.about_targets(),
+            Value::Times(_, v) | Value::Half { of: v, .. } | Value::Share { of: v, .. } => {
+                v.about_targets()
+            }
             Value::Product(all) => all.iter().any(Value::about_targets),
             _ => false,
         }
@@ -4839,7 +4994,9 @@ impl Ref {
     /// Whether it can be about cards in a library.
     fn is_in_library(&self) -> bool {
         match self {
-            Ref::Top { .. } | Ref::TopUntil { .. } | Ref::TopCards { .. } => true,
+            Ref::Top { .. } | Ref::Bottom { .. } | Ref::TopUntil { .. } | Ref::TopCards { .. } => {
+                true
+            }
             Ref::All(what) => what.contains(&Filter::In(Zone::Library)),
             Ref::Each(v) => v.iter().any(Ref::is_in_library),
             Ref::Now(r) | Ref::Those(r, _) => r.is_in_library(),

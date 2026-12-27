@@ -140,6 +140,8 @@ pub enum Lasts {
     While(Condition),
     /// Until another player than this one controls it. [CR 701.54a]
     TakenFrom(PlayerId),
+    /// Until this card in exile is cast.
+    UntilCast(ObjId),
     /// Until a player planeswalks, or does so away from a plane. [CR 901.11]
     UntilPlaneswalk,
     OnPlane,
@@ -878,6 +880,10 @@ impl Game {
             Until::EndOfNextTurn(r) => who(r).map(|p| Lasts::EndOfTurnOf(p, self.turn.number)),
             Until::While(c) => self.holds(c, s).then(|| Lasts::While(c.clone())),
             Until::TakenFrom(r) => who(r).map(Lasts::TakenFrom),
+            Until::CastFromExile(r) => {
+                let is = |o: &ObjId| self.obj(*o).zone == Zone::Exile;
+                self.ref_objects(r, s).into_iter().find(is).map(Lasts::UntilCast)
+            }
             Until::Planeswalk => Some(Lasts::UntilPlaneswalk),
             Until::LeavesPlane => Some(Lasts::OnPlane),
             Until::Forever => Some(Lasts::Forever),
@@ -1415,7 +1421,9 @@ fn is_one_number(v: &Value) -> bool {
             all.iter().all(is_one_number)
         }
         Value::If(_, a, b) => is_one_number(a) && is_one_number(b),
-        Value::Times(_, v) | Value::Half { of: v, .. } => is_one_number(v),
+        Value::Times(_, v) | Value::Half { of: v, .. } | Value::Share { of: v, .. } => {
+            is_one_number(v)
+        }
         _ => false,
     }
 }
@@ -1444,7 +1452,9 @@ fn is_fixed(v: &Value, layer: Layer) -> bool {
         Value::Count(r) | Value::Life(r) | Value::HandSize(r) | Value::CardsIn(_, r) => same(r),
         Value::TypesAmong(r) | Value::BasicLandTypes(r) => layer > Layer::Type && same(r),
         Value::Sum(v) | Value::Max(v) | Value::Min(v) => v.iter().all(|v| is_fixed(v, layer)),
-        Value::Times(_, v) | Value::Half { of: v, .. } => is_fixed(v, layer),
+        Value::Times(_, v) | Value::Half { of: v, .. } | Value::Share { of: v, .. } => {
+            is_fixed(v, layer)
+        }
         Value::Product(all) => all.iter().all(|v| is_fixed(v, layer)),
         _ => false,
     }

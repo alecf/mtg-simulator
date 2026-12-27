@@ -98,6 +98,7 @@ tests = [
   "crates/cards/tests/rules/details.rs::one_or_more",
   "crates/cards/tests/rules/meld_pairs.rs::argoth",
   "crates/cards/tests/rules/meld_pairs.rs::fang_and_vanille",
+  "crates/cards/tests/rules/more_ways.rs::enough_damage_at_once",
   "crates/cards/tests/rules/multiplayer.rs::damage_to_several_players",
   "crates/cards/tests/rules/triggers.rs::another_creature_enters",
   "crates/cards/tests/rules/triggers.rs::drawing_cards",

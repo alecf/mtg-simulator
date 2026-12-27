@@ -3,7 +3,7 @@
 
 use crate::{
     announce::{Announce, ManaAbility, Pay, What},
-    card::{Ability, Cant, Keyword},
+    card::{Ability, Cant, Keyword, SpecialCost},
     combat::{CombatDamage, Declare},
     commanders::CommanderGame,
     decision::{Choice, Kind, Reason},
@@ -1289,7 +1289,8 @@ impl Game {
                 let a = &self.chars(obj).abilities[ability];
                 let x = self.special_of(player, obj, a).expect("it was offered");
                 let given = self.chars(obj).ability_id(ability);
-                let scope = Scope::new(obj, player).given(given);
+                let paying = self.paying_for_special(obj, ability);
+                let scope = Scope::new(obj, player).given(given).paying(paying);
                 let cost = self.concrete(&x.cost, &scope).expect("it was offered");
                 let does = SpecialDoes::Effects(x.effects.clone());
                 self.special(player, cost, scope, does, special.expect("just made"));
@@ -1317,7 +1318,7 @@ impl Game {
             Choice::Door { obj, half } => {
                 let cost = self.unlock_cost(obj, half).expect("it was offered");
                 let does = vec![Event::Door { obj, half, by: player, unlock: true }].into();
-                let scope = Scope::new(obj, player);
+                let scope = Scope::new(obj, player).paying(Paying::Special(SpecialCost::Unlock));
                 self.special(player, cost, scope, does, special.expect("just made"));
             }
             // [CR 116.2i, 901.9]
@@ -1349,7 +1350,7 @@ impl Game {
                 self.special(
                     player,
                     cost,
-                    Scope::new(obj, player),
+                    Scope::new(obj, player).paying(Paying::Special(SpecialCost::TurnFaceUp)),
                     events.into(),
                     special.expect("just made"),
                 );
