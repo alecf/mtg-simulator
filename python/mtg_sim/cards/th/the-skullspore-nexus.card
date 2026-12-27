@@ -1,0 +1,33 @@
+// The Skullspore Nexus | 225af1a2
+(name: "The Skullspore Nexus", mana_cost: "{6}{G}{G}", supertypes: [Legendary], types: [Artifact], abilities: [CostChange(of: This, by: Less(mana: "{1}"), times: Highest(Power, All([Type(Creature), ControlledBy(You)]))), Triggered(when: Moves(what: [Type(Creature), ControlledBy(You), Not(Token)], from: Battlefield, to: Graveyard), together: true, body: (effects: [Create(token: New(colors: [Green], types: [Creature], subtypes: ["Fungus", "Dinosaur"], power: Power(Triggering), toughness: Power(Triggering)))])), Activated(cost: [Mana("{2}"), Tap], body: (targets: [(what: [Type(Creature)])], effects: [Lasting(what: Target(0), does: [Multiply(power: 2)])]))])
+
+- several at once
+me: The Skullspore Nexus; Hill Giant (+1/+1 1); Memnite
+opp: Craw Wurm
+me hand: Day of Judgment
+cast Day of Judgment
+= me board Fungus Dinosaur; The Skullspore Nexus
+= Fungus Dinosaur 5/5
+= Fungus Dinosaur is green
+
+- double
+me: The Skullspore Nexus; Hill Giant
+activate The Skullspore Nexus -> Hill Giant
+= Hill Giant 6/3
+= me untapped 18
+to opp main
+= Hill Giant 3/3
+
+- a token
+me: The Skullspore Nexus
+me hand: Raise the Alarm; Shock
+cast Raise the Alarm
+cast Shock -> Soldier
+= me board Soldier; The Skullspore Nexus
+
+- cheaper
+me: Craw Wurm
+me lands: 2 Forest
+me hand: The Skullspore Nexus
+cast The Skullspore Nexus
+= me board Craw Wurm; The Skullspore Nexus

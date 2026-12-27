@@ -1,0 +1,18 @@
+// Enduring Vitality | e3394997
+(name: "Enduring Vitality", mana_cost: "{1}{G}{G}", types: [Enchantment, Creature], subtypes: ["Elk", "Glimmer"], power: 3, toughness: 3, abilities: [Keyword(Vigilance), Static(what: [Type(Creature), ControlledBy(You)], does: [Gain([Activated(cost: [Tap], body: (effects: [AddManaOf(choices: AnyColor)]))])]), Triggered(when: Moves(what: [This], from: Battlefield, to: Graveyard), only_if: Is(This, [Type(Creature)]), body: (effects: [Move(what: Now(This), to: Battlefield, under: Owner, being: [CardTypes(types: [Enchantment])])]))])
+
+- mana
+me: Enduring Vitality; Hill Giant
+activate Hill Giant -> {G}
+= Hill Giant tapped
+
+- it comes back without being a creature
+me: Enduring Vitality
+me hand: Murder; Disenchant
+cast Murder -> Enduring Vitality
+= me board Enduring Vitality
+= Enduring Vitality is Enchantment
+= Enduring Vitality isnt Creature
+cast Disenchant
+= me board none
+= me graveyard Disenchant; Enduring Vitality; Murder

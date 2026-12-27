@@ -165,7 +165,7 @@ def if_so_and_done(t: Text, m: re.Match[str]) -> list[str]:
 # ---- Tokens with names ----
 
 
-@rule(r"create ([A-Z][^.\"]*?), (a legendary [^,.\"]*? token)((?: with|,)? .+)?")
+@rule(r"create ([A-Z][^.\"]*?), (a legendary [^,.\"]*? token)((?: with|,(?! then))? .+)?")
 def a_legend(t: Text, m: re.Match[str]) -> list[str]:
     """ "Create Ashaya, the Awoken World, a legendary … token"."""
     return t.clause(f"create {m[2]} named {m[1]}{m[3] or ''}")

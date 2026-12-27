@@ -1,0 +1,31 @@
+// Chandra, Flame's Catalyst | 0fa73432
+// despite: CastPaying is a may
+(name: "Chandra, Flame's Catalyst", mana_cost: "{4}{R}{R}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Chandra"], loyalty: 5, abilities: [Activated(cost: [Loyalty(N(1))], body: (effects: [Damage(to: Opponents, amount: N(3))])), Activated(cost: [Loyalty(N(-2))], body: (targets: [(what: [In(Graveyard), OwnedBy(You), OneOf([Type(Instant), Type(Sorcery)]), Color(Red)])], effects: [Note(what: Target(0), slot: "it"), CastPaying(what: Slot("it")), If(cond: Is(Now(Slot("it")), [In(Stack)]), then: [Rules(rules: [Replace(would: Move(what: [Among(Now(Slot("it")))], from: Stack, to: Graveyard), does: [To(zone: Exile)])])])])), Activated(cost: [Loyalty(N(-8))], body: (effects: [Discard(who: You, count: HandSize(You)), Draw(who: You, count: N(7)), Rules(rules: [MayPayFor(who: You, from: [Hand], cost: [])])]))])
+
+- once more
+me: Chandra, Flame's Catalyst (loyalty 5)
+me lands: 1 Mountain
+me graveyard: Lava Spike; Hill Giant; Shock; Divination
+opp graveyard: Shock
+= activate Chandra, Flame's Catalyst #2 targets Lava Spike; Shock
+activate Chandra, Flame's Catalyst #2 -> Lava Spike; Lava Spike; opp
+= opp life 17
+= me exile Lava Spike
+
+- a new hand for nothing
+me: Chandra, Flame's Catalyst (loyalty 9)
+me lands: 1 Island
+me hand: Shock; Hill Giant
+me library: 2 Opt; Craw Wurm; Island; 3 Lava Spike; Serra Angel
+activate Chandra, Flame's Catalyst #2
+= Chandra, Flame's Catalyst loyalty 1
+= me hand 2 Opt; Craw Wurm; Island; 3 Lava Spike
+= me graveyard Shock; Hill Giant
+cast Craw Wurm
+cast Opt -> alt
+cast Serra Angel
+= me board has Craw Wurm
+= me board has Serra Angel
+= me untapped 1
+to my main
+= me cant cast Lava Spike

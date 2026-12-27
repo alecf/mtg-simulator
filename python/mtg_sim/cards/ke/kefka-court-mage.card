@@ -1,0 +1,17 @@
+// Kefka, Court Mage | 34f67f04
+(name: "Kefka, Court Mage", mana_cost: "{2}{U}{B}{R}", supertypes: [Legendary], types: [Creature], subtypes: ["Human", "Wizard"], power: 4, toughness: 5, abilities: [Triggered(when: AnyOf([Moves(what: [This], to: Battlefield), Attacks(what: [This])]), body: (effects: [Discard(who: Players, slot: "gone"), Draw(who: You, count: TypesAmong(Slot("gone")))])), Activated(cost: [Mana("{8}")], sorcery_speed: true, body: (effects: [Sacrifice(who: Opponents, what: []), Transform(This)]))], other: Back(name: "Kefka, Ruler of Ruin", color_indicator: [Black, Red, Blue], supertypes: [Legendary], types: [Creature], subtypes: ["Avatar", "Wizard"], power: 5, toughness: 7, abilities: [Keyword(Flying), Triggered(when: LosesLife(who: Opponents), provided: TurnOf(You), body: (effects: [Draw(who: You, count: TriggeringAmount)]))]))
+
+- two types
+me hand: Kefka, Court Mage; Shock
+opp hand: Bottle Gnomes; Memnite
+cast Kefka, Court Mage -> Bottle Gnomes
+= me hand 3 Wastes
+= opp hand Memnite
+= me graveyard Shock
+
+- as it attacks
+me: Kefka, Court Mage
+opp hand: Shock
+attack Kefka, Court Mage
+= opp hand none
+= me hand Wastes

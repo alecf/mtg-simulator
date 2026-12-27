@@ -1,0 +1,16 @@
+// Flare of Malice | bd3e69d2
+(name: "Flare of Malice", mana_cost: "{2}{B}{B}", types: [Instant], abilities: [AlternativeCost(cost: [Sacrifice(what: [Type(Creature), Not(Token), Color(Black)])]), Spell(effects: [ForEach(what: Opponents, slot: "they", do: [Sacrifice(who: Slot("they"), what: [OneOf([Type(Creature), Type(Planeswalker)]), ManaValue(Ge, Highest(ManaValue, All([OneOf([Type(Creature), Type(Planeswalker)]), ControlledBy(Slot("they"))])))])])])])
+
+- the greatest
+me: Myr Battlesphere
+me hand: Flare of Malice
+opp: Memnite; Hill Giant; Craw Wurm
+cast Flare of Malice
+= opp board Memnite; Hill Giant
+= me board Myr Battlesphere
+
+- a planeswalker
+me hand: Flare of Malice
+opp: Memnite; Hill Giant; Chandra Nalaar
+cast Flare of Malice
+= opp board Memnite; Hill Giant
