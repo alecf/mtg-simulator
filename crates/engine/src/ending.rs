@@ -7,6 +7,7 @@ use crate::{
     event::{Event, MoveCause, simple_move},
     frame::{Frame, StepStage},
     kinds::Has,
+    limits::Working,
     resolve::Run,
     state::{Game, ObjKind, Planned, PlayerSet, Step, Zone},
     types::PlayerId,
@@ -87,6 +88,27 @@ impl Game {
             so.then_some((since, w.you))
         });
         others.chain(turn).max_by_key(|(at, _)| *at).map_or(p, |(_, by)| by)
+    }
+    /// "You choose which creatures attack": who decides that instead of the player whose creatures
+    /// they are. The last effect to be created counts.
+    pub(crate) fn chooses_combat(&self, reason: crate::decision::Reason) -> Option<PlayerId> {
+        use crate::decision::Reason;
+        if !matches!(reason, Reason::Attackers | Reason::Blockers) {
+            return None;
+        }
+        let all = self.working(&[Has::ChoosesCombat]).filter(|w| match w.ability {
+            Ability::ChoosesCombat { attacks, blocks } => {
+                if reason == Reason::Attackers {
+                    *attacks
+                } else {
+                    *blocks
+                }
+            }
+            _ => false,
+        });
+        let since =
+            |w: &Working| w.lasting.map_or_else(|| self.obj(w.source).timestamp, |e| e.timestamp);
+        all.map(|w| (since(&w), w.you)).max_by_key(|x| x.0).map(|x| x.1)
     }
     /// This player's turn begins. Whoever was to control them does now, until the next turn
     /// begins: the last one, if there are several. [CR 724.1, 724.1a, 724.1b]

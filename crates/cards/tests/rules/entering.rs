@@ -109,9 +109,9 @@ fn enters_tapped() {
     assert!(s.tapped("Scarwood Treefolk") && !s.tapped("Craw Wurm"));
     // It is part of entering, so nothing becomes tapped.
     assert!(
-        !s.batches()
-            .flatten()
-            .any(|e| matches!(e, Event::Tap { obj } if *obj == s.permanent("Scarwood Treefolk")))
+        !s.batches().flatten().any(
+            |e| matches!(e, Event::Tap { obj, .. } if *obj == s.permanent("Scarwood Treefolk"))
+        )
     );
 }
 

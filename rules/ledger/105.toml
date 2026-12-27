@@ -12,6 +12,7 @@ code = [
 hash = "b0d266de49f4"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::holds",
   "crates/engine/src/card.rs::you",
   "crates/engine/src/view.rs::of_card",
   "crates/engine/src/view.rs::printed",
@@ -22,6 +23,7 @@ tests = [
   "crates/cards/tests/rules/permissions.rs::colors_among_permanents",
   "crates/cards/tests/rules/spells.rs::destroying_all_white_creatures",
   "crates/cards/tests/rules/triggers.rs::counting_colors",
+  "crates/cards/tests/rules/wanted_last.rs::exactly_two_colors",
   "crates/engine/src/types.rs::colors_come_from_mana_symbols",
   "python/tests/test_rules_statics_newer.py::test_the_most_common_color",
 ]
@@ -46,6 +48,7 @@ tests = [
   "crates/cards/tests/rules/casting.rs::colors_come_from_the_mana_cost",
   "crates/cards/tests/rules/mana.rs::colorless_mana_in_a_cost",
   "crates/cards/tests/rules/triggers.rs::counting_colors",
+  "crates/cards/tests/rules/wanted_last.rs::exactly_two_colors",
 ]
 
 ["105.2c"]

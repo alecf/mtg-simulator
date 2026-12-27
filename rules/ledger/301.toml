@@ -74,6 +74,7 @@ tests = [
   "crates/cards/tests/rules/doing.rs::grafted_wargear",
   "crates/cards/tests/rules/layers.rs::equipment_and_what_it_can_equip",
   "crates/cards/tests/rules/layers.rs::no_longer_equipment",
+  "crates/cards/tests/rules/wanted_ways.rs::becoming_attached",
   "python/tests/test_rules_statics_newer.py::test_clues_that_can_be_worn",
 ]
 

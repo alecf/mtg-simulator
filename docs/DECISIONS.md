@@ -696,4 +696,8 @@ Measured as processor time or instructions, next to the version before, since ti
 - Games with random decks of 60 cards from the library (`cargo run --release -p mtg-sim --example library`) take
   33 instead of 75 billion instructions between Random players and 35 instead of 70 between Heuristic ones. All of
   them, and the random games of `properties.rs`, end in the same states as before.
-- `test_python_understands_every_card` plays its games in threads, since the engine lets go of Python's lock.
+- `test_python_understands_every_card` plays its games in 4 threads, since the engine lets go of Python's lock: 63 s by
+  the clock instead of 195 on a very busy computer, and as much processor time. The quick run of `properties.rs` went from
+  361 to 278 s of processor time only because games are faster: a third of what is left is `check_invariants`,
+  nearly all of it applying the layers anew. That is what finds mistakes in the skipping above, so it stays.
+- What made no difference and was left out: effects that aren't copied when they are applied (`settle` with `Cow`).
