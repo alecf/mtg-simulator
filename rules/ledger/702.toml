@@ -731,6 +731,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/declaring.rs::landwalk",
   "crates/cards/tests/rules/wanted.rs::one_landwalk_is_lost",
+  "python/tests/test_rules_statics_newer.py::test_neither_wings_nor_islands",
 ]
 
 ["702.14d"]
@@ -872,6 +873,9 @@ tests = [
   "crates/cards/tests/rules/protecting.rs::protection_in_response",
   "crates/cards/tests/rules/protecting.rs::the_one_ring",
   "crates/cards/tests/rules/wanted_too.rs::protection_from_a_card_type",
+  "python/tests/test_rules_statics_newer.py::test_protection_from_odd_or_even",
+  "python/tests/test_rules_statics_newer.py::test_protection_from_the_colors_that_you_have",
+  "python/tests/test_rules_statics_newer.py::test_the_one_number_that_hurts",
 ]
 
 ["702.16c"]
@@ -1255,6 +1259,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/face_down.rs::ward_of_a_disguised_creature",
   "crates/cards/tests/rules/keyword_costs.rs::ward",
+  "python/tests/test_rules_statics_newer.py::test_ward_for_what_there_is",
 ]
 
 ["702.21b"]
@@ -1951,6 +1956,9 @@ status = "definitional"
 note = "The heading of the rules for kicker, 702.33a to 702.33h."
 code = [
   "crates/engine/src/keywords.rs::written",
+]
+tests = [
+  "python/tests/test_rules_statics_newer.py::test_cards_milled_as_it_enters",
 ]
 
 ["702.33a"]
