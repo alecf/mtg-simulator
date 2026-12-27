@@ -624,7 +624,7 @@ class Text(State):
             front.append(f"OneOf([Color({COLORS[m[1]]}), Color({COLORS[m[2]]})])")
             p = m[3]
         elif each := self.each_its_own(p, card):
-            return [each]
+            return each
         while True:
             word, _, rest = p.partition(" ")
             low = word.lower().rstrip(",")
@@ -669,7 +669,7 @@ class Text(State):
             return []
         return [*main, *front]
 
-    def each_its_own(self, p: str, card: bool) -> str | None:
+    def each_its_own(self, p: str, card: bool) -> list[str] | None:
         """ "Artifact or nonbasic land", "legendary artifact or legendary creature": all that says
         something of its own, if it is clear what goes with what. And "red or green" cards."""
         parts = words(p)
@@ -683,9 +683,17 @@ class Text(State):
         if any(own):
             if not all(own[own.index(True) :]):
                 return None  # "Tapped artifact or creature": is the creature tapped?
+            alone = [self.adjective(w.lower()) for w, _, rest in first if not rest]
+            if any(alone):
+                # "Red, white, or black creature": whatever its color is, it is a creature.
+                if not all(alone) or own.index(True) != len(parts) - 1:
+                    return None
+                word, _, noun = first[-1]
+                last = str(self.adjective(word.lower()))
+                return [*self.noun(noun, card), one_of([*map(str, alone), last])]
         elif not (card and " " not in "".join(parts) and any(map(self.adjective, parts))):
             return None
-        return one_of([all_of(self.noun(x, card)) for x in parts])
+        return [one_of([all_of(self.noun(x, card)) for x in parts])]
 
     def kind(self, p: str, types: dict[str, str], card: bool) -> str:
         """One noun, perhaps with a subtype before it. Several filters are joined by "; "."""
@@ -5966,7 +5974,9 @@ def not_paid(effect: str, paid: dict[str, str]) -> str:
     m = re.fullmatch(r"([^\n]*?)\bthat (creature|card|artifact|land|permanent)\b(.+)", effect, re.S)
     if not m or re.search(r"\bits?\b|\btarget\b|~ or\b|\ban? \w+ (?:card|creature)\b", m[1]):
         return effect
-    if re.search(r"(?i)\b(?:the top|cards? from|choose|create|search|reveal|exile)\b", m[1]):
+    if re.search(
+        r"(?i)\b(?:the top|cards? from|choose|create|search|reveal|exile|for each)\b", m[1]
+    ):
         return effect  # That is one of these.
     if len(paid) != 1 or "that" in m[3]:
         raise Refused("what is it")
