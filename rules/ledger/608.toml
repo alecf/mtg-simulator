@@ -257,6 +257,7 @@ tests = [
   "crates/cards/tests/rules/past.rs::it_is_saved",
   "crates/cards/tests/rules/past.rs::life_gained",
   "crates/cards/tests/rules/past.rs::what_entered",
+  "crates/cards/tests/rules/settled_doubts.rs::how_much_one_source_dealt",
   "crates/cards/tests/rules/settled_doubts.rs::since_your_last_turn",
   "crates/cards/tests/rules/wanted_ways.rs::your_last_turn",
   "python/tests/test_audit_read3.py::test_three_sources_and_one_source_three_times",

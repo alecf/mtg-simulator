@@ -6528,6 +6528,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/casting_keywords.rs::blitz",
   "crates/cards/tests/rules/reviewed_instances.rs::blitz_given_only_to_spells",
+  "crates/cards/tests/rules/settled_doubts.rs::blitz_costs_less",
 ]
 
 ["702.152b"]

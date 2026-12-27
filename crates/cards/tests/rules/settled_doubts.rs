@@ -1,5 +1,6 @@
 //! What reading the cards again left in doubt: what was done "this way", targets that have to fit
-//! together as they are checked again, what a spell could target, and "since your last turn".
+//! together as they are checked again, what a spell could target, "since your last turn", costs with a
+//! name that are less, and how much one source dealt.
 
 use Step::*;
 use mtg_cards::scenario::*;
@@ -38,6 +39,23 @@ const CARDS: &str = r#"[
     Static(what: [This, In(Stack)], zone: Stack,
       only_if: Compare(Count(All([In(Graveyard), OwnedBy(You)])), Ge, N(1)),
       does: [Gain([Keyword(Cascade)])])]),
+  (name: "Echo", mana_cost: "{5}", types: [Sorcery], abilities: [
+    Spell(effects: [GainLife(who: You, amount: N(1))]),
+    Named(word: Flashback, cost: [Mana("{G}")])]),
+  (name: "Dear Echo", mana_cost: "{5}", types: [Sorcery], abilities: [
+    Spell(effects: [GainLife(who: You, amount: N(1))]),
+    Named(word: Flashback, cost: [Mana("{3}{G}")])]),
+  (name: "Blitzer", mana_cost: "{9}", types: [Creature], power: 1, toughness: 1, abilities: [
+    Named(word: Blitz, cost: [Mana("{1}{G}")])]),
+  (name: "Stone", types: [Artifact], abilities: [
+    CostChange(of: Spells(cast_by: You, paid: "Flashback"), by: Less(mana: "{2}")),
+    CostChange(of: Spells(cast_by: You, paid: "Blitz"), by: Less(mana: "{2}"))]),
+  (name: "Sphere", types: [Artifact], abilities: [
+    CostChange(of: Spells(), by: More([Mana("{1}")]))]),
+  (name: "Cult", types: [Enchantment], abilities: [
+    Triggered(when: Step(step: End, whose: You),
+      only_if: Compare(HowMuch(when: Damage(source: [ControlledBy(You)]), of_one: true), Ge, N(5)),
+      body: (effects: [GainLife(who: You, amount: N(10))]))]),
   (name: "Peace", types: [Artifact], abilities: [Activated(cost: [], body: (effects: [
     If(cond: Compare(HowOften(when: Damage(source: [], to: [Among(You)], combat: true),
         during: SinceYourLastTurn), Eq, N(0)),
@@ -130,5 +148,52 @@ fn a_spell_that_gives_itself_cascade() {
         let mut s = s.start(A, PrecombatMain);
         s.cast(A, "Marauder");
         assert_eq!(s.stack().len(), stack, "{yard}");
+    }
+}
+// It takes from the flashback cost, and there only from generic mana, not from what something else
+// adds to it. [CR 118.7a, 118.9d, 601.2f]
+#[test]
+fn flashback_costs_less() {
+    for (spell, sphere, lands) in
+        [("Echo", false, 1), ("Echo", true, 2), ("Dear Echo", false, 2), ("Dear Echo", true, 3)]
+    {
+        for has in [lands - 1, lands] {
+            let more = if sphere { "; Sphere" } else { "" };
+            let s = scene().battlefield(A, &format!("Stone; {has} Forest{more}"));
+            let s = s.graveyard(A, spell).start(A, PrecombatMain);
+            assert_eq!(s.offers(spell), has == lands, "{spell}, {sphere}, {has} lands");
+        }
+        let more = if sphere { "; Sphere" } else { "" };
+        let s = scene().battlefield(A, &format!("Stone; 4 Forest{more}"));
+        let mut s = s.graveyard(A, spell).start(A, PrecombatMain);
+        s.cast(A, spell).resolve();
+        let tapped = (1..=4).filter(|n| s.tapped(&format!("Forest#{n}"))).count();
+        assert_eq!((s.life(A), tapped), (21, lands), "{spell}, {sphere}");
+    }
+}
+// The same for any other alternative cost. [CR 118.7a, 702.152a]
+#[test]
+fn blitz_costs_less() {
+    for (lands, can) in [(1, false), (2, true)] {
+        let s = scene().battlefield(A, &format!("Stone; Sphere; {lands} Forest"));
+        let s = s.hand(A, "Blitzer").start(A, PrecombatMain);
+        assert_eq!(s.offers("Blitzer"), can, "{lands}");
+    }
+}
+// Two that dealt less don't count together, but all that one of them dealt does. [CR 608.2i]
+#[test]
+fn how_much_one_source_dealt() {
+    for (attackers, life) in [(&["Large"][..], 30), (&["Middle One", "Middle Two"], 20)] {
+        let s = scene().define(
+            r#"[(name: "Middle One", types: [Creature], power: 3, toughness: 3),
+              (name: "Middle Two", types: [Creature], power: 3, toughness: 3)]"#,
+        );
+        let s = s.battlefield(A, "Cult; Large; Middle One; Middle Two").library(B, "9 Forest");
+        let mut s = s.start(A, PrecombatMain);
+        s.attack(attackers).to(PostcombatMain).to(End);
+        while !s.stack().is_empty() {
+            s.resolve();
+        }
+        assert_eq!(s.life(A), life, "{attackers:?}");
     }
 }

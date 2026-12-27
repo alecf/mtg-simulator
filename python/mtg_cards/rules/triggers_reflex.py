@@ -8,6 +8,7 @@ from __future__ import annotations
 import re
 
 from ..parse import NUM, Parser, Refused, Text, after_you, line_rule, listing, more, number, rule
+from .triggers_conditions import settled
 from .triggers_delayed import later
 from .triggers_last import about_spell
 from .triggers_waiting import in_slot
@@ -581,7 +582,7 @@ def for_nothing(t: Text, m: re.Match[str]) -> str:
     """What wasn't cast had no mana spent on it either."""
     if not all_of_them(t):
         raise Refused(m[0])
-    return "Compare(SpentOn(Triggering), Eq, N(0))"
+    return settled(t, "Compare(SpentOn(Triggering), Eq, N(0))")
 
 
 @more("condition", r"they entered or were cast from a graveyard")
@@ -589,18 +590,8 @@ def all_from_a_graveyard(t: Text, m: re.Match[str]) -> str:
     if not all_of_them(t):
         raise Refused(m[0])
     came = "Happened(when: Moves(what: [], from: Graveyard, to: Battlefield))"
-    return f"Compare(Count(Those(Triggering, [Not(OneOf([{came}, WasCastFrom(Graveyard)]))])), Eq, N(0))"
-
-
-@rule(r"create a token that's a copy of one of them")
-def copy_of_one(t: Text, m: re.Match[str]) -> list[str]:
-    if not all_of_them(t) or t.targets:
-        raise Refused(m[0])
-    slot = t.new_slot()
-    return [
-        f'Choose(from: [Among(Triggering)], slot: "{slot}")',
-        f'Create(token: CopyOf(of: Slot("{slot}")))',
-    ]
+    others = f"Those(Triggering, [Not(OneOf([{came}, WasCastFrom(Graveyard)]))])"
+    return settled(t, f"Compare(Count({others}), Eq, N(0))")
 
 
 @rule(r"up to one target creature you control fights (target creature an opponent controls)")

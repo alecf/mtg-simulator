@@ -65,7 +65,7 @@ LINES: dict[str, list[str]] = {
         triggered(
             "Casts(who: You, what: [OneOf([Type(Instant), Type(Sorcery)]), TargetsOnly([This])])",
             f"Copy(what: Triggering, at: All([{CREATURE}, Other, {MINE}]))",
-            more=f"only_if: Exists([{CREATURE}, Other, {MINE}]), ",
+            more=f"only_if: Exists([{CREATURE}, Other, {MINE}, CouldTarget(Triggering)]), ",
         )
     ],
     # Raging River
