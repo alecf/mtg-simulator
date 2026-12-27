@@ -150,7 +150,10 @@ def compare(old: Made, new: Made, texts: Texts, only: str = "", most: int = 400)
 def write(made: Made, texts: Texts) -> None:
     """What the parser no longer understands stays as it was, and is named."""
     own = {str(c["name"]) for c in json.loads(_native.definitions())} - library.cards.keys()
-    was = library.read(library.PATH)
+    own |= (
+        library.written.keys()
+    )  # Written by hand since the library had them: that version is the one played.
+    was = {n: r for n, r in library.read(library.PATH).items() if n not in own}
     new = {engine_name(texts.cards[n]): r for n, r in made.items() if not r.startswith("!")}
     new = {n: r for n, r in new.items() if n not in own}
     stay = sorted(was.keys() - new.keys())

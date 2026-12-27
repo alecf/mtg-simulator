@@ -47,6 +47,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/abilities.rs::only_as_a_sorcery",
   "crates/cards/tests/rules/card_parts.rs::as_a_sorcery_or_an_instant",
+  "crates/cards/tests/rules/wanted_more.rs::only_at_sorcery_speed",
 ]
 
 ["307.5a"]

@@ -34,10 +34,12 @@ tests = [
 hash = "465cda6dbfda"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::how_many",
   "crates/engine/src/announce.rs::propose_object",
   "crates/engine/src/card.rs::def",
   "crates/engine/src/layers.rs::next_begin",
   "crates/engine/src/limits.rs::as_played",
+  "crates/engine/src/limits.rs::hidden_from",
   "crates/engine/src/limits.rs::playable",
 ]
 tests = [
@@ -48,6 +50,7 @@ tests = [
   "crates/cards/tests/rules/libraries.rs::casting_the_top_card",
   "crates/cards/tests/rules/odds.rs::ashling_the_limitless",
   "crates/cards/tests/rules/odds.rs::the_next_spell_has_convoke",
+  "crates/cards/tests/rules/x.rs::discarding_the_rest_of_the_hand",
 ]
 
 ["601.2b"]
@@ -55,6 +58,8 @@ hash = "2a8fe533cb20"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::could_go_through",
+  "crates/engine/src/announce.rs::for_some_x",
+  "crates/engine/src/announce.rs::is_legal_mode",
   "crates/engine/src/announce.rs::only",
   "crates/engine/src/announce.rs::pays_for",
   "crates/engine/src/announce.rs::step_announce",
@@ -62,6 +67,7 @@ code = [
   "crates/engine/src/card.rs::is_none_given",
   "crates/engine/src/choosing.rs::how_many_modes",
   "crates/engine/src/decision.rs",
+  "crates/engine/src/eval.rs::paid",
   "crates/engine/src/event.rs",
   "crates/engine/src/observe.rs",
   "crates/engine/src/state.rs::is_paid_as",
@@ -75,6 +81,7 @@ tests = [
   "crates/cards/tests/rules/leftovers.rs::modes_of_a_kicked_spell",
   "crates/cards/tests/rules/markers.rs::wild_unraveling",
   "crates/cards/tests/rules/mode_keywords.rs::emerge_chooses_early",
+  "crates/cards/tests/rules/more_ways.rs::x_says_what_to_exile",
   "crates/cards/tests/rules/newest_keywords.rs::sneaking_a_spell_with_modes",
   "crates/cards/tests/rules/odds.rs::skeletal_scrying",
   "crates/cards/tests/rules/rare_keywords.rs::splicing",
@@ -86,6 +93,8 @@ tests = [
   "crates/cards/tests/rules/wanted.rs::both_if_it_is_so",
   "crates/cards/tests/rules/wanted.rs::x_cannot_be_zero",
   "crates/cards/tests/rules/wanted_costs.rs::less_for_each_card_exiled_to_cast_it",
+  "crates/cards/tests/rules/x.rs::a_mode_and_an_ability_for_some_x",
+  "crates/cards/tests/rules/x.rs::a_target_for_some_x",
 ]
 
 ["601.2c"]
@@ -94,15 +103,18 @@ status = "implemented"
 code = [
   "crates/engine/src/announce.rs::can_announce",
   "crates/engine/src/announce.rs::could_go_through",
+  "crates/engine/src/announce.rs::for_some_x",
   "crates/engine/src/announce.rs::needed_targets",
   "crates/engine/src/announce.rs::step_announce",
   "crates/engine/src/announce.rs::targets_exist",
   "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/card.rs::is_one",
+  "crates/engine/src/card.rs::you",
   "crates/engine/src/card.rs::zero",
   "crates/engine/src/choosing.rs::can_spread",
   "crates/engine/src/decision.rs",
   "crates/engine/src/event.rs",
+  "crates/engine/src/limits.rs::hidden_from",
   "crates/engine/src/observe.rs",
   "crates/engine/src/state.rs::is_paid_as",
   "crates/engine/src/trigger.rs::causes",
@@ -142,6 +154,9 @@ tests = [
   "crates/cards/tests/rules/wanted.rs::targets_of_different_players",
   "crates/cards/tests/rules/wanted.rs::targets_with_a_total",
   "crates/cards/tests/rules/wanted_costs.rs::an_equip_ability_that_costs_less_for_some_targets",
+  "crates/cards/tests/rules/wanted_last.rs::how_many_targets_there_may_be",
+  "crates/cards/tests/rules/wanted_last.rs::not_the_target_of_abilities_only",
+  "crates/cards/tests/rules/x.rs::a_target_for_some_x",
   "crates/cards/tests/rules/x.rs::x_defined_by_the_target",
   "crates/engine/src/card.rs::targets_that_depend_on_other_targets",
   "python/tests/test_rules_statics_rare.py::test_a_flagbearer_has_to_be_a_target",
@@ -196,6 +211,7 @@ code = [
   "crates/engine/src/card.rs::hand",
   "crates/engine/src/card.rs::within",
   "crates/engine/src/decision.rs",
+  "crates/engine/src/eval.rs::is_total",
   "crates/engine/src/total.rs",
   "crates/engine/src/total.rs::changes_said",
   "crates/engine/src/total.rs::increases",
@@ -235,6 +251,8 @@ tests = [
   "crates/cards/tests/rules/wanted_costs.rs::less_for_each_card_exiled_to_cast_it",
   "crates/cards/tests/rules/wanted_costs.rs::less_from_the_command_zone",
   "crates/cards/tests/rules/wanted_costs.rs::only_the_ability_that_says_so",
+  "crates/cards/tests/rules/wanted_last.rs::cast_from_the_library_for_more",
+  "crates/cards/tests/rules/wanted_more.rs::another_cost_for_spells",
   "crates/cards/tests/rules/x.rs::x_defined_by_the_target",
   "crates/engine/src/total.rs::the_order_of_reductions",
   "python/tests/test_rules_statics.py::test_the_first_creature_spell_each_turn",
@@ -257,15 +275,18 @@ tests = [
   "crates/cards/tests/rules/mana.rs::restricted_mana_is_not_offered",
   "crates/cards/tests/rules/rare_keywords.rs::assist",
   "crates/cards/tests/rules/unnoticed.rs::advice_about_paying",
+  "crates/cards/tests/rules/wanted_ways.rs::as_much_mana_as_there_is",
 ]
 
 ["601.2h"]
 hash = "34bc9bbece44"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::how_many",
   "crates/engine/src/announce.rs::step_announce",
   "crates/engine/src/announce.rs::step_pay",
   "crates/engine/src/card.rs::comes_last",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/card.rs::is_highest",
   "crates/engine/src/card.rs::moves_library_cards",
   "crates/engine/src/card.rs::you",
@@ -287,6 +308,8 @@ tests = [
   "crates/cards/tests/rules/examples.rs::the_total_cost_is_locked_in",
   "crates/cards/tests/rules/limits.rs::no_mana_was_spent",
   "crates/cards/tests/rules/mode_keywords.rs::emerge_chooses_early",
+  "crates/cards/tests/rules/more_ways.rs::an_opponent_gains_life_as_a_cost",
+  "crates/cards/tests/rules/more_ways.rs::cards_from_one_graveyard",
   "crates/cards/tests/rules/paying_instead.rs::snow_mana_is_kept_for_snow_symbols",
   "crates/cards/tests/rules/rare_keywords.rs::assist",
   "crates/cards/tests/rules/second_look.rs::discarding_at_random_as_a_cost",
@@ -294,6 +317,8 @@ tests = [
   "crates/cards/tests/rules/totals.rs::costing_life",
   "crates/cards/tests/rules/totals.rs::the_total_is_locked_in",
   "crates/cards/tests/rules/wanted_costs.rs::less_for_each_card_exiled_to_cast_it",
+  "crates/cards/tests/rules/wanted_ways.rs::only_black_for_x",
+  "crates/cards/tests/rules/x.rs::discarding_the_rest_of_the_hand",
 ]
 examples = [
   { hash = "72ddd9dae2a6", tests = ["crates/cards/tests/rules/examples.rs::the_total_cost_is_locked_in"] },
@@ -306,6 +331,8 @@ code = [
   "crates/engine/src/announce.rs::step_announce",
   "crates/engine/src/card.rs::any",
   "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/card.rs::holds",
   "crates/engine/src/event.rs::show_what_is_open",
   "crates/engine/src/frame.rs::step",
 ]
@@ -316,6 +343,9 @@ tests = [
   "crates/cards/tests/rules/totals.rs::cheaper_after_two_spells",
   "crates/cards/tests/rules/triggers.rs::becoming_a_target",
   "crates/cards/tests/rules/triggers.rs::casting_a_spell",
+  "crates/cards/tests/rules/wanted_extra.rs::how_it_was_as_it_was_cast",
+  "crates/cards/tests/rules/wanted_last.rs::spells_cast_before_it",
+  "crates/cards/tests/rules/wanted_more.rs::whether_it_was_cast",
   "crates/cards/tests/rules/wanted_too.rs::another_spell_with_that_name_this_game",
   "crates/cards/tests/rules/wanted_too.rs::the_first_spell_of_the_game",
 ]
@@ -329,8 +359,9 @@ code = [
   "crates/engine/src/announce.rs::spend_all",
   "crates/engine/src/card.rs::def",
   "crates/engine/src/card.rs::hand",
+  "crates/engine/src/card.rs::zero",
   "crates/engine/src/decision.rs",
-  "crates/engine/src/limits.rs",
+  "crates/engine/src/limits.rs::as_a_spell",
   "crates/engine/src/limits.rs::casting_time",
   "crates/engine/src/limits.rs::is_forbidden",
   "crates/engine/src/limits.rs::lets_play",
@@ -347,9 +378,13 @@ tests = [
   "crates/cards/tests/rules/limits.rs::a_free_spell_forbidden",
   "crates/cards/tests/rules/limits.rs::one_spell_each_turn",
   "crates/cards/tests/rules/limits.rs::only_at_some_time",
+  "crates/cards/tests/rules/more_ways.rs::a_permission_with_another_cost_is_used_up",
   "crates/cards/tests/rules/permissions.rs::a_card_without_a_mana_cost",
   "crates/cards/tests/rules/permissions.rs::casting_a_card_from_the_graveyard_or_exile",
+  "crates/cards/tests/rules/wanted_extra.rs::only_one_of_them",
+  "crates/cards/tests/rules/wanted_more.rs::only_at_sorcery_speed",
   "crates/cards/tests/rules/wanted_too.rs::spells_for_life_from_the_library",
+  "crates/cards/tests/rules/wanted_ways.rs::only_by_a_keyword",
   "python/tests/test_rules_statics.py::test_colorless_spells_are_not_lands",
   "python/tests/test_rules_statics.py::test_lands_from_the_graveyard",
   "python/tests/test_rules_statics.py::test_one_noncreature_spell_each_turn",
