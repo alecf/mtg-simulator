@@ -227,4 +227,7 @@ def did_choose(t: Text, m: re.Match[str]) -> str:
     if not s.one or not s.chosen or not s.fresh:
         raise Refused(m[0])
     found = f"Is({s.did or s.one.ref}, [])"
+    if s.one.zone == "Battlefield":
+        # An Aura that can't enchant what it would be attached to stays where it is. [CR 303.4i]
+        found = f"Exists([Among(Now({s.one.ref}))])"
     return f"Not({found})" if "n't" in m[1] else found

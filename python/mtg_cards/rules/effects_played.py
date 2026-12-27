@@ -172,10 +172,18 @@ def player_gains(t: Text, m: re.Match[str]) -> list[str]:
 @rule(rf"you and ([^.,\"]+? you control) gain ([^.]+?) ({LASTS})")
 def you_and_yours(t: Text, m: re.Match[str]) -> list[str]:
     those = re.sub(r"^each (\w+)", r"\1s", m[1])
-    return [
-        *t.effects(f"You gain {m[2]} {m[3]}."),
-        *t.effects(f"{those[:1].upper()}{those[1:]} gain {m[2]} {m[3]}."),
-    ]
+    yours = t.effects(f"You gain {m[2]} {m[3]}.")
+    others = t.effects(f"{those[:1].upper()}{those[1:]} gain {m[2]} {m[3]}.")
+    if "of your choice" in m[2]:
+        # It is chosen once, for all of them.
+        first, again = (
+            re.fullmatch(r'(ChooseWord\(from: .+, slot: )"([^"]+)"\)', e[0])
+            for e in (yours, others)
+        )
+        if not first or not again or first[1] != again[1]:
+            raise Refused(m[0])
+        others = [e.replace(f'"{again[2]}"', f'"{first[2]}"') for e in others[1:]]
+    return [*yours, *others]
 
 
 # ---- Of the same as before ----
