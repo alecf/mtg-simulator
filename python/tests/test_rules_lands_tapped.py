@@ -170,7 +170,7 @@ def test_a_target_makes_it_no_mana_ability() -> None:
     [
         (
             "Whenever you tap a permanent for {C}, add an additional {C}.",
-            "TappedForMana(what: [ControlledBy(You)], kind: Colorless), "
+            "TappedForMana(what: [ControlledBy(You)], kind: Some(Colorless)), "
             "body: (effects: [AddMana([Colorless])])",
         ),
         (

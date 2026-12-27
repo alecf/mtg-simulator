@@ -194,7 +194,7 @@ DOES = {
 
 
 @rule(
-    rf"(.+?)(?:\. |, then )(?!(?:It|They) can't be regenerated)((?:Then )?[^\"]*\b(?:{DONE}) this way\b.*|[^.\"]*\bthat (?:much|many)\b.*)"
+    rf"(.+?)(?:\. |, then )(?!\w+(?: \w+)? can't be regenerated)((?:Then )?[^\"]*\b(?:{DONE}) this way\b.*|[^.\"]*\bthat (?:much|many)\b.*)"
 )
 def and_as_many(t: Text, m: re.Match[str]) -> list[str]:
     """ "Destroy all enchantments. You gain 2 life for each enchantment destroyed this way"."""
@@ -204,7 +204,9 @@ def and_as_many(t: Text, m: re.Match[str]) -> list[str]:
     if t.much and re.search(r"\bthat (?:much|many)\b", m[2]):
         raise Refused("as much as the event was, or as was done")
     first = t.clause(m[1])
-    e = re.fullmatch(r"(Destroy|DestroyForGood|Tap|Untap)\((.+)\)", first[-1])
+    # If they don't want to, nothing is noted.
+    may = re.fullmatch(r"May\(then: \[(Destroy(?:ForGood)?\([^,]+\))\]\)", first[-1])
+    e = re.fullmatch(r"(Destroy|DestroyForGood|Tap|Untap)\((.+)\)", may[1] if may else first[-1])
     s = re.fullmatch(
         r"Sacrifice\(who: (?:You|Players|Opponents|All\(\[Player, Not\(Among\(You\)\)\]\)), .+\)",
         first[-1],
@@ -221,22 +223,25 @@ def and_as_many(t: Text, m: re.Match[str]) -> list[str]:
             state = "Untapped" if e[1] == "Tap" else "Tapped"
             noted = f'Note(what: Those({what}, [{state}]), slot: "done")'
             count, gone = 'Count(Slot("done"))', False
-        first = [*first[:-1], noted, f"{e[1]}({what})"]
+        done = [noted, f"{e[1]}({what})"]
+        first = [*first[:-1], *([f"May(then: {listing(done)})"] if may else done)]
         word = DOES[e[1]]
     elif x and "In(" not in x[1]:
         if x[1].startswith("Target(") and "In(" in t.targets[int(x[1][7:-1])]:
             raise Refused(m[0])
-        first = [*first[:-1], f'Note(what: {x[1]}, slot: "done")', first[-1]]
+        what = x[1]
+        first = [*first[:-1], f'Note(what: {what}, slot: "done")', first[-1]]
         count, gone, word = 'Count(Slot("done"))', True, "exiled"
     elif s and "slot:" not in first[-1]:
         first = [*first[:-1], first[-1][:-1] + ', slot: "done")']
+        what = 'Slot("done")'
         count, gone, word = 'Count(Slot("done"))', False, "sacrificed"
     else:
         raise Refused(m[0])
     if gone:
         count = f'Sum([{count}, Times(-1, Count(All([Among(Slot("done"))])))])'
     state_ = deepcopy(t)
-    state_.done = (word, gone)
+    state_.done = (word, gone, what)
     state_.much = count
     state_.subject = None  # It is you who did it, whosever they were.
     rest = state_.effects(re.sub(r"^Then ", "", m[2].rstrip(".")) + ".")
@@ -252,11 +257,15 @@ def and_as_many(t: Text, m: re.Match[str]) -> list[str]:
 def so_many_done(t: Text, m: re.Match[str]) -> str:
     if not t.done or t.done[0] != m[2]:
         raise Refused(m[0])
-    noun, yours = re.subn(r" you controlled(?: that were)?$", "", m[1])
+    # Whose they were is known from when they were last there.
+    whose = re.fullmatch(r"(.+?) (you|they|your opponents) controlled(?: that (?:was|were))?", m[1])
+    noun = whose[1] if whose else m[1]
     kind = [] if noun in ("permanent", "permanents") else Text(t.cards).filters(noun)
     if any("Controlled" in f or "Other" in f or f.startswith("In(") for f in kind):
         raise Refused(m[0])
-    kind += ["ControlledBy(You)"] * yours
+    if whose:
+        who = t.player("they") if whose[2] == "they" else t.player(whose[2])
+        kind.append(f"ControlledBy({who})")
     those = f'Those(Slot("done"), {listing(kind)})' if kind else 'Slot("done")'
     if not t.done[1]:
         return f"Count({those})"
