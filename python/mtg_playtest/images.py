@@ -148,6 +148,21 @@ def look_up(wanted: Mapping[str, Printing | None], get: Fetch) -> dict[str, Card
     return found
 
 
+def melded(cards: Iterable[Card], get: Fetch) -> list[Card]:
+    """What the meld cards among these are together, from the same set. No deck names those."""
+    ids = {
+        part["id"]
+        for card in cards
+        for part in card.get("all_parts", [])
+        if part["component"] == "meld_result" and part["name"] != card["name"]
+    }
+    found: list[Card] = []
+    for start in range(0, len(ids), MOST):
+        some = [{"id": i} for i in sorted(ids)[start : start + MOST]]
+        found += json.loads(get(f"{API}/collection", {"identifiers": some}))["data"]
+    return [c for c in found if pictures(c)]
+
+
 @dataclass(frozen=True)
 class Shown:
     """A token, emblem or helper card that goes with a card of the deck, and its picture."""
@@ -277,6 +292,8 @@ class Images:
     def load(self) -> None:
         try:
             cards = look_up(self.wanted, self._get)
+            for card in melded(list(cards.values()), self._get):
+                cards.setdefault(card["name"], card)
             chosen: dict[str, str] = {}
             # What is in the deck comes before the other parts of its cards.
             for card in cards.values():
