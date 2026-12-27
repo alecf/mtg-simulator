@@ -236,8 +236,8 @@ LINES |= {
     "of its loyalty abilities have been activated this turn.": [
         activated(
             'Mana("{4}"), Tap',
-            'Note(what: All([Type(Planeswalker), ControlledBy(You)]), slot: "those")',
-            'Rules(rules: [LoyaltyMore(what: [Among(Slot("those"))], n: 1)])',
+            # Also of those that come later in the turn. [CR 611.2c]
+            "Rules(rules: [LoyaltyMore(what: [Type(Planeswalker), ControlledBy(You)], n: 1)])",
         )
     ],
     # Powerbalance
