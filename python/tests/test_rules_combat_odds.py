@@ -4,7 +4,7 @@ What is expected here was written from the text and the rules, not from the defi
 """
 
 import pytest
-from combat_texts import meaning, new, refused
+from combat_texts import asked, meaning, new, refused
 from test_library import OPPONENT, Table
 from test_rules_combat_moves import block, swing, until
 
@@ -77,7 +77,7 @@ def test_a_divided_shield() -> None:
     t.game.submit(T.Choose(t.options(T.Cast, aid)[0]))
     left = [ME, t.the("Hill Giant").id]
     for _ in range(60):
-        d = t.game.decision
+        d = asked(t.game)
         if d.reason == "Priority" and not t.game.observe(0).stack:
             break
         if isinstance(d.kind, T.DivideAmount):

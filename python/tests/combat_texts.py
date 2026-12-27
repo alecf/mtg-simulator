@@ -71,3 +71,9 @@ def new(name: str, text: str, types: str = "Creature — Bear", **more: str) -> 
 def refused(text: str, types: str = "Creature — Bear") -> None:
     with pytest.raises(Refused):
         PARSER.card(card(text, types))
+
+
+def asked(game: mtg_sim.Game) -> Any:
+    """What the game waits for: it isn't over."""
+    assert game.decision is not None
+    return game.decision

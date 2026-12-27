@@ -4,7 +4,7 @@ What is expected here was written from the text and the rules, not from the defi
 """
 
 import pytest
-from combat_texts import meaning, new, refused
+from combat_texts import asked, meaning, new, refused
 from test_library import OPPONENT, Table
 from test_rules_combat_moves import block, swing, until
 
@@ -107,10 +107,10 @@ def test_a_tapped_creature_or_an_artifact() -> None:
     t = Table([], [name, tap], [mask, "Hill Giant", "Gray Ogre"])
     t.cast(tap, "Hill Giant")
     t.game.submit(T.Choose(t.options(T.Cast, name)[0]))
-    while not isinstance(t.game.decision.kind, T.SelectObjects):
+    while not isinstance(asked(t.game).kind, T.SelectObjects):
         t.answer([], True, False)
     there = {t.the(mask).id, t.the("Hill Giant").id}
-    assert set(t.game.decision.kind.candidates) == there
+    assert set(asked(t.game).kind.candidates) == there
 
 
 def test_what_they_did_this_turn() -> None:
@@ -130,10 +130,10 @@ def test_the_weakest() -> None:
     )
     t = Table(["Hill Giant"], [cull], ["Gray Ogre", "Grizzly Bears"])
     t.game.submit(T.Choose(t.options(T.Cast, cull)[0]))
-    while not isinstance(t.game.decision.kind, T.SelectObjects):
+    while not isinstance(asked(t.game).kind, T.SelectObjects):
         t.answer([], True, False)
     ids = {t.the("Gray Ogre").id, t.the("Grizzly Bears").id}
-    assert set(t.game.decision.kind.candidates) == ids
+    assert set(asked(t.game).kind.candidates) == ids
 
 
 # ---- Which of the two ----

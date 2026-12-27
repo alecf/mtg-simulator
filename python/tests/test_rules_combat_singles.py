@@ -4,7 +4,7 @@ What is expected here was written from the text and the rules, not from the defi
 """
 
 import pytest
-from combat_texts import meaning, new, refused
+from combat_texts import asked, meaning, new, refused
 from test_library import OPPONENT, Table
 from test_rules_combat_moves import block, swing, until
 
@@ -126,7 +126,7 @@ def test_back_to_hand_or_life() -> None:
         for _ in range(200):
             if t.game.observe(0).step == "Draw" and t.game.observe(0).active == 1:
                 break
-            if t.game.decision.reason == "Priority":
+            if asked(t.game).reason == "Priority":
                 t.game.submit(T.Choose(0))
             else:
                 t.answer([], yes, False)
