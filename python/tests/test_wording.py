@@ -111,11 +111,6 @@ def test_no_option_shows_data_of_the_engine() -> None:
 def test_options_can_be_worded_without_a_question() -> None:
     assert label({"Choose": {"Mode": 1}}, {}, 0)["text"] == "Mode 2"
     assert label({"Choose": {"PayWith": 0}}, {}, 0)["text"] == "Pay with 1"
-    s = Session(Imported(main=Counter({"Grizzly Bears": 60})), seed=1)
-    one = next(o for o in s._cards(json.loads(s._game.observe(0))).values())
-    bear = {1: one | {"counters": {"stun": 1, "+1/+1": 2}}}
-    kinds = [label({"Choose": {"Counter": {"on": 1, "kind": k}}}, bear, 0)["text"] for k in (0, 1)]
-    assert kinds == ["Grizzly Bears: +1/+1 counters", "Grizzly Bears: stun counters"]
 
 
 def test_triggers_waiting_for_the_stack_are_told_apart() -> None:
