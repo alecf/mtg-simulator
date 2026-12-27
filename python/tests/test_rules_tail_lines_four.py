@@ -138,7 +138,7 @@ def test_karn() -> None:
 
 
 def test_chainer() -> None:
-    chainer = one("Chainer", "{B}{B}{B}, Pay 3 life: Put target creature card from a graveyard")
+    chainer = one("Dementia", "{B}{B}{B}, Pay 3 life: Put target creature card from a graveyard")
     t = Lines([chainer], theirs=[GIANT], hand=[KILL])
     t.cast(KILL, GIANT)
     t.activate(chainer)

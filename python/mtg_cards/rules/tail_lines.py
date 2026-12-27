@@ -401,6 +401,11 @@ LINES: dict[str, list[str]] = {
 def written_out(p: Parser, m: re.Match[str]) -> list[str]:
     if m[0] not in LINES:
         raise Refused(m[0])
+    # As it enters, X is that of the spell it was. [CR 107.3m]
+    start = f"Triggered(when: {ENTERS}, "
+    p.x_said |= any(
+        "XOf(" in a or (a.startswith(start) and re.search(r"min: X\b", a)) for a in LINES[m[0]]
+    )
     return LINES[m[0]]
 
 
