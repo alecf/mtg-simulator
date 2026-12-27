@@ -210,7 +210,7 @@ SOLO: Table = {
             'CardTypes(types: [Artifact, Creature], keep: true), Subtypes(types: ["Construct"], keep: true), '
             'Base(power: N(4), toughness: N(4))])]), slot: "made")',
             f"Lasting(what: {MADE}, does: [Gain([Keyword(Haste)])])",
-            later(END, f"Sacrifice(who: You, what: [Among({MADE})])"),
+            later(END, f"Sacrifice(who: You, what: [Among({MADE})], count: N(1000))"),
         ],
     ),
     "you may have target player other than its controller create a token that's a copy of it, then you draw a card if an opponent "

@@ -35,6 +35,7 @@ PLANESWALKERS = "All([Type(Planeswalker), ControlledBy(You)])"
 # ---- When a spell can be cast ----
 
 CASTING = TIMES | {
+    "during the declare attackers step": "During(DeclareAttackers)",
     "during your turn before attackers are declared": TIMES[
         "during your turn, before attackers are declared"
     ],
@@ -103,16 +104,16 @@ OBJECT = r"~|it|that creature|them|equipped creature|enchanted creature"
 
 
 def fighter(t: Text, p: str) -> str:
-    """What is blocked or blocks. The engine forgets it for what has left combat."""
-    it = t.thing(p)
-    if it == "This" and t.moved:
-        raise Refused("what it was blocking when it left")
-    return it
+    """What is blocked or blocks. If it left, that is what it was blocking then. [CR 608.2h]"""
+    if p == "it" and t.it is None and not t.targets and not t.group:
+        return "This"  # "{T}: ~ deals 1 damage to target creature blocking it."
+    return t.thing(p)
 
 
 @more(
     "filters",
-    rf"(.+?) (?:(?:that's|that are|that is) )?(blocking|blocked by|blocking or blocked by) ({OBJECT})",
+    rf"(.+?) (?:(?:that's|that are|that is) )?(blocking|blocked by|blocking or blocked by|blocking or being blocked by)"
+    rf" ({OBJECT})",
 )
 def blocking_what(t: Text, m: re.Match[str]) -> list[str]:
     it = fighter(t, m[3])
@@ -120,6 +121,7 @@ def blocking_what(t: Text, m: re.Match[str]) -> list[str]:
         "blocking": f"BlockingWhat({it})",
         "blocked by": f"BlockedByWhat({it})",
         "blocking or blocked by": f"OneOf([BlockingWhat({it}), BlockedByWhat({it})])",
+        "blocking or being blocked by": f"OneOf([BlockingWhat({it}), BlockedByWhat({it})])",
     }[m[2]]
     return [*t.filters(m[1]), how]
 
@@ -196,7 +198,13 @@ def not_attack_whom(
     t: Text, m: re.Match[str], out: Said, own: bool, number_of: Callable[[str], str]
 ) -> None:
     if "owner" in m[1]:
-        raise Refused(m[0])
+        if not own:
+            raise Refused(m[0])
+        whom = "Owner(This)"
+        if "planeswalkers" in m[1]:
+            whom = f"Each([{whom}, All([Type(Planeswalker), ControlledBy({whom})])])"
+        out.rules.append(f"Cant(what: Attack(what: WHAT, whom: Some({whom})))")
+        return
     out.rules.append(f"Cant(what: Attack(what: WHAT, whom: Some({attacked(t, m[1])})))")
 
 
@@ -248,7 +256,14 @@ def past_blockers(p: Parser, m: re.Match[str]) -> list[str]:
 
 @more("static", r"[Cc]reatures with ([a-z]+walk) can be blocked as though they didn't have \1\.")
 def no_walking(p: Parser, m: re.Match[str]) -> list[str]:
-    raise Refused(m[0])  # Landwalk is no keyword that this rule can name.
+    """Each kind of landwalk is another ability, and this one is about one of them. [CR 702.14e]"""
+    [walk] = p.keyword(m[1])
+    if not (land := re.fullmatch(r"Landwalk\((\[.+\])\)", walk)):
+        raise Refused(m[0])
+    return [
+        "BlockAsThough(what: [], whom: [], attackers: true, keyword: Landwalk, has: false, "
+        f"land: {land[1]})"
+    ]
 
 
 # ---- This turn if able ----
@@ -293,7 +308,7 @@ def if_able(t: Text, m: re.Match[str]) -> list[str]:
     return rules([f"Must(what: {verb.rstrip('s').title()}(what: {what}))"], m[4])
 
 
-@rule(r"(?:(you may have) )?((?:up to one )?target [^.,\"]+?|that creature|it) blocks? ((?:target |another target )[^.,\"]+?|~|it|that [a-z]+|that [A-Z]\w+) "
+@rule(r"(?:(you may have) )?((?:up to one |another )?target [^.,\"]+?|that creature|it) blocks? ((?:target |another target )[^.,\"]+?|~|it|that [a-z]+|that [A-Z]\w+) "
       r"(this turn|this combat) if able")  # fmt: skip
 def blocks_this(t: Text, m: re.Match[str]) -> list[str]:
     known = f"[Among({t.thing('it')})]" if m[3] == "it" else None
@@ -345,6 +360,8 @@ def except_by(t: Text, m: re.Match[str]) -> list[str]:
 
 @rule(r"([^.,\"]+?) can't be blocked by ([^.,\"]+) this turn")
 def not_by(t: Text, m: re.Match[str]) -> list[str]:
+    if "target" in m[2]:
+        raise Refused(m[0])  # Whose they are would be a target as well.
     what = "[This]" if m[1] == "~" else subject(t, m[1])
     return rules(
         [rule_about(f"Cant(what: Block(what: {listing(blockers(t, m[2]))}, whom: WHAT))", what)]
@@ -455,6 +472,13 @@ def fight(t: Text, m: re.Match[str]) -> list[str]:
 
 
 # ---- During and after combat ----
+
+
+@more("condition", r"you've been attacked this step")
+def been_attacked(t: Text, m: re.Match[str]) -> str:
+    """Only this step has attacks in it, so that is all of this combat. [CR 508.1]"""
+    attacks = "Attacks(what: [Type(Creature)], whom: [Among(You)])"
+    return f"AllOf([During(DeclareAttackers), Happened(when: {attacks}, during: Combat)])"
 
 
 @rule(r"remove ([^.,\"]+) from combat")
