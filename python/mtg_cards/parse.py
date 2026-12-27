@@ -391,6 +391,8 @@ class Text:
     done: tuple[str, bool] | None = None
     #: "Those creatures" that were noted.
     these: str | None = None
+    #: The one object that a static ability is about.
+    about: str | None = None
     #: The cards that were looked at, found, or moved: see `rules/library.py`.
     seen: Any = None
     #: What the cost was paid with: "sacrificed", for "the sacrificed creature", and that cost.
@@ -454,6 +456,12 @@ class Text:
             return [*only_the_last(kinds, [f for found in creatures[::-1] for f in found]), *out]
         return [*kinds, *out]
 
+    def by_host(self) -> bool:
+        """Whether this happens when the enchanted or equipped creature does something."""
+        return self.it == "Triggering" and bool(
+            re.match(r"(?:Attacks|Moves)\(what: \[Among\(Host", self.when or "")
+        )
+
     def noun(self, p: str, card: bool = False) -> list[str]:
         front: list[str] = []
         types = SPELL_TYPES if card else TYPES
@@ -470,12 +478,10 @@ class Text:
             f = self.adjective(low)
             if f is None or not rest:
                 break
+            if f == "Other" and not self.targets and self.by_host():
+                f = "Not(Among(Triggering))"  # Than the enchanted creature, not than the Aura.
             if f == "Other" and (self.spell or self.targets or self.it not in (None, "This")):
                 raise Refused("other than which")
-            if f == "Other" and re.match(
-                r"(?:Attacks|Moves)\(what: \[Among\(Host", self.when or ""
-            ):
-                f = "Not(Among(Triggering))"  # Than the enchanted creature, not than the Aura.
             front.append(f)
             p = rest
             if re.match(r"(?:or|and) ", p):
@@ -572,6 +578,8 @@ class Text:
             if "max" in self.targets[0]:
                 raise Refused("other than which")
             what.append("Not(Among(Target(0)))")
+        elif m[3] and not self.targets and self.by_host():
+            what.append("Not(Among(Triggering))")
         elif m[3]:
             if self.targets or self.spell or self.it not in (None, "This"):
                 raise Refused("other than which")
@@ -595,9 +603,11 @@ class Text:
         }  # fmt: skip
         if p in special:
             return special[p], True
-        if m := re.fullmatch(r"(creature|permanent|nonland permanent) or spell", p):
+        if m := re.fullmatch(
+            r"(creature|permanent|nonland permanent) or spell|spell or ((?:nonland )?permanent)", p
+        ):
             # Where nothing else is named, it would be the battlefield alone.
-            there = ["In(Battlefield)", *self.filters(m[1])]
+            there = ["In(Battlefield)", *self.filters(m[1] or m[2])]
             return [f"OneOf([{all_of(there)}, AllOf([In(Stack), Spell])])"], False
         if m := re.fullmatch(r"(?:(.+) )?spells?(?: with mana value (\d+) or (less|greater))?", p):
             out = ["In(Stack)", "Spell"]
@@ -661,8 +671,16 @@ class Text:
     def pronoun(self, p: str) -> str:
         if self.unclear:
             raise Refused(f"which one is {p!r}")
-        objects = [i for i, player in enumerate(self.players) if not player]
+        objects = [
+            i for i, player in enumerate(self.players)
+            if not player and not other_kind(p, self.targets[i])
+        ]  # fmt: skip
         if not objects and p != "it" and self.that_other:
+            return self.that_other
+        if not objects and self.that_other and self.last and self.that_other in self.last:
+            # "Tap that creature and it doesn't untap ...".
+            if self.last != {self.that_other}:
+                raise Refused("which one is 'it'")
             return self.that_other
         if objects:
             if len(objects) > 1 or "max" in self.targets[objects[0]]:
@@ -704,9 +722,10 @@ class Text:
             else:
                 raise Refused("which player")
         elif p in ("its controller", "that creature's controller"):
-            who = f"Controller({self.pronoun('that creature')})"
+            of = "that creature" if p.startswith("that") else "that one"
+            who = f"Controller({self.pronoun(of)})"
         elif p == "its owner":
-            who = f"Owner({self.pronoun('that creature')})"
+            who = f"Owner({self.pronoun('that one')})"
         else:
             raise Refused(f"player {p!r}")
         self.subject = who
@@ -1746,13 +1765,17 @@ class Text:
             self.it, self.much = "This", "TriggeringAmount"
             if to != "Type(Creature)":
                 self.that_player = "TriggeringOther"
+            else:
+                self.that_other = "TriggeringOther"
             return f"Damage(source: [This], to: [{to}]{', combat_only: true' if m[1] else ''})"
         if p == "~ is dealt damage":
             self.it, self.much = "This", "TriggeringAmount"
             return "Damage(source: [], to: [This])"
         if p in ("equipped creature attacks", "enchanted creature attacks"):
+            self.it = "Triggering"
             return "Attacks(what: [Among(Host(This))])"
         if p in ("enchanted creature dies", "equipped creature dies"):
+            self.it, self.moved = "Triggering", True
             return "Moves(what: [Among(Host(This))], from: Battlefield, to: Graveyard)"
         for read in (Text.either_event, Text.while_so, Text.steps, Text.done_by, Text.happens_to):
             state = deepcopy(self)
@@ -4411,6 +4434,10 @@ def abilities_in(t: Text, text: str, own: bool = False) -> list[str]:
         elif item == "protection from the chosen color" and t.chose:
             t.chosen("color")
             out.append(CHOSEN_COLOR)
+        elif m := re.fullmatch(r"(protection|hexproof) from that color", item):
+            t.chosen("color", that=True)
+            word = "Protection" if m[1] == "protection" else "HexproofFrom"
+            out.append(CHOSEN_COLOR.replace("Protection", word))
         elif item == "protection from the color of your choice":
             raise Refused(item)  # See `choices`.
         else:
@@ -4498,6 +4525,8 @@ def one_thing(t: Text, p: str, out: Said, own: bool, value: str | None) -> None:
                 v = number_of(n)
                 parts.append(f"{name}: {v if sign == '+' else negative(v)}")
         out.does.append(f"Boost({', '.join(parts)})")
+    elif m := re.fullmatch(r"(gain|lose)s? all creature types", p):
+        out.does.append("EverySubtype(Creature)" if m[1] == "gain" else "LoseSubtypes(Creature)")
     elif m := re.fullmatch(r"(?:gains?|has|have) (.+)", p):
         base = re.fullmatch(r"base (.+)", m[1])
         if base:
@@ -4896,7 +4925,7 @@ def your_spells(t: Text, kind: str) -> str:
 TOKEN = re.compile(
     rf"({NUM}) (tapped )?(?:and attacking )?(legendary )?(?:(\d+|X)/(\d+|X) )?"
     rf"(?:({COLOR_WORDS}(?:(?:, |,? and ){COLOR_WORDS})*|colorless) )?((?:[A-Z][\w'-]* )*)"
-    r"((?:artifact |enchantment |creature |land )+)tokens?(?: named ([A-Z][\w' ,-]*?))?( that's all colors)?"
+    r"((?:artifact |enchantment |creature |land )+)tokens?(?: named ([A-Z](?:(?! for each )[\w' ,-])*?))?( that's all colors)?"
     r"(?: with (.+?))?( (?:that's|that are) tapped and attacking)?"
 )
 
@@ -4998,8 +5027,17 @@ def new_token(
 MADE = 'Slot("made")'
 
 
+def other_kind(p: str, target: str) -> bool:
+    """Whether "that land" can't be this target, as that is a creature."""
+    kind = p.removeprefix("that ").capitalize()
+    types = re.findall(r"Type\((\w+)\)", re.sub(r"Not\(Type\(\w+\)\)", "", target))
+    return kind in ("Land", "Artifact", "Creature") and bool(types) and kind not in types
+
+
 def refers(refs: str) -> set[str]:
-    return set(re.findall(r"Target\(\d+\)|\bThis\b|\bTriggering\b|Slot\(\"[^\"]+\"\)", refs))
+    return set(
+        re.findall(r"Target\(\d+\)|\bThis\b|\bTriggering(?:Other)?\b|Slot\(\"[^\"]+\"\)", refs)
+    )
 
 
 def about_these(found: list[str]) -> set[str]:
@@ -5233,6 +5271,7 @@ def given_static(cards: Parser, line: str) -> list[str]:
     for who, said in split_verb(show(shown, quotes)):
         try:
             what = those(cards, who, cond, subject_of_cond)
+            t.about = {"[This]": "This", "[Among(Host(This))]": "Host(This)"}.get(what)
             found = say(t, said, own=what == "[This]", value=value)
         except Refused as e:
             failed = e

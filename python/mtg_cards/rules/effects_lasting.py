@@ -266,3 +266,57 @@ def these_ones(t: Text, m: re.Match[str]) -> str:
     if not t.these:
         raise Refused(m[0])
     return t.these
+
+
+@rule(r"(.+?) for each (creature[^.\"]* you control[^.\"]*)\. (Those creatures .+)")
+def and_those_ones(t: Text, m: re.Match[str]) -> list[str]:
+    """ "Draw a card for each creature you control with a counter on it. Those creatures gain ..."."""
+    if t.targets or t.these:
+        raise Refused(m[0])
+    first = t.clause(f"{m[1]} for each {m[2]}")
+    found = whole(str(first[-1]), "All(")
+    slot = f"those{'' if not t.slots else ' ' + str(t.slots)}"
+    t.slots += 1
+    t.these = f'Slot("{slot}")'
+    rest = t.effects(m[3].rstrip(".") + ".")
+    if t.these not in str(rest):
+        raise Refused(m[0])
+    t.these = None
+    return [f'Note(what: {found}, slot: "{slot}")', *first, *rest]
+
+
+# ---- What is attached ----
+
+
+@more("filters", r"((?:Aura|Equipment)s?|Aura and Equipment) attached to (it|~)")
+def attached_to_it(t: Text, m: re.Match[str]) -> list[str]:
+    on = "This" if m[2] == "~" else t.about
+    if not on:
+        raise Refused(m[0])
+    kinds = [f'Subtype("{k}")' for k in ("Aura", "Equipment") if k in m[1]]
+    return [one_of(kinds), f"AttachedTo([Among({on})])"]
+
+
+@more(
+    "filters",
+    r"(.+?) that(?:'s| is| are) (enchanted|equipped)(?: or (equipped|enchanted))?(?P<rest> .+)?",
+)
+def with_attached(t: Text, m: re.Match[str]) -> list[str]:
+    """ "Creatures you control that are enchanted": what the Auras are attached to."""
+    if (
+        m["rest"]
+        and m["rest"] != " by an Aura you control"
+        and m["rest"] != " by Auras you control"
+    ):
+        raise Refused(m[0])
+    if m["rest"] and (m[2] != "enchanted" or m[3]):
+        raise Refused(m[0])
+    kinds = one_of(
+        [
+            f'Subtype("{ {"enchanted": "Aura", "equipped": "Equipment"}[k] }")'
+            for k in (m[2], m[3])
+            if k
+        ]
+    )
+    mine = ", ControlledBy(You)" if m["rest"] else ""
+    return [*t.filters(m[1]), f"Among(Host(All([{kinds}{mine}])))"]
