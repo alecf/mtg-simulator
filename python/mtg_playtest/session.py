@@ -691,6 +691,7 @@ class Session:
         cards = self._cards(o)
         behind = json.loads(self._game.abilities_behind(player))
         on_stack = {int(k): a for k, a in behind["stack"].items()}
+        gone = {int(k): {"face": None, "chars": c} for k, c in behind["gone"].items()}
 
         def draw(zone: list[Json]) -> list[Json]:
             return [card(c, self.texts, self.images) for c in zone]
@@ -708,7 +709,7 @@ class Session:
         for c in drawn["stack"]:
             # What an ability says, next to the name of its source.
             if c["id"] in on_stack:
-                source = cards.get(c["source"])
+                source = cards.get(c["source"]) or gone.get(c["source"])
                 c["ability"] = ability_of(source, on_stack[c["id"]], self.texts)
         d = o["decision"] and self._asked()
         question = None
@@ -727,6 +728,7 @@ class Session:
                 on_stack,
                 {int(k): a for k, a in behind["waiting"].items()},
                 o["piles"],
+                gone,
             )
             if about is None and top is not None and d["reason"] in ANNOUNCING:
                 about = cards.get((top["announced"] or {}).get("source") or top["id"])
@@ -904,6 +906,8 @@ class Asked:
     waiting: dict[int, Json] = field(default_factory=dict)
     #: What is in the piles that one is chosen from.
     piles: list[list[int]] = field(default_factory=list)
+    #: The sources of abilities that aren't there anymore, as they last were.
+    gone: dict[int, Json] = field(default_factory=dict)
 
     def cost(self, i: int) -> str | None:
         """An ability of the spell that is being cast, such as its kicker."""
@@ -920,7 +924,8 @@ class Asked:
         if top is None:
             return None
         ability = self.on_stack.get(top["id"])
-        o: Json = top if ability is None else (cards.get(top["announced"]["source"]) or top)
+        source = None if ability is None else top["announced"]["source"]
+        o: Json = cards.get(source) or self.gone.get(source) or top
         c = o["face"] or o["chars"]
         text = self.texts.of(c["name"]) if self.texts and c["name"] else None
         these = c["abilities"] if ability is None else [ability]
@@ -1064,7 +1069,11 @@ def label(pick: Json, cards: dict[int, Json], me: int, ask: Asked | None = None)
             return result(f"Turn {name(v['obj'])} face up — {how}", v["obj"])
         case "Trigger":
             text = (
-                ability_of(cards.get(v["source"]), ask.waiting[v["waiting"]], texts)
+                ability_of(
+                    cards.get(v["source"]) or ask.gone.get(v["source"]),
+                    ask.waiting[v["waiting"]],
+                    texts,
+                )
                 if ask and v["waiting"] in ask.waiting
                 else "triggered ability"
             )

@@ -104,6 +104,8 @@ class Chooser(Table):
             self.game.submit(T.Choose(k.options.index(want)))
         elif isinstance(k, T.ChooseOne) and T.ChooseWord(str(first)) in k.options:
             self.game.submit(T.Choose(k.options.index(T.ChooseWord(str(picks.pop(0))))))
+        elif isinstance(k, T.ChooseName) and isinstance(first, Mode):
+            self.game.submit(T.Choose(picks.pop(0).index))  # The words of the card's own.
         elif isinstance(k, T.ChooseName) and first in k.names:
             self.game.submit(T.Choose(k.names.index(picks.pop(0))))
         elif isinstance(k, T.AskNumber) and isinstance(first, int):
