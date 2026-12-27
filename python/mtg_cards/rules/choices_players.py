@@ -338,7 +338,7 @@ THIRD = {"draw": "draws", "create": "creates", "gain": "gains", "lose": "loses",
     rf"you and (that player|target opponent|target player|defending player) each ({'|'.join(THIRD)}) (.+)"
 )
 def you_and_they(t: Text, m: re.Match[str]) -> list[str]:
-    rest = re.sub(rf"(?<=, then )({'|'.join(THIRD)})\b", lambda v: THIRD[v[1]], m[3])
+    rest = re.sub(rf"(?:(?<=, then )|(?<= and ))({'|'.join(THIRD)})\b", lambda v: THIRD[v[1]], m[3])
     who = f"Each([You, {t.player(m[1])}])"
     return together(t, who, f"{THIRD[m[2]]} {rest}")
 

@@ -1,0 +1,24 @@
+// Vivi Ornitier | 4d31973e
+(name: "Vivi Ornitier", mana_cost: "{1}{U}{R}", supertypes: [Legendary], types: [Creature], subtypes: ["Wizard"], power: 0, toughness: 3, abilities: [Activated(cost: [Mana("{0}")], per_turn: 1, only_if: TurnOf(You), body: (effects: [AddManaOf(choices: These([Blue, Red]), count: Power(This))])), Triggered(when: Casts(who: You, what: [Not(Type(Creature))]), body: (effects: [PutCounters(kind: "+1/+1", on: This), Damage(to: Opponents, amount: N(1))]))])
+
+- a spell, and its mana
+me: Vivi Ornitier
+me lands: Mountain
+me hand: Shock; Unsummon; Memnite
+opp: Hill Giant
+cast Shock -> opp
+= opp life 17
+= Vivi Ornitier 1/4
+cast Unsummon -> Hill Giant
+= opp life 16
+= Vivi Ornitier 2/5
+= opp board none
+cast Memnite
+= opp life 16
+
+- not in their turn
+me: Vivi Ornitier (+1/+1 1)
+me lands: none
+me hand: Unsummon
+start: opp main
+= me cant cast Unsummon

@@ -347,6 +347,7 @@ tests = [
   "crates/cards/tests/rules/wanted_more.rs::an_ability_is_copied",
   "crates/cards/tests/rules/wanted_more.rs::cast_or_copied",
   "crates/cards/tests/rules/x.rs::x_of_a_delayed_trigger",
+  "python/tests/test_rules_triggers_more.py::test_a_copy_for_each_other_one",
 ]
 examples = [
   { hash = "57bc3be9226d", tests = ["crates/cards/tests/rules/spells.rs::copying_a_spell"] },

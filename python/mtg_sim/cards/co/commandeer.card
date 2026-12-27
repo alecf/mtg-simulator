@@ -1,0 +1,23 @@
+// Commandeer | 41df28ce
+// despite: ChangeTargets(New) and the other cost are offers
+(name: "Commandeer", mana_cost: "{5}{U}{U}", types: [Instant], abilities: [AlternativeCost(cost: [Exile(what: [In(Hand), OwnedBy(You), Color(Blue)], count: N(2))]), Spell(targets: [(what: [In(Stack), Spell, Not(Type(Creature))])], effects: [Lasting(what: Target(0), does: [Control(You)], until: Forever), ChangeTargets(what: Target(0), how: New)])])
+
+- a Shock comes back
+me hand: Commandeer; Unsummon; Divination; Shock
+opp hand: Shock
+start: opp main
+opp cast Shock -> me ...
+cast Commandeer -> alt 1; opp
+= opp life 18
+= me life 20
+= me exile Divination; Unsummon
+= opp graveyard Shock
+
+- a permanent
+me hand: Commandeer
+opp hand: Mind Stone
+start: opp main
+opp cast Mind Stone ...
+cast Commandeer -> Mind Stone
+= me board Mind Stone
+= opp board none

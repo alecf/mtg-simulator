@@ -1,0 +1,27 @@
+// Battle Angels of Tyr | d5cbb7e4
+(name: "Battle Angels of Tyr", mana_cost: "{2}{W}{W}", types: [Creature], subtypes: ["Angel", "Knight"], power: 4, toughness: 4, abilities: [Keyword(Flying), Keyword(Myriad), Triggered(when: Damage(source: [This], to: [Player], combat_only: true), body: (effects: [If(cond: Not(Exists([Player, Not(Among(TriggeringPlayer)), HasCards(Hand, Ge, HandSize(TriggeringPlayer))])), then: [Draw(who: You)]), If(cond: Not(Exists([Player, Not(Among(TriggeringPlayer)), Controls([Type(Land)], Ge, Count(All([Type(Land), ControlledBy(TriggeringPlayer)])))])), then: [Create(token: Named(Treasure))]), If(cond: Not(Exists([Player, Not(Among(TriggeringPlayer)), Life(Ge, Life(TriggeringPlayer))])), then: [GainLife(who: You, amount: N(3))])]))])
+
+- more of all
+me: Battle Angels of Tyr
+me lands: 2 Plains
+me life: 15
+opp hand: Shock; Shock
+opp lands: 3 Forest
+attack Battle Angels of Tyr
+= opp life 16
+= me hand Wastes
+= me board Battle Angels of Tyr; Treasure
+= me life 18
+
+- as many
+me: Battle Angels of Tyr
+me lands: 3 Plains
+me life: 16
+me hand: Shock
+opp hand: Shock
+opp lands: 3 Forest
+attack Battle Angels of Tyr
+= opp life 16
+= me hand Shock
+= me board Battle Angels of Tyr
+= me life 16

@@ -1,0 +1,17 @@
+// Disciple of Bolas | 2f52d1f7
+(name: "Disciple of Bolas", mana_cost: "{3}{B}", types: [Creature], subtypes: ["Human", "Wizard"], power: 2, toughness: 1, abilities: [Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [Sacrifice(who: You, what: [Type(Creature), Other], slot: "gone"), GainLife(who: You, amount: Power(Slot("gone"))), Draw(who: You, count: Power(Slot("gone")))]))])
+
+- a Giant
+me: Hill Giant; Memnite
+me hand: Disciple of Bolas
+cast Disciple of Bolas -> Hill Giant
+= me life 23
+= me hand 3 Wastes
+= me board Disciple of Bolas; Memnite
+
+- nobody else
+me: Mind Stone
+me hand: Disciple of Bolas
+cast Disciple of Bolas
+= me board Disciple of Bolas; Mind Stone
+= me life 20

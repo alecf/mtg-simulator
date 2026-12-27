@@ -1,0 +1,13 @@
+// Sunfall | 22d15e0e
+(name: "Sunfall", mana_cost: "{3}{W}{W}", types: [Sorcery], abilities: [Spell(effects: [Move(what: All([Type(Creature)]), to: Exile, slot: "it"), Act(act: Incubate, count: Count(Slot("it")))])])
+
+- three
+me: Hill Giant; Mind Stone
+opp: Memnite
+me hand: Sunfall; Raise the Alarm
+cast Raise the Alarm
+cast Sunfall
+= me exile Hill Giant
+= opp exile Memnite
+= me board Incubator; Mind Stone
+= Incubator +1/+1 4

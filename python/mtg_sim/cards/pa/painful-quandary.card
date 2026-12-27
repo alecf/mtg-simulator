@@ -1,0 +1,33 @@
+// Painful Quandary | c56cab56
+(name: "Painful Quandary", mana_cost: "{3}{B}{B}", types: [Enchantment], abilities: [Triggered(when: Casts(who: Opponents), body: (effects: [MayPay(who: TriggeringPlayer, cost: [Discard(what: [])], or_else: [LoseLife(who: TriggeringPlayer, amount: N(5))])]))])
+
+- they discard
+me: Painful Quandary
+opp hand: Memnite; Shock; Hill Giant
+start: opp main
+opp cast Memnite -> yes; Shock
+= opp life 20
+= opp graveyard Shock
+= opp hand Hill Giant
+
+- they don't
+me: Painful Quandary
+opp hand: Memnite; Shock
+start: opp main
+opp cast Memnite -> no
+= opp life 15
+= opp hand Shock
+
+- without a card
+me: Painful Quandary
+opp hand: Memnite
+start: opp main
+opp cast Memnite
+= opp life 15
+
+- mine
+me: Painful Quandary
+me hand: Memnite; Shock
+cast Memnite
+= me life 20
+= me hand Shock
