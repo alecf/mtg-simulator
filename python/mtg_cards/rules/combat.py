@@ -179,7 +179,8 @@ def both_kinds(t: Text, p: str, source: str) -> str:
 
 @more("player", r"each other player")
 def others(t: Text, m: re.Match[str]) -> str:
-    return "All([Player, Not(Among(You))])"
+    """Other than the player that this has been about, who is you if there is none."""
+    return f"All([Player, Not(Among({t.that_player or 'You'}))])"
 
 
 @more("player", r"each of your opponents")
