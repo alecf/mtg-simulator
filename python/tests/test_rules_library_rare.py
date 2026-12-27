@@ -478,3 +478,21 @@ def test_what_is_not_clear() -> None:
         "{T}: Any number of target players each lose 2 life and sacrifice a creature of their choice."
     )
     assert "Sacrifice(who: You" not in ron
+
+
+def test_you_draw_for_what_was_dealt_to_them() -> None:
+    """[CR 121.1] The opponent is only named to say how many cards."""
+    name = new(
+        "Test Knoll",
+        "When ~ enters, you may discard your hand and draw cards equal to the damage dealt to "
+        "target opponent this turn.",
+    )
+    play(f"""
+      me hand: {name}; Lightning Bolt; Memnite
+      me library: Hill Giant; Grizzly Bears; Runeclaw Bear; Sol Ring
+      cast Lightning Bolt -> opp
+      cast {name} -> opp; yes
+      = me hand Hill Giant; Grizzly Bears; Runeclaw Bear
+      = me graveyard has Memnite
+      = opp hand none
+    """)
