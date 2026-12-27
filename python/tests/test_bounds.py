@@ -45,7 +45,7 @@ def test_being_stopped_is_noticed() -> None:
 def test_the_page_says_so(name: str) -> None:
     at = Position([Side(["Mountain"], hand=[name], library={"Mountain": 9}), Side([])])
     s = Session(Imported(), seed=1, position=at)
-    s.configure(stop_always=True, auto_pay=True)
+    s.configure(stop_always=True, autotap=True)
     while not (view := s.view(0))["over"]:
         options = [o["text"] for o in view["question"]["options"]]
         assert view["stopped"] is None
