@@ -134,6 +134,7 @@ impl When {
         match self {
             When::AnyOf(v) => v.iter().all(When::can_be_past),
             When::Attacks { first, .. } | When::Does { first, .. } => !first,
+            When::Draws { but_first, .. } => !but_first,
             When::Blocks { exactly, .. } | When::BecomesBlocked { exactly, .. } => {
                 exactly.is_none()
             }
