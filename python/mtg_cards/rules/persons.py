@@ -585,6 +585,13 @@ def somebody(t: Text, m: re.Match[str]) -> list[str]:
     raise failed or Refused(f"clause {text!r}")
 
 
+@last_rule(rf"[Yy]ou ((?:{PLAIN_VERB})\b.+)")
+def you_yourself(t: Text, m: re.Match[str]) -> list[str]:
+    """ "You return a land you control to its owner's hand", which is what "return ..." is, too."""
+    t.subject = "You"
+    return t.clause(m[1])
+
+
 #: What only makes sense together with who did something before it.
 ABOUT_THEM = re.compile(
     r"\b(?:they|them|their|the player|that player|that much|that many|this way)\b", re.I

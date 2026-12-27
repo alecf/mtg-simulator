@@ -80,12 +80,17 @@ def attacked(t: Text, p: str) -> str:
         return "Opponents"
     if p in ("a planeswalker you control", "planeswalkers you control"):
         return PLANESWALKERS
+    if p == "your opponents and/or planeswalkers they control":
+        return "Each([Opponents, All([Type(Planeswalker), ControlledBy(Opponents)])])"
+    if m := re.fullmatch(r"([A-Z][a-z]+)s you control", p):
+        return f"All([Type(Planeswalker), {t.subtype(m[1])}, ControlledBy(You)])"
     return t.player(p)
 
 
 WHOM = (
-    r"you(?: (?:or a|or|and/or) planeswalkers? you control)?|one of your opponents|your opponents|"
-    r"an opponent|a planeswalker you control|that player|enchanted player"
+    r"you(?: (?:or a|or|and/or) planeswalkers? you control)?|one of your opponents|"
+    r"your opponents(?: and/or planeswalkers they control)?|an opponent|a planeswalker you control|"
+    r"[A-Z][a-z]+s you control|that player|enchanted player"
 )
 
 

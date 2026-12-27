@@ -43,6 +43,15 @@ def meaning(text: str, types: str = "Sorcery") -> str:
             "Count(All([Opponent, HasCards(Hand, Gt, HandSize(You))]))",
         ),
         (
+            "Draw a card for each opponent that was dealt combat damage this turn.",
+            "Happened(when: Damage(source: [], to: [Player], combat_only: true), to: Other)",
+        ),
+        (
+            "Creatures attacking your opponents and/or planeswalkers they control get +2/+0 until end "
+            "of turn.",
+            "AttackingWhom(Each([Opponents, All([Type(Planeswalker), ControlledBy(Opponents)])]))",
+        ),
+        (
             "Each opponent with three or more poison counters loses 3 life.",
             'LoseLife(who: All([Opponent, CounterCount("poison", Ge, N(3))]), amount: N(3))',
         ),

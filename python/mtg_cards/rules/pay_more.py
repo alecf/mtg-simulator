@@ -80,3 +80,14 @@ def both_until(t: Text, m: re.Match[str]) -> list[str]:
     if len(found) < 2:
         raise Refused(m[0])
     return found
+
+
+@rule(
+    r"you may (pay [^.]+?|discard [^.]+?|sacrifice [^.]+?) if ([^.,]+)(\. (?:If|When) you do, .+)"
+)
+def only_then(t: Text, m: re.Match[str]) -> list[str]:
+    """ "You may pay {2} if you control an artifact": or else there is nothing to pay."""
+    if re.search(r"\. (?:If you don't|Otherwise|If you didn't)\b", m[3]):
+        raise Refused(m[0])
+    cond = t.condition(m[2])
+    return [f"If(cond: {cond}, then: {listing(t.effects(f'You may {m[1]}{m[3]}.'))})"]

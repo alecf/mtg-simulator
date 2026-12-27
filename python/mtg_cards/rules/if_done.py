@@ -47,6 +47,23 @@ def paid_with(t: Text, text: str, rest: str) -> tuple[list[str], bool]:
         )
     if said == "tap ~":
         return ["TapUntapped(what: [This])"], False
+    if m := re.fullmatch(r"pay (life|an amount of \{E\}) equal to ([^,.]+)", said):
+        value = deepcopy(t).value(m[2])
+        if "Target(" in value:
+            raise Refused(f"cost {text!r}")
+        t.much = value  # "That much" is as much as was paid.
+        return [f"{'Life' if m[1] == 'life' else 'Energy'}({value})"], False
+    if (
+        (m := re.fullmatch(r"(?:(.+) and )?exile (?:it|that card)", said))
+        and (t.it, t.moved, t.that_other) == ("Triggering", True, None)
+        and not (t.targets or t.unclear)
+        and re.match(r"Moves\(.*, to: Graveyard\)", t.when)
+    ):
+        # Where it is as this resolves, if it is still there.
+        first, x = paid_with(t, m[1], "") if m[1] else ([], False)
+        gone_there = "Exile(what: [In(Graveyard), Among(Now(Triggering))])"
+        t.paid_for = {"exiled": gone_there}
+        return [*first, gone_there], x
     cost, zone = c.cost(after_you(said))
     if zone != "Battlefield" or c.removed:
         raise Refused(f"cost {text!r}")
@@ -239,7 +256,7 @@ def then_do(t: Text, when: str, text: str) -> list[str]:
     return t.effects(text + ".")
 
 
-DO = r"\. (If|When) you do, "
+DO = r"\. (If|When) you (?:do|pay), "
 
 
 @rule(rf"you may ([^.]+){DO}(.+)")
