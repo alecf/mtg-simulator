@@ -398,8 +398,11 @@ class Play:
         return rng.randrange(len(options))
 
     def is_new(self, option: Json) -> bool:
-        """Whether it is an ability that hasn't been seen yet."""
+        """Whether it is an ability that hasn't been seen yet, or a card that wasn't cast."""
         kind, v = variant(option)
+        if kind in ("Cast", "CastAs"):
+            card = about(option)
+            return card is not None and "cast" not in self.seen[self.names[card]]
         return kind == "Activate" and not self.seen.get(f"{self.names[v['obj']]}#{v['ability']}")
 
     def is_mana(self, option: Json) -> bool:
