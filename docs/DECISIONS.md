@@ -672,3 +672,16 @@ decklist) until a card has been brought in without being shown.
   (invariants are still checked after every event), stops games of players who think after 300 decisions
   instead of 1500, and takes a quarter of the games for statistics. A full run that passed counts for it.
 - Any change to the source of the engine, even to a comment, plays all games again.
+
+## Speed
+Measured as processor time or instructions, next to the version before, since time by the clock depends on what else runs.
+- **The parser** tries only the rules whose fixed words are in a text, and remembers what it made of a line
+  (`matching.py`, `parse.py`): 32,600 cards went from 31.9 to 10.3 s with the same result for each.
+  `mtg-cards pool` uses processes, and repeats only what could differ: 23 to 8.5 s, or 0.8 s if nothing changed.
+- **`library.ron` is read by line when a card is needed.** The engine only finds where each definition
+  starts, and reads all of them once after the file or the engine changed: a mark in
+  `~/.cache/mtg-playtest/checked` says that this file was fine. So a mistake is still found at the first import, and
+  importing takes 0.11 instead of 0.78 s. A compact binary form was not needed. The first view of a
+  game took 320 ms, because the names of all cards were gathered for it, and takes 1 to 2 ms.
+- Asking the engine less often from `session.py` made no difference that could be measured for `pick` (0.5 ms)
+  and `view` (0.8 ms): most of the latter is making the texts.

@@ -200,6 +200,8 @@ class Session:
         cards = mtg_sim.DeckWithSideboard(self.deck.main, commanders=self.deck.commanders)
         self._undo: list[tuple[_native.Game, dict[int, bool]]] = []
         self._picks: list[int] = []
+        #: The last decision as the engine gave it, and what it says.
+        self._last: tuple[str | None, Json] = (None, None)
         self._random = random.Random(self.seed)
         #: Who has said before the engine asks whether they take another mulligan.
         self._declared: dict[int, bool] = {}
@@ -235,8 +237,11 @@ class Session:
     # ---- Decisions ----
 
     def _decision(self) -> Json:
+        """Not to be changed: it is the same object as long as the question stays."""
         raw = self._game.decision()
-        return None if raw is None else json.loads(raw)
+        if raw != self._last[0]:
+            self._last = raw, None if raw is None else json.loads(raw)
+        return self._last[1]
 
     def _early(self, d: Json) -> bool:
         """Whether to ask about another mulligan before cards are put back for the last one. By
@@ -399,8 +404,14 @@ class Session:
     def _others(self, me: int) -> list[Seat]:
         return [s for p, s in enumerate(self.seats) if p != me]
 
+    def _step(self, d: Json) -> Json:
+        """What comes after the picks so far."""
+        if d is self._last[1]:
+            return json.loads(self._game.next_picks(self._picks))
+        return json.loads(_native.next_picks(json.dumps(d), self._picks))
+
     def _next(self, d: Json) -> list[Json]:
-        step = json.loads(_native.next_picks(json.dumps(d), self._picks))
+        step = self._step(d)
         options: list[Json] = step.get("Pick", [])
         return options
 
@@ -412,7 +423,7 @@ class Session:
         if not 0 <= index < len(self._next(d)):
             raise ValueError("there is no such option")
         self._picks.append(index)
-        step = json.loads(_native.next_picks(json.dumps(d), self._picks))
+        step = self._step(d)
         if "Done" in step:
             self._remember()
             self._holding = self._makes_mana(d, step["Done"])
@@ -553,18 +564,30 @@ class Session:
 
     def _markers(self, o: Json) -> list[Json]:
         """What players have that is neither a card nor a counter, with whose it is and a picture."""
-        found = [("The Monarch", o["monarch"]), ("The Initiative", o["initiative"])]
-        found = [(name, p) for name, p in found if p is not None]
+        found: list[tuple[str, int | None, int | None]] = [
+            (name, o[key], None)
+            for name, key in (("The Monarch", "monarch"), ("The Initiative", "initiative"))
+            if o[key] is not None
+        ]
         for i, p in enumerate(o["players"]):
-            found += [("City's Blessing", i)] * ("CitysBlessing" in p["designations"])
-            found += [("The Ring", i)] * bool(p["tempted"])
+            if "CitysBlessing" in p["designations"]:
+                found.append(("City's Blessing", i, None))
+            if p["tempted"]:
+                found.append(("The Ring", i, p["tempted"]))
             if p["speed"]:
-                found.append(("Max Speed" if p["speed"] == 4 else "Start Your Engines!", i))
+                name = "Max Speed" if p["speed"] == 4 else "Start Your Engines!"
+                found.append((name, i, p["speed"]))
         if o["time"]:
-            found.append((o["time"], None))
+            found.append((o["time"], None, None))
+        # `count` is how fast they are, or how often the Ring has tempted them.
         return [
-            {"name": n, "player": p, "image": self.images.helper(n) if self.images else None}
-            for n, p in found
+            {
+                "name": n,
+                "player": p,
+                "count": count,
+                "image": self.images.helper(n) if self.images else None,
+            }
+            for n, p, count in found
         ]
 
     def view(self, player: int) -> Json:
@@ -709,6 +732,8 @@ def ability_of(source: Json | None, ability: Json, texts: Texts | None) -> str:
 #: By name of a card or a face, and how many cards there were when this was read.
 _printed: dict[str, list[Json]] = {}
 _read = [0]
+#: Names that no card had then, such as those of most tokens.
+_lacking: set[str] = set()
 
 
 def printed(name: str) -> list[Json] | None:
@@ -722,9 +747,15 @@ def printed(name: str) -> list[Json] | None:
             _printed.setdefault(j["name"], j.get("abilities", []))
             add(list((j.get("other") or {}).values()))
 
-    if name not in _printed and _read[0] != (n := len(_native.names_of_all())):
-        add(json.loads(_native.definitions()))
-        _read[0] = n
+    if name not in _printed:
+        if _read[0] != (n := _native.how_many()):
+            _lacking.clear()
+            _read[0] = n
+        if name not in _lacking:
+            found = _native.definition_with(name)
+            add(json.loads(found or "null"))
+            if name not in _printed:
+                _lacking.add(name)
     return _printed.get(name)
 
 
@@ -866,6 +897,11 @@ def label(pick: Json, cards: dict[int, Json], me: int, ask: Asked | None = None)
             known = by in cards and is_kind(cards[by], v["ability"], what)
             text = f": {ability(by, v['ability'])}" if known else ""
             return result(f"Because of {name(by)}{text}", by)
+        case "Counter":
+            # By its place among the kinds that are on it.
+            kinds = sorted(cards[v["on"]]["counters"]) if v["on"] in cards else []
+            which = f"{kinds[v['kind']]} " if v["kind"] < len(kinds) else ""
+            return result(f"{which}counter from {name(v['on'])}", v["on"])
         case "PayWith" if ask and v < len(ways := ask.ways()):
             return result(ways[v])
         case "Sector":
@@ -904,6 +940,10 @@ def label(pick: Json, cards: dict[int, Json], me: int, ask: Asked | None = None)
             return result(f"{ask.cost(v['by'])}, {ask.cost(v['cost'])}")
         case "Mode" if ask and (said := ask.mode(v, cards)):
             return result(said)
+        case "Counter":
+            kinds = sorted((cards.get(v["on"]) or {}).get("counters") or {})
+            which = f"{kinds[v['kind']]} counter" if v["kind"] < len(kinds) else "Counter"
+            return result(f"{which} on {name(v['on'])}", v["on"])
         case "AllModes":
             return result("All of them")
         case "Player":
@@ -911,6 +951,11 @@ def label(pick: Json, cards: dict[int, Json], me: int, ask: Asked | None = None)
         case "Object" | "Instead" | "Splice" | "Undo" | "Keep":
             verb = "" if kind == "Object" else words(kind) + " "
             return result(verb + name(v), v)
+        case "Counter" if v["on"] in cards:
+            # What to remove as a cost. The kind is a number, in the order that they are shown in.
+            kinds = [*cards[v["on"]]["counters"]]
+            which = f"{kinds[v['kind']]} " if v["kind"] < len(kinds) else ""
+            return result(f"{which}counter on {name(v['on'])}", v["on"])
         case "Mana" | "PayMana":
             return result(f"{{{LETTERS[v]}}}")
         case "Spend":

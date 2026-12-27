@@ -291,8 +291,8 @@ impl Game {
                 }
             }
             // Life is only paid by those who say so.
-            Reason::HowToPay if offers_life(&d) => None,
-            Reason::HowToPay if base.is_none() => self.best_symbol(&d),
+            Reason::HowToPay if offers_life(d) => None,
+            Reason::HowToPay if base.is_none() => self.best_symbol(d),
             Reason::ManaColor | Reason::HowToPay => {
                 let base = base?;
                 let Kind::Choose { options, .. } = &d.kind else { return None };
@@ -696,7 +696,7 @@ impl Game {
         let mut made: BTreeMap<ObjId, (usize, Vec<Mana>)> = BTreeMap::new();
         for c in options {
             let Choice::Activate { obj, ability } = *c else { continue };
-            let mut a = Activated::clone(&self.activated(obj, ability as usize));
+            let mut a = Activated::clone(self.activated(obj, ability as usize));
             // What a painland does besides makes no difference here.
             let matters = |e: &&Effect| {
                 !matches!(

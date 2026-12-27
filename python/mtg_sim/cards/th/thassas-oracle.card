@@ -1,0 +1,29 @@
+// Thassa's Oracle | 5e7324fb
+(name: "Thassa's Oracle", mana_cost: "{U}{U}", types: [Creature], subtypes: ["Merfolk", "Wizard"], power: 1, toughness: 3, abilities: [Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [Remember(slot: "x", value: Devotion(to: [Blue])), Note(what: Top(count: Stored("x")), slot: "top"), Reveal(what: Slot("top"), to: You), Choose(from: [In(Library), Among(Slot("top"))], min: N(0), slot: "it"), Move(what: Those(Slot("top"), [Not(Among(Slot("it")))]), to: Library, bottom: true, random: true), If(cond: Compare(Stored("x"), Ge, CardsIn(Library, You)), then: [WinGame(You)])]))])
+
+- two cards for its own devotion
+me hand: Thassa's Oracle
+me library: Shock; Memnite; Hill Giant
+cast Thassa's Oracle -> Memnite
+= me top Memnite; Hill Giant
+= me library 33
+= opp unseen Memnite
+
+- none of them
+me hand: Thassa's Oracle
+me library: Shock; Memnite; Hill Giant
+cast Thassa's Oracle -> none
+= me top Hill Giant
+= opp life 20
+
+- as many as there are cards
+me: 14 Master of the Pearl Trident
+me hand: Thassa's Oracle
+cast Thassa's Oracle
+= opp lost
+
+- one too few
+me: 13 Master of the Pearl Trident; Phantom Monster
+me hand: Thassa's Oracle
+cast Thassa's Oracle
+= me library 30
