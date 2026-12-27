@@ -1,0 +1,19 @@
+// Nahiri, the Harbinger | 97aed4c9
+(name: "Nahiri, the Harbinger", mana_cost: "{2}{R}{W}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Nahiri"], loyalty: 4, abilities: [Activated(cost: [Loyalty(N(2))], body: (effects: [MayPay(cost: [Discard(what: [])], then: [Draw(who: You)])])), Activated(cost: [Loyalty(N(-2))], body: (targets: [(what: [OneOf([Type(Enchantment), AllOf([Type(Artifact), Tapped]), AllOf([Type(Creature), Tapped])])])], effects: [Move(what: Target(0), to: Exile)])), Activated(cost: [Loyalty(N(-8))], body: (effects: [Search(what: [OneOf([Type(Artifact), Type(Creature)])], slot: "it"), Move(what: Slot("it"), to: Battlefield, slot: "there"), Shuffle(), Lasting(what: Slot("there"), does: [Gain([Keyword(Haste)])], until: Forever), Delayed(ability: (when: Step(step: End, whose: Players), body: (effects: [Move(what: Slot("there"), to: Hand)])))]))])
+
+- a visit
+me: Nahiri, the Harbinger (loyalty 9)
+me library: Shock; Shivan Dragon; Mind Stone; Shock
+activate Nahiri, the Harbinger #2 -> Shivan Dragon
+= me board Nahiri, the Harbinger; Shivan Dragon
+= Shivan Dragon has haste
+= me top Wastes
+= Nahiri, the Harbinger loyalty 1
+to my end
+= me hand Shivan Dragon
+
+- an artifact
+me: Nahiri, the Harbinger (loyalty 9)
+me library: Shock; Mind Stone
+activate Nahiri, the Harbinger #2 -> Mind Stone
+= me board has Mind Stone
