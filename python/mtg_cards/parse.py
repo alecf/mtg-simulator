@@ -819,6 +819,8 @@ class Text:
             try:
                 if sep.startswith((",", " and")) and re.search(r"\binstead\b", clause):
                     raise Refused(clause)  # The rest would happen in either case.
+                if sep.startswith((",", " and")) and re.match(r"(?:If|When|Otherwise|if|when)\b", clause.rpartition(". ")[2]):
+                    raise Refused(clause)  # So would it here.
                 if sep in (" and ", ", and ") and re.match(r"[^.]*\bunless\b", rest):
                     raise Refused(text)  # Perhaps only if both aren't to happen.
                 found = state.clause(clause)
@@ -1736,6 +1738,8 @@ class Text:
             self.it, self.much = "This", "TriggeringAmount"
             if to != "Type(Creature)":
                 self.that_player = "TriggeringOther"
+            else:
+                self.that_other = "TriggeringOther"
             return f"Damage(source: [This], to: [{to}]{', combat_only: true' if m[1] else ''})"
         if p == "~ is dealt damage":
             self.it, self.much = "This", "TriggeringAmount"

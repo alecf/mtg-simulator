@@ -428,7 +428,7 @@ def fight(t: Text, m: re.Match[str]) -> list[str]:
         second = aim(t, m[2])
         if t.players[-1]:
             raise Refused(m[0])
-        most = re.search(r"max: (.+?)[,)]", t.targets[n])
+        most = re.search(r"max: (N\(\d+\)|[^,)]+)", t.targets[n])
         if most and most[1] != "N(1)":
             raise Refused(f"several fight: {m[0]!r}")
         if re.match(r"(?:another|other|up to one other) ", m[2]) and first != "Target(0)" and n:
