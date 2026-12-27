@@ -10,6 +10,7 @@ from __future__ import annotations
 import re
 
 from ..parse import MANA, Parser, Refused, Text, all_of, listing, more, one_of, rule
+from .combat import either_quality
 
 ANY_OF_THEM = "spell, activated ability, or triggered ability"
 WHOSE = {
@@ -42,7 +43,11 @@ def what_kind(t: Text, p: str) -> list[str]:
     if m := re.fullmatch(r"([^.]+) spell", p):
         if re.search(r"\b(?:spell|ability|another|other|that|tapped|untapped|attacking)\b", m[1]):
             raise Refused(f"spell {p!r}")
-        return ["Spell", *t.noun(re.sub(r",? and ", " or ", m[1]), card=True)]
+        words_ = re.sub(r",? and ", " or ", m[1])
+        try:
+            return ["Spell", *t.noun(words_, card=True)]
+        except Refused:
+            return ["Spell", *either_quality(t, words_)]
     raise Refused(f"on the stack: {p!r}")
 
 

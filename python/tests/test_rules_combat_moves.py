@@ -333,3 +333,21 @@ def test_when_it_can_be_cast() -> None:
     t.game.submit(T.Block({}))
     until(t, "Priority")
     assert t.options(T.Cast, late)
+
+
+def test_all_that_are_equipped() -> None:
+    sword = new("Test Blade", "Equip {1}", "Artifact — Equipment")
+    axe = new("Test Axe", "Equip {1}", "Artifact — Equipment")
+    poison = new(
+        "Test Poison",
+        "Each equipped creature and Equipment you control gains deathtouch until end of turn.",
+        SPELL,
+    )
+    t = Table([sword, axe, "Gray Ogre", "Hill Giant", "Grizzly Bears"], [poison])
+    t.activate(sword, "Gray Ogre")
+    t.activate(axe, "Hill Giant")
+    t.cast(poison)
+    assert "Deathtouch" in t.keywords("Gray Ogre")
+    assert "Deathtouch" in t.keywords("Hill Giant")
+    assert "Deathtouch" in t.keywords(axe)
+    assert "Deathtouch" not in t.keywords("Grizzly Bears")
