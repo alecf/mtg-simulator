@@ -92,6 +92,7 @@ tests = [
   "crates/cards/tests/rules/permissions.rs::mana_of_any_type_for_creature_spells",
   "crates/cards/tests/rules/wanted_costs.rs::mana_of_any_type_for_the_card_that_was_exiled",
   "crates/cards/tests/rules/wanted_ways.rs::any_mana_for_those",
+  "python/tests/test_audit_read5.py::test_mana_of_any_type_as_something_resolves",
 ]
 
 ["609.5"]

@@ -693,6 +693,7 @@ tests = [
   "crates/cards/tests/rules/doing.rs::milled_but_exiled",
   "crates/cards/tests/rules/doing.rs::mindshrieker_and_bruvac",
   "crates/cards/tests/rules/doing.rs::seed_of_hope",
+  "python/tests/test_audit_read3.py::test_a_milled_card_is_found_in_exile",
 ]
 
 ["701.17d"]
