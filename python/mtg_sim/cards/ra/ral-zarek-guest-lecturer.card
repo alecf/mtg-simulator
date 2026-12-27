@@ -1,0 +1,19 @@
+// Ral Zarek, Guest Lecturer | 2f48ff36
+// untested: how many coins come up heads is chance; that there are five and a turn is skipped for each fits the turns skipped in 40 games
+(name: "Ral Zarek, Guest Lecturer", mana_cost: "{1}{B}{B}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Ral"], loyalty: 3, abilities: [Activated(cost: [Loyalty(N(1))], body: (effects: [Act(act: Surveil, count: N(2))])), Activated(cost: [Loyalty(N(-1))], body: (targets: [(what: [Player], min: N(0), max: N(99))], effects: [Discard(who: Target(0))])), Activated(cost: [Loyalty(N(-2))], body: (targets: [(what: [Type(Creature), ManaValue(Le, N(3)), In(Graveyard), OwnedBy(You)])], effects: [Move(what: Target(0), to: Battlefield)])), Activated(cost: [Loyalty(N(-7))], body: (targets: [(what: [Opponent])], effects: [FlipCoin(count: N(5), uncalled: true, slot: "left"), Process(does: [If(cond: Compare(Stored("left"), Ge, N(1)), then: [Rules(rules: [Replace(would: Turn(who: Target(0)), next: Time, does: [Do([])])], until: Forever)]), Remember(slot: "left", value: Sum([Stored("left"), N(-1)]))], again: Compare(Stored("left"), Ge, N(1)))]))])
+
+- both
+me: Ral Zarek, Guest Lecturer (loyalty 4)
+me hand: Shock
+opp hand: Hill Giant
+= activate Ral Zarek, Guest Lecturer #2 targets me; opp (0 to 2)
+activate Ral Zarek, Guest Lecturer #2 -> me; opp
+= me hand none
+= opp hand none
+
+- turns
+me: Ral Zarek, Guest Lecturer (loyalty 8)
+activate Ral Zarek, Guest Lecturer #3 -> opp
+= Ral Zarek, Guest Lecturer loyalty 1
+to my upkeep
+= me hand none

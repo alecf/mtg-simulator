@@ -924,6 +924,8 @@ class Text(State):
             try:
                 if sep.startswith((",", " and")) and re.search(r"\binstead\b", clause):
                     raise Refused(clause)  # The rest would happen in either case.
+                if sep.startswith((",", " and")) and ONLY_THEN.search(clause):
+                    raise Refused(clause)  # Nor is it only so for the first part of a sentence.
                 if sep in (" and ", ", and ") and re.match(r"[^.]*\bunless\b", rest):
                     raise Refused(text)  # Perhaps only if both aren't to happen.
                 time = OPENS.match(clause) if sep in (" and ", ", and ") else None
@@ -6059,6 +6061,8 @@ def copy_cast(t: Text, m: re.Match[str]) -> list[str]:
     return [f"Copy(what: Triggering{', new_targets: true' if m[1] else ''})"]
 
 
+#: What follows in the same sentence happens only in that case, too.
+ONLY_THEN = re.compile(r"(?:^|\. |, then )(?:Then )?(?:[Ii]f |When you do, )[^.]*$")
 #: "They" is about what a cost or an effect before it chose.
 REFERS = r"\b(?:it|its|that|those|them|they|this way)\b"
 
@@ -6085,7 +6089,11 @@ def own_cost(t: Text, text: str) -> list[str]:
 @rule(r"you may (exile [^.]+ from your graveyard)\. If you do, (.+)")
 @rule(r"((?:sacrifice|discard) [^.]+)\. If you do, (.+)")
 def if_done(t: Text, m: re.Match[str]) -> list[str]:
-    if re.search(REFERS, m[2]) or t.targets:
+    # What is found is what "it" is then.
+    about = re.sub(
+        r"^search your library for (?!.*\b(?:the|that|its)\b)[^,]+, .+, then shuffle$", "", m[2]
+    )
+    if re.search(REFERS, about) or t.targets:
         raise Refused(f"what it is about: {m[2]!r}")
     must = "" if m[0].startswith("you may") else "must: true, "
     paid = own_cost(t, m[1])

@@ -99,7 +99,8 @@ def test_no_option_shows_data_of_the_engine() -> None:
                 break
             for o in q["options"]:
                 # Names of cards can have capitals within a word.
-                text = o["text"]
+                # Some effects ask for the name of any card.
+                text = "" if o["text"] in CARDS else o["text"]
                 for n in deck:
                     text = text.replace(n, "")
                 assert not JARGON.search(text), (o["text"], q["text"])

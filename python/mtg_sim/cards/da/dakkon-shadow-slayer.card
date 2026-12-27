@@ -1,0 +1,24 @@
+// Dakkon, Shadow Slayer | a327ea4a
+(name: "Dakkon, Shadow Slayer", mana_cost: "{W}{U}{B}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Dakkon"], loyalty: 0, abilities: [Replace(would: Enter(), does: [Counters(kind: "loyalty", count: Count(All([Type(Land), ControlledBy(You)])))]), Activated(cost: [Loyalty(N(1))], body: (effects: [Act(act: Surveil, count: N(2))])), Activated(cost: [Loyalty(N(-3))], body: (targets: [(what: [Type(Creature)])], effects: [Move(what: Target(0), to: Exile)])), Activated(cost: [Loyalty(N(-6))], body: (effects: [Choose(from: [OneOf([In(Hand), In(Graveyard)]), OwnedBy(You), Type(Artifact)], min: N(0), slot: "it"), Move(what: Slot("it"), to: Battlefield)]))])
+
+- out of the graveyard
+me: Dakkon, Shadow Slayer (loyalty 7)
+me graveyard: Sol Ring; Hill Giant
+me hand: Mind Stone
+opp graveyard: Memnite
+activate Dakkon, Shadow Slayer #2 -> Sol Ring
+= me board Dakkon, Shadow Slayer; Sol Ring
+= me hand Mind Stone
+= Dakkon, Shadow Slayer loyalty 1
+
+- out of the hand
+me: Dakkon, Shadow Slayer (loyalty 7)
+me hand: Mind Stone
+activate Dakkon, Shadow Slayer #2 -> Mind Stone
+= me board has Mind Stone
+
+- not at all
+me: Dakkon, Shadow Slayer (loyalty 7)
+me hand: Mind Stone
+activate Dakkon, Shadow Slayer #2 -> none
+= me hand Mind Stone
