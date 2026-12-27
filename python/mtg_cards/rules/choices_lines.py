@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import re
 
-from ..parse import Parser, Refused, Text, line_rule, rule
+from ..parse import Parser, Refused, Text, destroyed, line_rule, rule
 from .choices_lone import Table, any_of, as_said, when
 from .choices_single import look
 from .choices_solo import token
@@ -224,8 +224,7 @@ PARTS: Table = {
         "",
         [f"(what: [Type({x})], min: N(0))" for x in ("Artifact", "Creature", "Enchantment")],
         [
-            'Note(what: Each([Target(0), Target(1), Target(2)]), slot: "all")',
-            f"Destroy({ALL})",
+            *destroyed("Each([Target(0), Target(1), Target(2)])", "all"),
         ],
     ),
     "if there are four or more card types among cards in your graveyard, create an X/X green Ooze creature token, where X is the total "
@@ -236,7 +235,7 @@ PARTS: Table = {
             when(
                 f"Compare(TypesAmong(All([{YARD}])), Ge, N(4))",
                 [
-                    f'Remember(slot: "many", value: Sum([ManaValue({ALL}), Times(-1, ManaValue(All([Among({ALL})])))]))',
+                    f'Remember(slot: "many", value: ManaValue({ALL}))',
                     'Create(token: New(colors: [Green], types: [Creature], subtypes: ["Ooze"], power: Stored("many"), '
                     'toughness: Stored("many")))',
                 ],
@@ -312,7 +311,10 @@ PARTS: Table = {
         "also",
         [],
         [
-            f'ForEach(what: Players, slot: "p", do: [May(who: Slot("p"), then: [{one_more("who", 'Slot("p")')}])])',
+            # Whoever can't draw can't choose to, and only what can be chosen is offered. All of them draw
+            # later, so this draws nothing now. [CR 121.3]
+            f'ForEach(what: Players, slot: "p", do: [May(who: Slot("p"), then: [{one_more("who", 'Slot("p")')}, '
+            'Draw(who: Slot("p"), count: If(Is(Slot("p"), [Among(Slot("who"))]), N(0), Stored("paid")))])])',
             'Move(what: All([In(Hand), OwnedBy(Slot("who"))]), to: Exile, slot: "gone")',
             'Draw(who: Slot("who"), count: Stored("paid"))',
             when(
@@ -445,13 +447,13 @@ PARTS: Table = {
     "destroy any number of target planeswalkers": (
         "",
         ["(what: [Type(Planeswalker)], min: N(0), max: N(99))"],
-        ['Note(what: Target(0), slot: "all")', f"Destroy({ALL})"],
+        destroyed("Target(0)", "all"),
     ),
     "choose a planeswalker you control. Put two loyalty counters on it for each planeswalker destroyed this way": (
         "also",
         [],
         [
-            f'Remember(slot: "many", value: Sum([Count({ALL}), Times(-1, Count(All([Among({ALL})])))]))',
+            f'Remember(slot: "many", value: Count({ALL}))',
             f'Choose(from: [Type(Planeswalker), {MINE}], slot: "one")',
             'PutCounters(kind: "loyalty", count: Times(2, Stored("many")), on: Slot("one"))',
         ],
