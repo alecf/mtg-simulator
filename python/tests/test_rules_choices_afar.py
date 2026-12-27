@@ -442,7 +442,7 @@ def test_a_lamp() -> None:
 def test_an_outfitter() -> None:
     a = "Agency Outfitter"
     t = Chooser([], [a, "Thinking Cap"], graveyard=["Magnifying Glass"])
-    t.cast(a, "Thinking Cap")
+    t.cast(a, Mode(3), "Thinking Cap")  # In the graveyard and the hand.
     assert t.names() == sorted([a, "Magnifying Glass", "Thinking Cap"])
 
 
@@ -915,7 +915,7 @@ def test_an_angel_of_the_legion() -> None:
 def test_an_aid() -> None:
     a = "Ajani's Aid"
     t = Chooser([], [a], [GIANT], graveyard=["Ajani, Valiant Protector"])
-    t.cast(a)
+    t.cast(a, Mode(1))
     assert t.names("hand") == ["Ajani, Valiant Protector"]
     t.activate(a, GIANT)
 

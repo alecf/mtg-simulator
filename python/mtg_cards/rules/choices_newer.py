@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from ..parse import Parser, Refused, Text, line_rule, rule
+from ..parse import Parser, Refused, Text, destroyed, line_rule, rule
 from .choices_lines import (
     ALL,
     AT_END,
@@ -1007,8 +1007,7 @@ PARTS: Table = {
         "",
         [],
         [
-            f"Destroy(All([{CREATURE}]))",
-            'ThisWay("gone")',
+            *destroyed(f"All([{CREATURE}])"),
             f'ForEach(what: Players, slot: "p", do: [Create(who: Slot("p"), count: Count(Those({GONE}, [ControlledBy(Slot("p"))])), '
             f"token: {token(2, 2, 'Black', 'Phyrexian')})])",
         ],
@@ -1018,8 +1017,7 @@ PARTS: Table = {
         "",
         [],
         [
-            f"Destroy(All([{CREATURE}]))",
-            'ThisWay("gone")',
+            *destroyed(f"All([{CREATURE}])"),
             f"GainLife(who: You, amount: Count({GONE}))",
         ],
     ),

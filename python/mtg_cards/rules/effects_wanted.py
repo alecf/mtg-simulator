@@ -8,7 +8,6 @@ import re
 
 from ..parse import COUNTERS, NUM, Refused, Text, listing, more, number, rule
 from .effects_compare import number_of
-from .effects_counts import attacked_this_turn
 from .effects_values import STATS, one
 
 NEXT = "until: NextTurn(You)"
@@ -323,7 +322,8 @@ def for_each_attacked(t: Text, m: re.Match[str]) -> str:
         raise Refused(m[0])
     if "EndCombat" in t.when and m[2] == "you attacked":
         # It follows "if you attacked this turn", and there may have been another combat before.
-        return attacked_this_turn(word)
+        by_you = f"AttacksWith(who: You, whom: [{word}])"
+        return f"Count(All([{word}, Happened(when: {by_you}, to: Other)]))"
     return f"Count(Those({who}, [{word}, AttackedBy(You)]))"
 
 
