@@ -19,6 +19,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/abilities.rs::a_mana_ability_kept",
   "crates/cards/tests/rules/abilities.rs::a_mana_ability_reversed",
+  "crates/cards/tests/rules/abilities.rs::a_mana_ability_that_never_pays_for_a_spell",
   "crates/cards/tests/rules/abilities.rs::keeping_what_a_triggered_mana_ability_added",
   "crates/cards/tests/rules/abilities.rs::keeping_what_makes_more_trigger_than_before",
   "crates/cards/tests/rules/abilities.rs::mana_from_an_earlier_ability_spent_on_one_that_stays",

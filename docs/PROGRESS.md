@@ -116,11 +116,12 @@
 
 ## Playtester (`python/mtg_playtest`, `docs/PLAYTEST_BRIEF.md`)
 - `uv run mtg-playtest`: paste a deck and goldfish it, with undo, the text of each card
-  (`oracle.py`), and a pile for each zone that opens on a click. Every other part of the brief is open;
+  (`oracle.py`), its picture (`images.py`), and a pile for each zone that opens on a click. Every other part of the brief is open;
   the owner put off an AI opponent and two players (there is only a list of seats).
 
 - Cards that the engine lacks are made from their Oracle text if all of it is understood (`python/mtg_cards`,
-  `translate.py`): 11,655 of the 32,605 that tournaments know. They are kept in `mtg_sim/library.ron`.
+  `translate.py`): 11,664 of the 32,605 that tournaments know. All of them
+  that weren't written by hand are in `mtg_sim/library.ron`; `uv run mtg-cards import` adds new ones.
   `uv run mtg-cards coverage` lists the most common reasons for refusing. Not covered at all: Sagas,
   Classes, power `*`, and abilities in quotation marks.
 - The rest are written by Claude with the skill `add-cards` (`crates/cards/data/written.ron`).

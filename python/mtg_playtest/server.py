@@ -14,6 +14,7 @@ from typing import Any
 from mtg_sim import library
 
 from .decks import read
+from .images import Fetch, Images, fetch
 from .oracle import Texts
 from .session import Session
 from .translate import add
@@ -23,8 +24,10 @@ PLAYER = 0
 
 
 class App:
-    def __init__(self, texts: Texts | None = None) -> None:
-        self.texts = texts
+    def __init__(self, texts: Texts | None = None, get: Fetch = fetch) -> None:
+        self.texts, self.get = texts, get
+        #: Those of the deck being played. They go when another one comes.
+        self.images: Images | None = None
         self.session: Session | None = None
         self.lock = threading.Lock()
 
@@ -41,7 +44,17 @@ class App:
                     return {"missing": deck.missing, "why": why}
                 if deck.main.total() < 7:
                     raise ValueError("the deck needs at least 7 cards")
-                self.session = Session(deck, texts=self.texts)
+                images = None
+                if data.get("images"):
+                    # The opponent's cards are Wastes.
+                    pictured = dict.fromkeys([*deck.commanders, *deck.main, "Wastes"])
+                    images = Images({n: deck.printings.get(n) for n in pictured}, self.get)
+                self.session = Session(deck, texts=self.texts, images=images)
+                if self.images:
+                    self.images.close()
+                self.images = images
+                if images:
+                    images.load_soon()
             s = self.session
             if s is None:
                 return {"game": None}
@@ -66,8 +79,8 @@ class App:
             return {"game": s.view(PLAYER), "translated": sorted(made)}
 
 
-def make_server(port: int, texts: Texts | None = None) -> ThreadingHTTPServer:
-    app = App(texts)
+def make_server(port: int, texts: Texts | None = None, get: Fetch = fetch) -> ThreadingHTTPServer:
+    app = App(texts, get)
     page = files(__package__).joinpath("index.html").read_bytes()
 
     class Handler(BaseHTTPRequestHandler):
@@ -85,6 +98,11 @@ def make_server(port: int, texts: Texts | None = None) -> ThreadingHTTPServer:
             return host in ("localhost", "127.0.0.1")
 
         def do_GET(self) -> None:
+            images = app.images
+            image = images.read(self.path) if images and self.is_local() else None
+            if image is not None:
+                kind = "image/webp" if image[8:12] == b"WEBP" else "image/jpeg"
+                return self.reply(200, kind, image)
             found = self.is_local() and self.path == "/"
             self.reply(200 if found else 404, "text/html; charset=utf-8", page if found else b"")
 

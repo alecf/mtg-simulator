@@ -2,6 +2,7 @@
 
 use Step::*;
 use mtg_cards::scenario::*;
+use mtg_engine::decision::Next;
 use mtg_engine::types::ManaType::{self, Black, Blue, Colorless, Green, White};
 
 // The ability is an object on the stack with no characteristics of its own.
@@ -333,6 +334,26 @@ fn a_mana_ability_reversed() {
     // They have priority as before, and can do anything they could. [CR 734.2]
     assert!(s.options().contains(&Choice::Pass) && s.can_activate("City of Brass"));
     s.begin_cast(A, "Runeclaw Bear");
+}
+
+// A mana ability that only costs mana can be activated without end. While it is all that is left,
+// nobody is made to go on with it for a spell they can't pay for: they may also give up.
+// [CR 605.3a, 734.1]
+#[test]
+fn a_mana_ability_that_never_pays_for_a_spell() {
+    let mut s = Scenario::with(|c| c.auto_forced = true)
+        .hand(A, "Runeclaw Bear")
+        .battlefield(A, "Bog Initiate; 2 Swamp")
+        .start(A, PrecombatMain);
+    s.activate("Swamp").activate("Swamp#2").begin_cast(A, "Runeclaw Bear");
+    s.expects(A, Reason::ManaAbilities);
+    s.activate("Bog Initiate").expects(A, Reason::ManaAbilities);
+    let d = s.game.decision().expect("they are asked").clone();
+    assert!(matches!(d.next(&[]), Next::Pick(options) if options.len() == 2));
+    s.choose(Choice::Pay).expects(A, Reason::UndoMana);
+    s.choose(Choice::Undo(s.permanent("Bog Initiate"))).expects(A, Reason::Priority);
+    assert!(s.stack().is_empty());
+    assert_eq!((s.names(A, Zone::Hand), s.mana(A)), (vec!["Runeclaw Bear".into()], vec![Black; 2]));
 }
 
 // "Each player may also reverse" them: if she doesn't, the mana stays and the

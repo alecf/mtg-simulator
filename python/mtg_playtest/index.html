@@ -63,6 +63,17 @@
   .card .notes { font-weight: 600; } .card .missing { font-style: italic; } .card .size { margin-top: auto; text-align: right; font-weight: 700; font-size: 14px; }
   .card.tapped { opacity: .55; } .card.tapped::after { content: "tapped"; position: absolute; left: 6px; bottom: 4px; font-size: 10px; font-weight: 600; }
   .card.can { border-color: #ffd36e; box-shadow: 0 0 0 2px #ffd36e66; cursor: pointer; }
+  .card.pictured { height: 176px; padding: 0; border: 0; background: #14181b; } .card.pictured.basic { height: 62px; } #hand .card.pictured, #viewer .card.pictured { height: 176px; }
+  .card.pictured img { width: 100%; height: 100%; object-fit: cover; object-position: top; pointer-events: none; border-radius: 4.5% / 3.3%; }
+  .card.pictured.can { outline: 3px solid #ffd36e; } .card.pictured.attacking { outline: 3px solid #ff7657; }
+  /* What the picture can't show: over it, or below it when large. */
+  .card.pictured .notes { position: absolute; left: 4px; right: 4px; top: 22px; } .card.pictured .notes span, .card.pictured .size, .card.pictured.tapped::after { background: #14181be0; color: #fff; padding: 1px 5px; border-radius: 4px; }
+  .card.pictured .size { position: absolute; right: 4px; bottom: 4px; }
+  .pile .card.pictured { height: 145px; }
+  #preview .card.pictured { height: auto; min-height: 0; padding: 0; overflow: auto; }
+  #preview .card.pictured img { height: auto; aspect-ratio: 488 / 680; flex: none; }
+  #preview .card.pictured .below { padding: 8px 12px 10px; background: #20262b; color: #e9e6de; }
+  #preview .card.pictured .below > * { position: static; } #preview .card.pictured .below .text { border-color: #e9e6de33; }
   .card.attacking { outline: 2px solid #ff7657; }
   #side { background: #181d21; padding: 12px; display: flex; flex-direction: column; gap: 10px; overflow: auto; }
   #question { font-size: 16px; font-weight: 600; }
@@ -85,6 +96,9 @@
 4 Shock
 4 Fireblast
 24 Mountain</textarea>
+  <label><input type="checkbox" id="images" checked> Use card images</label>
+  <p class="hint">Fetched from Scryfall for this game only, and not kept. A card without a set, or with one that can't be
+    found, is shown in its oldest printing.</p>
   <p id="problem" role="alert"></p>
   <button class="main" id="start">Start game</button>
 </main>
@@ -104,6 +118,7 @@
     <div id="options"></div>
     <div id="zones"></div>
     <p class="hint" id="texts" hidden></p>
+    <p class="hint" id="pictures" hidden></p>
     <p class="hint" id="made" hidden></p>
     <div class="tools">
       <button id="undo">Undo (Z)</button>
@@ -149,7 +164,7 @@ async function call(action, data = {}) {
     // Stay in a pile only while choosing several cards from it.
     const pile = game && piles().find(p => p.id === viewing);
     if (!pile || !game.question?.started || !canPick(pile)) viewing = null;
-    draw(); awaitTexts();
+    draw(); awaitMore();
   } catch { $("problem").textContent = $("question").textContent = "The server isn't answering. Is mtg-playtest still running?"; }
   finally { busy = false; }
 }
@@ -177,23 +192,48 @@ function askClaude(why = {}) {
   return names.length ? `\n\nClaude can write them for good. In Claude Code, in this project:\n/add-cards ${names.join(" ")}` : "";
 }
 
+/** What is true of it now and not printed on it. */
+function notesOf(c) {
+  const notes = [...describe(c).more, ...Object.entries(c.counters).map(([k, n]) => `${n} ${k}`)];
+  if (c.damage) notes.push(`${c.damage} damage`);
+  if (c.sick && !c.keywords.includes("Haste")) notes.push("summoning sick");
+  return notes;
+}
+
+/** Its picture, with what that can't show. Old ones have old wordings, so a large one has the text of today. */
+function pictured(c, large) {
+  const e = el("div", "card pictured"), img = el("img");
+  // The page has it already when it is drawn again: decoding it at once keeps it from flickering.
+  img.decoding = "sync"; img.draggable = false;
+  img.src = c.image; img.alt = c.name;
+  const says = describe(c), notes = el("div", "small notes"), more = notesOf(c);
+  if (more.length) notes.append(el("span", "", more.join(", ")));
+  const size = c.size ? [el("div", "size", c.size)] : [];
+  e.append(img);
+  if (!large) { e.append(...(more.length ? [notes] : []), ...size); return e; }
+  const below = el("div", "below");
+  below.append(el("div", "small type", c.type), ...(more.length ? [notes] : []),
+    ...(says.text ? [el("div", "text", says.text)] : []), ...size);
+  if (says.missing) below.append(el("div", "small missing", "Has abilities whose text isn't available"));
+  e.append(below);
+  return e;
+}
+
 /** The face of a card, without anything to click. */
-function face(c) {
+function face(c, large = false) {
   const land = c.types.includes("Land") && !c.types.includes("Creature");
   const color = c.colors.length > 1 ? "many" : c.colors[0] ?? "";
-  const e = el("div", `card ${land ? "land" : color}`);
+  const e = c.image ? pictured(c, large) : el("div", `card ${land ? "land" : color}`);
   if (land && c.type.startsWith("Basic")) e.classList.add("basic");
   if (c.tapped) e.classList.add("tapped");
   if (game.attacking.includes(c.id)) e.classList.add("attacking");
+  if (c.image) return e;
   const name = el("div", "name");
   if (c.cost) name.append(el("span", "cost", c.cost));
   name.append(c.name);
   e.append(name);
   if (!e.classList.contains("basic")) e.append(el("div", "small type", c.type));
-  const says = describe(c);
-  const notes = [...says.more, ...Object.entries(c.counters).map(([k, n]) => `${n} ${k}`)];
-  if (c.damage) notes.push(`${c.damage} damage`);
-  if (c.sick && !c.keywords.includes("Haste")) notes.push("summoning sick");
+  const says = describe(c), notes = notesOf(c);
   if (notes.length) e.append(el("div", "small notes", notes.join(", ")));
   if (says.text && !e.classList.contains("basic")) e.append(el("div", "text", says.text));
   if (says.missing) e.append(el("div", "small missing", "Has abilities whose text isn't available"));
@@ -236,7 +276,7 @@ function enlarges(e, c) {
 /** Beside the card, and inside the window. */
 function enlarge(e, c) {
   shrink();
-  const p = $("preview"), at = e.getBoundingClientRect(), large = face(c);
+  const p = $("preview"), at = e.getBoundingClientRect(), large = face(c, true);
   large.classList.remove("tapped", "basic", "attacking");
   p.replaceChildren(large);
   // While a dialog is open, only what is inside it can be clicked.
@@ -324,20 +364,21 @@ function drawViewer() {
   if (!$("viewer").open) $("viewer").showModal();
 }
 
-/** Texts arrive some seconds after the first start. Show them without disturbing anything. */
+/** Texts and pictures arrive some seconds after the start. Show them without disturbing anything. */
 let waiting = null;
-function awaitTexts() {
+function awaitMore() {
   clearTimeout(waiting);
-  if (game?.texts !== "loading") return;
+  if (game?.texts !== "loading" && game?.images !== "loading") return;
   waiting = setTimeout(async () => {
     const before = game;
     try {
       const r = await fetch("/api/state", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
       const out = await r.json();
-      if (game === before && !busy && out.game) { game = out.game; draw(); }
+      const news = JSON.stringify(out.game) !== JSON.stringify(before);
+      if (news && game === before && !busy && out.game) { game = out.game; draw(); }
     } catch { /* The next click says so. */ }
-    awaitTexts();
-  }, 1500);
+    awaitMore();
+  }, 1000);
 }
 
 function draw() {
@@ -396,6 +437,9 @@ function draw() {
   $("texts").hidden = !["loading", "failed"].includes(game.texts);
   $("texts").textContent = game.texts === "loading" ? "Fetching what the cards say…"
     : "The texts of the cards could not be fetched. The next start tries again.";
+  $("pictures").hidden = !["loading", "failed"].includes(game.images) && !game.without_image.length;
+  $("pictures").textContent = game.images === "loading" ? "Fetching card images…"
+    : `${game.images === "failed" ? "Some images could not be fetched" : "There are no images"} for: ${game.without_image.join(", ")}`;
   $("undo").disabled = !game.can_undo;
   $("autopay").checked = game.auto_pay; $("stops").checked = game.stop_always;
 }
@@ -406,7 +450,7 @@ function primary() {
   return o?.index;
 }
 
-$("start").onclick = () => call("new", { deck: $("deck").value });
+$("start").onclick = () => call("new", { deck: $("deck").value, images: $("images").checked });
 $("undo").onclick = () => call("undo");
 $("again").onclick = () => call("restart");
 $("same").onclick = () => call("restart", { same_shuffle: true });

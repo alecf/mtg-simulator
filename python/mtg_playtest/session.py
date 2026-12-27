@@ -16,6 +16,7 @@ from mtg_sim import _native
 from mtg_sim.types import outcome_from_json
 
 from .decks import Imported
+from .images import Images
 from .oracle import Texts
 
 Json = Any
@@ -87,7 +88,7 @@ def ability_text(ability: Json) -> str:
     return f"{cost or 'Free'}: {', '.join(does).lower() if not only_makes_mana(ability) else ', '.join(does)}"
 
 
-def card(o: Json, texts: Texts | None = None) -> Json:
+def card(o: Json, texts: Texts | None = None, images: Images | None = None) -> Json:
     """What the page needs to draw something."""
     c = o["face"] or o["chars"]
     # What has lost all abilities doesn't do what it says.
@@ -108,6 +109,7 @@ def card(o: Json, texts: Texts | None = None) -> Json:
         "owner": o["owner"],
         "name": c["name"] or ("Face-down card" if o["face_down"] else "Ability"),
         "text": says or "",
+        "image": images.path(c["name"]) if images and c["name"] else None,
         # It does more than the keywords and activated abilities below, and there is no text.
         "unknown": says is None and any(variant(a)[0] not in told for a in c["abilities"]),
         "cost": c["mana_cost"] or "",
@@ -136,8 +138,9 @@ class Session:
         seats: tuple[Seat, ...] = ("human", "idle"),
         seed: int | None = None,
         texts: Texts | None = None,
+        images: Images | None = None,
     ) -> None:
-        self.deck, self.seats, self.texts = deck, seats, texts
+        self.deck, self.seats, self.texts, self.images = deck, seats, texts, images
         self.stop_always = False
         self.auto_pay = True
         self.restart(seed)
@@ -274,7 +277,7 @@ class Session:
         cards = self._cards(o)
 
         def draw(zone: list[Json]) -> list[Json]:
-            return [card(c, self.texts) for c in zone]
+            return [card(c, self.texts, self.images) for c in zone]
 
         zones = ("battlefield", "stack", "exile", "command", "phased_out")
         drawn = {z: draw(o[z]) for z in zones}
@@ -311,6 +314,8 @@ class Session:
             ],
             **drawn,
             "texts": self.texts.state if self.texts else "missing",
+            "images": self.images.state if self.images else "off",
+            "without_image": self.images.missing if self.images else [],
             "attacking": [a["obj"] for a in o["combat"]],
             "question": question,
             "over": winners is not None,

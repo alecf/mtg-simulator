@@ -77,6 +77,49 @@ def test_what_lines_mean(text: str, ron: str) -> None:
     assert abilities(card(text)) == written(ron)
 
 
+def test_it_is_what_the_sentence_before_was_about() -> None:
+    """Not the land: this is on Fearless Fledgling."""
+    enters = "Whenever a land you control enters, "
+    grow = "put a +1/+1 counter on this creature"
+    [made] = abilities(card(f"{enters}{grow}. It gains flying until end of turn."))
+    [_, lasting] = made["Triggered"]["body"]["effects"]
+    assert lasting["Lasting"]["what"] == "This"
+    # Without such a sentence, it is what the event was about.
+    [made] = abilities(
+        card("Whenever a creature you control attacks, it gains flying until end of turn.")
+    )
+    [lasting] = made["Triggered"]["body"]["effects"]
+    assert lasting["Lasting"]["what"] == "Triggering"
+    # Within one sentence it could be either, and so it could after both were mentioned.
+    for rest in (
+        f"{grow} and it gains flying until end of turn.",
+        "this creature deals 1 damage to it. It gains flying until end of turn.",
+    ):
+        with pytest.raises(Refused):
+            PARSER.card(card("Whenever a creature you control attacks, " + rest))
+
+
+def test_attackers_that_are_gone_count() -> None:
+    [change, _] = abilities(
+        card("This spell costs {1} less to cast for each creature that attacked this turn.\nMenace")
+    )
+    assert change["CostChange"]["times"] == {"AttackedWith": "Players"}
+
+
+def test_all_that_happens_instead() -> None:
+    """The second part as well: this is on Rancid Earth."""
+    cond = "If you control a creature, instead destroy that land and you gain 1 life."
+    spell = (
+        "Spell(targets: [(what: [Type(Land)])], effects: [If(cond: Exists([Type(Creature),"
+        " ControlledBy(You)]), then: [Destroy(Target(0)), GainLife(who: You, amount: N(1))],"
+        " or_else: [Destroy(Target(0))])])"
+    )
+    assert abilities(card(f"Destroy target land. {cond}", "Sorcery")) == written(spell)
+    # Not if it begins with something else.
+    with pytest.raises(Refused):
+        PARSER.card(card(f"Draw a card. {cond}", "Sorcery"))
+
+
 @pytest.mark.parametrize(
     "text",
     [

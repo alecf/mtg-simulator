@@ -22,7 +22,9 @@ def test_lists_as_sites_write_them() -> None:
     )
     assert deck.main == {"Lightning Bolt": 4, "Shock": 2, "Forest": 1}
     assert deck.commanders == ["Tarmogoyf"]
-    assert deck.missing == {"Lightnin Bolt": ["Lightning Bolt"]}
+    # The nearest name comes first.
+    assert deck.missing.keys() == {"Lightnin Bolt"}
+    assert deck.missing["Lightnin Bolt"][0] == "Lightning Bolt"
 
 
 def click(s: Session, text: str) -> None:

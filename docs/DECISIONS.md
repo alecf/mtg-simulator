@@ -500,6 +500,14 @@ decklist) until a card has been brought in without being shown.
 - **Zones are piles beside the hand**, with the newest card on top: graveyard and exile always, the command
   zone, phased-out permanents, and the opponent's graveyard when there is something in them.
 - **Holding a card down enlarges it**, and nothing else: the click at the end of a hold is ignored.
+- **Card images are fetched per deck and kept only in the server's memory** (`images.py`), so nothing has to be
+  deleted: a new deck or the end of the program drops them. With "Use card images" on, Scryfall can tell
+  which cards are in the deck, unlike with the texts; without it, nothing about the deck is sent.
+- **Which printing**: set and number, else the set, else the oldest one (Scryfall's `prefer:oldest`, which
+  counts promos). So a set that can't be read or doesn't have the card gives the oldest. The engine doesn't
+  tell copies of a card apart, so the first printing in the list stands for all of them.
+- **Over a picture** come size, counters, and what was given to the card; enlarged, it has today's text
+  below, because old printings have old wordings. Tokens have no picture.
 - **"Attack all"** takes, creature by creature, what `next_picks` offers, so it is never an illegal attack.
 
 ## Cards from their text
@@ -512,11 +520,21 @@ decklist) until a card has been brought in without being shown.
   the same: a different way to write it, or other names for slots. Being readable isn't proof: thousands of random games were played
   with the new cards as well.
 - **They are kept for good**, unlike pictures: `mtg_sim/library.ron`, one line for each card, is a part of
-  the repository, and `import mtg_sim` adds what is in it, so simulations have those cards too. A card
-  gets there when somebody first plays a deck with it. Adding all 11,000 at once would make every
-  test of the whole pool slower, for cards that nobody plays. A definition by hand in `crates/cards/data` comes first.
+  the repository, and `import mtg_sim` adds what is in it, so simulations have those cards too. At first
+  a card only got there when somebody played a deck with it. Now every card that the parser understands
+  is there, because the owner asked for it: `mtg-cards import` adds what is new, and is worth running
+  again whenever the parser or the engine has learned something. It costs 0.2 seconds at every
+  `import mtg_sim`. Tests of the whole pool leave these cards out, to stay fast; `test_library.py` and
+  `test_this_turn.py` play with some of them. A definition by hand in `crates/cards/data` comes first.
 - **They need no rebuild**: `_native.add_cards` adds to the cards for new games. A running or saved game has
   its own definitions. The page says which cards of a deck were made this way.
+- **What is refused gets written by Claude**, not replaced with a blank card, which the owner didn't want: it
+  would change how a deck plays. The skill `.claude/skills/add-cards` says how. To save tokens:
+  `mtg-cards brief` gives a draft with only the unclear lines open, and the few rows of the format and
+  finished cards nearest to them (some 500 tokens a card, instead of 60,000 for the format's documents);
+  a wording that several cards have becomes a rule of the parser; a card is written once, in
+  `crates/cards/data/written.ron`; and what the engine can't do is in `mtg_cards/blocked.txt`, so that
+  nobody tries it twice.
 
 ## What has happened this turn
 - **Everything that happens is remembered** (`past.rs`): each batch of events of this turn and the one before,
@@ -535,13 +553,6 @@ decklist) until a card has been brought in without being shown.
 - **Rust test programs** are skipped when the compiled program is the same, byte for byte. What it could
   learn from elsewhere (files, clocks, the environment) is searched for in the code, and fails the run.
 - **Each random game** is kept by the source of `engine` and `sim`, the compiler, and how the game
-- **What is refused gets written by Claude**, not replaced with a blank card, which the owner didn't want: it
-  would change how a deck plays. The skill `.claude/skills/add-cards` says how. To save tokens:
-  `mtg-cards brief` gives a draft with only the unclear lines open, and the few rows of the format and
-  finished cards nearest to them (some 500 tokens a card, instead of 60,000 for the format's documents);
-  a wording that several cards have becomes a rule of the parser; a card is written once, in
-  `crates/cards/data/written.ron`; and what the engine can't do is in `mtg_cards/blocked.txt`, so that
-  nobody tries it twice.
   begins (`kept_at` in `check.rs`). A saved game has everything it needs to go on, which the games
   check themselves, so a new or changed card replays only the games that have it, or whose cards name
   any card there is. The games of `--quick` are the first ones of the full run and count there too.

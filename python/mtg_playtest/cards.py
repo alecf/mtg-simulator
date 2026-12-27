@@ -4,6 +4,7 @@ mtg-cards brief DECK.txt       for each such card of a deck: a draft, what is op
 mtg-cards brief "Goblin Guide" "Fire // Ice"
 mtg-cards check                compare what was written with what is printed on the cards
 mtg-cards coverage             try the parser on every card there is
+mtg-cards import               add every card that it understands to the library, for good
 """
 
 from __future__ import annotations
@@ -19,11 +20,11 @@ from typing import Any
 
 from mtg_cards import Parser, Refused
 from mtg_cards.parse import all_subtypes
-from mtg_sim import _native
+from mtg_sim import _native, library
 
 from .decks import read
 from .oracle import Texts
-from .translate import engine_name, make
+from .translate import add, engine_name, make
 from .translate import main as coverage
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -182,5 +183,12 @@ def main() -> None:
             problems = check(texts)
             print(*problems, sep="\n") if problems else print("ok")
             sys.exit(bool(problems))
+        case ["import"]:
+            texts = Texts()
+            texts.update()
+            before = len(library.cards)
+            why = add(texts.cards, texts)
+            print(f"{len(library.cards) - before} cards added, {len(library.cards)} in the library")
+            print(f"{len(why)} are not understood, or need more from the engine")
         case _:
             sys.exit(__doc__)

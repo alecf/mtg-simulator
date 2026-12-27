@@ -61,6 +61,10 @@
             body: (effects: [AddManaOf(choices: AnyColor)]),
         ),
     ]),
+    (name: "Bog Initiate", mana_cost: "{1}{B}", types: [Creature], subtypes: ["Human", "Wizard"],
+     power: 1, toughness: 1, abilities: [
+        Activated(cost: [Mana("{1}")], body: (effects: [AddMana([Black])])),
+    ]),
     (name: "Mana Flare", mana_cost: "{2}{R}", types: [Enchantment], abilities: [
         Triggered(
             when: TappedForMana(what: [Type(Land)]),

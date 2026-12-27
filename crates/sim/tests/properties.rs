@@ -100,6 +100,7 @@ const WHITE_BLACK_GREEN: &[(usize, &str)] = &[
     (1, "Sol Ring"),
     (1, "Manalith"),
     (1, "Blood Pet"),
+    (1, "Bog Initiate"),
     (1, "Chromatic Sphere"),
     (1, "Salvaged Manaworker"),
     (1, "Vernal Bloom"),

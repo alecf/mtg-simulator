@@ -2322,7 +2322,18 @@ impl Game {
                     covers(&left, &self.usable(&pool, &f.scope), &helpers) && payable(self);
                 match self.take_choice().map(|i| options[i]) {
                     None => {
-                        let reverses = (!enough).then_some(options.len() - 1);
+                        // Abilities that cost only mana can be activated without end, and may never
+                        // be enough. If there are no others, giving up is a choice like any other.
+                        let endless = |c: &Choice| match c {
+                            Choice::Activate { obj, ability } => {
+                                let cost = &self.activated(*obj, *ability as usize).cost;
+                                cost.iter().all(|c| matches!(c, Cost::Mana(_)))
+                            }
+                            _ => false,
+                        };
+                        let pay = options.len() - 1;
+                        let hopeless = pay > 0 && options[..pay].iter().all(endless);
+                        let reverses = (!enough && !hopeless).then_some(pay);
                         self.frames.push(Frame::Pay(f));
                         let kind = Kind::Choose { options, reverses };
                         self.ask(player, Reason::ManaAbilities, kind);

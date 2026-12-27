@@ -386,6 +386,8 @@ pub enum Choice {
 pub enum Kind {
     /// Pick one. `reverses`, if set, is an option that is allowed but makes the
     /// action under way illegal, so that it is undone. [CR 734.1]
+    /// It isn't among the picks, unless all that is left are mana abilities without an end: then
+    /// it is an option like the others, and `reverses` isn't set.
     Choose {
         options: Vec<Choice>,
         reverses: Option<usize>,

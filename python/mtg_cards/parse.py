@@ -542,6 +542,8 @@ class Text:
             return f"HowOften(when: {self.moved_then('land', 'to: Battlefield', True)})"
         if p == "1 life your opponents have lost this turn":
             return "HowMuch(when: LosesLife(who: Opponents))"
+        if re.fullmatch(r"creatures? that attacked this turn", p):
+            return "AttackedWith(Players)"  # Whatever has become of them.
         return None
 
     def new_slot(self) -> str:
@@ -561,9 +563,12 @@ class Text:
                 continue
             state = deepcopy(self)
             try:
+                if sep.startswith((",", " and")) and re.search(r"\binstead\b", clause):
+                    raise Refused(clause)  # The rest would happen in either case.
                 found = state.clause(clause)
                 state.gone |= any(f.startswith(LEAVES) for f in found)
                 state.unclear |= any(f.startswith(OTHERS) for f in found)
+                state.mentioned(clause, sep)
                 if rest:
                     if sep == ", ":
                         raise Refused(clause)
@@ -578,6 +583,15 @@ class Text:
             self.__dict__.update(state.__dict__)
             return found
         raise failed
+
+    def mentioned(self, clause: str, sep: str) -> None:
+        """Whether "it" is this object from here on, rather than what the event was about."""
+        if self.spell or self.it not in (None, "Triggering") or not re.search(r"(?<!\w)~", clause):
+            return
+        if sep.startswith(".") and not re.search(r"\b(?:it|its|that)\b", clause):
+            self.it = "This"
+        elif self.it:
+            self.unclear = True
 
     def clause(self, text: str) -> list[str]:
         for t in {text: 0, text[:1].lower() + text[1:]: 0}:
@@ -1563,14 +1577,15 @@ def may(t: Text, m: re.Match[str]) -> list[str]:
 
 @rule(r"([^.]+)\. If ([^.,]+), (?:instead ([^.]+)|([^.]+) instead)")
 def instead(t: Text, m: re.Match[str]) -> list[str]:
-    # Only if it does the same with another number: anything else could need other targets.
+    # Only if it does the same with another number, or the same and then more: anything else could
+    # need other targets.
     usual = t.clause(m[1])
     then = deepcopy(t)
-    other = then.clause(m[3] or m[4])
+    other = then.effects(m[3] + ".") if m[3] else then.clause(m[4])
     kind = [re.match(r"\w+", e[0]) for e in (usual, other)]
     if (
         len(usual) != 1
-        or len(other) != 1
+        or (len(other) != 1 and other[:1] != usual)
         or str(kind[0] and kind[0][0]) != str(kind[1] and kind[1][0])
     ):
         raise Refused(m[0])
