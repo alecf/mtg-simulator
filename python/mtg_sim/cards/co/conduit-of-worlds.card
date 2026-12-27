@@ -1,0 +1,39 @@
+// Conduit of Worlds | 1196f683
+// despite: `CastPaying` is "may"
+(name: "Conduit of Worlds", mana_cost: "{2}{G}{G}", types: [Artifact], abilities: [MayPlayFrom(from: Graveyard, what: [Type(Land)]), Activated(cost: [Tap], sorcery_speed: true, body: (targets: [(what: [In(Graveyard), OwnedBy(You), Not(OneOf([Type(Land), Type(Instant), Type(Sorcery)]))])], effects: [If(cond: Not(Happened(when: Casts(who: You))), then: [CastPaying(what: Target(0)), If(cond: Happened(when: Casts(who: You)), then: [Rules(rules: [Cant(what: Use(Spells(cast_by: You)))])])])]))])
+
+- the only spell of the turn
+me: Conduit of Worlds
+me hand: Shock
+me graveyard: Hill Giant; Lightning Bolt; Island
+opp graveyard: Memnite
+= activate Conduit of Worlds targets Hill Giant
+activate Conduit of Worlds -> Hill Giant; Hill Giant
+= me board Conduit of Worlds; Hill Giant
+= me cant cast Shock
+= me can play Island
+= me untapped 16
+to opp main
+= me can cast Shock
+
+- not cast
+me: Conduit of Worlds
+me hand: Shock
+me graveyard: Hill Giant
+activate Conduit of Worlds -> Hill Giant; none
+= me can cast Shock
+= me graveyard Hill Giant
+
+- after another spell
+me: Conduit of Worlds
+me hand: Memnite
+me graveyard: Hill Giant
+cast Memnite
+activate Conduit of Worlds -> Hill Giant
+= me graveyard Hill Giant
+
+- not in combat
+me: Conduit of Worlds
+me graveyard: Hill Giant
+start: my combat
+= me cant activate Conduit of Worlds
