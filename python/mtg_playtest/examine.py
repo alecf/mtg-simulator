@@ -183,11 +183,14 @@ def dangling(ron: str) -> list[str]:
                 continue
             if name == "it" and "Rules(each: " in ron:
                 continue  # Each of them, in the rules for it.
+            if name == "it" and re.search(r"\b(?:Boost|Base|Most)\(", ron):
+                continue  # Each of those that it changes or compares.
             if name == "source" and "Damage(source: " in ron:
                 continue  # Each of those that deal damage.
             if not re.search(made.replace("{}", re.escape(name)), ron):
                 out.append(f'{used}("{name}") is used, but nothing sets it')
-    for m in re.finditer(r"\btargets: \[", ron):
+    # In the filters for spells and abilities, `targets` says what these target.
+    for m in re.finditer(r"\btargets: \[(?=\()", ron):
         # The effects are in the same brackets as the targets.
         depth, start = 0, m.start()
         while start and depth >= 0:
@@ -206,7 +209,12 @@ def dangling(ron: str) -> list[str]:
                     and "AllTargets" not in body
                 ):
                     out.append(f"nothing happens to Target({n})")
-    if "Target(" in ron and "targets:" not in ron and "Enchant" not in ron and "Named" not in ron:
+    if (
+        re.search(r"\bTarget\(\d", ron)
+        and "targets:" not in ron
+        and "Enchant" not in ron
+        and "Named" not in ron
+    ):
         out.append("Target(..) is used, but there are no targets")
     return out
 

@@ -109,7 +109,7 @@ def test_loyalty_costs_without_the_text() -> None:
         _native.add_cards(f"[{card.replace(chr(34) + 'X' + chr(34), chr(34) + name + chr(34))}]")
     s = session([walker(name, 3)])
     found = [t.removeprefix(f"{name} — ") for t in options(s) if t.startswith(name)]
-    assert found == ["+1: draw", "0: draw", "−2: draw", "−X: draw"]
+    assert found == ["+1: Draw", "0: Draw", "−2: Draw", "−X: Draw"]
 
 
 # ---- What can be done ----
@@ -199,8 +199,8 @@ def test_which_counter_pays() -> None:
     s = session([name, Permanent("Hill Giant", counters={"+1/+1": 1, "flying": 1})])
     click(s, name)
     assert options(s) == [
-        "Remove a +1/+1 counter from Hill Giant",
-        "Remove a flying counter from Hill Giant",
+        "+1/+1 counter from Hill Giant",
+        "Flying counter from Hill Giant",
     ]
     s.pick(0, 1)
     [giant] = [c for c in s.view(0)["battlefield"] if c["name"] == "Hill Giant"]
