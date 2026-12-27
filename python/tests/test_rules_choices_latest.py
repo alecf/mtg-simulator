@@ -348,7 +348,8 @@ def test_alara() -> None:
     assert t.names().count(BEAR) == 1 and t.names("hand") == [BEAR]
     t = Chooser([], [i], library={BEAR: 20})
     t.cast(i, yes=False)
-    assert BEAR not in t.names() and t.names("hand") == [BEAR] and t.names("exile") == [BEAR]
+    # The one that is neither cast nor put into the hand is one of "the other cards exiled this way".
+    assert BEAR not in t.names() and t.names("hand") == [BEAR] and not t.names("exile")
 
 
 @pytest.mark.parametrize(("blocker", "energy"), [(ELF, 3), ("Wall of Stone", 0)])

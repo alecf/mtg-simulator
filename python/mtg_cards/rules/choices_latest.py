@@ -177,7 +177,7 @@ LINES: dict[str, list[str]] = {
             'CastFree(what: Slot("two"))',
             'Choose(from: [In(Exile), Among(Slot("two"))], slot: "one")',
             'Move(what: Slot("one"), to: Hand)',
-            'Move(what: Those(Slot("all"), [In(Exile), Not(Among(Slot("two")))]), to: Library, bottom: true, random: true)',
+            'Move(what: Those(Slot("all"), [In(Exile), Not(Among(Slot("one")))]), to: Library, bottom: true, random: true)',
         )
     ],
     "~ is all colors.": ["Defines([Colors(colors: [White, Blue, Black, Red, Green])])"],
@@ -401,7 +401,7 @@ PARTS: Table = {
         "",
         [],
         [
-            'ChooseNumber(secret: true, who: Players, max: N(1000000), slot: "n")',
+            'ChooseNumber(secret: true, who: Players, max: N(9999), slot: "n")',
             f'Note(what: All([Player, ChoseNumber("n", Eq, {HIGH})]), slot: "high")',
             f'Note(what: All([Player, Not(ChoseNumber("n", Eq, {LOW}))]), slot: "rest")',
             f'Damage(to: Slot("high"), amount: {HIGH})',
