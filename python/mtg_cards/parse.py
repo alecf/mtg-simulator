@@ -1026,6 +1026,10 @@ class Text(State):
                 ):
                     raise Refused(clause)  # So would it here.
                 if sep.startswith((",", " and")) and re.match(
+                    r"(?i)for each [^,]+, ", clause.rpartition(". ")[2]
+                ):
+                    raise Refused(clause)  # And this is done for each of them, too.
+                if sep.startswith((",", " and")) and re.match(
                     r"(?i)at (?:this turn's next )?end of combat, ", clause.rpartition(". ")[2]
                 ):
                     raise Refused(clause)  # And this would happen now.
@@ -5457,6 +5461,12 @@ def goes_on(t: Text, clause: str, found: list[str], new: bool) -> bool:
     return t.made is not None
 
 
+#: What was done to all of them, noting to which, is the only thing here that says "target".
+EACH_GONE = re.compile(
+    r'\(targets: \[\(what: [^"]+?\]\)\], effects: \[Note\(what: Target\(0\), slot: "gone"\), '
+    r"(?:Destroy\(Target\(0\)\)|Move\(what: Target\(0\), to: Exile\)), (?:(?!Target\().)+"
+)
+
 #: The player who has what was mentioned.
 OF_THAT = r"(?:its|that (?:creature|permanent|land|artifact|spell)'s) (?:controller|owner)|that opponent"
 
@@ -7349,7 +7359,7 @@ class Parser(Card):
                     body, more_x = bracketed(body, short), False
                 else:
                     body, more_x = self.spell(said, has_x)
-                if "word: Overload" in str(out) and (
+                if "word: Overload" in str(out) and not EACH_GONE.fullmatch(body) and (
                     body.count("(what: ") != 1
                     or not re.match(r"\(targets: \[\(what: .+?\]\)\], ", body)
                     or re.search(r"\b(?:If|Slot|Controller|Owner|Power|Not\(Among)\(", body)
