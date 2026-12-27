@@ -4,8 +4,8 @@
 use crate::{
     announce::{Means, OwnPermit, Permit},
     card::{
-        Ability, Affected, AsThoughFlash, Cant, Condition, Cost, Effect, Filter, HandSize, Keyword,
-        MayPlay, Modify, Ref, Special, SpecialTime, Until, Value,
+        Ability, Affected, AsThoughFlash, Cant, Caused, Condition, Cost, Effect, Filter, HandSize,
+        Keyword, MayPlay, Modify, Ref, Special, SpecialTime, Until, Value,
     },
     decision::Choice,
     eval::{Paying, Scope},
@@ -116,15 +116,16 @@ impl Game {
         let field = if any { &self.battlefield[..] } else { &[] };
         let others = if any { [&self.command[..], &self.stack] } else { [&[][..]; 2] };
         let all = field.iter().chain(others.into_iter().flatten());
-        // Commanders and Attraction cards that lie in the command zone do nothing there.
-        // [CR 113.6]
-        let card = |o: &ObjId| {
+        // Commanders and Attraction cards that lie in the command zone do nothing there, unless they
+        // say so. [CR 113.6, 113.6b]
+        let card = move |o: &ObjId| {
             let o = self.obj(*o);
             let card = matches!(o.kind, crate::state::ObjKind::Card(_));
             o.zone == Zone::Command && card && o.controller.is_none()
         };
-        let all = all.filter(move |o| may_have(o) && !card(o));
-        let all = all.flat_map(|o| {
+        let all = all.filter(move |o| may_have(o));
+        let all = all.flat_map(move |o| {
+            let idle = card(o);
             let it = self.obj(*o);
             let you = it.controller.unwrap_or(it.owner);
             let c = self.chars(*o);
@@ -132,6 +133,9 @@ impl Game {
             // [CR 113.6, 702.61a]
             let on_stack = it.zone == Zone::Stack;
             let works = move |a: &Ability| {
+                if idle {
+                    return matches!(a, Ability::CostChange(c) if c.in_command_zone);
+                }
                 let far = matches!(a, Ability::Cant { zone: Zone::Stack, .. });
                 far == on_stack
             };
@@ -276,7 +280,8 @@ impl Game {
         s: &Scope,
         open: bool,
     ) -> Option<Scope> {
-        let cause = Cause { player: Some(s.you), ..Cause::default() };
+        // What is cast, or the source of what is activated, is `Triggering`.
+        let cause = Cause { player: Some(s.you), objects: vec![s.source], ..Cause::default() };
         let scope = Scope { x: s.x, cause, ..from.clone() };
         let by =
             |r: &Option<_>| r.as_ref().is_none_or(|r| self.ref_players(r, &scope).contains(&s.you));
@@ -288,8 +293,16 @@ impl Game {
         let affected = match (of, s.paying) {
             // Those of a spell itself work from wherever it is cast. [CR 113.6d, 113.6e]
             (Affected::This, Paying::Cast) => from.source == s.source,
-            (Affected::Spells { cast_by, what, from: zones }, Paying::Cast) => {
+            (Affected::Spells { cast_by, what, from: zones, paid }, Paying::Cast) => {
                 let o = self.obj(s.source);
+                // Taken to be paid, or paid already.
+                let is_paid = |name: &crate::card::Slot| {
+                    let known = o.announced.iter().flat_map(|a| a.paid.keys());
+                    known.chain(&s.assumed).any(|p| crate::state::is_paid_as(p, name))
+                };
+                if !paid.as_ref().is_none_or(is_paid) {
+                    return None;
+                }
                 let cast_from = o.announced.as_ref().and_then(|a| a.cast_from).unwrap_or(o.zone);
                 by(cast_by) && like(what) && (zones.is_empty() || zones.contains(&cast_from))
             }
@@ -298,7 +311,7 @@ impl Game {
                 None => from.you == s.you && like(what),
             },
             (
-                Affected::Abilities { activated_by, of, mana, loyalty, word },
+                Affected::Abilities { activated_by, of, mana, loyalty, word, targets },
                 Paying::Activate { mana: m, loyalty: l, word: w },
             ) => {
                 (*mana || !m)
@@ -306,6 +319,10 @@ impl Game {
                     && word.is_none_or(|k| w.is_some_and(|w| w.is(k)))
                     && by(activated_by)
                     && (of.is_empty() || self.matches(s.source.into(), of, &scope))
+                    && (targets.is_empty() || open || {
+                        let mut all = s.targets.iter().flatten();
+                        all.any(|t| self.has_qualities(*t, targets, &scope))
+                    })
             }
             _ => false,
         };
@@ -340,13 +357,45 @@ impl Game {
     /// Whether `p` can cast this from where it is for its usual costs, and which other costs
     /// something allows instead. [CR 118.9, 601.3]
     pub(crate) fn permit(&self, p: PlayerId, card: ObjId) -> Permit {
-        let own = self.own_permits(p, card, &self.special_permissions());
+        let mut own = self.own_permits(p, card, &self.special_permissions());
+        own.extend(self.paid_permits(p, card));
         let special = |o: &OwnPermit| o.paying.is_some() || !o.plus.is_empty() || o.name.is_some();
         let usual = own.is_empty()
             || !own.iter().all(special)
             || self.obj(card).zone == Zone::Hand
-            || self.allowed(p).contains(&card);
+            || self.allowed(p, true).contains(&card);
         Permit { usual, own: own.into_iter().filter(special).collect() }
+    }
+    /// For what `p` can cast this from its zone rather than for its mana cost, because an effect
+    /// that is about the whole zone says so. [CR 118.9, 601.3]
+    fn paid_permits(&self, p: PlayerId, card: ObjId) -> Vec<OwnPermit> {
+        let mut out = vec![];
+        if self.chars(card).is(CardType::Land) {
+            return out;
+        }
+        for w in self.working(&[Has::MayPlayFrom]).filter(|w| w.you == p) {
+            let Ability::MayPlayFrom { from, what, once, paying: Some(cost), .. } = w.ability
+            else {
+                continue;
+            };
+            let there = self.obj(card);
+            let own = there.owner == p || self.borrows(p, there.zone);
+            if there.zone == *from
+                && own
+                && self.has_qualities(card.into(), what, &w.scope())
+                && !(*once && !self.may_use_again(&w))
+            {
+                out.push(OwnPermit {
+                    ability: self.chars(card).abilities.len() + 100 + out.len(),
+                    id: AbilityId::new(0, 0),
+                    written: None,
+                    paying: Some(cost.clone()),
+                    plus: vec![],
+                    name: None,
+                });
+            }
+        }
+        out
     }
     /// The abilities of a card in a graveyard or in exile that let its owner cast it, and what
     /// for. Casting isn't playing a land. [CR 113.6f, 604.6, 701.18b]
@@ -548,7 +597,7 @@ impl Game {
     /// The cards `p` might play now, going only by where they are. [CR 601.2a, 701.18b]
     pub(crate) fn playable(&self, p: PlayerId) -> Vec<ObjId> {
         let mut out = self.player(p).hand.clone();
-        out.extend(self.allowed(p));
+        out.extend(self.allowed(p, false));
         out.extend(self.castable_leaders(p));
         let others = self.borrows(p, Zone::Graveyard).then(|| self.apnap().filter(|q| *q != p));
         let others = others.into_iter().flatten().flat_map(|q| &self.player(q).graveyard);
@@ -571,15 +620,16 @@ impl Game {
             Zone::Exile => true,
             _ => false,
         };
-        self.allowed(p).contains(&card)
+        self.allowed(p, false).contains(&card)
             || own && !self.own_permits(p, card, &self.special_permissions()).is_empty()
     }
-    /// The cards outside their hand that `p` might play because an effect says so.
-    fn allowed(&self, p: PlayerId) -> Vec<ObjId> {
+    /// The cards outside their hand that `p` might play because an effect says so, or, `as_usual`,
+    /// for the cost that they always have.
+    fn allowed(&self, p: PlayerId, as_usual: bool) -> Vec<ObjId> {
         let mut out = vec![];
         for w in self.working(&[Has::MayPlayFrom]).filter(|w| w.you == p) {
-            let Ability::MayPlayFrom { from, what, once, .. } = w.ability else { continue };
-            if *once && !self.may_use_again(&w) {
+            let Ability::MayPlayFrom { from, what, once, paying, .. } = w.ability else { continue };
+            if as_usual && paying.is_some() || *once && !self.may_use_again(&w) {
                 continue;
             }
             let cards = self.zone(*from, p);
@@ -628,7 +678,7 @@ impl Game {
         }
         let mut out = vec![];
         for w in self.working(&[Has::MayPlayFrom]).filter(|w| w.you == p) {
-            let Ability::MayPlayFrom { from, what, once, gains } = w.ability else { continue };
+            let Ability::MayPlayFrom { from, what, once, gains, .. } = w.ability else { continue };
             let s = w.scope();
             let own = self.obj(card).owner == p || self.borrows(p, zone);
             let fits = *from == zone && own && self.has_qualities(card.into(), what, &s);
@@ -822,6 +872,20 @@ impl Game {
         let library = !self.stops(p, |c| if let Cant::Search(who) = c { Some(who) } else { None });
         zones.iter().copied().filter(|z| library || *z != Zone::Library).collect()
     }
+    /// Whether a spell or ability of `you` can't cause `p` to do this. [CR 101.2]
+    pub(crate) fn cant_be_caused(&self, to: Caused, p: PlayerId, you: PlayerId) -> bool {
+        self.cants().into_iter().any(|(s, c)| match c {
+            Cant::Cause { by, who, to: all } => {
+                all.contains(&to)
+                    && self.ref_players(by, &s).contains(&you)
+                    && match who {
+                        Some(r) => self.ref_players(r, &s).contains(&p),
+                        None => p == you,
+                    }
+            }
+            _ => false,
+        })
+    }
     /// How many cards a player can still draw this turn. [CR 121.2b]
     pub(crate) fn draws_left(&self, p: PlayerId) -> u32 {
         let limit = |(s, c): (Scope, &Cant)| match c {
@@ -858,6 +922,9 @@ impl Game {
             }
             Event::PhaseOut { obj, .. } => self.cants().into_iter().any(|(s, c)| {
                 matches!(c, Cant::PhaseOut(what) if self.has_qualities((*obj).into(), what, &s))
+            }),
+            Event::PhaseIn { obj, .. } => self.cants().into_iter().any(|(s, c)| {
+                matches!(c, Cant::PhaseIn(what) if self.has_qualities((*obj).into(), what, &s))
             }),
             // [CR 702.12b]
             Event::Destroy { obj, .. } => self.cants().into_iter().any(|(s, c)| {
