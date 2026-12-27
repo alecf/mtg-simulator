@@ -1,0 +1,25 @@
+// Mox Diamond | d3dff6b8
+(name: "Mox Diamond", mana_cost: "{0}", types: [Artifact], abilities: [Replace(would: Enter(), does: [First([MayPay(cost: [Discard(what: [Type(Land)])], or_else: [Change([To(zone: Graveyard)])])])]), Activated(cost: [Tap], body: (effects: [AddManaOf(choices: AnyColor)]))])
+
+- a land card for it
+me hand: Mox Diamond; Island; Shock
+cast Mox Diamond -> yes
+= me board Mox Diamond
+= me hand Shock
+= me graveyard Island
+activate Mox Diamond -> green
+= Mox Diamond tapped
+
+- no
+me hand: Mox Diamond; Island
+cast Mox Diamond -> no
+= me board none
+= me hand Island
+= me graveyard Mox Diamond
+
+- without a land card
+me hand: Mox Diamond; Shock
+cast Mox Diamond
+= me board none
+= me hand Shock
+= me graveyard Mox Diamond
