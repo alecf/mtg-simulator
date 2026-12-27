@@ -9,3 +9,38 @@ activate Nicol Bolas, the Arisen #3 -> opp
 = opp exile Hill Giant; Shock; Craw Wurm; 29 Wastes
 = me library 30
 = Nicol Bolas, the Arisen loyalty 1
+
+- not from the graveyard
+me: Nicol Bolas, the Ravager
+opp hand: Murder
+activate Nicol Bolas, the Ravager ...
+opp cast Murder -> Nicol Bolas, the Ravager
+= me board none
+= me graveyard Nicol Bolas, the Ravager
+
+- each opponent discards
+me hand: Nicol Bolas, the Ravager
+opp hand: Shock; Memnite
+cast Nicol Bolas, the Ravager -> Shock
+= opp hand Memnite
+= Nicol Bolas, the Ravager has flying
+to my main
+activate Nicol Bolas, the Ravager
+= me board Nicol Bolas, the Arisen
+= Nicol Bolas, the Arisen loyalty 7
+activate Nicol Bolas, the Arisen #1
+= me hand 3 Wastes
+= Nicol Bolas, the Arisen loyalty 9
+
+- ten damage
+me: Nicol Bolas, the Ravager (transformed) (loyalty 7)
+opp: Darksteel Myr
+activate Nicol Bolas, the Arisen #2 -> Darksteel Myr
+= Darksteel Myr damage 10
+= Nicol Bolas, the Arisen loyalty 4
+
+- from their graveyard
+me: Nicol Bolas, the Ravager (transformed) (loyalty 7)
+opp graveyard: Hill Giant; Shock
+activate Nicol Bolas, the Arisen #3 -> Hill Giant
+= me board Nicol Bolas, the Arisen; Hill Giant

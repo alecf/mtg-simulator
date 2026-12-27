@@ -1,0 +1,150 @@
+// Long List of the Ents | 10b4df90
+// parts: 6
+// untested: nothing comes after the sixth chapter
+(name: "Long List of the Ents", mana_cost: "{G}", types: [Enchantment], subtypes: ["Saga"], abilities: [Named(word: Chapter, n: N(1), ability: Spell(effects: [ChooseWord(from: Any(CreatureType), slot: "type 1"), Link("type 1"), Delayed(this_turn: true, next: true, ability: (when: Casts(who: You, what: [Type(Creature), Chosen("type 1")]), body: (effects: [Rules(rules: [Replace(would: Enter(what: [Among(Triggering)]), does: [Counters(kind: "+1/+1")])])])))])), Named(word: Chapter, n: N(2), ability: Spell(effects: [ChooseWord(from: Any(CreatureType), other_than: ["type 1"], slot: "type 2"), Link("type 2"), Delayed(this_turn: true, next: true, ability: (when: Casts(who: You, what: [Type(Creature), Chosen("type 2")]), body: (effects: [Rules(rules: [Replace(would: Enter(what: [Among(Triggering)]), does: [Counters(kind: "+1/+1")])])])))])), Named(word: Chapter, n: N(3), ability: Spell(effects: [ChooseWord(from: Any(CreatureType), other_than: ["type 1", "type 2"], slot: "type 3"), Link("type 3"), Delayed(this_turn: true, next: true, ability: (when: Casts(who: You, what: [Type(Creature), Chosen("type 3")]), body: (effects: [Rules(rules: [Replace(would: Enter(what: [Among(Triggering)]), does: [Counters(kind: "+1/+1")])])])))])), Named(word: Chapter, n: N(4), ability: Spell(effects: [ChooseWord(from: Any(CreatureType), other_than: ["type 1", "type 2", "type 3"], slot: "type 4"), Link("type 4"), Delayed(this_turn: true, next: true, ability: (when: Casts(who: You, what: [Type(Creature), Chosen("type 4")]), body: (effects: [Rules(rules: [Replace(would: Enter(what: [Among(Triggering)]), does: [Counters(kind: "+1/+1")])])])))])), Named(word: Chapter, n: N(5), ability: Spell(effects: [ChooseWord(from: Any(CreatureType), other_than: ["type 1", "type 2", "type 3", "type 4"], slot: "type 5"), Link("type 5"), Delayed(this_turn: true, next: true, ability: (when: Casts(who: You, what: [Type(Creature), Chosen("type 5")]), body: (effects: [Rules(rules: [Replace(would: Enter(what: [Among(Triggering)]), does: [Counters(kind: "+1/+1")])])])))])), Named(word: Chapter, n: N(6), ability: Spell(effects: [ChooseWord(from: Any(CreatureType), other_than: ["type 1", "type 2", "type 3", "type 4", "type 5"], slot: "type 6"), Link("type 6"), Delayed(this_turn: true, next: true, ability: (when: Casts(who: You, what: [Type(Creature), Chosen("type 6")]), body: (effects: [Rules(rules: [Replace(would: Enter(what: [Among(Triggering)]), does: [Counters(kind: "+1/+1")])])])))]))])
+
+- six types, one creature each
+me hand: Long List of the Ents; Goblin Piker; Goblin Piker; Hill Giant; Memnite
+cast Long List of the Ents -> Goblin
+cast Memnite
+= Memnite 1/1
+cast Goblin Piker
+= Goblin Piker 3/2
+
+- and not again
+me hand: Long List of the Ents; Raging Goblin; Raging Goblin; Hill Giant; Goblin Piker
+cast Long List of the Ents -> Goblin
+cast Raging Goblin
+cast Goblin Piker
+= Raging Goblin 2/2
+= Goblin Piker 2/1
+to opp main
+to my main -> Giant
+cast Hill Giant
+= Hill Giant 4/4
+
+- each chapter
+me hand: Long List of the Ents; Raging Goblin; Hill Giant; Memnite; Ornithopter; Runeclaw Bear; Craw Wurm
+cast Long List of the Ents -> Goblin
+cast Raging Goblin
+= Raging Goblin 2/2
+to opp main
+to my main -> Giant
+cast Hill Giant
+= Hill Giant 4/4
+to opp main
+to my main -> Construct
+cast Memnite
+= Memnite 2/2
+to opp main
+to my main -> Thopter
+cast Ornithopter
+= Ornithopter 1/3
+to opp main
+to my main -> Bear
+cast Runeclaw Bear
+= Runeclaw Bear 3/3
+to opp main
+to my main -> Wurm
+cast Craw Wurm
+= Craw Wurm 7/5
+
+- noted in chapter 1, and not again
+me hand: Long List of the Ents; 6 Imperial Recruiter
+cast Long List of the Ents -> Advisor
+to opp main
+to my main
+cast Imperial Recruiter
+= Imperial Recruiter 1/1
+to opp main
+to my main
+cast Imperial Recruiter
+= Imperial Recruiter 1/1
+to opp main
+to my main
+cast Imperial Recruiter
+= Imperial Recruiter 1/1
+to opp main
+to my main
+cast Imperial Recruiter
+= Imperial Recruiter 1/1
+to opp main
+to my main
+cast Imperial Recruiter
+= Imperial Recruiter 1/1
+
+- noted in chapter 2, and not again
+me hand: Long List of the Ents; 5 Imperial Recruiter
+cast Long List of the Ents -> Goblin
+to opp main
+to my main -> Advisor
+to opp main
+to my main
+cast Imperial Recruiter
+= Imperial Recruiter 1/1
+to opp main
+to my main
+cast Imperial Recruiter
+= Imperial Recruiter 1/1
+to opp main
+to my main
+cast Imperial Recruiter
+= Imperial Recruiter 1/1
+to opp main
+to my main
+cast Imperial Recruiter
+= Imperial Recruiter 1/1
+
+- noted in chapter 3, and not again
+me hand: Long List of the Ents; 4 Imperial Recruiter
+cast Long List of the Ents -> Goblin
+to opp main
+to my main -> Giant
+to opp main
+to my main -> Advisor
+to opp main
+to my main
+cast Imperial Recruiter
+= Imperial Recruiter 1/1
+to opp main
+to my main
+cast Imperial Recruiter
+= Imperial Recruiter 1/1
+to opp main
+to my main
+cast Imperial Recruiter
+= Imperial Recruiter 1/1
+
+- noted in chapter 4, and not again
+me hand: Long List of the Ents; 3 Imperial Recruiter
+cast Long List of the Ents -> Goblin
+to opp main
+to my main -> Giant
+to opp main
+to my main -> Construct
+to opp main
+to my main -> Advisor
+to opp main
+to my main
+cast Imperial Recruiter
+= Imperial Recruiter 1/1
+to opp main
+to my main
+cast Imperial Recruiter
+= Imperial Recruiter 1/1
+
+- noted in chapter 5, and not again
+me hand: Long List of the Ents; 2 Imperial Recruiter
+cast Long List of the Ents -> Goblin
+to opp main
+to my main -> Giant
+to opp main
+to my main -> Construct
+to opp main
+to my main -> Thopter
+to opp main
+to my main -> Advisor
+to opp main
+to my main
+cast Imperial Recruiter
+= Imperial Recruiter 1/1
