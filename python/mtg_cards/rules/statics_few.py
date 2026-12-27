@@ -19,6 +19,7 @@ from mtg_cards.parse import (
     line_rule,
     listing,
     more,
+    predicates,
     rule,
 )
 
@@ -240,6 +241,18 @@ def through_them(p: Parser, m: re.Match[str]) -> list[str]:
 def only_from_there(p: Parser, m: re.Match[str]) -> list[str]:
     there = "AnyOf([Is(This, [In(Graveyard)]), WasCastFrom(Graveyard)])"
     return ["MayCastFrom(zones: [Graveyard])", f"CastOnlyIf({there})"]
+
+
+# ---- Other creatures than the enchanted one ----
+
+
+@line_rule(r"Other creatures you control get (\+\d+/\+\d+|-\d+/-\d+)\.")
+def others_than_the_host(p: Parser, m: re.Match[str]) -> list[str]:
+    """An Aura speaks of the creature that it enchants, and is none itself."""
+    if not re.search(r"^Enchant creature\b", p.about, re.M):
+        raise Refused(m[0])
+    what = "[Type(Creature), Not(Among(Host(This))), ControlledBy(You)]"
+    return [f"Static(what: {what}, does: {listing(predicates(p, f'gets {m[1]}'))})"]
 
 
 # ---- As something enters ----
