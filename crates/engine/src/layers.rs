@@ -14,7 +14,7 @@ use crate::{
     eval::{Paying, Scope},
     event::Event,
     keywords::{self, spelled_out, written},
-    kinds::{Has, Kinds},
+    kinds::Has,
     state::{Game, ObjKind, Object, Step, Zone},
     types::{
         CardType, CardTypes, Color, DEFENSE, Designations, Entity, HONE, LOYALTY, ObjId, PlayerId,
@@ -138,9 +138,11 @@ pub enum Lasts {
     /// Until the end of this player's turn, the first one after this turn number.
     EndOfTurnOf(PlayerId, u32),
     /// [CR 611.2b]
-    While(Condition),
+    While(Box<Condition>),
     /// Until another player than this one controls it. [CR 701.54a]
     TakenFrom(PlayerId),
+    /// Until this card in exile is cast.
+    UntilCast(ObjId),
     /// Until a player planeswalks, or does so away from a plane. [CR 901.11]
     UntilPlaneswalk,
     OnPlane,
@@ -938,8 +940,12 @@ impl Game {
             Until::NextTurn(r) => who(r).map(Lasts::NextTurnOf),
             Until::AfterUntap(r) => who(r).map(Lasts::AfterUntapOf),
             Until::EndOfNextTurn(r) => who(r).map(|p| Lasts::EndOfTurnOf(p, self.turn.number)),
-            Until::While(c) => self.holds(c, s).then(|| Lasts::While(c.clone())),
+            Until::While(c) => self.holds(c, s).then(|| Lasts::While(Box::new(c.clone()))),
             Until::TakenFrom(r) => who(r).map(Lasts::TakenFrom),
+            Until::CastFromExile(r) => {
+                let is = |o: &ObjId| self.obj(*o).zone == Zone::Exile;
+                self.ref_objects(r, s).into_iter().find(is).map(Lasts::UntilCast)
+            }
             Until::Planeswalk => Some(Lasts::UntilPlaneswalk),
             Until::LeavesPlane => Some(Lasts::OnPlane),
             Until::Forever => Some(Lasts::Forever),
@@ -956,7 +962,7 @@ impl Game {
         let mut out = self.begin_lasting(vec![on], &[does], &Until::Forever, &s);
         for e in &mut out {
             if let Event::Lasting(e) = e {
-                e.lasts = Lasts::While(c.clone());
+                e.lasts = Lasts::While(Box::new(c.clone()));
             }
         }
         out
@@ -1035,9 +1041,6 @@ impl Game {
     }
     /// What abilities give to this spell as it is cast, unless they have. [CR 610.5]
     fn gained_as_cast(&self, spell: ObjId, by: PlayerId) -> Vec<Lasting> {
-        if !self.kinds_at_work().meets(Kinds::these(&[Has::AsCast])) {
-            return vec![];
-        }
         let casting = Scope::new(spell, by).paying(Paying::Cast);
         let gains = self.working(&[Has::AsCast]).filter_map(|w| {
             let Ability::AsCast { of, gain } = w.ability else { return None };
@@ -1477,8 +1480,13 @@ fn is_one_number(v: &Value) -> bool {
     match v {
         Value::N(_) => true,
         Value::Count(r) | Value::Life(r) | Value::HandSize(r) | Value::CardsIn(_, r) => same(r),
-        Value::Sum(all) | Value::Product(all) => all.iter().all(is_one_number),
-        Value::Times(_, v) | Value::Half { of: v, .. } => is_one_number(v),
+        Value::Sum(all) | Value::Max(all) | Value::Min(all) | Value::Product(all) => {
+            all.iter().all(is_one_number)
+        }
+        Value::If(_, a, b) => is_one_number(a) && is_one_number(b),
+        Value::Times(_, v) | Value::Half { of: v, .. } | Value::Share { of: v, .. } => {
+            is_one_number(v)
+        }
         _ => false,
     }
 }
@@ -1512,8 +1520,10 @@ fn is_fixed(v: &Value, layer: Layer) -> bool {
         Value::Party(r) => layer > Layer::Type && same(r),
         Value::ColorsAmong(r) => layer > Layer::Color && same(r),
         Value::TypesAmong(r) | Value::BasicLandTypes(r) => layer > Layer::Type && same(r),
-        Value::Sum(v) => v.iter().all(|v| is_fixed(v, layer)),
-        Value::Times(_, v) | Value::Half { of: v, .. } => is_fixed(v, layer),
+        Value::Sum(v) | Value::Max(v) | Value::Min(v) => v.iter().all(|v| is_fixed(v, layer)),
+        Value::Times(_, v) | Value::Half { of: v, .. } | Value::Share { of: v, .. } => {
+            is_fixed(v, layer)
+        }
         Value::Product(all) => all.iter().all(|v| is_fixed(v, layer)),
         _ => false,
     }

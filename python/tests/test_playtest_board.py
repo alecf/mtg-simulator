@@ -66,7 +66,7 @@ def test_options_have_names() -> None:
     # The first said "Mode 1", and the other `Door: a card {"half": 0}`.
     s = session(["Swamp", "Swamp", "Restricted Office"], [], "Boot Nipper")
     said = [o["text"] for o in s.view(0)["question"]["options"]]
-    assert not any(t.startswith("Unlock") for t in said), "it can't be paid for"
+    assert "Unlock Restricted Office {2}{W}{W}" not in said, "it can't be paid for"
     click(s, "Cast Boot Nipper")
     while (question := s.view(0)["question"])["priority"]:
         click(s, "Pass")

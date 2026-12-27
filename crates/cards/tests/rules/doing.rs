@@ -583,7 +583,7 @@ fn tapped_already() {
             .start(A, PrecombatMain);
         s.cast_and_resolve(A, card);
         let changed = s.batches().flatten().filter_map(|e| match e {
-            Event::Tap { obj } | Event::Untap { obj } => Some(s.name(*obj)),
+            Event::Tap { obj, .. } | Event::Untap { obj } => Some(s.name(*obj)),
             _ => None,
         });
         assert_eq!(changed.collect::<Vec<_>>(), [name]);
