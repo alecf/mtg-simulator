@@ -7730,7 +7730,12 @@ class Parser(Card):
                 out.insert(at, "Spell" + body)
             except Refused as e:
                 out.insert(at, self.hole("\n".join(said), e))
-        elif spell and self.holes is None and "Keyword(Cascade)" not in out:
+        elif (
+            spell
+            and self.holes is None
+            and "Keyword(Cascade)" not in out
+            and not any(x.startswith("Spell(") for x in out)
+        ):
             raise Refused("a spell that says nothing")
         if self.holes is not None:
             return [x.replace("OncePaid(", "TimesPaid(") for x in out]

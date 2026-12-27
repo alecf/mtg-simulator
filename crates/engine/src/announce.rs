@@ -27,6 +27,8 @@ use crate::{
 use serde::{Deserialize, Serialize};
 use std::{borrow::Cow, collections::BTreeMap, sync::Arc};
 
+mod autotap;
+
 #[derive(Clone, Hash, Debug, Serialize, Deserialize)]
 pub struct Announce {
     player: PlayerId,
@@ -2393,9 +2395,12 @@ impl Game {
             ..Arc::unwrap_or_clone(before)
         };
         if others {
-            self.objects.unsettle();
+            // In the main games as well, which are as they were then.
+            let cards = self.cards.clone();
+            self.relabel(&cards);
+        } else {
+            self.apply_layers();
         }
-        self.apply_layers();
         for player in conceded {
             self.commit(vec![Event::LoseGame { player, reason: LossReason::Conceded }]);
         }

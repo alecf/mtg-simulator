@@ -837,6 +837,7 @@ impl Game {
             }
             return self.turn_passes(player);
         }
+        self.turn.rounds.begin(player, is_extra);
         self.propose(vec![Event::TurnBegins { player, skips, extra: is_extra, with }]);
     }
 
