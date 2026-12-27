@@ -16,7 +16,7 @@ def after(t: Text, clause: str, found: list[str]) -> None:
     word = last.partition("(")[0]
     if word not in ("Discard", "Move", "Sacrifice") or not MANY.search(clause):
         return
-    if "target" in clause and not re.search(r"\b(?:any number of|up to)\b", clause):
+    if "target" in clause and not re.search(r"\b(?:any number of|up to|all)\b", clause):
         return  # "Target card from your graveyard" is one.
     one = r'You|Target\(\d\)|TriggeringPlayer|Slot\("they"\)'
     if (who := re.search(r"who: (.+?), ", last)) and not re.fullmatch(one, who[1]):
