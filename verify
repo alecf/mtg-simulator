@@ -95,9 +95,9 @@ def run(name, cmd, key=None, better=None, **env):
     return ok
 
 
-def together(*chains):
-    """Run chains of checks concurrently and join their results."""
-    with ThreadPoolExecutor(len(chains)) as pool:
+def together(*chains, at_once=None):
+    """Run chains of checks concurrently, all or so many `at_once`, and join their results."""
+    with ThreadPoolExecutor(at_once or len(chains)) as pool:
         return [ok for future in [pool.submit(c) for c in chains] for ok in future.result()]
 
 
@@ -218,7 +218,9 @@ def python_tests(uv, code, quick):
         return [run(f"python tests: {test.stem}", cmd, key, better,
                     PYTHONPATH=str(ROOT / "rules"), MTG_INPUTS=reads, **env)]
 
-    return together(*(lambda t=t: one(t) for t in files("python/tests/test_*.py")))
+    # Most hold the whole library, half a gigabyte each. Those that take longest begin first.
+    tests = sorted(files("python/tests/test_*.py"), key=lambda t: (t.stem not in alone, t.stem != "test_playtest"))
+    return together(*(lambda t=t: one(t) for t in tests), at_once=min(8, os.cpu_count() or 1))
 
 
 def cards(uv, code):

@@ -29,6 +29,11 @@
   .player svg { width: 100%; height: 100%; border-radius: 50%; display: block; }
   .player .life { position: absolute; left: 50%; bottom: -5px; transform: translateX(-50%); min-width: 30px; padding: 0 6px; border-radius: 10px; background: #14181b; color: #fff; font-size: 17px; font-weight: 700; text-align: center; }
   .player .about { font-size: 12px; color: #a4aeb5; } .player .about b { display: block; font-size: 14px; color: #e9e6de; }
+  .seat { display: flex; align-items: center; gap: 8px; } #me .seat { flex-direction: column-reverse; gap: 2px; width: 92px; }
+  .signs { display: flex; gap: 2px; max-width: 100%; } .sign { position: relative; flex: 0 1 22px; width: 22px; min-width: 14px; aspect-ratio: 1; align-self: center; border-radius: 50%; background: #e6d9b0; color: #221a08; }
+  .sign svg { display: block; width: 100%; height: 100%; }
+  .sign i { position: absolute; right: -3px; bottom: -4px; padding: 0 3px; border-radius: 6px; background: #14181b; color: #fff; font: 700 10px/12px system-ui; }
+  .sign.night { background: #46568c; color: #f1edd8; } #time { position: absolute; left: 4px; z-index: 1; }
   #me .player { flex-direction: column; gap: 9px; width: 92px; padding: 4px 0 0; border-radius: 8px; text-align: center; }
   #me .icon { background: #3f5a6b; width: 66px; height: 66px; } #me .mana { color: #e9e6de; font-weight: 600; }
   /* The place of everything on it is computed by arrange(). */
@@ -60,6 +65,13 @@
   .over .type { font-size: 10px; line-height: 13px; order: -1; } .over .plate { order: -2; } .over .type { padding: 0 2px; } .over .text { padding: 2px 2px 0; }
   .over .foot { margin-top: auto; display: flex; align-items: flex-end; justify-content: space-between; gap: 2px; }
   .over .foot .size { margin: 0 0 0 auto; padding: 0 5px; border-radius: 4px; font-size: 13px; line-height: 17px; background: #14181be0; color: #fff; position: static; }
+  /* The picture of another token: only what is painted is seen of it. */
+  #board .stand-in .plate { margin: -3px -3px 0; padding: 3px 5px 0; background: #14181b; border-radius: 0; }
+  #board .stand-in img { margin-top: calc(17px - var(--w) * .19); }
+  .stand-in .real { position: absolute; left: 0; right: 0; top: calc(var(--w) * .68 + 16px); bottom: 0; padding: 2px 5px; padding-right: 40px; background: #14181b; color: #e9e6de; font-size: 10px; line-height: 13px; overflow: hidden; }
+  .card.stand-in.pictured > .name { padding: 6px 8px; color: #f4f1ea; }
+  .stand-in .art { position: relative; flex: none; aspect-ratio: 100 / 64; overflow: hidden; }
+  .card.pictured.stand-in .art img { position: absolute; width: 116%; height: auto; max-width: none; left: -8%; top: -30%; border-radius: 0; }
   .marks { display: flex; gap: 2px; } .marks svg { width: 17px; height: 17px; padding: 2px; border-radius: 4px; display: block; }
   .marks .attacking { background: #e8483a; } .marks .blocking { background: #3f7fc0; } .marks .targeted { background: #ff9a3c; }
   .row { display: flex; flex-wrap: wrap; gap: 6px; min-height: 0; }
@@ -155,7 +167,7 @@
 <div id="game" hidden>
   <div id="table">
     <div id="top"><div id="bar"></div><div id="opponents"></div></div>
-    <div id="board"><div id="theirs" class="field"></div><div id="mine" class="field"></div></div>
+    <div id="board"><div id="theirs" class="field"></div><div id="mine" class="field"></div><div id="time"></div></div>
     <div id="bottom">
       <div id="me"></div>
       <div id="hand"></div>
@@ -261,7 +273,11 @@ function pictured(c, large) {
   const says = describe(c), notes = el("div", "small notes"), more = notesOf(c);
   if (more.length) notes.append(el("span", "", more.join(", ")));
   const size = c.size ? [el("div", "size", c.size)] : [];
-  e.append(img);
+  if (c.stand_in) {
+    const art = el("div", "art");
+    art.append(img); e.classList.add("stand-in");
+    e.append(el("div", "name", c.name), art);
+  } else e.append(img);
   if (!large) { e.append(...(more.length ? [notes] : []), ...size); return e; }
   const below = el("div", "below");
   below.append(el("div", "small type", c.type), ...(more.length ? [notes] : []),
@@ -605,6 +621,8 @@ function drawFields() {
     if (roomy) break;
   }
   $("theirs").hidden = sides.length < 2;
+  // Between the players, over the edges that are empty.
+  $("time").style.top = places.at(-1).top - (sides.length < 2 ? 10 : 15) + "px";
   sides.forEach((side, i) => {
     const at = places[i], f = $(side.id);
     f.style.top = at.top + "px"; f.style.height = at.height + "px";
@@ -657,20 +675,27 @@ function drawUnit(u, at) {
 /** A card on the battlefield, or the first of a stack: what the size leaves room for. */
 function drawPermanent(c, cards, at, behind) {
   const land = rowOf(c) === 2, color = c.colors.length > 1 ? "many" : c.colors[0] ?? "";
+  const says = describe(c);
   const e = el("div", "card " + (c.image ? "pictured" : `plain ${land ? "land" : color}`)), over = el("div", "over");
   if (c.image) {
     const img = el("img");
     img.decoding = "sync"; img.draggable = false; img.alt = ""; img.src = c.image;
     e.append(img);
+    if (c.stand_in) {
+      e.classList.add("stand-in");
+      const real = el("div", "real", at.seen < at.w ? "" : c.type);
+      if (says.text && at.seen >= at.w) real.append(el("div", "", says.text));
+      e.append(real);
+    }
   }
   // Large pictures can be read themselves.
-  const named = !c.image || behind || at.w < 118 || at.seen < at.w;
+  const named = !c.image || c.stand_in || behind || at.w < 118 || at.seen < at.w;
   if (named) {
     e.classList.add("named");
     const whose = behind && c.controller === game.me && at.theirs ? " (yours)" : "";
     over.append(el("div", "plate" + (at.h > 74 && !behind ? " two" : ""), c.name + whose));
   }
-  const states = statesOf(c.id), says = describe(c);
+  const states = statesOf(c.id);
   const middle = el("div", "middle"), chips = el("div", "chips"), foot = el("div", "foot");
   if (!behind) {
     const notes = notesOf(c, true), room = Math.max(1, Math.floor((at.h - 42) / 14));
@@ -785,6 +810,37 @@ function drawPlayer(p, i) {
   return e;
 }
 
+const SIGNS = {
+  "The Monarch": '<path d="M5 16V8l4 3 3-5 3 5 4-3v8z"/>', "The Initiative": '<path d="M7 18v-7a5 5 0 0 1 10 0v7M12 11v7"/>',
+  "City's Blessing": '<path d="M5 18v-6h4V7h6v3h4v8zM12 18v-4"/>', "The Ring": '<circle cx="12" cy="12" r="5.5"/>',
+  "Day": '<circle cx="12" cy="12" r="3.5"/><path d="M12 4v2M12 18v2M4 12h2M18 12h2M6.5 6.5l1 1M16.5 16.5l1 1M6.5 17.5l1-1M16.5 7.5l1-1"/>',
+  "Night": '<path d="M15 5a7 7 0 1 0 4 10 6 6 0 0 1-4-10z"/>',
+};
+/** Speed, whether it is the most or not. */
+const GAS = '<path d="M6 7l5 5-5 5M12 7l5 5-5 5"/>';
+
+/** What a player has that is no card, such as being the monarch, or day and night for nobody. */
+function drawSigns(player) {
+  const row = el("div", "signs"), whose = player === null ? "" : player === game.me ? "Yours" : "Your opponent's";
+  row.append(...game.markers.filter(m => m.player === player).map(m => {
+    const e = el("div", "sign " + (m.name === "Night" ? "night" : ""));
+    e.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SIGNS[m.name] ?? GAS}</svg>`;
+    if (m.count) e.append(el("i", "", m.count));
+    const counted = m.count ? `${m.name === "The Ring" ? "Tempted" : "Speed"} ${m.count}` : "";
+    e.title = [m.name, counted].filter(Boolean).join(" · ");
+    e.setAttribute("role", "img"); e.setAttribute("aria-label", e.title);
+    enlarges(e, { name: m.name, image: m.image, cost: "", type: [whose, counted].filter(Boolean).join(" · "), types: [], colors: [],
+      keywords: [], abilities: [], text: "", counters: {}, size: null });
+    return e;
+  }));
+  return row;
+}
+function drawSeat(p, i) {
+  const seat = el("div", "seat"), signs = drawSigns(i);
+  seat.append(drawPlayer(p, i), ...(signs.children.length ? [signs] : []));
+  return seat;
+}
+
 function draw() {
   shrink();
   $("setup").hidden = !!game; $("game").hidden = !game;
@@ -792,8 +848,9 @@ function draw() {
   startAttack();
   going = goingOn();
   $("bar").replaceChildren(el("b", "", `Turn ${game.turn} · ${game.step}`));
-  $("opponents").replaceChildren(...game.players.flatMap((p, i) => i === game.me ? [] : [drawPlayer(p, i)]));
-  $("me").replaceChildren(drawPlayer(game.players[game.me], game.me));
+  $("opponents").replaceChildren(...game.players.flatMap((p, i) => i === game.me ? [] : [drawSeat(p, i)]));
+  $("time").replaceChildren(drawSigns(null));
+  $("me").replaceChildren(drawSeat(game.players[game.me], game.me));
   $("hand").replaceChildren(...game.players[game.me].hand.map(c => {
     const slot = el("div", "slot"); slot.append(drawCard(c)); return slot; }));
   $("piles").replaceChildren(...piles().map(drawPile));

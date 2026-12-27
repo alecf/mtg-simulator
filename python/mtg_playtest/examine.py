@@ -173,7 +173,8 @@ def dangling(ron: str) -> list[str]:
     for used, made in (
         (
             "Slot",
-            r'\b(?:slot|other|into|winners|as|called|dealt|excess|all|optional): "{}"|ChooseOpponent\("{}"\)',
+            r'\b(?:slot|other|into|winners|as|called|dealt|excess|all|optional): "{}"'
+            r'|ChooseOpponent\("{}"\)|Vote\(Words\([^)]*"{}"',
         ),
         ("Linked", r'Link\("{}"\)|link: "{}"'),
     ):
