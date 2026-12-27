@@ -145,6 +145,14 @@ def after(t: Text, clause: str, found: list[str]) -> None:
         t.seen = Seen(cards, (), cards, fresh=True, chosen=found[-1] != last, n=s.n + 1)
         return
     if t.seen:
+        if (
+            found
+            and last != found[-1]
+            and s.one
+            and s.one.ref.replace("Slot(", "slot: ")[:-1] in last
+        ):
+            s = replace(s, chosen=True)  # "You may discard a card. If you do".
+            t.seen = s
         mine = {s.one.ref if s.one else "", s.pile.ref if s.pile else ""}
         if last.startswith("Create(") or refers(str(found)) - mine:
             t.seen = replace(s, fresh=False)
@@ -153,8 +161,16 @@ def after(t: Text, clause: str, found: list[str]) -> None:
 def name_later(found: list[str], more_: list[str]) -> list[str]:
     """Slots for what later effects refer to, and "reveal it" as a part of the search."""
     text = str(more_)
+    last = found[-1] if found else ""
+    if (
+        last.startswith("May(")
+        and "Search(" in last
+        and "Shuffle(" not in last
+        and "Shuffle(" in text
+    ):
+        raise Refused("who shuffles, if nobody searched")
     for name in dict.fromkeys(re.findall(r'Slot\("(then \d+)"\)', text)):
-        if f'"{name}"' in str(found) or not found:
+        if f'"{name}"' in str(found) or f'slot: "{name}"' in text or not found:
             continue
         inner, end = innermost(found[-1])
         if inner.startswith(("Move(", "Mill(", "Discard(", "Draw(")) and "slot: " not in inner:
@@ -168,12 +184,22 @@ def name_later(found: list[str], more_: list[str]) -> list[str]:
     return found
 
 
+ASKS_ALL = re.compile(
+    r"\b(?:May|MayPay|Choose|ChooseNumber|ChooseWord|ExileUntil|CastFree|CastPaying|CastFor)"
+    r"\((?:must: true, )?who: (?:Players|Opponents|Each|Those|All)\b"
+)
+
+
 def all_named(parser: object, abilities: list[str]) -> list[str]:
-    """No card may speak of something that wasn't noted before."""
+    """No card may speak of something that wasn't noted before, nor ask several players as one."""
     for text in abilities:
+        if m := ASKS_ALL.search(text):
+            raise Refused(f"several players at once: {m[0]}")
         for m in re.finditer(r'Slot\("((?:it|then|top)(?: \d+)?)"\)', text):
             before = text[: m.start()]
             # `slot: "it"`, `dealt: "it"`; and `each: ..` goes through them as "it".
+            if before.endswith("Note(what: Each(["):
+                continue  # One player's after the other's.
             if f': "{m[1]}"' not in before and not (m[1] == "it" and "each: " in before):
                 raise Refused(f"what {m[1]!r} is")
     return abilities
@@ -182,6 +208,26 @@ def all_named(parser: object, abilities: list[str]) -> list[str]:
 AFTER.append(after)
 NAMED_LATER.append(name_later)
 TOGETHER.append(all_named)
+
+
+def only_used(parser: object, abilities: list[str]) -> list[str]:
+    """Without the slots that nothing refers to."""
+    out = []
+    for text in abilities:
+        for slot in dict.fromkeys(re.findall(r', slot: ("it(?: \d+)?")\)', text)):
+            if text.count(slot) == 1:
+                at = text.index(f", slot: {slot})")
+                depth, i = 1, at
+                while depth:
+                    i -= 1
+                    depth += (text[i] in ")]") - (text[i] in "([")
+                if re.search(r"\b(?:Discard|Draw|Mill|Move)$", text[:i]):
+                    text = text[:at] + text[at + len(f", slot: {slot}") :]
+        out.append(text)
+    return out
+
+
+TOGETHER.append(only_used)
 
 
 def rest_of(t: Text) -> Cards:
@@ -279,9 +325,12 @@ def cards_or_thing(t: Text, p: str) -> Cards:
 # ---- Whose ----
 
 
-def by_whom(t: Text, word: str | None) -> str:
+def by_whom(t: Text, word: str | None, said: str = "") -> str:
     """Who does it. Without a word it is whoever did the thing before, or you."""
     if word is None:
+        verb = said.removeprefix("may ").partition(" ")[0]
+        if verb.endswith("s") and (t.subject or "You") == "You":
+            raise Refused(f"who {verb}")
         return t.subject or "You"
     return t.player(word)
 
@@ -529,9 +578,7 @@ def kind_of(t: Text, p: str) -> list[str]:
             out.insert(0, name_chosen(t, "chosen" in p))
         elif m := re.fullmatch(r"(.*?cards?) with the same name as (.+)", p):
             out.insert(0, f"NameOf({t.thing(m[2])})")
-        elif m := re.fullmatch(
-            r"(.*?cards?) (?:of the chosen (?:type|color)|of that (?:type|color))", p
-        ):
+        elif m := re.fullmatch(r"(.*?cards?) of that (?:type|color)", p):
             raise Refused(p)
         elif m := re.fullmatch(
             r"(.*?cards?) that shares? a (color|creature type|name) with (.+)", p
@@ -557,7 +604,10 @@ BASIC_TYPES = "OneOf([" + ", ".join(f'Subtype("{b}")' for b in BASIC) + "])"
 
 
 def name_chosen(t: Text, chosen: bool) -> str:
-    raise Refused("which name")
+    """The name that was chosen: just now, or as this entered."""
+    if "card name" not in t.cards.about:
+        raise Refused("which name")
+    return 'Chosen("name")'
 
 
 def plain_kind(t: Text, p: str) -> list[str]:
@@ -643,6 +693,8 @@ def pick(
         and (not re.search(ZONE, p) or p.startswith("this"))
     ):
         return [], cards_or_thing(t, p), False
+    if m := YOURS.fullmatch(p):
+        return on_battlefield(t, m, who, may)
     rest, base, pile = source_of(t, p, who)
     random = " at random" in rest
     rest = rest.replace(" at random", "")
@@ -704,6 +756,32 @@ def pick(
     return [chooses(who, [*base, *f], least, most, slot, random, ordered)], cards, True
 
 
+#: "Another creature you control", which nobody has targeted.
+YOURS = re.compile(
+    rf"(an?|{NUM}|up to {NUM}) (.+? (?:you control|they control))|(another .+? (?:you control|they control))"
+)
+
+
+def on_battlefield(t: Text, m: re.Match[str], who: str, may: bool) -> tuple[list[str], Cards, bool]:
+    """Permanents that whoever does it controls."""
+    kind = m[2] or m[3]
+    theirs = kind.endswith("they control")
+    if theirs == (who == "You") or re.search(r"\b(?:target|from|among|with total)\b", kind):
+        raise Refused(m[0])
+    f = t.filters(kind.replace("they control", "you control"))
+    if theirs:
+        if "ControlledBy(You)" not in f:
+            raise Refused(m[0])
+        f = [f"ControlledBy({who})" if x == "ControlledBy(You)" else x for x in f]
+    word = m[1] or "a"
+    n = t.amount(word.removeprefix("up to "))
+    slot = t.new_slot()
+    cards = Cards(f'Slot("{slot}")', n != "N(1)" or several(who), "Battlefield", who, "chosen")
+    remember(t, pile=None, taken=(), one=cards)
+    least = "N(0)" if may or word.startswith("up to") else n
+    return [chooses(who, f, least, n, slot, False, False)], cards, True
+
+
 def take(t: Text, pile: Cards | None, refs: list[str], cards: Cards) -> None:
     s = seen(t)
     if pile and pile == s.pile:
@@ -734,7 +812,26 @@ def chooses(
     n = "" if least == "N(1)" else f"min: {least}, "
     n += "" if most == "N(1)" else f"max: {most}, "
     how = ("random: true, " if random else "") + ("ordered: true, " if ordered else "")
+    if several(who):
+        # Each of them chooses, and then it is done to all of the cards at once. [CR 101.4]
+        if ordered or any(
+            who in x for x in f if x not in (f"OwnedBy({who})", f"ControlledBy({who})")
+        ):
+            raise Refused("an order of cards of several players")
+        one, chooser = f"one of {slot}", f'Slot("chooser of {slot}")'
+        mine = {f"{x}({who})": f"{x}({chooser})" for x in ("OwnedBy", "ControlledBy")}
+        from_ = [mine.get(x, x) for x in f]
+        return (
+            f'ForEach(what: {who}, slot: "chooser of {slot}", do: ['
+            f'Choose(who: {chooser}, from: {listing(from_)}, {n}{how}slot: "{one}"), '
+            f'Note(what: Each([Slot("{slot}"), Slot("{one}")]), slot: "{slot}")])'
+        )
     return f'Choose({by}from: {listing(f)}, {n}{how}slot: "{slot}")'
+
+
+def several(who: str) -> bool:
+    """Whether these are several players, who have to be asked one after the other."""
+    return who.startswith(("Players", "Opponents", "Each(", "Those(", "All("))
 
 
 def several_targets(t: Text, p: str) -> Cards:

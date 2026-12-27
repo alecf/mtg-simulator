@@ -352,3 +352,224 @@ def test_all_of_a_kind() -> None:
 def test_refused(text: str) -> None:
     with pytest.raises(Refused):
         meaning(text)
+
+
+# ---- Permanent permission, and what is known of hidden cards ----
+
+
+def test_the_top_card_is_seen_and_may_be_cast() -> None:
+    """[CR 401.5, 601.3]"""
+    name = new(
+        "Test Oracle",
+        "You may look at the top card of your library any time.\n"
+        "You may cast creature spells from the top of your library.",
+        "Enchantment",
+    )
+
+    def can_cast(t: Known) -> bool:
+        view, d = t.game.observe(0), t.game.decision
+        assert d and isinstance(d.kind, T.ChooseOne)
+        ids = {c.id for c in view.players[0].library.values()}
+        return any(isinstance(o, T.Cast) and o.card in ids for o in d.kind.options)
+
+    t = Known(["Runeclaw Bear", "Shock"], mine=[name])
+    assert [c.name for c in t.game.observe(0).players[0].library.values()] == ["Runeclaw Bear"]
+    assert not t.game.observe(1).players[0].library
+    assert can_cast(t)
+    # Shock isn't a creature spell.
+    assert not can_cast(Known(["Shock"], mine=[name]))
+
+
+def test_lands_from_the_graveyard() -> None:
+    name = new("Test Crucible", "You may play lands from your graveyard.", "Artifact")
+    t = Known([], mine=[name], graveyard=["Forest", "Shock"])
+    assert t.options(T.PlayLand, "Forest") and not t.options(T.Cast, "Shock")
+    t = Known([], graveyard=["Forest"])
+    assert not t.options(T.PlayLand, "Forest")
+
+
+def test_returns_itself_only_from_the_graveyard() -> None:
+    """[CR 113.6m]"""
+    name = new(
+        "Test Phoenix",
+        "Whenever a land you control enters, you may return this card from your graveyard to the "
+        "battlefield.",
+        "Creature — Zombie",
+    )
+    t = Known([], hand=["Forest"], graveyard=[name])
+    t.land("Forest")
+    assert name in t.names() and t.names("graveyard") == []
+    t = Known([], hand=["Forest", name])
+    t.land("Forest")
+    assert t.names("hand") == [name]
+
+
+# ---- Cards exiled by a permanent ----
+
+
+def test_the_exiled_cards_come_back() -> None:
+    """[CR 607.2a]"""
+    name = new(
+        "Test Sanctum",
+        "{2}: Exile target creature you control.\n"
+        "{1}, Sacrifice this artifact: Return all cards exiled with this artifact to the "
+        "battlefield under your control.",
+        "Artifact",
+    )
+    t = Known([], mine=[name, "Runeclaw Bear", "Goblin Piker"])
+    t.activate(name, "Runeclaw Bear")
+    assert t.names("exile") == ["Runeclaw Bear"] and t.names() == ["Goblin Piker", name]
+    t.activate(name, nth=1)
+    assert t.names() == ["Goblin Piker", "Runeclaw Bear"] and t.names("exile") == []
+
+
+def test_the_exiled_card_goes_back_to_its_hand() -> None:
+    name = new(
+        "Test Fiend",
+        "When this creature enters, target opponent reveals their hand and you choose a nonland "
+        "card from it. Exile that card.\n"
+        "When this creature leaves the battlefield, return the exiled card to its owner's hand.",
+        "Creature — Zombie",
+    )
+    t = Known([], [name, "Shock"], their_hand=["Runeclaw Bear", "Forest"])
+    t.cast(name, OPPONENT)
+    assert t.names("exile", 1) == ["Runeclaw Bear"] and t.names("hand", 1) == []
+    t.cast("Shock", t.the(name).id)
+    assert t.names("exile", 1) == [] and t.names("hand", 1) == ["Runeclaw Bear"]
+
+
+def test_two_exiling_abilities_are_not_told_apart() -> None:
+    with pytest.raises(Refused):
+        meaning(
+            "When this creature enters, exile target creature.\n"
+            "When this creature dies, exile target artifact.\n"
+            "{2}: Return the exiled card to its owner's hand.",
+            "Creature — Zombie",
+        )
+
+
+# ---- Whoever does it ----
+
+
+@pytest.mark.parametrize("top", [True, False])
+def test_the_owner_chooses_top_or_bottom(top: bool) -> None:
+    name = new(
+        "Test Voyage Home",
+        "Target creature's owner puts it on their choice of the top or bottom of their library.",
+    )
+    t = Known([], [name, look(1)], theirs=["Runeclaw Bear"])
+    t.cast(name, "Runeclaw Bear", yes=top)
+    assert t.names(player=1) == [] and t.size_of(1) == len(REST) + 1
+    t.cast("Test Look 1", OPPONENT)
+    assert t.names("hand", 1) == (["Runeclaw Bear"] if top else [])
+
+
+def test_all_choose_before_anything_enters() -> None:
+    """[CR 101.4]"""
+    name = new(
+        "Test Tell",
+        "Each player may put a creature card from their hand onto the battlefield.",
+    )
+    t = Known([], [name, "Runeclaw Bear"], their_hand=["Goblin Piker", "Shock"])
+    t.cast(name, "Runeclaw Bear", "Goblin Piker")
+    assert t.names() == ["Runeclaw Bear"] and t.names(player=1) == ["Goblin Piker"]
+    t = Known([], [name, "Shock"], their_hand=["Goblin Piker"])
+    t.cast(name)  # Nobody wants to.
+    assert t.names() == t.names(player=1) == []
+
+
+def test_each_player_decides_about_all_of_it() -> None:
+    name = new("Test Technique", "Each player may discard their hand and draw two cards.")
+    t = Known(["Shock", "Shock"], [name, "Runeclaw Bear"], their_hand=["Goblin Piker"])
+    t.cast(name, yes=False)
+    assert t.names("hand") == ["Runeclaw Bear"] and t.names("hand", 1) == ["Goblin Piker"]
+    t = Known(["Shock", "Shock"], [name, "Runeclaw Bear"], their_hand=["Goblin Piker"])
+    t.cast(name)
+    assert t.names("hand") == ["Shock", "Shock"] and len(t.cards("hand", 1)) == 2
+    assert t.names("graveyard", 1) == ["Goblin Piker"]
+
+
+def test_a_permanent_that_nobody_targets() -> None:
+    name = new(
+        "Test Skaab",
+        "When this creature enters, return another creature you control to its owner's hand.",
+        "Creature — Zombie",
+    )
+    t = Known([], [name], ["Runeclaw Bear"], ["Goblin Piker"])
+    t.cast(name)
+    assert t.names() == [name] and t.names("hand") == ["Runeclaw Bear"]
+    t = Known([], [name], theirs=["Goblin Piker"])
+    t.cast(name)
+    assert t.names() == [name] and t.names(player=1) == ["Goblin Piker"]
+
+
+# ---- Cast from the graveyard, and exiled afterwards ----
+
+
+def test_cast_from_the_graveyard_and_exiled() -> None:
+    """[CR 614.6]"""
+    name = new(
+        "Test Gearhulk",
+        "You may cast target instant or sorcery card from your graveyard without paying its mana "
+        "cost. If that spell would be put into your graveyard, exile it instead.",
+    )
+    t = Known([], [name], graveyard=["Shock", "Runeclaw Bear"])
+    t.cast(name, "Shock", "Shock", OPPONENT)
+    assert t.life()[1] == 18 and t.names("exile") == ["Shock"]
+    assert t.names("graveyard") == ["Runeclaw Bear", name]
+    t = Known([], [name], graveyard=["Shock"])
+    t.cast(name, "Shock", yes=False)
+    assert t.life()[1] == 20 and t.names("exile") == []
+
+
+# ---- Names ----
+
+
+def test_the_chosen_name() -> None:
+    """[CR 201.4]"""
+    ron = meaning(
+        "As this enchantment enters, choose a nonland card name.\n"
+        "Spells with the chosen name can't be cast.",
+        "Enchantment",
+    )
+    assert "CardNames([Not(Type(Land))])" in ron
+    assert 'Cant(what: Use(Spells(what: [Chosen("name")])))' in ron
+    # Without a name that was chosen there is none.
+    with pytest.raises(Refused):
+        meaning("Target player discards all cards with that name.")
+
+
+# ---- Who does what ----
+
+
+def test_who_shuffles_did_search() -> None:
+    ron = meaning(
+        "When this creature enters, you may search your library for a Forest card, reveal it, "
+        "put it into your hand, then shuffle.",
+        "Creature — Bear",
+    )
+    assert "Shuffle()])]))])" in ron and ron.count("Shuffle") == 1
+    name = new(
+        "Test Courier",
+        "Search your library for a Dragon card, reveal it, put it into your hand, then shuffle. "
+        "If you don't put a card into your hand this way, draw a card.",
+    )
+    t = Known(["Shock"], [name])
+    t.cast(name)
+    assert t.size_of() == len(REST)
+
+
+def test_a_new_paragraph_is_about_you() -> None:
+    name = new("Test Ravel", "Target opponent discards a card.\nDraw a card.")
+    t = Known(["Runeclaw Bear"], [name], their_hand=["Shock"])
+    t.cast(name, OPPONENT)
+    assert t.names("hand") == ["Runeclaw Bear"] and t.size_of(1) == len(REST)
+
+
+def test_all_that_comes_when_you_do() -> None:
+    """[CR 603.12]"""
+    with pytest.raises(Refused):
+        meaning(
+            "You may sacrifice a creature. When you do, choose a nonland card name, then target "
+            "player reveals their hand and discards all cards with that name.",
+        )

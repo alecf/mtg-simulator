@@ -202,6 +202,8 @@ AFTER: list[Callable[[Text, str, list[str]], None]] = []
 NAMED_LATER: list[Callable[[list[str], list[str]], list[str]]] = []
 #: Given the abilities of a card, they add what one of them has to remember for another.
 TOGETHER: list[Callable[[Parser, list[str]], list[str]]] = []
+#: The same for all of the abilities of a face, chapters and levels as well.
+OF_FACE: list[Callable[[Parser, list[str]], list[str]]] = []
 
 #: What the modules in `mtg_cards/rules` add to the methods of `Text`: by the name of a method, patterns
 #: and what they mean. They are tried where the method itself refuses.
@@ -683,6 +685,8 @@ class Text:
         return who
 
     def x(self) -> str:
+        if not self.has_x and "HasX" in self.when and self.when.startswith("Casts("):
+            return "XOf(Triggering)"  # "Whenever you cast a spell with {X} in its mana cost".
         if not self.has_x:
             raise Refused("X isn't announced")
         self.used_x = True
@@ -795,6 +799,8 @@ class Text:
             try:
                 if sep.startswith((",", " and")) and re.search(r"\binstead\b", clause):
                     raise Refused(clause)  # The rest would happen in either case.
+                if sep != ". " and rest and re.search(r"\b[Ww]hen (?:you|they) do, ", clause):
+                    raise Refused(text)  # All of that comes later.
                 if sep in (" and ", ", and ") and re.match(r"[^.]*\bunless\b", rest):
                     raise Refused(text)  # Perhaps only if both aren't to happen.
                 found = state.clause(clause)
@@ -855,6 +861,7 @@ class Text:
         raise Refused(f"clause {text!r}")
 
     def body(self, text: str) -> str:
+        self.subject = None  # Who a condition was about isn't who does this.
         return self.finish(self.effects(text))
 
     def finish(self, effects: list[str]) -> str:
@@ -1614,13 +1621,14 @@ class Text:
                     break
                 else:
                     raise failed
-            extra += f"zone: {t.works_in}, " if t.works_in else ""
             t.can_say_where = False
             if "\n" in effect:
                 head, *options = effect.split("\n")
                 body = t.modal(head[:1].upper() + head[1:], [o.removeprefix("• ") for o in options])
             else:
                 body = t.body(effect)
+            # The effect can say that as well: "return this card from your graveyard to your hand".
+            extra += f"zone: {t.works_in}, " if t.works_in else ""
             return f"Triggered(when: {when}, {only_if}{extra}body: {body})"
         raise failed
 
@@ -2400,36 +2408,6 @@ def bounce(t: Text, m: re.Match[str]) -> list[str]:
     return [f"Move(what: {t.moving(m[1])}, to: Hand)"]
 
 
-@rule(r"return an? (.+ you control) to its owner's hand")
-def bounce_own(t: Text, m: re.Match[str]) -> list[str]:
-    slot = t.new_slot()
-    return [
-        f'Choose(from: {listing(t.filters(m[1]))}, slot: "{slot}")',
-        f'Move(what: Slot("{slot}"), to: Hand)',
-    ]
-
-
-@rule(r"return (.*target .+ from your graveyard) to your hand")
-def regrow(t: Text, m: re.Match[str]) -> list[str]:
-    return [f"Move(what: {t.target(m[1])}, to: Hand)"]
-
-
-@rule(r"return (.*target .+ from your graveyard) to the battlefield( tapped)?")
-@rule(r"put (target .+ from a graveyard) onto the battlefield()( under your control)")
-def reanimate(t: Text, m: re.Match[str]) -> list[str]:
-    if m.lastindex == 3:
-        return [f"Move(what: {t.target(m[1])}, to: Battlefield, under: You)"]
-    tapped = ", tapped: true" if m[2] else ""
-    return [f"Move(what: {t.target(m[1])}, to: Battlefield{tapped})"]
-
-
-@rule(r"put (target .+) on (top|the bottom) of its owner's library")
-def tuck(t: Text, m: re.Match[str]) -> list[str]:
-    if "graveyard" in m[1]:
-        raise Refused("a card in a graveyard")
-    return [f"Move(what: {t.thing(m[1])}, to: Library{', bottom: true' if m[2] != 'top' else ''})"]
-
-
 @rule(r"(?:(you) )?(tap|untap) (.+)")
 def tap(t: Text, m: re.Match[str]) -> list[str]:
     return [f"{m[2].title()}({t.thing(m[3])})"]
@@ -2448,13 +2426,6 @@ def counter_unless(t: Text, m: re.Match[str]) -> list[str]:
     return [f'MayPay(who: Controller({what}), cost: [Mana("{m[2]}")], or_else: [Counter({what})])']
 
 
-@rule(rf"(?:({PLAYER}) )?draws? ({NUM}) cards?")
-def draw(t: Text, m: re.Match[str]) -> list[str]:
-    n = t.amount(m[2])
-    c = "" if n == "N(1)" else f", count: {n}"
-    return [f"Draw(who: {subject(t, m)}{c})"]
-
-
 def subject(t: Text, m: re.Match[str]) -> str:
     """Who does it: who is named, whoever did the last thing, or you."""
     if m[1]:
@@ -2466,27 +2437,6 @@ def subject(t: Text, m: re.Match[str]) -> str:
             raise Refused(f"who {verb}")
         return t.subject
     return "You"
-
-
-@rule(r"draw a card for each (.+)")
-@rule(r"draw cards equal to (.+)")
-def draw_each(t: Text, m: re.Match[str]) -> list[str]:
-    n = t.value(m[1]) if "equal" in m[0] else t.each(m[1])
-    return [f"Draw(who: You, count: {n})"]
-
-
-@rule(rf"(?:({PLAYER}) )?discards? ({NUM}) cards?( at random)?")
-def discard(t: Text, m: re.Match[str]) -> list[str]:
-    n = t.amount(m[2])
-    c = "" if n == "N(1)" else f", count: {n}"
-    return [f"Discard(who: {subject(t, m)}{c}{', random: true' if m[3] else ''})"]
-
-
-@rule(rf"(?:({PLAYER}) )?discards? (?:your|their) hand")
-def discard_hand(t: Text, m: re.Match[str]) -> list[str]:
-    who = subject(t, m)
-    cards = "[In(Hand)]" if who == "Players" else f"[In(Hand), OwnedBy({who})]"
-    return [f"Discard(who: {who}, these: All({cards}))"]
 
 
 @rule(rf"(?:({PLAYER}) )?(gain|lose)s? ({NUM}) life")
@@ -2795,120 +2745,9 @@ def predefined(t: Text, m: re.Match[str]) -> list[str]:
 LAND = r"[Ss]earch your library for (?:an?|up to (\w+)) (.+? cards?),"
 
 
-@rule(LAND + r" put (?:it|that card|them) onto the battlefield( tapped)?, then shuffle")
-def fetch(t: Text, m: re.Match[str]) -> list[str]:
-    slot = t.new_slot()
-    most = count(m[1], "max") if m[1] else ""
-    return [
-        f'Search(what: {listing(t.filters(m[2], "card"))}{most}, slot: "{slot}")',
-        f'Move(what: Slot("{slot}"), to: Battlefield{", tapped: true" if m[3] else ""})',
-        "Shuffle()",
-    ]
-
-
-@rule(
-    LAND
-    + r" (reveal (?:it|that card|them), )?put (?:it|that card|them) into your hand, then shuffle"
-)
-def tutor(t: Text, m: re.Match[str]) -> list[str]:
-    slot = t.new_slot()
-    most = count(m[1], "max") if m[1] else ""
-    # Any card needn't be revealed, and has to be found.
-    what = t.filters(m[2], "card")
-    if bool(what) != bool(m[3]):
-        raise Refused(m[0])
-    reveal = ", reveal: true" if m[3] else ""
-    first = f"what: {listing(what)}{most}{reveal}, " if what else most[2:] + (", " if most else "")
-    return [f'Search({first}slot: "{slot}")', f'Move(what: Slot("{slot}"), to: Hand)', "Shuffle()"]
-
-
-@rule(
-    r"search your library for up to two basic land cards, reveal those cards, put one onto the "
-    r"battlefield tapped and the other into your hand, then shuffle"
-)
-def cultivate(t: Text, m: re.Match[str]) -> list[str]:
-    # If there is only one, it goes onto the battlefield.
-    return [
-        'Search(what: [Type(Land), Supertype(Basic)], max: N(2), reveal: true, slot: "found")',
-        'Choose(from: [In(Library), Among(Slot("found"))], slot: "it")',
-        'Move(what: Slot("it"), to: Battlefield, tapped: true)',
-        'Move(what: Those(Slot("found"), [Not(Among(Slot("it")))]), to: Hand)',
-        "Shuffle()",
-    ]
-
-
-@rule(rf"look at the top ({NUM}) cards of your library, then put them back in any order")
-def ponder(t: Text, m: re.Match[str]) -> list[str]:
-    n = 'Count(Slot("top"))'
-    return [
-        f'Note(what: Top(count: {number(m[1])}), slot: "top")',
-        'Reveal(what: Slot("top"), to: You)',
-        f'Choose(from: [In(Library), Among(Slot("top"))], min: {n}, max: {n}, ordered: true, '
-        'slot: "order")',
-        'Arrange(Slot("order"))',
-    ]
-
-
 @rule(r"you may shuffle")
 def may_shuffle(t: Text, m: re.Match[str]) -> list[str]:
     return ["May(then: [Shuffle()])"]
-
-
-@rule(
-    rf"look at the top ({NUM}) cards of your library\. Put one of them into your hand and the "
-    r"(?:rest|other) (on the bottom of your library in (?:any|a random) order|into your graveyard)"
-)
-def dig(t: Text, m: re.Match[str]) -> list[str]:
-    to = "Graveyard" if "graveyard" in m[2] else "Library, bottom: true"
-    if "random" in m[2]:
-        to += ", random: true"
-    return [
-        f'Note(what: Top(count: {number(m[1])}), slot: "top")',
-        'Reveal(what: Slot("top"), to: You)',
-        'Choose(from: [In(Library), Among(Slot("top"))], slot: "it")',
-        'Move(what: Slot("it"), to: Hand)',
-        f'Move(what: Those(Slot("top"), [Not(Among(Slot("it")))]), to: {to})',
-    ]
-
-
-@rule(
-    rf"look at the top ({NUM}) cards of your library\. "
-    rf"(You may reveal|You may put|Put) (an?|up to {NUM}) (.+?) from among them "
-    r"(and put (?:it|them) into your hand|onto the battlefield(?: tapped)?)\. Put the rest "
-    r"(on the bottom of your library in (?:any|a random) order|into your graveyard)"
-)
-def dig_for(t: Text, m: re.Match[str]) -> list[str]:
-    shown, many, to_hand = "reveal" in m[2], m[3].startswith("up to "), "hand" in m[5]
-    if shown != to_hand or (m[2] == "Put" and not many):
-        raise Refused(m[2])
-    n = number(m[3].removeprefix("up to ")) if many else "N(1)"
-    f = listing(["In(Library)", 'Among(Slot("top"))', *t.filters(m[4], "card")])
-    to = "Graveyard" if "graveyard" in m[6] else "Library, bottom: true"
-    if "random" in m[6]:
-        to += ", random: true"
-    tapped = ", tapped: true" if "tapped" in m[5] else ""
-    return [
-        f'Note(what: Top(count: {number(m[1])}), slot: "top")',
-        'Reveal(what: Slot("top"), to: You)',
-        f'Choose(from: {f}, min: N(0), max: {n}, slot: "it")',
-        *(['Reveal(what: Slot("it"))'] if shown else []),
-        f'Move(what: Slot("it"), to: {"Hand" if to_hand else "Battlefield"}{tapped})',
-        f'Move(what: Those(Slot("top"), [Not(Among(Slot("it")))]), to: {to})',
-    ]
-
-
-@rule(
-    r"(target (?:player|opponent)) reveals their hand\. You choose (.+?) from it\. That player discards that card"
-)
-def duress(t: Text, m: re.Match[str]) -> list[str]:
-    who = t.player(m[1])
-    what = re.sub(r"^an? ", "", m[2])
-    f = listing(["In(Hand)", f"OwnedBy({who})", *t.filters(what, "card")])
-    return [
-        f"Reveal(what: All([In(Hand), OwnedBy({who})]))",
-        f'Choose(from: {f}, slot: "it")',
-        f'Discard(who: {who}, these: Slot("it"))',
-    ]
 
 
 @rule(r"add (.+)")
@@ -2980,13 +2819,20 @@ def transform(t: Text, m: re.Match[str]) -> list[str]:
 def may(t: Text, m: re.Match[str]) -> list[str]:
     if ". " in m[1] or re.match(r"(?:play|cast|pay|look|reveal|choose|have) ", m[1]):
         raise Refused(m[1])
+    t.subject = None
     return [f"May(then: {listing(t.effects(m[1] + '.'))})"]
 
 
 @rule(r"([^.]+)\. If ([^.,]+), (?:instead ([^.]+)|([^.]+) instead)")
 def instead(t: Text, m: re.Match[str]) -> list[str]:
     begun, before = t.begun, len(t.targets)
-    usual = t.clause(m[1])
+    try:
+        usual = t.clause(m[1])
+    except Refused:
+        # "Search your library for a card, put it into your hand, then shuffle" is one thing to do.
+        usual = t.effects(m[1] + ".")
+        if begun or not usual[0].startswith("Search(") or not (m[3] or "").startswith("search"):
+            raise
     then, middle = deepcopy(t), len(t.targets)
     then.condition(m[2])  # Which "it" may be about.
     cond, text = t.condition(m[2]), spell_does(t, m[2], m[3] or m[4])
@@ -3034,6 +2880,7 @@ def conditional(t: Text, m: re.Match[str]) -> list[str]:
     if ". " in m[2] or re.search(r"\binstead\b", m[2]):
         raise Refused(m[2])
     cond, before = t.condition(m[1]), len(t.targets)
+    t.subject = None
     unclear = t.unclear
     if re.match(r"~ (?:is|has|isn't|doesn't)\b", m[1]) and not (t.targets or t.spell):
         # "It" is not something that was made before.
@@ -4079,11 +3926,6 @@ def take_hidden(t: Text, m: re.Match[str]) -> list[str]:
     if len(re.findall(r"[Hh]ideaway \d", t.cards.about)) != 1:
         raise Refused("which exiled card")
     return ['Move(what: Linked("exiled"), to: Hand)']
-
-
-@rule(r"target player discards a card for each (.+)")
-def discard_each(t: Text, m: re.Match[str]) -> list[str]:
-    return [f"Discard(who: {t.player('target player')}, count: {t.each(m[1])})"]
 
 
 @rule(r"(~|it) becomes an artifact creature")
@@ -5979,83 +5821,6 @@ HOW_LONG = "(" + "|".join(UNTIL) + ")"
 
 
 @rule(
-    rf"exile the top (?:({NUM}) )?cards? of your library\. "
-    rf"you may play (?:it|them|that card|those cards) {HOW_LONG}"
-)
-@rule(
-    rf"exile the top (?:({NUM}) )?cards? of your library\. "
-    rf"{HOW_LONG}, you may play (?:it|them|that card|those cards)"
-)
-def impulse(t: Text, m: re.Match[str]) -> list[str]:
-    slot = t.new_slot()
-    c = f"count: {t.amount(m[1])}" if m[1] else ""
-    return [
-        f'Move(what: Top({c}), to: Exile, slot: "{slot}")',
-        f'Rules(rules: [MayPlay(what: Slot("{slot}"))]{UNTIL[m[2].lower()]})',
-    ]
-
-
-@rule(r"you may put an? ([^.]+?) from your hand onto the battlefield( tapped)?")
-def put_from_hand(t: Text, m: re.Match[str]) -> list[str]:
-    slot, what = t.new_slot(), [*t.filters(m[1], "card"), "In(Hand)", "OwnedBy(You)"]
-    return [
-        f'Choose(from: {listing(what)}, min: N(0), slot: "{slot}")',
-        f'Move(what: Slot("{slot}"), to: Battlefield{", tapped: true" if m[2] else ""})',
-    ]
-
-
-@rule(
-    rf"mill ({NUM}) cards(?:\. Then|\.|, then) (you may )?put (an?|up to \w+) ([^.]*?cards?) "
-    r"from among (?:them|the milled cards|those cards) (into your hand|onto the battlefield)( tapped)?"
-)
-def mill_and_put(t: Text, m: re.Match[str]) -> list[str]:
-    milled, slot = t.new_slot(), t.new_slot()
-    what = [*t.filters(m[4], "card"), "In(Graveyard)", f'Among(Slot("{milled}"))']
-    few = m[3].removeprefix("up to ")
-    least = ", min: N(0)" if m[2] or few != m[3] else ""
-    to = "Hand" if "hand" in m[5] else f"Battlefield{', tapped: true' if m[6] else ''}"
-    return [
-        f'Mill(who: You{count(m[1])}, slot: "{milled}")',
-        f'Choose(from: {listing(what)}{least}{count(few, "max")}, slot: "{slot}")',
-        f'Move(what: Slot("{slot}"), to: {to})',
-    ]
-
-
-@rule(r"return an? ([^.]*card) from your graveyard to (your hand|the battlefield)( tapped)?")
-def return_one(t: Text, m: re.Match[str]) -> list[str]:
-    slot = t.new_slot()
-    to = "Hand" if "hand" in m[2] else f"Battlefield{', tapped: true' if m[3] else ''}"
-    return [
-        f'Choose(from: {listing(t.filters(m[1] + " from your graveyard"))}, slot: "{slot}")',
-        f'Move(what: Slot("{slot}"), to: {to})',
-    ]
-
-
-@rule(r"return (all [^.]*cards from your graveyard) to (your hand|the battlefield)( tapped)?")
-def return_all(t: Text, m: re.Match[str]) -> list[str]:
-    to = "Hand" if "hand" in m[2] else f"Battlefield{', tapped: true' if m[3] else ''}"
-    return [f"Move(what: {t.thing(m[1])}, to: {to})"]
-
-
-@rule(r"search your library for a card, put (?:it|that card) into your hand, then shuffle")
-def tutor_any(t: Text, m: re.Match[str]) -> list[str]:
-    slot = t.new_slot()
-    return [f'Search(slot: "{slot}")', f'Move(what: Slot("{slot}"), to: Hand)', "Shuffle()"]
-
-
-@rule(
-    r"search your library for an? ([^.,]+ card), put (?:it|that card) into your graveyard, then shuffle"
-)
-def entomb(t: Text, m: re.Match[str]) -> list[str]:
-    slot = t.new_slot()
-    return [
-        f'Search(what: {listing(t.filters(m[1], "card"))}, slot: "{slot}")',
-        f'Move(what: Slot("{slot}"), to: Graveyard)',
-        "Shuffle()",
-    ]
-
-
-@rule(
     r"(target .+? you control|~) (fights|deals damage equal to its power to) (up to one )?(other )?target (.+)"
 )
 def bite(t: Text, m: re.Match[str]) -> list[str]:
@@ -6158,17 +5923,6 @@ def return_front(t: Text, m: re.Match[str]) -> list[str]:
     if t.targets or t.moved:
         raise Refused(m[0])
     return ["Move(what: This, to: Exile)", "Move(what: Now(This), to: Battlefield, under: You)"]
-
-
-@rule(r"exile target (player|opponent)'s graveyard")
-def no_graveyard(t: Text, m: re.Match[str]) -> list[str]:
-    who = t.target(f"target {m[1]}")
-    return [f"Move(what: All([In(Graveyard), OwnedBy({who})]), to: Exile)"]
-
-
-@rule(r"shuffle (.*target cards? from your graveyard) into your library")
-def shuffle_in(t: Text, m: re.Match[str]) -> list[str]:
-    return [f"Move(what: {t.thing(m[1])}, to: Library)", "Shuffle()"]
 
 
 @rule(r"(double) the power and toughness of (.+?) until end of turn")
@@ -6627,6 +6381,8 @@ class Parser:
             abilities = framed(self, c, names, text, has_x)
         else:
             abilities = self.abilities(text, spell, has_x)
+        for f in OF_FACE:
+            abilities = f(self, abilities)
         for at, stat, v in defined:
             says = rf"(?:Defines\(|Replace\(would: Enter\().*\bBase\([^\n]*\b{stat}: "
             if not any(re.match(says, a) for a in abilities):
@@ -6823,7 +6579,11 @@ class Parser:
                 raise Refused("modes and more")
             body = t.modal(*split_modes(said[0]))
         else:
-            body = t.finish([e for s in said for e in t.effects(s)])
+            found = []
+            for s in said:
+                t.subject = t.same = None  # What the last paragraph said they do isn't said here.
+                found += t.effects(s)
+            body = t.finish(found)
         return body, t.used_x
 
 

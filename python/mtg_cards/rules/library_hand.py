@@ -15,9 +15,18 @@ def by(who: str) -> str:
     return "" if who == "You" else f"who: {who}, "
 
 
+def times_each(t: Text, n: str, each: str) -> str:
+    """How many "two cards for each creature you control" are."""
+    times = re.fullmatch(r"N\((\d+)\)", t.amount(n))
+    if not times:
+        raise Refused(f"{n} for each {each}")
+    c = t.each(each)
+    return c if times[1] == "1" else f"Times({times[1]}, {c})"
+
+
 @rule(rf"(?:({WHO}) )?(may )?discards? (.+)")
 def discards(t: Text, m: re.Match[str]) -> list[str]:
-    who, p = by_whom(t, m[1]), m[3]
+    who, p = by_whom(t, m[1], m[0]), m[3]
     if "unless" in p or " and " in p.replace(" and/or ", " "):
         raise Refused(m[0])
     hand = ["In(Hand)", *([] if who == "Players" else [f"OwnedBy({who})"])]
@@ -45,6 +54,8 @@ def discards(t: Text, m: re.Match[str]) -> list[str]:
             chooses(who, [*hand, *kind_of(t, n[2])], "N(0)", most, picked, False, False),
             f'Discard(who: {who}, these: Slot("{picked}"), slot: "{slot}")',
         ]
+    elif n := re.fullmatch(rf"({NUM}) cards? for each (.+)", p):
+        out = [f'Discard(who: {who}, count: {times_each(t, n[1], n[2])}, slot: "{slot}")']
     elif n := re.fullmatch(rf"({NUM}) (.+?)( at random)?", p):
         count_ = t.amount(n[1])
         f = kind_of(t, n[2])
@@ -56,13 +67,9 @@ def discards(t: Text, m: re.Match[str]) -> list[str]:
             much = ""
     elif n := re.fullmatch(r"(?:cards equal to|a number of cards equal to) (.+)", p):
         out = [f'Discard(who: {who}, count: {t.value(n[1])}, slot: "{slot}")']
-    elif n := re.fullmatch(r"(a card|two cards) for each (.+)", p):
-        each = t.each(n[2])
-        c = each if n[1] == "a card" else f"Times(2, {each})"
-        out = [f'Discard(who: {who}, count: {c}, slot: "{slot}")']
     else:
         raise Refused(m[0])
-    cards = Cards(f'Slot("{slot}")', many, "", who, "discarded")
+    cards = Cards(f'Slot("{slot}")', many, "Graveyard", who, "discarded")
     remember(t, pile=cards, taken=(), one=cards, chosen=bool(m[2]))
     t.much = much or None
     if m[2]:
@@ -72,7 +79,7 @@ def discards(t: Text, m: re.Match[str]) -> list[str]:
 
 @rule(rf"(?:({WHO}) )?(may )?draws? (.+)")
 def draws(t: Text, m: re.Match[str]) -> list[str]:
-    who, p = by_whom(t, m[1]), m[3]
+    who, p = by_whom(t, m[1], m[0]), m[3]
     before: list[str] = []
     if n := re.fullmatch(rf"({NUM}) (?:additional |more )?cards?", p):
         c = t.amount(n[1])
@@ -91,11 +98,7 @@ def draws(t: Text, m: re.Match[str]) -> list[str]:
     elif n := re.fullmatch(r"(?:cards equal to|a number of cards equal to) (.+)", p):
         c = t.value(n[1])
     elif n := re.fullmatch(rf"({NUM}) cards? for each (.+)", p):
-        k, each = t.amount(n[1]), t.each(n[2])
-        times = re.fullmatch(r"N\((\d+)\)", k)
-        if not times:
-            raise Refused(m[0])
-        c = each if times[1] == "1" else f"Times({times[1]}, {each})"
+        c = times_each(t, n[1], n[2])
     else:
         raise Refused(m[0])
     out = [*before, f"Draw(who: {who}{'' if c == 'N(1)' else f', count: {c}'})"]
