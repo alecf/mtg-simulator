@@ -41,6 +41,9 @@ def each_in_its_words(t: Text, m: re.Match[str]) -> list[str]:
         front = [str(t.adjective(word))]
     elif own != sorted(own) or not own[-1]:
         raise Refused(f"what goes with what: {m[0]!r}")
+    # "Merfolk or Kithkin creature": there are Merfolk that aren't creatures.
+    if n := re.fullmatch(r"[A-Z][\w'-]+ (creatures?|permanents?)", items[-1]):
+        items = [f"{i} {n[1]}" if re.fullmatch(r"[A-Z][\w'-]+", i) else i for i in items]
     # Whose they are comes last, and is said of all of them.
     whose = t.filters("creature" + m[2])[1:] if m[2] else []
     return [one_of([all_of(t.filters(i)) for i in items]), *front, *whose]

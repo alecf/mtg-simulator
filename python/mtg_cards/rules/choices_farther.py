@@ -633,7 +633,7 @@ PARTS: Table = {
         "",
         ["(what: [Player])"],
         [
-            'ChooseNumber(max: N(1000000), slot: "n")',
+            'ChooseNumber(max: N(9999), slot: "n")',
             f'Destroy(All([OneOf([{ARTIFACT}, {CREATURE}]), ManaValue(Eq, Stored("n"))]))',
             "Reveal(what: All([In(Hand), OwnedBy(Target(0))]))",
             f'Discard(who: Target(0), these: All([In(Hand), OwnedBy(Target(0)), Not({LAND}), ManaValue(Eq, Stored("n"))]))',

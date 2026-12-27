@@ -268,7 +268,7 @@ CLAUSES |= {
         [],
         [
             'Mill(who: You, count: N(4), slot: "milled")',
-            f'Choose(from: [In(Graveyard), Among(Slot("milled")), OneOf([{PERMANENT}])], min: N(0), slot: "it")',
+            f'Choose(from: [OneOf([In(Graveyard), In(Exile)]), Among(Slot("milled")), OneOf([{PERMANENT}])], min: N(0), slot: "it")',
             f'Move(what: {IT}, to: Hand, slot: "back")',
             f"If(cond: AnyOf([{some('s').replace('Slot("s")', 'All([Subtype("Squirrel"), ControlledBy(You)])')}, "
             f'Is(Slot("back"), [Subtype("Squirrel")])]), then: [Create(token: Named(Food))])',
