@@ -1398,6 +1398,13 @@ class Text:
             raise Refused(p)
         if "Other" in event and self.it not in (None, "This"):
             raise Refused("other than which")
+        if (
+            "Other" in event
+            and "Casts(" in event
+            and not (self.spell or re.search(r"\bthis spell\b", self.cards.about))
+        ):
+            # A permanent isn't the spell that it was, which would count as another one. [CR 400.7]
+            raise Refused("another than which")
         if re.search(r"Step\(|MainPhase\(|State\(|Triggers|first:", event):
             raise Refused(p)
         if count != "N(1)":
