@@ -497,6 +497,17 @@ decklist) until a card has been brought in without being shown.
 - **Triggered abilities go on the stack in a random order** unless that is turned off. Then "Random order", or
   space, does it for those that are waiting.
   If the engine has no advice, such as when only a source with a side effect would do, the player is asked.
+- **The battlefield never scrolls or cuts anything off.** `arrange` in `index.html` is a function without a page: it
+  makes cards smaller first (to 84 pixels), then lets them cover each other (62% of each stays visible, and what
+  there is to know is written there), then both. Lands have a band of their own, and stand beside the other
+  noncreatures if there is no height for another row. `test_playtest_board.py` checks it with Node, and the page
+  itself in Chrome if Playwright is there; without them those tests are skipped.
+- **What is the same in every way is one stack** (`like` in the view: everything of an object that this player
+  can see, except its id). Tokens and lands always are, other cards only when there isn't room. A click takes one of a stack.
+- **Attackers are chosen on the page, in any order,** and declared together (`Session.declare`), since the engine asks
+  creature by creature. If they can't attack like that, the session says which one is the reason, and nothing happens.
+- **Yellow is a thin line, red a wide band, orange dashed**, and attackers, blockers and targets have a sign as well,
+  so that nobody has to tell the colours apart.
 - **Graveyard order isn't asked** in the playtester.
 - **What cards say comes from Scryfall's bulk data**, because the engine knows what a card does but not its
   wording. The whole file (26 MB) is fetched at the first start and every 30 days, in the background, so no
