@@ -1,0 +1,30 @@
+// Invasion of Arcavios | db81ddf5
+(name: "Invasion of Arcavios", mana_cost: "{3}{U}{U}", types: [Battle], subtypes: ["Siege"], defense: 7, abilities: [Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [Search(zones: [Library, Graveyard, Outside], what: [OneOf([Type(Instant), Type(Sorcery)])], reveal: true, slot: "it"), Move(what: Slot("it"), to: Hand), Shuffle()]))], other: Back(name: "Invocation of the Founders", color_indicator: [Blue], types: [Enchantment], abilities: [Triggered(when: Casts(who: You, what: [OneOf([Type(Instant), Type(Sorcery)]), CastFrom(Hand)]), body: (effects: [May(then: [Copy(what: Triggering, new_targets: true)])]))]))
+
+- from the graveyard
+me hand: Invasion of Arcavios
+me graveyard: Shock; Memnite
+cast Invasion of Arcavios
+= me hand Shock
+
+- from the library
+me hand: Invasion of Arcavios
+me library: Memnite; Divination
+cast Invasion of Arcavios -> Divination
+= me hand Divination
+= opp saw Divination
+
+- shuffled
+me hand: Invasion of Arcavios
+me library: Divination; Memnite
+cast Invasion of Arcavios -> Divination
+= me top Wastes
+
+- the back
+me: Invasion of Arcavios (transformed)
+me hand: Shock; Shock; Memnite
+me graveyard: Skaab Ruinator
+cast Shock -> opp; opp
+= opp life 16
+cast Memnite
+= me count Memnite 1

@@ -1,0 +1,31 @@
+// Medomai's Prophecy | 9a9e815a
+(name: "Medomai's Prophecy", mana_cost: "{1}{U}", types: [Enchantment], subtypes: ["Saga"], abilities: [Named(word: Chapter, n: N(1), ability: Spell(effects: [Act(act: Scry, count: N(2))])), Named(word: Chapter, n: N(2), ability: Spell(effects: [ChooseWord(from: CardNames([]), slot: "name"), Link("name")])), Named(word: Chapter, n: N(3), ability: Spell(effects: [If(cond: Not(Happened(when: Casts(who: You, what: [Chosen("name")]), during: Turn)), then: [Delayed(ability: (when: Casts(who: You, what: [Chosen("name")]), body: (effects: [Draw(who: You, count: N(2))])), this_turn: true, next: true)])])), Named(word: Chapter, n: N(4), ability: Spell(effects: [Reveal(what: Top(of: Players), to: You)]))])
+
+- the named one is worth two cards
+me hand: Medomai's Prophecy; Memnite; Memnite; Ornithopter
+me library: 10 Island
+cast Medomai's Prophecy
+to opp main
+to my main -> Memnite
+to opp main
+to my main
+cast Ornithopter
+= me hand 2 Memnite; 2 Island
+cast Memnite
+= me hand Memnite; 4 Island
+cast Memnite
+= me hand 4 Island
+
+- they see the top cards
+me hand: Medomai's Prophecy
+opp library: 3 Island; Shock
+me library: Island; Island; Island; Memnite
+cast Medomai's Prophecy
+to opp main
+to my main -> Memnite
+to opp main
+to my main
+to opp main
+to my main
+= opp unseen Shock
+= me saw Island
