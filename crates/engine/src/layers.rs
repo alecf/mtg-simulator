@@ -703,7 +703,9 @@ impl Game {
         // What a resolved spell or ability does is settled, so it depends on nothing, except
         // that the subtypes it gives have to fit the card types. [CR 205.3d]
         let types = left.iter().any(|e| e.parts(layer).any(sets_types));
-        let fits = |e: &Active| types && e.parts(layer).any(gives_subtypes);
+        let fits = |e: &Active| {
+            types && e.parts(layer).any(gives_subtypes) && !fits_whatever_it_was(e, layer)
+        };
         let settled = |e: &Arc<Active>| matches!(e.source, Source::Stored(_)) && !fits(e);
         if n == 1 || left.iter().all(settled) {
             return 0;
@@ -1301,6 +1303,21 @@ fn sets_types(m: &Modify) -> bool {
 }
 fn gives_subtypes(m: &Modify) -> bool {
     matches!(m, Modify::Subtypes { .. } | Modify::ChosenType { .. } | Modify::EverySubtype(_))
+}
+/// Whether the subtypes that it gives fit the card types that it gives itself, as in "becomes a 3/3
+/// Turtle artifact creature", so that nothing else decides whether they do. [CR 205.3d]
+fn fits_whatever_it_was(e: &Active, layer: Layer) -> bool {
+    let mut types = CardTypes::EMPTY;
+    e.parts(layer).all(|m| {
+        let fits = match m {
+            Modify::Subtypes { types: new, .. } => new.iter().all(|t| t.kind().fits(types)),
+            Modify::EverySubtype(kind) => kind.fits(types),
+            Modify::ChosenType { .. } => false,
+            _ => true,
+        };
+        types = types_after(types, m);
+        fits
+    })
 }
 /// [CR 205.1a, 205.1b]
 fn types_after(now: CardTypes, m: &Modify) -> CardTypes {
