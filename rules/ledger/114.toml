@@ -45,6 +45,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/planeswalkers.rs::an_emblem",
+  "crates/cards/tests/rules/wanted_last.rs::an_emblem_knows_the_word",
 ]
 
 ["114.5"]

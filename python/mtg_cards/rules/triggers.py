@@ -32,7 +32,8 @@ NTH = {"first": 1, "second": 2, "third": 3, "fourth": 4, "fifth": 5, "sixth": 6,
 
 KIND = rf"(?:{'|'.join([*TYPES, 'permanent'])}|[A-Z]\w+)"
 HOST = rf"(?:enchanted|equipped|fortified) {KIND}"
-OTHERS = "Those(Players, [Not(Among(You))])"
+# A player fits only what says something of players, and "not you" alone does not.
+OTHERS = "Those(Players, [Player, Not(Among(You))])"
 #: Who can do something.
 SOMEBODY = {
     "you": "You", "a player": "Players", "an opponent": "Opponents",
