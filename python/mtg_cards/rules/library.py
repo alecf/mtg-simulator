@@ -241,7 +241,7 @@ def all_named(parser: object, abilities: list[str]) -> list[str]:
 #: What only one player is asked for: with several, the engine takes the first.
 ASKED = re.compile(
     r"\b(?:Choose|ChooseNumber|ChooseWord|May|MayPay|AddManaOf|ActivateMana|ExileUntil|CastFree|"
-    r"CastFor|CastPaying|Copy)\([^()]*?who: (?:Players|Opponents|Each\(|All\()"
+    r"CastFor|CastPaying|Copy)\((?!secret: true)[^()]*?who: (?:Players|Opponents|Each\(|All\()"
 )
 
 
@@ -430,6 +430,9 @@ def owner_of(t: Text, m: re.Match[str]) -> str:
         ref = f"Target({objects[0]})"
     else:
         ref = cards_or_thing(t, what).ref
+        if m[2] == "controller":
+            # Who controlled it as it left: a card in a graveyard has no controller.
+            ref = re.sub(r"^Now\((.+)\)$", r"\1", ref)
     t.subject = f"{m[2].title()}({ref})"
     return t.subject
 
