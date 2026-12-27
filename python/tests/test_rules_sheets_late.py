@@ -214,7 +214,7 @@ def test_what_stays_refused() -> None:
         "gain 3 life.",
         "You gain 1 life. Each player who doesn't loses 3 life.",
         "Exile target creature. Create a token that's a copy of it.",
-        "The next creature spell you cast this turn has convoke.",
+        "Exile up to two target cards from a single graveyard.",
     ):
         assert refused(card("Unclear Bear", text, "Sorcery")), text
     # It triggers once for all that the spell deals at the same time. [CR 603.2c]

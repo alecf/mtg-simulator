@@ -412,9 +412,16 @@ def all_named(parser: object, abilities: list[str]) -> list[str]:
             # `slot: "it"`, `dealt: "it"`; and `each: ..` goes through them as "it".
             if before.endswith("Note(what: Each(["):
                 continue  # One player's after the other's.
-            if not re.search(rf'(?:: |ThisWay\()"{m[1]}"', before) and not (
-                m[1] == "it" and "each: " in before
-            ):
+            each = m[1] == "it" and re.search(
+                r"each: |Static\(what: .+, does: \[(?:Boost|Base)\((?:(?!Gain\(|does: ).)*$", before
+            )  # Each of those that a static ability is about, too.
+            # Or what is added to it, one player after the other.
+            added = re.match(
+                r'(Slot\("[^"]+"\)), Slot\("[^"]+"\)\]\), slot: "([^"]+)"', text[m.start() :]
+            )
+            if added and added[2] == m[1]:
+                continue
+            if not re.search(rf'(?:: |ThisWay\()"{m[1]}"', before) and not each:
                 raise Refused(f"what {m[1]!r} is")
     return abilities
 
