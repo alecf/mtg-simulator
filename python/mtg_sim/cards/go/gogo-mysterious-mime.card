@@ -1,0 +1,20 @@
+// Gogo, Mysterious Mime | f4336137
+(name: "Gogo, Mysterious Mime", mana_cost: "{3}{R}", supertypes: [Legendary], types: [Creature], subtypes: ["Wizard"], power: 2, toughness: 2, abilities: [Triggered(when: Step(step: BeginCombat, whose: You), body: (targets: [(what: [Type(Creature), ControlledBy(You), Other])], effects: [May(then: [BecomeCopy(of: Target(0), except: [Is([Name("Gogo, Mysterious Mime")])], until: EndOfTurn), Lasting(what: Each([This, Target(0)]), does: [Boost(power: N(2)), Gain([Keyword(Haste)])]), Rules(rules: [Must(what: Attack(what: [Among(Each([This, Target(0)]))]))])])]))])
+
+- a copy
+me: Gogo, Mysterious Mime; Hill Giant (sick)
+to my combat -> yes
+= Gogo, Mysterious Mime 5/3
+= Hill Giant 5/3
+to my main2
+= opp life 10
+to opp main
+= Gogo, Mysterious Mime 2/2
+= Hill Giant 3/3
+
+- declined
+me: Gogo, Mysterious Mime; Hill Giant
+to my combat -> no
+= Gogo, Mysterious Mime 2/2
+to my main2
+= opp life 20
