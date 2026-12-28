@@ -29,6 +29,7 @@ tests = [
   "crates/cards/tests/rules/library_costs.rs::discarded_onto_the_battlefield",
   "crates/cards/tests/rules/library_words.rs::instead_of_countering",
   "crates/cards/tests/rules/most_played.rs::one_more_copy_of_a_spell",
+  "crates/cards/tests/rules/planes.rs::choosing_between_two_planes",
   "crates/cards/tests/rules/preventing.rs::counters_instead_of_damage",
   "crates/cards/tests/rules/preventing.rs::doubled_twice",
   "crates/cards/tests/rules/replacing.rs::from_anywhere",
@@ -151,6 +152,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/actions.rs::topography_tracker",
   "crates/cards/tests/rules/last_words_four.rs::tokens_under_another_players_control",
+  "crates/cards/tests/rules/planes.rs::choosing_between_two_planes",
   "crates/cards/tests/rules/preventing.rs::doubled_twice",
   "crates/cards/tests/rules/preventing.rs::two_giants",
   "crates/cards/tests/rules/replacing.rs::a_thief_each",

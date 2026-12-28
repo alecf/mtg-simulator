@@ -1,0 +1,11 @@
+// Butcher Orgg | 3bbcb60b
+// despite: the creature is part of what AssignsElsewhere says
+(name: "Butcher Orgg", mana_cost: "{4}{R}{R}{R}", types: [Creature], subtypes: ["Orgg"], power: 6, toughness: 6, abilities: [AssignsElsewhere(what: [This], divided: true)])
+
+- blocked, and still divided
+me: Butcher Orgg
+opp: Hill Giant; Memnite; Ornithopter
+attack Butcher Orgg | Memnite blocks Butcher Orgg -> yes; 1 to opp; 3 to Hill Giant; 0 to Memnite
+= opp life 19
+= opp graveyard Hill Giant; Ornithopter
+= Butcher Orgg damage 1

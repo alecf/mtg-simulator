@@ -236,6 +236,10 @@ class Table:
             kind, v = variant(v)
         if wanted in ("yes", "no"):
             return kind == wanted.capitalize()
+        if kind == "Assign" and (m := re.fullmatch(r"(\d+)(?: to (.+))?", wanted)):
+            name = label(pick, cards, me)["text"].partition(" to ")[2]
+            to = {"me": "you", "opp": "the opponent"}.get(m[2], m[2])
+            return bool(v[1] == int(m[1])) and (to is None or same(name, to))
         about = v[0] if kind in ("Attack", "Assign") else v
         if isinstance(about, dict) and kind in ("Take", "Skip", "Assign"):
             entity, about = variant(about)
@@ -249,8 +253,6 @@ class Table:
                 if kind in ("Number", "Assign")
                 else label(pick, cards, me)["text"].endswith(f" {wanted}")
             )
-        if kind == "Assign" and re.fullmatch(r"\d+ to .+", wanted):
-            return wanted.lower() in label(pick, cards, me)["text"].lower()
         if m := re.fullmatch(r"mode (\d+)", wanted):
             return kind == "Mode" and v == int(m[1]) - 1
         if m := re.fullmatch(r"kicked(?: (\d+))?", wanted):
@@ -448,7 +450,8 @@ class Table:
         elif what == "pay":
             self.turn_to(player)
             options = self.decision()["kind"]["Choose"]["options"]
-            ways = [i for i, o in enumerate(options) if variant(o)[0] in ("EndEffect", "Ignore")]
+            pays = ("EndEffect", "Ignore", "Offer")
+            ways = [i for i, o in enumerate(options) if variant(o)[0] in pays]
             if not ways:
                 raise Wrong("there is nothing to pay for")
             self.submit({"Choose": ways[0]})

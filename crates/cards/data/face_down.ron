@@ -106,6 +106,7 @@
             Move(what: Target(0), to: Exile),
             Move(
                 what: Top(of: Controller(Target(0))), to: Battlefield, under: Owner,
+                put_by: Controller(Target(0)),
                 face_down: (manifest: true),
             ),
         ]),
