@@ -833,6 +833,7 @@ hash = "b07bf0d1d19e"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/event.rs",
   "crates/engine/src/resolve.rs::carry_out",
 ]
@@ -840,6 +841,7 @@ tests = [
   "crates/cards/tests/rules/corners.rs::activating_from_the_hand_reveals_the_card",
   "crates/cards/tests/rules/corners.rs::following_the_cards_of_a_hand",
   "crates/cards/tests/rules/fine_points.rs::seeing_what_is_put_into_a_library_instead",
+  "crates/cards/tests/rules/last_words_more.rs::a_card_like_this_is_drawn",
   "crates/cards/tests/rules/libraries.rs::a_found_card_revealed",
   "crates/cards/tests/rules/libraries.rs::revealing_cards_from_a_library",
   "crates/cards/tests/rules/wanted_more.rs::until_there_are_two",
@@ -913,6 +915,7 @@ hash = "fac1fbc15d2a"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::payment_candidates",
+  "crates/engine/src/card.rs::covers",
   "crates/engine/src/card.rs::zero",
   "crates/engine/src/limits.rs::cant_be_sacrificed",
   "crates/engine/src/resolve.rs::carry_out",
@@ -1971,6 +1974,7 @@ tests = [
 hash = "2b96a1c63a4b"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::any",
   "crates/engine/src/face_down.rs::ways_up",
   "crates/engine/src/frame.rs::step_priority",
   "crates/engine/src/state.rs::new",
@@ -2333,6 +2337,11 @@ status = "definitional"
 note = "Heading of the rules for venturing."
 code = [
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::zero",
+  "crates/engine/src/limits.rs::cant_venture",
+]
+tests = [
+  "crates/cards/tests/rules/last_words.rs::venturing_once",
 ]
 
 ["701.49a"]
@@ -2341,6 +2350,7 @@ status = "implemented"
 code = [
   "crates/engine/src/decision.rs",
   "crates/engine/src/dungeons.rs",
+  "crates/engine/src/past.rs::times_ventured",
 ]
 tests = [
   "crates/cards/tests/rules/dungeons.rs::through_a_dungeon",
@@ -2351,6 +2361,7 @@ hash = "7ae78f661933"
 status = "implemented"
 code = [
   "crates/engine/src/dungeons.rs",
+  "crates/engine/src/past.rs::times_ventured",
 ]
 tests = [
   "crates/cards/tests/rules/dungeons.rs::through_a_dungeon",
@@ -2361,6 +2372,7 @@ hash = "e2b57bac605a"
 status = "implemented"
 code = [
   "crates/engine/src/dungeons.rs",
+  "crates/engine/src/past.rs::times_ventured",
 ]
 tests = [
   "crates/cards/tests/rules/dungeons.rs::from_the_last_room",
@@ -2761,6 +2773,7 @@ hash = "ce29e2f40b12"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::holds",
+  "crates/engine/src/face_down.rs::ways_up",
   "crates/engine/src/game.rs",
   "crates/engine/src/state.rs::new",
   "crates/engine/src/view.rs::disguised",
@@ -2900,9 +2913,12 @@ status = "implemented"
 code = [
   "crates/engine/src/actions.ron",
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::zero",
   "crates/engine/src/event.rs",
+  "crates/engine/src/limits.rs::can_become",
 ]
 tests = [
+  "crates/cards/tests/rules/last_words.rs::never_suspected",
   "crates/cards/tests/rules/markers.rs::absolving_lammasu",
   "crates/cards/tests/rules/markers.rs::convenient_target",
 ]

@@ -12,7 +12,7 @@ tests = [
 hash = "2df345c98d14"
 status = "implemented"
 code = [
-  "crates/engine/src/state.rs::before",
+  "crates/engine/src/state.rs::is_never",
 ]
 tests = [
   "crates/cards/tests/rules/second_look.rs::free_for_all_has_no_limited_range",
@@ -22,7 +22,7 @@ tests = [
 hash = "3fa31b483e38"
 status = "implemented"
 code = [
-  "crates/engine/src/state.rs::before",
+  "crates/engine/src/state.rs::is_never",
 ]
 tests = [
   "crates/cards/tests/rules/second_look.rs::free_for_all_has_no_limited_range",
@@ -32,7 +32,7 @@ tests = [
 hash = "a019d1e912ef"
 status = "implemented"
 code = [
-  "crates/engine/src/state.rs::before",
+  "crates/engine/src/state.rs::is_never",
 ]
 tests = [
   "crates/cards/tests/rules/multiplayer.rs::attacking_two_players",

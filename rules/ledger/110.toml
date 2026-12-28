@@ -12,7 +12,7 @@ tests = [
 hash = "594b044a0287"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::slot",
   "crates/engine/src/state.rs::cast_with",
 ]
 tests = [
@@ -24,7 +24,7 @@ tests = [
 hash = "24c7fca62893"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::slot",
   "crates/engine/src/replace.rs::apply_to",
   "crates/engine/src/resolve.rs::carry_out",
   "crates/engine/src/resolve.rs::goes_under",

@@ -18,7 +18,7 @@ code = [
   "crates/engine/src/combat.rs::is_defending",
   "crates/engine/src/eval.rs::quality",
   "crates/engine/src/reach.rs::may_be_attacked",
-  "crates/engine/src/state.rs::before",
+  "crates/engine/src/state.rs::is_never",
 ]
 tests = [
   "crates/cards/tests/rules/multiplayer.rs::attacking_two_players",

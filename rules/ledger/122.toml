@@ -5,6 +5,7 @@ hash = "f4d1484edb1d"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::you",
   "crates/engine/src/event.rs",
   "crates/engine/src/resolve.rs::can_have_counters",
   "crates/engine/src/resolve.rs::carry_out",
