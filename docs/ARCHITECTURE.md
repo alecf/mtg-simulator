@@ -1,7 +1,8 @@
 # Architecture
 
 Written before the engine, and kept up with it since. It describes what exists.
-Section 10 says how each of the hard cases of the brief works.
+Section 10 says how each of the hard cases of the brief works, section 12 how cards are made from
+their text, and section 13 how the playtester works.
 
 ## 1. Shape
 
@@ -10,7 +11,10 @@ crates/engine   pure rules core: no I/O, clock, globals, or outside randomness
 crates/cards    card definitions as data (RON files), parsed into engine types
 crates/sim      agents and the parallel batch runner
 crates/python   PyO3 bindings
-python/         the Python package (the product), examples, tests
+python/         mtg_sim       the Python package (the product), with the cards that are data
+                mtg_cards     the parser: from Oracle text to card definitions
+                mtg_playtest  the playtester, and the tool `mtg-cards`
+                examples, tests
 rules/          CR parser, ledger
 ```
 
@@ -144,8 +148,9 @@ leaving only self-replacement effects able to act on it.
 
 `layers.rs` works out the characteristics and controller of every object after 613
 and keeps them in the object (`Object::current`, absent if they are the base ones).
-It does so from scratch after every commit, before triggers look at anything. The
-property tests do it once more after every step and compare.
+It does so from scratch after a commit, before triggers look at anything, unless nothing that the
+effects at work look at has changed (`calm.rs`). The property tests do it in any case after every
+event and compare.
 
 For each layer and sublayer in order:
 
@@ -395,8 +400,68 @@ place each: entering or creating under an absent player (800.4b, d), `ask`
 - *Forced choices skipped silently.* They would be missing from replays and from
   loop detection, so `ask` records them as automatic.
 - *Known weakness: rebuild cost.* Computing dependency by trial is quadratic in
-  the effects of a layer. The read/write test keeps it rare enough: `PROGRESS.md` has the
+  the effects of a layer. The read/write test keeps it rare enough: `README.md` has the
   number of games per second.
 - *Known weakness: arbitrary-depth lookahead in 601.4–601.5* ("may consider any
   other choices"). The legality check for an early choice must search later ones.
   Plan: a bounded search over the remaining announcement, on clones.
+
+## 12. From text to cards
+
+A card can come from three places. If several have it, the first of these counts:
+
+1. `crates/cards/data/*.ron`: compiled in, with tests in Rust. They were chosen to exercise the rules.
+2. `python/mtg_sim/cards/<first letters>/<name>.card`: one file for each card that somebody wrote: a comment with
+   its name and the hash of its Oracle text, the definition, and tests that are data (`mtg_playtest/script.py`). A file
+   with `needs: ...` in the place of a definition says what the engine lacks, and the card can't be played.
+3. `python/mtg_sim/library.ron`: one line for each card that the parser understands. It is generated.
+
+`import mtg_sim` adds 2 and 3 (`library.py`). None of them needs a build of the engine.
+
+**The parser** (`python/mtg_cards`) gives a definition, or raises `Refused`. `parse.py` is its base. `Parser` takes a
+card apart into faces, lines, and keywords; `Text` reads a line, and knows what was mentioned so far. A rule is a pattern
+for a whole clause and what it means. A text is tried as one clause first, then in ever smaller parts, so a rule for two
+sentences wins over the rules for each. `matching.py` finds the rules that could fit without trying each,
+`ron.py` changes definitions that were read already, and `several.py` has what several players do at once.
+
+**Plug-ins** are the files in `python/mtg_cards/rules`, one for each family of wordings, all loaded by its `__init__.py`,
+which explains the decorators: `@rule` for a clause, `@line_rule` for a whole line, `@keyword_rule` for a keyword, and
+`@more(METHOD, PATTERN)` for what a method of `Text` would refuse. They are tried after the rules of the base, in the order
+of the files' names. A file that imports another one has it loaded earlier, so its name should come after that one's.
+
+**A new card:** `/add-cards "Name"` in Claude Code, or by hand `uv run mtg-cards brief "Name"`, which has the lines
+that the parser doesn't understand, the answers in `target/cards/batch.txt`, then `uv run mtg-cards try`.
+**A new wording** that several cards share: a rule in a plug-in with a test in `python/tests`, and `mtg-cards pool --diff`
+for what it changes in all cards, before `pool --write`. **A new word of the format:** a part in `card.rs`, a row in
+`CARD_FORMAT.md`, and `python3 rules/gen_reference.py` for `CARD_REFERENCE.md`.
+
+## 13. The playtester
+
+```
+index.html    the page: draws what it gets, and sends which option was clicked
+server.py     Python's own HTTP server, on this computer only; one game
+session.py    the game as somebody plays it: view, options, undo, what is done without asking
+wording.py    what abilities and options are called, in the words of the card
+oracle.py     names and texts of all cards; images.py: the pictures of one deck
+tokens.py     which token card shows a token, by the table tokens.json (made by token_table.py)
+```
+
+**The engine decides everything.** `Session.view` gives the page the player's observation and the options for the pending
+decision, from `next_picks`; `pick` takes the number of one. Every answer has a mark of the question that the page showed
+(`now`), so that a click can't answer another one. `undo` goes back to a copy of the game from before the last answer.
+
+**What is done without asking** is in `Session._automatic`, by the settings of `Automations`. After each answer `_advance`
+goes on until a person has to be asked. `_stops` says where there is something to do besides making mana.
+
+**The autotapper** is the engine's `Game::autotap` (`announce/autotap.rs`), separate from the `payment_advice` that
+simulations use. It finds out what each source makes and what that costs by trying it in copies of the game, looks for the
+ways to pay, and takes the one that leaves most: `DECISIONS.md` has the order of what counts. It works on a budget of
+copies, and if it finds nothing in it, the player is asked.
+
+**The board.** `arrange` in `index.html` places cards so that nothing scrolls or is cut off. Permanents that are the
+same in all that this player can see (`likeness`), and of which nothing else is only true of one (`bound`), are one stack.
+Graveyards, exile, the command zone, and phased-out permanents are piles: the newest card on top, and all of them in a
+window after a click.
+
+**Tokens.** An observation says which card made a token and what it was then (`maker`, `made`). `tokens.py` takes the
+token card that looks most like that, from the set of the maker's printing or the nearest one.
