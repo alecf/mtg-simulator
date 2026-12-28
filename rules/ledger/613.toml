@@ -233,6 +233,8 @@ tests = [
   "crates/cards/tests/rules/layers.rs::creatures_with_no_abilities",
   "crates/cards/tests/rules/layers.rs::setting_comes_before_adding",
   "crates/cards/tests/rules/layers.rs::switching_power_and_toughness",
+  "crates/cards/tests/rules/reviewed.rs::a_boost_that_depends_on_the_creature",
+  "crates/cards/tests/rules/reviewed.rs::a_creature_that_grows_without_end",
 ]
 
 ["613.4d"]
@@ -583,7 +585,7 @@ code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/layers.rs::layer",
   "crates/engine/src/limits.rs::hand_limit",
-  "crates/engine/src/limits.rs::reveals_drawn",
+  "crates/engine/src/limits.rs::working",
 ]
 tests = [
   "crates/cards/tests/rules/for_a_time.rs::explore",
