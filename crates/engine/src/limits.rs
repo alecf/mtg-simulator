@@ -373,10 +373,20 @@ impl Game {
                 None => from.you == s.you && like(what),
             },
             (
-                Affected::Abilities { activated_by, of, mana, loyalty, word, targets },
+                Affected::Abilities {
+                    activated_by,
+                    of,
+                    mana,
+                    only_mana,
+                    loyalty,
+                    word,
+                    targets,
+                    first,
+                },
                 Paying::Activate { mana: m, loyalty: l, word: w, .. },
             ) => {
                 (*mana || !m)
+                    && (m || !only_mana)
                     && (l || !loyalty)
                     && word.is_none_or(|k| w.is_some_and(|w| w.is(k)))
                     && by(activated_by)
@@ -385,6 +395,7 @@ impl Game {
                         let mut all = s.targets.iter().flatten();
                         all.any(|t| self.has_qualities(*t, targets, &scope))
                     })
+                    && !(*first && self.has_aimed_at(s.you, targets, &scope))
             }
             (Affected::OwnGiven, Paying::Activate { .. }) => {
                 // By itself, or by the effect that gave it this rule as well.
@@ -560,7 +571,7 @@ impl Game {
     /// Whether an effect lets `p` play that exiled card now. If it is face down, what it has to be
     /// like is about what it will be, and `p` must be allowed to look at it. [CR 406.3b, 601.3, 601.3f]
     fn lets_play(&self, w: &Working, m: &MayPlay, p: PlayerId, card: ObjId) -> bool {
-        let there = self.present(card).filter(|o| o.zone == m.from);
+        let there = self.present(card).filter(|o| m.lets_from(o.zone));
         let s = w.scope();
         let may = there.is_some_and(|o| {
             (if m.by_owner { o.owner == p } else { w.you == p })
@@ -808,7 +819,16 @@ impl Game {
         let fits = |card: &ObjId| {
             let s = Scope::new(*card, p);
             self.chars(*card).abilities.iter().any(|a| match a {
-                Ability::Companion { each, is } => self.player(p).library.iter().all(|c| {
+                // A game doesn't know whether the decks are of a Limited format, so theirs has to be as
+                // large as any other. One with a commander has no cards to spare. [CR 100.2a, 903.5a]
+                Ability::Companion { larger, .. }
+                    if *larger > 0
+                        && (self.config.commander.is_some()
+                            || self.player(p).library.len() < 60 + *larger as usize) =>
+                {
+                    false
+                }
+                Ability::Companion { each, is, .. } => self.player(p).library.iter().all(|c| {
                     !self.has_qualities((*c).into(), each, &s)
                         || self.has_qualities((*c).into(), is, &s)
                 }),
@@ -897,9 +917,11 @@ impl Game {
             let free = m.paying.as_ref().is_some_and(Vec::is_empty) && !as_usual;
             if (m.paying.is_none() || free) && m.word.is_none() {
                 let of = |z: Zone| self.apnap().flat_map(move |q| self.zone(z, q)).copied();
-                let other = Some(m.from).filter(|z| *z != Zone::Exile);
-                let exiled = self.exile.iter().copied().filter(|_| m.from == Zone::Exile);
-                let cards = exiled.chain(other.into_iter().flat_map(of));
+                let others =
+                    [m.from, Zone::Graveyard].into_iter().take(if m.milled { 2 } else { 1 });
+                let others = others.filter(|z| *z != Zone::Exile);
+                let exiled = self.exile.iter().copied().filter(|_| m.lets_from(Zone::Exile));
+                let cards = exiled.chain(others.flat_map(of));
                 let cards = cards.filter(|c| !free || self.chars(*c).is(CardType::Land));
                 out.extend(cards.filter(|c| self.lets_play(&w, m, p, *c)));
             }

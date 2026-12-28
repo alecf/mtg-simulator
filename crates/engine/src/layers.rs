@@ -140,6 +140,8 @@ pub enum Lasts {
     EndOfTurnOf(PlayerId, u32),
     /// The same, but it does nothing before that turn.
     DuringTurnOf(PlayerId, u32),
+    /// Only in the phase with this number of this turn.
+    DuringPhase(u32),
     /// [CR 611.2b]
     While(Box<Condition>),
     /// Until another player than this one controls it. [CR 701.54a]
@@ -941,6 +943,7 @@ impl Game {
             Lasts::DuringTurnOf(p, after) => {
                 self.turn.number > after && self.active_players().contains(&p)
             }
+            Lasts::DuringPhase(n) => self.turn.phase == n,
             _ => true,
         }
     }
@@ -953,6 +956,9 @@ impl Game {
                     .on
                     .iter()
                     .any(|o| self.object(*o).is_none_or(|o| o.controller != Some(*p)));
+            }
+            Lasts::DuringPhase(n) => {
+                return self.turn.phase != *n && !self.turn.queue.iter().any(|s| s.phase == *n);
             }
             _ => return false,
         };
@@ -971,6 +977,10 @@ impl Game {
             Until::NextTurn(r) => who(r).map(Lasts::NextTurnOf),
             Until::AfterUntap(r) => who(r).map(Lasts::AfterUntapOf),
             Until::EndOfNextTurn(r) => who(r).map(|p| Lasts::EndOfTurnOf(p, self.turn.number)),
+            Until::DuringNextPhase => {
+                let next = self.turn.queue.iter().find(|s| s.phase != self.turn.phase);
+                next.map(|s| Lasts::DuringPhase(s.phase))
+            }
             Until::DuringNextTurn(r) => who(r).map(|p| Lasts::DuringTurnOf(p, self.turn.number)),
             Until::While(c) => self.holds(c, s).then(|| Lasts::While(Box::new(c.clone()))),
             Until::TakenFrom(r) => who(r).map(Lasts::TakenFrom),

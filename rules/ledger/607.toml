@@ -129,9 +129,9 @@ hash = "017aaed3dd23"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
-  "crates/engine/src/card.rs::hand",
   "crates/engine/src/card.rs::holds",
   "crates/engine/src/card.rs::itself",
+  "crates/engine/src/card.rs::lets_from",
   "crates/engine/src/decision.rs",
   "crates/engine/src/eval.rs::chosen",
   "crates/engine/src/layers.rs::bound",

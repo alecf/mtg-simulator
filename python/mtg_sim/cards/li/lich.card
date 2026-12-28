@@ -1,0 +1,18 @@
+// Lich | 2de82d86
+// untested: with too few permanents Lich itself is sacrificed, and then its last ability loses the game too
+(name: "Lich", mana_cost: "{B}{B}{B}{B}", types: [Enchantment], abilities: [Replace(would: Enter(), does: [First([LoseLife(who: You, amount: Life(You))])]), Cant(what: LoseForLife(You)), Replace(would: GainLife(who: You), does: [Do([Draw(who: You, count: TriggeringAmount)])]), Triggered(when: Damage(source: [], to: [Among(You)]), together: true, body: (effects: [Sacrifice(who: You, what: [Not(Token)], count: TriggeringAmount, slot: "gone"), If(cond: Compare(Count(Slot("gone")), Lt, TriggeringAmount), then: [LoseGame(You)])])), Triggered(when: Moves(what: [This], from: Battlefield, to: Graveyard), body: (effects: [LoseGame(You)]))])
+
+- enough permanents
+me: Lich; Memnite; Ornithopter; Mind Stone; Hill Giant
+me lands: none
+opp hand: Shock
+opp cast Shock -> me; Memnite; Ornithopter
+= me graveyard Memnite; Ornithopter
+= me board Hill Giant; Lich; Mind Stone
+
+- too few
+me: Lich; Memnite
+me lands: none
+opp hand: Lightning Bolt
+opp cast Lightning Bolt -> me
+= me lost

@@ -231,6 +231,7 @@ tests = [
   "crates/cards/tests/rules/copies.rs::fork",
   "crates/cards/tests/rules/copies.rs::soul_separator",
   "crates/cards/tests/rules/examples.rs::copy_artifact",
+  "crates/cards/tests/rules/most_played_two.rs::the_sum_of_their_creatures",
   "crates/cards/tests/rules/wanted_too.rs::a_copy_with_another_loyalty",
   "python/tests/test_rules_statics.py::test_a_copy_except_for_something",
 ]
