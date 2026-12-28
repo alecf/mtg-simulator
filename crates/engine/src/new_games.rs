@@ -118,6 +118,7 @@ impl Game {
                     also: vec![],
                     followed: false,
                     modified: false,
+                    had: vec![],
                 });
             }
             g.objects.insert(o);
