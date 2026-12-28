@@ -4783,6 +4783,9 @@ pub enum Value {
     Stickers {
         #[serde(default)]
         kind: Option<StickerKind>,
+        /// "Each name sticker with [n] or fewer letters". The others don't count then.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        letters: Option<u32>,
         on: Ref,
     },
     /// "The number of o's in name stickers on [that]". Give the letters in lower case.

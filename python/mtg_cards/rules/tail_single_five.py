@@ -614,6 +614,7 @@ LINES: dict[str, list[str]] = {
                 f'{MANY}, slot: "b"), '
                 'Note(what: Each([Slot("first"), Slot("a")]), slot: "first"), '
                 'Note(what: Each([Slot("second"), Slot("b")]), slot: "second")])',
+                'Did(act: Pile, who: You)',
                 'ForEach(what: Players, slot: "p", do: [ChooseNumber(who: Slot("p"), min: 1, max: N(3), '
                 'random: true, slot: "n"), '
                 + when(

@@ -8,6 +8,8 @@ use std::{collections::BTreeSet, sync::Arc};
 const CARDS: &str = r#"[
   (name: "Tickets", mana_cost: "{0}", types: [Instant], abilities: [
     Spell(effects: [PutCounters(kind: "ticket", count: N(20), on: You)])]),
+  (name: "Short Names", mana_cost: "{0}", types: [Instant], abilities: [
+    Spell(effects: [GainLife(who: You, amount: Stickers(letters: Some(7), on: All([Type(Creature)])))])]),
   (name: "Glue", mana_cost: "{0}", types: [Instant], abilities: [
     Spell(targets: [(what: [In(Battlefield)])], effects: [PutSticker(on: Target(0), slot: "it")])]),
   (name: "Peel", mana_cost: "{0}", types: [Instant], abilities: [
@@ -333,6 +335,20 @@ fn letters_on_name_stickers() {
     glue(&mut s, "Hot Dog Balls of Fire", "Minotaur");
     s.after_words(5).target(&["B"]).resolve();
     assert_eq!(s.life(B), 15);
+}
+// Six letters in two words; nine, eight, and a picture don't count. [CR 123.6]
+#[test]
+fn name_stickers_with_few_letters() {
+    for (what, gained) in [("Hot Dog", 1), ("Ancestral", 0), ("Minotaur", 0), ("art", 0)] {
+        let s = scene().battlefield(A, "Bear Cub").hand(A, "Glue; Short Names");
+        let mut s = s.start(A, PrecombatMain);
+        glue(&mut s, "Bear Cub", what);
+        if s.decision().reason == Reason::WhereInName {
+            s.after_words(0);
+        }
+        s.cast_and_resolve(A, "Short Names");
+        assert_eq!(s.life(A), 20 + gained, "{what}");
+    }
 }
 // [CR 123.6e]
 #[test]

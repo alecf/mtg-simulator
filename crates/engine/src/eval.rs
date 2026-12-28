@@ -852,7 +852,8 @@ impl Game {
                 };
                 all.map(|e| of(e).values().sum::<u32>() as i32).sum()
             }
-            Value::Stickers { kind, on } => objects(on, &|o| {
+            Value::Stickers { letters: Some(n), on, .. } => objects(on, &|o| self.short_names(o, *n)),
+            Value::Stickers { kind, on, letters: None } => objects(on, &|o| {
                 let of =
                     |k: &StickerKind| self.stickers_on(o).filter(|s| s.what.kind() == *k).count();
                 kind.as_ref().map_or(self.obj(o).stickers.len(), of) as i32
@@ -1523,6 +1524,12 @@ impl Game {
     }
 
     pub(crate) fn find(&self, filters: &[Filter], s: &Scope) -> Vec<Entity> {
+        // What something happened to can be a spell that has resolved since. [CR 608.2i]
+        if let [Filter::Among(r @ Ref::Past { .. }), rest @ ..] = filters {
+            let mut all = self.refs(r, s);
+            all.retain(|e| rest.iter().all(|f| self.quality(*e, f, s)));
+            return all;
+        }
         // Who these are doesn't depend on who is asked about: "equipped creature", for example.
         let (among, rest) = match filters {
             [Filter::Among(r), rest @ ..] => (Some(self.refs(r, s)), rest),

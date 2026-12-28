@@ -1034,7 +1034,7 @@ impl Game {
                 Event::Announce { obj, targets, changed, .. },
             ) if !targets.is_empty() && is(*obj, what) => {
                 let by_that = |not: &Vec<Filter>| {
-                    let by = self.resolving.and_then(|o| match &self.obj(o).kind {
+                    let by = self.resolving.and_then(|o| match &self.present(o)?.kind {
                         ObjKind::Ability(a) => Some(a.source),
                         _ => Some(o),
                     });

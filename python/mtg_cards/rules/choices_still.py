@@ -127,6 +127,7 @@ REST: Table = {
             when(
                 "Compare(Count(Those(Now(This), [In(Graveyard)])), Ge, N(1))",
                 [
+                    "Did(act: Pile, who: You)",
                     "Move(what: Each([Those(Now(This), [In(Graveyard)]), Top(count: N(6))]), to: Exile, face_down: (), "
                     'slot: "it")',
                     f"Move(what: {IT}, to: Library, random: true)",
