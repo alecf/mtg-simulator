@@ -1493,7 +1493,7 @@ if it says what the card is.
 (name: "Exalted Angel", mana_cost: "{4}{W}{W}", types: [Creature], subtypes: ["Angel"],
  power: 4, toughness: 5, abilities: [
     Keyword(Flying),
-    Triggered(when: Damage(source: [This]), body: (effects: [
+    Triggered(when: Damage(source: [This]), together: true, body: (effects: [
         GainLife(who: You, amount: TriggeringAmount),
     ])),
     Morph(cost: [Mana("{2}{W}{W}")]),
