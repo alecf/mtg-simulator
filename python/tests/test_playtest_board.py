@@ -8,6 +8,7 @@ import random
 import shutil
 import subprocess
 import time
+from collections import Counter
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
@@ -18,7 +19,7 @@ import mtg_playtest
 import mtg_sim
 from mtg_playtest.decks import Imported
 from mtg_playtest.server import App
-from mtg_playtest.session import Session
+from mtg_playtest.session import Session, bound
 from mtg_sim import Permanent
 
 PAGE = (Path(mtg_playtest.__file__).parent / "index.html").read_text(encoding="utf-8")
@@ -63,16 +64,6 @@ def test_what_is_the_same_in_every_way_is_alike() -> None:
     assert len(set(like)) == 5  # Another player's isn't like them either.
 
 
-def test_tokens_of_different_cards_are_one_stack() -> None:
-    s = session(["Mountain"] * 4, [], "Dragon Fodder", "Krenko's Command")
-    for spell in ("Dragon Fodder", "Krenko's Command"):
-        click(s, f"Cast {spell}")
-        while s.view(0)["stack"]:
-            click(s, "Pass")
-    like = [c["like"] for c in s.view(0)["battlefield"] if c["token"]]
-    assert len(like) == 4 and len(set(like)) == 1
-
-
 def test_what_is_face_down_is_what_it_is_now() -> None:
     # Its owner sees which card it is, but it is a 2/2 creature without a color. [CR 708.2]
     s = session(["Island"] * 3, [], "Willbender")
@@ -84,6 +75,45 @@ def test_what_is_face_down_is_what_it_is_now() -> None:
     assert (mine["size"], mine["colors"], mine["type"]) == ("2/2", [], "Creature")
     [theirs] = [c for c in s.view(1)["battlefield"] if "Land" not in c["types"]]
     assert "Willbender" not in str(theirs)
+
+
+def tokens_after(*texts: str, there: Sequence[str] = ()) -> list[int]:
+    """How many tokens are in each pile, after two Soldiers and then this."""
+    lands = ["Plains"] * 9 + ["Mountain"] * 4 + ["Swamp"] * 2 + ["Forest"] * 2 + ["Island"] * 3
+    cards = [t.removeprefix("Cast ") for t in texts if t.startswith("Cast ")]
+    s = session([*lands, *there], ["Hill Giant"], "Raise the Alarm", *cards)
+    for text in ("Cast Raise the Alarm", "Pass", *texts):
+        click(s, text)
+    return sorted(Counter(c["like"] for c in s.view(0)["battlefield"] if c["token"]).values())
+
+
+@pytest.mark.parametrize(
+    ("texts", "piles"),
+    [
+        ((), [2]),
+        (("Cast Raise the Alarm", "Pass"), [4]),
+        (("Cast Glorious Anthem", "Pass", "Cast Raise the Alarm", "Pass"), [4]),
+        # Another maker, which can have another picture.
+        (("Cast Captain's Call", "Pass"), [2, 3]),
+        (("Cast Giant Growth", "Choose Soldier Token", "Pass"), [1, 1]),
+        (("Cast Battlegrowth", "Choose Soldier Token", "Pass"), [1, 1]),
+        # One of them can't block, which its characteristics don't show.
+        (("Cast Panic Attack", "Leave out Hill Giant", "Choose Soldier Token",
+          "Leave out Soldier Token", "Pass"), [1, 1]),
+        (("Cast Cackling Counterpart", "Choose Soldier Token", "Pass"), [1, 2]),
+    ],
+)  # fmt: skip
+def test_which_tokens_are_in_one_pile(texts: tuple[str, ...], piles: list[int]) -> None:
+    assert tokens_after(*texts) == piles
+
+
+def test_what_is_sacrificed_later_is_not_like_the_others() -> None:
+    now: Json = {"lasting": [], "delayed": [], "battlefield": [7, 8], "objects": []}
+    assert bound(now) == {}
+    ability = {"body": {"effects": [{"Sacrifice": {"what": [{"Among": {"Slot": "it"}}]}}]}}
+    slots = {"it": [{"Object": 7}], "other": [{"Object": 8}]}
+    now["delayed"] = [{"ability": ability, "slots": slots, "controller": 0}]
+    assert list(bound(now)) == [7]
 
 
 def test_options_have_names() -> None:
@@ -378,6 +408,68 @@ def test_attacking_with_some_of_a_stack(browser: Any) -> None:
     page.keyboard.press(" ")
     page.wait_for_function("game.combat.length === 3")
     assert page.locator(".unit.forward .many-of").all_inner_texts() == ["×3"]
+    shown.check()
+
+
+def token_pile(browser: Any, *more: str) -> tuple[Session, Shown]:
+    """Four Soldiers in one pile."""
+    s = session(["Plains"] * 5 + list(more), [], "Raise the Alarm", "Raise the Alarm")
+    for text in ("Cast Raise the Alarm", "Pass") * 2:
+        click(s, text)
+    return s, Shown(browser)
+
+
+@pytest.mark.parametrize(
+    ("source", "left"), [("Ashnod's Altar", ["×3"]), ("Springleaf Drum", ["", "×3"])]
+)
+def test_paying_with_one_of_a_pile_of_tokens(browser: Any, source: str, left: list[str]) -> None:
+    s, shown = token_pile(browser, source)
+    options = [o["text"] for o in s.view(0)["question"]["options"]]
+    s.pick(0, next(i for i, o in enumerate(options) if o.startswith(source)))
+    shown.show(s)
+    pile = shown.page.locator(".unit:has(.card[aria-label*=Soldier])")
+    assert pile.locator(".many-of").all_inner_texts() == ["×4"]
+    pile.locator(".card").click()
+    # The one that was sacrificed is gone, the one that was tapped stands beside the others.
+    shown.page.wait_for_function("!game.question.text.includes('pay with')")
+    assert pile.count() == len(left)
+    assert pile.locator(".many-of").all_inner_texts() == ["×3"]
+    shown.check()
+
+
+def test_blocking_attackers_that_are_the_same_with_some_of_a_pile(browser: Any) -> None:
+    sides = [mtg_sim.Side(["Plains"] * 5, hand=["Raise the Alarm"] * 2, library={"Wastes": 30}),
+             mtg_sim.Side(["Hill Giant"] * 2, library={"Wastes": 30})]  # fmt: skip
+    position = mtg_sim.Position(sides, active=1, step="Upkeep")
+    s = Session(Imported(), ("human", "human"), seed=1, position=position, stop_always=True)
+    casts = 0
+    while (d := s._decision())["reason"] != "Blockers":
+        me = d["decider"]
+        q = s.view(me)["question"]
+        options = [o["text"] for o in q["options"]]
+        if q["attack"]:
+            s.declare(1, [p["pair"] for p in q["pairs"]])
+        elif me == 0 and "Cast Raise the Alarm" in options and casts < 2:
+            casts += 1
+            s.pick(me, options.index("Cast Raise the Alarm"))
+        else:
+            s.pick(me, options.index("Pass"))
+    shown = Shown(browser)
+    shown.show(s)
+    page = shown.page
+    free = page.locator("#mine .unit:not(.on-land) .card:not(.blocking)")
+    free.click()
+    page.wait_for_function("game.question.picked.length === 1")
+    free.click()
+    # Now the Giants aren't the same anymore.
+    texts = page.locator("#options button").all_inner_texts()
+    assert "Soldier Token blocks Hill Giant (blocked by 1)" in texts
+    page.get_by_role("button", name="Soldier Token blocks Hill Giant", exact=True).last.click()
+    page.wait_for_function("game.question.picked.length === 2")
+    # Those that block different ones aren't in one pile either.
+    assert page.locator("#mine .card.blocking").count() == 2
+    assert page.locator("#mine .many-of:not(.on-land *)").all_inner_texts() == ["×2"]
+    assert len({p["attacker"] for p in s.view(0)["question"]["picked"]}) == 2
     shown.check()
 
 

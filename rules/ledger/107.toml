@@ -294,6 +294,8 @@ hash = "db0403aee6bc"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::is_characteristic",
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/eval.rs::quality",
   "crates/engine/src/total.rs::only_chosen",
   "crates/engine/src/types.rs::power_toughness",
 ]
@@ -319,10 +321,13 @@ hash = "6af32cd0ffd5"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::covers",
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/eval.rs::quality",
 ]
 tests = [
   "crates/cards/tests/rules/casting.rs::cards_that_cannot_be_paid_for_are_not_offered",
   "crates/cards/tests/rules/casting.rs::choosing_which_mana_to_spend",
+  "crates/cards/tests/rules/most_played_rest.rs::mana_for_colors_only",
   "crates/engine/src/announce.rs::covering_a_cost",
 ]
 

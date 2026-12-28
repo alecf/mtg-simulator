@@ -179,7 +179,7 @@ def test_copy_of_one_you_choose() -> None:
 def test_those_tokens_attack() -> None:
     name = new("Test Bully", "For each opponent, create a 1/1 red Goblin creature token that's tapped and "
                "attacking that player.")  # fmt: skip
-    assert "Attacking(whom: Slot(" in meaning(
+    assert "combat: AttackingPlayers(Opponents)" in meaning(
         "For each opponent, create a 1/1 red Goblin creature token that's tapped and attacking that "
         "player."
     )
