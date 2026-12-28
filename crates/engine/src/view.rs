@@ -84,6 +84,10 @@ pub struct Chars {
     pub(crate) ids: Option<Vec<AbilityId>>,
     /// When it began to be a copy, or 0. Its own abilities are from then. [CR 613.7a]
     pub(crate) since: u64,
+    /// The place of an ability that it has kept while it became a copy, "except it has this
+    /// ability", and what that is linked by. [CR 607.2b, 707.9a]
+    #[serde(default)]
+    pub(crate) kept: Option<(u16, u64)>,
     /// Abilities that nothing can give it. [CR 113.11]
     pub(crate) cant_have: Vec<Keyword>,
     /// Who has goaded it. [CR 701.15b, 701.15c]
@@ -346,6 +350,7 @@ impl Chars {
             abilities: abilities.into(),
             ids: None,
             since: 0,
+            kept: None,
             cant_have: vec![],
             goaded_by: PlayerSet::NONE,
             designations: Designations::EMPTY,
@@ -389,6 +394,7 @@ impl Chars {
             abilities: vec![].into(),
             ids: None,
             since: 0,
+            kept: None,
             cant_have: vec![],
             goaded_by: PlayerSet::NONE,
             designations: Designations::EMPTY,
@@ -427,15 +433,25 @@ impl Chars {
     }
 
     pub(crate) fn ability_id(&self, i: usize) -> AbilityId {
-        self.ids.as_ref().map_or(AbilityId::new(self.since, i as u16), |ids| ids[i])
+        self.ids.as_ref().map_or_else(|| self.own_id(i as u16), |ids| ids[i])
+    }
+    /// Which the `n`th of its own abilities is.
+    fn own_id(&self, n: u16) -> AbilityId {
+        let id = AbilityId::new(self.since, n);
+        match self.kept {
+            Some((kept, link)) if kept == n => AbilityId { link, ..id },
+            _ => id,
+        }
     }
     /// Where the ability is now, if it still has it.
     pub(crate) fn position(&self, id: AbilityId) -> Option<usize> {
         (0..self.abilities.len()).find(|i| self.ability_id(*i) == id)
     }
     fn ids_mut(&mut self) -> &mut Vec<AbilityId> {
-        let (n, at) = (self.abilities.len() as u16, self.since);
-        self.ids.get_or_insert_with(|| (0..n).map(|n| AbilityId::new(at, n)).collect())
+        if self.ids.is_none() {
+            self.ids = Some((0..self.abilities.len() as u16).map(|n| self.own_id(n)).collect());
+        }
+        self.ids.as_mut().expect("they are there now")
     }
     /// Unless it can't have it. [CR 113.11]
     pub(crate) fn gain(&mut self, a: Ability, id: AbilityId) {

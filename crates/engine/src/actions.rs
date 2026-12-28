@@ -140,6 +140,11 @@ pub enum Act {
     Teamwork,
     /// `what` is tapped to pay for an ability of `to`. Only for what asks for that.
     TapFor,
+    /// "[Its] echo cost is paid". Only as something that triggers. [CR 702.30a]
+    Echo,
+    /// "Puts one or more cards on the bottom of their library while scrying". Only as something
+    /// that triggers. The number is how many. [CR 701.22a]
+    ScryAway,
     /// "Foretells a card": the special action. [CR 702.143c]
     Foretell,
     /// "[That] becomes foretold", of a card in exile. [CR 702.143d]
@@ -166,8 +171,8 @@ pub enum Act {
 
 /// In the instructions, `Slot("#who")` is who does it, in turn order, `Slot("#it")` what does it
 /// or what it is done to, and `Stored("#n")` the number, and
-/// the word "#kind" the subtype if it has one. What they put into `Slot("#out")` is
-/// what other instructions can refer to.
+/// the word "#kind" the subtype if it has one. What they put into `Slot("#out")`, or remember as
+/// "#number", is what other instructions can refer to.
 static MEANINGS: LazyLock<BTreeMap<Act, Effects>> = LazyLock::new(|| {
     let read = ron::Options::default()
         .with_default_extension(ron::extensions::Extensions::IMPLICIT_SOME)
@@ -300,8 +305,13 @@ impl Game {
                 }
             }
         }
-        let note = |slot| Effect::Note { what: Ref::Slot("#out".into()), slot, by: None };
-        let after = Block::new(slot.into_iter().map(note).collect());
+        // Some give a number instead of objects.
+        let note = |slot: Slot| {
+            let number = Value::Stored("#number".into());
+            let number = Effect::Remember { slot: slot.clone(), value: number };
+            [Effect::Note { what: Ref::Slot("#out".into()), slot, by: None }, number]
+        };
+        let after = Block::new(slot.into_iter().flat_map(note).collect());
         let meaning = |g| Block { group: Some(g), ..Block::new(act.meaning().clone()) };
         // [CR 701.32c]
         let times = |g: Group| {
