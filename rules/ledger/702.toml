@@ -1489,10 +1489,13 @@ tests = [
 hash = "3c15d8794501"
 status = "implemented"
 code = [
+  "crates/engine/src/actions.rs",
   "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/keywords.ron",
 ]
 tests = [
+  "crates/cards/tests/rules/as_it_began.rs::counters_on_what_an_opponent_controls_as_a_cost",
+  "crates/cards/tests/rules/by_whom.rs::a_cumulative_upkeep_that_is_not_paid",
   "crates/cards/tests/rules/entering_keywords.rs::braid_of_fire",
   "crates/cards/tests/rules/entering_keywords.rs::cumulative_upkeep",
   "crates/cards/tests/rules/entering_keywords.rs::owl_keeper",
@@ -1636,7 +1639,7 @@ tests = [
 hash = "a85dc2e86931"
 status = "implemented"
 code = [
-  "crates/engine/src/event.rs::refresh",
+  "crates/engine/src/event.rs::refresh_once",
 ]
 tests = [
   "crates/cards/tests/rules/phasing.rs::effects_on_what_is_phased_out",
@@ -2622,6 +2625,7 @@ hash = "399ef9efd3ff"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::step_announce",
+  "crates/engine/src/card.rs::holds",
   "crates/engine/src/card.rs::itself",
   "crates/engine/src/layers.rs::makes_aura",
   "crates/engine/src/state.rs::cast_as",
@@ -2958,7 +2962,7 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/card.rs::battlefield",
-  "crates/engine/src/event.rs::simple_move",
+  "crates/engine/src/event.rs::paid_with",
   "crates/engine/src/keywords.ron",
 ]
 tests = [
@@ -4305,7 +4309,7 @@ hash = "d89c9541d968"
 status = "implemented"
 code = [
   "crates/engine/src/event.rs::part_pairs",
-  "crates/engine/src/event.rs::refresh",
+  "crates/engine/src/event.rs::refresh_once",
 ]
 tests = [
   "crates/cards/tests/rules/bonding_keywords.rs::a_pair_without_soulbond",
@@ -4409,7 +4413,7 @@ hash = "02098481ed60"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
-  "crates/engine/src/event.rs::simple_move",
+  "crates/engine/src/event.rs::paid_with",
   "crates/engine/src/keywords.ron",
 ]
 tests = [
@@ -4607,7 +4611,7 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::holds",
   "crates/engine/src/decision.rs",
-  "crates/engine/src/event.rs::simple_move",
+  "crates/engine/src/event.rs::paid_with",
   "crates/engine/src/keywords.ron",
   "crates/engine/src/layers.rs::makes_aura",
   "crates/engine/src/state.rs::cast_as",
@@ -6108,7 +6112,7 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/card.rs::holds",
-  "crates/engine/src/event.rs::simple_move",
+  "crates/engine/src/event.rs::paid_with",
   "crates/engine/src/keywords.ron",
   "crates/engine/src/resolve.rs::carry_out",
 ]
@@ -7057,6 +7061,7 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::you",
   "crates/engine/src/keywords.ron",
+  "crates/engine/src/keywords.rs",
 ]
 tests = [
   "crates/cards/tests/rules/leftovers.rs::crafting_with_one_or_more",

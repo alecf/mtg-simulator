@@ -316,7 +316,7 @@ LINES: dict[str, list[str]] = {
                     "Compare(TimesResolved, Eq, N(2))",
                     [
                         "Rules(rules: [Must(what: Attack(what: [Among(Target(0))]))], "
-                        "until: NextStepOf(EndCombat, Controller(Target(0))))"
+                        "until: DuringNextCombat(Controller(Target(0))))"
                     ],
                 ),
             ],
@@ -407,8 +407,9 @@ LINES: dict[str, list[str]] = {
         )
     ],
     # ---- What enters ----
-    # "Creatures played by your opponents enter tapped" (Uphill Battle) would leave out a land that is a
-    # creature: nothing can ask yet whether what enters is being played. [CR 601.1a]
+    "Creatures played by your opponents enter tapped.": [
+        replaced(f"Enter(what: [{CREATURE}], played: Opponents)", "Tapped")
+    ],
     "If an opponent who controls at least as many lands as you do would put a land onto the battlefield, that player instead puts that land "
     "onto the battlefield then sacrifices a land of their choice.": [
         replaced(

@@ -875,6 +875,20 @@ impl Game {
         out
     }
 
+    /// What goes to its owner's hand as these players untap their permanents. [CR 502.3]
+    fn returned_as_untaps(&self, team: &[PlayerId]) -> Vec<ObjId> {
+        let mut out = vec![];
+        for w in self.working(&[Has::ReturnsAsUntaps]).filter(|w| team.contains(&w.you)) {
+            let Ability::ReturnsAsUntaps(what) = w.ability else { continue };
+            let s = w.scope();
+            let here = self.battlefield.iter().copied();
+            out.extend(here.filter(|o| self.has_qualities((*o).into(), what, &s)));
+        }
+        out.sort_unstable();
+        out.dedup();
+        out
+    }
+
     /// The active player determines what untaps, as far as there is a choice: first what
     /// they leave tapped, then one permanent after another where only some can untap. All
     /// of them untap at the same time. [CR 502.3, 703.4c]
@@ -895,8 +909,10 @@ impl Game {
         let team = self.active_players();
         let Some(&active) = team.get(f.done) else {
             f.ready.extend(self.also_untap(&team));
-            let events = f.ready.into_iter().map(|obj| Event::Untap { obj }).collect();
-            return self.propose(events);
+            let events = f.ready.into_iter().map(|obj| Event::Untap { obj });
+            let back = self.returned_as_untaps(&team).into_iter();
+            let back = back.map(|o| simple_move(o, Zone::Hand, MoveCause::Effect));
+            return self.propose(events.chain(back).collect());
         };
         let cants = self.cants();
         let mut all: Vec<_> = self.controlled_by(active).filter(|o| self.obj(*o).tapped).collect();
