@@ -4951,6 +4951,10 @@ def companion(p: Parser, m: re.Match[str]) -> list[str]:
         each, what = "Not(Type(Instant)), Not(Type(Sorcery))", f"ManaValue(Le, N({n[1]}))"
     elif n := re.fullmatch(r"Each creature card in your starting deck is an? (.+) card", m[1]):
         each, what = "Type(Creature)", one_of([Text(p).subtype(w) for w in words(n[1])])
+    elif m[1] == "Each nonland card in your starting deck shares a card type":
+        return ["Companion(each: [Not(Type(Land))], together: [ShareCardType])"]
+    elif m[1] == "Each nonland card in your starting deck has a different name":
+        return ["Companion(each: [Not(Type(Land))], together: [DifferentNames])"]
     else:
         raise Refused(m[0])
     return [f"Companion(each: [{each}], is: [{what}])"]
@@ -7325,6 +7329,16 @@ LAYOUTS = {"transform": "Back", "modal_dfc": "Modal", "adventure": "Adventure", 
 LETTERS = {"W": "White", "U": "Blue", "B": "Black", "R": "Red", "G": "Green"}
 
 
+#: Paragraphs that say what happens as cards are drafted. They do nothing in a game: what they had a
+#: player note is given with the deck. [CR 905.2, 905.2b, 905.2c]
+IN_A_DRAFT = (
+    r"(?:Draft this card face up|Reveal this card as you draft it|As you draft a (?:creature )?card, you may|"
+    r"During the draft, you may|Instead of drafting a card from a booster pack, you may|"
+    r"As long as this card is face up during the draft, you|Immediately after the draft, you may|"
+    r"Each player passes the last card from each booster pack)\b"
+)
+
+
 @dataclass
 class Draft:
     """A definition with TODO1, TODO2 and so on for what isn't understood."""
@@ -7866,6 +7880,7 @@ class Parser(Card):
     def clean(self, c: Json) -> str:
         """Its text without what means nothing, and with "~" for itself."""
         text = re.sub(r" ?\([^)]*\)", "", c["oracle_text"])
+        text = "\n".join(x for x in text.split("\n") if not re.match(IN_A_DRAFT, x))
         self.name = c["name"].replace('"', '\\"')
         if c["name"] not in VERB_NAMES:
             text = replace_name(text, c["name"], "~")

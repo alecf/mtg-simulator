@@ -567,6 +567,7 @@ impl Game {
                     planar_rolls: 0,
                     stickers: vec![],
                     notes: vec![],
+                    whole_pool: false,
                     mana: vec![],
                     lands_played: 0,
                     mulligans: 0,

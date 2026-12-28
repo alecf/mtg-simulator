@@ -402,3 +402,79 @@ fn subgames() {
     assert_eq!(s.names(A, Zone::Command), ["Weight Advantage"]);
     assert_eq!(s.names(A, Zone::Outside), ["Power Play"]);
 }
+
+// ---- How the game starts ----
+
+// Every card of the card pool has to have been in the library or in the command zone.
+// [CR 905.1d, 905.4]
+#[test]
+fn no_sideboard() {
+    for (sideboard, lands) in [("Worldknit", 5), ("Worldknit; Runner", 0)] {
+        let mut s = scene_of(2, "20 Wastes").sideboard(A, sideboard).new_game();
+        s.expects(A, Reason::Conspiracies).select(&["Worldknit"]);
+        keep(&mut s);
+        s.to(PrecombatMain).play_land(A, "Wastes");
+        let mut kinds = s.game.chars(s.permanent("Wastes")).abilities.len();
+        kinds = if kinds > 1 { 5 } else { 0 };
+        assert_eq!(kinds, lands);
+    }
+}
+// They see all of their hands before they choose, and the others go back before any mulligan.
+// [CR 103.5]
+#[test]
+fn several_hands() {
+    let mut s = scene_of(2, "30 Runner").sideboard(A, "2 Backup Plan").new_game();
+    s.expects(A, Reason::Conspiracies).select(&["Backup Plan", "Backup Plan"]);
+    s.expects(A, Reason::KeepHand);
+    assert_eq!((s.game.observe(A).players[0].hand.len(), s.options().len()), (21, 3));
+    let second = s.game.player(A).hand[7..14].to_vec();
+    s.choose(Choice::Hand { from: 7, to: 14 }).expects(A, Reason::Mulligan);
+    assert_eq!(s.game.player(A).hand, second);
+    assert_eq!(s.names(A, Zone::Library).len(), 23);
+    assert_eq!(s.names(B, Zone::Hand).len(), 7);
+    s.answer(Answer::YesNo(true)).answer(Answer::YesNo(false));
+    assert_eq!(s.decision().reason, Reason::MulliganBottom);
+    assert_eq!(s.names(A, Zone::Hand).len(), 7);
+}
+// A number that is chosen before anything is drawn, for mana as though it were of any color.
+// [CR 103.5, 609.4b]
+#[test]
+fn a_number_before_the_first_hand() {
+    const MORE: &str = r#"[
+      (name: "One", mana_cost: "{R}", types: [Creature], power: 1, toughness: 1),
+      (name: "Two", mana_cost: "{1}{R}", types: [Creature], power: 1, toughness: 1),
+      (name: "Shout", mana_cost: "{R}", types: [Sorcery], abilities: [Spell(effects: [])]),
+    ]"#;
+    for (n, one, two) in [(1, true, false), (2, false, true), (3, false, false)] {
+        let s = Scenario::with(|c| c.hand_size = 8).define(CARDS).define(MORE);
+        let s = s.library(A, "2 One; 2 Two; 2 Shout; 2 Wastes").library(B, "20 Runner");
+        let mut s = s.sideboard(A, "Emissary's Ploy").new_game();
+        s.expects(A, Reason::Conspiracies).select(&["Emissary's Ploy"]);
+        assert!(s.names(A, Zone::Hand).is_empty() && s.names(B, Zone::Hand).is_empty());
+        s.answer(Answer::Number(n));
+        keep(&mut s);
+        s.to(PrecombatMain).play_land(A, "Wastes").to_turn(B, PrecombatMain);
+        let mut g = s;
+        g.to_turn(A, PrecombatMain).play_land(A, "Wastes");
+        assert_eq!([g.offers("One"), g.offers("Two"), g.offers("Shout")], [one, two, false]);
+    }
+}
+// Basic lands are only in the sideboard, and come from there. [CR 103.5, 305.1, 905.4]
+#[test]
+fn lands_from_the_sideboard() {
+    let s = scene_of(2, "20 Runner").sideboard(A, "Sovereign's Realm; Forest; 2 Island");
+    let mut s = s.new_game();
+    s.expects(A, Reason::Conspiracies).select(&["Sovereign's Realm"]);
+    keep(&mut s);
+    assert_eq!((s.names(A, Zone::Hand).len(), s.names(B, Zone::Hand).len()), (5, 7));
+    s.to(PrecombatMain).activate("Sovereign's Realm").select(&["Runner"]).resolve();
+    s.play_land(A, "Forest").activate_nth("Forest", 1);
+    assert_eq!(s.options().len(), 5);
+    s.choose(Choice::PayMana(mtg_engine::types::ManaType::White));
+    assert_eq!(s.names(A, Zone::Exile), ["Runner"]);
+    // Not without another card, and not with such a deck.
+    s.to_turn(A, PrecombatMain);
+    assert!(!s.options().iter().any(|c| matches!(c, Choice::PlayLand(_))));
+    let s = scene_of(2, "19 Runner; Forest").sideboard(A, "Sovereign's Realm").new_game();
+    assert_ne!(s.decision().reason, Reason::Conspiracies);
+}

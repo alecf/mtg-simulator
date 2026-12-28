@@ -29,8 +29,9 @@ macro_rules! kinds {
 }
 kinds! {
     AfterRoll AlsoDraws AlsoUntaps AnyMana AsCast AssignsAsUnblocked AsThoughFlash AsThoughHaste AsThoughOwn AsThoughUnused
-    AssignsNegative AttackAsThough
-    AttackCost BlankIsChaos BlockAsThough BlockCost Cant ChoosesCombat ControlPlayers CostChange DamageAsThough Defines
+    AssignsNegative AttackAsThough AttacksUntapped
+    AttackCost BlankIsChaos BlockAsThough BlockCost Cant ChoosesCombat ChoosesVotes ControlPlayers CostChange DamageAsThough Defines ExchangesRoll
+    ExtraPlanarDie
     DrawsFromBottom HandSize
     KeepsLoyalty KeepsMana Keyword Landwalk LifeFor LoyaltyAsInstant LoyaltyMore LoyaltyTwice MayAsAttacks MayPayFor MayPayToActivate MayPlay MayPlayFrom MayStayTapped MoreActivations MoreBlocks MoreCopies MoreLands MoreVotes Must
     PlayersHave Replace ReturnsAsUntaps RevealsFirstDrawn Shows SpecialFrom Static StrongerFor TargetAsThough Triggered
@@ -66,7 +67,9 @@ impl Kinds {
             a => {
                 let more = match a {
                     Ability::Triggered(t) if t.is_mana_ability() => Kinds::ADDS_MANA,
-                    Ability::Replace(r) if matches!(r.would, Would::Mana { .. }) => {
+                    Ability::Replace(r)
+                        if matches!(r.would, Would::Mana { .. } | Would::AddsMana { .. }) =>
+                    {
                         Kinds::CHANGES_MANA
                     }
                     _ => Kinds(0),

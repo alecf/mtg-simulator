@@ -356,6 +356,17 @@ impl Game {
                 rest_colorless.get_or_insert(EnumSet::of(spent));
             }
         }
+        if self.spends_snow(s) {
+            for need in mana.iter_mut() {
+                match *need {
+                    Need::Type(t) if t != ManaType::Colorless => {
+                        *need = Need::OrSnow(t, EnumSet::of(&[t]));
+                    }
+                    Need::Of(t, any) if t != ManaType::Colorless => *need = Need::OrSnow(t, any),
+                    _ => {}
+                }
+            }
+        }
         // "Only" is stronger than whatever says "may". [CR 101.2, 609.4b]
         let Some(spent) = rest_colorless else { return };
         let others = <ManaType as Flag>::ALL.iter().copied().filter(|t| !spent.contains(*t));
@@ -365,7 +376,9 @@ impl Game {
                 Need::Type(ManaType::Colorless) => {
                     *need = Need::Of(ManaType::Colorless, others);
                 }
-                Need::Type(t) | Need::Of(t, _) | Need::Like(t) if t != ManaType::Colorless => {
+                Need::Type(t) | Need::Of(t, _) | Need::Like(t) | Need::OrSnow(t, _)
+                    if t != ManaType::Colorless =>
+                {
                     *need = Need::Of(t, spent);
                 }
                 _ => {}
@@ -409,20 +422,29 @@ impl Game {
                 o => self.allows_colorless(s.you, o.id),
             }
     }
+    /// The same for mana from snow sources.
+    fn spends_snow(&self, s: &Scope) -> bool {
+        s.paying == Paying::Cast
+            && match self.obj(s.source) {
+                o if o.zone == Zone::Stack => o.snow_as_any,
+                o => self.allows_snow(s.you, o.id),
+            }
+    }
     fn is_lenient(&self, s: &Scope) -> bool {
-        self.spends_any_mana(s).is_some() || self.spends_colorless(s)
+        self.spends_any_mana(s).is_some() || self.spends_colorless(s) || self.spends_snow(s)
     }
     /// "Spend only [black] mana on X." [CR 107.3a]
     pub(crate) fn settle_x_mana(&self, mana: &mut [Need], s: &Scope) {
         let only = self.chars(s.source).abilities.iter().find_map(|a| match a {
-            Ability::XOnly(kind) => Some(*kind),
+            Ability::XOnly(kind) => Some(Need::Type(*kind)),
+            Ability::XOnlyAmong(kinds) => Some(Need::Of(*kinds.first()?, EnumSet::of(kinds))),
             _ => None,
         });
-        let Some(kind) = only.filter(|_| s.x > 0 && s.paying.is_total()) else { return };
+        let Some(need_of_x) = only.filter(|_| s.x > 0 && s.paying.is_total()) else { return };
         let mut left = s.x;
         for need in mana.iter_mut().filter(|n| **n == Need::Any) {
             if left > 0 {
-                *need = Need::Type(kind);
+                *need = need_of_x;
                 left -= 1;
             }
         }

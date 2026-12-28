@@ -33,6 +33,9 @@ pub struct Scope {
     pub given: u64,
     /// Which ability of its source it is, if it is one. [CR 113.7]
     pub this: Option<AbilityId>,
+    /// It is about a triggered ability on the stack. [CR 113.3c]
+    #[serde(default, skip_serializing_if = "crate::card::is_false")]
+    pub triggered: bool,
     pub x: i32,
     /// The player who has the ability, if it is one that a player has. `Filter::This` is them.
     /// [CR 702.11c, 702.16b]
@@ -156,6 +159,7 @@ impl Scope {
             you,
             given: 0,
             this: None,
+            triggered: false,
             x: 0,
             bearer: None,
             cause: Cause::default(),
@@ -831,8 +835,9 @@ impl Game {
                 teams.iter().map(|v| self.counters_on(v[0].into(), kind) as i32).sum()
             }
             Value::Counters(kind, r) => {
+                let Some(kind) = self.chosen_kind(kind, s) else { return 0 };
                 let all = self.refs(r, s).into_iter();
-                all.map(|e| self.counters_on(e, kind) as i32).sum()
+                all.map(|e| self.counters_on(e, &kind) as i32).sum()
             }
             Value::AllCounters(r) => {
                 let all = self.refs(r, s).into_iter();
@@ -881,6 +886,9 @@ impl Game {
             Value::TimesPaid(name) => self.times_paid(name, s),
             Value::ManaSpent(kind) => self
                 .paid_costs(s, |a| Some(a.spent.iter().filter(|m| m.kind == *kind).count() as u32)),
+            Value::SpentOnX(kind) => {
+                self.paid_costs(s, |a| Some(a.on_x.iter().filter(|k| *k == kind).count() as u32))
+            }
             Value::SpentOn(r) => {
                 let of = self.refs(r, s).into_iter().filter_map(Entity::object);
                 let spent = |o| self.obj(o).announced.as_ref().map_or(0, |a| a.spent.len());
@@ -1225,6 +1233,12 @@ impl Game {
                 _ => vec![],
             },
             Palette::Circled => self.chars(s.source).circled.iter().map(|c| (*c).into()).collect(),
+            Palette::Noted(card) => {
+                let is = |c: &Color| {
+                    self.words_noted(s.you, card).any(|w| format!("{c:?}") == **w)
+                };
+                colors().filter(is).map(ManaType::from).collect()
+            }
             Palette::Triggering => {
                 let made = |k: &ManaType| s.cause.mana.contains(k);
                 <ManaType as Flag>::ALL.iter().copied().filter(made).collect()
@@ -1315,7 +1329,11 @@ impl Game {
         let mut all = vec![];
         for w in self.working(&[Has::Replace]) {
             let Ability::Replace(r) = w.ability else { continue };
-            let Would::Mana { from, who, at_least } = &r.would else { continue };
+            let (from, who, at_least) = match &r.would {
+                Would::Mana { from, who, at_least } => (&from[..], who, at_least),
+                Would::AddsMana { who } => (&[][..], who, &1),
+                _ => continue,
+            };
             let scope = w.scope();
             let applies = self.ref_players(who, &scope).contains(&s.you)
                 && self.has_qualities(id.into(), from, &scope)
@@ -1341,6 +1359,17 @@ impl Game {
         }
         if let Some(instead) = instead {
             *made = instead;
+        }
+        for (_, does, scope) in all.iter().filter(|x| count >= x.0 as usize) {
+            for does in does.iter() {
+                let Instead::ManaOf { of, rather_than, .. } = does else { continue };
+                let changed: Vec<_> =
+                    rather_than.iter().copied().filter(|t| made.makes.contains(*t)).collect();
+                if !changed.is_empty() {
+                    made.makes = made.makes.iter().filter(|t| !changed.contains(t)).collect();
+                    self.may_make(of, scope, known, made);
+                }
+            }
         }
     }
     /// Add what one of these types can be, or what that depends on. [CR 106.7]
@@ -1416,6 +1445,8 @@ impl Game {
                 let noted = self.obj(s.source).announced.as_ref();
                 noted.is_some_and(|a| a.numbers.contains_key(&noted_as_cast(name)))
             }
+            Condition::NotedWord(card, word) => self.words_noted(s.you, card).any(|w| w == word),
+            Condition::WholePool => self.player(s.you).whole_pool,
             Condition::CanSearchLibrary => {
                 !self.zones_to_search(s.you, s.you, &[Zone::Library], s.you).is_empty()
             }
@@ -1679,6 +1710,7 @@ impl Game {
                     // It has the ability itself. [CR 702.11c]
                     Filter::This => s.bearer == Some(p),
                     Filter::Life(cmp, v) => cmp.holds(self.player(p).life, self.value(v, s, None)),
+                    Filter::NotedPlayer(card) => self.noted_player(s.you, card, p),
                     Filter::Controls(what, cmp, v) => {
                         let theirs = self.controlled_by(p);
                         let n = theirs.filter(|o| self.has_qualities((*o).into(), what, s)).count();
@@ -1802,6 +1834,12 @@ impl Game {
                 let mut with = with.map(|o| self.chars(o).colors);
                 with.any(|colors| colors.iter().any(|x| c.colors.contains(x)))
             }
+            Filter::SharesColorWithLastSpell => c.colors.intersects(self.turn.last_colors),
+            Filter::PhyrexianCost => {
+                use crate::types::ManaSymbol::{HybridPhyrexian, Phyrexian};
+                let is = |m: &_| matches!(m, Phyrexian(_) | HybridPhyrexian(..));
+                c.mana_cost.as_ref().is_some_and(|c| c.0.iter().any(is))
+            }
             Filter::SharesCardType(r) | Filter::SharesPermanentType(r) => {
                 let any = matches!(f, Filter::SharesCardType(_));
                 let mut with = self.refs(r, s).into_iter().filter_map(Entity::object);
@@ -1914,7 +1952,7 @@ impl Game {
                 let spent = o.announced.as_ref().map_or(0, |a| a.spent.len());
                 cmp.holds(spent as i32, *n)
             }
-            Filter::Emblem => matches!(o.kind, ObjKind::Emblem(_)),
+            Filter::Emblem => matches!(o.kind, ObjKind::Emblem(_)) && !o.this_turn,
             Filter::Spell => o.zone == Zone::Stack && !is_ability,
             Filter::TriggeredAbility => matches!(&o.kind, ObjKind::Ability(a) if a.triggered),
             Filter::LoyaltyAbility => {
