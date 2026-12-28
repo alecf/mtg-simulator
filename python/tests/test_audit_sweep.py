@@ -90,6 +90,15 @@ p0 cast Shock -> p1
 p0 cast Lava Spike -> p0
 to end
 = p0 count Clue 1
+---
+p0: Teysa, Opulent Oligarch
+p0 hand: Shock; Lava Spike
+p1:
+p2 life: 2
+p0 cast Shock -> p2
+p0 cast Lava Spike -> p1
+to end
+= p0 count Clue 1
 ## Dandân
 p0: Dandân
 p1 lands: 2 Island
@@ -1606,6 +1615,16 @@ attack Thief of Sanity at p2 -> Hill Giant
 p0 cast Murder -> Thief of Sanity
 p0 cast Hill Giant
 = p0 board Hill Giant
+---
+p0: Thief of Sanity
+p0 hand: Shock; Shock
+p1:
+p2 library: Hill Giant; Shock; Memnite
+p2 life: 4
+attack Thief of Sanity at p2 -> Hill Giant
+= p0 can cast Hill Giant
+p0 cast Shock -> p2
+= p0 cant cast Hill Giant
 ## Court of Locthwain
 p0: Court of Locthwain
 p0 lands: 4 Swamp
@@ -2353,6 +2372,22 @@ p0 activate Dovin, Hand of Control -> Hill Giant
 to p1 main
 attack Hill Giant at p2
 = life 20 20 20
+---
+p0: Dovin, Hand of Control (loyalty 5)
+p0 life: 2
+p1: Hill Giant
+p1 hand: Shock
+p2:
+p0 activate Dovin, Hand of Control -> Hill Giant
+to p1 main
+p1 cast Shock -> p0
+= life 0 20 20
+attack Hill Giant at p2
+= life 0 20 20
+to p2 main
+to p1 main
+attack Hill Giant at p2
+= life 0 20 17
 ## Fishing Gear
 p0: Hill Giant; Fishing Gear (on Hill Giant)
 p1:
@@ -2495,6 +2530,15 @@ to p2 main
 attack Runeclaw Bear at p1
 = p0 count Gold 2
 = p2 count Gold 0
+---
+p0 hand: Curse of Opulence; Shock
+p1 life: 2
+p2:
+p0 cast Curse of Opulence -> p1
+= p0 board Curse of Opulence
+p0 cast Shock -> p1
+= p0 board none
+= p0 graveyard Curse of Opulence; Shock
 ## Breena, the Demagogue
 p0: Breena, the Demagogue; Memnite
 p1: Hill Giant
@@ -3110,6 +3154,15 @@ to p2 main
 to p0 upkeep
 = life 22 20 20
 = p0 hand Wastes; Wastes
+---
+p0: Zedruu the Greathearted; Memnite
+p0 hand: Shock
+p1 life: 2
+p2:
+p0 activate Zedruu the Greathearted -> p1; Memnite
+= p0 board Zedruu the Greathearted
+p0 cast Shock -> p1
+= p0 board Memnite; Zedruu the Greathearted
 ## Order of Succession
 p0: Memnite
 p0 hand: Order of Succession
@@ -3128,6 +3181,16 @@ p0 cast Order of Succession -> Right; Serra Angel
 = p0 board Serra Angel
 = p1 board Memnite
 = p2 board Hill Giant; Ornithopter
+---
+p0: Memnite
+p0 hand: Order of Succession; Shock
+p1: Hill Giant
+p1 life: 2
+p2: Serra Angel
+p0 cast Shock -> p1
+p0 cast Order of Succession -> Left
+= p0 board Serra Angel
+= p2 board Memnite
 ## Aminatou, the Fateshifter
 p0: Aminatou, the Fateshifter (loyalty 7); Memnite
 p1: Hill Giant; Sol Ring
@@ -3148,6 +3211,16 @@ attack Hill Giant at p2
 to p2 main
 attack Runeclaw Bear at p0
 = life 18 20 17
+---
+p0 hand: Mystic Barrier; Shock
+p1: Memnite
+p1 life: 2
+p2: Hill Giant
+p0: Runeclaw Bear
+p0 cast Mystic Barrier -> Left
+p0 cast Shock -> p1
+attack Runeclaw Bear at p2
+= life 20 0 18
 ## Expropriate
 p0 hand: Expropriate
 p1: Hill Giant; Memnite
@@ -3158,6 +3231,14 @@ p0 cast Expropriate -> mode 1; mode 2; mode 2; Hill Giant; Serra Angel
 to upkeep
 to p0 main
 = p1 library 20
+---
+p0 hand: Expropriate; Shock
+p1: Hill Giant
+p1 life: 2
+p2: Serra Angel
+p0 cast Shock -> p1
+p0 cast Expropriate -> mode 2; mode 2; Serra Angel
+= p0 board has Serra Angel
 ## Head Games
 p0 hand: Head Games
 p1 hand: Hill Giant; Shock
@@ -3212,6 +3293,16 @@ p2:
 start: p1 main
 attack Hill Giant at p0; Memnite at p2
 = life 17 19 19
+---
+p0 hand: Marchesa's Decree
+p0 life: 2
+p1 hand: Shock
+p2:
+p0 cast Marchesa's Decree
+to p1 main
+p1 cast Shock -> p0
+to p1 end
+= p1 hand Wastes; Wastes
 ## Entrapment Maneuver
 p0 hand: Entrapment Maneuver
 p1: Hill Giant; Craw Wurm; Memnite
@@ -3345,6 +3436,1999 @@ p1:
 p2:
 p0 cast Custodi Squire -> Hill Giant; Sol Ring; Sol Ring
 = p0 hand Sol Ring
+## Unstable Glyphbridge
+p0: Memnite; Hill Giant
+p0 hand: Unstable Glyphbridge
+p1: Runeclaw Bear; Ornithopter; Craw Wurm
+p2: Serra Angel
+p0 cast Unstable Glyphbridge -> Ornithopter
+= p0 board Memnite; Unstable Glyphbridge
+= p1 board Ornithopter
+= p2 board none
+## Furygale Flocking
+p0 hand: Furygale Flocking
+p1:
+p2:
+p0 cast Furygale Flocking
+= p0 count Elemental 4
+to main2
+= life 20 14 14
+## Teyo, Geometric Tactician
+p0: Teyo, Geometric Tactician (loyalty 3)
+p1: Hill Giant
+p2: Runeclaw Bear
+p0 activate Teyo, Geometric Tactician #2 -> Left
+to p1 main
+attack Hill Giant at p2
+= life 20 20 17
+to p2 main
+attack Runeclaw Bear at p0
+= life 18 20 17
+## Lukka, Coppercoat Outcast
+p0: Lukka, Coppercoat Outcast (loyalty 7); Hill Giant; Memnite
+p1:
+p2:
+p0 activate Lukka, Coppercoat Outcast #3
+= life 20 16 16
+## Smuggler's Share
+p0: Smuggler's Share
+p1 hand: Divination; Forest; Rampant Growth
+p1 library: Wastes; Shock; Shock; Forest
+p2:
+to p1 main
+p1 cast Divination
+p1 play Forest
+p1 cast Rampant Growth -> Forest
+to p1 end
+= p0 hand Wastes
+= p0 count Treasure 1
+to p2 end
+= p0 hand Wastes
+= p0 count Treasure 1
+## Alhammarret, High Arbiter
+p0 hand: Alhammarret, High Arbiter; Shock
+p1 hand: Shock; Forest
+p2 hand: Lightning Bolt
+p0 cast Alhammarret, High Arbiter -> Shock
+= p1 cant cast Shock
+= p2 can cast Lightning Bolt
+= p0 can cast Shock
+## Giant Oyster
+p0: Giant Oyster
+p0 hand: Boomerang
+p1: Hill Giant (tapped)
+p2:
+p0 activate Giant Oyster -> Hill Giant
+to p1 main
+= Hill Giant tapped
+to p2 main
+to p0 main -> Giant Oyster
+= Hill Giant 2/2
+p0 cast Boomerang -> Giant Oyster
+= Hill Giant 3/3
+to p1 main
+= Hill Giant untapped
+## Memory Vessel
+p0: Memory Vessel
+p1 hand: Shock
+p1 library: Hill Giant
+p2 library: Memnite
+p2 hand: Shock
+p0 activate Memory Vessel
+= p1 library 14
+= p1 cant cast Shock
+to p1 main
+p1 cast Hill Giant
+= p1 board Hill Giant
+= p1 cant cast Shock
+to p2 main
+to p0 main
+= p1 can cast Shock
+= p2 cant cast Memnite
+## Infernal Offering
+p0: Memnite
+p0 hand: Infernal Offering
+p1: Hill Giant; Ornithopter
+p2 graveyard: Serra Angel; Shock
+p0 cast Infernal Offering -> p1; Ornithopter; p2
+= p0 board Memnite
+= p1 board Hill Giant
+= p2 board Serra Angel
+= p0 hand Wastes; Wastes
+= p1 hand Wastes; Wastes
+= p2 hand none
+## Flamescroll Celebrant
+p0 hand: Flamescroll Celebrant; Shock
+p1: Jace Beleren (loyalty 3)
+p1 hand: Shock
+p2 hand: Shock
+start: p1 main
+p0 cast Revel in Silence
+= p1 cant cast Shock
+= p2 cant cast Shock
+= p1 cant activate Jace Beleren
+= p0 can cast Shock
+= p0 exile Flamescroll Celebrant
+---
+p0: Flamescroll Celebrant
+p1: Prodigal Pyromancer; Sol Ring
+p2:
+p1 activate Sol Ring
+p1 activate Prodigal Pyromancer -> p2
+= life 20 19 19
+## Hans Eriksson
+p0: Hans Eriksson
+p0 library: Hill Giant
+p1:
+p2: Jace Beleren (loyalty 3)
+attack Hans Eriksson at p2 -> Jace Beleren
+= life 20 20 19
+= p2 graveyard Jace Beleren
+= p0 board Hans Eriksson; Hill Giant
+---
+p0: Hans Eriksson
+p0 library: Hill Giant
+p1:
+p2: Jace Beleren (loyalty 3)
+attack Hans Eriksson at p2 -> p2
+= life 20 20 16
+## Oracle en-Vec
+p0: Oracle en-Vec
+p1: Hill Giant; Memnite; Ornithopter (tapped)
+p2: Craw Wurm
+p0 activate Oracle en-Vec -> p1; Hill Giant
+to p1 main
+= p1 cant attack Memnite
+= p1 can attack Hill Giant
+to p1 end
+= p1 board Hill Giant; Memnite; Ornithopter
+to p2 main
+= p2 can attack Craw Wurm
+to p0 main
+to p1 main
+= p1 can attack Memnite
+## Master of Ceremonies
+p0: Master of Ceremonies
+p1:
+p2:
+start: p2 main
+to p0 upkeep -> mode 1; mode 2
+= p0 count Treasure 1
+= p0 count Citizen 1
+= p1 count Treasure 1
+= p2 count Citizen 1
+= p2 count Treasure 0
+## Reidane, God of the Worthy
+p0: Reidane, God of the Worthy
+p1 lands: 5 Plains
+p1 hand: Wrath of God; Holy Day; Snow-Covered Plains
+p2:
+start: p1 main
+= p1 cant cast Wrath of God
+= p1 can cast Holy Day
+p1 play Snow-Covered Plains
+= Snow-Covered Plains tapped
+## Nathan Drake, Treasure Hunter
+p0: Nathan Drake, Treasure Hunter
+p0 library: Shock
+p1 library: Hill Giant
+p2 library: Serra Angel
+attack Nathan Drake, Treasure Hunter at p1 -> Serra Angel; Serra Angel
+= p0 board Nathan Drake, Treasure Hunter; Serra Angel
+= p1 exile Hill Giant
+= p0 exile Shock
+## Teferi, Who Slows the Sunset
+p0: Teferi, Who Slows the Sunset (loyalty 7); Sol Ring (tapped)
+p1: Memnite (tapped)
+p2: Hill Giant (tapped)
+p0 activate Teferi, Who Slows the Sunset #3
+to p1 main
+= Sol Ring untapped
+= Hill Giant tapped
+= p0 hand Wastes
+to p2 main
+= p0 hand Wastes; Wastes
+## Midnight Crusader Shuttle
+p0: Midnight Crusader Shuttle; Hill Giant
+p1: Craw Wurm; Memnite
+p2: Serra Angel
+p0 activate Midnight Crusader Shuttle -> Hill Giant
+attack Midnight Crusader Shuttle at p1 -> mode 1; Memnite
+= p1 board Craw Wurm
+= p2 board Serra Angel
+---
+p0: Midnight Crusader Shuttle; Hill Giant
+p1: Craw Wurm; Memnite (tapped)
+p2: Serra Angel
+p0 activate Midnight Crusader Shuttle -> Hill Giant
+attack Midnight Crusader Shuttle at p1 -> mode 2; Craw Wurm
+= p0 board Craw Wurm; Hill Giant; Midnight Crusader Shuttle
+= Craw Wurm tapped
+to p1 main
+= p1 board Craw Wurm; Memnite
+## Dauthi Voidwalker
+p0: Dauthi Voidwalker
+p0 hand: Murder; Shock
+p1: Hill Giant
+p1 hand: Shock
+p2 hand: Shock
+p0 cast Murder -> Hill Giant
+= p1 exile Hill Giant
+p2 cast Shock -> p1
+= p2 exile Shock
+p0 cast Shock -> p1
+= p0 graveyard Murder; Shock
+p0 activate Dauthi Voidwalker -> Hill Giant
+p0 cast Hill Giant
+= p0 board Hill Giant
+to p1 main
+= p0 cant cast Shock
+## Ojer Axonil, Deepest Might
+p0: Ojer Axonil, Deepest Might; Prodigal Pyromancer
+p1: Craw Wurm; Prodigal Pyromancer
+p2:
+p0 activate Prodigal Pyromancer -> p2
+= life 20 20 16
+p1 activate Prodigal Pyromancer -> p2
+= life 20 20 15
+---
+p0: Ojer Axonil, Deepest Might; Prodigal Pyromancer
+p1: Craw Wurm
+p2:
+p0 activate Prodigal Pyromancer -> Craw Wurm
+= Craw Wurm damage 1
+## Angelic Arbiter
+p0: Angelic Arbiter
+p1: Hill Giant
+p1 hand: Shock
+p2: Craw Wurm
+p2 hand: Shock
+start: p1 main
+p2 cast Shock -> p1
+= p1 can attack Hill Giant
+attack Hill Giant at p2
+= life 20 18 17
+= p1 cant cast Shock
+to p2 main
+= p2 can attack Craw Wurm
+p1 cast Shock -> p2
+= p2 can attack Craw Wurm
+## Soul Partition
+p0 hand: Soul Partition
+p1: Hill Giant
+p1 lands: 5 Mountain
+p2:
+p0 cast Soul Partition -> Hill Giant
+to p1 main
+= p1 cant cast Hill Giant
+to p2 main
+= p0 cant cast Hill Giant
+---
+p0: Hill Giant
+p0 lands: 4 Mountain; 2 Plains
+p0 hand: Soul Partition
+p1:
+p2:
+p0 cast Soul Partition -> Hill Giant
+p0 cast Hill Giant
+= p0 board Hill Giant
+## Tomik, Distinguished Advokist
+p0: Tomik, Distinguished Advokist
+p0 hand: Stone Rain
+p1 hand: Stone Rain
+p2 lands: 3 Forest
+start: p1 main
+= p1 cant cast Stone Rain
+to p2 main
+to p0 main
+= p0 can cast Stone Rain
+## Kytheon, Hero of Akros
+p0: Kytheon, Hero of Akros; Memnite; Hill Giant
+p1:
+p2:
+attack Kytheon, Hero of Akros at p1; Memnite at p2; Hill Giant at p1
+= p0 board Gideon, Battle-Forged; Hill Giant; Memnite
+## Decoy Gambit
+p0 hand: Decoy Gambit
+p1: Hill Giant
+p2: Serra Angel
+p0 cast Decoy Gambit -> Hill Giant; Serra Angel; 1:yes; 2:no
+= p1 board Hill Giant
+= p2 hand Serra Angel
+= p0 hand Wastes
+## Guff Rewrites History
+p0: Memnite
+p0 hand: Guff Rewrites History
+p1: Hill Giant
+p2: Serra Angel; Glorious Anthem
+p0 cast Guff Rewrites History -> Memnite; Hill Giant; Serra Angel; 0:Memnite; 1:Hill Giant; none
+= p0 board Memnite
+= p1 board Hill Giant
+= p2 board Glorious Anthem
+= p2 exile Serra Angel
+## Rootweaver Druid
+p0 hand: Rootweaver Druid
+p1 library: Mountain; Island; Swamp
+p1 lands: Plains
+p2 library: Forest
+p0 cast Rootweaver Druid -> 1:yes; Mountain; Island; Swamp; Mountain; 2:no
+= p0 count Mountain 5
+= p1 count Island 1
+= p1 count Swamp 1
+= p1 count Mountain 0
+= p2 library 21
+## Ashiok, Nightmare Muse
+p0: Ashiok, Nightmare Muse (loyalty 5)
+p1: Hill Giant
+p1 hand: Shock
+p2 hand: Shock
+p0 activate Ashiok, Nightmare Muse #2 -> Hill Giant; Shock
+= p1 hand Hill Giant
+= p1 exile Shock
+= p2 hand Shock
+---
+p0: Ashiok, Nightmare Muse (loyalty 8)
+p0 exile: Craw Wurm
+p1 exile: Hill Giant
+p2 exile: Serra Angel; Memnite
+p0 activate Ashiok, Nightmare Muse #3 -> Hill Giant; Serra Angel; Memnite
+= p0 board Ashiok, Nightmare Muse; Hill Giant; Memnite; Serra Angel
+## Kotose, the Silent Spider
+p0 hand: Kotose, the Silent Spider
+p1 graveyard: Shock; Memnite
+p1 hand: Shock; Forest
+p1 library: Wastes; Shock
+p2 hand: Shock
+p0 cast Kotose, the Silent Spider -> Shock; Shock; Shock
+= p1 exile Shock; Shock; Shock
+= p1 hand Forest
+= p2 hand Shock
+p0 cast Shock -> p2
+= p0 cant cast Shock
+## Consuming Aberration
+p0: Consuming Aberration
+p0 hand: Shock
+p0 graveyard: 3 Memnite
+p1 graveyard: Memnite
+p1 library: Shock; Memnite; Forest; Shock
+p2 library: Forest
+p0 cast Shock -> p1
+= Consuming Aberration 5/5
+= p1 top Shock
+## Wild Magic Surge
+p0 hand: Wild Magic Surge
+p1: Hill Giant
+p1 library: Shock; Forest; Memnite; Craw Wurm
+p2:
+p0 cast Wild Magic Surge -> Hill Giant
+= p1 board Memnite
+= p1 graveyard Hill Giant
+= p1 top Craw Wurm
+## Aerial Extortionist
+p0 hand: Aerial Extortionist
+p1: Hill Giant
+p2:
+p0 cast Aerial Extortionist -> Hill Giant
+to p1 main
+p1 cast Hill Giant
+= p1 board Hill Giant
+= p0 hand Wastes
+## Call for Aid
+p0 hand: Call for Aid
+p1: Hill Giant (tapped)
+p2:
+p0 cast Call for Aid -> p1
+= p0 board Hill Giant
+attack Hill Giant at p2
+= life 20 20 17
+to p1 main
+= p1 board Hill Giant
+---
+p0: Memnite
+p0 hand: Call for Aid; Shock
+p1: Hill Giant
+p2 life: 2
+p0 cast Call for Aid -> p1
+= p0 can attack Memnite
+p0 cast Shock -> p2
+= p0 cant attack Memnite
+## Jace, Reality Sculptor
+p0: Jace, Reality Sculptor (loyalty 4)
+p1: Craw Wurm; Hill Giant
+p2:
+p0 activate Jace, Reality Sculptor #2
+to p1 main
+attack Craw Wurm at p0; Hill Giant at p2
+= life 19 20 17
+to p2 main
+to p0 main
+to p1 main
+attack Craw Wurm at p0
+= life 13 20 17
+## Collision of Realms
+p0: Memnite
+p0 hand: Collision of Realms
+p1: Hill Giant
+p2: Sol Ring
+p2 library: Craw Wurm
+p0 cast Collision of Realms
+= p0 board Memnite
+= p1 board Hill Giant
+= p2 board Sol Ring
+## Shape Anew
+p0 hand: Shape Anew
+p1: Memnite
+p1 library: Shock; Forest; Sol Ring
+p2: Ornithopter
+p0 cast Shape Anew -> Memnite
+= p1 board Sol Ring
+= p1 graveyard Memnite
+= p1 library 22
+## Natural Balance
+p0 lands: 8 Forest
+p0 hand: Natural Balance
+p1 lands: 2 Forest
+p1 library: 4 Forest
+p2 lands: 5 Forest
+p2 library: Forest
+p0 cast Natural Balance -> 0:Forest; 0:Forest; 0:Forest; 0:Forest; 0:Forest; 1:yes; 1:Forest; 1:Forest; 1:Forest
+= p0 count Forest 5
+= p1 count Forest 5
+= p2 count Forest 5
+= p1 library 21
+## Firestorm Phoenix
+p0: Firestorm Phoenix
+p0 hand: Shock
+p1:
+p2:
+p0 cast Shock -> Firestorm Phoenix
+= p0 hand Firestorm Phoenix
+= p0 cant cast Firestorm Phoenix
+to p1 main
+to p2 main
+to p0 main
+= p0 can cast Firestorm Phoenix
+## Jace, Multiverse Architect
+p0: Jace, Multiverse Architect (loyalty 4); Memnite
+p1: Hill Giant
+p2:
+to p1 combat -> no
+= p1 can attack Hill Giant
+attack Hill Giant at p0
+= life 17 20 20
+## Jace, Architect of Thought
+p0: Jace, Architect of Thought (loyalty 4)
+p1: Hill Giant
+p2: Runeclaw Bear
+p0 activate Jace, Architect of Thought #1
+to p1 main
+attack Hill Giant at p2
+= life 20 20 18
+to p2 main
+attack Runeclaw Bear at p1
+= life 20 19 18
+---
+p0: Jace, Architect of Thought (loyalty 8)
+p0 library: Memnite
+p1 library: Hill Giant
+p2 library: Serra Angel
+p0 activate Jace, Architect of Thought #3 -> Memnite; Hill Giant; Serra Angel; Memnite; Hill Giant; Serra Angel
+= p0 board Hill Giant; Memnite; Serra Angel
+= p1 library 20
+## Ensnared by the Mara
+p0 hand: Ensnared by the Mara
+p1 library: Forest; Hill Giant
+p2 library: Craw Wurm; Shock
+p0 cast Ensnared by the Mara -> 1:mode 1; Hill Giant; 2:mode 2
+= p0 board Hill Giant
+= life 20 20 13
+= p2 library 18
+## Sycorax Commander
+p0 hand: Sycorax Commander
+p1 hand: 3 Shock
+p2 hand: 2 Shock
+p0 cast Sycorax Commander -> 1:mode 1; 2:mode 2
+= p1 hand Wastes; Wastes
+= p2 hand Shock; Shock
+= life 20 20 18
+## Kwain, Itinerant Meddler
+p0: Kwain, Itinerant Meddler
+p1:
+p2:
+p0 activate Kwain, Itinerant Meddler -> 0:no; 1:yes; 2:no
+= life 20 21 20
+= p1 hand Wastes
+= p0 hand none
+## Triple Triad
+p0: Triple Triad
+p0 library: Hill Giant
+p1 library: Memnite
+p2 library: Craw Wurm
+start: p2 main
+to p0 main
+p0 cast Memnite
+p0 cast Hill Giant
+= p0 board Hill Giant; Memnite; Triple Triad
+= p0 cant cast Craw Wurm
+---
+p0: Triple Triad
+p0 library: Hill Giant
+p1 library: Memnite
+p2 library: Craw Wurm
+start: p2 main
+to p0 main
+to p1 main
+= p0 cant cast Memnite
+= p1 cant cast Memnite
+## Reflector Mage
+p0 hand: Reflector Mage
+p1: Hill Giant
+p2 hand: Hill Giant
+p0 cast Reflector Mage -> Hill Giant
+to p1 main
+= p1 cant cast Hill Giant
+to p2 main
+= p2 can cast Hill Giant
+to p0 main
+to p1 main
+= p1 can cast Hill Giant
+## Xanathar, Guild Kingpin
+p0: Xanathar, Guild Kingpin
+p1 hand: Shock
+p1 library: Hill Giant; Memnite
+p2 hand: Shock
+start: p2 main
+to p0 main -> p1
+= p1 cant cast Shock
+= p2 can cast Shock
+p0 cast Hill Giant
+p0 cast Memnite
+= p0 board Hill Giant; Memnite; Xanathar, Guild Kingpin
+to p1 main
+= p1 can cast Shock
+= p0 cant play Wastes
+## Lightstall Inquisitor
+p0 hand: Lightstall Inquisitor
+p1 hand: Hill Giant
+p1 lands: 4 Mountain
+p2 hand: Forest
+p0 cast Lightstall Inquisitor
+= p1 exile Hill Giant
+to p1 main
+= p1 cant cast Hill Giant
+to p2 main
+p2 play Forest
+= p2 exile none
+## Willie Lumpkin, Postman
+p0: Willie Lumpkin, Postman
+p1: Hill Giant
+p2: Craw Wurm
+attack Willie Lumpkin, Postman at p1 -> yes
+= p0 hand Wastes
+= p1 hand Wastes
+to p1 main
+attack Hill Giant at p2
+= life 20 19 17
+## Robber of the Rich
+p0: Robber of the Rich
+p1 hand: Shock
+p1 library: Memnite
+p2:
+attack Robber of the Rich at p1
+= p1 exile Memnite
+p0 cast Memnite
+= p0 board Memnite; Robber of the Rich
+---
+p0: Robber of the Rich
+p1 hand: Shock
+p1 library: Memnite
+p2:
+attack Robber of the Rich at p2
+= p1 exile none
+= p2 exile none
+## Ward of Bones
+p0: Ward of Bones; Memnite
+p0 lands: 20 Forest
+p1: Hill Giant; Craw Wurm
+p1 hand: Ornithopter; Shock; Forest
+p2 lands: 21 Forest
+p2 hand: Forest; Memnite
+start: p1 main
+= p1 cant cast Ornithopter
+= p1 can cast Shock
+= p1 can play Forest
+to p2 main
+= p2 can cast Memnite
+= p2 cant play Forest
+## Goblin Game
+p0 hand: Goblin Game
+p1:
+p2:
+p0 cast Goblin Game -> 3; 1; 1
+= life 17 9 9
+## Extraction Specialist
+p0 hand: Extraction Specialist; Murder
+p0 graveyard: Memnite
+p1:
+p2:
+p0 cast Extraction Specialist -> Memnite
+to p1 main
+to p2 main
+to p0 main
+= p0 cant attack Memnite
+p0 cast Murder -> Extraction Specialist
+= p0 can attack Memnite
+## Creeping Dread
+p0: Creeping Dread
+p0 hand: Shock
+p1 hand: Opt
+p2 hand: Forest
+start: p2 main
+to p0 upkeep
+= life 20 17 20
+= p2 hand none
+## Siren's Call
+p0 hand: Siren's Call
+p1: Hill Giant; Memnite (tapped); Wall of Stone
+p2:
+start: p1 main
+p0 cast Siren's Call
+to p1 end
+= p1 board Hill Giant; Wall of Stone
+= p1 graveyard Memnite
+## Vault 13: Dweller's Journey
+p0: Ornithopter
+p0 hand: Vault 13: Dweller's Journey; Disenchant
+p1: Hill Giant
+p2: Serra Angel; Sol Ring
+p0 cast Vault 13: Dweller's Journey -> Ornithopter; Hill Giant; Serra Angel
+= p0 board Vault 13: Dweller's Journey
+= p1 board none
+= p2 board Sol Ring
+p0 cast Disenchant -> Vault 13: Dweller's Journey
+= p0 board Ornithopter
+= p1 board Hill Giant
+= p2 board Serra Angel; Sol Ring
+---
+p0: Ornithopter
+p0 hand: Vault 13: Dweller's Journey
+p1: Hill Giant
+p1 library: 3 Forest
+p2: Serra Angel; Sol Ring
+p0 cast Vault 13: Dweller's Journey -> Ornithopter; Hill Giant; Serra Angel
+to p1 main
+to p2 main
+to p0 main
+to p1 main
+to p2 main
+to p0 main -> Ornithopter; Serra Angel
+= p0 board Ornithopter
+= p1 board none
+= p1 exile none
+= p2 board Serra Angel; Sol Ring
+= p1 library 22
+## Gonti, Night Minister
+p0: Gonti, Night Minister
+p1: Memnite
+p2 library: Hill Giant
+start: p1 main
+attack Memnite at p2
+= p2 exile face-down
+p1 cast Hill Giant
+= p1 board Hill Giant; Memnite; Treasure
+= p0 count Treasure 0
+## Pox
+p0 lands: 3 Swamp
+p0 hand: Pox
+p1: Hill Giant; Memnite; Craw Wurm; Ornithopter
+p1 hand: Shock; Forest; Memnite; Shock
+p1 lands: 4 Forest
+p2 lands: none
+p2 life: 10
+p0 cast Pox -> 1:Shock; 1:Shock; 1:Hill Giant; 1:Memnite
+= life 13 13 6
+= p1 hand Forest; Memnite
+= p1 board Craw Wurm; Ornithopter
+= p1 count Forest 2
+= p0 count Swamp 2
+## Legion's End
+p0 hand: Legion's End
+p1: 2 Memnite; Hill Giant
+p1 hand: Memnite; Shock
+p1 graveyard: Memnite
+p2: Ornithopter
+p2 hand: Memnite
+p0 cast Legion's End -> Memnite
+= p1 board Hill Giant
+= p1 hand Shock
+= p1 graveyard none
+= p2 hand Memnite
+## Avatar's Wrath
+p0: Memnite
+p0 hand: Avatar's Wrath
+p1: Hill Giant
+p2: Craw Wurm
+p2 hand: Shock
+p0 cast Avatar's Wrath -> Hill Giant
+= p1 board Hill Giant
+= p2 board none
+p0 cast Memnite
+to p1 main
+to p2 main
+= p2 cant cast Craw Wurm
+= p2 can cast Shock
+to p0 main
+to p1 main
+to p2 main
+p2 cast Craw Wurm
+= p2 board Craw Wurm
+## Orzhov Advokist
+p0: Orzhov Advokist
+p1: Hill Giant
+p2: Craw Wurm
+start: p2 main
+to p0 main -> 0:no; 1:yes; 2:no
+= Hill Giant +1/+1 2
+= Craw Wurm +1/+1 0
+to p1 main
+attack Hill Giant at p2
+= life 20 20 15
+to p2 main
+attack Craw Wurm at p0
+= life 14 20 15
+## The Legend of Yangchen
+p0: Craw Wurm
+p0 hand: The Legend of Yangchen
+p1: Hill Giant; Memnite
+p2: Serra Angel
+p0 cast The Legend of Yangchen -> Hill Giant; Serra Angel
+= p0 board Craw Wurm; The Legend of Yangchen
+= p1 board Memnite
+= p2 board none
+## Dream Harvest
+p0 hand: Dream Harvest
+p1 library: Shock; Craw Wurm; Memnite
+p2 library: Serra Angel; Memnite
+p0 cast Dream Harvest
+= p1 exile Craw Wurm; Shock
+= p2 exile Serra Angel
+p0 cast Craw Wurm
+p0 cast Serra Angel
+to p1 main
+= p0 cant cast Shock
+## Winnowing
+p0: Memnite
+p0 hand: Winnowing
+p1: Hill Giant; Runeclaw Bear; Stone Giant
+p2: Craw Wurm; Serra Angel
+p0 cast Winnowing -> Hill Giant; Serra Angel
+= p0 board Memnite
+= p1 board Hill Giant; Stone Giant
+= p2 board Serra Angel
+## Faerie Slumber Party
+p0: Memnite
+p0 hand: Faerie Slumber Party
+p1: Hill Giant
+p2: Sol Ring
+p0 cast Faerie Slumber Party
+= p0 count Faerie 2
+= p1 hand Hill Giant
+= p0 hand Memnite
+## Mages' Contest
+p0 hand: Mages' Contest
+p1 hand: Shock
+p2:
+p1 cast Shock -> p2 ...
+p0 cast Mages' Contest -> 0
+= life 19 20 20
+= p1 graveyard Shock
+## Web of Inertia
+p0: Web of Inertia
+p1: Hill Giant
+p1 graveyard: Shock
+p2: Craw Wurm
+to p1 combat -> no
+attack Hill Giant at p2
+= life 20 20 17
+to p2 combat
+attack Craw Wurm at p1
+= life 20 14 17
+---
+p0: Web of Inertia
+p1: Hill Giant
+p1 graveyard: Shock
+p2:
+to p1 combat -> yes
+= p1 exile Shock
+attack Hill Giant at p0
+= life 17 20 20
+## Cait, Cage Brawler
+p0: Cait, Cage Brawler
+p0 hand: Craw Wurm
+p1 hand: Memnite
+p2 hand: Shock
+attack Cait, Cage Brawler at p1 -> Craw Wurm; Memnite
+= Cait, Cage Brawler +1/+1 2
+= p0 hand Wastes
+= p1 hand Wastes
+= p2 hand Shock
+## Wave of Vitriol
+p0 hand: Wave of Vitriol
+p1: Sol Ring; Hill Giant
+p1 lands: Aether Hub
+p1 library: 2 Forest
+p2: Glorious Anthem
+p2 library: Forest
+p0 cast Wave of Vitriol -> yes; Forest
+= p1 board Hill Giant
+= p1 count Forest 1
+= p1 library 21
+= p2 board none
+= p2 library 21
+## Tahngarth, First Mate
+p0: Tahngarth, First Mate (tapped)
+p1: Memnite
+p2:
+start: p1 main
+attack Memnite at p2 -> yes; p2
+= life 20 20 14
+= p0 board Tahngarth, First Mate
+## Whispersteel Dagger
+p0: Hill Giant; Whispersteel Dagger (on Hill Giant)
+p1 graveyard: Serra Angel; Shock; Craw Wurm
+p2 graveyard: Memnite
+attack Hill Giant at p1
+= life 20 15 20
+= p0 cant cast Memnite
+= p0 cant cast Shock
+p0 cast Serra Angel
+= p0 cant cast Craw Wurm
+= p0 board has Serra Angel
+## Sudden Salvation
+p0 hand: Sudden Salvation; Murder; Murder
+p1: Hill Giant; Craw Wurm
+p2 graveyard: Serra Angel
+p0 cast Murder -> Hill Giant
+p0 cast Murder -> Craw Wurm
+p0 cast Sudden Salvation -> Hill Giant; Craw Wurm
+= p1 board Craw Wurm; Hill Giant
+= Hill Giant tapped
+= p0 hand Wastes
+## Stronghold Gambit
+p0 hand: Stronghold Gambit; Craw Wurm
+p1 hand: Memnite; Hill Giant
+p2 hand: Shock
+p0 cast Stronghold Gambit -> Hill Giant
+= p1 board Hill Giant
+= p0 hand Craw Wurm
+= p2 hand Shock
+## Crashing Boars
+p0: Crashing Boars
+p1: Hill Giant; Memnite
+p2: Ornithopter
+attack Crashing Boars at p1 -> Memnite
+= p1 graveyard Memnite
+= life 20 20 20
+## Phyresis Outbreak
+p0: Memnite
+p0 hand: Phyresis Outbreak
+p1: Hill Giant; Memnite
+p2: Serra Angel
+p0 cast Phyresis Outbreak
+= p1 poison 1
+= p0 poison 0
+= p0 board Memnite
+= p1 board Hill Giant
+= Serra Angel 3/3
+## Rocco, Street Chef
+p0: Rocco, Street Chef
+p1 library: Forest
+p2 library: Memnite; Shock
+to p0 end
+= p1 exile Forest
+to p1 main
+p1 play Forest -> Rocco, Street Chef
+= p0 count Food 1
+= Rocco, Street Chef +1/+1 1
+= p1 cant cast Memnite
+to p2 main
+p2 cast Memnite -> Rocco, Street Chef
+= p0 count Food 2
+## Seize the Spotlight
+p0 hand: Seize the Spotlight
+p1: Hill Giant (tapped); Memnite
+p2: Serra Angel
+p0 cast Seize the Spotlight -> 1:mode 1; 2:mode 2; Hill Giant
+= p0 board Hill Giant; Treasure
+= Hill Giant untapped
+= p0 hand Wastes
+= p2 board Serra Angel
+to p1 main
+= p1 board Hill Giant; Memnite
+## Nicol Bolas, God-Pharaoh
+p0: Nicol Bolas, God-Pharaoh (loyalty 12); Memnite
+p1: Hill Giant; Sol Ring
+p2: Serra Angel
+p0 activate Nicol Bolas, God-Pharaoh #4
+= p0 board Memnite
+= p1 board none
+= p2 board none
+---
+p0: Nicol Bolas, God-Pharaoh (loyalty 7)
+p1 hand: Hill Giant; Shock; Forest
+p2 hand: Shock
+p0 activate Nicol Bolas, God-Pharaoh #2 -> Hill Giant; Shock
+= p1 hand Forest
+= p2 hand none
+= p2 exile Shock
+---
+p0: Nicol Bolas, God-Pharaoh (loyalty 7)
+p1 library: Forest; Hill Giant; Shock
+p2:
+p0 activate Nicol Bolas, God-Pharaoh #1 -> p1
+= p1 exile Forest; Hill Giant
+p0 cast Hill Giant
+= p0 board Hill Giant; Nicol Bolas, God-Pharaoh
+## Plague Reaver
+p0: Plague Reaver; Memnite
+p0 hand: 2 Shock
+p1: Hill Giant
+p2:
+p0 activate Plague Reaver -> p2
+= p0 board Memnite
+to p1 main
+= p2 board none
+to p2 main
+= p2 board Plague Reaver
+to p2 end
+= p0 board Memnite
+## Windfall
+p0 hand: Windfall; Shock
+p1 hand: 3 Shock
+p2:
+p0 cast Windfall
+= p0 hand Wastes; Wastes; Wastes
+= p1 hand Wastes; Wastes; Wastes
+= p2 hand Wastes; Wastes; Wastes
+## Battle Angels of Tyr
+p0: Battle Angels of Tyr
+p1 hand: 2 Shock
+p1 life: 30
+p2 lands: 21 Forest
+attack Battle Angels of Tyr at p1 -> p2
+= p0 hand Wastes
+= p0 count Treasure 1
+= life 23 26 16
+---
+p0: Battle Angels of Tyr
+p0 hand: Shock
+p1:
+p2 life: 2
+p0 cast Shock -> p2
+attack Battle Angels of Tyr at p1
+= p0 board Battle Angels of Tyr
+= life 20 16 0
+## Dance of the Dead
+p0 hand: Dance of the Dead; Disenchant
+p1 graveyard: Hill Giant
+p2:
+p0 cast Dance of the Dead -> Hill Giant
+= p0 board Dance of the Dead; Hill Giant
+= Hill Giant 4/4
+= Hill Giant tapped
+p0 cast Disenchant -> Dance of the Dead
+= p0 board none
+= p1 graveyard Hill Giant
+## Prisoner's Dilemma
+p0 hand: Prisoner's Dilemma
+p1:
+p2:
+p0 cast Prisoner's Dilemma -> 1:mode 1; 2:mode 2
+= life 20 8 20
+---
+p0 hand: Prisoner's Dilemma
+p1:
+p2:
+p0 cast Prisoner's Dilemma -> 1:mode 2; 2:mode 2
+= life 20 12 12
+## Shredder, Shadow Master
+p0: Shredder, Shadow Master
+p1:
+p2:
+attack Shredder, Shadow Master at p1
+= p0 board Shredder, Shadow Master
+## Champions of Minas Tirith
+p0 hand: Champions of Minas Tirith
+p1: Hill Giant
+p2: Craw Wurm
+p0 cast Champions of Minas Tirith
+to p1 combat -> no
+attack Hill Giant at p2
+= life 20 20 17
+## Vren, the Relentless
+p0: Vren, the Relentless
+p0 hand: Shock; Shock
+p1: Runeclaw Bear
+p2: Runeclaw Bear
+p0 cast Shock -> Runeclaw Bear
+= p1 exile Runeclaw Bear
+to end
+= p0 count Rat 2
+## Kibo, Uktabi Prince
+p0: Kibo, Uktabi Prince
+p1: Sol Ring; Memnite
+p2:
+p0 activate Kibo, Uktabi Prince
+= p0 count Banana 1
+= p1 count Banana 1
+= p2 count Banana 1
+to p1 main
+to p2 main
+to p0 main
+attack Kibo, Uktabi Prince at p1 -> Sol Ring
+= p1 board Banana; Memnite
+= Kibo, Uktabi Prince +1/+1 1
+## Intellectual Offering
+p0: Memnite (tapped)
+p0 hand: Intellectual Offering
+p1: Hill Giant (tapped)
+p2: Serra Angel (tapped)
+p0 cast Intellectual Offering -> p1; p2
+= p1 hand Wastes; Wastes; Wastes
+= p0 hand Wastes; Wastes; Wastes
+= p2 hand none
+= Memnite untapped
+= Hill Giant tapped
+= Serra Angel untapped
+## Rem Karolus, Stalwart Slayer
+p0: Rem Karolus, Stalwart Slayer; Memnite
+p0 hand: Shock
+p1 hand: Pyroclasm
+p2: Craw Wurm
+p0 cast Shock -> p1
+= life 20 17 20
+to p1 main
+p1 cast Pyroclasm
+= p0 board Memnite; Rem Karolus, Stalwart Slayer
+= Craw Wurm damage 3
+## Angel's Trumpet
+p0: Angel's Trumpet; Hill Giant
+p1: Memnite; Craw Wurm
+p2: Ornithopter
+start: p1 main
+attack Craw Wurm at p2
+to p1 end
+= life 20 19 14
+= Memnite tapped
+= Craw Wurm untapped
+= Ornithopter untapped
+## Trepanation Blade
+p0: Hill Giant; Trepanation Blade (on Hill Giant)
+p1 library: Shock; Memnite; Forest; Shock
+p2:
+attack Hill Giant at p1
+= life 20 14 20
+= p1 graveyard Forest; Memnite; Shock
+= p1 top Shock
+## Dead Man's Chest
+p0 hand: Dead Man's Chest; Murder
+p1: Hill Giant
+p1 library: Memnite; Shock; Forest; Craw Wurm
+p2:
+p0 cast Dead Man's Chest -> Hill Giant
+p0 cast Murder -> Hill Giant
+= p1 top Craw Wurm
+p0 cast Memnite
+= p0 board Memnite
+to p1 main
+p0 cast Shock -> p2
+= p0 cant play Forest
+## Dawnbreak Reclaimer
+p0: Dawnbreak Reclaimer
+p0 graveyard: Memnite; Craw Wurm
+p1 graveyard: Hill Giant
+p2 graveyard: Serra Angel
+to p0 end -> Hill Giant; Memnite; yes
+= p0 board Dawnbreak Reclaimer; Memnite
+= p1 board Hill Giant
+= p2 board none
+## Sarkhan the Mad
+p0: Sarkhan the Mad (loyalty 7); Shivan Dragon
+p1: Hill Giant
+p2:
+p0 activate Sarkhan the Mad #2 -> Hill Giant
+= p1 board Dragon
+= p0 board Sarkhan the Mad; Shivan Dragon
+## Fear of Abduction
+p0: Memnite
+p0 hand: Fear of Abduction; Murder
+p1: Hill Giant
+p2: Serra Angel
+p0 cast Fear of Abduction -> Serra Angel
+= p2 exile Serra Angel
+p0 cast Murder -> Fear of Abduction
+= p2 hand Serra Angel
+= p0 hand Memnite
+= p1 board Hill Giant
+## Suncleanser
+p0 hand: Suncleanser; Murder
+p1: Hill Giant (+1/+1 2)
+p1 hand: Battlegrowth; Battlegrowth
+p2:
+p0 cast Suncleanser -> mode 1; Hill Giant
+= Hill Giant 3/3
+p1 cast Battlegrowth -> Hill Giant
+= Hill Giant 3/3
+p0 cast Murder -> Suncleanser
+p1 cast Battlegrowth -> Hill Giant
+= Hill Giant 4/4
+## Oath of Ghouls
+p0: Oath of Ghouls
+p0 graveyard: 2 Memnite
+p1 graveyard: Hill Giant; Shock
+p2:
+to p1 upkeep -> yes; Hill Giant
+= p1 hand Hill Giant
+to p2 upkeep
+= p2 hand none
+## Suppress
+p0 hand: Suppress
+p1 hand: Shock; Hill Giant
+p2 hand: Shock
+p0 cast Suppress -> p1
+= p1 hand none
+= p2 hand Shock
+to p0 end
+= p1 hand none
+to p1 end
+= p1 hand Hill Giant; Shock; Wastes
+## Jace, the Mind Sculptor
+p0: Jace, the Mind Sculptor (loyalty 12)
+p1 hand: Shock; Hill Giant
+p2:
+p0 activate Jace, the Mind Sculptor #3 -> p1
+= p1 library 2
+= p1 hand none
+= p2 library 20
+## The Black Gate
+p0: The Black Gate; Hill Giant
+p1: Craw Wurm
+p1 life: 25
+p2: Craw Wurm
+p0 activate The Black Gate -> Hill Giant
+attack Hill Giant at p1
+= life 20 22 20
+## Zara, Renegade Recruiter
+p0: Zara, Renegade Recruiter
+p1 hand: Hill Giant; Shock
+p2:
+attack Zara, Renegade Recruiter at p1 -> Hill Giant
+= p0 board Hill Giant; Zara, Renegade Recruiter
+to p0 end
+= p1 hand Hill Giant; Shock
+= p0 board Zara, Renegade Recruiter
+## Khorvath's Fury
+p0 hand: Khorvath's Fury; Shock
+p1 hand: 2 Shock
+p2 hand: 3 Shock
+p0 cast Khorvath's Fury -> Friend; Foe; Friend
+= p0 hand Wastes; Wastes
+= p1 hand Shock; Shock
+= p2 hand Wastes; Wastes; Wastes; Wastes
+= life 20 18 20
+## Dack Fayden, Helping Hand
+p0 hand: Dack Fayden, Helping Hand
+p0 library: Shock; Hill Giant; Forest; Serra Angel; Memnite
+p1:
+p2:
+p0 cast Dack Fayden, Helping Hand -> p2; p1
+= p0 board Dack Fayden, Helping Hand
+= p1 board Serra Angel
+= p2 board Hill Giant
+to p1 main2
+= life 20 20 16
+## Prowl, Stoic Strategist
+p0: Prowl, Stoic Strategist
+p1: Hill Giant (tapped)
+p2:
+attack Prowl, Stoic Strategist at p2 -> Hill Giant
+= p1 exile Hill Giant
+to p1 main
+p1 cast Hill Giant
+= p0 hand Wastes
+= p1 board Hill Giant
+## Syphon Soul
+p0 hand: Shock; Syphon Soul
+p1:
+p2 life: 2
+p0 cast Shock -> p2
+p0 cast Syphon Soul
+= life 22 18 0
+## Plaguecrafter
+p0 hand: Plaguecrafter
+p1: Hill Giant; Memnite
+p1 hand: Shock
+p2: Sol Ring
+p2 hand: Shock; Forest
+p0 cast Plaguecrafter -> Memnite; Forest
+= p0 board none
+= p1 board Hill Giant
+= p1 hand Shock
+= p2 hand Shock
+## Liliana, Dreadhorde General
+p0: Liliana, Dreadhorde General (loyalty 9); Memnite
+p1: Hill Giant; Craw Wurm; Sol Ring; Jace Beleren (loyalty 3)
+p1 lands: 3 Forest
+p2: Serra Angel; Glorious Anthem
+p2 lands: none
+p0 activate Liliana, Dreadhorde General #3 -> Sol Ring; Hill Giant; Forest; Jace Beleren
+= p1 board Hill Giant; Jace Beleren; Sol Ring
+= p1 count Forest 1
+= p2 board Glorious Anthem; Serra Angel
+= p0 board Memnite
+## Kardur, Doomscourge
+p0 hand: Kardur, Doomscourge
+p1: Memnite
+p2: Hill Giant
+p0 cast Kardur, Doomscourge
+to p1 main2
+to p2 main2
+= life 20 17 19
+## Maddening Cacophony
+p0 hand: Maddening Cacophony
+p1:
+p2 library: Shock
+p0 cast Maddening Cacophony -> kicked
+= p0 library 20
+= p1 library 10
+= p2 library 10
+## Summon: Yojimbo
+p0 hand: Summon: Yojimbo
+p1: Hill Giant (tapped); Memnite
+p2: Craw Wurm
+p0 cast Summon: Yojimbo -> Hill Giant
+= p1 exile Hill Giant
+to p1 main
+to p2 main
+to p0 main
+to p1 main
+to p2 main
+to p0 main
+to p1 main
+to p2 main
+to p0 main
+= p0 count Treasure 1
+## Lightning, Army of One
+p0: Lightning, Army of One
+p0 hand: Shock; Shock; Shock
+p1: Craw Wurm
+p2:
+attack Lightning, Army of One at p1
+= life 23 17 20
+p0 cast Shock -> p1
+= life 23 13 20
+p0 cast Shock -> p2
+= life 23 13 18
+p0 cast Shock -> Craw Wurm
+= p1 board none
+## Plargg and Nassari
+p0: Plargg and Nassari
+p0 library: Forest; Hill Giant
+p1 library: Serra Angel
+p2 library: Memnite
+start: p2 main
+to p0 main -> p1; Serra Angel; Hill Giant; Memnite
+= p0 board Hill Giant; Memnite; Plargg and Nassari
+= p1 exile Serra Angel
+= p0 exile Forest
+## Nowhere to Run
+p0 hand: Nowhere to Run; Shock
+p1: Hill Giant; Slippery Bogle
+p2 hand: Shock
+p0 cast Nowhere to Run -> Hill Giant
+= p1 board Slippery Bogle
+= p0 can cast Shock
+p0 cast Shock -> Slippery Bogle
+= p1 board none
+## Gríma, Saruman's Footman
+p0: Gríma, Saruman's Footman
+p1 library: Forest; Memnite; Shock; Hill Giant
+p2:
+attack Gríma, Saruman's Footman at p1 -> Shock; p2
+= life 20 19 18
+= p1 library 23
+= p1 top Hill Giant
+## Chandra, Awakened Inferno
+p0: Chandra, Awakened Inferno (loyalty 6)
+p1:
+p2:
+p0 activate Chandra, Awakened Inferno #1
+to p1 main
+= life 20 19 20
+to p2 main
+= life 20 19 19
+to p0 main
+= life 20 19 19
+## Rikku, Resourceful Guardian
+p0: Rikku, Resourceful Guardian; Memnite
+p1: Hill Giant (+1/+1 1); Ornithopter
+p2:
+p0 activate Rikku, Resourceful Guardian -> Hill Giant; Memnite
+= Hill Giant 3/3
+= Memnite 2/2
+attack Memnite at p1
+= life 20 18 20
+## Elder Brain
+p0: Elder Brain
+p0 hand: Murder
+p1 hand: Hill Giant; Forest
+p2 hand: Shock
+attack Elder Brain at p1
+= p1 hand Wastes; Wastes
+= p2 hand Shock
+p0 cast Murder -> Elder Brain
+p0 cast Hill Giant
+p0 play Forest
+= p0 board Hill Giant
+## Consuming Tide
+p0: Memnite
+p0 hand: Consuming Tide
+p1: Hill Giant; Sol Ring; Craw Wurm
+p2: Serra Angel
+p0 cast Consuming Tide -> Sol Ring
+= p0 board Memnite
+= p1 board Sol Ring
+= p1 hand Craw Wurm; Hill Giant
+= p2 board Serra Angel
+= p0 hand Wastes
+## Jeska, Thrice Reborn
+p0: Jeska, Thrice Reborn (loyalty 3); Hill Giant
+p1: Craw Wurm
+p2:
+p0 activate Jeska, Thrice Reborn #1 -> Hill Giant
+attack Hill Giant at p2
+= life 20 20 11
+## Kulrath Knight
+p0: Kulrath Knight; Craw Wurm
+p1: Hill Giant (-1/-1 1); Memnite
+p2:
+to p1 main
+= p1 cant attack Hill Giant
+= p1 can attack Memnite
+## Soul Immolation
+p0: Craw Wurm
+p0 hand: Soul Immolation
+p1: Hill Giant; Memnite
+p2: Serra Angel
+p0 cast Soul Immolation -> 3
+= life 20 17 17
+= p1 board none
+= Serra Angel damage 3
+= Craw Wurm -1/-1 3
+## Monastery Siege
+p0 hand: Monastery Siege
+p0: Memnite
+p1 hand: Shock; Shock
+p1 lands: 3 Mountain
+p2: Hill Giant
+p2 hand: Shock
+p2 lands: Mountain
+p0 cast Monastery Siege -> Dragons
+p1 cast Shock -> Memnite
+= p0 board Monastery Siege
+p2 cast Shock -> p1
+= life 20 18 20
+## Undead Alchemist
+p0: Undead Alchemist
+p1 library: Hill Giant; Memnite; Shock; Forest; Shock
+p2:
+attack Undead Alchemist at p1
+= life 20 20 20
+= p1 exile Hill Giant; Memnite
+= p1 graveyard Forest; Shock
+= p0 count Zombie 3
+## Nuka-Nuke Launcher
+p0: Hill Giant; Nuka-Nuke Launcher (on Hill Giant)
+p1 hand: Memnite; Shock; Shock
+p2 hand: Memnite
+attack Hill Giant at p1
+= life 20 14 20
+p1 cast Shock -> p0
+= p1 rad 2
+to p1 main
+p1 cast Memnite
+= p1 rad 4
+to p2 main
+p2 cast Memnite
+= p2 rad 0
+p1 cast Shock -> p0
+= p1 rad 4
+## Davros, Dalek Creator
+p0: Davros, Dalek Creator
+p0 hand: Lightning Bolt; Shock
+p1 hand: Forest
+p2 hand: Forest
+p0 cast Lightning Bolt -> p1
+p0 cast Shock -> p2
+to p0 end -> mode 2
+= p0 count Dalek 1
+= p1 hand none
+= p2 hand Forest
+= p0 hand none
+## Floodpits Drowner
+p0: Floodpits Drowner
+p1: Hill Giant (stun 1); Memnite
+p2:
+= p0 activate Floodpits Drowner targets Hill Giant
+p0 activate Floodpits Drowner
+= p1 board Memnite
+= p0 board none
+= p1 library 21
+= p0 library 21
+## Invasion of Amonkhet
+p0 hand: Invasion of Amonkhet
+p1 hand: Forest; Shock
+p2:
+p0 cast Invasion of Amonkhet -> p1; Forest
+= p0 library 16
+= p1 library 17
+= p2 library 17
+= p1 hand Shock
+= p0 hand Wastes
+## Archfiend of Spite
+p0: Archfiend of Spite
+p1: Memnite; Sol Ring
+p1 hand: Shock; Shock
+p2:
+p1 cast Shock -> Archfiend of Spite; yes; Memnite; Sol Ring
+= p1 board none
+= life 20 20 20
+p1 cast Shock -> Archfiend of Spite; no
+= life 20 18 20
+## The Ur-Sphinx
+p0: The Ur-Sphinx
+p0 library: Shock
+p1 library: Hill Giant
+p2 library: Memnite
+attack The Ur-Sphinx at p1 -> none; Hill Giant; Memnite
+= p0 library 20
+= p1 library 20
+= p2 library 20
+## Winds of Qal Sisma
+p0: Craw Wurm
+p0 hand: Winds of Qal Sisma
+p1: Hill Giant
+p2:
+p0 cast Winds of Qal Sisma
+attack Craw Wurm at p1 | Hill Giant blocks Craw Wurm
+= p1 graveyard Hill Giant
+= Craw Wurm damage 0
+## Angrath, the Flame-Chained
+p0: Angrath, the Flame-Chained (loyalty 8)
+p1 graveyard: 3 Shock
+p2 graveyard: Shock
+p0 graveyard: 5 Shock
+p0 activate Angrath, the Flame-Chained #2
+= life 20 17 19
+---
+p0: Angrath, the Flame-Chained (loyalty 4)
+p1: Memnite; Hill Giant
+p1 hand: Shock
+p2:
+p0 activate Angrath, the Flame-Chained #1
+= life 20 18 18
+= p1 hand none
+## Teferi's Reproach
+p0 hand: Teferi's Reproach; Shock
+p1: Hill Giant
+p1 hand: Shock
+p2 hand: Shock
+p0 cast Teferi's Reproach -> p1
+= p1 board none
+= p2 cast Shock targets p0; p2
+to p1 main
+= p1 board Hill Giant
+= p2 can cast Shock
+p2 cast Shock -> p1
+= life 20 18 20
+= p0 exile Teferi's Reproach
+## Choice of Damnations
+p0 hand: Choice of Damnations
+p1: Hill Giant; Memnite; Sol Ring
+p1 lands: none
+p2: Serra Angel
+p0 cast Choice of Damnations -> p1; 1; no; Memnite; Sol Ring
+= p1 board Hill Giant
+= p2 board Serra Angel
+= life 20 20 20
+---
+p0 hand: Choice of Damnations
+p1: Hill Giant; Memnite; Sol Ring
+p2: Serra Angel
+p0 cast Choice of Damnations -> p1; 5; yes
+= life 20 15 20
+= p1 board Hill Giant; Memnite; Sol Ring
+## Dovin Baan
+p0: Dovin Baan (loyalty 7)
+p1: Hill Giant (tapped); Memnite (tapped); Craw Wurm (tapped)
+p1 lands: none
+p2:
+p0 activate Dovin Baan #3
+to p1 main -> Hill Giant; Memnite
+= Hill Giant untapped
+= Memnite untapped
+= Craw Wurm tapped
+---
+p0: Dovin Baan (loyalty 3)
+p1: Prodigal Pyromancer; Hill Giant
+p2:
+p0 activate Dovin Baan #1 -> Prodigal Pyromancer
+to p2 main
+= p1 cant activate Prodigal Pyromancer
+to p0 main
+= p1 can activate Prodigal Pyromancer
+## Over the Top
+p0: Memnite
+p0 library: Shock; Hill Giant
+p0 hand: Over the Top
+p1: Sol Ring; Ornithopter
+p1 library: Serra Angel; Shock; Craw Wurm
+p2:
+p2 library: Craw Wurm
+p0 cast Over the Top
+= p0 board Memnite
+= p0 graveyard Over the Top; Shock
+= p1 board Ornithopter; Serra Angel; Sol Ring
+= p1 graveyard Shock
+= p2 board none
+## Kaya, Spirits' Justice
+p0: Kaya, Spirits' Justice (loyalty 3); Memnite
+p1: Hill Giant; Ornithopter
+p2: Serra Angel
+p0 activate Kaya, Spirits' Justice #3 -> Memnite; Hill Giant; Serra Angel
+= p0 board Kaya, Spirits' Justice
+= p1 board Ornithopter
+= p2 board none
+## Vengeful Strangler
+p0: Vengeful Strangler
+p0 hand: Shock
+p1: Hill Giant; Sol Ring
+p2: Serra Angel
+p0 cast Shock -> Vengeful Strangler; Hill Giant
+to p1 main
+to p2 main
+to p0 main -> Sol Ring
+= p1 board Hill Giant
+= life 20 19 20
+= p2 board Serra Angel
+## Cloak and Dagger, Entwined
+p0 hand: Cloak and Dagger, Entwined; Murder
+p1: Hill Giant
+p1 hand: Shock; Forest
+p2: Serra Angel
+p0 cast Cloak and Dagger, Entwined -> p1; Hill Giant; Shock
+= p1 hand Forest
+= p1 board Hill Giant
+p0 cast Murder -> Cloak and Dagger, Entwined
+= p1 hand Forest; Shock
+## To the Slaughter
+p0 hand: To the Slaughter
+p0 graveyard: Shock; Memnite; Forest; Glorious Anthem
+p1: Hill Giant; Memnite; Jace Beleren (loyalty 3)
+p2: Craw Wurm
+p0 cast To the Slaughter -> p1; Memnite
+= p1 board Hill Giant
+= p2 board Craw Wurm
+## Widespread Panic
+p0: Widespread Panic
+p1 hand: Rampant Growth; Shock
+p1 library: Forest
+p2:
+start: p1 main
+p1 cast Rampant Growth -> Forest
+= p1 hand none
+= p1 top Shock
+## Flames of the Blood Hand
+p0 hand: Flames of the Blood Hand
+p1 hand: Healing Salve; Healing Salve
+p2:
+p0 cast Flames of the Blood Hand -> p1
+p1 cast Healing Salve -> mode 1; p1
+= life 20 16 20
+p1 cast Healing Salve -> mode 1; p2
+= life 20 16 23
+## Vulcan Mind-Meld
+p0 hand: Vulcan Mind-Meld
+p0 library: Hill Giant; Memnite
+p1 library: Craw Wurm; Forest; Shock
+p2:
+p0 cast Vulcan Mind-Meld -> p1
+= p0 top Memnite
+= p1 top Shock
+p0 cast Craw Wurm
+p0 play Forest
+to p1 main
+p1 cast Hill Giant
+= p1 board Hill Giant
+= p0 board Craw Wurm
+## Rohgahh of Kher Keep
+p0: Rohgahh of Kher Keep; 2 Kobolds of Kher Keep
+p1:
+p2:
+start: p2 main
+to p0 main -> no; p1
+= p0 board none
+= p1 board Kobolds of Kher Keep; Kobolds of Kher Keep; Rohgahh of Kher Keep
+= Rohgahh of Kher Keep tapped
+## Winter, Misanthropic Guide
+p0: Winter, Misanthropic Guide
+p0 graveyard: Shock; Memnite; Forest; Glorious Anthem
+p1 hand: 6 Shock
+p2:
+start: p2 main
+to p0 main
+= p0 hand Wastes; Wastes; Wastes
+## Peace in Our Time
+p0: Peace in Our Time
+p1: Hill Giant
+p2: Craw Wurm
+to p1 combat -> no; yes
+= Peace in Our Time peace 1
+= p1 hand Wastes; Wastes
+to p1 main2
+= life 20 20 20
+to p2 combat -> no
+= Peace in Our Time peace 1
+= p2 can attack Craw Wurm
+## The Scarab God
+p0: The Scarab God; 2 Walking Corpse
+p0 hand: Murder
+p1 graveyard: Hill Giant
+p2:
+start: p2 main
+to p0 main
+= life 20 18 18
+p0 activate The Scarab God -> Hill Giant
+= Hill Giant 4/4
+= Hill Giant is Zombie
+= p1 exile Hill Giant
+p0 cast Murder -> The Scarab God
+to p0 end
+= p0 hand The Scarab God; Wastes
+## Juxtapose
+p0: Memnite; Sol Ring
+p0 hand: Juxtapose
+p1: Hill Giant; Craw Wurm; Darksteel Ingot
+p2: Serra Angel
+p0 cast Juxtapose -> p1
+= p0 board Craw Wurm; Darksteel Ingot
+= p1 board Hill Giant; Memnite; Sol Ring
+## Shimian Specter
+p0: Shimian Specter
+p1 hand: Shock; Forest
+p1 graveyard: Shock
+p1 library: Wastes; Shock
+p2 hand: Shock
+attack Shimian Specter at p1 -> Shock; Shock; Shock
+= p1 exile Shock; Shock; Shock
+= p1 hand Forest
+= p2 hand Shock
+## Gaius van Baelsar
+p0 hand: Gaius van Baelsar
+p1: Hill Giant; Memnite; Glorious Anthem
+p2: Serra Angel
+p0 cast Gaius van Baelsar -> mode 2; Memnite
+= p0 board none
+= p1 board Glorious Anthem; Hill Giant
+= p2 board none
+## Elkin Lair
+p0: Elkin Lair
+p1 hand: Hill Giant
+p2 hand: Memnite
+to p1 main
+= p1 exile Hill Giant
+to p1 end
+= p1 graveyard Hill Giant
+to p2 main
+p2 cast Memnite
+to p2 end
+= p2 board Memnite
+## Veil of Summer
+p0 hand: Veil of Summer
+p1: Hill Giant
+p1 hand: Murder; Shock
+p2: Memnite
+p1 cast Murder -> Memnite
+p0 cast Veil of Summer
+= p0 hand Wastes
+= p1 cast Shock targets p0; p1; p2; Hill Giant
+---
+p0: Memnite
+p0 hand: Veil of Summer
+p1 hand: Murder; Shock
+p1: Hill Giant
+p2:
+p1 cast Shock -> p2
+p0 cast Veil of Summer
+= p0 hand none
+= p1 cast Murder targets Hill Giant
+## Helm of Obedience
+p0: Helm of Obedience
+p1 library: Shock; Hill Giant; Memnite
+p2:
+p0 activate Helm of Obedience -> 3; p1
+= p0 board Hill Giant
+= p1 graveyard Shock
+= p1 top Memnite
+## Curse of Bounty
+p0 hand: Curse of Bounty
+p0: Memnite (tapped)
+p1: Hill Giant; Sol Ring (tapped)
+p2: Ornithopter (tapped)
+p0 cast Curse of Bounty -> p2
+to p1 main
+= Memnite tapped
+attack Hill Giant at p2
+= Memnite untapped
+= Hill Giant untapped
+## Tyrant's Choice
+p0 hand: Tyrant's Choice
+p1: Hill Giant
+p2: Serra Angel; Memnite
+p0 cast Tyrant's Choice -> mode 1; mode 2; mode 1; Memnite
+= p1 board none
+= p2 board Serra Angel
+= life 20 20 20
+---
+p0 hand: Tyrant's Choice
+p1: Hill Giant
+p2:
+p0 cast Tyrant's Choice -> mode 1; mode 2; mode 2
+= life 20 16 16
+= p1 board Hill Giant
+## Syphon Mind
+p0 hand: Syphon Mind
+p1 hand: Shock; Forest
+p2:
+p0 cast Syphon Mind -> Forest
+= p1 hand Shock
+= p0 hand Wastes
+## Syphon Flesh
+p0: Craw Wurm
+p0 hand: Syphon Flesh
+p1: Hill Giant; Memnite
+p2: Serra Angel
+p0 cast Syphon Flesh -> Memnite
+= p0 count Zombie 2
+= p1 board Hill Giant
+= p2 board none
+## Grave Pact
+p0: Grave Pact; Memnite
+p0 hand: Shock; Shock
+p1: Hill Giant; Runeclaw Bear
+p2: Serra Angel
+p0 cast Shock -> Memnite; Hill Giant
+= p1 board Runeclaw Bear
+= p2 board none
+p0 cast Shock -> Runeclaw Bear
+= p0 board Grave Pact
+## Seedborn Muse
+p0: Seedborn Muse (tapped); Hill Giant (tapped)
+p1: Memnite (tapped)
+p2: Ornithopter (tapped)
+to p1 upkeep
+= Hill Giant untapped
+= Memnite untapped
+= Ornithopter tapped
+## Selvala's Stampede
+p0 hand: Selvala's Stampede; Memnite
+p0 library: Shock; Hill Giant; Forest; Serra Angel; Craw Wurm
+p1:
+p2:
+p0 cast Selvala's Stampede -> mode 1; mode 2; mode 1; Memnite
+= p0 board Hill Giant; Memnite; Serra Angel
+= p0 library 23
+## Bite of the Black Rose
+p0: Memnite
+p0 hand: Bite of the Black Rose
+p1: Runeclaw Bear
+p1 hand: 3 Shock
+p2: Hill Giant
+p2 hand: Forest
+p0 cast Bite of the Black Rose -> mode 1; mode 1; mode 2
+= p1 board none
+= Hill Giant 1/1
+= p0 board Memnite
+= p2 hand Forest
+---
+p0 hand: Bite of the Black Rose
+p1: Runeclaw Bear
+p1 hand: 3 Shock
+p2 hand: Forest
+p0 cast Bite of the Black Rose -> mode 1; mode 2; mode 2; Shock; Shock
+= p1 board Runeclaw Bear
+= p1 hand Shock
+= p2 hand none
+## Emissary Green
+p0: Emissary Green; Memnite
+p1:
+p2:
+attack Emissary Green at p1 -> mode 1; mode 2; mode 2
+= p0 count Treasure 2
+= Memnite +1/+1 2
+= Emissary Green +1/+1 2
+## Boldwyr Heavyweights
+p0 hand: Boldwyr Heavyweights
+p1 library: Hill Giant; Shock
+p2 library: Serra Angel; Shock
+p0 cast Boldwyr Heavyweights -> yes; no; Hill Giant
+= p0 board Boldwyr Heavyweights
+= p1 board Hill Giant
+= p2 board none
+= p2 top Serra Angel
+## Hunted Wumpus
+p0 hand: Hunted Wumpus; Memnite
+p1 hand: Hill Giant; Shock
+p2 hand: Serra Angel
+p0 cast Hunted Wumpus -> Hill Giant; none
+= p0 board Hunted Wumpus
+= p1 board Hill Giant
+= p2 hand Serra Angel
+## Enslaved Horror
+p0 hand: Enslaved Horror
+p0 graveyard: Craw Wurm
+p1 graveyard: Hill Giant; Memnite
+p2 graveyard: Serra Angel
+p0 cast Enslaved Horror -> Hill Giant; Serra Angel
+= p0 board Enslaved Horror
+= p1 board Hill Giant
+= p2 board Serra Angel
+## Peer Pressure
+p0: Hill Giant; Stone Giant
+p0 hand: Peer Pressure
+p1: Hill Giant; Memnite
+p2: Hill Giant
+p0 cast Peer Pressure -> Giant
+= p0 board Hill Giant; Hill Giant; Hill Giant; Stone Giant
+= p1 board Memnite
+---
+p0: Hill Giant
+p0 hand: Peer Pressure
+p1: Memnite
+p2: Stone Giant
+p0 cast Peer Pressure -> Giant
+= p0 board Hill Giant
+= p2 board Stone Giant
+## Haunted Angel
+p0: Haunted Angel
+p0 hand: Murder
+p1:
+p2:
+p0 cast Murder -> Haunted Angel
+= p0 exile Haunted Angel
+= p0 board none
+= p1 board Angel
+= p2 board Angel
+## Indentured Djinn
+p0 hand: Indentured Djinn
+p1:
+p2:
+p0 cast Indentured Djinn -> 3; 0
+= p1 hand Wastes; Wastes; Wastes
+= p2 hand none
+= p0 hand none
+## Skyshroud Cutter
+p0 hand: Skyshroud Cutter
+p0 lands: Forest
+p1:
+p2:
+p0 cast Skyshroud Cutter
+= life 20 25 25
+## Parallax Wave
+p0: Parallax Wave (fade 5)
+p0 hand: Disenchant
+p1: Hill Giant
+p2: Serra Angel
+p0 activate Parallax Wave -> Hill Giant
+p0 activate Parallax Wave -> Serra Angel
+= p1 board none
+= p2 board none
+p0 cast Disenchant -> Parallax Wave
+= p1 board Hill Giant
+= p2 board Serra Angel
+## Balthor the Defiled
+p0: Balthor the Defiled
+p0 graveyard: Walking Corpse; Memnite
+p1 graveyard: Hill Giant; Serra Angel
+p2 graveyard: Vampire Interloper
+p0 activate Balthor the Defiled
+= p0 board Walking Corpse
+= p1 board Hill Giant
+= p2 board Vampire Interloper
+= p1 graveyard Serra Angel
+## Ruin Processor
+p0 hand: Ruin Processor
+p1 exile: Shock
+p2 exile: Memnite
+p0 cast Ruin Processor -> yes; Memnite
+= life 25 20 20
+= p2 graveyard Memnite
+= p1 exile Shock
+## Bronze Bombshell
+p0: Bronze Bombshell
+p1 hand: Threaten
+p2:
+start: p1 main
+p1 cast Threaten -> Bronze Bombshell
+= life 20 13 20
+= p0 graveyard Bronze Bombshell
+## Curse of Vitality
+p0 hand: Curse of Vitality
+p1: Hill Giant
+p2:
+p0 cast Curse of Vitality -> p2
+to p1 main
+attack Hill Giant at p2
+= life 22 22 17
+## Endless Foot Assault
+p0: Endless Foot Assault; Memnite
+p1:
+p2:
+attack Memnite at p1
+= p0 count Ninja 2
+= life 20 18 19
+## Wheel of Sun and Moon
+p0 hand: Wheel of Sun and Moon; Shock
+p1: Hill Giant
+p1 hand: Shock
+p2 hand: Shock
+p0 cast Wheel of Sun and Moon -> p1
+p1 cast Shock -> p2
+= p1 graveyard none
+= p1 library 21
+p2 cast Shock -> p1
+= p2 graveyard Shock
+## Awesome Presence
+p0: Hill Giant; Awesome Presence (on Hill Giant)
+p1: Memnite; Ornithopter
+p1 lands: 2 Forest
+p2:
+attack Hill Giant at p1
+= life 20 17 20
+## Pygmy Hippo
+p0: Pygmy Hippo
+p1 lands: 3 Forest
+p2 lands: 5 Forest
+attack Pygmy Hippo at p1 -> yes
+= life 20 20 20
+## Search for Survivors
+p0 graveyard: Hill Giant
+p0 hand: Search for Survivors
+p1:
+p2:
+p0 cast Search for Survivors
+= p0 board Hill Giant
+## Council Guardian
+p0 hand: Council Guardian
+p1:
+p2 hand: Shock; Doom Blade
+p0 cast Council Guardian -> mode 3; mode 1; mode 3
+= p2 cast Shock targets p0; p1; p2
+= p2 cast Doom Blade targets Council Guardian
+## Split Decision
+p0 hand: Split Decision
+p1 hand: Shock
+p2:
+p1 cast Shock -> p2 ...
+p0 cast Split Decision -> Shock; mode 1; mode 2; mode 1
+= life 20 20 20
+---
+p0 hand: Split Decision
+p1 hand: Shock
+p2:
+p1 cast Shock -> p2 ...
+p0 cast Split Decision -> Shock; mode 2; mode 1; mode 2; p1
+= life 20 18 18
 """
 
 
