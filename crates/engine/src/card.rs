@@ -2043,6 +2043,10 @@ pub struct MayPlay {
     /// `Graveyard`, whoever's it is.
     #[serde(default = "exile", skip_serializing_if = "is_exile")]
     pub from: Zone,
+    /// "From among those cards", which were milled: wherever that has put them, as long as everybody
+    /// can see them there, whatever `from` says. [CR 701.17c]
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub milled: bool,
     /// "Its owner may", whoever says so.
     #[serde(default, skip_serializing_if = "is_false")]
     pub by_owner: bool,
@@ -2069,6 +2073,13 @@ pub struct MayPlay {
     /// `paid` of `Affected::Spells`: "a spell cast this way costs {2} more".
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<Slot>,
+}
+
+impl MayPlay {
+    /// Whether cards can be played from there because of this.
+    pub(crate) fn lets_from(&self, z: Zone) -> bool {
+        if self.milled { matches!(z, Zone::Graveyard | Zone::Exile) } else { z == self.from }
+    }
 }
 
 /// "[Cost]: [Effect.]" [CR 113.3b, 602.1]
@@ -3337,6 +3348,7 @@ pub enum Effect {
         zones: Vec<Zone>,
         #[serde(default)]
         what: Vec<Filter>,
+        /// `Slot("them")` in it is each of those who search. [CR 608.2e, 701.23i]
         #[serde(default = "value_one")]
         max: Value,
         /// "Reveal it". [CR 701.23e]
