@@ -1,0 +1,10 @@
+// Zabaz, the Glimmerwasp | f95aa1e1
+(name: "Zabaz, the Glimmerwasp", mana_cost: "{1}", supertypes: [Legendary], types: [Artifact, Creature], subtypes: ["Insect"], power: 0, toughness: 0, abilities: [Named(word: Modular, n: N(1)), Replace(would: PutCounters(on: [Type(Creature), ControlledBy(You)], kind: "+1/+1", by_effect: true), only_if: Exists([In(Stack), OfWord(Modular), TriggeredAbility, Where(IsResolving(Slot("candidate")))]), does: [Amount(Sum([TriggeringAmount, N(1)]))]), Activated(cost: [Mana("{R}")], body: (targets: [(what: [Type(Artifact), ControlledBy(You)])], effects: [Destroy(Target(0))])), Activated(cost: [Mana("{W}")], body: (effects: [Lasting(what: This, does: [Gain([Keyword(Flying)])])]))])
+
+- one more from modular, but not from something else
+me: Zabaz, the Glimmerwasp (+1/+1 1); Arcbound Worker (+1/+1 1); Memnite
+me hand: Shock; Battlegrowth
+cast Battlegrowth -> Memnite
+= Memnite 2/2
+cast Shock -> Arcbound Worker; Memnite; yes
+= Memnite 4/4

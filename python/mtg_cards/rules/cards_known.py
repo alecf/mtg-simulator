@@ -18,22 +18,6 @@ def one_named(name: str, slot: str) -> str:
 
 
 LINES: dict[str, list[str]] = {
-    "Whenever another nontoken creature you control dies, exile it. If you do, create a token that's a copy of that creature, except it's "
-    'a Spirit in addition to its other types and it has "When this token leaves the battlefield, return the exiled card to its '
-    "owner's graveyard.\"": [
-        triggered(
-            f"Moves(what: [{CREATURE}, Not(Token), {MINE}, Other], from: Battlefield, to: Graveyard)",
-            [
-                f"MayPay(must: true, cost: [{ITSELF}], then: [{KNOWN}, "
-                'Create(token: CopyOf(of: Triggering, except: [Is([Subtypes(types: ["Spirit"], keep: true), Gain(['
-                + triggered(
-                    "Moves(what: [This], from: Battlefield)",
-                    ['Move(what: Linked("known"), to: Graveyard)'],
-                )
-                + '])])]), remembers: ["known"])])'
-            ],
-        )
-    ],
     "Whenever another nontoken Vampire you control dies, you may pay {1} and exile it. If you do, create a 1/1 black Bat creature token "
     'with flying. It gains "When this token deals combat damage to a player, sacrifice it and return the exiled card to the '
     'battlefield tapped."': [
@@ -111,8 +95,16 @@ LINES: dict[str, list[str]] = {
                 'If(cond: Is(Slot("card"), [Not(HasCounter("delay"))]), then: [Move(what: Slot("card"), to: Stack, '
                 'as_spell: Slot("spell"), under: Player(Slot("they")))])])))',
             ],
-            "(what: [In(Stack), Not(Ability)])",
+            "(what: [In(Stack), Spell])",
         )
+    ],
+    # What it was before it was exiled doesn't matter, nor whether it stays there. [CR 707.2c]
+    "As ~ becomes attached to a creature, choose an exiled creature card used to craft ~.": [
+        f"Replace(would: Attach(to: [{CREATURE}]), does: [First([Choose(from: [In(Exile), {CREATURE}, "
+        'Among(CraftedWith)], slot: "one"), RememberCopy(of: Slot("one"), slot: "copy"), Link("copy")])])'
+    ],
+    "Equipped creature is a copy of the last chosen card.": [
+        'IsCopy(what: Host(This), slot: "copy")'
     ],
 }
 

@@ -1,0 +1,12 @@
+// Exiled Doomsayer | d21c3f7f
+(name: "Exiled Doomsayer", mana_cost: "{1}{W}", types: [Creature], subtypes: ["Human", "Cleric"], power: 1, toughness: 2, abilities: [CostChange(of: Special(of: Morph), by: More([Mana("{2}")]))])
+
+- {1}{U} and two more
+me: Exiled Doomsayer
+me hand: Willbender
+me lands: 6 Island
+cast Willbender #2
+to opp main
+to my main
+activate Willbender
+= me untapped 2

@@ -1,0 +1,12 @@
+// Tyvar the Bellicose | b03d9523
+(name: "Tyvar the Bellicose", mana_cost: "{2}{B}{G}", supertypes: [Legendary], types: [Creature], subtypes: ["Elf", "Warrior"], power: 5, toughness: 4, abilities: [Triggered(when: Attacks(what: [Subtype("Elf"), ControlledBy(You)]), together: true, body: (effects: [Lasting(what: Triggering, does: [Gain([Keyword(Deathtouch)])])])), Static(what: [Type(Creature), ControlledBy(You)], does: [Gain([Triggered(when: AddsMana(what: [This], ability: true), per_turn: 1, body: (effects: [PutCounters(kind: "+1/+1", count: TriggeringMana([White, Blue, Black, Red, Green, Colorless]), on: This)]))])])])
+
+- once each turn for each creature
+me: Tyvar the Bellicose; Llanowar Elves; Elvish Archdruid; Hill Giant
+activate Llanowar Elves
+= Llanowar Elves 3/3
+activate Elvish Archdruid
+= Elvish Archdruid 5/5
+to my main
+activate Llanowar Elves
+= Llanowar Elves 4/4

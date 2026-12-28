@@ -11,6 +11,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/characteristics.rs::a_spell_that_is_made_red",
+  "crates/cards/tests/rules/last_words_more.rs::a_static_ability_that_goes_on",
   "crates/cards/tests/rules/layers.rs::abilities_that_define_characteristics",
 ]
 
@@ -87,6 +88,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/last_words.rs::any_color_for_what_was_given",
+  "crates/cards/tests/rules/last_words_more.rs::nothing_but_mana_abilities",
   "crates/cards/tests/rules/layers.rs::a_star_without_its_ability",
   "crates/cards/tests/rules/layers.rs::cards_in_graveyards_lose_their_abilities",
   "crates/cards/tests/rules/layers.rs::keyword_counters_and_losing_abilities",
@@ -122,6 +124,7 @@ hash = "ac8f5ef9749e"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::def",
+  "crates/engine/src/event.rs::become_copy",
   "crates/engine/src/layers.rs::apply_first_layer",
   "crates/engine/src/layers.rs::layer",
   "crates/engine/src/merged.rs::merge_with_copy",
@@ -456,7 +459,7 @@ code = [
   "crates/engine/src/event.rs::arriving_with_effects",
   "crates/engine/src/event.rs::order_matters",
   "crates/engine/src/event.rs::sort_arrivals",
-  "crates/engine/src/state.rs::before",
+  "crates/engine/src/state.rs::is_never",
 ]
 tests = [
   "crates/cards/tests/rules/fine_points.rs::the_order_of_a_copy",
@@ -579,7 +582,7 @@ code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/layers.rs::layer",
   "crates/engine/src/limits.rs::hand_limit",
-  "crates/engine/src/limits.rs::working",
+  "crates/engine/src/limits.rs::reveals_drawn",
 ]
 tests = [
   "crates/cards/tests/rules/for_a_time.rs::explore",

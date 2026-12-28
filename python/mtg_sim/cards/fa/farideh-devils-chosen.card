@@ -1,0 +1,11 @@
+// Farideh, Devil's Chosen | 089939ec
+// untested: what a die shows is set in the rules tests, last_words_four.rs
+(name: "Farideh, Devil's Chosen", mana_cost: "{2}{U}{R}", supertypes: [Legendary], types: [Creature], subtypes: ["Tiefling", "Warlock"], power: 3, toughness: 3, abilities: [Triggered(when: Rolls(who: You), together: true, body: (effects: [Lasting(what: This, does: [Gain([Keyword(Flying), Keyword(Menace)])]), If(cond: Compare(TriggeringMost, Ge, N(10)), then: [Draw(who: You)])]))])
+
+- several dice at once
+me: Farideh, Devil's Chosen; Clay Golem
+activate Clay Golem
+= Farideh, Devil's Chosen has flying
+= Farideh, Devil's Chosen has menace
+to opp main
+= Farideh, Devil's Chosen lacks flying

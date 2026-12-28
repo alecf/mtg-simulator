@@ -1,0 +1,12 @@
+// Liege of the Hollows | 52514809
+(name: "Liege of the Hollows", mana_cost: "{2}{G}{G}", types: [Creature], subtypes: ["Spirit"], power: 3, toughness: 4, abilities: [Triggered(when: Moves(what: [This], from: Battlefield, to: Graveyard), body: (effects: [ForEach(what: Players, slot: "they", do: [MayPay(who: Slot("they"), cost: [Mana("{X}")], choose_x: true, then: [Remember(slot: "paid", by: Slot("they"), value: X)])]), Create(who: Players, count: NumberOf("paid", Slot("them")), token: New(colors: [Green], types: [Creature], subtypes: ["Squirrel"], power: N(1), toughness: N(1)))]))])
+
+- each with their own mana
+me: Liege of the Hollows
+me hand: Murder
+me lands: 5 Swamp
+opp lands: 3 Forest
+cast Murder -> Liege of the Hollows; 2; 3
+= me count Squirrel 2
+= opp count Squirrel 3
+= Squirrel 1/1

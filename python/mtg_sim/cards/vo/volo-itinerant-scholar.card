@@ -1,0 +1,19 @@
+// Volo, Itinerant Scholar | 6e68e857
+(name: "Volo, Itinerant Scholar", mana_cost: "{2}{U}", supertypes: [Legendary], types: [Creature], subtypes: ["Human", "Wizard"], power: 2, toughness: 3, abilities: [Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [Create(token: New(name: "Volo's Journal", supertypes: [Legendary], types: [Artifact], subtypes: ["Book"], abilities: [Keyword(Hexproof), Triggered(when: Casts(who: You, what: [Type(Creature)]), body: (effects: [ChooseWord(from: CreatureTypesOf(Triggering), other_than: ["type"], slot: "type"), LinkAlso("type")]))]))])), Activated(cost: [Mana("{2}"), Tap], body: (targets: [(what: [In(Battlefield), ControlledBy(You), Named("Volo's Journal")])], effects: [Draw(who: You, count: WordsNoted("type", Target(0)))])), Keyword(ChooseABackground)])
+
+- each type once
+me hand: Volo, Itinerant Scholar; Memnite; Gray Ogre; Llanowar Elves; Llanowar Elves; Elvish Archdruid
+me library: Shock; Shock; Shock; Shock; Shock; Wastes; Wastes; Wastes
+me lands: 5 Island; 5 Mountain; 9 Forest
+cast Volo, Itinerant Scholar
+= me board Volo, Itinerant Scholar; Volo's Journal
+= Volo's Journal has hexproof
+cast Memnite
+cast Llanowar Elves -> Druid
+cast Llanowar Elves
+cast Elvish Archdruid
+cast Gray Ogre
+to my upkeep
+= me hand none
+activate Volo, Itinerant Scholar
+= me hand Shock; Shock; Shock; Shock

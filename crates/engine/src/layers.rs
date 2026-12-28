@@ -88,6 +88,7 @@ impl Modify {
             | Modify::NoBrackets
             | Modify::AddText(_)
             | Modify::AddWord { .. }
+            | Modify::ChosenName(_)
             | Modify::Text(_)
             | Modify::FullText { .. } => Layer::Text,
             Modify::CardTypes { .. }
@@ -106,9 +107,11 @@ impl Modify {
             | Modify::GainActivated(_)
             | Modify::GainActivatedOnce(_)
             | Modify::GainTriggered(_)
+            | Modify::GainNonmana(_)
             | Modify::GainLoyalty(_)
             | Modify::GainStickers(_)
             | Modify::LoseAbilities
+            | Modify::LoseButMana
             | Modify::LoseThis
             | Modify::LoseAbility(_)
             | Modify::LoseThese(_)
@@ -138,6 +141,8 @@ pub enum Lasts {
     NextStepOf(Step, PlayerId),
     /// Until an untap step of this player's has ended. [CR 701.43b]
     AfterUntapOf(PlayerId),
+    /// Until so many untap steps of whoever controls this have ended.
+    AfterUntapsOf(ObjId, u32),
     /// Until the end of this player's turn, the first one after this turn number.
     EndOfTurnOf(PlayerId, u32),
     /// Until a combat phase of that turn has ended, or the turn. [CR 500.5a]
@@ -198,6 +203,17 @@ impl Lasting {
     pub(crate) fn makes_aura(&self) -> bool {
         let enchants = |a: &Ability| matches!(a, Ability::Enchant(_));
         self.does.iter().any(|m| matches!(m, Modify::Gain(v) if v.iter().any(enchants)))
+    }
+    /// Those among its rules that go on: about whatever is like that at any time.
+    fn statics(&self) -> impl Iterator<Item = &Arc<Static>> {
+        self.rules.iter().filter_map(|a| match a {
+            Ability::Static(s) => Some(s),
+            _ => None,
+        })
+    }
+    /// Whether it can change the characteristics of something.
+    pub(crate) fn has_layers(&self) -> bool {
+        !self.does.is_empty() || self.becomes.is_some() || self.statics().next().is_some()
     }
 }
 
@@ -358,7 +374,7 @@ impl Game {
         }
         if sources.is_empty()
             && other.of_objects.is_empty()
-            && self.lasting.iter().all(|e| e.on.is_empty())
+            && self.lasting.iter().all(|e| e.on.is_empty() && e.statics().next().is_none())
             && !self.config.deploy_creatures
         {
             for id in special {
@@ -405,7 +421,19 @@ impl Game {
                 on: Some(e.on.clone()),
             })
         };
-        all.map(one).collect()
+        let several = self.lasting.len();
+        let going_on = self.lasting.iter().enumerate().flat_map(move |(i, e)| {
+            e.statics().enumerate().map(move |(n, s)| {
+                Arc::new(Active {
+                    key: Key::Stored(i + (n + 1) * several),
+                    order: (e.timestamp, true, ObjId(0), 0, n as u16),
+                    scope: e.scope.clone().of_static(),
+                    source: Source::Static(s.clone()),
+                    on: None,
+                })
+            })
+        });
+        all.map(one).chain(going_on).collect()
     }
     /// Whether nothing has happened to this and it has no continuous effects, in a zone where nothing
     /// else can make a difference. The layers leave it alone.
@@ -992,6 +1020,11 @@ impl Game {
             Until::NextStepOf(step, r) => who(r).map(|p| Lasts::NextStepOf(*step, p)),
             Until::NextTurn(r) => who(r).map(Lasts::NextTurnOf),
             Until::AfterUntap(r) => who(r).map(Lasts::AfterUntapOf),
+            Until::AfterUntapsOf(r, n) => {
+                let of = self.ref_objects(r, s).into_iter().find(|o| self.present(*o).is_some());
+                let n = self.value(n, s, None);
+                of.filter(|_| n > 0).map(|o| Lasts::AfterUntapsOf(o, n as u32))
+            }
             Until::EndOfNextTurn(r) => who(r).map(|p| Lasts::EndOfTurnOf(p, self.turn.number)),
             Until::EndOfCombatNextTurn(r) => {
                 who(r).map(|p| Lasts::EndOfCombatOf(p, self.turn.number))
@@ -1218,6 +1251,14 @@ impl Game {
         for id in on {
             let cant = &self.chars(id).cant_have;
             let mut does: Vec<_> = does.iter().map(|m| self.settle(m, s, id)).collect();
+            // Not even once that is possible again. [CR 101.2]
+            does.retain(|m| match m {
+                Modify::Control(r) => {
+                    let to = self.new_controller(r, s, id);
+                    to.is_none_or(|p| !self.cant_gain_control(p, id))
+                }
+                _ => true,
+            });
             let mut scope = s.clone();
             for m in &mut does {
                 // Who that is doesn't change later, and can differ between objects.
@@ -1308,6 +1349,10 @@ impl Game {
                 }
                 _ => Modify::Subtypes { types: vec![], keep: true },
             },
+            Modify::ChosenName(slot) => match self.chosen(slot, s) {
+                Some(Chosen::Named(name)) => Modify::Name(name.clone()),
+                _ => Modify::Subtypes { types: vec![], keep: true },
+            },
             Modify::CreatureTypesOf(r) => {
                 let of = self.refs(r, s).into_iter().find_map(Entity::object);
                 let all = of.into_iter().flat_map(|o| &self.chars(o).subtypes);
@@ -1366,6 +1411,7 @@ impl Game {
             Modify::GainActivated(from)
             | Modify::GainActivatedOnce(from)
             | Modify::GainTriggered(from)
+            | Modify::GainNonmana(from)
             | Modify::GainLoyalty(from) => {
                 let from = self.refs(from, s).into_iter().filter_map(Entity::object);
                 Modify::Gain(from.flat_map(|o| self.abilities_to_gain(o, m)).collect())
@@ -1380,7 +1426,8 @@ impl Game {
     }
 
     /// Those of its abilities that this gives to something else: its activated or triggered ones,
-    /// or only its loyalty abilities. [CR 603.1, 606.1]
+    /// only its
+    /// loyalty abilities, or all activated ones but mana abilities. [CR 603.1, 605.1a, 606.1]
     fn abilities_to_gain(&self, o: ObjId, m: &Modify) -> Vec<Ability> {
         let c = self.chars(o);
         let once = matches!(m, Modify::GainActivatedOnce(_));
@@ -1392,6 +1439,7 @@ impl Game {
                 Ability::Activated(a) => match m {
                     Modify::GainLoyalty(_) => a.is_loyalty(),
                     Modify::GainTriggered(_) => false,
+                    Modify::GainNonmana(_) => !a.is_mana_ability(),
                     _ => true,
                 },
                 Ability::Triggered(_) => matches!(m, Modify::GainTriggered(_)),
@@ -1424,6 +1472,7 @@ impl Game {
                     Modify::GainActivated(from)
                     | Modify::GainActivatedOnce(from)
                     | Modify::GainTriggered(from)
+                    | Modify::GainNonmana(from)
                     | Modify::GainLoyalty(from) => {
                         let from = g.refs(from, &scope).into_iter().filter_map(Entity::object);
                         let gain = |o| Modify::Gain(g.abilities_to_gain(o, m));
@@ -1543,7 +1592,8 @@ fn takes_abilities(m: &Modify) -> bool {
         | Modify::LoseThis
         | Modify::LoseAbility(_)
         | Modify::LoseThese(_)
-        | Modify::LoseAbilities => true,
+        | Modify::LoseAbilities
+        | Modify::LoseButMana => true,
         // [CR 305.7]
         Modify::Subtypes { types, keep } => {
             !keep && types.iter().any(|t| t.basic_land_color().is_some())
@@ -1599,6 +1649,7 @@ fn could_depend(e: &Active, layer: Layer, types: bool) -> bool {
         | Modify::GainActivated(_)
         | Modify::GainActivatedOnce(_)
         | Modify::GainTriggered(_)
+        | Modify::GainNonmana(_)
         | Modify::GainLoyalty(_) => false,
         _ => true,
     };
@@ -1761,6 +1812,7 @@ impl Chars {
             Modify::FullText { .. } => unreachable!("needs another object"),
             Modify::CreatureNames => unreachable!("needs the card reference"),
             Modify::ChosenType { .. }
+            | Modify::ChosenName(_)
             | Modify::CreatureTypesOf(_)
             | Modify::ChosenColor { .. }
             | Modify::CommanderColor
@@ -1769,6 +1821,7 @@ impl Chars {
             | Modify::GainLoyalty(_)
             | Modify::GainActivatedOnce(_)
             | Modify::GainTriggered(_)
+            | Modify::GainNonmana(_)
             | Modify::GainActivated(_) => unreachable!("worked out"),
             // What other name it could have been given goes with it. [CR 201.3a, 612.8]
             Modify::Name(name) => {
@@ -1826,6 +1879,11 @@ impl Chars {
                 }
             }
             Modify::LoseAbilities => self.lose(|_, _| true),
+            Modify::LoseButMana => self.lose(|_, a| match a {
+                Ability::Activated(a) => !a.is_mana_ability(),
+                Ability::Triggered(a) => !a.is_mana_ability(),
+                _ => true,
+            }),
             // Settled or applied elsewhere.
             Modify::Multiply { .. } | Modify::Goaded => {}
             // Of a token as it is created. [CR 702.128b]

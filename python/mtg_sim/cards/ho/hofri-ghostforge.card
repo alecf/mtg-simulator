@@ -1,0 +1,28 @@
+// Hofri Ghostforge | 584c4fb6
+// despite: `LinkTo` tells the token which card it is
+(name: "Hofri Ghostforge", mana_cost: "{3}{R}{W}", supertypes: [Legendary], types: [Creature], subtypes: ["Dwarf", "Cleric"], power: 4, toughness: 5, abilities: [Static(what: [Type(Creature), Subtype("Spirit"), ControlledBy(You)], does: [Boost(power: N(1), toughness: N(1)), Gain([Keyword(Trample), Keyword(Haste)])]), Triggered(when: Moves(what: [Type(Creature), Other, Not(Token), ControlledBy(You)], from: Battlefield, to: Graveyard), body: (effects: [Move(what: Now(Triggering), to: Exile, slot: "card"), If(cond: Exists([In(Exile), Among(Slot("card"))]), then: [Create(token: CopyOf(of: Triggering, except: [Is([Subtypes(types: ["Spirit"], keep: true), Gain([Triggered(when: Moves(what: [This], from: Battlefield), body: (effects: [Move(what: Those(Linked("card"), [In(Exile)]), to: Graveyard)]))])])]), slot: "tokens"), LinkTo("card", Slot("tokens"))])]))])
+
+- a Spirit instead of it, and the card afterwards
+me: Hofri Ghostforge; Hill Giant; Memnite
+me hand: Shock; Murder
+cast Murder -> Hill Giant
+= me exile Hill Giant
+= Hill Giant 4/4
+= Hill Giant is Spirit
+= Hill Giant is Giant
+= Hill Giant has haste
+
+- the card is in the graveyard when the token has left
+me: Hofri Ghostforge; Hill Giant
+me hand: Murder; Murder
+cast Murder -> Hill Giant
+cast Murder -> Hill Giant
+= me graveyard Murder; Murder; Hill Giant
+= me board Hofri Ghostforge
+
+- nothing for the creature of an opponent, nor for a token
+me: Hofri Ghostforge
+me hand: Murder
+opp: Hill Giant
+cast Murder -> Hill Giant
+= opp graveyard Hill Giant
