@@ -17,7 +17,7 @@ import mtg_sim
 from mtg_sim import _native
 
 from .decks import Imported
-from .session import Session, halves_of, label, variant
+from .session import Session, departed, halves_of, label, variant
 
 Json = Any
 
@@ -225,7 +225,9 @@ class Table:
             raise Wrong(why)
 
     def cards(self, player: int) -> dict[int, Json]:
-        return self.session._cards(self.view(player))
+        there = self.session._cards(self.view(player))
+        behind = json.loads(self.session._game.abilities_behind(player))
+        return {**departed(behind), **there}
 
     def fits(self, wanted: str, pick: Json, cards: dict[int, Json], me: int) -> bool:
         """Whether an option is what a test asks for."""

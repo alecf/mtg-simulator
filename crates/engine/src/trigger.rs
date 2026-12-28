@@ -1034,14 +1034,27 @@ impl Game {
                 out.push(Cause { player: Some(*controller), ..object(*copy) });
             }
             (
-                When::TargetsChosen { what },
-                Event::Announce { obj, targets, changed: false, .. },
-            ) if !targets.is_empty() && is(*obj, what) => out.push(object(*obj)),
+                When::TargetsChosen { what, new_but_by },
+                Event::Announce { obj, targets, changed, .. },
+            ) if !targets.is_empty() && is(*obj, what) => {
+                let by_that = |not: &Vec<Filter>| {
+                    let by = self.resolving.and_then(|o| match &self.present(o)?.kind {
+                        ObjKind::Ability(a) => Some(a.source),
+                        _ => Some(o),
+                    });
+                    by.is_some_and(|o| is(o, not))
+                };
+                if !changed || new_but_by.as_ref().is_some_and(|not| !by_that(not)) {
+                    out.push(object(*obj));
+                }
+            }
             // A copy has them from the start. [CR 707.10]
             (
-                When::TargetsChosen { what },
+                When::TargetsChosen { what, new_but_by },
                 Event::PutOnStack { announced, became: Some(copy), .. },
             ) if announced.parts.iter().any(|p| p.targets.iter().any(|t| !t.is_empty()))
+                && (new_but_by.is_none()
+                    || announced.numbers.contains_key(crate::resolve::NEW_TARGETS))
                 && is(*copy, what) =>
             {
                 out.push(object(*copy));
@@ -1369,10 +1382,12 @@ impl Game {
             }
             // [CR 706.2]
             (
-                When::Rolls { who, result: asked, highest },
+                When::Rolls { who, result: asked, highest, natural: shown },
                 Event::Die { player, result, natural, sides },
             ) => {
-                let fits = asked.is_none_or(|a| a == *result) && (!highest || natural == sides);
+                let fits = asked.is_none_or(|a| a == *result)
+                    && (!highest || natural == sides)
+                    && shown.is_none_or(|n| n == *natural);
                 if fits && self.ref_players(who, s).contains(player) {
                     let amount = *result;
                     out.push(Cause { player: Some(*player), amount, ..Cause::default() });
@@ -1380,7 +1395,7 @@ impl Game {
             }
             // It has no numerical result. [CR 706.7, 901.9d]
             (
-                When::Rolls { who, result: None, highest: false },
+                When::Rolls { who, result: None, highest: false, natural: None },
                 Event::PlanarDie { player, .. },
             ) if self.ref_players(who, s).contains(player) => {
                 out.push(Cause { player: Some(*player), ..Cause::default() });

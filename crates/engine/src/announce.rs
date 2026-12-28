@@ -6,12 +6,12 @@ use crate::{
     card::{
         Ability, Activated, Adjust, Affected, Body, Cant, Chosen, Cmp, Condition, Cost, Effect,
         Filter, HasteUse, Instead, Keyword, Modify, OtherNumber, Palette, Payment, Pick, PowerUse,
-        Ref, Slot, Spending, Stat, Target, Until, Value, When, Would,
+        Ref, Slot, Spending, Stat, Target, Together, Until, Value, When, Would,
     },
     decision::{Answer, Choice, Decision, Form, Kind, Reason},
     eval::{Paying, Producers, Scope},
     event::{Event, Move, MoveCause, paid_with},
-    face_down::{MORPH, as_cast},
+    face_down::{MORPH, as_cast, masked},
     frame::Frame,
     keywords,
     kinds::{Has, Kinds},
@@ -1265,7 +1265,7 @@ impl Game {
         permit: Permit,
     ) {
         if let What::Cast { card, .. } = what
-            && !matches!(what, What::Cast { form: Some(Form::FaceDown), .. })
+            && !matches!(what, What::Cast { form: Some(Form::FaceDown | Form::Masked), .. })
         {
             self.turn_up_to_play(card);
         }
@@ -1712,6 +1712,28 @@ impl Game {
             }
             // [CR 601.2b, 107.3a, 107.3b]
             Stage::X => {
+                if let Some((i, slot)) = opponent_for_x(&f.cost) {
+                    let mut able = self.choosers(&Ref::Opponents, &scope);
+                    let mut rest = f.cost.clone();
+                    rest.remove(i);
+                    able.retain(|p| {
+                        let mut s = scope.clone();
+                        s.slots.insert(slot.clone(), vec![(*p).into()]);
+                        self.could_pay(player, &rest, &s)
+                    });
+                    if able.is_empty() {
+                        return self.fail(*f);
+                    }
+                    if let Err(options) = self.who_chooses(&mut f.announced, slot, able) {
+                        let kind = Kind::Choose { options, reverses: None };
+                        self.frames.push(Frame::Announce(f));
+                        return self.ask(player, Reason::Opponent, kind);
+                    }
+                    f.cost = rest;
+                    let known = f.announced_so_far(obj);
+                    self.frames.push(Frame::Announce(f));
+                    return self.propose(vec![known]);
+                }
                 if let What::Activate { ability, .. } = &f.what
                     && let Some(slot) = ability.opponent.clone()
                 {
@@ -2345,6 +2367,11 @@ impl Game {
             let (times, all) = (self.count(times, s) as i32, self.concrete(all, s)?);
             for mut c in all {
                 match &mut c {
+                    // Each time others that are like that together. [CR 702.24a]
+                    c if c.pick().is_some_and(|p| !p.together.is_empty()) => {
+                        let c = c.clone();
+                        out.extend(std::iter::repeat_n(c, self.so_often(times.max(0) as usize)));
+                    }
                     // Different ones, chosen together.
                     Cost::Sacrifice(p)
                     | Cost::Discard(p)
@@ -2413,6 +2440,10 @@ impl Game {
         };
         if cost.iter().any(is_about_x) {
             return self.fitting_x(p, cost, s).into_iter().max().unwrap_or(0);
+        }
+        // It is settled what it is. [CR 107.3c]
+        if cost.iter().any(|c| matches!(c, Cost::XIs(Cmp::Eq, _))) {
+            return self.least_x(cost, s);
         }
         // Paying for less is never harder.
         let can = |x: usize| {
@@ -2506,7 +2537,11 @@ impl Game {
             let event = match &f.what {
                 // Turned face down before it is put there. [CR 708.4]
                 What::Cast { card, form, .. } => Event::Move(Move {
-                    face_down: (*form == Some(Form::FaceDown)).then(|| as_cast(self.chars(*card))),
+                    face_down: match form {
+                        Some(Form::FaceDown) => Some(as_cast(self.chars(*card))),
+                        Some(Form::Masked) => Some(masked()),
+                        _ => None,
+                    },
                     bestowed: *form == Some(Form::Bestowed),
                     side: if let Some(Form::Side(n)) = form { *n } else { 0 },
                     being: because.1,
@@ -2605,6 +2640,12 @@ impl Game {
             }
             What::Trigger(_) => None,
         }
+    }
+    /// The card whose cycling ability is resolving, if one is. [CR 702.29a]
+    pub(crate) fn cycled_now(&self) -> Option<ObjId> {
+        let ObjKind::Ability(a) = &self.present(self.resolving?)?.kind else { return None };
+        let word = a.index.filter(|_| !a.triggered).and_then(|i| self.word_for(a.source, i));
+        (word == Some(Keyword::Cycling)).then_some(a.source)
     }
     /// The keyword ability that this one is, or is a part of.
     fn word_for(&self, source: ObjId, which: AbilityId) -> Option<Keyword> {
@@ -3862,12 +3903,34 @@ impl Game {
     fn can_pay_others(&self, p: PlayerId, costs: &[Cost], s: &Scope) -> bool {
         costs.iter().all(|c| self.can_pay_one(p, c, s)) && self.can_pay_together(p, costs, s)
     }
+    /// "Two cards from a single graveyard", several times: whether there are enough such pairs,
+    /// each from any graveyard. However they are chosen, the rest stay so many. [CR 118.3]
+    fn enough_of_each_player(&self, p: PlayerId, costs: &[Cost], s: &Scope) -> bool {
+        let same = |c: &&Cost| c.pick().is_some_and(|p| p.together == [Together::SamePlayer]);
+        costs.iter().filter(same).all(|c| {
+            let times = costs.iter().filter(|x| *x == c).count();
+            let pick = c.pick().expect("one with a pick");
+            let n = self.how_many(pick, s);
+            if times < 2 || n == 0 || pick.optional {
+                return true;
+            }
+            let mut each: BTreeMap<PlayerId, usize> = BTreeMap::new();
+            for o in self.payment_candidates(p, c, pick, s) {
+                let o = self.obj(o);
+                *each.entry(o.controller.unwrap_or(o.owner)).or_default() += 1;
+            }
+            each.values().map(|has| has / n).sum::<usize>() >= times
+        })
+    }
     /// Whether there is enough for all parts at once: life, energy, and a different
     /// object for each one that has to be sacrificed, discarded or exiled, or tapped.
     /// [CR 118.3]
     fn can_pay_together(&self, p: PlayerId, costs: &[Cost], s: &Scope) -> bool {
         let (mut life, mut energy) = (0, 0);
         let (mut used_up, mut tapped) = (vec![], vec![]);
+        if !self.enough_of_each_player(p, costs, s) {
+            return false;
+        }
         for c in costs {
             match c {
                 Cost::Life(v) => life += self.count(v, s) as i32,
@@ -3920,6 +3983,15 @@ impl Game {
         s: &Scope,
         means: &Means,
     ) -> bool {
+        if let Some((i, slot)) = opponent_for_x(cost) {
+            let mut rest = cost.to_vec();
+            rest.remove(i);
+            return self.choosers(&Ref::Opponents, s).into_iter().any(|o| {
+                let mut s = s.clone();
+                s.slots.insert(slot.clone(), vec![o.into()]);
+                self.could_pay_with(p, &rest, &s, means)
+            });
+        }
         if !s.settled && cost.iter().any(has_mana) && self.pays_life_for_mana() {
             let mut cost = cost.to_vec();
             self.with_life_for_mana(p, &mut cost);
@@ -4277,6 +4349,9 @@ impl Game {
                     if !any.is_empty() {
                         out.extend(vec![any; self.so_often(self.count(count, s))]);
                     }
+                }
+                Effect::AddNotedMana { slot, only } if s.you == p => {
+                    out.extend(self.noted_mana(slot, only, s).into_iter().map(|m| vec![m]));
                 }
                 Effect::If { cond, then, or_else } if is_steady_condition(cond) => {
                     let does = if self.holds(cond, s) { then } else { or_else };
@@ -4786,10 +4861,10 @@ pub(crate) fn uses_x(c: &Cost) -> bool {
         | Cost::Exert
         | Cost::StickerOnThis
         | Cost::Forage
-        | Cost::XIs(..)
         | Cost::Unattach(_)
         | Cost::ChooseSharedType { .. }
         | Cost::ChooseOpponent(_) => false,
+        Cost::XIs(..) => true,
     }
 }
 
@@ -4816,6 +4891,17 @@ fn unfold(cost: &mut [Cost]) {
 }
 
 /// Whether what it is paid with is chosen before anything is paid.
+/// "X is the number of cards in an opponent's graveyard": who that is, is chosen before X.
+/// [CR 107.3c, 601.2b]
+fn opponent_for_x(cost: &[Cost]) -> Option<(usize, Slot)> {
+    if !cost.iter().any(|c| matches!(c, Cost::XIs(Cmp::Eq, _))) {
+        return None;
+    }
+    cost.iter().enumerate().find_map(|(i, c)| match c {
+        Cost::ChooseOpponent(slot) => Some((i, slot.clone())),
+        _ => None,
+    })
+}
 fn is_early(c: &Cost) -> bool {
     c.pick().is_some_and(|p| p.early)
 }

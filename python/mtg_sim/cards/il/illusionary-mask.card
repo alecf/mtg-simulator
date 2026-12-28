@@ -1,0 +1,73 @@
+// Illusionary Mask | 043c8940
+(name: "Illusionary Mask", mana_cost: "{2}", types: [Artifact], abilities: [Activated(cost: [Mana("{X}")], sorcery_speed: true, body: (effects: [CastFree(what: All([In(Hand), OwnedBy(You), Type(Creature), PaidByX]), masked: true, slot: "it"), Rules(each: Some(Slot("it")), until: While(Is(Now(Slot("it")), [FaceDown])), rules: [Replace(would: Damage(to: [Among(Now(Slot("it")))]), does: [First([TurnFaceUp(Now(Slot("it")))])]), Replace(would: Damage(by: [Among(Now(Slot("it")))]), does: [First([TurnFaceUp(Now(Slot("it")))])]), Replace(would: Tap(what: [Among(Now(Slot("it")))]), does: [First([TurnFaceUp(Now(Slot("it")))])]), Replace(would: Assign(what: [Among(Now(Slot("it")))]), does: [First([TurnFaceUp(Now(Slot("it")))])])])]))])
+
+- turned up as it attacks
+me: Illusionary Mask
+me lands: 6 Forest
+me hand: Colossal Dreadmaw
+activate Illusionary Mask -> 6; Colossal Dreadmaw
+= me count Dinosaur 0
+to opp main
+to my main
+attack Colossal Dreadmaw
+= opp life 14
+= Colossal Dreadmaw tapped
+
+- not paid for
+me: Illusionary Mask
+me lands: 5 Forest; Mountain
+me hand: Colossal Dreadmaw
+activate Illusionary Mask -> 5
+= me hand Colossal Dreadmaw
+
+- not on another player's turn
+me: Illusionary Mask
+start: opp main
+= me cant activate Illusionary Mask
+
+- not with that mana
+me: Illusionary Mask
+me lands: 6 Mountain
+me hand: Colossal Dreadmaw
+activate Illusionary Mask -> 6
+= me hand Colossal Dreadmaw
+
+- damage dealt to it
+me: Illusionary Mask
+me lands: 6 Forest; Mountain
+me hand: Colossal Dreadmaw; Shock
+activate Illusionary Mask -> 6; Colossal Dreadmaw
+= me count Dinosaur 0
+= me hand Shock
+cast Shock -> Colossal Dreadmaw
+= Colossal Dreadmaw 6/6
+= Colossal Dreadmaw damage 2
+
+- tapped
+me: Illusionary Mask; Icy Manipulator
+me lands: 7 Forest
+me hand: Colossal Dreadmaw
+activate Illusionary Mask -> 6; Colossal Dreadmaw
+activate Icy Manipulator -> Colossal Dreadmaw
+= Colossal Dreadmaw 6/6
+= Colossal Dreadmaw tapped
+
+- damage dealt by it
+me: Illusionary Mask
+me lands: 9 Forest
+opp: Hill Giant
+me hand: Colossal Dreadmaw; Rabid Bite
+activate Illusionary Mask -> 6; Colossal Dreadmaw
+cast Rabid Bite -> Colossal Dreadmaw; Hill Giant
+= Colossal Dreadmaw 6/6
+= Hill Giant damage 2
+
+- it blocks
+me: Illusionary Mask
+me lands: 6 Forest
+opp: Craw Wurm
+me hand: Colossal Dreadmaw
+activate Illusionary Mask -> 6; Colossal Dreadmaw
+to opp main
+opp attack Craw Wurm | Colossal Dreadmaw blocks Craw Wurm
+= opp graveyard Craw Wurm

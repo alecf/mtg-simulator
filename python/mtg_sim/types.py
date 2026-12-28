@@ -35,7 +35,7 @@ class Side:
     number: int
 
 
-Form = Literal["FaceDown", "Bestowed"] | Side
+Form = Literal["FaceDown", "Masked", "Bestowed"] | Side
 
 
 def _entity(j: Json) -> Entity:

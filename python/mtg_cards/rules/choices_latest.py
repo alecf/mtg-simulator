@@ -119,6 +119,7 @@ LINES: dict[str, list[str]] = {
             'Mana("{2}"), Tap',
             'ChooseWord(from: CardNames([]), slot: "name")',
             'ChooseWord(who: Target(0), from: Named(["in their hand", "not in their hand"]), slot: "guess")',
+            "Did(act: Guess, who: You)",
             f"May(then: [Reveal(what: All([{HAND}])), "
             + when(
                 f'AnyOf([AllOf([Chose("guess", "in their hand"), Not(Exists({NAMED_IN_HAND}))]), '

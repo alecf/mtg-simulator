@@ -573,7 +573,7 @@ def hidden_among_them(t: Text, m: re.Match[str]) -> list[str]:
     forget(t)
     # Only what comes from the library, if it isn't there any more, doesn't do it.
     return [
-        f"If(cond: Is(Now(This), [In(Graveyard)]), then: [Move(what: Each([Now(This), Top(count: N(6))]), to: Exile, "
+        f"If(cond: Is(Now(This), [In(Graveyard)]), then: [Did(act: Pile, who: You), Move(what: Each([Now(This), Top(count: N(6))]), to: Exile, "
         f'face_down: (), slot: "{slot}"), Move(what: Those({pile}, [In(Exile)]), to: Library, random: true)])'
     ]
 
