@@ -416,6 +416,9 @@ pub struct Return {
     pub phased: Vec<(ObjId, u64)>,
     /// "Tap it as it phases in this way".
     pub tapped: bool,
+    /// Until one of these players becomes the monarch, whatever becomes of `host`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub crowned: Vec<PlayerId>,
 }
 
 /// [CR 109.1]
@@ -902,6 +905,10 @@ pub struct Mana {
     pub keep: Option<crate::card::Keep>,
 }
 impl Mana {
+    /// Whether it can't pay for generic mana. See `Spending::NotGeneric`.
+    pub(crate) fn is_picky(&self) -> bool {
+        self.rider.as_ref().is_some_and(|r| r.only.contains(&Spending::NotGeneric))
+    }
     /// Whether it is lost as this step ends. [CR 106.4, 500.5, 511.3, 514.2]
     pub(crate) fn wears_off(&self, step: Step) -> bool {
         use crate::card::Keep;
@@ -1587,6 +1594,9 @@ pub struct Game {
     pub(crate) triggered: Vec<Pending>,
     pub(crate) delayed: Vec<Delayed>,
     pub(crate) returns: Vec<Return>,
+    /// When each player last became the monarch.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) crowned: Vec<(PlayerId, u64)>,
     /// Cards drawn while something was being cast, which nobody has seen yet. [CR 121.8]
     pub(crate) unseen: Vec<ObjId>,
     /// Cards that were just drawn as the first of a turn, until it is settled whether they are

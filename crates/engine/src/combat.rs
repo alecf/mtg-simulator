@@ -208,7 +208,7 @@ impl Game {
         for c in team.iter().flat_map(|p| self.controlled_by(*p)).filter(able) {
             let active = self.pays_for(c);
             for (target, defender) in self.attackable() {
-                let though = self.attacks_as_though(&rules, c);
+                let though = self.attacks_as_though(&rules, c, target);
                 if self.cant_attack(&rules, (c, target), defender, &though) {
                     continue;
                 }
@@ -269,6 +269,16 @@ impl Game {
                         pairs.retain(|i| !earlier.contains(&p.pairs[*i].0));
                         most.push(Most { pairs, n: n.saturating_sub(earlier.len() as u32) });
                     }
+                    // At most one of it and any other.
+                    Cant::AttackBeside(what) => {
+                        let all = creatures();
+                        for c in all.iter().filter(|c| self.is_like(**c, what, &r.scope)) {
+                            for other in all.iter().filter(|x| *x != c) {
+                                let either = |x, _: &Scope| x == *c || x == *other;
+                                most.push(Most { pairs: matching(r, &either, None), n: 1 });
+                            }
+                        }
+                    }
                     Cant::AttackWithout { what, others, n } => {
                         let with = |s: &Scope| {
                             let is = |c: &ObjId| self.is_like(*c, what, s);
@@ -316,9 +326,17 @@ impl Game {
         p
     }
     /// [CR 609.4]
-    fn attacks_as_though(&self, rules: &[Rule], c: ObjId) -> Vec<(ObjId, Keyword, bool)> {
+    fn attacks_as_though(
+        &self,
+        rules: &[Rule],
+        c: ObjId,
+        target: Entity,
+    ) -> Vec<(ObjId, Keyword, bool)> {
         let though = |r: &Rule| match r.ability {
-            Ability::AttackAsThough { what, lacks } if self.is_like(c, what, &r.scope) => {
+            Ability::AttackAsThough { what, lacks, whom }
+                if self.is_like(c, what, &r.scope)
+                    && self.is_whom(target, whom.as_ref(), &r.scope) =>
+            {
                 Some((c, *lacks, false))
             }
             _ => None,

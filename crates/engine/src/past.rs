@@ -194,6 +194,26 @@ impl Game {
         g
     }
 
+    /// Whether this player attacked one of these during their own last turn. [CR 508.6]
+    pub(crate) fn attacked_last_turn(&self, p: PlayerId, whom: &[PlayerId]) -> bool {
+        // [CR 805.2, 805.4]
+        let turn = self.turn.past_of.iter().rfind(|(q, _)| *q == self.primary(p));
+        turn.is_some_and(|(_, past)| {
+            past.iter().any(|then| {
+                let by = |id: ObjId| {
+                    let as_it_was = then.objects.iter().find(|o| o.id == id);
+                    as_it_was.map_or(self.obj(id).controller, |o| o.controller)
+                };
+                then.events.iter().any(|e| match e {
+                    Event::Attack { attackers, .. } => attackers.iter().any(|(id, at)| {
+                        at.player().is_some_and(|q| whom.contains(&q)) && by(*id) == p
+                    }),
+                    _ => false,
+                })
+            })
+        })
+    }
+
     /// Each time that this happened, as it would have been for an ability that triggers on it.
     /// [CR 608.2i]
     fn times(&self, when: &When, during: During, s: &Scope) -> Vec<(Cause, &Past)> {

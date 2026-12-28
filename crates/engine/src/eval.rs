@@ -248,6 +248,8 @@ impl Scope {
             | Ref::DefenderFor(r)
             | Ref::Now(r)
             | Ref::AttachedTo(r)
+            | Ref::Last(r)
+            | Ref::SourceOf(r)
             | Ref::PairedWith(r)
             | Ref::TargetsOf(r)
             | Ref::TiedTo(r)
@@ -454,6 +456,15 @@ impl Game {
             Ref::Host(r) => {
                 let objects = self.refs(r, s).into_iter().filter_map(Entity::object);
                 objects.filter_map(|o| self.obj(o).attached).collect()
+            }
+            Ref::Last(r) => self.refs(r, s).into_iter().next_back().into_iter().collect(),
+            Ref::SourceOf(r) => {
+                let objects = self.refs(r, s).into_iter().filter_map(Entity::object);
+                let source = |o: ObjId| match &self.obj(o).kind {
+                    ObjKind::Ability(a) => Some(Entity::Object(a.source)),
+                    _ => None,
+                };
+                objects.filter_map(source).collect()
             }
             Ref::AttachedTo(r) => {
                 let objects = self.refs(r, s).into_iter().filter_map(Entity::object);
@@ -1071,6 +1082,7 @@ impl Game {
     pub(crate) fn is_spent_on(&self, on: &Spending, m: &Mana, s: &Scope) -> bool {
         let filters = match (on, s.paying) {
             (Spending::Except(not), _) => return !self.is_spent_on(not, m, s),
+            (Spending::NotGeneric, _) => return true,
             (Spending::Word(k), Paying::Activate { word, .. }) => {
                 return word.is_some_and(|w| w.is(*k));
             }
@@ -1478,6 +1490,7 @@ impl Game {
                 | Filter::ChoseWord(..)
                 | Filter::CounterCount(..)
                 | Filter::AttackedBy(..)
+                | Filter::AttackedLastTurn(..)
                 | Filter::Happened {
                     to: crate::card::Party::Player | crate::card::Party::Other,
                     ..
@@ -1582,6 +1595,9 @@ impl Game {
                                 && by.contains(&a.by)
                         })
                     }
+                    Filter::AttackedLastTurn(r) => {
+                        self.attacked_last_turn(p, &self.ref_players(r, s))
+                    }
                     _ => false,
                 };
             }
@@ -1610,6 +1626,7 @@ impl Game {
             | Filter::SpellsCast(..)
             | Filter::SpellsCastLastTurn(..)
             | Filter::AttackedBy(..)
+            | Filter::AttackedLastTurn(..)
             | Filter::Holds(..)
             | Filter::Spared => false,
             // [CR 115.4]
@@ -1879,6 +1896,11 @@ impl Game {
             }
             Filter::ManaValue(cmp, v) => cmp.holds(self.mana_value(id), self.own_value(v, s, id)),
             Filter::EvenManaValue => self.mana_value(id) % 2 == 0,
+            Filter::RepeatedSymbol => c.mana_cost.as_ref().is_some_and(|m| {
+                // {2} is one symbol. [CR 107.4, 107.4b]
+                let all = m.0.iter().enumerate();
+                all.clone().any(|(i, x)| m.0[..i].contains(x))
+            }),
             Filter::CouldProduce(kind) => self.could_produce(id, *kind),
             Filter::HasX => match &o.kind {
                 // [CR 107.3a, 602.1a]
