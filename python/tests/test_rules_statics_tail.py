@@ -19,6 +19,7 @@ from test_rules_tail import (
 
 from mtg_cards import Refused
 from mtg_sim import types as T
+from mtg_sim.positions import Permanent
 
 PARSER.subtypes |= {"Drake", "Food", "Hamster", "Locus", "Mine", "Mouse", "Treasure"}
 
@@ -185,6 +186,19 @@ def test_lands_with_all_basic_types() -> None:
     t.cast(bend)
     assert {"Plains", "Island", "Swamp", "Mountain", "Forest", "Gate"} <= set(t.the(nexus).subtypes)
     assert len(t.options(T.Activate, nexus)) >= 1
+
+
+# [CR 305.6, 305.7]
+def test_every_land_type_with_its_mana() -> None:
+    omo = new(
+        "Test Omo",
+        "Each land with an everything counter on it is every land type in addition to its other types.",
+        "Enchantment",
+    )
+    nexus = new("Test Nexus 5", "{T}: Add {C}.", "Land")
+    t = Tail([omo, Permanent(nexus, counters={"everything": 1})])
+    assert {"Plains", "Forest", "Gate", "Urza's"} <= set(t.the(nexus).subtypes)
+    assert len(t.options(T.Activate, nexus)) == 6
 
 
 # ---- Sizes and colors ----
