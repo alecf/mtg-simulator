@@ -1,0 +1,27 @@
+// Spinning Darkness | 0660660f
+(name: "Spinning Darkness", mana_cost: "{4}{B}{B}", types: [Instant], abilities: [AlternativeCost(cost: [Exile(what: [In(Graveyard), OwnedBy(You), Color(Black), Where(Compare(Count(All([In(Graveyard), OwnedBy(You), Color(Black), Above(of: Slot("candidate"))])), Lt, N(3)))], count: N(3))]), Spell(targets: [(what: [Type(Creature), Not(Color(Black))])], effects: [Damage(to: Target(0), amount: N(3)), GainLife(who: You, amount: N(3))])])
+
+- the top three
+me hand: Spinning Darkness
+me lands: none
+me graveyard: Duress; Mind Rot; Zombify; Shock; Disfigure
+opp: Hill Giant; Scathe Zombies
+= cast Spinning Darkness targets Hill Giant
+cast Spinning Darkness -> Hill Giant
+= me exile Mind Rot; Zombify; Disfigure
+= opp graveyard Hill Giant
+= me life 23
+
+- three damage
+me hand: Spinning Darkness
+opp: Air Elemental
+cast Spinning Darkness -> Air Elemental
+= Air Elemental damage 3
+= me life 23
+
+- only two
+me hand: Spinning Darkness
+me lands: none
+me graveyard: Duress; Mind Rot; Shock
+opp: Hill Giant
+= me cant cast Spinning Darkness

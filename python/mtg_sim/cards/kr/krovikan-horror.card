@@ -1,0 +1,29 @@
+// Krovikan Horror | c5b0c8ec
+(name: "Krovikan Horror", mana_cost: "{3}{B}", types: [Creature], subtypes: ["Horror", "Spirit"], power: 2, toughness: 2, abilities: [Triggered(when: Step(step: End, whose: Players), zone: Graveyard, only_if: Exists([In(Graveyard), Type(Creature), Above(of: This, next: true)]), body: (effects: [May(then: [Move(what: This, to: Hand)])])), Activated(cost: [Mana("{1}"), Sacrifice(what: [Type(Creature)])], body: (targets: [(what: [AnyTarget])], effects: [Damage(to: Target(0), amount: N(1))]))])
+
+- a creature card on it
+me graveyard: Krovikan Horror; Memnite; Shock
+to my end
+= me hand Krovikan Horror
+
+- something else on it
+me graveyard: Krovikan Horror; Shock; Memnite
+to my end
+= me hand none
+
+- in their turn
+me graveyard: Krovikan Horror; Memnite
+start: opp main
+to opp end
+= me hand Krovikan Horror
+
+- declined
+me graveyard: Krovikan Horror; Memnite
+to my end -> no
+= me hand none
+
+- it deals damage
+me: Krovikan Horror; Memnite
+activate Krovikan Horror -> opp; Memnite
+= opp life 19
+= me graveyard Memnite

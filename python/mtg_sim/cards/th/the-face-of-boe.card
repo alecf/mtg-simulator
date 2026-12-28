@@ -1,0 +1,24 @@
+// The Face of Boe | 4e02b9ea
+// despite: casting is only offered
+(name: "The Face of Boe", mana_cost: "{1}{U}{R}{W}", supertypes: [Legendary], types: [Creature], subtypes: ["Alien", "Advisor"], power: 0, toughness: 4, abilities: [Activated(cost: [Tap], sorcery_speed: true, body: (effects: [CastPaying(what: All([In(Hand), OwnedBy(You), Has(Suspend)]), word: Some(Suspend))]))])
+
+- for its suspend cost
+me: The Face of Boe
+me hand: Rift Bolt; Shock
+activate The Face of Boe -> Rift Bolt; opp
+= opp life 17
+= me untapped 19
+= me hand Shock
+
+- one without a mana cost
+me: The Face of Boe
+me hand: Ancestral Vision
+activate The Face of Boe -> Ancestral Vision; me
+= me hand 3 Wastes
+= me untapped 19
+
+- in their turn
+me: The Face of Boe
+me hand: Rift Bolt
+to opp main
+= me cant activate The Face of Boe
