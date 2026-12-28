@@ -6,6 +6,7 @@ status = "implemented"
 code = [
   "crates/engine/src/announce.rs::play_land",
   "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/event.rs::putter",
   "crates/engine/src/frame.rs::actions",
   "crates/engine/src/frame.rs::step_priority",
   "crates/engine/src/limits.rs::allowed",
@@ -13,10 +14,15 @@ code = [
   "crates/engine/src/trigger.rs::causes",
 ]
 tests = [
+  "crates/cards/tests/rules/by_whom.rs::creatures_played_by_opponents",
   "crates/cards/tests/rules/casting.rs::creatures_and_lands_need_an_empty_stack_in_your_main_phase",
+  "crates/cards/tests/rules/conspiracies.rs::lands_from_the_sideboard",
   "crates/cards/tests/rules/corners.rs::a_known_card_below_the_top",
   "crates/cards/tests/rules/libraries.rs::lands_from_the_graveyard",
+  "crates/cards/tests/rules/library_costs.rs::lands_played_this_way_enter_tapped",
+  "crates/cards/tests/rules/library_words.rs::up_to_two_of_those",
   "crates/cards/tests/rules/more_ways.rs::a_land_that_is_played_for_nothing",
+  "crates/cards/tests/rules/the_rest.rs::who_puts_it_onto_the_battlefield",
   "crates/cards/tests/rules/turns.rs::one_land_per_turn",
   "crates/cards/tests/rules/unnoticed.rs::who_played_a_land",
   "python/tests/test_rules_statics.py::test_colorless_spells_are_not_lands",

@@ -34,6 +34,7 @@ status = "implemented"
 code = [
   "crates/engine/src/event.rs",
   "crates/engine/src/game.rs::concede",
+  "crates/engine/src/leaving.rs::commit_aside",
   "crates/engine/src/leaving.rs::leave",
   "crates/engine/src/leaving.rs::pass_on_priority",
   "crates/engine/src/leaving.rs::see_off",
@@ -45,12 +46,16 @@ code = [
   "crates/sim/src/check.rs::check_decision",
 ]
 tests = [
+  "crates/cards/tests/rules/as_it_began.rs::the_life_of_who_has_lost",
+  "crates/cards/tests/rules/by_whom.rs::attackers_of_a_player_who_has_lost",
+  "crates/cards/tests/rules/by_whom.rs::whom_they_attacked_has_lost",
   "crates/cards/tests/rules/leaving_corners.rs::an_attacked_player_leaves_during_the_declaration",
   "crates/cards/tests/rules/leaving_corners.rs::another_defending_player_leaves",
   "crates/cards/tests/rules/leaving_corners.rs::conceding_while_a_spell_is_cast",
   "crates/cards/tests/rules/leaving_corners.rs::leaving_as_cards_are_set_aside",
   "crates/cards/tests/rules/leaving_corners.rs::leaving_as_life_totals_are_redistributed",
   "crates/cards/tests/rules/multiplayer.rs::conceding_with_priority",
+  "crates/cards/tests/rules/multiplayer.rs::exiled_until_their_priest_leaves",
   "crates/cards/tests/rules/multiplayer.rs::leaving_the_battlefield",
   "crates/cards/tests/rules/multiplayer.rs::phased_out_with_its_owner",
   "crates/cards/tests/rules/multiplayer.rs::what_is_on_the_stack",
@@ -169,6 +174,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/multiplayer.rs::entropic_specter",
+  "crates/cards/tests/rules/multiplayer.rs::rules_for_a_time_of_somebody_who_has_left",
   "crates/cards/tests/rules/multiplayer.rs::storm_after_somebody_has_left",
   "crates/cards/tests/rules/multiplayer.rs::what_the_departed_had",
 ]
@@ -201,12 +207,15 @@ tests = [
 hash = "bcafe6cf25d2"
 status = "implemented"
 code = [
+  "crates/engine/src/combat.rs::attacks",
   "crates/engine/src/leaving.rs",
   "crates/engine/src/leaving.rs::turn_passes",
   "crates/engine/src/markers.rs::pass_marker",
 ]
 tests = [
   "crates/cards/tests/rules/leaving_corners.rs::until_a_turn_that_never_begins",
+  "crates/cards/tests/rules/multiplayer.rs::goaded_by_somebody_who_has_left",
+  "crates/cards/tests/rules/multiplayer.rs::rules_for_a_time_of_somebody_who_has_left",
   "crates/cards/tests/rules/multiplayer.rs::until_a_turn_that_never_begins",
 ]
 

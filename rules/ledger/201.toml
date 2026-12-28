@@ -16,6 +16,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/decks.rs::rats_and_dwarves",
+  "crates/cards/tests/rules/library_words.rs::counted_under_another_name",
   "python/tests/test_rules_statics_newer.py::test_what_there_is_already",
 ]
 
@@ -23,6 +24,7 @@ tests = [
 hash = "86644db4cfb8"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::holds",
   "crates/engine/src/card.rs::is_one",
   "crates/engine/src/card.rs::you",
   "crates/engine/src/choosing.rs::differ",
@@ -49,6 +51,7 @@ code = [
   "crates/engine/src/names.rs::different",
 ]
 tests = [
+  "crates/cards/tests/rules/later_keywords.rs::a_companion_of_cards_that_go_together",
   "crates/cards/tests/rules/names.rs::different_names",
   "crates/cards/tests/rules/wanted.rs::cards_with_different_names",
 ]
@@ -225,6 +228,8 @@ hash = "cb88043f9c40"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::you",
+  "crates/engine/src/limits.rs::own_permits",
+  "crates/engine/src/words.rs::given_by",
   "crates/engine/src/words.rs::made_by",
 ]
 tests = [

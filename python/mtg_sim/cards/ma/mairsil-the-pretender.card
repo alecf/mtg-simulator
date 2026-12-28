@@ -1,0 +1,29 @@
+// Mairsil, the Pretender | faaedc35
+// despite: exiling is a May, and each of them once each turn is what the word says
+(name: "Mairsil, the Pretender", mana_cost: "{1}{U}{B}{R}", supertypes: [Legendary], types: [Creature], subtypes: ["Human", "Wizard"], power: 4, toughness: 4, abilities: [Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [May(then: [Choose(from: [OneOf([In(Hand), In(Graveyard)]), OwnedBy(You), OneOf([Type(Artifact), Type(Creature)])], slot: "it"), Move(what: Slot("it"), to: Exile, slot: "it 2"), PutCounters(kind: "cage", count: N(1), on: Slot("it 2"))])])), Static(what: [This], does: [GainActivatedOnce(All([In(Exile), OwnedBy(You), HasCounter("cage")]))])])
+
+- once each turn
+me hand: Mairsil, the Pretender; Aetherflame Wall
+cast Mairsil, the Pretender -> yes; Aetherflame Wall
+= me exile Aetherflame Wall
+activate Mairsil, the Pretender
+= Mairsil, the Pretender 5/4
+= me cant activate Mairsil, the Pretender
+to opp main
+= me can activate Mairsil, the Pretender
+
+- declined
+me hand: Mairsil, the Pretender; Prodigal Pyromancer
+cast Mairsil, the Pretender -> no
+= me hand Prodigal Pyromancer
+
+- from the graveyard, an artifact
+me hand: Mairsil, the Pretender
+me graveyard: Mind Stone; Shock
+cast Mairsil, the Pretender -> Mind Stone
+= me exile Mind Stone
+
+- not without a cage counter
+me: Mairsil, the Pretender
+me exile: Aetherflame Wall
+= me cant activate Mairsil, the Pretender

@@ -2,12 +2,18 @@
 working, and in the nearest one in which it must not. What is expected was written from the cards'
 text and the rules."""
 
+import pkgutil
+from importlib import import_module
+
 import pytest
 from several_players import Several, side
 from test_audit_settle import Fair, fair
 
-from mtg_cards import Parser, Refused
+from mtg_cards import Parser, rules
 from mtg_playtest import script
+from mtg_playtest.decks import Imported
+from mtg_playtest.session import Session
+from mtg_sim import Position, Side
 
 PARSER = Parser([])
 
@@ -1429,6 +1435,413 @@ PLAYS = """\
   = me graveyard Runeclaw Bear; Hill Giant; Shock
   cast Doom Blade -> Serra Angel
   = Stubborn Burrowfiend 4/4
+
+- Baneclaw Marauder, and whoever blocks it dies
+  me hand: Baneblade Scoundrel
+  opp: Wall of Wood; Ornithopter
+  cast Baneblade Scoundrel
+  to my main
+  attack Baneclaw Marauder | Wall of Wood blocks Baneclaw Marauder
+  = opp graveyard Wall of Wood
+  = opp life 19
+// Read again after a change of the parser, and played by no test.
+- Barishi
+  me: Barishi
+  me hand: Doom Blade
+  me graveyard: Hill Giant; Shock
+  cast Doom Blade -> Barishi
+  = me graveyard Shock; Doom Blade
+  = me exile Barishi
+- Rooting Kavu
+  me: Rooting Kavu
+  me hand: Doom Blade
+  me graveyard: Hill Giant; Shock
+  cast Doom Blade -> Rooting Kavu; yes
+  = me graveyard Shock; Doom Blade
+  = me exile Rooting Kavu
+- Rooting Kavu, no
+  me: Rooting Kavu
+  me hand: Doom Blade
+  me graveyard: Hill Giant; Shock
+  cast Doom Blade -> Rooting Kavu; no
+  = me graveyard Hill Giant; Rooting Kavu; Shock; Doom Blade
+- Dense Foliage
+  me: Dense Foliage; Hill Giant; Prodigal Sorcerer
+  opp: Craw Wurm
+  me hand: Shock
+  = me cast Shock targets me; opp
+  = me activate Prodigal Sorcerer targets me; opp; Hill Giant; Prodigal Sorcerer; Craw Wurm
+- Display of Dominance
+  me: Hill Giant; Mind Stone
+  opp: Phyrexian Arena; Glorious Anthem; Coral Merfolk; Jace Beleren
+  me hand: Display of Dominance
+  cast Display of Dominance -> mode 1; Phyrexian Arena
+  = opp board Glorious Anthem; Coral Merfolk; Jace Beleren
+- Display of Dominance, no targets
+  me: Hill Giant
+  opp: Craw Wurm; Prodigal Sorcerer
+  me hand: Display of Dominance
+  opp hand: Doom Blade; Shock
+  start: opp main
+  = opp cast Doom Blade targets Hill Giant; Craw Wurm; Prodigal Sorcerer
+  cast Display of Dominance
+  = opp cast Doom Blade targets Craw Wurm; Prodigal Sorcerer
+  = opp cast Shock targets me; opp; Hill Giant; Craw Wurm; Prodigal Sorcerer
+  = opp activate Prodigal Sorcerer targets me; opp; Hill Giant; Craw Wurm; Prodigal Sorcerer
+- Spellbane Centaur
+  me: Spellbane Centaur; Hill Giant
+  opp: Craw Wurm; Prodigal Sorcerer
+  opp hand: Unsummon; Shock
+  start: opp main
+  = opp cast Unsummon targets Craw Wurm; Prodigal Sorcerer
+  = opp activate Prodigal Sorcerer targets me; opp; Craw Wurm; Prodigal Sorcerer
+  = opp cast Shock targets me; opp; Spellbane Centaur; Hill Giant; Craw Wurm; Prodigal Sorcerer
+- Tomik, Distinguished Advokist
+  me: Tomik, Distinguished Advokist; Darksteel Citadel
+  opp: Reliquary Tower; Crucible of Worlds
+  opp hand: Stone Rain
+  opp graveyard: Evolving Wilds
+  start: opp main
+  = opp cant cast Stone Rain
+  = opp cant play Evolving Wilds
+- Tomik, Distinguished Advokist, what is mine
+  me: Tomik, Distinguished Advokist; Darksteel Citadel; Crucible of Worlds
+  opp: Reliquary Tower
+  me hand: Stone Rain
+  me graveyard: Evolving Wilds
+  = me cast Stone Rain targets Darksteel Citadel; Reliquary Tower
+  = me can play Evolving Wilds
+- Veilstone Amulet
+  me: Veilstone Amulet; Hill Giant
+  opp: Craw Wurm; Prodigal Sorcerer
+  me hand: Ornithopter; Giant Growth; Shock
+  opp hand: Shock
+  cast Giant Growth -> Hill Giant ...
+  = opp cast Shock targets me; opp; Hill Giant; Craw Wurm; Prodigal Sorcerer
+  resolve
+  cast Ornithopter
+  cast Shock -> opp ...
+  = opp cast Shock targets me; opp; Craw Wurm; Prodigal Sorcerer
+- The Fall of Lord Konda
+  me hand: The Fall of Lord Konda
+  opp: Runeclaw Bear; Craw Wurm
+  cast The Fall of Lord Konda
+  = opp board Runeclaw Bear
+  = opp exile Craw Wurm
+// Backs and halves that random play never saw working, and that no test had.
+- Conduit of Storms
+  me lands: none
+  me: Conduit of Storms
+  me hand: Shock
+  attack Conduit of Storms
+  cast Shock -> opp
+  = opp life 16
+- Conduit of Storms, without an attack
+  me lands: none
+  me: Conduit of Storms
+  me hand: Shock
+  to main2
+  = me cant cast Shock
+- Bearer of Overwhelming Truths
+  me: Daring Sleuth (transformed)
+  attack Bearer of Overwhelming Truths
+  = me count Clue 1
+- Bearer of Overwhelming Truths, blocked
+  me: Daring Sleuth (transformed)
+  opp: Wall of Stone
+  attack Bearer of Overwhelming Truths | Wall of Stone blocks Bearer of Overwhelming Truths
+  = me count Clue 0
+- Widow's Walk
+  me hand: Derelict Attic
+  me lands: 8 Swamp
+  me: Hill Giant; Craw Wurm
+  cast Widow's Walk
+  attack Hill Giant
+  = opp life 16
+  = Hill Giant has deathtouch
+- Widow's Walk, two attackers
+  me hand: Derelict Attic
+  me lands: 8 Swamp
+  me: Hill Giant; Craw Wurm
+  cast Widow's Walk
+  attack Hill Giant; Craw Wurm
+  = opp life 11
+  = Hill Giant lacks deathtouch
+- Defaced Gallery
+  me hand: Painter's Studio
+  me lands: 8 Mountain
+  me: Hill Giant; Craw Wurm; Memnite
+  cast Defaced Gallery
+  attack Hill Giant; Craw Wurm
+  = opp life 9
+  = Memnite 1/1
+- Tovolar's Packleader
+  me: Tovolar's Huntmaster (transformed); Russet Wolves
+  opp: Runeclaw Bear
+  = me activate Tovolar's Packleader targets Russet Wolves
+  activate Tovolar's Packleader
+  = opp graveyard Runeclaw Bear
+  = me board Tovolar's Packleader; Russet Wolves
+  attack Tovolar's Packleader
+  = me count Wolf 3
+- Wedding Crasher
+  me: Wolfkin Outcast (transformed); Russet Wolves; Hill Giant
+  me hand: 2 Doom Blade
+  cast Doom Blade -> Hill Giant
+  = me hand Doom Blade
+  cast Doom Blade -> Russet Wolves
+  = me hand Wastes
+- Ballista Wielder
+  me: Ballista Watcher (transformed)
+  opp: Hill Giant; Craw Wurm
+  activate Ballista Wielder -> Hill Giant
+  = Hill Giant damage 1
+  attack Ballista Wielder | Hill Giant cant block Ballista Wielder
+  = opp life 15
+- Ballista Wielder, a player
+  me: Ballista Watcher (transformed)
+  opp: Hill Giant
+  activate Ballista Wielder -> opp
+  attack Ballista Wielder | Hill Giant blocks Ballista Wielder
+  = opp life 19
+- Ghost-Spider
+  me: Gwen Stacy (transformed) (+1/+1 2)
+  me library: Shock; Memnite
+  activate Ghost-Spider
+  = Ghost-Spider +1/+1 0
+  = me exile Shock
+  cast Shock -> opp
+  = opp life 18
+  = Ghost-Spider +1/+1 1
+  = me cant activate Ghost-Spider
+- Cooking Campsite
+  me: Sidequest: Catch a Fish (transformed); Ornithopter; Hill Giant; Mind Stone
+  opp: Craw Wurm
+  activate Cooking Campsite -> Mind Stone
+  = me graveyard Mind Stone
+  = Hill Giant 4/4
+  = Ornithopter 1/3
+  = Craw Wurm 6/4
+- Spires of Orazca
+  me: Thaumatic Compass (transformed); Memnite
+  opp: Hill Giant; Craw Wurm
+  start: opp main
+  opp attack Hill Giant ...
+  activate Spires of Orazca
+  to opp main2
+  = me life 20
+  = Hill Giant untapped
+- The First Doctor, a spell with cascade
+  me: The First Doctor; Hill Giant
+  me lands: 2 Mountain; 2 Forest
+  me hand: Bloodbraid Elf
+  me library: Memnite
+  cast Bloodbraid Elf -> Hill Giant
+  = Hill Giant +1/+1 1
+- The First Doctor, a spell without cascade
+  me: The First Doctor; Hill Giant
+  me lands: 2 Mountain; 2 Forest
+  me hand: Hill Giant
+  cast Hill Giant
+  = Hill Giant +1/+1 0
+// The last single cards, together with others than in their own plays.
+- Rumbling Aftershocks, kicked twice
+  me: Rumbling Aftershocks
+  me lands: 8 Plains
+  me hand: Apex Hawks
+  cast Apex Hawks -> Optional cost 2; Optional cost 2; opp; yes
+  = Apex Hawks +1/+1 2
+  = opp life 18
+- Seraph, stolen for good
+  me: Seraph
+  me hand: Murder; Murder
+  opp: Giant Spider
+  opp hand: Control Magic
+  attack Seraph | Giant Spider blocks Seraph
+  to my end
+  resolve
+  = me board Giant Spider; Seraph
+  to opp main
+  opp cast Control Magic -> Seraph
+  = me board none
+  = opp graveyard Giant Spider
+- Krovikan Vampire, two at once
+  me: Krovikan Vampire
+  opp: Grizzly Bears; Runeclaw Bear
+  attack Krovikan Vampire | Grizzly Bears blocks Krovikan Vampire; Runeclaw Bear blocks Krovikan Vampire
+  = me graveyard Krovikan Vampire
+  to my end
+  resolve
+  = me board none
+- Rain of Gore, and a spell with lifelink
+  me: Rain of Gore; Firesong and Sunspeaker
+  me hand: Shock
+  cast Shock -> opp
+  = opp life 18
+  = me life 18
+- Rain of Gore, for an opponent too
+  me: Rain of Gore
+  opp hand: Chaplain's Blessing
+  start: opp main
+  opp cast Chaplain's Blessing
+  = opp life 15
+- Firesong and Sunspeaker, a white spell that is red too
+  me: Firesong and Sunspeaker
+  me hand: Lightning Helix
+  cast Lightning Helix -> opp; opp; opp
+  = me life 26
+  = opp life 11
+- Firesong and Sunspeaker, life from a creature
+  me: Firesong and Sunspeaker; Soul Warden
+  me hand: Memnite
+  cast Memnite
+  = me life 21
+  = opp life 20
+- Zilortha, in a fight of equals
+  me: Zilortha, Strength Incarnate; Hill Giant
+  opp: Craw Wurm
+  attack Hill Giant | Craw Wurm blocks Hill Giant
+  = me board Zilortha, Strength Incarnate
+  = Craw Wurm damage 3
+- Zilortha and deathtouch
+  me: Zilortha, Strength Incarnate
+  opp: Deadly Recluse
+  attack Zilortha, Strength Incarnate | Deadly Recluse blocks Zilortha, Strength Incarnate
+  = me board none
+- Titania's Song, a Mox without mana value
+  me: Titania's Song; Mox Pearl; Sol Ring
+  = me board Titania's Song; Sol Ring
+  = Sol Ring 1/1
+  = me graveyard Mox Pearl
+- Drought, a hybrid symbol is black
+  me: Drought
+  me lands: 4 Swamp
+  me hand: Rakdos Guildmage
+  cast Rakdos Guildmage
+  = me graveyard 2 Swamp
+- Overwhelming Splendor, not for mine
+  me: Serra Angel; Rod of Ruin
+  me hand: Overwhelming Splendor
+  opp: Llanowar Elves
+  cast Overwhelming Splendor -> opp
+  = Serra Angel 4/4
+  = Serra Angel has flying
+  = me can activate Rod of Ruin
+  = opp cant activate Llanowar Elves
+- Yurlok, what is kept isn't lost
+  me: Yurlok of Scorch Thrash; Upwelling
+  activate Yurlok of Scorch Thrash
+  to my main2
+  = me life 20
+  = opp life 20
+- Thijarian Witness, it attacked alone and was shot
+  me: Thijarian Witness; Hill Giant; Memnite
+  opp hand: Lightning Bolt
+  attack Hill Giant ...
+  opp cast Lightning Bolt -> Hill Giant
+  = me exile Hill Giant
+  = me count Clue 1
+// Cast from a graveyard or exile, by cards that were read anew.
+- Mission Briefing, in the turn of an opponent
+  me hand: Mission Briefing
+  me graveyard: Shock
+  me library: Memnite; Ornithopter
+  start: opp main
+  cast Mission Briefing -> Shock
+  cast Shock -> opp
+  = opp life 18
+  = me exile Shock
+  = me cant cast Shock
+- Mission Briefing, only this turn
+  me hand: Mission Briefing
+  me graveyard: Shock
+  me library: Memnite; Ornithopter
+  start: opp main
+  cast Mission Briefing -> Shock
+  to my main
+  = me cant cast Shock
+- Havengul Lich, a creature of an opponent
+  me: Havengul Lich
+  opp graveyard: Prodigal Pyromancer
+  activate Havengul Lich -> Prodigal Pyromancer
+  cast Prodigal Pyromancer
+  = me board Havengul Lich; Prodigal Pyromancer
+  activate Havengul Lich -> opp
+  = opp life 19
+- Havengul Lich, that card only
+  me: Havengul Lich
+  me graveyard: Hill Giant; Craw Wurm
+  activate Havengul Lich -> Hill Giant
+  = me can cast Hill Giant
+  = me cant cast Craw Wurm
+- Zul Ashur, only a Zombie, and only this turn
+  me: Zul Ashur, Lich Lord
+  me graveyard: Scathe Zombies; Hill Giant
+  = me activate Zul Ashur, Lich Lord targets Scathe Zombies
+  activate Zul Ashur, Lich Lord
+  = me can cast Scathe Zombies
+  to opp main
+  to my main
+  = me cant cast Scathe Zombies
+- Mavinda, a spell for my own creature with no more mana than that
+  me: Mavinda, Students' Advocate; Memnite
+  me lands: Mountain; Forest
+  me graveyard: Giant Growth; Shock
+  activate Mavinda, Students' Advocate -> Giant Growth
+  cast Giant Growth -> Memnite
+  = Memnite 4/4
+  = me exile Giant Growth
+  = me cant activate Mavinda, Students' Advocate
+- Mavinda, eight more than there are
+  me: Mavinda, Students' Advocate
+  me lands: 8 Mountain
+  me graveyard: Lava Spike
+  activate Mavinda, Students' Advocate
+  cast Lava Spike -> opp
+  = opp life 20
+  = me untapped 8
+- Leyline of Combustion, two targets of one spell
+  me: Leyline of Combustion; Memnite; Ornithopter
+  opp hand: Electrolyze
+  opp cast Electrolyze -> Memnite; Ornithopter
+  = opp life 18
+- Kav Landseeker, made in my turn
+  me hand: Kav Landseeker
+  cast Kav Landseeker
+  to opp main
+  = me count Lander 1
+  to my main
+  = me count Lander 1
+  to opp main
+  = me count Lander 0
+- Mavinda, theirs for nine
+  me: Mavinda, Students' Advocate; Memnite
+  opp: Hill Giant
+  me lands: 12 Forest
+  me graveyard: Giant Growth
+  activate Mavinda, Students' Advocate
+  cast Giant Growth -> Hill Giant
+  = Hill Giant 6/6
+  = me untapped 3
+- Mavinda, not for theirs with too little mana
+  me: Mavinda, Students' Advocate; Memnite
+  opp: Hill Giant
+  me lands: 8 Forest
+  me graveyard: Giant Growth
+  activate Mavinda, Students' Advocate
+  cast Giant Growth -> Hill Giant
+  = me untapped 8
+  = Hill Giant 3/3
+- Mavinda, the same card from the hand
+  me: Mavinda, Students' Advocate
+  opp: Hill Giant
+  me lands: 2 Forest
+  me hand: Giant Growth
+  me graveyard: Giant Growth
+  activate Mavinda, Students' Advocate
+  cast Giant Growth -> Hill Giant
+  = Hill Giant 6/6
+  = me untapped 1
 """
 
 
@@ -1437,12 +1850,78 @@ def test_it_does_something_when_it_must(test: script.Test) -> None:
     assert script.run(test) is None
 
 
-def test_blockers_that_die_are_refused() -> None:
-    """The engine doesn't know any more what a creature blocked that has died. [CR 603.10a]"""
-    line = "Whenever a creature blocking this creature {}, that creature's controller loses 1 life."
-    for what in ("dies", "leaves the battlefield"):
-        with pytest.raises(Refused):
-            PARSER.card({"layout": "normal", "name": "Test Wolf", "mana_cost": "{B}", "type_line": "Creature", "power": "1", "toughness": "1", "oracle_text": line.format(what)})  # fmt: skip
+def test_no_line_is_forgotten() -> None:
+    """A line of a single card that gives nothing would be lost without a word, as one of Adipose
+    Offspring's was. Contraptions are only assembled where there are any."""
+    modules = [import_module(f"{rules.__name__}.{m.name}") for m in pkgutil.iter_modules(rules.__path__)]  # fmt: skip
+    tables = [t for m in modules if isinstance(t := getattr(m, "LINES", None), dict)]
+    lines = [(line, made) for t in tables for line, made in t.items()]
+    # Some tables say what a line is about, too.
+    empty = [line for line, made in lines if not (made[1] if isinstance(made, tuple) else made)]
+    assert len(lines) > 500
+    empty = [line for line in empty if "Contraption" not in line]
+    assert empty == []
+
+
+@pytest.mark.parametrize(
+    ("name", "words"),
+    [
+        ("Truth or Consequences", ["Truth", "Consequences"]),
+        ("Elrond of the White Council", ["Fellowship", "Aid"]),
+        # Not in secret, as before.
+        ("Coercive Portal", ["Carnage", "Homage"]),
+    ],
+)
+def test_a_vote_says_what_it_is_for(name: str, words: list[str]) -> None:
+    """A secret one was for "Mode 1" or "Mode 2"."""
+    side = Side(
+        ["Island"] * 4 + ["Mountain"] * 4 + ["Forest"] * 4, hand=[name], library="20 Island"
+    )
+    if name == "Coercive Portal":
+        side = Side([name], library="20 Island")
+    s = Session(
+        Imported(),
+        ("human", "human"),
+        seed=1,
+        position=Position([side, Side([], library="20 Island")]),
+    )
+    for _ in range(40):
+        decision = s._decision()
+        assert decision is not None
+        who = decision["decider"]
+        options = [o["text"] for o in s.view(who)["question"]["options"]]
+        if decision["reason"] == "Vote":
+            assert sorted(options) == sorted(words)
+            return
+        wanted = [i for i, o in enumerate(options) if name in o]
+        s.pick(who, wanted[0] if wanted else 0)
+    raise AssertionError("nobody voted")
+
+
+@pytest.mark.parametrize("name", ["Become Anonymous", "Ghastly Conscription"])
+def test_a_shuffled_pile_is_in_no_known_order(name: str) -> None:
+    """The first of the face-down creatures was always the one that everybody had seen."""
+    dead = ["Hill Giant", "Runeclaw Bear", "Craw Wurm"]
+    places = set()
+    for seed in range(12):
+        mine = Side(
+            [*["Island"] * 4, *["Swamp"] * 7, "Serra Angel"], hand=[name], library="9 Shock"
+        )
+        at = Position([mine, Side([], graveyard=dead, library="9 Shock")])
+        s = Session(Imported(), ("human", "human"), seed=seed, position=at)
+        s.pick(0, next(i for i, o in enumerate(texts(s, 0)) if name in o))
+        while (d := s._decision()) is not None and (d["reason"] == "Targets" or s.view(0)["stack"]):
+            wanted = "Serra Angel" if name == "Become Anonymous" else "opponent"
+            options = texts(s, d["decider"])
+            s.pick(d["decider"], next((i for i, o in enumerate(options) if wanted in o), 0))
+        down = [c["name"] for c in s.view(0)["battlefield"] if "face down" in c["state"]]
+        assert len(down) == 3
+        places.add(down.index("Serra Angel" if "Serra Angel" in down else "Hill Giant"))
+    assert places == {0, 1, 2}
+
+
+def texts(s: Session, player: int) -> list[str]:
+    return [o["text"] for o in s.view(player)["question"]["options"]]
 
 
 # ---- With more players ----
@@ -1508,3 +1987,47 @@ def test_tidal_flats() -> None:
     assert (
         len([o for o in t.zone(1, "board") if o["tapped"] and "Land" in o["chars"]["types"]]) == 1
     )
+
+
+def three(name: str, step: str = "main") -> Several:
+    """The third player has a creature that nobody else ever controls."""
+    mine = side(name, hand="Control Magic")
+    return Several(mine, side("Hill Giant"), side("Craw Wurm"), step=step)
+
+
+@pytest.mark.parametrize("name", ["Alicia Masters, Skilled Sculptor", "Trostani Discordant", "Brooding Saurian"])  # fmt: skip
+def test_everybody_gets_back_what_they_own(name: str) -> None:
+    t = three(name)
+    t.cast("Control Magic", "Hill Giant")
+    assert t.names(player=1) == []
+    t.until("end")
+    assert [t.names(player=p) for p in (1, 2)] == [["Hill Giant"], ["Craw Wurm"]]
+
+
+@pytest.mark.parametrize(("name", "back"), [("Trostani Discordant", False), ("Brooding Saurian", True)])  # fmt: skip
+def test_at_whose_end_step(name: str, back: bool) -> None:
+    """Trostani waits for its controller's, and Brooding Saurian for anybody's."""
+    t = Several(side(hand="Control Magic"), side(name), side("Hill Giant"))
+    t.cast("Control Magic", "Hill Giant")
+    t.until("end")
+    assert t.names(player=2) == ["Hill Giant"] * back
+
+
+def test_the_fall_of_lord_konda() -> None:
+    """The second chapter gives all back, and the third turns it over."""
+    t = three("The Fall of Lord Konda (lore 1)", "main2")
+    t.cast("Control Magic", "Hill Giant")
+    t.until("main", active=0)
+    assert [t.names(player=p) for p in (1, 2)] == [["Hill Giant"], ["Craw Wurm"]]
+    t.until("main", active=0)
+    assert "Fragment of Konda" in t.names()
+
+
+@pytest.mark.parametrize(("life", "made"), [(20, 2), (21, 0)])
+def test_veteran_soldier(life: int, made: int) -> None:
+    """One token for each opponent, unless one of them has more life than the attacked player."""
+    mine = side("Veteran Soldier; Hill Giant (commander)", life=20)
+    t = Several(mine, side(life=20), side(life=life), commander="Commander")
+    t.attacks({"Hill Giant": "p1"})
+    assert t.names().count("Soldier") == made
+    assert t.life() == [20, 17 - (made > 0), life - (made > 0)]

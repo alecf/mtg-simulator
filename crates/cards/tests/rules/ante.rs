@@ -239,6 +239,55 @@ fn changing_owners() {
     assert_eq!(s.names(A, Zone::Hand), ["Memnite"]);
     assert_eq!(s.names(B, Zone::Graveyard), ["Take", "Tempest Efreet"]);
 }
+// "May ante the top card. If they don't": also if there is none. [CR 407.4, 705.2]
+#[test]
+fn ante_or_a_flip() {
+    let start = || scene().battlefield(A, "Amulet of Quoz").start(A, Upkeep);
+    let mut s = start();
+    s.activate("Amulet of Quoz").target(&["B"]).pass().pass().answer(Answer::YesNo(true));
+    assert_eq!(ante(&s), [owned(B, "Wastes")]);
+    assert!(s.result().is_none());
+    for won in [true, false] {
+        let mut s = start();
+        s.coins(&[won]);
+        s.activate("Amulet of Quoz").target(&["B"]).pass().pass().answer(Answer::YesNo(false));
+        assert_eq!(s.result(), Some(&GameResult::Win(if won { A } else { B })));
+    }
+    let mut s = start();
+    s.to(PrecombatMain);
+    assert!(!s.can_activate("Amulet of Quoz"), "only during your upkeep");
+    assert!(
+        !scene().battlefield(A, "Amulet of Quoz").start(B, Upkeep).can_activate("Amulet of Quoz")
+    );
+}
+// Each becomes the other's, and goes to the graveyard of its new owner. [CR 407.3, 400.3]
+#[test]
+fn fiends_for_an_artifact() {
+    let start = || {
+        let s = scene().battlefield(A, "Timmerian Fiends; 3 Swamp").battlefield(B, "Sol Ring");
+        let mut s = s.start(A, PrecombatMain);
+        s.activate("Timmerian Fiends").target(&["Sol Ring"]).pay().pass().pass();
+        s
+    };
+    let mut s = start();
+    s.answer(Answer::YesNo(true));
+    assert_eq!(ante(&s), [owned(B, "Wastes")]);
+    assert_eq!(s.names(A, Zone::Graveyard), ["Timmerian Fiends"]);
+    assert_eq!(s.names(B, Zone::Battlefield), ["Sol Ring"]);
+    let mut s = start();
+    s.answer(Answer::YesNo(false));
+    assert_eq!(ante(&s), []);
+    assert_eq!(s.names(A, Zone::Graveyard), ["Sol Ring"]);
+    assert_eq!(s.names(B, Zone::Graveyard), ["Timmerian Fiends"]);
+    // It isn't a creature card that changes hands if it isn't there any more. [CR 608.2b]
+    let gone = r#"[(name: "Crush", mana_cost: "{0}", types: [Instant], abilities: [Spell(
+        targets: [(what: [Type(Artifact)])], effects: [Move(what: Target(0), to: Exile)])])]"#;
+    let s = scene().define(gone).battlefield(A, "Timmerian Fiends; 3 Swamp");
+    let mut s = s.battlefield(B, "Sol Ring").hand(B, "Crush").start(A, PrecombatMain);
+    s.activate("Timmerian Fiends").target(&["Sol Ring"]).pay();
+    s.cast_at(B, "Crush", "Sol Ring").resolve().pass().pass();
+    assert_eq!(s.names(A, Zone::Graveyard), ["Timmerian Fiends"]);
+}
 // A subgame is played for ante as well, and its winner keeps what they have won. In a restarted game,
 // everybody antes anew. [CR 407.2, 728.2, 730.2, 730.5]
 #[test]
@@ -409,4 +458,87 @@ fn words_noted_in_a_draft() {
     s.cast_and_resolve(A, "Smuggler Captain").pass().pass();
     s.answer(Answer::YesNo(true)).select(&["Memnite"]);
     assert_eq!(s.names(A, Zone::Hand), ["Memnite"]);
+}
+// Cards with abilities for the draft can have others for the game, which use what was noted.
+// [CR 905.2, 905.2b]
+#[test]
+fn what_drafted_cards_remember() {
+    let power = |s: &Play, name: &str| s.game.chars(s.permanent(name)).power.unwrap();
+    // The highest number, or the only one.
+    let s = Scenario::new()
+        .notes(A, "Custodi Peacekeeper", "2; 3")
+        .battlefield(A, "Custodi Peacekeeper");
+    let s = s.battlefield(A, "Plains").battlefield(B, "Hill Giant; Craw Wurm; Memnite");
+    let mut s = s.start(A, PrecombatMain);
+    s.activate("Custodi Peacekeeper").expects(A, Reason::Targets);
+    let mut names = s.candidates();
+    names.sort();
+    assert_eq!(names, ["Custodi Peacekeeper", "Hill Giant", "Memnite"]);
+    let s = Scenario::new().notes(A, "Pyretic Hunter", "4; 6").notes(A, "Cogwork Grinder", "3");
+    let s = s.hand(A, "Pyretic Hunter; Cogwork Grinder").battlefield(A, "11 Mountain");
+    let mut s = s.start(A, PrecombatMain);
+    s.cast_and_resolve(A, "Pyretic Hunter").cast_and_resolve(A, "Cogwork Grinder");
+    assert_eq!((power(&s, "Pyretic Hunter"), power(&s, "Cogwork Grinder")), (6, 3));
+    // Without a correct guess nothing triggers.
+    for (notes, cards) in [("1", 1), ("0", 0)] {
+        let s = Scenario::new().notes(A, "Spire Phantasm", notes).library(A, "3 Memnite");
+        let s = s.hand(A, "Spire Phantasm").battlefield(A, "4 Island");
+        let mut s = s.start(A, PrecombatMain);
+        s.cast_and_resolve(A, "Spire Phantasm");
+        assert_eq!(s.stack().len(), cards);
+        if cards > 0 {
+            s.resolve();
+        }
+        assert_eq!(s.names(A, Zone::Hand).len(), cards);
+    }
+    // Colors.
+    let s = Scenario::new().notes(A, "Paliano, the High City", "Red; Green; Black");
+    let mut s = s.battlefield(A, "Paliano, the High City").start(A, PrecombatMain);
+    s.activate("Paliano, the High City");
+    assert_eq!(s.options().len(), 3);
+    s.choose(Choice::Mana(mtg_engine::types::ManaType::Green));
+    assert_eq!(s.mana(A), [mtg_engine::types::ManaType::Green]);
+    // Only the keywords that were noted.
+    use mtg_engine::card::Keyword;
+    let s = Scenario::new().notes(A, "Animus of Predation", "flying; first strike");
+    let s = s.notes(B, "Animus of Predation", "haste").battlefield(A, "Animus of Predation");
+    let s = s.start(A, PrecombatMain);
+    let c = s.game.chars(s.permanent("Animus of Predation"));
+    assert!(c.has(Keyword::Flying) && c.has(Keyword::FirstStrike) && !c.has(Keyword::Haste));
+    assert!(!c.has(Keyword::Reach));
+}
+// One of the players that were noted, if it can. [CR 508.1d, 905.2b]
+#[test]
+fn a_player_noted_in_a_draft() {
+    let s = Scenario::of(4).notes(A, "Cogwork Tracker", "C; D").battlefield(A, "Cogwork Tracker");
+    let mut s = s.start(A, DeclareAttackers);
+    let tracker = Entity::Object(s.permanent("Cogwork Tracker")).object().unwrap();
+    s.refuses(Answer::Attack(vec![]));
+    s.refuses(Answer::Attack(vec![(tracker, B.into())]));
+    s.answer(Answer::Attack(vec![(tracker, D.into())]));
+}
+// In the hand, in the library, or in both. The library is shuffled only if it was searched.
+// [CR 701.23, 905.2b]
+#[test]
+fn a_name_from_hand_or_library() {
+    let start = || {
+        let s = Scenario::new().notes(A, "Aether Searcher", "Memnite; Hill Giant");
+        let s = s.library(A, "Hill Giant; Forest; Island").battlefield(A, "7 Wastes");
+        let mut s = s.hand(A, "Aether Searcher; Memnite; Craw Wurm").start(A, PrecombatMain);
+        s.cast_and_resolve(A, "Aether Searcher").pass().pass();
+        s.answer(Answer::YesNo(true));
+        s
+    };
+    let mut s = start();
+    s.word(A, "hand and library").expects(A, Reason::Search);
+    let mut names = s.candidates();
+    names.sort();
+    assert_eq!(names, ["Hill Giant", "Memnite"]);
+    s.select(&["Hill Giant"]).select(&["Hill Giant"]).resolve();
+    assert_eq!(s.names(A, Zone::Battlefield).len(), 7 + 2);
+    let mut s = start();
+    s.word(A, "hand").expects(A, Reason::Search);
+    assert_eq!(s.candidates(), ["Memnite"]);
+    s.select(&["Memnite"]).select(&["Memnite"]).resolve();
+    assert_eq!(s.names(A, Zone::Library), ["Island", "Forest", "Hill Giant"]);
 }

@@ -679,6 +679,28 @@ class Told:
     def find(self, ability: Json) -> int | None:
         return self.abilities.index(ability) if ability in self.abilities else None
 
+    def within(self, ability: Json) -> int | None:
+        """The only one that makes this ability, to trigger later."""
+        what = json.dumps(variant(ability)[1], sort_keys=True)
+        if not what.startswith("{"):
+            return None
+        found = [
+            i
+            for i, a in enumerate(self.abilities)
+            if self.lines[i] and what in json.dumps(a, sort_keys=True)
+        ]
+        return found[0] if len(found) == 1 else None
+
+
+def gained(j: Json) -> list[list[Json]]:
+    """Each list of abilities that these abilities give to something."""
+    if isinstance(j, list):
+        return [g for x in j for g in gained(x)]
+    if not isinstance(j, dict):
+        return []
+    own = [j["Gain"]] if isinstance(j.get("Gain"), list) else []
+    return own + [g for x in j.values() for g in gained(x)]
+
 
 def emblems(j: Json) -> list[Json]:
     """The abilities of each emblem that these abilities can create."""
@@ -746,6 +768,8 @@ def named_options(ability: Json) -> list[str]:
         if not isinstance(j, dict):
             return []
         vote = j.get("Vote")
+        if isinstance(vote, dict) and "Secret" in vote:
+            vote = vote["Secret"]
         own = [vote["Words"]] if isinstance(vote, dict) and "Words" in vote else []
         return own + [x for v in j.values() for x in found(v)]
 

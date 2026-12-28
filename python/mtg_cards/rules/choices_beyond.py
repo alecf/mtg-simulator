@@ -6,10 +6,11 @@ from __future__ import annotations
 import re
 
 from ..parse import Parser, Refused, Text, line_rule, rule
+from ..tucking import shuffled_in, tuck
+from ..words import DIES, HITS
 from .choices_lines import (
     CARDS,
     CREATURE,
-    DIES,
     ENTERS,
     HAND,
     IT,
@@ -19,7 +20,7 @@ from .choices_lines import (
     rules,
     some,
     triggered,
-)  # fmt: skip
+)
 from .choices_lone import Table, any_of, as_said, when
 from .choices_solo import token
 
@@ -28,7 +29,6 @@ STEP = "Step(step: {0}, whose: {1})"
 MY_UPKEEP, MY_END, MY_COMBAT = (STEP.format(s, "You") for s in ("Upkeep", "End", "BeginCombat"))
 ATTACKS = "Attacks(what: [This])"
 YOU_ATTACK = "AttacksWith(who: You)"
-HITS = "Damage(source: [This], to: [Player], combat: true)"
 STAY = ", until: Forever"
 SECOND = "Compare(HowOften(when: Casts(who: You)), Eq, N(2))"
 AURA_LIKE = "OneOf([Type(Enchantment), Type(Instant), Type(Sorcery)])"
@@ -161,7 +161,7 @@ LINES: dict[str, list[str]] = {
             when(
                 'Compare(SoFar(You, Cycled("Yidaro, Wandering Monster")), Ge, N(4))',
                 ["Move(what: Those(Now(This), [In(Graveyard)]), to: Battlefield)"],
-                ["Move(what: Those(Now(This), [In(Graveyard)]), to: Library)", "Shuffle()"],
+                [tuck("Those(Now(This), [In(Graveyard)])", "into your library"), "Shuffle()"],
             ),
         )
     ],
@@ -637,7 +637,7 @@ LINES: dict[str, list[str]] = {
         activated(
             'Mana("{1}"), Tap, Sacrifice(what: [This])',
             'Note(what: Owner(Target(0)), slot: "they")',
-            "Move(what: Target(0), to: Library)",
+            tuck("Target(0)", "on top of their library in any order"),
             'Delayed(next: true, ability: (when: Step(step: Upkeep, whose: Players), body: (effects: [Draw(who: Slot("they"))])))',
             targets="(what: [In(Graveyard), Type(Land), Supertype(Basic)], min: N(0), max: N(4), together: [SamePlayer])",
         )
@@ -859,11 +859,10 @@ PARTS: Table = {
         [f"(what: [{CREATURE}])"],
         [
             'Note(what: Owner(Target(0)), slot: "owner")',
-            "Move(what: Target(0), to: Library)",
-            'Shuffle(who: Slot("owner"))',
+            *shuffled_in("Target(0)", 'Slot("owner")'),
             'VillainousChoice(who: Slot("owner"), slot: "they", options: [[LoseLife(who: Slot("they"), amount: N(5))], ['
             f'Choose(who: Slot("they"), from: [{CREATURE}, OwnedBy(Slot("they"))], slot: "it"), '
-            f'Move(what: {IT}, to: Library), Shuffle(who: Slot("they"))]])',
+            + tuck(IT, "into their library") + ', Shuffle(who: Slot("they"))]])',
         ],
     ),
     # Anchor to Reality

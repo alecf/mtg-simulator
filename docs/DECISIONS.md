@@ -20,7 +20,11 @@ Interpretations of the CR and significant engineering choices, newest last.
   (734.1). Agents that build answers with `Decision::next` are offered that only
   when nothing else is possible.
 - **Casting is offered only if the player's mana could pay.** The estimate errs
-  towards offering.
+  towards offering: after 2,000 arrangements of the sources it is taken to be possible, and of a cost paid with several
+  permanents at once (Heritage Druid) it only counts them. In some 700 random games with odd lands and artifacts that never
+  happened. On 570 boards full of abilities that turn mana into mana, 300 arrangements weren't enough 52 times in
+  208,000, nearly always for something impossible, and 2,000 would have been but for twice. What can't be paid after all is
+  undone (734.1), and the page says so.
 - **A draw by 104.4b** is declared when the same state comes back three times
   after 50 checks for priority in which nobody could do anything but pass. Choices
   that have to be made, such as targets, count as a way out only if they are one:
@@ -85,6 +89,16 @@ Interpretations of the CR and significant engineering choices, newest last.
   optional replacement: surveil two more. The player decides for each such permanent separately.
 - **Several players who would scry different numbers at once** (after "scry that many plus one"
   for one of them) do so one number after the other, not all at the same time (701.22c).
+- **"If a creature attacks, all of them attack if able"** (508.1d) is a requirement only in declarations in which
+  that creature attacks. A declaration is legal if it obeys as many of the requirements that apply in it as any
+  declaration in which the same ones apply. So nobody has to begin, but who begins has to go on. No more than
+  `MOST_IFS` such conditions are told apart in one combat.
+- **What is distributed as a spell resolves** goes to objects that are chosen first, none of them if "any number"
+  (107.1c), and each of these gets at least one.
+- **Whoever may pay to stop a delayed trigger** (116.2c) is found anew each time: "that planeswalker's controller" is
+  who controls it then.
+- **Secret votes and choices** are asked one after another, and nothing that a player can see tells them of the
+  others' until all have been made.
 
 ## Cards from outside the game (400.11, 100.4)
 
@@ -250,8 +264,21 @@ decklist) until a card has been brought in without being shown.
   table has to call `Objects::unsettle`. The invariant check works everything out without it.
 - **The property tests use the allocator mimalloc** (a dev-dependency), which makes them about an eighth
   faster. The engine and the Python module don't.
-- **Which permission a card is played with is asked** (601.3, 611.3d) only if it matters: if one of them
-  can be used once a turn or gives the card something (Serra Paragon) and there is another.
+- **Which permission a card is played with is asked** (601.3, 611.3d) only if it matters: if one of them can be used
+  once or once a turn, gives the card something (Serra Paragon), or says something about the spell cast this way, as
+  that it will be exiled, and there is another. Only that one is used, and the others don't find the spell (400.7h).
+  One without which the spell can't be paid for isn't asked about. Not covered: two lasting effects that each allow another
+  cost (`paying` or `word`) both count as used. It would
+  take two such effects on one card in exile or in a graveyard.
+- **"A spell or ability you control exiles"** (Hero of Bretagard, Ranar) isn't about costs. A cost is paid by a player, who
+  carries out its instructions (118.1), also while an ability resolves (118.12), and the rulings only speak of "the spell or
+  ability that exiled them". No ruling says anything about costs, so this follows from the rules alone. What leaves the hand counts for
+  any reason, by the rulings.
+- **The X of Relentless Dead** ("you may pay {X}. If you do, return another target Zombie creature card with mana value X")
+  is the mana value of the target. By 107.3f the player could choose another X as it resolves, but would
+  then pay for nothing, as the target wouldn't be a card with that mana value. So only the X that does something is offered.
+- **Yorion** needs 80 cards. A game doesn't know whether a deck is for Limited, where 60 would do, and with a commander the
+  deck has exactly as many cards as it may have (903.5a), so there Yorion is never a companion, as the ruling says.
 - **What would be put into two zones at once** (400.6) is asked of its controller, or of its owner if
   it has none, as part of the event in which it happens.
 - **"Plays that card if able" (Word of Command) is tried once** (724.7): if what the controlling player
@@ -402,6 +429,9 @@ decklist) until a card has been brought in without being shown.
 - **When a team wins, the ante stays with its owners**: 407.2 knows only one winner.
 - **A draft isn't simulated.** Games start from decks, and what was noted (905.2b) is part of a deck (`Deck.notes`). The
   cards that were drafted and aren't played are the sideboard, from which cards are set aside before the game (607.2n).
+  In the playtester, they are entered in the decklist under a line `Draft notes`; the page says which cards need them.
+- **In the playtester, conspiracies count as part of the sideboard** wherever the decklist has them, because the game asks
+  which of them to use. Of the sideboard of a Commander deck, only a companion is brought along.
 
 ## Making decks (100.2, 100.4, 903.5)
 - **Checking a deck is apart from playing** (`decks.rs`, `deck_problems` in Python): games take any deck,
@@ -479,6 +509,19 @@ decklist) until a card has been brought in without being shown.
 - **An option that begins with choosing something** (608.2d) can't be chosen if there are fewer things to
   choose from than it says, also if nobody else can see that.
 
+## Single cards whose texts leave something open
+- **"Could block"** (Sorrow's Path, General Jarkeld) asks what 509.1a and 509.1b ask when blockers are declared. So
+  a creature that has become tapped couldn't block, unless something lets tapped creatures block, though it goes on
+  blocking what it blocks now (506.4b).
+- **"Other players can't gain control of them"** (Guardian Beast) stops an effect that would give control as it begins
+  (101.2). One that began while the Beast was tapped goes on when it untaps, since control has been gained already, and
+  one that was stopped doesn't begin later (611.2c).
+- **Charmed Pendant** isn't a mana ability, since its cost moves a card from a library (605.1a). It uses the stack. A
+  ruling says otherwise, but the rules as they are now win over rulings.
+- **"Are colorless sources of damage"** (Ghostly Flame) counts for protection, prevention, and whatever else asks about a
+  source of damage. What asks about a red spell or a black creature that deals damage still finds one: they keep their
+  colors, as the rulings say.
+
 ## Playtester
 - **The first version is far smaller than its brief**, as the owner asked: goldfishing only, no AI opponent,
   a skeleton for two players. So it is one HTML page and Python's own HTTP server, without FastAPI, React,
@@ -536,6 +579,8 @@ decklist) until a card has been brought in without being shown.
   exiled for delve before lands are tapped. If it finds no way, the player is asked, as they are with it turned off.
   Costs of attacking and other abilities are paid like spells. Two ways of paying that differ in effect
   (adamant) aren't offered as in Arena. Simulated games go on using `payment_advice`, which is quicker and simpler.
+  Which mana pays for doubling the unspent mana (Doubling Cube) is the player's to say if there is some already. Nor
+  does it go on turning mana into other mana: if a source has done that more often than there is mana to pay, it asks.
 - **Auto attack all** attacks players rather than what they control. If the same attack is asked about again, because its
   cost wasn't paid, the player decides.
 - **The turn that is shown** counts rounds (`Game`'s `Rounds`): it goes up when somebody who has had a turn in this
@@ -618,15 +663,15 @@ decklist) until a card has been brought in without being shown.
   after something else was mentioned or a target has moved, "other" than which, whether "tapped" is about
   both of "artifact or creature". No guesses: a wrong card would spoil games without a sign of it.
 - **Checks**: definitions must be read by the engine; `uv run mtg-cards coverage` tries every
-  card in Scryfall's file and compares those that were also written by hand. The five that differ there mean
-  the same: a different way to write it, or other names for slots. Being readable isn't proof: thousands of random games were played
-  with the new cards as well.
+  card in Scryfall's file and compares those that were also written by hand. Hundreds of those differ, mostly in how the same is written, so
+  that alone doesn't show a mistake. Being readable isn't proof either: cards are read against their text and played as
+  well (`mtg-cards soak`).
 - **They are kept for good**, unlike pictures: `mtg_sim/library.ron`, one line for each card, is a part of
   the repository, and `import mtg_sim` adds what is in it, so simulations have those cards too. At first
   a card only got there when somebody played a deck with it. Now every card that the parser understands
   is there, because the owner asked for it: `mtg-cards import` adds what is new, and is worth running
-  again whenever the parser or the engine has learned something. It costs 0.2 seconds at every
-  `import mtg_sim`. Tests of the whole pool leave these cards out, to stay fast; `test_library.py` and
+  again whenever the parser or the engine has learned something. What it costs at every `import mtg_sim`
+  is under "Speed". Tests of the whole pool leave these cards out, to stay fast; `test_library.py` and
   `test_this_turn.py` play with some of them. A definition by hand in `crates/cards/data` comes first.
 - **They need no rebuild**: `_native.add_cards` adds to the cards for new games. A running or saved game has
   its own definitions. The page says which cards of a deck were made this way.
@@ -639,8 +684,8 @@ decklist) until a card has been brought in without being shown.
   pull requests had a conflict.
 - **A pull request with cards is only data**, tests included, and CI refuses any mixture. So a green one can be
   merged without reading code from strangers, and can't break another card.
-- **Claude writes only what needs thought.** 78% of the open cards have a single line that the parser doesn't
-  understand. The brief has the rest of the definition, the nearest wordings, and nothing else; the answers for all cards
+- **Claude writes only what needs thought.** When half of all cards were open, 78% of those had a single line that the
+  parser didn't understand. The brief has the rest of the definition, the nearest wordings, and nothing else; the answers for all cards
   go into one file; the tool says only what is wrong. No document has to be read, which `CLAUDE.md` says too.
 - **Tests are played through `Session`**, not the bare engine: what the owner wants is a card that works in
   the playtester. Their language can say what players do and see, and nothing about the inside.
@@ -653,10 +698,36 @@ decklist) until a card has been brought in without being shown.
   it is clear which number is which. They say which card they come from (`from:`), and the check makes them again and compares.
   A wording that keeps coming back should still become a rule of the parser.
 - **The hash of the Oracle text** is in each file, so a card with errata is noticed rather than wrong.
-- **`needs:` files** name what the engine lacks, so that nobody tries in vain, and `mtg-cards status` adds them up:
-  that is the list of what to build next.
+- **`needs:` files** name what the engine lacks, so that nobody tries in vain, and `mtg-cards status` lists them. Some
+  stay that way: cards that do something during a draft, which isn't simulated, and cards that are thrown on a table.
 - **A fresh Claude reads each batch** against its text. It is the only step besides writing that costs tokens, and
   the only one that finds a misread rule that the tests share.
+
+## Many wordings
+- **Rules of the parser are in many files** (`mtg_cards/rules`), most of them for one family of wordings and some for
+  single cards. They were written side by side, and files of their own kept them from colliding. Which rule comes first
+  goes by the names of the files, after those of the base.
+- **What several players do happens at once**, after all have chosen in turn order (101.4, 608.2e). `several.py` turns
+  "each player ..." into that, also in cards where one after the other would mostly come to the same: abilities
+  that trigger can tell the difference, and so can whoever chooses later.
+- **What a card refers to after it has moved** is found only if the definition says so (400.7): `Now(This)`, or the slot
+  of the effect that moved it. Without that the effect silently does nothing.
+- **A wrong card is taken out.** If the engine can't do what a card says, the parser refuses it again, and
+  `mtg-cards pool --write` drops it from `library.ron`.
+
+## Where the engine falls short
+Known, and left as it is, because it is rare or would cost much:
+- **Something may be offered that can't be paid for** (601.2h). The search for a way to pay ends after a number of tries, and
+  then says yes. That also goes for targets that change the cost, and for an X that nothing fits. The action is
+  taken back (734.1), and the playtester says so.
+- **"Costs more unless it targets ..."** counts in full before there are targets (601.2c, 601.2f), so a spell that could be
+  paid for with the right target may not be offered. Mavinda, the only such card, says {8} more for each spell and {8} less
+  with such a target, for which the search is hopeful.
+- **A companion that asks for a larger deck** (Yorion) takes the smallest deck to be 60 cards, also in a Limited game.
+- **What a permanent could produce** (106.7) takes account of five different effects like "white instead of any other
+  color" at most, and leaves out what a sixth would add. Only Hall of Gemstone, False Dawn, and Quarum Trench Gnomes have
+  one: it takes four Halls with different colors in one turn, though Hall is a world enchantment, and both of the others.
+- **Work that is too much ends the game** (`bounds.rs`) as `Aborted`, though by the rules it would go on.
 
 ## What has happened this turn
 - **Everything that happens is remembered** (`past.rs`): each batch of events of this turn and the one before,
@@ -667,6 +738,24 @@ decklist) until a card has been brought in without being shown.
   somebody decides otherwise. This made games between Heuristic agents about 2% slower and those between
   Random ones about 15%. It was chosen over recording only what a deck asks about, which would leave
   cards added or created later without a past. "This game" isn't covered.
+
+## Who puts something onto the battlefield (110.2a)
+- **Some cards ask who did it**, whoever controls it then (rulings on Nature's Wrath, Thelon's Chant, Land Equilibrium and
+  Arboria). `Move::putter` says so: whoever plays the land (305.1), controls the permanent spell that
+  resolves (608.3), creates the token (701.7a), or is told to by an effect. That is "you", unless the text names somebody else:
+  "that player puts it onto the battlefield" is `put_by`, which the parser adds (`rules/putters.py`).
+- **"Return" counts as "put"**, since it is the same instruction about a card that was there before.
+- **What was exiled "until" something happens** is put back by nobody: 610.3 has an effect return it, which tells no player to.
+- No rule or ruling says the last two outright; they are the plainest readings.
+
+## Snowblind (613.4c, 613.7, 613.8)
+"Enchanted creature gets -X/-Y", where Y is at most its toughness minus 1.
+- **It waits for all else that changes its toughness in layer 7c**, whenever that began: what those effects do changes what this one does,
+  so it depends on them (613.8a). Without an answer for counters in 613.8a, which speaks of effects, they are treated the same: 613.4c
+  applies "effects and counters" together, and 613.7c orders them as if they were effects. So a +1/+1 counter that comes later is
+  part of the toughness that Y is compared with, as the text says: "enchanted creature's toughness", not what it was (611.3a).
+  There is no ruling. The other reading, by timestamps, would make the result depend on which of them was there first.
+- **Y is never less than 0** (107.1b), so it doesn't save a creature whose toughness is 0 already.
 
 ## Testing only what changed
 - **`./verify` skips a test only if nothing it depends on has changed since it passed**, not by which

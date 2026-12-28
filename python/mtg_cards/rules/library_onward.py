@@ -41,7 +41,7 @@ LINES: dict[str, list[str]] = {
     "{1}: You may cast target creature card in a graveyard this turn. When you cast it this turn, ~ gains all activated abilities of that card until end of turn.": [
         activated(
             'Mana("{1}")',
-            f'Note(what: Target(0), slot: "it"), Rules(rules: [MayPlay(what: {IT}, from: Graveyard)])',
+            f'Note(what: Target(0), slot: "it"), Rules(rules: [MayPlay(what: Those({IT}, [Not(Type(Land))]), from: Graveyard)])',
             f"Delayed(this_turn: true, next: true, ability: (when: Casts(who: You, what: [Among(Now({IT}))]), body: (effects: ["
             f"Lasting(what: This, does: [GainActivated(Triggering)])])))",
             targets=f"(what: [{CREATURE}, In(Graveyard)])",
@@ -154,9 +154,12 @@ LINES: dict[str, list[str]] = {
     "more to cast this way. If that spell would be put into your graveyard, exile it instead. Activate only once each turn.": [
         activated(
             'Mana("{0}")',
-            f'Note(what: Target(0), slot: "it"), Rules(rules: [MayPlay(what: {IT}, from: Graveyard, name: "mavinda"), '
-            f"CostChange(of: Spells(cast_by: You, what: [Among(Now({IT})), Not(Targets([In(Battlefield), {CREATURE}, ControlledBy(You)]))], "
-            'paid: "mavinda"), by: More([Mana("{8}")])), '
+            f'Note(what: Target(0), slot: "it"), Rules(rules: [MayPlay(what: Those({IT}, [Not(Type(Land))]), from: Graveyard, name: "mavinda"), '
+            # More for each, and as much less for a friend: only what makes it cost less is taken into account before there are
+            # targets, so that it can be cast by who has the mana for a friend alone. [CR 601.2f]
+            f'CostChange(of: Spells(cast_by: You, what: [Among(Now({IT}))], paid: "mavinda"), by: More([Mana("{{8}}")])), '
+            f"CostChange(of: Spells(cast_by: You, what: [Among(Now({IT})), Targets([In(Battlefield), {CREATURE}, ControlledBy(You)])], "
+            'paid: "mavinda"), by: Less(mana: "{8}")), '
             f'Replace(would: Move(what: [Among(Now({IT})), PaidFor("mavinda")], from: Stack, to: Graveyard), '
             "does: [To(zone: Exile)])])",
             targets=f"(what: [{INSTANT}, {YARD}])",

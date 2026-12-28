@@ -6,71 +6,36 @@
 M0 to M10: the whole of the Comprehensive Rules (`python3 rules/ledger.py show RULE` gives the code and tests of
 each rule), the card format, players that choose for themselves, series of games, and the Python API. The module map
 is in `docs/ARCHITECTURE.md`. What each milestone brought, file by file: `git show 08ab39e:docs/PROGRESS.md`.
+No rule is `todo` or `deferred` (`python3 rules/ledger.py report`).
+
+## Cards
+`uv run mtg-cards status` counts them: 32,473 of the 32,598 cards that tournaments know can be played (28 December
+2026). 29 can't, because the engine lacks what they need: most are about a draft, two are thrown on a table, and for
+the others `status` says what is missing. 96 are open: nobody has read them yet, or the parser refuses them.
+
+- Most are made from their Oracle text if all of it is understood (`python/mtg_cards`), and kept in
+  `mtg_sim/library.ron`. The others are written one by one: a file each in `mtg_sim/cards`, or in `crates/cards/data`.
+- `/add-cards` writes chosen ones, `/contribute` a pull request with the next ones (`CONTRIBUTING.md`).
+- How the parser is built, and how to add to it: "From text to cards" in `docs/ARCHITECTURE.md`.
+- Most definitions that came after the first 16,440 were read against their text, and many were played, also with
+  three players. About one to four in 100 were wrong, and were put right. So some mistakes are left, most likely
+  in cards that no test plays, and in the first ones, which were read by shape and not one by one.
 
 ## Playtester (`python/mtg_playtest`, `docs/PLAYTEST_BRIEF.md`)
-- `uv run mtg-playtest`: paste a deck and goldfish it, with undo, the text of each card
-  (`oracle.py`), its picture (`images.py`), and a pile for each zone that opens on a click. Every other part of the brief is open;
-  the owner put off an AI opponent and two players (there is only a list of seats).
-
-- Cards that the engine lacks are made from their Oracle text if all of it is understood (`python/mtg_cards`,
-  `translate.py`): some 16,440 of the 32,605 that tournaments know. All of them
-  that weren't written by hand are in `mtg_sim/library.ron`; `uv run mtg-cards import` adds new ones.
-  `uv run mtg-cards coverage` lists the most common reasons for refusing. Not covered at all:
-  Sagas, Classes, and the other layouts named under "Next step".
-- The rest are written by Claude, one file each in `mtg_sim/cards`: `/add-cards` for chosen ones, `/contribute`
-  for a pull request with the next ones (`CONTRIBUTING.md`; `cards.py`, `batch.py`, `examine.py`, `script.py`).
-  `uv run mtg-cards status` counts them and says what they need from the engine.
+`uv run mtg-playtest`: paste a deck and goldfish it, with undo, the text and picture of each card, tokens with the
+picture that goes with their maker, piles, and what is done without asking ("Automations"). Every other part of the
+brief is open; the owner put off an AI opponent and two players (there is only a list of seats).
 
 ## Next step
-No rule is `todo` or `deferred`. What is open is the parser (`python/mtg_cards/parse.py`), stopped halfway on
-2026-12-26. The owner wants every keyword, common trigger, and common condition read, so that cards needn't be
-written singly. In the parser now: airbend and other keyword actions, prototype, triggers and conditions taken apart
-by grammar, ability names before a dash skipped (`MEANT` lists those that mean something), and the keywords of
-spells, of costs, of permanents, and those given by other cards. To do, in this order:
+1. **The open cards.** `uv run mtg-cards pool` lists why cards are refused, `pool --why WORDS` which they are. Nearly
+   every reason is now about a single card, so `/add-cards` is quicker than a new rule of the parser. What
+   `needs:` files ask of the engine comes after that.
+2. **Play what no test plays.** `uv run mtg-cards soak --since REV` plays each card that is new since then, a minute at
+   a time, and says what broke, got stuck, or did nothing. Then settle each finding by the Oracle text and the rules.
+3. **The rest of the playtester's brief**, once the owner wants it: an AI opponent first.
 
-1. **Merge `unfinished/parser/kinds.py`** (finished and tested by itself; 1,197 cards: Sagas, prepare, Spacecraft,
-   Planets, levelers, mutate, Rooms, Cases, Classes, flip cards, copy tokens, clones, "becomes an N/N creature").
-   It is a whole `parse.py` that began as `base.py`:
-   `git merge-file --diff3 python/mtg_cards/parse.py unfinished/parser/base.py unfinished/parser/kinds.py`.
-   Expect many conflicts: both sides wrote rules for quoted abilities, tokens, "where X is", and conditions. Keep the
-   present file's where both say the same. Its tests are `test_keywords_kinds.py.txt` (rename to `.py`, into
-   `python/tests`); in `test_cards.py` drop the refusal of "If it's night, it becomes day. Otherwise, ...".
-   Afterwards no card may be lost: compare what the parser makes of every card before and after.
-2. **Finish `unfinished/parser/actions.py`** (stopped halfway, unchecked): exert, blight, collect evidence, forage,
-   behold and other keyword actions. Take single rules from it rather than merging it. Same base.
-3. Delete `unfinished/`, then `uv run mtg-cards import`. It only adds cards: after a correction of the parser, write
-   the entries of `library.ron` that came out differently again. Then `./verify --quick`.
-4. Sieges need `"defense"` in `FRAME` of `python/mtg_playtest/oracle.py`, and the card data fetched again.
-5. What the engine can't say: crewing or saddling "as though its power were 2 greater" (20 cards), landwalk of one
-   kind being lost or ignored, how often something mutated, "X can't be 0", flashback costs that are reduced.
-   `x: Counters(...)` of an activated ability is counted again after the counters were paid (Essence Bottle).
-   The engine does ask for X in mana abilities now; `activated` still refuses X that isn't mana there (storage
-   lands, 13 cards): test one, then drop that.
-6. A look at what was imported last: new cards were read by shape, not one by one, so a rare misreading is possible.
-7. **Werewolves and day/night**: 58 of 88 such cards are read. The parser knows "no spells were cast last turn", "a
-   player cast two or more spells last turn", "it's night", "it becomes night", "whenever day becomes night or night
-   becomes day". The other 30 are refused, most for something else that they say: `uv run mtg-cards brief "Mayor of Avabruck"`
-   shows what. Also Ulrich of the Krallenhorde, Tovolar's Huntmaster, Geier Reach Bandit, Outland Liberator, Sunstreak
-   Phoenix, Celestus Sanctifier, Component Collector, Obsessive Astronomer, Into the Night, Wolf Strike. Unknown on
-   purpose so far: "whenever night becomes day" (The Weekly Princess).
-8. **Check the faster `./verify --quick`** (what it leaves out: "Testing only what changed" in `docs/DECISIONS.md`).
-   It passed in a copy of the project without the parser work of points 1 and 2, but not yet on everything together.
-   Then see that it still finds faults: break the engine on purpose in three or four places, one at a time (a layer, a
-   trigger, the hash of a state, saving), run the test program `properties` with `MTG_QUICK=1`, and see it fail. If it
-   doesn't, try everything at more decisions (`4 * every` in `check_many`, `crates/sim/tests/properties.rs`).
-9. **Make it faster still.** After a change to the engine it took 212 s (1,130 s of processor time) on 10 cores that
-   others used too; before, the tests alone took 319 s. Longest: `test_games.py` 178 s (51 s when alone), `properties`
-   163 s, `test_examples.py` 69 s. Building after an edit of the engine: 6 s. After a change of only a card or the
-   parser, `test_games`, `test_examples`, and `test_experiments` are skipped (`alone` in `verify`); not timed yet.
-   - In the one test looked at, about a third was `check_invariants`, which applies all layers again after every
-     event. Checking less of it in quick mode is the largest gain left.
-   - `cargo test -p mtg-sim` builds the engine a second time (3 min), `cargo test --workspace --test properties` doesn't.
-
-After many new cards: `uv run mtg-cards soak --since REV` really plays each of them, a minute at a time, and says what
-broke, got stuck, or did nothing (`python/mtg_playtest/soak.py`).
-
-How to work on it: a card is refused unless every word is understood. `uv run mtg-cards coverage` lists the
-commonest reasons. The full `./verify` hasn't been run on the branch `playtester`; it has to pass before a push.
+After a change to the parser: `uv run mtg-cards pool --save` before it, `pool --diff` after it, read what is new or
+different, then `pool --write`. (`import` only adds cards.) After a change to the engine: `mtg-cards check --all`.
 
 ## Working quickly
 - Rules tests while editing: `CARGO_TARGET_DIR=target/fast cargo test --profile fast -p mtg-cards
@@ -99,4 +64,6 @@ commonest reasons. The full `./verify` hasn't been run on the branch `playtester
   (`ledger.py set` with "RULE#n reason"). `rules/milestones.py examples` checks it.
 
 ## Known problems
-- `Boost` counts a computed amount below zero as zero (107.1b); doubling is `Multiply`.
+What the engine does otherwise than the rules is in `docs/DECISIONS.md`, "Where the engine falls short". Besides:
+- A click for a spell with a very large X can take 5 seconds.
+- `./verify` skips the tests in Chrome (`test_playtest_board.py`) if its Python has no Playwright.

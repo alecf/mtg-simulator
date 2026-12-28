@@ -1,0 +1,38 @@
+// Powerleech | db2fe5d3
+(name: "Powerleech", mana_cost: "{G}{G}", types: [Enchantment], abilities: [Triggered(when: AnyOf([Tapped(what: [Type(Artifact), ControlledBy(Opponents)]), Activates(who: Opponents, what: [Type(Artifact)], mana: true, tap: false)]), body: (effects: [GainLife(who: You, amount: N(1))]))])
+
+- theirs becomes tapped
+me: Powerleech
+opp: Mind Stone
+start: opp main
+opp activate Mind Stone
+= me life 21
+
+- both in one cost count once
+me: Powerleech
+opp: Rod of Ruin
+start: opp main
+opp activate Rod of Ruin -> opp
+= me life 21
+= opp life 19
+
+- without the symbol
+me: Powerleech
+opp: Walking Ballista (+1/+1 2)
+start: opp main
+opp activate Walking Ballista #2 -> opp
+= me life 21
+
+- not mine
+me: Powerleech; Mind Stone; Walking Ballista (+1/+1 2)
+activate Mind Stone
+activate Walking Ballista #2 -> opp
+= me life 20
+
+- no artifact
+me: Powerleech
+opp: Drudge Skeletons; Elvish Mystic
+start: opp main
+opp activate Drudge Skeletons
+opp activate Elvish Mystic
+= me life 20

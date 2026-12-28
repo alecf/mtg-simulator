@@ -1,0 +1,33 @@
+// Oath of Ghouls | bd0a0674
+(name: "Oath of Ghouls", mana_cost: "{1}{B}", types: [Enchantment], abilities: [Triggered(when: Step(step: Upkeep, whose: Players), body: (targets: [(what: [Player, Among(OpponentsOf(TriggeringPlayer)), Where(Compare(Count(All([In(Graveyard), Type(Creature), OwnedBy(Slot("candidate"))])), Lt, Count(All([In(Graveyard), Type(Creature), OwnedBy(TriggeringPlayer)]))))], by: TriggeringPlayer)], effects: [May(who: TriggeringPlayer, then: [Choose(who: TriggeringPlayer, from: [In(Graveyard), Type(Creature), OwnedBy(TriggeringPlayer)], slot: "it"), Move(what: Slot("it"), to: Hand)])]))])
+
+- yours
+me: Oath of Ghouls
+me graveyard: Hill Giant; Memnite; Shock
+opp graveyard: Memnite
+start: opp end
+to my upkeep -> opp; yes; Hill Giant
+= me hand Hill Giant
+
+- theirs
+me: Oath of Ghouls
+me graveyard: Shock
+opp graveyard: Memnite
+start: my end
+to opp upkeep -> me; yes; Memnite
+= opp hand Memnite
+
+- as many
+me: Oath of Ghouls
+me graveyard: Hill Giant
+opp graveyard: Memnite
+start: opp end
+to my upkeep
+= me hand none
+
+- declined
+me: Oath of Ghouls
+me graveyard: Hill Giant
+start: opp end
+to my upkeep -> opp; no
+= me hand none

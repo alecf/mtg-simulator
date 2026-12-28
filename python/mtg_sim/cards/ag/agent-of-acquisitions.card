@@ -1,0 +1,7 @@
+// Agent of Acquisitions | 9349bcf3
+(name: "Agent of Acquisitions", mana_cost: "{2}", types: [Artifact, Creature], subtypes: ["Construct"], power: 2, toughness: 1)
+
+- as it is
+me hand: Agent of Acquisitions
+cast Agent of Acquisitions
+= Agent of Acquisitions 2/1

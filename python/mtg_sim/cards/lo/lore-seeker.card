@@ -1,0 +1,7 @@
+// Lore Seeker | de5bbccc
+(name: "Lore Seeker", mana_cost: "{2}", types: [Artifact, Creature], subtypes: ["Construct"], power: 2, toughness: 2)
+
+- as it is
+me hand: Lore Seeker
+cast Lore Seeker
+= Lore Seeker 2/2

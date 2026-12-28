@@ -6,6 +6,7 @@ from __future__ import annotations
 import re
 
 from ..parse import NUM, Refused, Text, listing, more, number, rule
+from ..tucking import shuffled_in
 
 # ---- Some of a hand is shown ----
 
@@ -45,19 +46,6 @@ def some_of_the_hand(t: Text, m: re.Match[str]) -> list[str]:
     ]
 
 
-@rule(rf"reveal {SOME} at random from your hand")
-def shown_at_random(t: Text, m: re.Match[str]) -> list[str]:
-    n, slot = how_many(t, m[1], None), t.new_slot()
-    if n == "N(1)":
-        t.it, t.group, t.same = f'Slot("{slot}")', None, None
-    else:
-        t.group = f'Slot("{slot}")'
-    return [
-        f'Choose(from: [In(Hand), OwnedBy(You)], min: {n}, max: {n}, random: true, slot: "{slot}")',
-        f'Reveal(what: Slot("{slot}"))',
-    ]
-
-
 # ---- This and something else ----
 
 FIGHTING = {
@@ -90,8 +78,7 @@ def both_go(t: Text, m: re.Match[str]) -> list[str]:
     slot = t.new_slot()
     return [
         f'Note(what: Owner({both}), slot: "{slot}")',
-        f"Move(what: {both}, to: Library)",
-        f'Shuffle(who: Slot("{slot}"))',
+        *shuffled_in(both, f'Slot("{slot}")'),
     ]
 
 

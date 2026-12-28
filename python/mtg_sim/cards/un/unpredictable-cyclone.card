@@ -1,0 +1,43 @@
+// Unpredictable Cyclone | c41fc5eb
+// despite: it works only on the battlefield, so the cycled card is always another one
+(name: "Unpredictable Cyclone", mana_cost: "{3}{R}{R}", types: [Enchantment], abilities: [Replace(would: Draw(who: You, cycled: Some([Not(Type(Land))])), does: [Do([ExileUntil(until: [SharesCardType(Triggering)], slot: "it", all: "all"), CastFree(what: Slot("it")), Move(what: Those(Slot("all"), [In(Exile)]), to: Library, bottom: true, random: true)])]), Named(word: Cycling, cost: [Mana("{2}")])])
+
+- cast without paying
+me: Unpredictable Cyclone
+me hand: Street Wraith
+me library: Forest; Shock; Hill Giant
+activate Street Wraith -> Hill Giant
+= me board has Hill Giant
+= me hand none
+= me library 32
+= me top Wastes
+
+- declined
+me: Unpredictable Cyclone
+me hand: Street Wraith
+me library: Forest; Shock; Hill Giant
+activate Street Wraith
+= me board lacks Hill Giant
+= me library 33
+= me hand none
+
+- a land that is cycled draws
+me: Unpredictable Cyclone
+me hand: Barren Moor
+me library: Shock; Hill Giant
+activate Barren Moor
+= me hand Shock
+
+- another draw
+me: Unpredictable Cyclone
+me hand: Divination
+me library: Shock; Hill Giant
+cast Divination
+= me hand Shock; Hill Giant
+
+- the cards of an opponent
+me: Unpredictable Cyclone
+opp hand: Street Wraith
+opp library: Shock; Hill Giant
+opp activate Street Wraith
+= opp hand Shock

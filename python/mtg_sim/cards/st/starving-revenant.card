@@ -1,0 +1,34 @@
+// Starving Revenant | fbec05ba
+(name: "Starving Revenant", mana_cost: "{2}{B}{B}", types: [Creature], subtypes: ["Spirit", "Horror"], power: 4, toughness: 4, abilities: [Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [Act(act: Surveil, count: N(2), slot: "kept"), ForEach(what: Top(count: Stored("kept")), slot: "one", do: [Draw(who: You), LoseLife(who: You, amount: N(3))])])), Triggered(when: Draws(who: You), only_if: Compare(Count(All([Not(OneOf([Type(Instant), Type(Sorcery)])), In(Graveyard), OwnedBy(You)])), Ge, N(8)), body: (targets: [(what: [Opponent])], effects: [LoseLife(who: Target(0), amount: N(1)), GainLife(who: You, amount: N(1))]))])
+
+- both stay
+me hand: Starving Revenant
+me library: Shock; Memnite; Ornithopter
+cast Starving Revenant
+= me hand Shock; Memnite
+= me life 14
+
+- one stays
+me hand: Starving Revenant
+me library: Shock; Memnite; Ornithopter
+cast Starving Revenant -> Shock
+= me graveyard Shock
+= me hand Memnite
+= me life 17
+
+- eight permanent cards
+me: Starving Revenant
+me hand: Opt
+me graveyard: 8 Memnite
+cast Opt
+= opp life 19
+= me life 21
+
+- seven, and an instant card
+me: Starving Revenant
+me hand: Opt
+me graveyard: 7 Memnite; Shock
+opp graveyard: Memnite
+cast Opt
+= opp life 20
+= me life 20

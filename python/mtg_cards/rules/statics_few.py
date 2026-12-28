@@ -7,7 +7,6 @@ import re
 
 from mtg_cards.parse import (
     COLORS,
-    COUNTERS,
     GIVER,
     MANA,
     NUM,
@@ -23,35 +22,20 @@ from mtg_cards.parse import (
     rule,
 )
 
+from ..words import BASIC_LANDS, WORN
 from .statics import clause, when_so
 from .statics_combat import creatures
 from .statics_entering import ENTERS, choice, first
-from .statics_spells import WHO, player
 
 HOST = "[Among(Host(This))]"
-WORN = r"(?:enchanted|equipped) (?:creature|permanent|land|artifact)"
-BASICS = ("Plains", "Island", "Swamp", "Mountain", "Forest")
 
 # ---- What was done this turn ----
 
 ACTS = {"scried": "Scry", "surveilled": "Surveil"}
 
 
-@more("condition", r"you've (scried|surveilled)(?: or (scried|surveilled))? this turn")
-def looked(t: Text, m: re.Match[str]) -> str:
-    found = [f"Happened(when: Does(act: {ACTS[w]}, who: You))" for w in m.groups() if w]
-    return found[0] if len(found) == 1 else f"AnyOf({listing(found)})"
-
-
-@more("condition", rf"you've rolled ({NUM}) or more dice this turn")
 def rolled(t: Text, m: re.Match[str]) -> str:
     return f"Compare(HowOften(when: Rolls(who: You)), Ge, N({NUMBERS[m[1]]}))"
-
-
-@more("condition", rf"you've put one or more ({COUNTERS}) counters on (~|an? [^,.]+?) this turn")
-def has_put(t: Text, m: re.Match[str]) -> str:
-    what = ["This"] if m[2] == "~" else t.filters(m[2].partition(" ")[2])
-    return f'Happened(when: CountersPut(kind: "{m[1]}", what: {listing(what)}, by: You))'
 
 
 @more("value", r"the total (?:life lost by your opponents|amount of life your opponents have lost) this turn")  # fmt: skip
@@ -59,24 +43,9 @@ def all_they_lost(t: Text, m: re.Match[str]) -> str:
     return "LifeLost(Opponents)"
 
 
-@more("value", r"the greatest number of cards an opponent has drawn this turn")
-def most_drawn(t: Text, m: re.Match[str]) -> str:
-    return 'Most(of: Opponents, each: HowOften(when: Draws(who: Slot("it"))))'
-
-
 @more("each", r"creature you attacked with this turn")
 def went_out(t: Text, m: re.Match[str]) -> str:
     return "AttackedWith(You)"
-
-
-@more("condition", r"your life total is greater than or equal to your starting life total")
-def unhurt(t: Text, m: re.Match[str]) -> str:
-    return "Compare(Life(You), Ge, StartingLife)"
-
-
-@more("condition", rf"there are ({NUM}) or more mana values among (.+)")
-def many_values(t: Text, m: re.Match[str]) -> str:
-    return f"Compare({t.value(f'the number of different mana values among {m[2]}')}, Ge, N({NUMBERS[m[1]]}))"
 
 
 @clause(
@@ -97,28 +66,6 @@ def neither(t: Text, m: re.Match[str], zone: str | None) -> list[str]:
     return [*t.filters(m[1], zone), "Not(Has(Flying))", f"Not(HasExactly({walk}))"]
 
 
-@more("filters", r"(.+?) the monarch controls")
-def of_monarch(t: Text, m: re.Match[str], zone: str | None) -> list[str]:
-    return [*t.filters(m[1], zone), "ControlledBy(All([Player, Holds(Monarch)]))"]
-
-
-@more("filters", r"cards your opponents own in exile")
-def exiled_theirs(t: Text, m: re.Match[str], zone: str | None) -> list[str]:
-    return ["In(Exile)", "OwnedBy(Opponents)"]
-
-
-@more("each", r"card your opponents own in exile")
-def each_exiled(t: Text, m: re.Match[str]) -> str:
-    return "Count(All([In(Exile), OwnedBy(Opponents)]))"
-
-
-@more("each", r"card with cycling in your graveyard")
-def each_cycler(t: Text, m: re.Match[str]) -> str:
-    """Typecycling is a kind of cycling. [CR 702.29f]"""
-    return "Count(All([In(Graveyard), OwnedBy(You), OneOf([Has(Cycling), Has(Typecycling)])]))"
-
-
-@more("quality", rf"permanents with ({COUNTERS}) counters on them")
 def marked(p: Parser, m: re.Match[str]) -> list[str]:
     return [f'HasCounter("{m[1]}")']
 
@@ -126,31 +73,14 @@ def marked(p: Parser, m: re.Match[str]) -> list[str]:
 # ---- Symbols and types ----
 
 
-@clause(
-    r"(each .+?) gets \+1/\+1 for each (white|blue|black|red|green) mana symbol in its mana cost"
-)
-def by_symbols(p: Parser, m: re.Match[str]) -> list[str]:
-    n = f'ManaSymbols([{COLORS[m[2]]}], Slot("it"))'
-    what = listing(creatures(p, m[1]))
-    return [f"Static(what: {what}, does: [Boost(power: {n}, toughness: {n})])"]
-
-
 @clause(r"for each basic land type among lands you control, ~ has landwalk of that type")
 def walks_like_them(p: Parser, m: re.Match[str]) -> list[str]:
     out = []
-    for kind in BASICS:
+    for kind in BASIC_LANDS:
         so = f'Exists([Type(Land), Subtype("{kind}"), ControlledBy(You)])'
         walk = f'Landwalk([Subtype("{kind}")])'
         out.append(f"Static(what: [This], only_if: {so}, does: [Gain([{walk}])])")
     return out
-
-
-@clause(r"each (creature|permanent) with the greatest mana value has (protection from [^.]+)")
-def favored(p: Parser, m: re.Match[str]) -> list[str]:
-    kind = Text(p).filters(m[1])
-    most = f"ManaValue(Ge, Highest(ManaValue, All({listing(kind)})))"
-    have = listing(abilities_in(Text(p), m[2]))
-    return [f"Static(what: {listing([*kind, most])}, does: [Gain({have})])"]
 
 
 # ---- What is paid ----
@@ -172,14 +102,6 @@ def named_costs(p: Parser, m: re.Match[str]) -> list[str]:
     return [f'CostChange(of: Spells({who}paid: "{m[1].title()}"), by: {by}{times})']
 
 
-@line_rule(
-    r"As long as you've discarded a card this turn, you may pay ((?:\{[^}]+\})+) to cast this spell\."
-)
-def after_discarding(p: Parser, m: re.Match[str]) -> list[str]:
-    """It has no mana cost to pay otherwise. [CR 118.6]"""
-    return [f'AlternativeCost(cost: [Mana("{m[1]}")], only_if: Discarded(You))']
-
-
 @clause(r"each spell a player casts costs \{1\} more to cast for each other spell that player has cast this turn")  # fmt: skip
 def damped(p: Parser, m: re.Match[str]) -> list[str]:
     """The one that is being cast doesn't count yet. [CR 601.2i]"""
@@ -187,23 +109,7 @@ def damped(p: Parser, m: re.Match[str]) -> list[str]:
     return [f'CostChange(of: Spells(), by: More([Mana("{{1}}")]), times: {n})']
 
 
-@clause(rf"~'s equip ability costs ({MANA}) less to activate if it targets an? ([^,.]+)")
-def easy_to_wear(p: Parser, m: re.Match[str]) -> list[str]:
-    at = listing(["In(Battlefield)", *Text(p).filters(m[2])])
-    of = f"Abilities(of: [This], word: Equip, targets: {at})"
-    return [f'CostChange(of: {of}, by: Less(mana: "{m[1]}"))']
-
-
 # ---- What can't be ----
-
-
-@clause(rf"({WHO}) can't cast spells or activate abilities that aren't mana abilities")
-def silent(p: Parser, m: re.Match[str]) -> list[str]:
-    who = player(p, m[1])
-    return [
-        f"Cant(what: Use(Spells({f'cast_by: {who}' if who else ''})))",
-        f"Cant(what: Use(Abilities({f'activated_by: {who}, ' if who else ''}mana: false)))",
-    ]
 
 
 @clause(r"(~|planeswalkers you control) can't be attacked")
@@ -225,22 +131,11 @@ def reaches(p: Parser, m: re.Match[str]) -> list[str]:
     return [f"BlockAsThough(what: {listing(who)}, whom: {whom}, keyword: Reach, has: true)"]
 
 
-@clause(r"prevent all combat damage (~|it) would deal")
-def harmless(p: Parser, m: re.Match[str]) -> list[str]:
-    return ["Replace(would: Damage(by: [This], combat: true), does: [Prevent(None)])"]
-
-
 @clause(
     r"you may have ~ assign (?:his|her|their) combat damage as though (?:~|he|she|they) weren't blocked"
 )
 def through_them(p: Parser, m: re.Match[str]) -> list[str]:
     return ["AssignsAsUnblocked([This])"]
-
-
-@line_rule(r"You may cast this card from your graveyard, but not from anywhere else\.")
-def only_from_there(p: Parser, m: re.Match[str]) -> list[str]:
-    there = "AnyOf([Is(This, [In(Graveyard)]), WasCastFrom(Graveyard)])"
-    return ["MayCastFrom(zones: [Graveyard])", f"CastOnlyIf({there})"]
 
 
 # ---- Other creatures than the enchanted one ----
@@ -330,27 +225,6 @@ def each_attack(p: Parser, m: re.Match[str]) -> list[str]:
 LOW = "Life(Lt, Half(of: StartingLife, up: true))"
 
 
-@more("each", r"opponent whose life total is less than half their starting life total")
-def each_low(t: Text, m: re.Match[str]) -> str:
-    return f"Count(All([Opponent, {LOW}]))"
-
-
-@more("condition", r"an opponent's life total is less than half their starting life total")
-def one_low(t: Text, m: re.Match[str]) -> str:
-    return f"Exists([Opponent, {LOW}])"
-
-
-@more("condition", r"no opponent has more life than that player")
-def most_life(t: Text, m: re.Match[str]) -> str:
-    return f"Not(Exists([Opponent, Life(Gt, Life({t.player('that player')}))]))"
-
-
-@more("each", r"((?:(?! and each ).)+) and each ((?:(?! and each ).)+)")
-def both_counted(t: Text, m: re.Match[str]) -> str:
-    """Something that is both counts twice."""
-    return f"Sum([{t.each(m[1])}, {t.each(m[2])}])"
-
-
 @clause(r"~ has ward \{X\}, where X is (.+)")
 def ward_of(p: Parser, m: re.Match[str]) -> list[str]:
     cost = f"[Generic({Text(p).value(m[1])})]"
@@ -389,15 +263,6 @@ def most_common(t: Text, m: re.Match[str]) -> str:
     return f"AllOf({listing(each)})"
 
 
-@clause(r"~ has protection from each color among permanents you control")
-def from_your_colors(p: Parser, m: re.Match[str]) -> list[str]:
-    return [
-        f"Static(what: [This], only_if: Exists([Color({c}), ControlledBy(You)]), "
-        f"does: [Gain([Named(word: Protection, what: [Color({c})])])])"
-        for c in COLORS.values()
-    ]
-
-
 # ---- Others ----
 
 
@@ -406,22 +271,10 @@ def or_its_cost(t: Text, m: re.Match[str]) -> list[str]:
     return ["MayPay(cost: [ManaCostOf(of: This)], or_else: [Sacrifice(who: You, what: [This])])"]
 
 
-@rule(r"sacrifice ~ unless it attacked this turn")
-def or_it_attacked(t: Text, m: re.Match[str]) -> list[str]:
-    return ["If(cond: Not(Is(This, [Attacked])), then: [Sacrifice(who: You, what: [This])])"]
-
-
 @more("each", r"card you've cycled or discarded this turn")
 def thrown_away(t: Text, m: re.Match[str]) -> str:
     """What is cycled is discarded. [CR 702.29a]"""
     return "HowOften(when: Discards(who: You))"
-
-
-@more("condition", r"(~|it) attacked a battle this turn")
-def went_for_a_battle(t: Text, m: re.Match[str]) -> str:
-    if m[1] == "it" and t.it not in (None, "This"):
-        raise Refused(m[0])
-    return "Happened(when: Attacks(what: [Among(This)], whom: [Type(Battle)]))"
 
 
 @more("condition", r"you control no (suspected [A-Z]\w+)s")
@@ -433,12 +286,6 @@ def none_of_them(t: Text, m: re.Match[str]) -> str:
 def either_name(t: Text, m: re.Match[str]) -> str:
     each = (f'Exists([Named("{n}"), ControlledBy(You)])' for n in m.groups())
     return f"AnyOf({listing(each)})"
-
-
-@clause(r"~ can't be blocked by (enchanted creatures) or (enchantment creatures)")
-def not_by_either(p: Parser, m: re.Match[str]) -> list[str]:
-    each = (f"AllOf({listing(Text(p).filters(k))})" for k in m.groups())
-    return [f"Cant(what: Block(what: [OneOf({listing(each)})], whom: [This]))"]
 
 
 @clause(
@@ -458,16 +305,6 @@ def worn(p: Parser, m: re.Match[str]) -> list[str]:
     ]
 
 
-@more(
-    "condition",
-    rf"(?:enchanted|equipped) (?:creature|permanent) is ({'|'.join(COLORS)}) or ({'|'.join(COLORS)})",
-)
-def either_color(t: Text, m: re.Match[str]) -> str:
-    each = listing(f"Color({COLORS[c]})" for c in m.groups())
-    return f"Is(Host(This), [OneOf({each})])"
-
-
-@more("filters", r"suspected (.+)")
 def suspected(t: Text, m: re.Match[str], zone: str | None) -> list[str]:
     return [*t.filters(m[1], zone), "Designated(Suspected)"]
 
@@ -518,13 +355,6 @@ def from_all_but_one(p: Parser, m: re.Match[str]) -> list[str]:
     return ['Named(word: Protection, what: [Not(ManaValue(Eq, Stored("number")))])']
 
 
-@more("condition", rf"there (?:is|are) exactly ({NUM}) ({COUNTERS}) counters? on (?:~|it)")
-def just_so_many(t: Text, m: re.Match[str]) -> str:
-    if "on it" in m[0] and t.it not in (None, "This"):
-        raise Refused(m[0])
-    return f'Compare(Counters("{m[2]}", This), Eq, N({NUMBERS[m[1]]}))'
-
-
 @clause(r"players can't play nonbasic lands with the same name as an? ([a-z ]+)")
 def no_land_like_these(p: Parser, m: re.Match[str]) -> list[str]:
     same = f"NameOf(All({listing(Text(p).filters(m[1]))}))"
@@ -551,20 +381,6 @@ def instead_of_a_land(p: Parser, m: re.Match[str]) -> list[str]:
 def every_color(t: Text, m: re.Match[str]) -> str:
     each = (f"Exists([Color({c}), ControlledBy(You)])" for c in COLORS.values())
     return f"AllOf({listing(each)})"
-
-
-@more("condition", rf"there are ({NUM}) or more counters among (.+)")
-def counters_in_all(t: Text, m: re.Match[str]) -> str:
-    return f"Compare(AllCounters(All({listing(t.filters(m[2]))})), Ge, N({NUMBERS[m[1]]}))"
-
-
-@more(
-    "condition", rf"({NUM}) or more creature cards were put into graveyards from anywhere this turn"
-)
-def many_died(t: Text, m: re.Match[str]) -> str:
-    """A token isn't a card. [CR 111.6]"""
-    moved = "Moves(what: [Type(Creature), Not(Token), Not(SpellCopy)], to: Graveyard)"
-    return f"Compare(HowOften(when: {moved}), Ge, N({NUMBERS[m[1].lower()]}))"
 
 
 @more("each", rf"graveyard with ({NUM}) or more cards in it")

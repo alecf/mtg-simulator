@@ -17,6 +17,7 @@ from ..parse import (
     more,
     rule,
 )
+from ..tucking import tuck
 from .combat import aim
 from .combat_singles import only_target
 
@@ -65,46 +66,12 @@ def destroyed(t: Text, text: str) -> list[str]:
 
 
 @rule(
-    r"(destroy target [^.,\"]+)\. If that permanent is destroyed this way, its controller exiles cards from the top of "
-    r"their library until they exile (a [^.,\"]+? card), then they may cast that card without paying its mana cost"
-)
-def another_for_it(t: Text, m: re.Match[str]) -> list[str]:
-    first = destroyed(t, m[1])
-    only_target(t)
-    like = kind(t, m[2])
-    until = f'ExileUntil(who: {THEIRS}, until: {like}, slot: "it", all: "all")'
-    cast = f'CastFree(who: {THEIRS}, what: Slot("it"))'
-    return [*first, f"If(cond: Compare(Count({GONE}), Ge, N(1)), then: [{until}, {cast}])"]
-
-
-@rule(
     r"(destroy all [^.,\"]+)\. For each land destroyed this way, its controller may search their library for (an? [^.,\"]+? card) "
     r"and put it onto the battlefield( tapped)?\. Then each player who searched their library this way shuffles"
 )
 def new_land(t: Text, m: re.Match[str]) -> list[str]:
     first = destroyed(t, m[1])
     return [*first, *found_for_each(GONE, kind(t, m[2]), may=True, tapped=bool(m[3]))]
-
-
-@rule(
-    r"(destroy X target [^.,\"]+)\. For each permanent destroyed this way, its controller reveals cards from the top of their "
-    r"library until (an? [^.,\"]+ card) is revealed and exiles that card\. Those players put the exiled cards onto the "
-    r"battlefield, then shuffle"
-)
-def something_else(t: Text, m: re.Match[str]) -> list[str]:
-    first = destroyed(t, m[1])
-    who = 'Controller(Slot("one"))'
-    like = kind(t, m[2])
-    seen = f'Note(what: TopUntil(of: {who}, what: {like}), slot: "seen")'
-    take = f'Move(what: Those(Slot("seen"), {like}), to: Exile, slot: "found")'
-    all_ = 'Note(what: Each([Slot("exiled"), Slot("found")]), slot: "exiled")'
-    those = f'Note(what: Each([Slot("whose"), {who}]), slot: "whose")'
-    return [
-        *first,
-        f'ForEach(what: {GONE}, slot: "one", do: [{seen}, Reveal(what: Slot("seen")), {take}, {all_}, {those}])',
-        'Move(what: Slot("exiled"), to: Battlefield, under: Owner)',
-        'Shuffle(who: Slot("whose"))',
-    ]
 
 
 @rule(
@@ -123,15 +90,6 @@ def feeds_on_them(t: Text, m: re.Match[str]) -> list[str]:
 # ---- Damage ----
 
 
-@more("event", r"([^,\"]+ is dealt) excess (non)?combat damage")
-def too_much(t: Text, m: re.Match[str]) -> str:
-    """[CR 120.10]"""
-    found = t.event(f"{m[1]} excess damage")
-    if not re.fullmatch(r"Excess\(what: \[.+\]\)", found):
-        raise Refused(m[0])
-    return f"{found[:-1]}, combat: Some({'false' if m[2] else 'true'}))"
-
-
 @rule(r"~ deals damage equal to the excess to any target other than that permanent")
 def spills_over(t: Text, m: re.Match[str]) -> list[str]:
     if not t.when.startswith("Excess(") or t.targets:
@@ -139,24 +97,6 @@ def spills_over(t: Text, m: re.Match[str]) -> list[str]:
     ref = aim(t, "any target")
     t.targets[-1] = "(what: [AnyTarget, Not(Among(Triggering))])"
     return [f"Damage(to: {ref}, amount: TriggeringAmount)"]
-
-
-@more(
-    "value", r"(\d+) plus the number of instant and sorcery spells cast before that spell this turn"
-)
-def before_that(t: Text, m: re.Match[str]) -> str:
-    if not t.when.startswith("Casts("):
-        raise Refused(m[0])
-    kinds = "[OneOf([Type(Instant), Type(Sorcery)])]"
-    return f"Sum([N({m[1]}), EarlierCasts(of: Triggering, who: Players, what: {kinds})])"
-
-
-@rule(
-    r"it deals (\d+) damage to each of up to one target creature, up to one target player, and/or up to one target planeswalker"
-)
-def one_of_each(t: Text, m: re.Match[str]) -> list[str]:
-    refs = [aim(t, f"up to one target {w}") for w in ("creature", "player", "planeswalker")]
-    return [f"Damage(to: Each([{', '.join(refs)}]), amount: N({m[1]}))"]
 
 
 @rule(
@@ -173,18 +113,6 @@ def theirs_as_well(t: Text, m: re.Match[str]) -> list[str]:
     return ["Damage(to: Target(0), amount: TriggeringAmount)"]
 
 
-@rule(
-    r"it deals (\d+) damage to another target battle or opponent and (\d+) damage to up to one target creature"
-)
-def at_two_of_them(t: Text, m: re.Match[str]) -> list[str]:
-    if t.targets:
-        raise Refused(m[0])
-    t.targets += ["(what: [OneOf([AllOf([Type(Battle), Other]), Opponent])])"]
-    t.players += [False]
-    ref = aim(t, "up to one target creature")
-    return [f"Damage(to: Target(0), amount: N({m[1]}))", f"Damage(to: {ref}, amount: N({m[2]}))"]
-
-
 @more(
     "event",
     r"an opponent is dealt damage by a (red) instant or sorcery spell you control or by a \1 planeswalker you control",
@@ -195,13 +123,6 @@ def by_red_ones(t: Text, m: re.Match[str]) -> str:
 
 
 # ---- Life ----
-
-
-@rule(r"sacrifice a permanent for each 1 life you lost")
-def pays_in_kind(t: Text, m: re.Match[str]) -> list[str]:
-    if t.when != "LosesLife(who: You)":
-        raise Refused(m[0])
-    return ["Sacrifice(who: You, what: [], count: TriggeringAmount)"]
 
 
 @rule(
@@ -252,17 +173,6 @@ def if_none_is_lost(t: Text, m: re.Match[str]) -> list[str]:
 
 
 @rule(
-    r"if you attacked this turn, (when you next cast an? [^.,\"]+ this turn, copy that spell) an additional time"
-    r"(\. You may choose new targets for the copy)"
-)
-def once_more(t: Text, m: re.Match[str]) -> list[str]:
-    """The same as the ability before it, once again."""
-    cond = t.condition("you attacked this turn")
-    then = t.effects(f"{m[1][:1].upper()}{m[1][1:]}{m[2]}.")
-    return [f"If(cond: {cond}, then: {listing(then)})"]
-
-
-@rule(
     r"put a \+1/\+1 counter on (target creature you control) if its power is (\d+) or greater\. Then that creature gets "
     r"\+(\d)/\+(\d) until end of turn and fights (target creature you don't control)"
 )
@@ -301,20 +211,6 @@ def they_pick(t: Text, m: re.Match[str]) -> list[str]:
     return [f"Destroy({ref})"]
 
 
-@more("condition", r"a ([A-Z]\w+) and a ([A-Z]\w+) attacked this combat")
-def both_attacked(t: Text, m: re.Match[str]) -> str:
-    each = [
-        f"Happened(when: Attacks(what: {listing(t.filters(k))}), during: Combat)"
-        for k in (m[1], m[2])
-    ]
-    return f"AllOf([{', '.join(each)}])"
-
-
-@more("condition", r"you or a player you're attacking has the initiative")
-def any_of_us(t: Text, m: re.Match[str]) -> str:
-    return "Exists([Player, OneOf([Among(You), AttackedBy(You)]), Holds(Initiative)])"
-
-
 @rule(r"they can't attack you or planeswalkers you control this turn")
 def kept_away(t: Text, m: re.Match[str]) -> list[str]:
     if not t.when.startswith("Casts(who: Opponents"):
@@ -350,43 +246,7 @@ def before_it_fights(t: Text, found: list[str]) -> list[str]:
 FINISH.append(before_it_fights)
 
 
-@rule(
-    r"~ deals X damage to target creature, where X is (\d+) plus the number of cards in your graveyard that are instant "
-    r"cards, sorcery cards, and/or have an Adventure"
-)
-def by_the_spells_spent(t: Text, m: re.Match[str]) -> list[str]:
-    ref = aim(t, "target creature")
-    kinds = "OneOf([Type(Instant), Type(Sorcery), HasAdventure])"
-    n = f"Count(All([In(Graveyard), OwnedBy(You), {kinds}]))"
-    return [f"Damage(to: {ref}, amount: Sum([N({m[1]}), {n}]))"]
-
-
 # ---- More of the kind ----
-
-
-@more("player", r"each opponent who lost (\d+) or more life this turn")
-def who_lost_much(t: Text, m: re.Match[str]) -> str:
-    return f"All([Opponent, LostLife(Ge, N({m[1]}))])"
-
-
-@more("each", r"card they own in exile with an? ([a-z]+) counter on it")
-def marked_and_gone(t: Text, m: re.Match[str]) -> str:
-    who = t.player("they")
-    return f'Count(All([In(Exile), OwnedBy({who}), HasCounter(Some("{m[1]}"))]))'
-
-
-@more("each", r"card type among those cards")
-def kinds_among_them(t: Text, m: re.Match[str]) -> str:
-    if not t.when.startswith("Moves(") or not t.together:
-        raise Refused(m[0])
-    return "TypesAmong(Triggering)"
-
-
-@rule(r"that player discards cards equal to the damage")
-def as_many_as_the_damage(t: Text, m: re.Match[str]) -> list[str]:
-    if not t.when.startswith("Damage(") or t.together:
-        raise Refused(m[0])
-    return t.clause("that player discards that many cards")
 
 
 @last_rule(r"at end of combat, destroy it and all creatures it blocked this turn")
@@ -397,20 +257,6 @@ def takes_them_along(t: Text, m: re.Match[str]) -> list[str]:
     those = f"Destroy(Each([This, All([Type(Creature), {met}])]))"
     end = "Step(step: EndCombat, whose: Players)"
     return [f"Delayed(ability: (when: {end}, body: (effects: [{those}])))"]
-
-
-@last_rule(r"at the beginning of the next combat this turn, ([^\"]+)")
-def in_the_next_combat(t: Text, m: re.Match[str]) -> list[str]:
-    """[CR 603.7]"""
-    if len(t.targets) != 1 or "target" in m[1]:
-        raise Refused(m[0])
-    does = t.effects(f"{m[1][:1].upper()}{m[1][1:].rstrip('.')}.")
-    if len(t.targets) != 1 or "Trigger" in str(does) or "Remember(" in str(does):
-        raise Refused(m[0])
-    begins = "Step(step: BeginCombat, whose: Players)"
-    return [
-        f"Delayed(this_turn: true, next: true, ability: (when: {begins}, body: (effects: {listing(does)})))"
-    ]
 
 
 @rule(
@@ -486,21 +332,6 @@ def back_to_hand(t: Text, m: re.Match[str]) -> list[str]:
     return [*does, f"Delayed(ability: ({ends}, body: (effects: [{gone}])))"]
 
 
-@line_rule(
-    r"([^\":]+): Put this card from your hand onto the battlefield( tapped and attacking)?\."
-)
-def from_the_hand(p: Parser, m: re.Match[str]) -> list[str]:
-    [does] = p.activated(f"{m[1]}: Draw a card.")
-    if "zone: " in does or "This" in does or does.count("Draw(who: You)") != 1:
-        raise Refused(m[0])
-    how = ", tapped: true, combat: Some(Attacking())" if m[2] else ""
-    return [
-        does.replace("Draw(who: You)", f"Move(what: This, to: Battlefield{how})").replace(
-            "body: ", "zone: Hand, body: ", 1
-        )
-    ]
-
-
 @line_rule(r"([^\":]+: [^\"]+)\. You can't activate this ability during combat\.")
 def but_in_combat(p: Parser, m: re.Match[str]) -> list[str]:
     [does] = p.activated(f"{m[1]}.")
@@ -525,39 +356,9 @@ def finds_in_the_rubble(t: Text, m: re.Match[str]) -> list[str]:
         f"Reveal(what: {some}, to: You)",
         f'Choose(from: [In(Library), Among({some})], min: N(0), slot: "one")',
         'Move(what: Slot("one"), to: Exile, slot: "exiled")',
-        f'Move(what: Those({some}, [Not(Among(Slot("one")))]), to: Library, bottom: true, random: true)',
+        tuck(
+            f'Those({some}, [Not(Among(Slot("one")))])',
+            "on the bottom of your library in a random order",
+        ),
         'Rules(rules: [MayPlay(what: Slot("exiled"))])',
-    ]
-
-
-@rule(r"it deals (\d+) damage to each player who doesn't have max speed")
-def the_slow_ones(t: Text, m: re.Match[str]) -> list[str]:
-    who = 'Slot("who")'
-    hit = f"Damage(to: {who}, amount: N({m[1]}))"
-    return [
-        f'ForEach(what: Players, slot: "who", do: [If(cond: Compare(Speed({who}), Lt, N(4)), then: [{hit}])])'
-    ]
-
-
-@rule(
-    r"for each player, choose a creature with power (\d+) or less that player controls\. Then destroy all creatures except "
-    r"creatures chosen this way"
-)
-def one_small_one_each(t: Text, m: re.Match[str]) -> list[str]:
-    those = f'[Type(Creature), Power(Le, N({m[1]})), ControlledBy(Slot("who"))]'
-    one = f'Choose(from: {those}, slot: "one")'
-    keep = 'Note(what: Each([Slot("spared"), Slot("one")]), slot: "spared")'
-    return [
-        f'ForEach(what: Players, slot: "who", do: [{one}, {keep}])',
-        'Destroy(All([Type(Creature), Not(Among(Slot("spared")))]))',
-    ]
-
-
-@rule(r"choose ([a-z]+) or ([a-z]+) at random\. ~ gains that ability until end of turn")
-def by_chance(t: Text, m: re.Match[str]) -> list[str]:
-    either = [t.clause(f"~ gains {m[i]} until end of turn") for i in (1, 2)]
-    first, second = (listing(e) for e in either)
-    return [
-        'ChooseNumber(min: 1, max: N(2), random: true, slot: "which")',
-        f'If(cond: Compare(Stored("which"), Eq, N(1)), then: {first}, or_else: {second})',
     ]

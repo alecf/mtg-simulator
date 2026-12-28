@@ -1,0 +1,15 @@
+// Sudden Substitution | b3a29011
+// despite: new targets are only offered
+(name: "Sudden Substitution", mana_cost: "{2}{U}{U}", types: [Instant], abilities: [Keyword(SplitSecond), Spell(targets: [(what: [In(Stack), Spell, Not(Type(Creature))]), (what: [Type(Creature)])], effects: [ExchangeControl(what: Each([Target(0), Target(1)])), ChangeTargets(what: Target(0), how: New, by: Controller(Target(0)))])])
+
+- a spell for a creature
+me: Memnite
+me hand: Sudden Substitution
+opp hand: Lightning Bolt
+start: opp main
+opp cast Lightning Bolt -> me ...
+cast Sudden Substitution -> Lightning Bolt; Memnite; opp
+= opp board Memnite
+= opp life 17
+= me life 20
+= opp graveyard Lightning Bolt

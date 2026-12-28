@@ -1,0 +1,10 @@
+// Portal Manipulator | 38ee5d4c
+// untested: what it does as attackers are declared is in test_rules_engine4_2
+// despite: "creatures" are found by `Attacking`
+(name: "Portal Manipulator", mana_cost: "{2}{W/U}{W/U}", types: [Creature], subtypes: ["Human", "Wizard"], power: 3, toughness: 2, abilities: [Keyword(Flash), Triggered(when: Moves(what: [This], to: Battlefield), provided: During(DeclareAttackers), body: (targets: [(what: [Player]), (what: [Attacking, ControlledBy(OpponentsOf(Target(0)))], min: N(0), max: N(999))], effects: [Reselect(what: Target(1), to: Target(0))]))])
+
+- outside of that step nothing happens
+me hand: Portal Manipulator
+opp: Hill Giant
+cast Portal Manipulator
+= Portal Manipulator 3/2

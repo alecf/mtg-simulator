@@ -1,0 +1,19 @@
+// Illusion of Choice | 75562bc1
+// untested: an answer here doesn't say who gives it; the rules test choosing_the_votes_of_others tells them apart
+(name: "Illusion of Choice", mana_cost: "{U}", types: [Instant], abilities: [Spell(effects: [Rules(rules: [ChoosesVotes]), Draw(who: You)])])
+
+- both votes
+me: Coercive Portal
+me hand: Illusion of Choice
+opp: Hill Giant
+start: my upkeep
+cast Illusion of Choice -> mode 1; mode 1
+to my main
+= opp board none
+= me board none
+
+- it draws a card
+me hand: Illusion of Choice
+me library: Shock
+cast Illusion of Choice
+= me hand Shock

@@ -1,12 +1,13 @@
 //! What one player can see. Agents get this, never the `Game`.
 
-use crate::stickers::Sticker;
+use crate::stickers::{Sticker, Stuck};
 use crate::{
     card::{Ability, Chosen, Slot},
-    decision::Decision,
+    decision::{Choice, Decision, Kind},
+    layers::Lasting,
     state::*,
     types::{CardType, Counters, Entity, ManaType, ObjId, PlayerId, Sector, TimeOfDay, Title},
-    view::Chars,
+    view::{AbilityId, Chars},
 };
 use serde::{Deserialize, Serialize};
 use std::{collections::BTreeMap, sync::Arc};
@@ -243,11 +244,62 @@ pub struct AbilitiesBehind {
     /// Those that have triggered and that the viewer controls, by their positions in
     /// `Choice::Trigger`. [CR 603.3b]
     pub waiting: BTreeMap<usize, Ability>,
-    /// The sources of all these that aren't there anymore, as they last were. [CR 113.7a]
+    /// The sources and targets of all these that aren't there anymore, as they last were, and what
+    /// else the viewer has to choose from. Also what is about to enter, if they are asked about it.
+    /// [CR 113.7a]
     pub gone: BTreeMap<ObjId, Arc<Chars>>,
+    /// Whose vote it is, if the viewer chooses one. [CR 701.38a]
+    pub voter: Option<PlayerId>,
+    /// What each `Choice::ChangeTarget` is a target now, if the viewer has those. [CR 115.7b]
+    pub targets: Vec<Entity>,
+}
+
+/// The part of a saved game that can tell permanents apart that look the same.
+#[derive(Serialize)]
+pub struct Ties<'a> {
+    lasting: &'a [Lasting],
+    delayed: &'a [Delayed],
+    objects: Vec<Tie<'a>>,
+}
+/// With the names and the form these have in a saved game.
+#[derive(Serialize)]
+struct Tie<'a> {
+    id: ObjId,
+    used: &'a [(AbilityId, u32)],
+    spent: &'a [AbilityId],
+    paired: Option<ObjId>,
+    level: u32,
+    #[serde(skip_serializing_if = "<[_]>::is_empty")]
+    stickers: &'a [Stuck],
+    linked: &'a BTreeMap<u64, Links>,
 }
 
 impl Game {
+    /// What holds for single permanents and can't be seen on them. Those that are face down, or
+    /// about which there is nothing to tell, are not among the objects.
+    pub fn ties(&self) -> Ties<'_> {
+        let told = |o: &&Object| {
+            let nothing = o.used.is_empty() && o.spent.is_empty() && o.linked.is_empty();
+            let more = !o.stickers.is_empty() || o.paired.is_some() || o.level != 0;
+            o.face_down.is_none() && (more || !nothing)
+        };
+        Ties {
+            lasting: &self.lasting,
+            delayed: &self.delayed,
+            objects: (self.battlefield.iter().map(|id| self.obj(*id)))
+                .filter(told)
+                .map(|o| Tie {
+                    id: o.id,
+                    used: &o.used,
+                    spent: &o.spent,
+                    paired: o.paired,
+                    level: o.level,
+                    stickers: &o.stickers,
+                    linked: &o.linked,
+                })
+                .collect(),
+        }
+    }
     /// Which abilities those on the stack are, and those that `viewer` puts there next.
     pub fn abilities_behind(&self, viewer: PlayerId) -> AbilitiesBehind {
         let own = self.triggered.iter().filter(|t| t.controller == viewer);
@@ -255,11 +307,37 @@ impl Game {
             ObjKind::Ability(a) => Some(a.source),
             _ => None,
         });
+        // "One of those sorcery spells" has been in a public zone.
+        let asked = self.decision().filter(|d| d.player == viewer);
+        let effect = |c: &Choice| match c {
+            Choice::EndEffect(effect) | Choice::Offer { effect, .. } => {
+                Some(self.lasting[*effect].scope.source)
+            }
+            _ => None,
+        };
+        let options: Vec<_> = match asked.map(|d| &d.kind) {
+            Some(Kind::Select { from, .. }) => from.iter().filter_map(|e| e.object()).collect(),
+            Some(Kind::Choose { options, .. }) => options.iter().filter_map(effect).collect(),
+            _ => vec![],
+        };
+        let announced = self.stack.iter().filter_map(|id| self.obj(*id).announced.as_ref());
+        let targets = announced.flat_map(|a| a.parts.iter().flat_map(|p| p.targets.iter()));
+        let targets = targets.flatten().filter_map(|e| e.object());
+        // What is about to enter counts as gone until it is there.
+        let about = asked.and_then(|d| d.about);
+        let (voter, changed) = asked.map_or((None, vec![]), |_| self.behind_question());
         AbilitiesBehind {
-            gone: (own.map(|t| t.ability.source).chain(on_stack))
-                .filter(|id| self.obj(*id).departed.is_some())
-                .map(|id| (id, self.chars_arc(id)))
-                .collect(),
+            voter,
+            targets: changed,
+            gone: (own
+                .map(|t| t.ability.source)
+                .chain(on_stack)
+                .chain(options)
+                .chain(targets)
+                .chain(about))
+            .filter(|id| self.obj(*id).departed.is_some())
+            .map(|id| (id, self.chars_arc(id)))
+            .collect(),
             stack: (self.stack.iter())
                 .filter_map(|id| match &self.obj(*id).kind {
                     ObjKind::Ability(a) => Some((*id, a.whole.clone()?)),

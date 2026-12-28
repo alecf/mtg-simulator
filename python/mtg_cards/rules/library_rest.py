@@ -5,19 +5,14 @@ from __future__ import annotations
 import re
 
 from ..parse import Refused, Text, listing, more
+from ..tucking import tuck
 from .library import (
     ANY_NUMBER,
     chooses,
     first_rule,
-    remember,
+    forget,
     seen,
 )
-
-BOTTOM = "to: Library, bottom: true, random: true"
-
-
-def forget(t: Text) -> None:
-    remember(t, pile=None, taken=(), one=None)
 
 
 def hand_of(who: str, *like: str) -> str:
@@ -25,18 +20,6 @@ def hand_of(who: str, *like: str) -> str:
 
 
 # ---- Hands ----
-
-
-@first_rule(
-    r"(target (?:player|opponent)) discards (\w+) cards\. If fewer than \2 cards were discarded this way, you draw cards equal to the difference"
-)
-def the_difference(t: Text, m: re.Match[str]) -> list[str]:
-    who, n, slot = t.player(m[1]), t.amount(m[2]), t.new_slot()
-    forget(t)
-    return [
-        f'Discard(who: {who}, count: {n}, slot: "{slot}")',
-        f'Draw(who: You, count: Sum([{n}, Times(-1, Count(Slot("{slot}")))]))',
-    ]
 
 
 @first_rule(r"(target player) chooses a card in their hand and discards the rest")
@@ -207,7 +190,7 @@ def advice(t: Text, m: re.Match[str]) -> list[str]:
         f"If(cond: {most}, then: [{two}], or_else: [{one}])",
         f'Move(what: Slot("{taken}"), to: Hand)',
         chooses("You", f, ANY_NUMBER, ANY_NUMBER, low, False, True),
-        f'Move(what: Slot("{low}"), to: Library, bottom: true)',
+        tuck(f'Slot("{low}")', "on the bottom of your library in any order"),
     ]
 
 
@@ -256,7 +239,7 @@ def ground(t: Text, m: re.Match[str]) -> list[str]:
         f"Reveal(what: {all_})",
         f"Mill(who: {who}, count: ManaSymbols([{m[2].title()}], {all_}))",
         chooses("You", ["In(Library)", f"Among({all_})"], ANY_NUMBER, ANY_NUMBER, low, False, True),
-        f'Move(what: Slot("{low}"), to: Library, bottom: true)',
+        tuck(f'Slot("{low}")', "on the bottom of your library in any order"),
     ]
 
 
@@ -297,7 +280,7 @@ def every_copy(t: Text, m: re.Match[str]) -> list[str]:
 def dug_up(t: Text, m: re.Match[str]) -> list[str]:
     forget(t)
     return [
-        "Move(what: All([In(Graveyard), OwnedBy(You), Topmost([])]), to: Library, bottom: true)"
+        tuck("All([In(Graveyard), OwnedBy(You), Topmost([])])", "on the bottom of your library")
     ]
 
 
@@ -425,15 +408,6 @@ def worlds(t: Text, m: re.Match[str]) -> list[str]:
     ]
 
 
-@first_rule(r"put target exiled card with warp on the bottom of its owner's library")
-def warped_away(t: Text, m: re.Match[str]) -> list[str]:
-    ref = f"Target({len(t.targets)})"
-    t.targets.append("(what: [In(Exile), Has(Warp)])")
-    t.players.append(False)
-    forget(t)
-    return [f"Move(what: {ref}, to: Library, bottom: true)"]
-
-
 @first_rule(
     r"you may exile all cards from your hand face down\. If you do, put all other cards you own exiled with ~ into your hand"
 )
@@ -475,8 +449,10 @@ def clash_of_elements(t: Text, m: re.Match[str]) -> list[str]:
     owner = f'Slot("{who}")'
     return [
         f'Note(what: Owner({ref}), slot: "{who}")',
-        f"May(who: {owner}, then: [Move(what: {ref}, to: Library), Damage(to: {owner}, amount: N({m[2]}))], "
-        f"or_else: [Move(what: {ref}, to: Library, bottom: true)])",
+        f"May(who: {owner}, then: ["
+        + tuck(ref, "on top of their library")
+        + f", Damage(to: {owner}, amount: N({m[2]}))], "
+        "or_else: [" + tuck(ref, "on the bottom of your library") + "])",
     ]
 
 

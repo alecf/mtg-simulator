@@ -1,0 +1,24 @@
+// Widespread Panic | e088165f
+(name: "Widespread Panic", mana_cost: "{2}{R}", types: [Enchantment], abilities: [Triggered(when: Shuffles(who: Players, own: true), body: (effects: [Choose(who: TriggeringPlayer, from: [In(Hand), OwnedBy(TriggeringPlayer)], slot: "it"), Move(what: Slot("it"), to: Library)]))])
+
+- your own search
+me: Widespread Panic
+me hand: Rampant Growth; Shock; Opt
+cast Rampant Growth -> Wastes; Shock
+= me hand Opt
+= me top Shock
+
+- the opponent's
+me: Widespread Panic
+opp hand: Rampant Growth; Shock; Opt
+start: opp main
+opp cast Rampant Growth -> Wastes; Opt
+= opp hand Shock
+
+- one that another's spell causes
+me: Widespread Panic
+me hand: Path to Exile; Shock
+opp: Hill Giant
+opp hand: Opt
+cast Path to Exile -> Hill Giant; yes; Wastes
+= opp hand Opt

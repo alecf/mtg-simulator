@@ -5,6 +5,7 @@ import re
 from copy import deepcopy
 
 from ..parse import AFTER, NUM, Refused, Text, listing, more, number, rule
+from ..tucking import tuck
 from .library import pick, remember, seen
 
 # ---- Several chosen targets ----
@@ -97,20 +98,6 @@ def others_become(t: Text, m: re.Match[str]) -> list[str]:
     if not found.startswith("BecomeCopy(of: "):
         raise Refused(m[0])
     return [found.replace("BecomeCopy(", f"BecomeCopy(what: All({what}), ", 1)]
-
-
-@rule(
-    r"(it|that creature|target [^.,]+?) deals damage equal to its power to each other creature"
-    r"( and each (player|opponent))?"
-)
-def hits_the_others(t: Text, m: re.Match[str]) -> list[str]:
-    one = t.thing(m[1])
-    if not one.startswith("Target("):
-        raise Refused(m[0])
-    to = f"All([Type(Creature), Not(Among({one}))])"
-    if m[2]:
-        to = f"Each([{to}, {m[3].title()}s])"
-    return [f"Damage(source: {one}, to: {to}, amount: Power({one}))"]
 
 
 # ---- Kinds ----
@@ -278,23 +265,6 @@ def as_much_as_rolled(t: Text, m: re.Match[str]) -> list[str]:
     return ['LoseLife(who: You, amount: Stored("roll"))']
 
 
-@more("condition", rf"you've rolled (an?|{NUM} or more dice)(?: (\d+))? this turn")
-def rolled_now(t: Text, m: re.Match[str]) -> str:
-    if (m[1] in ("a", "an")) != bool(m[2]):
-        raise Refused(m[0])
-    if m[2]:
-        return f"Happened(when: Rolls(who: You, result: {m[2]}))"
-    return f"Compare(HowOften(when: Rolls(who: You)), Ge, {number(m[1].split()[0])})"
-
-
-@more("event", r"you roll an? (\d+) or higher")
-def rolls_high(t: Text, m: re.Match[str]) -> str:
-    high = f"Compare(TriggeringAmount, Ge, N({m[1]}))"
-    if high not in t.provided:
-        t.provided.append(high)
-    return "Rolls(who: You)"
-
-
 @more("condition", r"the roll was (\d+) or higher")
 def roll_was(t: Text, m: re.Match[str]) -> str:
     if not t.when.startswith("Rolls(") or t.together:
@@ -338,7 +308,7 @@ WITH_PILES: list[tuple[str, list[str]]] = [
     (r"put a card from the chosen pile into your hand, then put all other cards revealed this way "
      r"on the bottom of your library in any order",
      [f'Choose(from: [In(Library), Among({A})], slot: "it")', 'Move(what: Slot("it"), to: Hand)',
-      f'Move(what: Those(Each([{A}, {B}]), [In(Library)]), to: Library, bottom: true)']),
+      tuck(f'Those(Each([{A}, {B}]), [In(Library)])', "on the bottom of your library in any order")]),
 ]  # fmt: skip
 CARDS = r"those cards|them"
 
@@ -380,10 +350,8 @@ def piles(t: Text, m: re.Match[str]) -> list[str]:
     by = "by: Opponents, " if them else ""
     who = "" if chooser == "You" else f"chooser: {chooser}, "
     if chooser == "Opponents":
-        # You say which one. The text has it after the piles, but `Piles` needs to know it. Nobody
-        # else does or learns anything between these two choices of yours. [CR 608.2c, 608.2d]
-        first = [*first, 'Choose(from: [Opponent], slot: "whose pile")']
-        who = 'chooser: Slot("whose pile"), '
+        # You say which one, once there are piles. [CR 608.2c]
+        who = "chooser: Opponents, "
     t.unclear = t.gone = True
     return [*first, f'Piles(what: {what}, {by}{who}slot: "one", other: "two")', *does]
 
@@ -416,12 +384,30 @@ def brought(t: Text, p: str) -> list[str]:
     raise Refused(p)
 
 
+def piles_of_all(who: str, what: str) -> list[str]:
+    """Each of these players separates their own into two: all the first piles, and all the others."""
+    own = f'Separate(what: All({what}, ControlledBy(Slot("p"))]), by: Slot("p"), slot: "one", other: "two")'
+    keep = 'Note(what: Each([Slot("first"), Slot("one")]), slot: "first"), Note(what: Each([Slot("second"), Slot("two")]), slot: "second")'
+    return [f'ForEach(what: {who}, slot: "p", do: [{own}, {keep}])']
+
+
+def pile_of(who: str, chooser: str = "") -> str:
+    a, b = (f'Those(Slot("{x}"), [ControlledBy(Slot("{who}"))])' for x in ("first", "second"))
+    return f'ChoosePile(of: ({a}, {b}), {chooser}slot: "one", other: "two")'
+
+
 @rule(
-    r"each (?:opponent|player) separates (?:.+?) they control into two piles\. For each (?:opponent|player), .+"
+    r"each opponent separates the creatures they control into two piles\. For each opponent, you "
+    r"choose one of their piles\. Each opponent sacrifices the creatures in their chosen pile"
 )
 def piles_of_each(t: Text, m: re.Match[str]) -> list[str]:
-    """All of them separate before the first pile is chosen, and `Piles` is both. [CR 608.2c]"""
-    raise Refused("several players who separate before one chooses")
+    # All have separated theirs before the first pile is chosen. [CR 101.4, 608.2c]
+    keep = f'Note(what: Each([Slot("gone"), {A}]), slot: "gone")'
+    return [
+        *piles_of_all("Opponents", "[Type(Creature)"),
+        f'ForEach(what: Opponents, slot: "p", do: [{pile_of("p")}, {keep}])',
+        'Sacrifice(who: Opponents, what: [Among(Slot("gone"))], count: N(1000))',
+    ]
 
 
 # ---- Cards that somebody else chooses ----

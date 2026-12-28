@@ -7,8 +7,9 @@ from __future__ import annotations
 import re
 
 from ..parse import COUNTERS, NUM, Refused, Text, listing, more, number, rule
+from ..words import STATS
 from .effects_compare import number_of
-from .effects_values import STATS, one
+from .effects_values import one
 
 NEXT = "until: NextTurn(You)"
 
@@ -37,57 +38,7 @@ def one_of_each_kind(t: Text, m: re.Match[str]) -> list[str]:
     return [f"{m[1].title()}({each})"]
 
 
-# ---- Several that deal damage ----
-
-
-@rule(
-    r"((?:up to (?:two|three|four)|one or two|two|three|any number of) target (?:[^,.\"]+? )?creatures (?:you control|your team controls)(?: with [a-z ]+)?) "
-    r"each deals? damage equal to their power to ((?:another |up to one (?:other )?)?target [^,.\"]+|any target)"
-)
-def each_hits(t: Text, m: re.Match[str]) -> list[str]:
-    """Each of them is the source of its own damage, and all of it is dealt at once. [CR 120.1, 608.2]"""
-    if t.targets:
-        raise Refused(m[0])
-    who = t.target(m[1])
-    other = re.match(r"another |up to one other ", m[2])
-    to = t.target(re.sub(r"\b(?:another |other )", "", m[2]))
-    if (who, to) != ("Target(0)", "Target(1)") or any(t.players[:1]):
-        raise Refused(m[0])
-    if other:
-        t.targets[1] = t.targets[1].replace("(what: [", "(what: [Not(Among(Target(0))), ", 1)
-    t.unclear = True
-    return ['Damage(source: Target(0), to: Target(1), amount: Power(Slot("source")))']
-
-
 # ---- For a time ----
-
-
-@rule(
-    r"(that creature's|that permanent's|its) (owner|controller) can't cast (?:creature )?spells with the same name as "
-    r"(?:that creature|that permanent|it) (until your next turn|this turn)"
-)
-def not_again(t: Text, m: re.Match[str]) -> list[str]:
-    """What has gone back is compared as it last was. [CR 608.2h]"""
-    if len(t.targets) != 1 or t.players != [False] or t.unclear or "max" in t.targets[0]:
-        raise Refused(m[0])
-    who = f"{m[2].title()}(Target(0))"
-    end = f", {NEXT}" if "next" in m[3] else ""
-    return [
-        f"Rules(rules: [Cant(what: Use(Spells(cast_by: {who}, what: [NameOf(Target(0))])))]{end})"
-    ]
-
-
-@rule(
-    r"until your next turn, ((?:creatures your opponents control|each creature|all creatures)) attacks? each combat if "
-    r"able and attacks? a player other than you if able"
-)
-def drawn_away(t: Text, m: re.Match[str]) -> list[str]:
-    """It isn't about certain creatures, so it goes for those that come later as well. [CR 611.2c]"""
-    what = "[Type(Creature)" + (", ControlledBy(Opponents)]" if "opponents" in m[1] else "]")
-    away = "Those(Players, [Player, Not(Among(You))])"
-    return [
-        f"Rules(rules: [Must(what: Attack(what: {what})), Must(what: Attack(what: {what}, whom: {away}))], {NEXT})"
-    ]
 
 
 @rule(r"goad (all [^,.\"]+)\. [Uu]ntil your next turn, those creatures can't block")
@@ -113,18 +64,6 @@ def while_it_has_that(t: Text, m: re.Match[str]) -> list[str]:
         raise Refused(m[0])
     still = f'While(Is({who}, [HasCounter("{m[2]}")]))'
     return [f"Lasting(what: {who}, does: [Control(You)], until: {still})"]
-
-
-@rule(r"at the beginning of the next end step, destroy (it|that creature) if it attacked this turn")
-def if_it_attacked(t: Text, m: re.Match[str]) -> list[str]:
-    who = one(t, m[1])
-    if who == "This":
-        raise Refused(m[0])
-    then = 'If(cond: Is(Slot("later"), [Attacked]), then: [Destroy(Slot("later"))])'
-    return [
-        f'Note(what: {who}, slot: "later")',
-        f"Delayed(ability: (when: Step(step: End, whose: Players), body: (effects: [{then}])))",
-    ]
 
 
 def settled(t: Text, said: str) -> tuple[str, str]:
@@ -168,21 +107,6 @@ def the_creature(t: Text, m: re.Match[str]) -> str:
     ):
         raise Refused(m[0])
     return "Triggering"
-
-
-@rule(
-    r"target attacking creature gets \+(\d+)/\+(\d+) until end of turn for each other attacking creature"
-)
-def for_the_others(t: Text, m: re.Match[str]) -> list[str]:
-    """Other than the target."""
-    who = t.target("target attacking creature")
-    many = f"Count(All([Type(Creature), Attacking, Not(Among({who}))]))"
-    size = [
-        f"{name}: {many if n == '1' else f'Times({n}, {many})'}"
-        for name, n in (("power", m[1]), ("toughness", m[2]))
-        if n != "0"
-    ]
-    return [f"Lasting(what: {who}, does: [Boost({', '.join(size)})])"]
 
 
 # ---- Copies ----
@@ -266,7 +190,7 @@ def until_combat_ends(t: Text, m: re.Match[str]) -> list[str]:
         made = made[:-1] + ', slot: "made")'
     does = 'Move(what: Slot("made"), to: Exile)'
     if m[3].lower() == "sacrifice":
-        does = 'Sacrifice(who: You, what: [Among(Slot("made"))])'
+        does = 'Sacrifice(who: You, what: [Among(Slot("made"))], count: N(1000))'
     later = f"Delayed(ability: (when: Step(step: EndCombat, whose: Players), body: (effects: [{does}])))"
     t.made = None
     return [f"May(then: [{made}, {later}])"] if m[1] else [made, later]
@@ -292,12 +216,6 @@ def whichever_is_more(t: Text, m: re.Match[str]) -> list[str]:
     return [
         f"If(cond: Compare({a}, Ge, {b}), then: {listing(ways[0])}, or_else: {listing(ways[1])})"
     ]
-
-
-@rule(r"you gain half X life and draw half X cards\. Round down each time")
-def half_of_each(t: Text, m: re.Match[str]) -> list[str]:
-    n = f"Half(of: {t.x()})"
-    return [f"GainLife(who: You, amount: {n})", f"Draw(who: You, count: {n})"]
 
 
 @rule(r"each opponent creates X minus one ([^\"]+)")

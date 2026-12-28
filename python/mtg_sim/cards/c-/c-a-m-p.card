@@ -1,0 +1,40 @@
+// C.A.M.P. | 2d684242
+(name: "C.A.M.P.", mana_cost: "{3}", types: [Artifact], subtypes: ["Fortification"], abilities: [Triggered(when: TappedForMana(what: [Among(Host(This))]), body: (targets: [(what: [Type(Creature), ControlledBy(You)])], effects: [PutCounters(kind: "+1/+1", on: Target(0)), If(cond: AnyOf([AllOf([Compare(TriggeringMana([White]), Ge, N(1)), Is(Target(0), [Color(White)])]), AllOf([Compare(TriggeringMana([Blue]), Ge, N(1)), Is(Target(0), [Color(Blue)])]), AllOf([Compare(TriggeringMana([Black]), Ge, N(1)), Is(Target(0), [Color(Black)])]), AllOf([Compare(TriggeringMana([Red]), Ge, N(1)), Is(Target(0), [Color(Red)])]), AllOf([Compare(TriggeringMana([Green]), Ge, N(1)), Is(Target(0), [Color(Green)])])]), then: [Create(token: Named(Junk))])])), Named(word: Fortify, cost: [Mana("{3}")])])
+
+- white
+me lands: 1 Wastes
+me: Plains; C.A.M.P. (on Plains); Savannah Lions
+activate Plains -> Savannah Lions
+= me count Junk 1
+
+- blue
+me lands: 1 Wastes
+me: Island; C.A.M.P. (on Island); Fugitive Wizard
+activate Island -> Fugitive Wizard
+= me count Junk 1
+
+- black
+me lands: 1 Wastes
+me: Swamp; C.A.M.P. (on Swamp); Walking Corpse
+activate Swamp -> Walking Corpse
+= me count Junk 1
+
+- red
+me lands: 1 Wastes
+me: Mountain; C.A.M.P. (on Mountain); Hill Giant
+activate Mountain -> Hill Giant
+= me count Junk 1
+
+- a creature of the color of the mana
+me lands: 1 Plains
+me: Forest; C.A.M.P. (on Forest); Llanowar Elves; Memnite
+activate Forest -> Llanowar Elves
+= Llanowar Elves 2/2
+= me count Junk 1
+
+- another color
+me lands: 1 Plains
+me: Forest; C.A.M.P. (on Forest); Hill Giant
+activate Forest
+= Hill Giant 4/4
+= me count Junk 0

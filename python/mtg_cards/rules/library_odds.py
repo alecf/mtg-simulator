@@ -4,31 +4,9 @@ from __future__ import annotations
 
 import re
 
-from ..parse import (
-    NUM,
-    Parser,
-    Refused,
-    Text,
-    all_of,
-    found_for_each,
-    line_rule,
-    listing,
-    more,
-    one_of,
-    rule,
-)
-from .library import (
-    PLACE,
-    Cards,
-    first_rule,
-    kind_of,
-    known,
-    pick,
-    place,
-    put,
-    remember,
-    seen,
-)
+from ..parse import Parser, Refused, Text, found_for_each, line_rule, listing, more, one_of, rule
+from ..tucking import tuck
+from .library import PLACE, Cards, first_rule, kind_of, pick, place, put, remember, seen
 
 # ---- Where this card itself goes ----
 
@@ -45,28 +23,7 @@ def never_buried(p: Parser, m: re.Match[str]) -> list[str]:
     ]
 
 
-@line_rule(r"((?:\{\w+\})+): Put this card from your hand onto the battlefield( tapped)?\.")
-def out_of_hand(p: Parser, m: re.Match[str]) -> list[str]:
-    """It isn't played, and it works only there. [CR 113.6m]"""
-    paid, _ = Text(p).cost(m[1])
-    how = ", tapped: true" if m[2] else ""
-    body = f"(effects: [Move(what: This, to: Battlefield{how})])"
-    return [f"Activated(cost: {listing(paid)}, zone: Hand, body: {body})"]
-
-
 # ---- Conditions ----
-
-
-@more(
-    "condition", rf"(an opponent|a player) (lost|was dealt) ({NUM}) or more (life|damage) this turn"
-)
-def hurt_so_much(t: Text, m: re.Match[str]) -> str:
-    """One of them by that much, not all of them together."""
-    if (m[2] == "lost") != (m[4] == "life"):
-        raise Refused(m[0])
-    who = "Opponents" if m[1] == "an opponent" else "Players"
-    each = "LifeLost" if m[4] == "life" else "DamageTaken"
-    return f'Compare(Most(of: {who}, each: {each}(Slot("it"))), Ge, {t.amount(m[3])})'
 
 
 @more("condition", r"another ([A-Z]\w+) was returned this way")
@@ -98,7 +55,7 @@ def paid_or_put_back(t: Text, m: re.Match[str]) -> list[str]:
         "Choose(from: [In(Hand), OwnedBy(You), DrawnNow], min: N(2), max: N(2), "
         f'slot: "{both}"), '
         f'ForEach(what: Slot("{both}"), slot: "{one}", do: [MayPay(cost: [Life(N({m[1]}))], '
-        f'or_else: [Move(what: Slot("{one}"), to: Library)])])])'
+        "or_else: [" + tuck(f'Slot("{one}")', "on top of your library") + "])])])"
     ]
 
 
@@ -128,7 +85,8 @@ def both_find_one(t: Text, m: re.Match[str]) -> list[str]:
         f'ForEach(what: {who}, slot: "{one}", do: ['
         f'Search(who: Slot("{one}"), slot: "{card}"), '
         f'Shuffle(who: Slot("{one}"), except: Some(Slot("{card}"))), '
-        f'Move(what: Slot("{card}"), to: Library)])'
+        + tuck(f'Slot("{card}")', "on top of your library")
+        + "])"
     ]
 
 
@@ -155,22 +113,6 @@ def there_or_in_hand(t: Text, m: re.Match[str]) -> list[str]:
         f'Move(what: Slot("{second}"), to: Hand)])',
     ]
     return [*out, *put(t, rest, place(t, m[4], "You"))]
-
-
-@first_rule(
-    r"you may put (an? [^.,]*?card) from among them onto the battlefield\. If that card has mana value "
-    r"(\d+) or less, it enters with (\w+) additional (\+1/\+1) counters on it"
-)
-def with_more_if_small(t: Text, m: re.Match[str]) -> list[str]:
-    """The counters are there as it enters. [CR 614.1c]"""
-    found, card, _ = pick(t, f"{m[1]} from among them", "You", True)
-    more_ = f', counters: [("{m[4]}", {t.amount(m[3])})]'
-    return [
-        *found,
-        f"If(cond: Is({card.ref}, [ManaValue(Le, N({m[2]}))]), "
-        f"then: [Move(what: {card.ref}, to: Battlefield{more_})], "
-        f"or_else: [Move(what: {card.ref}, to: Battlefield)])",
-    ]
 
 
 @first_rule(r"you may exile (an? [^.,]*?card) from among them")
@@ -218,56 +160,10 @@ def lands_from_exile(t: Text, m: re.Match[str]) -> list[str]:
     ]
 
 
-@rule(
-    r"you may return (target [^.]+? card) from your graveyard to your hand\. If that land is an? "
-    r"([A-Z]\w+), you may return that ([a-z ]*?)card to the battlefield instead"
-)
-def there_instead(t: Text, m: re.Match[str]) -> list[str]:
-    if "Moves(" not in t.when or "to: Battlefield" not in t.when:
-        raise Refused(m[0])
-    ref = t.target(f"{m[1]} from your graveyard")
-    hand = f"May(then: [Move(what: {ref}, to: Hand)])"
-    return [
-        f"If(cond: Is(Triggering, [{t.filters(m[2])[0]}]), "
-        f"then: [May(then: [Move(what: {ref}, to: Battlefield)], or_else: [{hand}])], "
-        f"or_else: [{hand}])"
-    ]
-
-
 @rule(r"return all creatures to their owners' hands except for ([A-Z][^.]+)")
 def all_but_some(t: Text, m: re.Match[str]) -> list[str]:
     kinds = [t.filters(x)[0] for x in re.split(r", and |, | and ", m[1])]
     return [f"Move(what: All([Type(Creature), Not({one_of(kinds)})]), to: Hand)"]
-
-
-# ---- What an event is about ----
-
-
-@rule(r"put (them|one of them) onto the battlefield( tapped)?( under your control)?")
-def there_they_go(t: Text, m: re.Match[str]) -> list[str]:
-    """ "Whenever one or more creature cards are put into your graveyard from your library": as far as
-    they are still there."""
-    if not t.when.startswith("Moves(") or "to: Graveyard" not in t.when or seen(t).pile:
-        raise Refused(m[0])
-    if "OwnedBy(You)" not in t.when and not m[3]:
-        raise Refused(m[0])
-    how = (", tapped: true" if m[2] else "") + (", under: You" if m[3] else "")
-    there = "Those(Now(Triggering), [In(Graveyard)])"
-    if m[1] == "them":
-        return [f"Move(what: {there}, to: Battlefield{how})"]
-    slot = t.new_slot()
-    return [
-        f'Choose(from: [In(Graveyard), Among({there})], slot: "{slot}")',
-        f'Move(what: Slot("{slot}"), to: Battlefield{how})',
-    ]
-
-
-@rule(r"you may put that card from a graveyard onto the battlefield under your control")
-def taken_from_there(t: Text, m: re.Match[str]) -> list[str]:
-    if not t.when.startswith(("AnyOf([Sacrifices(", "Sacrifices(", "Discards(")):
-        raise Refused(m[0])
-    there = "Those(Now(Triggering), [In(Graveyard)])"
-    return [f"May(then: [Move(what: {there}, to: Battlefield, under: You)])"]
 
 
 # ---- For each of those that something was done to ----
@@ -311,7 +207,10 @@ def trickery(t: Text, m: re.Match[str]) -> list[str]:
         f"ExileUntil(who: {who}, until: [Not(Type(Land)), OtherNameThan({ref})], "
         f'slot: "{card}", all: "{all_}")',
         f'CastFree(who: {who}, what: Slot("{card}"))',
-        f'Move(what: Those(Slot("{all_}"), [In(Exile)]), to: Library, bottom: true, random: true)',
+        tuck(
+            f'Those(Slot("{all_}"), [In(Exile)])',
+            "on the bottom of their library in a random order",
+        ),
     ]
 
 
@@ -325,7 +224,8 @@ def second_time(t: Text, m: re.Match[str]) -> list[str]:
     cond = f'AllOf([WasCastFrom(Hand), Compare(SoFar(You, CastsOf("{t.cards.name}")), Ge, N(2))])'
     return [
         f"If(cond: {cond}, then: [WinGame(You)], or_else: ["
-        f"Move(what: This, to: Library, nth: 7), GainLife(who: You, amount: N({m[1]}))])"
+        + tuck("This", "into its owner's library seventh from the top")
+        + f", GainLife(who: You, amount: N({m[1]}))])"
     ]
 
 
@@ -398,37 +298,7 @@ def drain_if_you_like(t: Text, m: re.Match[str]) -> list[str]:
 
 
 @first_rule(
-    r"[Tt]arget player loses (\d+) life unless they (sacrifice an? [^.]+? of their choice) or (discard a "
-    r"card)"
-)
-def loses_unless(t: Text, m: re.Match[str]) -> list[str]:
-    who = t.target("target player")
-    kind = t.filters(re.sub(r"^sacrifice an? | of their choice$", "", m[2]))
-    costs = f"OneOf([[Sacrifice(what: {listing(kind)})], [Discard(what: [])]])"
-    return [
-        f"MayPay(who: {who}, cost: [{costs}], or_else: [LoseLife(who: {who}, amount: N({m[1]}))])"
-    ]
-
-
-@more(
-    "filters",
-    r"((?:[a-z]+, )*[a-z]+),? or ([a-z]+) ([a-z]+)( an opponent controls| you control| you don't control)?",
-)
-def last_one_only(t: Text, m: re.Match[str]) -> list[str]:
-    """ "Artifact, enchantment, or nonbasic land": only the land has to be nonbasic."""
-    kinds = m[1].split(", ")
-    types = "creature|artifact|enchantment|land|planeswalker|battle"
-    if not all(re.fullmatch(types, x) for x in (*kinds, m[3])):
-        raise Refused(m[0])
-    if m[2] not in ("nonbasic", "tapped", "untapped", "attacking", "blocking", "legendary"):
-        raise Refused(m[0])
-    each = [f"Type({x.title()})" for x in kinds]
-    last = all_of(t.filters(f"{m[2]} {m[3]}"))
-    return [one_of([*each, last]), *(t.filters(f"permanent{m[4]}") if m[4] else [])]
-
-
-@first_rule(
-    r"((?:[Pp]ut|[Rr]eturn) [^.]+ battlefield[^.]*)\. (?:That creature is|It's) an? (white|blue|black|red|green) "
+    r"((?:[Pp]ut|[Rr]eturn) [^.]+ battlefield[^.]*)\. (?:That creature is|It's|Each of those creatures is) an? (white|blue|black|red|green) "
     r"([A-Z]\w+) in addition to its other colors and types"
 )
 def as_a_zombie(t: Text, m: re.Match[str]) -> list[str]:
@@ -441,24 +311,3 @@ def as_a_zombie(t: Text, m: re.Match[str]) -> list[str]:
     kind = t.subtype(m[3]).removeprefix("Subtype(").removesuffix(")")
     being = f"[Colors(colors: [{m[2].title()}], keep: true), Subtypes(types: [{kind}], keep: true)]"
     return [*found[:-1], f"{found[-1][:-1]}, being: {being})"]
-
-
-@first_rule(
-    r"([Cc]reate an? [^.\"]+ token[^.\"]*)\. When that token leaves the battlefield, "
-    r"(put the exiled card into your hand)"
-)
-def until_it_leaves(t: Text, m: re.Match[str]) -> list[str]:
-    """[CR 603.7a]"""
-    card = known(t, "the exiled card")
-    if not card or card.many or not card.ref.startswith("Slot("):
-        raise Refused(m[0])
-    found = t.clause(m[1])
-    if not found[-1].startswith("Create(") or "slot:" in found[-1] or "count:" in found[-1]:
-        raise Refused(m[0])
-    slot = t.new_slot()
-    return [
-        *found[:-1],
-        f'{found[-1][:-1]}, slot: "{slot}")',
-        f'Delayed(ability: (when: Moves(what: [Among(Slot("{slot}"))], from: Battlefield), '
-        f"body: (effects: [Move(what: {card.ref}, to: Hand)])))",
-    ]

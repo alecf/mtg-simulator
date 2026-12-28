@@ -1,0 +1,23 @@
+// Chorus of the Conclave | 1fecb71e
+(name: "Chorus of the Conclave", mana_cost: "{4}{G}{G}{W}{W}", supertypes: [Legendary], types: [Creature], subtypes: ["Dryad"], power: 3, toughness: 8, abilities: [Landwalk([Subtype("Forest")]), AsCast(of: Spells(cast_by: You, what: [Type(Creature)]), gain: [Gain([OptionalCost(name: "chorus", cost: [Mana("{1}")], repeat: true), Replace(would: Enter(), does: [Counters(kind: "+1/+1", count: TimesPaid("chorus"))])])])])
+
+- three more mana
+me: Chorus of the Conclave
+me hand: Grizzly Bears
+cast Grizzly Bears -> Optional cost 1; Optional cost 1; Optional cost 1
+= Grizzly Bears 5/5
+= me untapped 15
+
+- none
+me: Chorus of the Conclave
+me hand: Grizzly Bears
+cast Grizzly Bears
+= Grizzly Bears 2/2
+= me untapped 18
+
+- two of them, each with its own
+me: Mirror Gallery; Chorus of the Conclave; Chorus of the Conclave
+me hand: Grizzly Bears
+cast Grizzly Bears -> Optional cost 1; Optional cost 1; Optional cost 3
+= Grizzly Bears 5/5
+= me untapped 15

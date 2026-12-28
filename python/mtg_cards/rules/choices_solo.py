@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import re
 
-from ..parse import Text, more, rule
+from ..parse import Text, rule
 from .choices_apart import later
 from .choices_lone import Table, any_of, as_said, when
 from .choices_single import look, pick
@@ -95,15 +95,6 @@ SOLO: Table = {
             'Lasting(what: Slot("all"), does: [Gain([Keyword(Vigilance)])])]))])'
         ],
     ),
-    "put a +1/+1 counter on each creature you control that didn't attack or enter this turn. Untap those creatures": (
-        "",
-        [],
-        [
-            f'Note(what: All([{CREATURE}, ControlledBy(You), Not(Attacked), Not(EnteredNow)]), slot: "all")',
-            'PutCounters(kind: "+1/+1", on: Slot("all"))',
-            'Untap(Slot("all"))',
-        ],
-    ),
     "each player exiles a card from their graveyard. When one or more nonland cards are exiled this way, put that many +1/+1 "
     "counters on target attacking creature": (
         "",
@@ -131,19 +122,6 @@ SOLO: Table = {
             'Lasting(what: Target(0), does: [Name("Vitu-Ghazi"), Supertypes(add: [Legendary]), '
             'CardTypes(types: [Creature], keep: true), Subtypes(types: ["Elemental"], keep: true), '
             f"Base(power: N(0), toughness: N(0)), Gain([Keyword(Haste)])], {STAYS})",
-        ],
-    ),
-    "put a +1/+1 counter on target creature you control if its power is 4 or greater. Then that creature gets +1/+1 until end of "
-    "turn and fights target creature you don't control": (
-        "",
-        [
-            f"(what: [{CREATURE}, ControlledBy(You)])",
-            f"(what: [{CREATURE}, Not(ControlledBy(You))])",
-        ],
-        [
-            when("Is(Target(0), [Power(Ge, N(4))])", ['PutCounters(kind: "+1/+1", on: Target(0))']),
-            "Lasting(what: Target(0), does: [Boost(power: N(1), toughness: N(1))])",
-            "Fight(Target(0), Target(1))",
         ],
     ),
     "choose another target creature. If that creature has haste and ~ doesn't, put a haste counter on ~. Do the same for flying, "
@@ -179,10 +157,7 @@ SOLO: Table = {
     "for each Rat you control, create a Wicked Role token attached to that Rat": (
         "also",
         [],
-        [
-            'ForEach(what: All([Subtype("Rat"), ControlledBy(You)]), slot: "rat", do: ['
-            'Create(token: Named(WickedRole), attached: Slot("rat"))])'
-        ],
+        ['Create(token: Named(WickedRole), attached: All([Subtype("Rat"), ControlledBy(You)]))'],
     ),
     "you may have target opponent gain control of target permanent you control. When you do, create a 1/1 white Ally creature token. "
     "Put a +1/+1 counter on that token for each permanent you own that your opponents control": (
@@ -369,7 +344,8 @@ SOLO: Table = {
         "",
         [f"(what: [{CREATURE}, Not(Token), OwnedBy(You)])"],
         [
-            'Move(what: Each([Target(0), Top(count: N(2))]), to: Exile, face_down: (), slot: "it")',
+            "Did(act: Pile, who: You)",
+            'Move(what: Each([Target(0), Top(count: N(2))]), to: Exile, random: true, face_down: (), slot: "it")',
             f"Move(what: {IT}, to: Battlefield, under: You, tapped: true, face_down: (cloak: true))",
         ],
     ),
@@ -421,6 +397,7 @@ SOLO: Table = {
         "",
         [],
         [
+            "Did(act: Pile, who: You)",
             'Move(what: Top(count: N(4)), to: Exile, face_down: (), slot: "down")',
             'Move(what: Top(count: N(4)), to: Exile, slot: "up")',
             OPPONENT,
@@ -509,15 +486,6 @@ SOLO: Table = {
             'Draw(who: You, count: Power(Slot("gone")))])'
         ],
     ),
-    "when it dies under your control this turn, draw two cards": (
-        "also",
-        [],
-        [
-            'Note(what: Target(0), slot: "it")',
-            f"Delayed(this_turn: true, next: true, ability: (when: Moves(what: [Among({IT}), ControlledBy(You)], "
-            "from: Battlefield, to: Graveyard), body: (effects: [Draw(who: You, count: N(2))])))",
-        ],
-    ),
     "that player may draw an additional card. If they do, spells they cast this turn cost {2} more to cast": (
         "Step(",
         [],
@@ -527,11 +495,6 @@ SOLO: Table = {
             f"May(who: {HERS}, then: [Draw(who: {HERS}), "
             'Rules(rules: [CostChange(of: Spells(cast_by: Slot("they")), by: More([Mana("{2}")]))])])',
         ],
-    ),
-    "defending player sacrifices a creature of their choice that's blocking it": (
-        "",
-        [],
-        [f"Sacrifice(who: Defender, what: [{CREATURE}, BlockingWhat(Triggering)])"],
     ),
     "you may attach an Equipment you control to that creature. If you do, unattach it at the beginning of the next end step": (
         "also",
@@ -545,14 +508,6 @@ SOLO: Table = {
                     later(END, 'Unattach(Slot("tool"))'),
                 ],
             )
-        ],
-    ),
-    "exile all artifacts, creatures, and lands from the battlefield, all cards from all graveyards, and all cards from all hands": (
-        "",
-        [],
-        [
-            f"Move(what: Each([All([OneOf([Type(Artifact), {CREATURE}, {LAND}])]), All([In(Graveyard)]), All([In(Hand)])]), "
-            "to: Exile)"
         ],
     ),
     "switch the power and toughness of each of any number of target creatures until end of turn": (
@@ -630,9 +585,3 @@ SOLO: Table = {
 @rule(any_of(SOLO))
 def solo(t: Text, m: re.Match[str]) -> list[str]:
     return as_said(SOLO, t, m)
-
-
-@more("condition", r"(?:it|he|she|~) wasn't an? ([A-Z][a-z]+)")
-def was_not_one(t: Text, m: re.Match[str]) -> str:
-    """ "When ~ dies, if he wasn't a Spirit": as it was on the battlefield."""
-    return t.condition(f"it was a {m[1]}").join(("Not(", ")"))

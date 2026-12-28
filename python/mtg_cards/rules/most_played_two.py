@@ -14,7 +14,6 @@ ENTERS = "Moves(what: [This], to: Battlefield)"
 #: Not the ability that is resolving.
 OTHERS = 'Not(Where(IsResolving(Slot("candidate"))))'
 LOCKED = 'Where(Compare(UnlockedDoors(Slot("candidate")), Lt, N(2)))'
-DIES = "Moves(what: [This], from: Battlefield, to: Graveyard)"
 
 
 def aim(t: Text, target: str) -> None:
@@ -126,14 +125,6 @@ def first_aimed(p: Parser, m: re.Match[str]) -> list[str]:
     return [f'CostChange(of: {of}, by: Less(mana: "{{2}}"), only_if: TurnOf(You))']
 
 
-@line_rule(r"\{T\}: Draw a card\. Activate only if you've paid or lost four or more \{E\} this turn\.")  # fmt: skip
-def spent_energy(p: Parser, m: re.Match[str]) -> list[str]:
-    """Paying them is losing them, too. [CR 107.14]"""
-    lost = 'HowMuch(when: CountersRemoved(kind: "energy", what: [Among(You)]))'
-    cond = f"Compare({lost}, Ge, N(4))"
-    return [f"Activated(cost: [Tap], only_if: {cond}, body: (effects: [Draw(who: You)]))"]
-
-
 @line_rule(r"Whenever you attack with creatures with total power (\d+) or greater, (.+)")
 def strong_attack(p: Parser, m: re.Match[str]) -> list[str]:
     when = f"AttacksWith(who: You, power: {m[1]})"
@@ -153,14 +144,6 @@ def limitless(p: Parser, m: re.Match[str]) -> list[str]:
     ]
     when = 'Sacrifices(who: You, what: [Not(Token), Subtype("Elemental")])'
     return [f"Triggered(when: {when}, body: (effects: {listing(does)}))"]
-
-
-@line_rule(r"When ~ dies, you may pay \{X\}\. If you do, return another target Zombie creature card with mana value X from your graveyard to the battlefield\.")  # fmt: skip
-def relentless(p: Parser, m: re.Match[str]) -> list[str]:
-    """Whoever chooses the target chooses X with it, and pays as this resolves."""
-    target = f'(what: [In(Graveyard), OwnedBy(You), {CREATURE}, Subtype("Zombie"), Other])'
-    pay = "MayPay(cost: [Generic(ManaValue(Target(0)))], then: [Move(what: Target(0), to: Battlefield)])"
-    return [f"Triggered(when: {DIES}, body: (targets: [{target}], effects: [{pay}]))"]
 
 
 @line_rule(r"Equipped creature has \"\{1\}\{R\}, \{T\}, Unattach ([^:\"]+): It deals 3 damage to any target\. Return \1 to its owner's hand\.\"")  # fmt: skip

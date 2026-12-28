@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 
 from ..parse import Refused, Text, found_for_each, listing, more, rule
+from ..tucking import shuffled_in, top_or_bottom, tuck
 from .choices_single import announce
 
 CREATURE = "Type(Creature)"
@@ -21,24 +22,13 @@ def later(when: str, *does: str) -> str:
 #: The text, how the event has to begin that it is about, the targets, and what it does. "also": it
 #: comes after something with a target, and isn't about that.
 APART: dict[str, tuple[str, list[str], list[str]]] = {
-    "choose up to three target creature cards with total mana value 8 or less in your graveyard. Return each of them to the "
-    "battlefield with a necrodermis counter on it. They're artifacts in addition to their other types": (
-        "",
-        [
-            f"(what: {MINE}{CREATURE}], min: N(0), max: N(3), together: [Total(ManaValue, Le, N(8))])"
-        ],
-        [
-            # They are that as they enter. [CR 611.2e]
-            'Move(what: Target(0), to: Battlefield, counters: [("necrodermis", N(1))], '
-            "being: [CardTypes(types: [Artifact], keep: true)])",
-        ],
-    ),
     "exile all creature cards from target player's graveyard in a face-down pile, shuffle that pile, then manifest those "
     "cards": (
         "",
         ["(what: [Player])"],
         [
-            f'Move(what: All([In(Graveyard), OwnedBy(Target(0)), {CREATURE}]), to: Exile, face_down: (), slot: "it")',
+            "Did(act: Pile, who: You)",
+            f'Move(what: All([In(Graveyard), OwnedBy(Target(0)), {CREATURE}]), to: Exile, random: true, face_down: (), slot: "it")',
             'Move(what: Slot("it"), to: Battlefield, under: You, face_down: (manifest: true))',
         ],
     ),
@@ -102,7 +92,7 @@ APART: dict[str, tuple[str, list[str], list[str]]] = {
             'Note(what: Those(Now(Slot("exiled")), [In(Exile)]), slot: "two")',
             'Choose(from: [Opponent], slot: "player")',
             'Choose(who: Slot("player"), from: [In(Exile), Among(Slot("two"))], slot: "one")',
-            'Move(what: Slot("one"), to: Library, bottom: true)',
+            tuck('Slot("one")', "on the bottom of your library"),
             'Move(what: Those(Slot("two"), [In(Exile)]), to: Battlefield, tapped: true)',
             "Take(title: Monarch)",
         ],
@@ -139,8 +129,9 @@ APART: dict[str, tuple[str, list[str], list[str]]] = {
             f'(what: [{CREATURE}, CounterCount("rejection", Ge, N(1))], min: N(0), max: N(1), each: Opponents)'
         ],
         [
-            'ForEach(what: Target(0), slot: "one", do: [May(who: Owner(Slot("one")), '
-            'then: [Move(what: Slot("one"), to: Library)], or_else: [Move(what: Slot("one"), to: Library, bottom: true)])])'
+            'ForEach(what: Target(0), slot: "one", do: ['
+            + top_or_bottom('Slot("one")', 'Owner(Slot("one"))')
+            + "])"
         ],
     ),
     "sacrifice any number of lands. Reveal the top X cards of your library, where X is the number of lands sacrificed this way. "
@@ -157,7 +148,10 @@ APART: dict[str, tuple[str, list[str], list[str]]] = {
             'slot: "many")',
             'Move(what: Those(Slot("many"), [Not(Type(Land))]), to: Battlefield)',
             'Move(what: Those(Slot("many"), [Type(Land), In(Library)]), to: Battlefield, tapped: true)',
-            'Move(what: Those(Slot("top"), [In(Library)]), to: Library, bottom: true, random: true)',
+            tuck(
+                'Those(Slot("top"), [In(Library)])',
+                "on the bottom of your library in a random order",
+            ),
         ],
     ),
     "search your library and graveyard for up to four creature cards with different names that each have mana value X or less "
@@ -172,8 +166,7 @@ APART: dict[str, tuple[str, list[str], list[str]]] = {
             'Choose(who: Slot("player"), from: [OneOf([In(Library), In(Graveyard)]), Among(Slot("found"))], min: N(2), '
             'max: N(2), slot: "two")',
             'Move(what: Those(Slot("found"), [Not(Among(Slot("two")))]), to: Battlefield)',
-            'Move(what: Slot("two"), to: Library)',
-            "Shuffle()",
+            *shuffled_in('Slot("two")'),
             "Move(what: This, to: Exile)",
         ],
     ),

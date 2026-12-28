@@ -1,0 +1,23 @@
+// Frankenstein's Monster | 3db10230
+(name: "Frankenstein's Monster", mana_cost: "{X}{B}{B}", types: [Creature], subtypes: ["Zombie"], power: 0, toughness: 1, abilities: [Replace(would: Enter(), does: [First([If(cond: Compare(Count(All([In(Graveyard), OwnedBy(You), Type(Creature)])), Ge, X), then: [Choose(from: [In(Graveyard), OwnedBy(You), Type(Creature)], min: X, max: X, slot: "it"), Move(what: Slot("it"), to: Exile, slot: "gone"), ForEach(what: Slot("gone"), slot: "each", do: [ChooseWord(from: Named(["+2/+0", "+1/+1", "+0/+2"]), slot: "kind"), If(cond: Chose("kind", "+2/+0"), then: [Change([Counters(kind: "+2/+0")])]), If(cond: Chose("kind", "+1/+1"), then: [Change([Counters(kind: "+1/+1")])]), If(cond: Chose("kind", "+0/+2"), then: [Change([Counters(kind: "+0/+2")])])])], or_else: [Change([To(zone: Graveyard)])])])])])
+
+- one of each
+me hand: Frankenstein's Monster
+me graveyard: Hill Giant; Memnite; Ornithopter; Shock
+cast Frankenstein's Monster -> 3; +2/+0; +1/+1; +0/+2
+= me exile Hill Giant; Memnite; Ornithopter
+= Frankenstein's Monster 3/4
+
+- two alike
+me hand: Frankenstein's Monster
+me graveyard: Hill Giant; Memnite; Shock
+cast Frankenstein's Monster -> 2; +2/+0; +2/+0
+= Frankenstein's Monster 4/1
+
+- too few
+me hand: Frankenstein's Monster
+me graveyard: Hill Giant; Shock
+cast Frankenstein's Monster -> 2
+= me board none
+= me graveyard Hill Giant; Shock; Frankenstein's Monster
+= me exile none

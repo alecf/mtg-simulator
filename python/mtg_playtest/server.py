@@ -15,7 +15,7 @@ from typing import Any
 
 from mtg_sim import library
 
-from .decks import read
+from .decks import Imported, read, takes_notes
 from .images import Fetch, Images, fetch
 from .oracle import Texts
 from .session import Automations, Session
@@ -50,8 +50,8 @@ class App:
             if action == "new":
                 deck = read(str(data["deck"]))
                 why: dict[str, str] = {}
-                if deck.missing and self.texts:
-                    why = add(deck.missing, self.texts)
+                if (lacking := [*deck.missing, *deck.left_out]) and self.texts:
+                    why = add(lacking, self.texts)
                     deck = read(str(data["deck"]))
                 if deck.missing:
                     return {"missing": deck.missing, "why": why}
@@ -60,7 +60,7 @@ class App:
                 images = None
                 if data.get("images"):
                     # The opponent's cards are Wastes.
-                    pictured = dict.fromkeys([*deck.commanders, *deck.main, "Wastes"])
+                    pictured = dict.fromkeys([*deck.commanders, *deck.main, *deck.side, "Wastes"])
                     images = Images({n: deck.printings.get(n) for n in pictured}, self.get)
                 # The page remembers them when this program has ended.
                 self.automations = self.automations.but(data.get("automations") or {})
@@ -95,12 +95,34 @@ class App:
                     self.automations = s.automations
                 case _:
                     raise ValueError(f"no action {action}")
-            made = library.cards.keys() & {*s.deck.main, *s.deck.commanders}
+            made = library.cards.keys() & {*s.deck.main, *s.deck.commanders, *s.deck.side}
             shown = s.view(PLAYER)
             if action != "state":
                 # Not before: after an error the page still shows the same question.
                 self.now = secrets.token_hex(8)
-            return {"game": shown, "translated": sorted(made), "now": self.now}
+            return {
+                "game": shown,
+                "translated": sorted(made),
+                "now": self.now,
+                "remarks": remarks(s.deck),
+            }
+
+
+def remarks(deck: Imported) -> list[str]:
+    """What isn't as the list may have meant it."""
+    out = []
+    if deck.left_out:
+        out.append(
+            f"Not in your sideboard, since they can't be played yet: {', '.join(deck.left_out)}"
+        )
+    cards = dict.fromkeys([*deck.main, *deck.side, *deck.commanders])
+    if lacking := [n for n in cards if n not in deck.notes and takes_notes(n)]:
+        out.append(
+            f"Nothing is noted from a draft for {', '.join(lacking)}. To change that, add a line "
+            f"“Draft notes” to the decklist, and under it a number, as in “{lacking[0]}: 3”, or "
+            f"words, as in “{lacking[0]}: Red; Blue”, or for Cogwork Tracker “opponent”"
+        )
+    return out
 
 
 def make_server(port: int, texts: Texts | None = None, get: Fetch = fetch) -> ThreadingHTTPServer:

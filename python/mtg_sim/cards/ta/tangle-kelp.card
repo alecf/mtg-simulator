@@ -1,0 +1,21 @@
+// Tangle Kelp | 3b788e2d
+(name: "Tangle Kelp", mana_cost: "{U}", types: [Enchantment], subtypes: ["Aura"], abilities: [Enchant([Type(Creature)]), Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [Tap(Host(This))])), Cant(what: UntapInStep([Among(Host(This))]), only_if: Happened(when: Attacks(what: [Among(Host(This))]), during: LastTurnOf(Controller(Host(This)))))])
+
+- it attacked during its controller's last turn
+me: Hill Giant
+opp: Tangle Kelp (on Hill Giant)
+attack Hill Giant
+to my main
+= Hill Giant tapped
+to opp main
+to my main
+= Hill Giant untapped
+
+- it is tapped as this enters, and untaps
+me: Hill Giant
+opp hand: Tangle Kelp
+start: opp main
+opp cast Tangle Kelp -> Hill Giant
+= Hill Giant tapped
+to my main
+= Hill Giant untapped

@@ -1,0 +1,30 @@
+// Vodalian War Machine | 9374de95
+(name: "Vodalian War Machine", mana_cost: "{1}{U}{U}", types: [Creature], subtypes: ["Wall"], power: 0, toughness: 4, abilities: [Keyword(Defender), Activated(cost: [TapUntapped(what: [Subtype("Merfolk")], act: TapFor)], body: (effects: [Rules(rules: [AttackAsThough(what: [Among(This)], lacks: Defender)])])), Activated(cost: [TapUntapped(what: [Subtype("Merfolk")], act: TapFor)], body: (effects: [Lasting(what: This, does: [Boost(power: N(2), toughness: N(1))])])), Triggered(when: Moves(what: [This], from: Battlefield, to: Graveyard), body: (effects: [Destroy(All([Subtype("Merfolk"), Where(Happened(when: Does(act: TapFor, what: [Among(Slot("candidate"))], to: [This])))]))]))])
+
+- it can attack
+me: Vodalian War Machine; Coral Merfolk; Merfolk Looter
+= me cant attack Vodalian War Machine
+activate Vodalian War Machine #2 -> Merfolk Looter
+= me cant attack Vodalian War Machine
+activate Vodalian War Machine #1
+attack Vodalian War Machine
+= opp life 18
+
+- only the Merfolk that were tapped for it, and this turn
+me: Vodalian War Machine; Coral Merfolk; Merfolk Looter; Vodalian Arcanist (tapped)
+me hand: Murder; Murder
+activate Vodalian War Machine -> Coral Merfolk
+activate Vodalian War Machine #2
+= Vodalian War Machine 2/5
+cast Murder -> Vodalian War Machine
+= me board Vodalian Arcanist
+
+- in an earlier turn
+me: Vodalian War Machine; Coral Merfolk; Merfolk Looter
+me hand: Murder
+activate Vodalian War Machine #2 -> Merfolk Looter
+to opp main
+to my main
+activate Vodalian War Machine #2 -> Coral Merfolk
+cast Murder -> Vodalian War Machine
+= me board Merfolk Looter

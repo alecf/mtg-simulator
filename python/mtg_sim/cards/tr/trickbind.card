@@ -1,0 +1,22 @@
+// Trickbind | 0b1df8e9
+(name: "Trickbind", mana_cost: "{1}{U}", types: [Instant], abilities: [Keyword(SplitSecond), Spell(targets: [(what: [In(Stack), Not(Spell)])], effects: [Counter(Target(0)), ThisWay("it"), Rules(rules: [Cant(what: Use(Abilities(of: [Among(Those(SourceOf(Slot("it")), [In(Battlefield)]))])))])])])
+
+- an activated ability, and nothing more of that permanent this turn, mana neither
+me hand: Trickbind
+opp: Goblin Balloon Brigade; Llanowar Elves; Prodigal Sorcerer
+opp activate Prodigal Sorcerer -> me ...
+cast Trickbind -> Ability
+= me life 20
+= opp can activate Goblin Balloon Brigade
+to opp main
+opp activate Prodigal Sorcerer -> me
+= me life 19
+
+- nothing more of that permanent, but of the others
+me hand: Trickbind
+opp: Shivan Dragon; Goblin Balloon Brigade
+opp activate Shivan Dragon ...
+cast Trickbind -> Ability
+= Shivan Dragon 5/5
+= opp cant activate Shivan Dragon
+= opp can activate Goblin Balloon Brigade

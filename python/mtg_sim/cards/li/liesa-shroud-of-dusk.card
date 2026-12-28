@@ -1,0 +1,18 @@
+// Liesa, Shroud of Dusk | 161b2558
+// despite: the {2} is the commander tax that isn't paid
+(name: "Liesa, Shroud of Dusk", mana_cost: "{2}{W}{W}{B}", supertypes: [Legendary], types: [Creature], subtypes: ["Angel"], power: 5, toughness: 5, abilities: [CommanderTax([Life(N(2))]), Keyword(Flying), Keyword(Lifelink), Triggered(when: Casts(who: Players), body: (effects: [LoseLife(who: TriggeringPlayer, amount: N(2))]))])
+
+- the second time from the command zone costs 2 life and no mana
+me: Liesa, Shroud of Dusk (commander)
+me lands: 4 Mountain; 2 Island; 4 Plains; 2 Swamp
+me hand: 2 Unsummon
+cast Unsummon -> Liesa, Shroud of Dusk; yes
+= me life 18
+cast Liesa, Shroud of Dusk
+= me life 18
+cast Unsummon -> Liesa, Shroud of Dusk; yes
+= me life 16
+cast Liesa, Shroud of Dusk
+= me life 14
+= me untapped 0
+= me board Liesa, Shroud of Dusk

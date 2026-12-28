@@ -54,9 +54,11 @@ note = "Such costs are abilities (Ability::AdditionalCost and others); paying th
 hash = "77f88e5ec52f"
 status = "implemented"
 code = [
-  "crates/engine/src/view.rs",
+  "crates/engine/src/layers.rs::apply_effect",
+  "crates/engine/src/view.rs::is_first",
 ]
 tests = [
+  "crates/cards/tests/rules/by_whom.rs::two_abilities_that_each_give_one",
   "crates/cards/tests/rules/combat_keywords.rs::having_it_twice",
   "crates/cards/tests/rules/layer_corners.rs::gifts_are_different_abilities",
 ]
@@ -90,9 +92,11 @@ hash = "4f8f4b21cc57"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::lets_from",
+  "crates/engine/src/card.rs::zero",
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::activating_an_ability",
+  "crates/cards/tests/rules/the_rest.rs::a_truce_for_two_turns",
 ]
 
 ["113.3c"]
@@ -100,9 +104,12 @@ hash = "c5b2b4b31f54"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/card.rs::zero",
+  "crates/engine/src/eval.rs",
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::copying_an_ability",
+  "crates/cards/tests/rules/the_rest.rs::a_truce_for_two_turns",
   "crates/cards/tests/rules/triggers.rs::enters_the_battlefield",
 ]
 
@@ -180,6 +187,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/commander.rs::abilities_in_the_command_zone",
+  "crates/cards/tests/rules/last_words_more.rs::dearer_while_it_is_on_the_stack",
   "crates/cards/tests/rules/more_ways.rs::an_ability_in_exile",
   "crates/cards/tests/rules/outside.rs::retriever_phoenix",
   "crates/cards/tests/rules/wanted_costs.rs::less_from_the_command_zone",
@@ -365,6 +373,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/abilities.rs::an_ability_whose_source_is_gone",
   "crates/cards/tests/rules/abilities.rs::the_card_is_no_longer_there",
+  "crates/cards/tests/rules/interface.rs::a_target_that_is_gone_has_a_name",
   "crates/cards/tests/rules/planeswalkers.rs::the_last_loyalty",
   "crates/cards/tests/rules/spells.rs::last_known_information",
   "crates/cards/tests/rules/zones.rs::what_is_on_the_stack",
@@ -390,6 +399,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::countering_an_ability",
+  "crates/cards/tests/rules/last_words_one.rs::a_loyalty_ability_on_the_stack",
 ]
 
 ["113.10"]

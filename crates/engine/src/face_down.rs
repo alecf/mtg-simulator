@@ -24,6 +24,12 @@ pub(crate) fn as_cast(card: &Chars) -> FaceDown {
     FaceDown { chars: Arc::new(chars), cast: true, manifested: false }
 }
 
+/// How a card is face down while it is cast because of an effect that says "as a 2/2 creature
+/// spell". [CR 708.2, 708.4]
+pub(crate) fn masked() -> FaceDown {
+    FaceDown { chars: Arc::new(Chars::face_down()), cast: true, manifested: false }
+}
+
 /// Whether it can be cast face down. [CR 702.37d, 702.168c]
 pub(crate) fn has_morph(c: &Chars) -> bool {
     c.abilities.iter().any(|a| matches!(a, Ability::Morph { .. }))
@@ -37,6 +43,7 @@ impl Game {
         let o = g.objects.get_mut(card);
         match form {
             Form::FaceDown => o.face_down = Some(as_cast(self.chars(card))),
+            Form::Masked => o.face_down = Some(masked()),
             Form::Bestowed => {
                 o.face_down = None;
                 let announced = Announced { bestowed: true, ..Announced::default() };
@@ -87,23 +94,32 @@ impl Game {
     /// cost: the morph and disguise costs it would have face up, and its mana cost if it is a
     /// manifested or cloaked creature card.
     /// [CR 701.40b, 701.40c, 701.40d, 701.58b, 701.58c, 701.58d, 702.37e, 702.168d, 708.7]
-    pub(crate) fn ways_up(&self, obj: ObjId) -> Vec<(Vec<Cost>, bool)> {
+    pub(crate) fn ways_up(&self, obj: ObjId) -> Vec<(Vec<Cost>, bool, SpecialCost)> {
         let Some(f) = &self.obj(obj).face_down else { return vec![] };
         if self.obj(obj).zone == Zone::Command {
-            return vec![(vec![], false)]; // [CR 116.2j, 702.106c]
+            return vec![(vec![], false, SpecialCost::TurnFaceUp)]; // [CR 116.2j, 702.106c]
         }
         let mut g = self.clone();
         g.objects.get_mut(obj).face_down = None;
         g.apply_layers();
+        let o = self.obj(obj);
+        // A cost that is less for each of something is worked out now. [CR 702.168d]
+        let s = Scope::new(obj, o.controller.unwrap_or(o.owner));
         let morphs = g.chars(obj).abilities.iter().filter_map(|a| match a {
-            Ability::Morph { cost, mega, .. } => Some((cost.clone(), *mega)),
+            Ability::Morph { cost, mega, disguise } => {
+                let of = if *disguise { SpecialCost::TurnFaceUp } else { SpecialCost::Morph };
+                Some((g.concrete(cost, &s)?, *mega, of))
+            }
             _ => None,
         });
         // That goes by the card, without any effects.
         let card = self.printed(obj);
         let printed =
             card.mana_cost.clone().filter(|_| f.manifested && card.is(CardType::Creature));
-        morphs.chain(printed.map(|m| (vec![Cost::Mana(m)], false))).collect()
+        // A cloaked one has ward. [CR 701.58a]
+        let cloaked = !f.chars.abilities.is_empty();
+        let of = if cloaked { SpecialCost::TurnFaceUp } else { SpecialCost::Manifested };
+        morphs.chain(printed.map(|m| (vec![Cost::Mana(m)], false, of))).collect()
     }
     /// The special actions of `p` that turn something face up. [CR 116.2b]
     pub(crate) fn turnable(&self, p: PlayerId, means: &Means) -> Vec<Choice> {
@@ -115,8 +131,8 @@ impl Game {
             if o.face_down.is_none() || o.controller != Some(p) || self.stays_down(o) {
                 continue;
             }
-            for (way, (cost, _)) in self.ways_up(obj).iter().enumerate() {
-                let s = Scope::new(obj, p).paying(Paying::Special(SpecialCost::TurnFaceUp));
+            for (way, (cost, _, of)) in self.ways_up(obj).iter().enumerate() {
+                let s = Scope::new(obj, p).paying(Paying::Special(*of));
                 if self.could_pay_with(p, cost, &s, means) {
                     out.push(Choice::TurnFaceUp { obj, way });
                 }
@@ -148,14 +164,14 @@ impl Game {
     }
     /// What happens if an effect turns this face up. Any card in exile can be [CR 406.3], but an
     /// instant or sorcery card on the battlefield is only shown. [CR 701.40g, 701.58g]
-    pub(crate) fn turning_up(&self, obj: ObjId) -> Option<Event> {
+    pub(crate) fn turning_up(&self, obj: ObjId, by: PlayerId) -> Option<Event> {
         let o = self.present(obj).filter(|o| matches!(o.zone, Zone::Battlefield | Zone::Exile))?;
         o.face_down.as_ref()?;
         if o.zone == Zone::Exile {
-            return Some(Event::TurnFaceUp { obj, x: None });
+            return Some(Event::TurnFaceUp { obj, x: None, by: Some(by) });
         }
         Some(if self.printed(obj).types.is_permanent() && !self.stays_down(o) {
-            Event::TurnFaceUp { obj, x: None }
+            Event::TurnFaceUp { obj, x: None, by: Some(by) }
         } else {
             Event::Reveal { cards: vec![obj], to: PlayerSet::ALL }
         })

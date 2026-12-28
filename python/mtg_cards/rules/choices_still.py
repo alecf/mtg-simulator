@@ -6,6 +6,7 @@ from __future__ import annotations
 import re
 
 from ..parse import Text, listing, number, rule
+from ..tucking import shuffled_in, tuck
 from .choices_lone import Table, any_of, as_said, when
 from .choices_single import announce, look, pick
 from .choices_solo import STILL, token
@@ -103,8 +104,7 @@ REST: Table = {
         [],
         [
             "Move(what: All([In(Library), OwnedBy(You)]), to: Exile, face_down: ())",
-            f"Move(what: All([{MY_DEAD}]), to: Library)",
-            "Shuffle()",
+            *shuffled_in(f"All([{MY_DEAD}])"),
         ],
     ),
     "each player reveals a number of cards from the top of their library equal to the number of nonland permanents they control, "
@@ -127,9 +127,10 @@ REST: Table = {
             when(
                 "Compare(Count(Those(Now(This), [In(Graveyard)])), Ge, N(1))",
                 [
+                    "Did(act: Pile, who: You)",
                     "Move(what: Each([Those(Now(This), [In(Graveyard)]), Top(count: N(6))]), to: Exile, face_down: (), "
                     'slot: "it")',
-                    f"Move(what: {IT}, to: Library, random: true)",
+                    tuck(IT, "on top of your library in a random order"),
                 ],
             )
         ],
@@ -335,18 +336,6 @@ REST: Table = {
             ),
         ],
     ),
-    "put a +1/+1 counter on target creature that crewed it this turn. Then if that creature is a Mutant, Ninja, or Turtle, double the "
-    "number of +1/+1 counters on it": (
-        "",
-        [f"(what: [{CREATURE}, TappedFor(Crew, This)])"],
-        [
-            'PutCounters(kind: "+1/+1", on: Target(0))',
-            when(
-                'Is(Target(0), [OneOf([Subtype("Mutant"), Subtype("Ninja"), Subtype("Turtle")])])',
-                ['DoubleCounters(on: Target(0), kind: "+1/+1")'],
-            ),
-        ],
-    ),
     # ---- Others ----
     'if you control an Eldrazi Spawn, create three 0/1 colorless Eldrazi Spawn creature tokens. They have "Sacrifice this token: Add '
     '{C}." Otherwise, create one of those tokens': (
@@ -421,18 +410,6 @@ REST: Table = {
             f"Move(what: {IT}, to: Battlefield)])"
         ],
     ),
-    "target creature you control fights target creature the opponent to your left controls. Then that player may copy this spell and "
-    "may choose new targets for the copy": (
-        "",
-        [
-            f"(what: [{CREATURE}, ControlledBy(You)])",
-            f"(what: [{CREATURE}, ControlledBy(LeftOf(You))])",
-        ],
-        [
-            "Fight(Target(0), Target(1))",
-            "May(who: LeftOf(You), then: [Copy(who: LeftOf(You), what: This, new_targets: true)])",
-        ],
-    ),
 }
 REST[
     "~'s owner shuffles it into their library. If that player does, they reveal cards from the top of that library until a card "
@@ -446,8 +423,7 @@ REST[
             "Is(This, [])",
             [
                 'Note(what: Owner(This), slot: "player")',
-                "Move(what: This, to: Library)",
-                'Shuffle(who: Slot("player"))',
+                *shuffled_in("This", 'Slot("player")'),
                 'Note(what: TopUntil(of: Slot("player"), what: [Named("Mirror-Mad Phantasm")]), slot: "top")',
                 f"Reveal(what: {TOP})",
                 f'Move(what: Those({TOP}, [Named("Mirror-Mad Phantasm")]), to: Battlefield, under: Owner)',

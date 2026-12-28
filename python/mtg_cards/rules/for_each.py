@@ -17,30 +17,6 @@ THEIRS = r"(?:that player|that opponent|they)"
 IN_TURN = {"May", "MayPay", "Draw", "Create", "Search", "Move", "Shuffle", "Reveal", "Choose", "If"}
 
 
-@last_rule(r"for each (opponent|player), ([^.\"]*?\btarget [^.\"]+)")
-def target_for_each(t: Text, m: re.Match[str]) -> list[str]:
-    """As many targets for each of them. [CR 608.2f]"""
-    several, text = m[1] == "opponent", m[2]
-    if t.targets or len(re.findall(r"\btarget\b", text)) != 1:
-        raise Refused(m[0])
-    any_ = "an opponent" if several else ""
-    said = re.sub(rf"(target [^,]*?) {THEIRS} controls?\b", rf"\1{' ' + any_ + ' controls' if any_ else ''}",
-                  text, count=1)  # fmt: skip
-    if said == text:
-        said = re.sub(r"(target [^,]*?) (from|in) that (?:player|opponent)'s graveyard\b",
-                      rf"\1 \2 {any_ + chr(39) + 's' if any_ else 'a'} graveyard", text, count=1)  # fmt: skip
-    if said == text or re.search(rf"\b{THEIRS}\b|\btheir\b", said):
-        raise Refused(m[0])
-    found = t.clause(said)
-    if len(t.targets) != 1 or t.players[0] or re.search(r"max: (?!N\(1\))|divide", t.targets[0]):
-        raise Refused(m[0])
-    one = "" if "max:" in t.targets[0] else ", max: N(1)"
-    who = "Opponents" if several else "Players"
-    t.targets[0] = f"{t.targets[0][:-1]}{one}, each: {who})"
-    return found
-
-
-@last_rule(r"for each (opponent|player), ([^.\"]+)")
 def in_turn(t: Text, m: re.Match[str]) -> list[str]:
     """One after the other."""
     if t.players or not re.search(rf"\b{THEIRS}\b|\btheir\b", m[2]) or "target" in m[2]:
@@ -204,6 +180,9 @@ def for_those(t: Text, those: str, kind: str, text: str) -> list[str]:
         does = ['Note(what: Each([]), slot: "paid")', *does]  # Whoever paid for the one before.
     if re.search(r'Each\(\[Slot\("(it[^"]*)"\), [^\]]*\]\), slot: "\1"', str(does)):
         raise Refused("what was chosen for the one before")
+    role = re.fullmatch(r'(Create\(token: Named\(\w+Role\), attached: )Slot\("one"\)\)', does[0])
+    if role and len(does) == 1:
+        return [f"{role[1]}{those})"]  # They are all created at once.
     if together := all_at_once(does):
         return [f'ForEach(what: {those}, slot: "one", do: {listing(together[0])})', *together[1]]
     return [f'ForEach(what: {those}, slot: "one", do: {listing(does)})']
@@ -299,20 +278,3 @@ def for_each_there_is(t: Text, m: re.Match[str]) -> list[str]:
     ):
         raise Refused(m[0])
     return for_those(t, t.all_these(m[1].removesuffix(" on the battlefield")), "one", m[2])
-
-
-@last_rule(
-    r"put your choice of (an? \S+ counter(?:, an? \S+ counter)*,? or an? \S+ counter) on ([^.\"]+)"
-)
-def counter_of_your_choice(t: Text, m: re.Match[str]) -> list[str]:
-    """[CR 122.1b]"""
-    kinds = re.findall(r"an? (\S+) counter", m[1])
-    where, slot = t.thing(m[2]), t.new_slot()
-    names = listing(f'"{k}"' for k in kinds)
-    return [
-        f'ChooseWord(from: Named({names}), slot: "{slot}")',
-        *(
-            f'If(cond: Chose("{slot}", "{k}"), then: [PutCounters(kind: "{k}", on: {where})])'
-            for k in kinds
-        ),
-    ]

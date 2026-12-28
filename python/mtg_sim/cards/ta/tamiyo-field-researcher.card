@@ -1,5 +1,5 @@
 // Tamiyo, Field Researcher | 96e7c37e
-(name: "Tamiyo, Field Researcher", mana_cost: "{1}{G}{W}{U}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Tamiyo"], loyalty: 4, abilities: [Activated(cost: [Loyalty(N(1))], body: (targets: [(what: [Type(Creature)], min: N(0), max: N(2))], effects: [Note(what: Target(0), slot: "them"), Delayed(until: NextTurn(You), ability: (when: Damage(source: [Type(Creature), Among(Slot("them"))], combat_only: true), body: (effects: [Draw(who: You)])))])), Activated(cost: [Loyalty(N(-2))], body: (targets: [(what: [Not(Type(Land))], min: N(0), max: N(2))], effects: [Tap(Target(0)), ForEach(what: Target(0), slot: "one", do: [Rules(rules: [Cant(what: UntapInStep([Among(Slot("one"))]))], until: AfterUntap(Controller(Slot("one"))))])])), Activated(cost: [Loyalty(N(-7))], body: (effects: [Draw(who: You, count: N(3)), Emblem(abilities: [AsCast(of: Spells(cast_by: You, from: [Hand]), gain: [Gain([AlternativeCost(cost: [])])])])]))])
+(name: "Tamiyo, Field Researcher", mana_cost: "{1}{G}{W}{U}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Tamiyo"], loyalty: 4, abilities: [Activated(cost: [Loyalty(N(1))], body: (targets: [(what: [Type(Creature)], min: N(0), max: N(2))], effects: [Note(what: Target(0), slot: "those"), Delayed(ability: (when: Damage(source: [Among(Slot("those"))], combat: true), together: true, body: (effects: [Draw(who: You)])), until: NextTurn(You))])), Activated(cost: [Loyalty(N(-2))], body: (targets: [(what: [Not(Type(Land))], min: N(0), max: N(2))], effects: [Tap(Target(0)), ForEach(what: Target(0), slot: "one", do: [Rules(rules: [Cant(what: UntapInStep([Among(Slot("one"))]))], until: AfterUntap(Controller(Slot("one"))))])])), Activated(cost: [Loyalty(N(-7))], body: (effects: [Draw(who: You, count: N(3)), Emblem(abilities: [AsCast(of: Spells(cast_by: You, from: [Hand]), gain: [Gain([AlternativeCost(cost: [])])])])]))])
 
 - until my next turn
 me: Tamiyo, Field Researcher (loyalty 4); Hill Giant
@@ -45,3 +45,10 @@ cast Craw Wurm
 = me hand Shock; Island
 = me board has Craw Wurm
 = me untapped 1
+
+- one creature deals damage once, whatever blocks it
+me: Tamiyo, Field Researcher (loyalty 4); Craw Wurm
+opp: Memnite; Ornithopter
+activate Tamiyo, Field Researcher #1 -> Craw Wurm
+attack Craw Wurm | Memnite blocks Craw Wurm; Ornithopter blocks Craw Wurm -> 3 to Memnite
+= me hand Wastes

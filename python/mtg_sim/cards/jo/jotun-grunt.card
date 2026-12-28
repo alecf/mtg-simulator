@@ -1,0 +1,21 @@
+// Jötun Grunt | 1589a315
+(name: "Jötun Grunt", mana_cost: "{1}{W}", types: [Creature], subtypes: ["Giant", "Soldier"], power: 4, toughness: 4, abilities: [Named(word: CumulativeUpkeep, cost: [OnBottom(what: [In(Graveyard)], count: N(2), together: [SamePlayer])])])
+
+- two from one graveyard
+me: Jötun Grunt
+me graveyard: Shock
+opp graveyard: Opt; Hill Giant; Memnite
+start: my upkeep
+to main -> yes; Opt; Memnite
+= opp graveyard Hill Giant
+= opp library 32
+= me board Jötun Grunt
+
+- one in each isn't enough
+me: Jötun Grunt
+me graveyard: Shock
+opp graveyard: Opt
+start: my upkeep
+to main
+= me graveyard Shock; Jötun Grunt
+= opp graveyard Opt

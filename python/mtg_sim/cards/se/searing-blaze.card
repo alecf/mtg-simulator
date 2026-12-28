@@ -1,5 +1,5 @@
 // Searing Blaze | 7e2793cf
-(name: "Searing Blaze", mana_cost: "{R}{R}", types: [Instant], abilities: [Spell(targets: [(what: [OneOf([Player, Type(Planeswalker)])]), (what: [Type(Creature), ControlledBy(Each([Target(0), Controller(Target(0))]))])], effects: [If(cond: Happened(when: Moves(what: [Type(Land), ControlledBy(You)], to: Battlefield)), then: [Damage(to: Each([Target(0), Target(1)]), amount: N(3))], or_else: [Damage(to: Each([Target(0), Target(1)]), amount: N(1))])])])
+(name: "Searing Blaze", mana_cost: "{R}{R}", types: [Instant], abilities: [Spell(targets: [(what: [OneOf([Player, Type(Planeswalker)])]), (what: [Type(Creature), ControlledBy(Each([Target(0), Controller(Target(0))]))])], effects: [If(cond: Happened(when: Moves(what: [Type(Land), ControlledBy(You)], to: Battlefield)), then: [Damage(to: Each([Target(0), Target(1)]), amount: Sum([If(Is(Slot("them"), [Among(Target(0))]), N(3), N(0)), If(Is(Slot("them"), [Among(Target(1))]), N(3), N(0))]))], or_else: [Damage(to: Each([Target(0), Target(1)]), amount: Sum([If(Is(Slot("them"), [Among(Target(0))]), N(1), N(0)), If(Is(Slot("them"), [Among(Target(1))]), N(1), N(0))]))])])])
 
 - without a land, 1 to each
 me: Hill Giant
@@ -18,3 +18,11 @@ cast Searing Blaze -> Chandra Nalaar; Craw Wurm
 = opp life 20
 = Craw Wurm damage 3
 = Chandra Nalaar loyalty 3
+
+- a planeswalker that is a creature, as both targets
+me: March of the Machines
+opp: The Aetherspark (loyalty 8)
+me hand: Searing Blaze
+cast Searing Blaze -> The Aetherspark; The Aetherspark
+= The Aetherspark loyalty 6
+= The Aetherspark damage 2

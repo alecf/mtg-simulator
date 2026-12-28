@@ -5,8 +5,9 @@ from __future__ import annotations
 import re
 
 from ..parse import Parser, Text, line_rule, more, rule
+from ..words import COLOR_NAMES
 from .choices_lone import when
-from .library_leftovers import COLORS, next_end, triggered
+from .library_leftovers import next_end, triggered
 from .tail_single import (
     ALL,
     ARTIFACT,
@@ -239,7 +240,7 @@ LINES: dict[str, list[str]] = {
     "Enchanted creature has protection from each color among permanents you control. This effect doesn't remove ~.": [
         f"Static(what: [{HOST}], only_if: Exists([Color({c}), {MINE}]), does: [Gain(["
         f"Named(word: Protection, what: [Color({c})], spares: [Among(Giver)])])])"
-        for c in COLORS
+        for c in COLOR_NAMES
     ],
     # ---- Combat ----
     "{T}: Non-Wall creatures the active player controls attack this turn if able. At the beginning of the next end step, destroy each of "
@@ -316,7 +317,7 @@ LINES: dict[str, list[str]] = {
                     "Compare(TimesResolved, Eq, N(2))",
                     [
                         "Rules(rules: [Must(what: Attack(what: [Among(Target(0))]))], "
-                        "until: NextStepOf(EndCombat, Controller(Target(0))))"
+                        "until: DuringNextCombat(Controller(Target(0))))"
                     ],
                 ),
             ],
@@ -380,9 +381,9 @@ LINES: dict[str, list[str]] = {
     ],
     "All instances of color words in the text of spells and permanents are changed to the chosen color word.": [
         f'Static(what: [OneOf([In(Stack), In(Battlefield)])], only_if: Chose("color", "{to}"), does: ['
-        + ", ".join(f"Reword(from: Color({c}), to: Color({to}))" for c in COLORS if c != to)
+        + ", ".join(f"Reword(from: Color({c}), to: Color({to}))" for c in COLOR_NAMES if c != to)
         + "])"
-        for to in COLORS
+        for to in COLOR_NAMES
     ],
     "~ deals X damage to target creature or planeswalker and you gain X life. [X is the number of creatures you control.]": [
         spell(
@@ -407,14 +408,15 @@ LINES: dict[str, list[str]] = {
         )
     ],
     # ---- What enters ----
-    # "Creatures played by your opponents enter tapped" (Uphill Battle) would leave out a land that is a
-    # creature: nothing can ask yet whether what enters is being played. [CR 601.1a]
+    "Creatures played by your opponents enter tapped.": [
+        replaced(f"Enter(what: [{CREATURE}], played: Opponents)", "Tapped")
+    ],
     "If an opponent who controls at least as many lands as you do would put a land onto the battlefield, that player instead puts that land "
     "onto the battlefield then sacrifices a land of their choice.": [
         replaced(
-            f"Enter(what: [{LAND}, ControlledBy(All([Opponent, Controls([{LAND}], Ge, "
-            f"Count(All([{LAND}, {MINE}])))]))])",
-            f"Also([Sacrifice(who: Controller(Triggering), what: [{LAND}])])",
+            f"Enter(what: [{LAND}], put_by: All([Opponent, Controls([{LAND}], Ge, "
+            f"Count(All([{LAND}, {MINE}])))]))",
+            f"Also([Sacrifice(who: TriggeringPlayer, what: [{LAND}])])",
         )
     ],
     "The first time you would create one or more tokens during each of your turns, you may instead choose a creature other than ~ and create "
@@ -613,6 +615,7 @@ LINES: dict[str, list[str]] = {
                 f'{MANY}, slot: "b"), '
                 'Note(what: Each([Slot("first"), Slot("a")]), slot: "first"), '
                 'Note(what: Each([Slot("second"), Slot("b")]), slot: "second")])',
+                "Did(act: Pile, who: You)",
                 'ForEach(what: Players, slot: "p", do: [ChooseNumber(who: Slot("p"), min: 1, max: N(3), '
                 'random: true, slot: "n"), '
                 + when(

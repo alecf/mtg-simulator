@@ -177,8 +177,8 @@ fn enchanting_a_player() {
     assert_eq!(s.names(B, Zone::Graveyard).len(), 2);
 }
 
-// Moved, it gets a new timestamp. If it can't enchant the other creature, it doesn't
-// move. [CR 701.3a, 701.3b, 701.3c, 303.4j]
+// Moved, it gets a new timestamp. If it can't enchant the other creature, it can't
+// be chosen, and nothing moves. [CR 303.4j, 608.2d, 701.3a, 701.3b, 701.3c]
 #[test]
 fn attaching_an_aura_to_something_else() {
     let start = |aura: &str| {
@@ -196,7 +196,7 @@ fn attaching_an_aura_to_something_else() {
     assert_eq!(host(&s, "Death Watch"), Some(s.permanent("Hill Giant").into()));
     assert!(s.game.object(s.permanent("Death Watch")).unwrap().timestamp > before);
     let mut s = start("Spirit Loop");
-    s.pass().pass().expects(A, Reason::ChooseObjects).select(&["Hill Giant"]);
+    s.pass().pass().priority(A); // There is nothing to choose.
     assert_eq!(host(&s, "Spirit Loop"), Some(s.permanent("Memnite").into()));
 }
 

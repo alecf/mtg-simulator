@@ -250,12 +250,8 @@ class Change:
 
     def of(self, of: str) -> str:
         times = f", times: {self.times}" if self.times else ""
-        only = f", only_if: {if_all(self.conditions)}" if self.conditions else ""
+        only = f", only_if: {all_of(self.conditions)}" if self.conditions else ""
         return f"CostChange(of: {of}, by: {self.by}{times}{only})"
-
-
-def if_all(conditions: list[str]) -> str:
-    return conditions[0] if len(conditions) == 1 else f"AllOf({listing(conditions)})"
 
 
 LIMITS = {
@@ -369,7 +365,7 @@ def spells_change(t: Text, subject: str, change: Change) -> list[str]:
         f = listing(["In(Stack)", "Spell", *which.what, "ControlledBy(You)"])
         out.append(f"Cant(what: BeCountered({f}))")
     if change.flash:
-        out.append(f"AsThoughFlash(of: {which}, only_if: {if_all(change.conditions)})")
+        out.append(f"AsThoughFlash(of: {which}, only_if: {all_of(change.conditions)})")
         if not change.conditions:
             raise Refused(subject)
     return out
@@ -499,11 +495,6 @@ def any_number_for_less(p: Parser, m: re.Match[str]) -> list[str]:
     return [f"AdditionalCost([{cost}({pick})])", f"CostChange(of: This, {less})"]
 
 
-@line_rule(r"For each \{([WUBRG])\} in a cost, you may pay 2 life rather than pay that mana\.")
-def life_for_mana(p: Parser, m: re.Match[str]) -> list[str]:
-    return [f"LifeFor([{SYMBOL_COLORS[m[1]]}])"]
-
-
 # ---- For a time ----
 
 
@@ -575,13 +566,6 @@ def sacrificed_this_turn(t: Text, m: re.Match[str]) -> str:
     return f"HowOften(when: Sacrifices(who: Players, what: {listing(t.filters(m[1]))}))"
 
 
-@more("each", r"(.+) you've sacrificed this turn")
-def you_sacrificed(t: Text, m: re.Match[str]) -> str:
-    if m[1].startswith("other"):
-        raise Refused(m[0])
-    return f"HowOften(when: Sacrifices(who: You, what: {listing(t.filters(m[1]))}))"
-
-
 @more("each", r"1 life (you gained|you lost|your opponents have lost) this turn")
 def life_this_turn(t: Text, m: re.Match[str]) -> str:
     if m[1] == "you gained":
@@ -592,8 +576,3 @@ def life_this_turn(t: Text, m: re.Match[str]) -> str:
 @more("each", r"card (you've|your opponents have) drawn this turn")
 def drawn_this_turn(t: Text, m: re.Match[str]) -> str:
     return f"HowOften(when: Draws(who: {'You' if m[1].startswith('you') and m[1][3] != 'r' else 'Opponents'}))"
-
-
-@more("each", r"opponent who was dealt damage this turn")
-def damaged_opponents(t: Text, m: re.Match[str]) -> str:
-    return "Count(All([Opponent, Happened(when: Damage(source: []), to: Other)]))"

@@ -1,0 +1,54 @@
+// Central Elevator | 19f6b942
+// untested: a second card for surveil would only be offered
+(name: "Central Elevator", mana_cost: "{3}{U}", types: [Enchantment], subtypes: ["Room"], abilities: [Triggered(when: UnlocksThis(), body: (effects: [Search(what: [OtherNameThan(All([Subtype("Room"), ControlledBy(You)])), Subtype("Room")], reveal: true, slot: "it"), Move(what: Slot("it"), to: Hand), Shuffle()]))], other: Room(name: "Promising Stairs", mana_cost: "{2}{U}", types: [Enchantment], subtypes: ["Room"], abilities: [Triggered(when: Step(step: Upkeep, whose: You), body: (effects: [Act(act: Surveil, count: N(1)), If(cond: Compare(DoorNames(All([Subtype("Room"), ControlledBy(You)])), Ge, N(8)), then: [WinGame(You)])]))]))
+
+- eight names
+me hand: Central Elevator; Defiled Crypt; Dollmaker's Shop; Funeral Room; Greenhouse; Polluted Cistern; Walk-In Closet; Secret Arcade
+me lands: 16 Swamp; 16 Plains; 16 Forest; 16 Island
+cast Promising Stairs
+cast Cadaver Lab
+cast Dollmaker's Shop
+cast Funeral Room
+cast Polluted Cistern
+= me board has Polluted Cistern
+= me graveyard none
+cast Walk-In Closet
+= me board has Walk-In Closet
+= me graveyard none
+cast Dusty Parlor
+cast Greenhouse
+= me board has Polluted Cistern
+= me hand none
+to opp main
+to my upkeep
+= opp lost
+
+- seven
+me hand: Central Elevator; Defiled Crypt; Dollmaker's Shop; Funeral Room; Greenhouse; Polluted Cistern; 2 Walk-In Closet
+opp: Hill Giant
+me library: 2 Island; Shock; Opt
+me lands: 16 Swamp; 16 Plains; 16 Forest; 16 Island
+cast Promising Stairs
+cast Cadaver Lab
+cast Dollmaker's Shop
+cast Funeral Room
+cast Polluted Cistern
+cast Walk-In Closet
+cast Walk-In Closet
+cast Greenhouse
+to my upkeep
+= me life 20
+
+- a Room with another name
+me hand: Central Elevator; Walk-In Closet
+me library: Walk-In Closet; Funeral Room; Hill Giant
+cast Walk-In Closet
+cast Central Elevator -> Funeral Room
+= me hand Funeral Room
+
+- surveil
+me hand: Central Elevator
+me library: Island; Shock
+cast Promising Stairs
+to my upkeep -> Island
+= me graveyard Island

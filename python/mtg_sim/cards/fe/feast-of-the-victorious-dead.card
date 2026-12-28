@@ -1,0 +1,54 @@
+// Feast of the Victorious Dead | 4f584808
+// untested: if none died, all the numbers are 0
+(name: "Feast of the Victorious Dead", mana_cost: "{W}{B}", types: [Enchantment], abilities: [Triggered(when: Step(step: End, whose: You), only_if: Happened(when: Moves(what: [Type(Creature)], from: Battlefield, to: Graveyard)), body: (effects: [Remember(slot: "n", value: HowOften(when: Moves(what: [Type(Creature)], from: Battlefield, to: Graveyard))), GainLife(who: You, amount: Stored("n")), Choose(from: [Type(Creature), ControlledBy(You)], min: N(1), max: Stored("n"), slot: "c"), Divide(total: Stored("n"), among: Slot("c"), slot: "c"), PutCounters(kind: "+1/+1", count: AmountFor("c", Slot("them")), on: Slot("c"))]))])
+
+- three
+me: Feast of the Victorious Dead; Hill Giant; Runeclaw Bear; Memnite
+me hand: Shock; Shock; Shock
+opp: Memnite; Gray Ogre
+cast Shock -> my Memnite
+cast Shock -> opp's Memnite
+cast Shock -> Gray Ogre
+to end -> Hill Giant; Runeclaw Bear; 2 to Hill Giant
+= me life 23
+= Hill Giant +1/+1 2
+= Runeclaw Bear +1/+1 1
+
+- none died
+me: Feast of the Victorious Dead; Hill Giant
+to end
+= me life 20
+= Hill Giant +1/+1 0
+
+- not at their end step
+me: Feast of the Victorious Dead; Hill Giant
+opp: Memnite
+me hand: Shock
+to opp main
+cast Shock -> Memnite
+to end
+= me life 20
+
+- no creature
+me: Feast of the Victorious Dead
+me hand: Shock
+opp: Memnite
+cast Shock -> Memnite
+to end
+= me life 21
+
+- one at least
+me: Feast of the Victorious Dead; Hill Giant; Runeclaw Bear
+me hand: Shock
+opp: Memnite
+cast Shock -> Memnite
+to end -> Runeclaw Bear
+= Runeclaw Bear +1/+1 1
+
+- not none
+me: Feast of the Victorious Dead; Hill Giant
+me hand: Shock
+opp: Memnite
+cast Shock -> Memnite
+to end
+= Hill Giant +1/+1 1

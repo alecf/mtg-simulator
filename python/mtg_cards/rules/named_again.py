@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from ..parse import Refused, Text, last_rule, listing, more, rule
+from ..parse import Refused, Text, last_rule, listing, rule
 from .combat_more import chosen, so
 
 KIND = r"(?:creature|permanent|land|artifact|planeswalker)"
@@ -43,10 +43,6 @@ def one_of_two(t: Text, m: re.Match[str]) -> list[str]:
     return [f"If(cond: {then}, then: {listing(found)})"] if then else found
 
 
-@rule(
-    r"(target creature you control) fights (target creature (?:you don't control|an opponent controls))"
-    r"\. The creature you control gets ([+-]\d+/[+-]\d+) until end of turn before it fights if ([^.]+)"
-)
 def before_it_fights(t: Text, m: re.Match[str]) -> list[str]:
     """Savage Punch: the later sentence is what happens first."""
     choose = t.clause(f"choose {m[1]} and {m[2]}")
@@ -60,11 +56,3 @@ def counter_itself(t: Text, m: re.Match[str]) -> list[str]:
     if t.when != "Casts(who: You, what: [This])":
         raise Refused("where it is")
     return ["Counter(This)"]
-
-
-@more("player", r"that player or that permanent's controller")
-def whoever_was_hit(t: Text, m: re.Match[str]) -> str:
-    """After "any target". The controller of a player is that player."""
-    if len(t.targets) != 1 or "AnyTarget" not in t.targets[0] or "max" in t.targets[0]:
-        raise Refused(m[0])
-    return "Controller(Target(0))"

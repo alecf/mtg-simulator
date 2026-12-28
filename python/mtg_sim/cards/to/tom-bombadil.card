@@ -1,0 +1,30 @@
+// Tom Bombadil | 4f822494
+// untested: what was revealed goes to the bottom in a random order, where nobody knows it
+(name: "Tom Bombadil", mana_cost: "{W}{U}{B}{R}{G}", supertypes: [Legendary], types: [Creature], subtypes: ["God", "Bard"], power: 4, toughness: 4, abilities: [Static(what: [This], only_if: Compare(Counters("lore", All([Subtype("Saga"), ControlledBy(You)])), Ge, N(4)), does: [Gain([Keyword(Hexproof), Keyword(Indestructible)])]), Triggered(when: Resolves(what: [FinalChapter, SourceIs([Subtype("Saga"), ControlledBy(You)])]), per_turn: 1, body: (effects: [Note(what: TopUntil(what: [Subtype("Saga")]), slot: "all"), Reveal(what: Slot("all")), Note(what: Those(Slot("all"), [Subtype("Saga")]), slot: "it"), Move(what: Slot("it"), to: Battlefield), Move(what: Those(Slot("all"), [Not(Among(Slot("it")))]), to: Library, bottom: true, random: true)]))])
+
+- the next Saga
+start: my upkeep
+me: Tom Bombadil; History of Benalia (lore 2)
+me library: Wastes; Shock; The Eldest Reborn; Opt
+opp: Memnite
+to main
+= me hand Wastes
+= me board Tom Bombadil; The Eldest Reborn
+= The Eldest Reborn lore 1
+= me top Opt
+= me library 32
+
+- once a turn
+start: my upkeep
+me: Tom Bombadil; History of Benalia (lore 2); History of Benalia (lore 2)
+me library: Wastes; History of Benalia; History of Benalia; Opt
+to main
+= me count History of Benalia 1
+= me top History of Benalia; Opt
+
+- none there
+start: my upkeep
+me: Tom Bombadil; History of Benalia (lore 2)
+to main
+= me board Tom Bombadil
+= me library 29
