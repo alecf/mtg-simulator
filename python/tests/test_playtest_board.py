@@ -874,6 +874,24 @@ def test_a_drawn_card_says_only_that_it_was_drawn() -> None:
     assert card["id"] not in s.view(1)["trail"] and s.view(1)["gone"] == {}
 
 
+def test_a_card_is_followed_after_casting_it_was_undone() -> None:
+    # Then it is the same object as before. [CR 734.1]
+    s = session(["Savannah", "Forest"], [], "Watchwolf")
+    s.configure(autotap=False)
+    [card] = zone(s, 0, "hand")
+    click(s, "Cast Watchwolf")
+    click(s, "Savannah — {T}: Add {G}")
+    while not (view := s.view(0))["failed"]:
+        options = [o["text"] for o in view["question"]["options"]]
+        click(s, next(t for t in options if t.startswith(("Undo", "Forest"))))
+    assert zone(s, 0, "hand")[0]["id"] == card["id"]
+    s.configure(autotap=True)
+    click(s, "Cast Watchwolf")
+    # It has resolved, as there was nothing else to do.
+    wolf = zone(s, 0, "battlefield")[-1]["id"]
+    assert s.view(0)["trail"][wolf]["was"][-1] == card["id"]
+
+
 #: Holds everything that moves where it starts.
 HOLD = """() => {
   const animate = Element.prototype.animate;

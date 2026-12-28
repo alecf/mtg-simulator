@@ -442,6 +442,7 @@ index.html    the page: draws what it gets, and sends which option was clicked
 server.py     Python's own HTTP server, on this computer only; one game
 session.py    the game as somebody plays it: view, options, undo, what is done without asking
 wording.py    what abilities and options are called, in the words of the card
+trail.py      which card is which after it has changed zones, for the page to move it
 oracle.py     names and texts of all cards; images.py: the pictures of one deck
 tokens.py     which token card shows a token, by the table tokens.json (made by token_table.py)
 ```
@@ -462,6 +463,15 @@ copies, and if it finds nothing in it, the player is asked.
 same in all that this player can see (`likeness`), and of which nothing else is only true of one (`bound`), are one stack.
 Graveyards, exile, the command zone, and phased-out permanents are piles: the newest card on top, and all of them in a
 window after a click.
+
+**What moves.** `draw` makes the page anew each time, and it is at once right and can be clicked. Only then does `settle`
+compare where every card was (`look`) with where it is now, and let each one go from there to its place, in at most
+180 ms and with nothing but translate, scale, rotate and opacity. What is still on its way when the next state comes
+starts from where it is. A card on its way to the stack, where there is only a line of text, is a copy in `#air`, which
+no click meets. A card that changes zones is a new object, so `Session.view` says what it was before (`trail`) and where
+those went that can't be seen any more (`gone`), for each player only what they saw. `Trail` reads that from the log of
+the engine, which `take_log` empties. After undo, a restart, and what the engine has taken back, and with
+`prefers-reduced-motion`, nothing moves.
 
 **Tokens.** An observation says which card made a token and what it was then (`maker`, `made`). `tokens.py` takes the
 token card that looks most like that, from the set of the maker's printing or the nearest one.

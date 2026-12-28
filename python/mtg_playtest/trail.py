@@ -69,7 +69,8 @@ class Trail:
                 if name != "Move" or move["became"] is None:
                     continue
                 # What the log hasn't mentioned was in a library: it got its id when that was shuffled.
-                old = steps.pop(move["obj"], (Step(move["obj"], "library", None),))
+                # What it was stays known: casting it can be undone, and then it is that again. [CR 734.1]
+                old = steps.get(move["obj"], (Step(move["obj"], "library", None),))
                 owner = old[0].owner
                 if owner is None and move["cause"] == "Draw":
                     owner = drawer
