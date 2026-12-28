@@ -366,9 +366,11 @@ tests = [
 hash = "ee5190574b7f"
 status = "implemented"
 code = [
+  "crates/engine/src/announce/autotap.rs::counts_what_is_left",
   "crates/engine/src/eval.rs::value",
 ]
 tests = [
+  "crates/cards/tests/rules/autotap.rs::paying_for_the_doubling_of_mana",
   "crates/cards/tests/rules/doing.rs::doubling_cube",
 ]
 

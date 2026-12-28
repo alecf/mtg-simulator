@@ -4598,7 +4598,9 @@ impl Game {
                 let mut now = vec![];
                 while now.len() < old.len() {
                     let next = self.next_new(r, (p, t), &now, &from);
-                    let Some(i) = (!next.is_empty()).then(|| self.rng.below(next.len())) else { break };
+                    let Some(i) = (!next.is_empty()).then(|| self.rng.below(next.len())) else {
+                        break;
+                    };
                     now.push(next[i]);
                 }
                 if now.len() == old.len() {
@@ -4729,7 +4731,9 @@ impl Game {
         let mut next = match shares {
             true => {
                 let mut next = from.to_vec();
-                next.retain(|c| self.can_share(&[now, &[*c]].concat(), from, was, &spec.together, &s));
+                next.retain(|c| {
+                    self.can_share(&[now, &[*c]].concat(), from, was, &spec.together, &s)
+                });
                 next
             }
             false => self.next_together(now, from, was.len(), &spec.together, &s),
