@@ -579,6 +579,7 @@ code = [
   "crates/engine/src/limits.rs::with_spell",
 ]
 tests = [
+  "crates/cards/tests/rules/most_played_more.rs::nothing_protects_them",
   "crates/cards/tests/rules/protecting.rs::detection_tower",
   "crates/cards/tests/rules/protecting.rs::glaring_spotlight",
   "crates/cards/tests/rules/protecting.rs::variants_of_hexproof",

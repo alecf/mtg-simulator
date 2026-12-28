@@ -320,6 +320,9 @@ pub struct Cause {
     /// Several for "one or more", otherwise at most one.
     pub objects: Vec<ObjId>,
     pub player: Option<PlayerId>,
+    /// All of them, if there are several at once.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub players: Vec<PlayerId>,
     pub other: Option<Entity>,
     pub amount: i32,
     /// See `Value::LifeOtherwise`.
@@ -573,6 +576,7 @@ impl Object {
                 also: vec![],
                 followed: false,
                 modified: false,
+                had: vec![],
             }),
             ..Object::new(Self::RULES, kind, Zone::Command, PlayerId(0), 0)
         }
@@ -682,6 +686,9 @@ pub struct Departed {
     /// It was a modified permanent. [CR 700.9]
     #[serde(default)]
     pub modified: bool,
+    /// What was attached to it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub had: Vec<ObjId>,
 }
 
 /// Objects sorted by id. New ids are nearly always the largest.
