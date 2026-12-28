@@ -192,6 +192,9 @@ pub(crate) struct Block {
     pub each: Option<Each>,
     /// What it is about, if it is a keyword action.
     pub group: Option<Group>,
+    /// The kinds of counters that it is still carried out for, last first, and under which name.
+    /// There is one of `each` for every kind.
+    pub kinds: Option<(Slot, Vec<std::sync::Arc<str>>)>,
 }
 
 /// Those that do a keyword action together.
@@ -213,7 +216,7 @@ pub(crate) struct Each {
 
 impl Block {
     pub fn new(effects: Effects) -> Self {
-        Block { effects, next: 0, each: None, group: None }
+        Block { effects, next: 0, each: None, group: None, kinds: None }
     }
     /// Whether nothing is left to do, neither once nor for anything else.
     pub fn is_done(&self) -> bool {
@@ -226,6 +229,7 @@ impl Block {
             effects,
             each: Some(Each { slot, left, order: TeamOrder::Open }),
             group: None,
+            kinds: None,
         }
     }
 }

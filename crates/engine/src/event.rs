@@ -614,6 +614,9 @@ pub enum Event {
         word: Option<Keyword>,
         #[serde(default, skip_serializing_if = "crate::card::is_false")]
         loyalty: bool,
+        /// {T} was a part of its cost.
+        #[serde(default, skip_serializing_if = "crate::card::is_false")]
+        tap: bool,
         /// The ability as it is on the stack.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         on_stack: Option<ObjId>,
@@ -736,6 +739,12 @@ pub enum Event {
         /// What only it has blocked becomes unblocked.
         #[serde(default)]
         unblocks: bool,
+    },
+    /// It blocks that one no longer, but it is still a blocking creature, and that one stays
+    /// blocked.
+    StopsBlocking {
+        blocker: ObjId,
+        attacker: ObjId,
     },
     /// Another choice of what a creature is attacking. [CR 508.7]
     Reselect {
@@ -1979,6 +1988,11 @@ impl Game {
                 }
                 self.remove_from_combat(*obj);
             }
+            Event::StopsBlocking { blocker, attacker } => {
+                for a in self.turn.attackers.iter_mut().filter(|a| a.obj == *attacker) {
+                    a.blockers.retain(|b| b != blocker);
+                }
+            }
             // It hasn't attacked again. [CR 508.7a]
             Event::Reselect { obj, target } => {
                 if let Some(defender) = self.defended_by(*target) {
@@ -2869,6 +2883,11 @@ impl Game {
                 let mut all = m.entry.as_ref().map(|x| self.links_of(x.id)).unwrap_or_default();
                 if !m.remembers.is_empty() {
                     all.entry(own).or_default().things.extend(m.remembers.clone());
+                    // For what it gains as it enters as well. [CR 607.5]
+                    if let Some(e) = &m.being {
+                        let link = AbilityId::given(self.clock, 0, e.scope.source).link;
+                        all.entry(link).or_default().things.extend(m.remembers.clone());
+                    }
                 }
                 all
             },

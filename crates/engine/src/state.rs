@@ -286,6 +286,9 @@ pub struct Receipt {
     /// What was found out while paying, and how much of what else was paid.
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub numbers: std::collections::BTreeMap<Slot, i32>,
+    /// What was chosen while paying.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub words: std::collections::BTreeMap<Slot, Chosen>,
 }
 impl Receipt {
     pub(crate) fn count(&mut self, what: crate::card::Payment, n: u32) {

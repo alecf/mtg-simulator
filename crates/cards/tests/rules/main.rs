@@ -215,6 +215,7 @@ fn flowerfoot_swordmaster() {
 }
 mod conspiracies;
 mod last_words_five;
+mod last_words_six;
 mod last_words_four;
 mod last_words_more;
 mod more_ways;
