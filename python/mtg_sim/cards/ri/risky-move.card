@@ -1,0 +1,12 @@
+// Risky Move | 1773123e
+// untested: the coin is set in the rules tests, last_words_five.rs
+// despite: "another player" is part of `GainsControl`
+(name: "Risky Move", mana_cost: "{3}{R}{R}{R}", types: [Enchantment], abilities: [Triggered(when: Step(step: Upkeep, whose: Players), body: (effects: [Lasting(what: This, does: [Control(TriggeringPlayer)], until: Forever)])), Triggered(when: GainsControl(who: You, what: [This]), body: (effects: [Choose(from: [Type(Creature), ControlledBy(You)], slot: "it"), Choose(from: [Opponent], slot: "whom"), FlipCoin(slot: "won"), If(cond: Compare(Stored("won"), Lt, N(1)), then: [Lasting(what: Slot("it"), does: [Control(Slot("whom"))], until: Forever)])]))])
+
+- it goes to whoever has their upkeep
+me: Risky Move
+start: opp end
+to my upkeep
+= me board Risky Move
+to opp upkeep
+= opp board Risky Move

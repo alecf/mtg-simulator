@@ -1,0 +1,9 @@
+// Ydwen Efreet | 21e60fce
+// untested: the coin is set in the rules tests, last_words_five.rs
+// despite: "creatures it was blocking" is part of `Unblock`
+(name: "Ydwen Efreet", mana_cost: "{R}{R}{R}", types: [Creature], subtypes: ["Efreet"], power: 3, toughness: 6, abilities: [Triggered(when: Blocks(what: [This]), body: (effects: [FlipCoin(slot: "won"), If(cond: Compare(Stored("won"), Lt, N(1)), then: [Unblock(This), Rules(rules: [Cant(what: Block(what: [Among(This)]))])])]))])
+
+- it attacks
+me: Ydwen Efreet
+attack Ydwen Efreet
+= opp life 17
