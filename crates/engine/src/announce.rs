@@ -230,7 +230,17 @@ impl Pay {
         (Some(self.scope.source), self.scope.you)
     }
     /// Numbers that something done as a cost has found out, and what was chosen.
-    pub(crate) fn found(&mut self, numbers: BTreeMap<Slot, i32>, words: BTreeMap<Slot, Chosen>) {
+    /// What was known before a part of the cost was paid.
+    pub(crate) fn known(&self) -> &Slots {
+        &self.scope.slots
+    }
+    pub(crate) fn found(
+        &mut self,
+        slots: crate::state::Slots,
+        numbers: BTreeMap<Slot, i32>,
+        words: BTreeMap<Slot, Chosen>,
+    ) {
+        self.receipt.slots.extend(slots);
         self.receipt.numbers.extend(numbers);
         self.receipt.words.extend(words);
     }
@@ -1071,9 +1081,9 @@ impl Game {
     /// The mana that they tap this for, which something may let them spend only on some things.
     /// [CR 106.6]
     pub(crate) fn tapped_for(&self, p: PlayerId, o: ObjId, mana: &mut [Mana]) {
-        let lent = self.working(&[Has::TapsForMana]).find(|w| {
-            w.you == p && self.object(o).is_some() && self.is_lent_by(w, o)
-        });
+        let lent = self
+            .working(&[Has::TapsForMana])
+            .find(|w| w.you == p && self.object(o).is_some() && self.is_lent_by(w, o));
         let Some(w) = lent.filter(|_| !self.chars(o).activated().any(|(_, a)| a.anybody)) else {
             return;
         };
@@ -2180,9 +2190,8 @@ impl Game {
     /// [CR 601.2c, 702.33g]
     fn targets_exist(&self, f: &Announce, obj: ObjId, s: &Scope) -> bool {
         let all = self.bodies(obj, &f.announced.modes, &s.assumed);
-        let one = |b: &Body, s: &Scope| {
-            self.can_target(&b.targets, &s.clone().for_body(b), Some(obj))
-        };
+        let one =
+            |b: &Body, s: &Scope| self.can_target(&b.targets, &s.clone().for_body(b), Some(obj));
         all.iter().all(|b| match b.opponent.as_ref().filter(|by| !s.slots.contains_key(*by)) {
             None => one(b, s),
             Some(by) => self.choosers(&Ref::Opponents, s).into_iter().any(|p| {

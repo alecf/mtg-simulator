@@ -9,6 +9,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/combat.rs::dividing_damage_among_blockers",
+  "crates/cards/tests/rules/last_words_six.rs::damage_to_a_creature_instead",
   "crates/cards/tests/rules/multiplayer.rs::combat_damage_in_turn_order",
 ]
 
@@ -45,6 +46,7 @@ tests = [
   "crates/cards/tests/rules/damage.rs::others_wait_for_the_second_step",
   "crates/cards/tests/rules/damage.rs::the_planeswalker_is_gone",
   "crates/cards/tests/rules/damage.rs::trample_and_planeswalkers",
+  "crates/cards/tests/rules/last_words_six.rs::damage_to_a_creature_instead",
 ]
 
 ["510.1c"]
@@ -53,6 +55,7 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::def",
   "crates/engine/src/combat.rs::assigned_by_attacked",
+  "crates/engine/src/combat.rs::elsewhere",
   "crates/engine/src/combat.rs::lethal_to",
   "crates/engine/src/combat.rs::recipients",
   "crates/engine/src/combat.rs::step_combat_damage",
@@ -70,6 +73,7 @@ tests = [
   "crates/cards/tests/rules/entering_combat.rs::curtain_of_light",
   "crates/cards/tests/rules/examples.rs::dividing_combat_damage",
   "crates/cards/tests/rules/last_words_five.rs::the_one_who_is_attacked_divides_damage",
+  "crates/cards/tests/rules/last_words_six.rs::damage_divided_among_a_player_and_creatures",
 ]
 examples = [
   { hash = "0e88c870231a", tests = ["crates/cards/tests/rules/examples.rs::dividing_combat_damage"] },

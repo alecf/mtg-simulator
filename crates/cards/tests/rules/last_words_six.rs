@@ -111,6 +111,9 @@ const CARDS: &str = r#"[
   (name: "Rod", types: [Artifact], abilities: [
     Activated(cost: [Mana("{1}")], body: (effects: [GainLife(who: You, amount: N(1))]))]),
   (name: "Trick", mana_cost: "{U}", types: [Instant], abilities: [Spell(effects: [Draw(who: You)])]),
+  // Their texts are those of the cards.
+  (name: "Fight It", mana_cost: "{0}", types: [Enchantment], subtypes: ["Aura"], abilities: [Enchant([Type(Creature), ControlledBy(You)]), Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [PutSticker(on: This, kinds: [Name], optional: true, slot: "it"), If(cond: Exists([Among(Slot("it"))]), then: [Reflexive(body: (targets: [(what: [Type(Creature), Not(ControlledBy(You))], min: N(0), max: N(1), up_to: true)], effects: [Fight(Host(This), Target(0))]))])])), Static(what: [Among(Host(This))], does: [Boost(power: N(0), toughness: Product([N(2), Stickers(kind: Some(Name), on: This, letters: 8)]))])]),
+  (name: "Rocket", mana_cost: "{0}", types: [Artifact], subtypes: ["Vehicle"], power: 2, toughness: 3, abilities: [Keyword(Flying), Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [PutSticker(on: This, kinds: [Name], optional: true), PutSticker(on: This, kinds: [Name], optional: true)])), Triggered(when: Attacks(what: [This]), body: (effects: [ChooseWord(from: Named(["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z"]), slot: "letter"), Remember(slot: "n", value: Stickers(kind: Some(Name), on: This, begins: Some("letter"))), Lasting(what: This, does: [Boost(power: Stored("n"), toughness: Stored("n"))])])), Named(word: Crew, n: N(2))]),
 ]"#;
 
 fn scene() -> Scenario {
@@ -273,7 +276,11 @@ fn whether_it_would_destroy_a_land() {
     let countered = |spell: &str, at: &str, lands: &str| {
         let s = scene().battlefield(A, lands).battlefield(B, "Field").hand(B, spell);
         let mut s = s.battlefield(A, "Sworn").start(B, PrecombatMain);
-        if at.is_empty() { s.cast(B, spell) } else { s.cast_at(B, spell, at) };
+        if at.is_empty() {
+            s.cast(B, spell)
+        } else {
+            s.cast_at(B, spell, at)
+        };
         s.priority(A).activate("Sworn").target(&[spell]).pay().resolve();
         !s.stack().contains(&spell.to_string())
     };
@@ -311,7 +318,8 @@ fn something_to_pay_for_at_any_time() {
 // What a spell that has it as a target does to it, whatever deals the damage. [CR 609.7, 615.1]
 #[test]
 fn damage_that_a_spell_would_cause() {
-    let s = scene().battlefield(A, "Ogre").battlefield(B, "Bear").hand(A, "Shade; Bolt; Quake; Brawl");
+    let s =
+        scene().battlefield(A, "Ogre").battlefield(B, "Bear").hand(A, "Shade; Bolt; Quake; Brawl");
     let mut s = s.start(A, PrecombatMain);
     s.cast_at(A, "Shade", "Ogre").resolve();
     s.cast_at(A, "Bolt", "Ogre").resolve();
@@ -326,7 +334,8 @@ fn damage_that_a_spell_would_cause() {
 #[test]
 fn colorless_sources_of_damage() {
     for (flame, damage, life) in [("Flame", 1, 40), ("Rock", 0, 31)] {
-        let s = scene().battlefield(A, flame).battlefield(B, "Pure; Hears").hand(A, "Red Quake; Bolt");
+        let s =
+            scene().battlefield(A, flame).battlefield(B, "Pure; Hears").hand(A, "Red Quake; Bolt");
         let mut s = s.start(A, PrecombatMain);
         s.cast(A, "Red Quake").resolve();
         assert_eq!(s.damage("Pure"), damage);
@@ -496,9 +505,49 @@ fn tapping_the_lands_of_others_for_mana() {
     assert_eq!(s.names(A, Zone::Battlefield).len(), 2);
     assert!(s.tapped("Lab") && s.tapped("Isle"));
     // Only this turn, and nobody else.
-    let mut s = scene().battlefield(B, "Isle").battlefield(C, "Isle").hand(A, "Loan").start(A, PrecombatMain);
+    let mut s = scene()
+        .battlefield(B, "Isle")
+        .battlefield(C, "Isle")
+        .hand(A, "Loan")
+        .start(A, PrecombatMain);
     s.cast(A, "Loan").resolve().priority(B);
     assert!(s.can_activate("Isle") && !s.can_activate("Isle#2"));
     s.to_turn(B, Upkeep).priority(A);
     assert!(!s.can_activate("Isle"));
+}
+
+// "When you do" only if one was put on it, and up to two on the other one. [CR 123.3, 123.6a, 603.12]
+#[test]
+fn stickers_as_it_enters() {
+    let fought = |sticker: &str| {
+        let s = scene().stickers(A, "Ancestral Hot Dog Minotaur").battlefield(A, "Many");
+        let s = s.battlefield(B, "Ogre").hand(A, "Fight It").start(A, PrecombatMain);
+        let mut s = s;
+        s.cast_at(A, "Fight It", "Many");
+        ask(&mut s).sticker_on(if sticker.is_empty() { "" } else { "Fight It" });
+        if !sticker.is_empty() {
+            s.sticker(sticker).after_words(0);
+            ask(&mut s).target(&["Ogre"]);
+            s.pass().pass().pass();
+        }
+        assert!(s.stack().is_empty());
+        (s.damage("Many"), size(&s, "Many"))
+    };
+    assert_eq!(fought(""), (0, (Some(0), Some(8))));
+    assert_eq!(fought("Hot Dog"), (5, (Some(0), Some(8))));
+    // Nine letters.
+    assert_eq!(fought("Ancestral"), (5, (Some(0), Some(10))));
+
+    let s = scene().stickers(A, "Ancestral Hot Dog Minotaur").battlefield(A, "Bear");
+    let s = [A, B, C].into_iter().fold(s, |s, p| s.library(p, "9 Wastes"));
+    let mut s = s.hand(A, "Rocket").start(A, PrecombatMain);
+    s.cast(A, "Rocket");
+    ask(&mut s).sticker_on("Rocket").sticker("Ancestral").after_words(0);
+    s.sticker_on("Ancestral Rocket").sticker("Minotaur").after_words(0);
+    let name = "Minotaur Ancestral Rocket";
+    s.to_turn(B, Upkeep).to_turn(C, Upkeep).to_turn(A, PrecombatMain);
+    s.activate(name).select(&["Bear"]).resolve().to(BeginCombat);
+    s.attack_at(&[(name, "B")]);
+    ask(&mut s).pick_name(A, "M");
+    assert_eq!(size(&s, name), (Some(3), Some(4)));
 }
