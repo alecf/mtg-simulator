@@ -147,6 +147,22 @@ def test_an_emblem_says_what_it_does() -> None:
     assert not emblem["unknown"]
 
 
+@pytest.mark.skipif(not TEXTS.cards, reason="without the texts of the cards")
+def test_the_button_of_an_emblem_says_what_the_emblem_says() -> None:
+    karn = "Karn, Living Legacy"
+    s = session([walker(karn, 7), "Mind Stone"])
+    click(s, f"{karn} — −7")
+    resolve(s)
+    [emblem] = s.view(0)["command"]
+    said = "Tap an untapped artifact you control: This emblem deals 1 damage to any target."
+    assert emblem["text"] == said
+    button = f"Emblem ({karn}) — {said}"
+    assert button in options(s)
+    click(s, button)
+    # It is there while its target is chosen. [CR 602.2a]
+    assert [c["ability"] for c in s.view(0)["stack"]] == [said]
+
+
 def test_damage_to_a_planeswalker() -> None:
     s = session(["Mountain"], [walker(KOTH, 4)], "Lightning Bolt")
     click(s, "Cast Lightning Bolt")
