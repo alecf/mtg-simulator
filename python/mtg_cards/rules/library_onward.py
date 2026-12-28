@@ -155,8 +155,11 @@ LINES: dict[str, list[str]] = {
         activated(
             'Mana("{0}")',
             f'Note(what: Target(0), slot: "it"), Rules(rules: [MayPlay(what: Those({IT}, [Not(Type(Land))]), from: Graveyard, name: "mavinda"), '
-            f"CostChange(of: Spells(cast_by: You, what: [Among(Now({IT})), Not(Targets([In(Battlefield), {CREATURE}, ControlledBy(You)]))], "
-            'paid: "mavinda"), by: More([Mana("{8}")])), '
+            # More for each, and as much less for a friend: only what makes it cost less is taken into account before there are
+            # targets, so that it can be cast by who has the mana for a friend alone. [CR 601.2f]
+            f'CostChange(of: Spells(cast_by: You, what: [Among(Now({IT}))], paid: "mavinda"), by: More([Mana("{{8}}")])), '
+            f"CostChange(of: Spells(cast_by: You, what: [Among(Now({IT})), Targets([In(Battlefield), {CREATURE}, ControlledBy(You)])], "
+            'paid: "mavinda"), by: Less(mana: "{8}")), '
             f'Replace(would: Move(what: [Among(Now({IT})), PaidFor("mavinda")], from: Stack, to: Graveyard), '
             "does: [To(zone: Exile)])])",
             targets=f"(what: [{INSTANT}, {YARD}])",

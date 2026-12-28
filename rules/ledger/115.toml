@@ -131,6 +131,7 @@ code = [
   "crates/engine/src/card.rs::requires_target",
 ]
 tests = [
+  "crates/cards/tests/rules/reviewed.rs::nothing_to_choose_at_random",
   "crates/cards/tests/rules/spells.rs::dividing_x",
   "crates/cards/tests/rules/spells.rs::the_only_target_is_gone",
 ]
