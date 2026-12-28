@@ -1282,7 +1282,7 @@ def test_a_fire_shared_with_the_controller() -> None:
 def test_two_sentences_are_two_events() -> None:
     text = "~ deals 2 damage to any target. ~ deals 1 damage to you."
     assert "and: [" not in meaning(text, "Sorcery")
-    assert "and: [(You, N(1))]" in meaning(
+    assert "[Among(You)]), N(1), N(0))" in meaning(
         "~ deals 2 damage to any target and 1 damage to you.", "Sorcery"
     )
 
