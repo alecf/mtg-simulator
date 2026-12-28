@@ -49,6 +49,7 @@ tests = [
   "crates/cards/tests/rules/gaps.rs::only_this_one_transforms",
   "crates/cards/tests/rules/hidden_keywords.rs::what_recover_is_about",
   "crates/cards/tests/rules/main.rs::flowerfoot_swordmaster",
+  "crates/cards/tests/rules/most_played.rs::what_its_own_attack_makes_trigger",
   "crates/cards/tests/rules/skipping.rs::eon_hub",
   "crates/cards/tests/rules/triggers.rs::a_trigger_with_another_cause",
   "crates/cards/tests/rules/triggers.rs::another_creature_enters",
@@ -246,6 +247,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/abilities.rs::keeping_what_makes_more_trigger_than_before",
   "crates/cards/tests/rules/examples.rs::what_was_revealed_as_drawn",
+  "crates/cards/tests/rules/most_played.rs::what_its_own_attack_makes_trigger",
   "crates/cards/tests/rules/triggers.rs::a_trigger_with_another_cause",
   "crates/cards/tests/rules/triggers.rs::an_ability_that_triggers_from_a_trigger",
   "crates/cards/tests/rules/triggers.rs::the_order_of_triggers",

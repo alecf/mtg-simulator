@@ -586,9 +586,7 @@ impl Game {
         let last = quality(self.chosen(slot, s));
         match self.chosen_before(slot, s) {
             [] => last,
-            older => {
-                Filter::OneOf(older.iter().map(|w| quality(Some(w))).chain([last]).collect())
-            }
+            older => Filter::OneOf(older.iter().map(|w| quality(Some(w))).chain([last]).collect()),
         }
     }
     pub(crate) fn ref_players(&self, r: &Ref, s: &Scope) -> Vec<PlayerId> {
