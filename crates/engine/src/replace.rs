@@ -1030,7 +1030,14 @@ impl Game {
     /// The events that an effect applies to at the same time as to this one, each with the
     /// most damage it can do something about. All the damage dealt at the same time is dealt
     /// "the next time". [CR 615.7, 615.8]
+    /// "The next time one or more enter" is also about all that do at the same time.
     fn taken_together(&self, f: &EventsFrame, i: usize, by: &Shield) -> Vec<(usize, u32)> {
+        if matches!((&by.what.would, &by.what.next), (Would::Enter { .. }, Some(Next::Time))) {
+            let own = std::slice::from_ref(by);
+            let fits = |x: &Item| self.applicable(x, own).iter().any(|s| s.id == by.id);
+            let all = f.items.iter().enumerate().filter(|(j, x)| *j == i || fits(x));
+            return all.map(|(j, _)| (j, u32::MAX)).collect();
+        }
         let Event::Damage { target: to, .. } = f.items[i].event else {
             return vec![(i, u32::MAX)];
         };
@@ -1443,6 +1450,24 @@ impl Game {
                     };
                     let begin = self.begin_lasting(vec![id], does, &Until::Forever, &scope);
                     more.extend(begin.into_iter().map(open));
+                }
+                Instead::ExchangeText(with) => {
+                    used = 1;
+                    let id = match &item.event {
+                        Event::Move(Move { entry: Some(x), .. })
+                        | Event::CreateToken { entry: Some(x), .. } => x.id,
+                        _ => continue,
+                    };
+                    let with = self.refs(with, &scope).into_iter().find_map(Entity::object);
+                    if let Some(with) = with.filter(|o| self.present(*o).is_some()) {
+                        let texts = self.texts_of(&[id, with]);
+                        for (obj, text) in [with, id].into_iter().zip(texts) {
+                            let does = [Modify::Text(text)];
+                            let begin =
+                                self.begin_lasting(vec![obj], &does, &Until::Forever, &scope);
+                            more.extend(begin.into_iter().map(open));
+                        }
+                    }
                 }
                 Instead::Being(does) => {
                     used = 1;

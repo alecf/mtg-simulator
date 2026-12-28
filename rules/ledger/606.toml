@@ -6,6 +6,7 @@ status = "definitional"
 note = "The special rules are 606.2 to 606.6."
 code = [
   "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/card.rs::holds",
   "crates/engine/src/card.rs::itself",
   "crates/engine/src/layers.rs::activated_of",
 ]

@@ -843,6 +843,15 @@ impl Game {
                         let one = |a| Most { pairs: matching(&|_, x| x == a), n: *n };
                         most.extend(attacks(&what[..]).map(one));
                     }
+                    // Also by those that are tapped or can't block at all.
+                    Cant::BeBlockedByFewerThanAll(what) => {
+                        for a in attacks(&what[..]) {
+                            let theirs = self.controlled_by(whom(a));
+                            let n = theirs.filter(|c| self.chars(*c).is(CardType::Creature));
+                            let (of, n) = (matching(&|_, x| x == a), n.count() as u32);
+                            least.push(Least { if_any: of.clone(), of, n });
+                        }
+                    }
                     Cant::BeBlockedByFewerThan { n, what } => {
                         for a in attacks(&what[..]) {
                             let of = matching(&|_, x| x == a);
