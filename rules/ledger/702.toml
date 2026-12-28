@@ -450,6 +450,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/keywords.rs::flying_and_reach",
+  "crates/cards/tests/rules/the_rest.rs::blockers_in_piles",
 ]
 
 ["702.9c"]
@@ -4981,6 +4982,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/declaring.rs::menace",
+  "crates/cards/tests/rules/the_rest.rs::piles_and_restrictions",
   "crates/engine/src/pairing.rs::menace_agrees_with_trying_everything",
 ]
 
@@ -6005,6 +6007,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/gaps.rs::a_companion_in_hand",
+  "crates/cards/tests/rules/later_keywords.rs::a_companion_of_cards_that_go_together",
   "crates/cards/tests/rules/later_keywords.rs::a_companion_of_large_decks",
   "crates/cards/tests/rules/later_keywords.rs::choosing_a_companion",
   "crates/cards/tests/rules/later_keywords.rs::using_a_companion",
@@ -6848,10 +6851,12 @@ tests = [
 hash = "ab4bb4a48e9d"
 status = "implemented"
 code = [
+  "crates/engine/src/actions.rs",
   "crates/engine/src/keywords.rs::visit",
 ]
 tests = [
   "crates/cards/tests/rules/attractions.rs::claiming_a_prize",
+  "crates/cards/tests/rules/attractions.rs::when_a_prize_is_claimed",
 ]
 
 ["702.160"]

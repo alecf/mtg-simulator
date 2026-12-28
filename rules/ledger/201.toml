@@ -51,6 +51,7 @@ code = [
   "crates/engine/src/names.rs::different",
 ]
 tests = [
+  "crates/cards/tests/rules/later_keywords.rs::a_companion_of_cards_that_go_together",
   "crates/cards/tests/rules/names.rs::different_names",
   "crates/cards/tests/rules/wanted.rs::cards_with_different_names",
 ]

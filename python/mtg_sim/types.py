@@ -544,8 +544,17 @@ def _choice(j: Json) -> Choice:
             return ChoosePlayer(p)
         case {"AfterRoll": {"obj": o, "ability": a, "die": d, "result": r, "change": c}}:
             return ChangeRoll(o, a, d, r, c)
-        case {"ExchangeRoll": {"obj": o, "ability": a, "die": d, "result": r, **to}}:
-            return ExchangeRoll(o, a, d, r, to["power"], to["number"])
+        case {
+            "ExchangeRoll": {
+                "obj": o,
+                "ability": a,
+                "die": d,
+                "result": r,
+                "power": power,
+                "number": n,
+            }
+        }:
+            return ExchangeRoll(o, a, d, r, power, n)
         case {"IgnoreRoll": {"die": d, "result": r}}:
             return IgnoreRoll(d, r)
         case {"IgnoreFace": {"die": d, "face": f}}:

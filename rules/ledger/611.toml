@@ -56,6 +56,7 @@ tests = [
   "crates/cards/tests/rules/more_ways.rs::until_it_is_cast",
   "crates/cards/tests/rules/text.rs::artificial_evolution",
   "crates/cards/tests/rules/text.rs::magical_hack_on_a_land",
+  "crates/cards/tests/rules/the_rest.rs::colorless_instead_of_white",
   "crates/cards/tests/rules/wanted_more.rs::another_cost_this_turn",
   "crates/cards/tests/rules/wanted_too.rs::a_delayed_ability_until_your_next_turn",
   "python/tests/test_rules_statics_last.py::test_as_large_as_was_paid",

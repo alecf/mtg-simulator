@@ -482,8 +482,8 @@ fn lands_from_the_sideboard() {
             _ => s.pass(),
         };
     }
-    s.select(&["Runner"]);
-    s.to_turn(A, PrecombatMain);
+    s.select(&["Runner"]).to(PrecombatMain);
+    assert_eq!(s.decision().player, A);
     assert!(!s.options().iter().any(|c| matches!(c, Choice::PlayLand(_))));
     let s = scene_of(2, "19 Runner; Forest").sideboard(A, "Sovereign's Realm").new_game();
     assert_ne!(s.decision().reason, Reason::Conspiracies);
