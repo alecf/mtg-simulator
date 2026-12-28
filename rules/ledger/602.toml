@@ -140,6 +140,7 @@ tests = [
   "crates/cards/tests/rules/abilities.rs::an_ability_with_x",
   "crates/cards/tests/rules/abilities.rs::paying_life",
   "crates/cards/tests/rules/as_it_began.rs::a_cost_repeated_to_activate",
+  "crates/cards/tests/rules/autotap.rs::paying_for_the_doubling_of_mana",
   "crates/cards/tests/rules/by_whom.rs::a_cost_is_no_ability_that_exiles",
   "crates/cards/tests/rules/counters.rs::removing_a_counter_as_a_cost",
   "crates/cards/tests/rules/crew_keywords.rs::frenzied_raider",
