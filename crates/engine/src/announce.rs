@@ -283,7 +283,8 @@ impl Need {
         match self {
             Need::Type(t) => m.kind == t,
             Need::Snow => m.snow,
-            Need::Like(_) | Need::Water | Need::Any => true,
+            Need::Like(_) => true,
+            Need::Water | Need::Any => !m.is_picky(),
             Need::Nothing => false,
         }
     }
@@ -2751,7 +2752,7 @@ impl Game {
                 for m in spent.iter() {
                     pool.remove(pool.iter().position(|x| x == m).expect("it is still there"));
                 }
-                pool.retain(|m| self.may_spend(m, &f.scope));
+                pool.retain(|m| Need::Any.met_by(m) && self.may_spend(m, &f.scope));
                 pool.sort_by_key(|m| (m.kind, m.source, m.snow));
                 pool.dedup_by(|a, b| (a.kind, a.snow, &a.rider) == (b.kind, b.snow, &b.rider));
                 if spent.len() < generic && !pool.is_empty() {
@@ -4653,8 +4654,9 @@ pub(crate) fn covers(cost: &[Need], sources: &[Vec<Mana>], helpers: &[Helper]) -
     if cost.len() > all {
         return false;
     }
-    // Without helpers, anything pays for generic mana.
-    let picky = |n: &Need| *n != Need::Any || !helpers.is_empty();
+    // Without helpers, nearly any mana pays for generic mana.
+    let all_pay = helpers.is_empty() && !sources.iter().flatten().any(Mana::is_picky);
+    let picky = |n: &Need| *n != Need::Any || !all_pay;
     let table = Table { cost: cost.iter().copied().filter(picky).collect(), sources, helpers };
     let mut used = vec![None; all];
     (0..table.cost.len()).all(|p| table.assign(p, &mut used, &mut vec![false; all]))

@@ -310,6 +310,9 @@ pub enum Ability {
     AttackAsThough {
         what: Vec<Filter>,
         lacks: Keyword,
+        /// "Can attack [these players]".
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        whom: Option<Ref>,
     },
     /// "[what] can block [whom] as though [they] had [keyword]". [CR 609.4]
     BlockAsThough {
@@ -1258,6 +1261,8 @@ pub enum Modify {
     /// "If [this] is your commander, choose a color before the game begins. [This] is the chosen
     /// color." It stays that wherever it goes. [CR 607.2p, 903.4b]
     CommanderColor,
+    /// "It has the creature types of [this]", instead of those it had. [CR 205.1a]
+    CreatureTypesOf(Ref),
     /// Its color is the chosen one, or it has that in addition.
     ChosenColor {
         slot: Slot,
@@ -1473,6 +1478,11 @@ pub enum Cant {
     },
     /// "Counters can't be put on [what]." [CR 113.6i]
     PutCounters(Vec<Filter>),
+    /// "[Stun] counters can't be removed from [these]."
+    RemoveCounters {
+        kind: CounterKind,
+        from: Vec<Filter>,
+    },
     /// Of one kind only.
     PutCountersOf {
         kind: CounterKind,
@@ -1542,6 +1552,11 @@ pub enum Cant {
         who: Option<Ref>,
         to: Vec<Caused>,
     },
+    /// "Triggered abilities [by] control can't cause them to sacrifice or exile [what]". [CR 101.2]
+    TriggersRemove {
+        by: Ref,
+        what: Vec<Filter>,
+    },
     /// "[what] can't phase in".
     PhaseIn(Vec<Filter>),
     /// "[what] can't attack [whom]": players, planeswalkers, or battles, or anything if
@@ -1562,6 +1577,8 @@ pub enum Cant {
         #[serde(default)]
         whom: Option<Ref>,
     },
+    /// "[what] can only attack alone": no other creature attacks if it does. [CR 506.5]
+    AttackBeside(Vec<Filter>),
     /// "[what] can't attack unless at least [n] [others] also attack". "Can't attack
     /// alone" is one of any.
     AttackWithout {
@@ -2213,6 +2230,13 @@ pub enum When {
     Countered {
         what: Vec<Filter>,
         /// By a spell or ability that one of these controls.
+        #[serde(default)]
+        by: Option<Ref>,
+    },
+    /// "Whenever a spell or ability [by] control destroys [what]", whatever happens to that instead
+    /// of going to a graveyard. The player is who controls that spell or ability. [CR 701.8b]
+    Destroyed {
+        what: Vec<Filter>,
         #[serde(default)]
         by: Option<Ref>,
     },
@@ -3426,6 +3450,9 @@ pub enum Effect {
         /// can't be enchanted, the Aura stays where it is. [CR 303.4i]
         #[serde(default)]
         attached: Option<Ref>,
+        /// "Only [creatures] can be enchanted this way": what else an Aura can enter attached to.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        onto: Option<Arc<[Filter]>>,
         #[serde(default)]
         slot: Option<Slot>,
     },
@@ -3856,6 +3883,11 @@ pub enum Effect {
         #[serde(default = "this")]
         host: Ref,
     },
+    /// "Exile [what] until [an opponent] becomes the monarch". [CR 610.3]
+    ExileUntilMonarch {
+        what: Ref,
+        who: Ref,
+    },
     /// Create a delayed triggered ability. [CR 603.7]
     Delayed {
         ability: Arc<Triggered>,
@@ -4063,6 +4095,8 @@ pub enum Spending {
         #[serde(default)]
         what: Vec<Filter>,
     },
+    /// "This mana can't be spent to pay generic mana costs": on anything else. [CR 107.4b]
+    NotGeneric,
     /// Anything else: "this mana can't be spent to ...".
     Except(Box<Spending>),
 }
@@ -4252,6 +4286,10 @@ pub enum Ref {
     TriggeringOther,
     /// What this attacks, or attacked last this turn. [CR 702.49c]
     WhomAttacked(Box<Ref>),
+    /// The last one of these, in the order in which they came: "the last card exiled with" it.
+    Last(Box<Ref>),
+    /// The sources of these abilities. [CR 113.7]
+    SourceOf(Box<Ref>),
     /// What is attached to these, or was as they left the battlefield. [CR 603.10a, 608.2h]
     AttachedTo(Box<Ref>),
     /// The creatures paired with these. [CR 702.95b]
@@ -4907,6 +4945,8 @@ pub enum Filter {
     Commander,
     /// A player whom this player attacked with a creature this combat.
     AttackedBy(Ref),
+    /// A player who attacked one of these during their own last turn. [CR 508.6]
+    AttackedLastTurn(Ref),
     /// The same in this combat phase, and it had to. [CR 506.7]
     HadToAttack,
     /// It came under its controller's control since the beginning of their last upkeep, asked in
@@ -4939,6 +4979,8 @@ pub enum Filter {
     ManaValue(Cmp, Value),
     /// "With an even mana value". Zero is even.
     EvenManaValue,
+    /// "Has more than one of the same mana symbol in its mana cost". [CR 107.4]
+    RepeatedSymbol,
     /// A spell that this much mana was spent to cast.
     ManaSpent(Cmp, i32),
     /// "Named [name]".
@@ -5052,6 +5094,8 @@ impl Ref {
             | Ref::DefenderFor(r)
             | Ref::Now(r)
             | Ref::AttachedTo(r)
+            | Ref::Last(r)
+            | Ref::SourceOf(r)
             | Ref::PairedWith(r)
             | Ref::TargetsOf(r)
             | Ref::TiedTo(r)
@@ -5203,7 +5247,9 @@ impl Body {
             | Effect::ExileUntil { .. }
             | Effect::CounterTo { to: Zone::Library, .. }
             | Effect::Move { to: Zone::Library, .. } => true,
-            Effect::Move { what, .. } | Effect::ExileUntilLeaves { what, .. } => {
+            Effect::Move { what, .. }
+            | Effect::ExileUntilLeaves { what, .. }
+            | Effect::ExileUntilMonarch { what, .. } => {
                 what.is_in_library()
             }
             Effect::Choose { from, .. } => from.contains(&Filter::In(Zone::Library)),
