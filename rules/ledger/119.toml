@@ -139,6 +139,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/limits.rs::setting_a_life_total",
+  "crates/cards/tests/rules/most_played_rest.rs::the_player_it_attacks_is_left_with_one",
 ]
 
 ["119.6"]

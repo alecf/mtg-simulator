@@ -984,7 +984,16 @@ impl Game {
         // Phasing out isn't leaving. [CR 702.26d]
         let there = |g: &Game, o| g.is_permanent(o);
         let all = std::mem::take(&mut self.returns);
-        let (stay, done): (Vec<_>, _) = all.into_iter().partition(|r| there(self, r.host));
+        let crowned = |r: &Return| {
+            let is = |e: &Event| {
+                matches!(e, Event::Take { player, title: Title::Monarch }
+                    if r.crowned.contains(player))
+            };
+            self.committed.iter().any(is)
+        };
+        let (stay, done): (Vec<_>, _) = all
+            .into_iter()
+            .partition(|r| if r.crowned.is_empty() { there(self, r.host) } else { !crowned(r) });
         self.returns = stay;
         let mut out = vec![];
         // Not one that has phased in since, even if it is phased out again. [CR 610.4a, 610.4d]
@@ -1070,7 +1079,13 @@ impl Game {
         }
         let from = match m.attached {
             Some(_) => vec![],
-            None => self.hosts_of(&is, Some(new), controller),
+            None => {
+                let mut all = self.hosts_of(&is, Some(new), controller);
+                let s = Scope::new(new, controller);
+                let onto = m.onto.as_deref();
+                all.retain(|e| onto.is_none_or(|what| self.has_qualities(*e, what, &s)));
+                all
+            }
         };
         if from.is_empty() {
             // It stays where it is, except on the stack. [CR 303.4g, 303.4i]
@@ -1176,8 +1191,12 @@ impl Game {
                 (true, self.is_no_creature(*obj))
             }
             // [CR 701.8a, 701.8b, 701.8c]
-            Event::Destroy { obj, .. } => {
-                (true, vec![simple_move(*obj, Zone::Graveyard, MoveCause::Destroy)])
+            Event::Destroy { obj, by } => {
+                // What destroys it is resolving, unless it is a state-based action.
+                let by = self.resolving.filter(|_| *by != DestroyedBy::Damage);
+                let caused_by = by.and_then(|o| self.present(o)?.controller);
+                let m = Move::new(*obj, Zone::Graveyard, MoveCause::Destroy);
+                (true, vec![Event::Move(Move { caused_by, ..m })])
             }
             // [CR 701.7a]
             Event::CreateTokens { token, count, by, tapped, attached, joins, counters, more } => {
@@ -1344,6 +1363,7 @@ impl Game {
                 also: vec![],
                 followed: false,
                 modified: false,
+                had: vec![],
             }),
             ..o
         });
@@ -1439,12 +1459,12 @@ impl Game {
             self.apply(e);
         }
         // Whatever else happened to them at the same time isn't known of them. [CR 608.2h, 704.8]
-        for (id, last, modified) in leaving {
+        for (id, last, modified, had) in leaving {
             let o = self.objects.get_mut(id);
             let Object { counters, stamps, attached, tapped, .. } = last;
             (o.counters, o.stamps, o.attached, o.tapped) = (counters, stamps, attached, tapped);
             if let Some(d) = &mut o.departed {
-                d.modified = modified;
+                (d.modified, d.had) = (modified, had);
             }
         }
         // What moved together arrived together. [CR 406.4]
@@ -1658,8 +1678,14 @@ impl Game {
         let (zone, owner) = (o.zone, o.owner);
         self.zone_mut(zone, owner).retain(|x| *x != obj);
         self.off_other_stacks(obj);
-        self.objects.get_mut(obj).departed =
-            Some(Departed { chars, became: None, also: vec![], followed: false, modified: false });
+        self.objects.get_mut(obj).departed = Some(Departed {
+            chars,
+            became: None,
+            also: vec![],
+            followed: false,
+            modified: false,
+            had: vec![],
+        });
     }
     fn apply(&mut self, e: &mut Event) {
         // No two timestamps are the same. [CR 613.7, 613.7m]
@@ -2256,6 +2282,10 @@ impl Game {
             Event::TimeOfDay { to, .. } => self.time = Some(*to),
             Event::Take { player, title } => {
                 self.titles.insert(*title, *player);
+                if *title == Title::Monarch {
+                    self.crowned.retain(|(p, _)| p != player);
+                    self.crowned.push((*player, now));
+                }
             }
             Event::ControlNextTurn { player, by, extra } => {
                 self.to_control.push((*player, *by, now));
@@ -2633,6 +2663,7 @@ impl Game {
             also: also.clone(),
             followed,
             modified: false,
+            had: vec![],
         });
         if let Some(with) = m.melds {
             let (from, chars) = (self.obj(with).zone, self.chars_arc(with));
@@ -2643,6 +2674,7 @@ impl Game {
                 also: vec![],
                 followed: false,
                 modified: false,
+                had: vec![],
             });
         }
         // What changed a permanent spell still applies to the permanent.
@@ -2922,8 +2954,8 @@ impl Game {
     }
 
     /// The permanents that these events take from the battlefield, as they are before that, and
-    /// whether each is modified.
-    fn leaving(&self, events: &[Event]) -> Vec<(ObjId, Object, bool)> {
+    /// whether each is modified, and what is attached to it.
+    fn leaving(&self, events: &[Event]) -> Vec<(ObjId, Object, bool, Vec<ObjId>)> {
         let moved = events.iter().flat_map(|e| match e {
             Event::Move(m) => [Some(m.obj), m.melds].into_iter().flatten().collect(),
             Event::Leave { players, .. } => {
@@ -2933,7 +2965,7 @@ impl Game {
             _ => vec![],
         });
         let there = moved.filter(|o| self.obj(*o).zone == Zone::Battlefield);
-        there.map(|o| (o, self.obj(o).clone(), self.is_modified(o))).collect()
+        there.map(|o| (o, self.obj(o).clone(), self.is_modified(o), self.attached_to(o))).collect()
     }
 
     /// The damage beyond what these permanents could take, before it is dealt.
@@ -3099,9 +3131,12 @@ pub struct Move {
     pub cause: MoveCause,
     /// Who picked it, if somebody did.
     pub by: Option<PlayerId>,
-    /// Who controls the spell or ability that has a player discard it.
+    /// Who controls the spell or ability that has a player discard it, or that destroys it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub caused_by: Option<PlayerId>,
+    /// "Only creatures can be enchanted this way": what an Aura that enters can enchant.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub onto: Option<Arc<[Filter]>>,
     /// It is revealed, so that everybody knows which card it is even in a hidden zone.
     pub shown: bool,
     /// What its abilities know from the start: see `Links`.
@@ -3180,6 +3215,7 @@ impl Move {
             cause,
             by: None,
             caused_by: None,
+            onto: None,
             shown: false,
             remembers: Slots::new(),
             became: None,

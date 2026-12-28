@@ -354,6 +354,7 @@ impl Predefined {
             Predefined::WickedRole => {
                 let when = When::Moves {
                     resolving: false,
+                    unplayed: false,
                     what: vec![Filter::This],
                     from: Some(Zone::Battlefield),
                     to: Some(Zone::Graveyard),
@@ -386,6 +387,7 @@ impl Predefined {
             }
             Predefined::Junk => {
                 let exile = Effect::Move {
+                    onto: None,
                     remembers: vec![],
                     flipped: false,
                     tied_to: None,
@@ -442,6 +444,7 @@ impl Predefined {
                     slot: "it".into(),
                 };
                 let put = Effect::Move {
+                    onto: None,
                     remembers: vec![],
                     flipped: false,
                     tied_to: None,

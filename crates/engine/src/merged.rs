@@ -224,6 +224,7 @@ impl Game {
             also: vec![],
             followed: true,
             modified: false,
+            had: vec![],
         });
         // The stickers on it come along, in their order. [CR 123.5b, 613.7k]
         let mut stickers = self.obj(spell).stickers.clone();

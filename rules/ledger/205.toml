@@ -21,6 +21,7 @@ tests = [
   "crates/cards/tests/rules/layers.rs::a_creature_isnt_one_any_more",
   "crates/cards/tests/rules/layers.rs::a_spell_gets_another_type",
   "crates/cards/tests/rules/layers.rs::imprisoned_in_the_moon",
+  "crates/cards/tests/rules/most_played_rest.rs::as_the_last_one_exiled",
   "crates/cards/tests/rules/text.rs::witness_protection",
   "crates/cards/tests/rules/upheaval.rs::no_longer_a_forest",
   "python/tests/test_rules_statics.py::test_a_god_without_enough_devotion",
