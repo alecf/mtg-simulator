@@ -28,7 +28,7 @@ def only_if(t: Text, what: str, cond: str) -> tuple[str, list[str]]:
         raise Refused(f"if {cond!r}")
     if ", then " in what or re.search(r"\bcosts?\b", what):
         raise Refused(f"what depends on it: {what!r}")
-    if re.match(r"(?i)at (?:the (?:beginning|end)|end) of\b", what):
+    if re.search(r"(?i)\bat (?:the (?:beginning|end)|end) of\b", re.sub(r'"[^"]*"', "", what)):
         raise Refused(f"whether it is so now or then: {what!r}")
     if re.search(r"\band\b", what):
         raise Refused(f"what depends on it: {what!r}")
