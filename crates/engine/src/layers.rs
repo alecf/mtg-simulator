@@ -146,6 +146,8 @@ pub enum Lasts {
     AfterUntapsOf(ObjId, u32),
     /// Until the end of this player's turn, the first one after this turn number.
     EndOfTurnOf(PlayerId, u32),
+    /// Until the end of the first turn after this number, whoever's it is.
+    EndOfTurnAfter(u32),
     /// Until a combat phase of that turn has ended, or the turn. [CR 500.5a]
     EndOfCombatOf(PlayerId, u32),
     /// The same, but it does nothing before that turn.
@@ -1028,6 +1030,7 @@ impl Game {
                 of.filter(|_| n > 0).map(|o| Lasts::AfterUntapsOf(o, n as u32))
             }
             Until::EndOfNextTurn(r) => who(r).map(|p| Lasts::EndOfTurnOf(p, self.turn.number)),
+            Until::EndOfFollowingTurn => Some(Lasts::EndOfTurnAfter(self.turn.number)),
             Until::EndOfCombatNextTurn(r) => {
                 who(r).map(|p| Lasts::EndOfCombatOf(p, self.turn.number))
             }
@@ -1666,11 +1669,20 @@ fn could_depend(e: &Active, layer: Layer, types: bool) -> bool {
         || !e.parts(layer).all(plain)
         || e.on.is_none() && !s.what.iter().all(|f| same(f) || is_settled(f, layer))
 }
-/// The slot with the player that "protection from the chosen player" is about.
+/// The slot with the player that "protection from the chosen player" is about, or who alone may
+/// activate the ability.
 fn about_player(a: &Ability) -> Option<&Slot> {
-    let Ability::Named(a) = a else { return None };
-    a.what.iter().find_map(|f| match f {
-        Filter::BelongsTo(Ref::Slot(slot)) => Some(slot),
+    let what = match a {
+        Ability::Named(a) => &a.what,
+        // "Only you may activate this ability": whoever created the effect. [CR 602.5e]
+        Ability::Activated(a) => match &a.only_if {
+            Some(Condition::Is(Ref::You, what)) if a.anybody => what,
+            _ => return None,
+        },
+        _ => return None,
+    };
+    what.iter().find_map(|f| match f {
+        Filter::BelongsTo(Ref::Slot(slot)) | Filter::Among(Ref::Slot(slot)) => Some(slot),
         _ => None,
     })
 }

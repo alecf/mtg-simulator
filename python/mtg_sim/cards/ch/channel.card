@@ -1,2 +1,34 @@
 // Channel | 28efbedd
-needs: an effect that lets a player pay life for mana whenever they could activate a mana ability, without any object that has the ability
+// despite: having a mana ability is what lets them, and the emblem that is for this turn only ends it
+(name: "Channel", mana_cost: "{G}{G}", types: [Sorcery], abilities: [Spell(effects: [Emblem(name: "Channel", this_turn: true, abilities: [Activated(cost: [Life(N(1))], body: (effects: [AddMana([Colorless])]))])])])
+
+- life for mana
+me hand: Channel; Mind Stone
+me lands: 2 Forest
+cast Channel
+activate Channel
+activate Channel
+= me life 18
+cast Mind Stone
+= me board Mind Stone
+
+- while a spell is being cast
+me hand: Channel; Mind Stone; Worn Powerstone
+me lands: 2 Forest
+cast Channel
+= me can cast Worn Powerstone
+cast Worn Powerstone
+= me life 17
+
+- not for colored mana, and not in the next turn
+me hand: Channel; Shock; Mind Stone
+me lands: 2 Forest
+cast Channel
+= me cant cast Shock
+to opp main
+= me cant activate Channel
+
+- only mine
+me hand: Channel
+cast Channel
+= opp cant activate Channel

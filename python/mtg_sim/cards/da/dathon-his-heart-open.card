@@ -1,0 +1,37 @@
+// Dathon, His Heart Open | e9a87263
+// despite: "another counter" is one more of the kind that is there
+(name: "Dathon, His Heart Open", mana_cost: "{G}{U}{R}", supertypes: [Legendary], types: [Creature], subtypes: ["Tamarian", "Officer"], power: 3, toughness: 3, abilities: [Triggered(when: Casts(who: You, what: [Type(Enchantment)]), body: (targets: [], effects: [Draw(who: You), If(cond: Is(Triggering, [Subtype("Saga")]), then: [Damage(to: Opponents, amount: N(2))])])), Activated(cost: [Mana("{2}")], sorcery_speed: true, body: (targets: [(what: [Type(Enchantment), ControlledBy(You)])], effects: [ChooseWord(from: CountersOn(Target(0)), slot: "kind"), PutCounters(kind: "=kind", on: Target(0))]))])
+
+- another chapter
+me: Dathon, His Heart Open; History of Benalia
+opp: Glorious Anthem (charge 1)
+start: my upkeep
+to main
+= History of Benalia lore 1
+activate Dathon, His Heart Open
+= History of Benalia lore 2
+= me untapped 18
+= me count Knight 2
+
+- a kind of my choice
+me: Dathon, His Heart Open; Glorious Anthem (charge 1) (time 3)
+activate Dathon, His Heart Open -> time
+= Glorious Anthem time 4
+= Glorious Anthem charge 1
+
+- only as a sorcery
+me: Dathon, His Heart Open; Glorious Anthem (charge 1)
+start: opp main
+= me cant activate Dathon, His Heart Open
+
+- a Saga and another enchantment
+me hand: History of Benalia; Glorious Anthem
+me library: Shock; Opt
+me lands: 8 Plains
+me: Dathon, His Heart Open
+cast Glorious Anthem
+= me hand History of Benalia; Shock
+= opp life 20
+cast History of Benalia
+= me hand Shock; Opt
+= opp life 18
