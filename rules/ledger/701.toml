@@ -97,6 +97,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/doing.rs::osseous_exhale",
+  "crates/cards/tests/rules/tokens_that_know.rs::a_type_that_two_share",
 ]
 
 ["701.4b"]
@@ -615,6 +616,7 @@ tests = [
   "crates/cards/tests/rules/doing.rs::goaded_twice",
   "crates/cards/tests/rules/doing.rs::jeering_homunculus",
   "crates/cards/tests/rules/multiplayer.rs::goaded_among_several",
+  "crates/cards/tests/rules/multiplayer.rs::goaded_by_somebody_who_has_left",
 ]
 
 ["701.15c"]
