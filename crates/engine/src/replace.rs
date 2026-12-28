@@ -356,6 +356,10 @@ impl Game {
             |s: &Shield| matches!(s.what.would, Would::Draw { .. } | Would::DrawCards { .. });
         self.shields().iter().any(about)
     }
+    /// Whether something may happen before creatures assign combat damage.
+    pub(crate) fn may_change_assigning(&self) -> bool {
+        self.shields().iter().any(|s| matches!(s.what.would, Would::Assign { .. }))
+    }
     pub(crate) fn may_change_finding(&self) -> bool {
         self.has_shield(|w| matches!(w, Would::Find { .. }))
     }
@@ -541,6 +545,8 @@ impl Game {
             Event::Destroy { obj, .. }
             | Event::Counter { obj, .. }
             | Event::Untap { obj }
+            | Event::Tap { obj, .. }
+            | Event::Assigns { obj }
             | Event::TurnFaceUp { obj, .. }
             | Event::Transform { obj } => of(*obj),
             _ => self.turn.active,
@@ -551,6 +557,19 @@ impl Game {
     /// [CR 109.5]
     pub(crate) fn is_caused_by(&self, m: &Move, who: &Ref, s: &Scope) -> bool {
         m.caused_by.is_some_and(|p| self.ref_players(who, s).contains(&p))
+    }
+
+    /// Whether the next card they draw is the first one of their draw step.
+    pub(crate) fn draws_for_step(&self, p: PlayerId) -> bool {
+        self.turn.step == Step::Draw && self.is_active(p) && self.player(p).drawn_in_step == 0
+    }
+    /// Whether this is still the first time this turn that they would draw a card, apart from the
+    /// first one in their draw step: what has been drawn instead of it isn't, except for the
+    /// effects that have yet to be applied to it. [CR 614.5, 614.11, 616.1]
+    fn first_to_draw(&self, item: &Item) -> bool {
+        let Event::Draw { player } = item.event else { return false };
+        let since = self.player(player).would_draw.as_ref();
+        since.is_none_or(|by| !by.is_empty() && by.iter().all(|a| item.applied.contains(a)))
     }
 
     /// What this effect would be applied to in an event, if it is about it at all. The source of
@@ -599,11 +618,14 @@ impl Game {
                     ..object(*source)
                 })
             }
-            (Would::Draw { who, but_first }, Event::Draw { player }) => {
-                let first = self.turn.step == Step::Draw
-                    && self.is_active(*player)
-                    && self.player(*player).drawn_in_step == 0;
-                if *but_first && first { None } else { theirs(who, *player, 1) }
+            (Would::Draw { who, but_first, first_other, cycled }, Event::Draw { player }) => {
+                if (*but_first || *first_other) && self.draws_for_step(*player) {
+                    return None;
+                }
+                let cause = theirs(who, *player, 1)?;
+                let Some(what) = cycled else { return Some(cause) };
+                let card = self.cycled_now().filter(|o| is(*o, what))?;
+                Some(Cause { objects: vec![card], ..cause })
             }
             (Would::DrawCards { who, at_least }, Event::DrawCards { player, count })
                 if count >= at_least =>
@@ -713,6 +735,12 @@ impl Game {
                 let fits = self.ref_players(whose, s).contains(by) && is(*obj, what);
                 fits.then(|| object(*obj))
             }
+            (Would::Tap { what }, Event::Tap { obj, .. })
+            | (Would::Assign { what }, Event::Assigns { obj })
+                if is(*obj, what) =>
+            {
+                Some(object(*obj))
+            }
             (Would::Untap { what }, Event::Untap { obj })
             | (Would::TurnFaceUp { what }, Event::TurnFaceUp { obj, .. })
             | (Would::Transform { what }, Event::Transform { obj }) => {
@@ -779,6 +807,11 @@ impl Game {
                 return None;
             }
             let cause = self.would(&s.what.would, &item.event, &s.scope)?;
+            if matches!(s.what.would, Would::Draw { first_other: true, .. })
+                && !self.first_to_draw(item)
+            {
+                return None;
+            }
             let cause = Cause { life: item.life, ..cause };
             let scope = Scope { cause, ..s.scope.clone() };
             if s.what.only_if.as_ref().is_some_and(|c| !self.holds(c, &scope)) {
@@ -1200,6 +1233,11 @@ impl Game {
                 // [CR 614.1a, 614.6]
                 Instead::Do(does) => {
                     (stays, used) = (false, 1);
+                    if let Event::Draw { player } = item.event
+                        && !self.draws_for_step(player)
+                    {
+                        self.players[player.index()].would_draw = Some(applied.clone());
+                    }
                     if let (Some(span), false) = (span_of(&item.event), does.is_empty()) {
                         let (does, scope) = (does.clone(), scope.clone());
                         let first = Aftermath { does, scope, applied: vec![] };

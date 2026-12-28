@@ -413,9 +413,11 @@ tests = [
 hash = "124cfaebb86f"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/decision.rs",
   "crates/engine/src/resolve.rs",
   "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/resolve.rs::note_new_targets",
 ]
 tests = [
   "crates/cards/tests/rules/copies.rs::fork",

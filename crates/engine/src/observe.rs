@@ -3,7 +3,7 @@
 use crate::stickers::{Sticker, Stuck};
 use crate::{
     card::{Ability, Chosen, Slot},
-    decision::Decision,
+    decision::{Decision, Kind},
     layers::Lasting,
     state::*,
     types::{CardType, Counters, Entity, ManaType, ObjId, PlayerId, Sector, TimeOfDay, Title},
@@ -244,7 +244,8 @@ pub struct AbilitiesBehind {
     /// Those that have triggered and that the viewer controls, by their positions in
     /// `Choice::Trigger`. [CR 603.3b]
     pub waiting: BTreeMap<usize, Ability>,
-    /// The sources of all these that aren't there anymore, as they last were. [CR 113.7a]
+    /// The sources of all these that aren't there anymore, as they last were, and what else the
+    /// viewer has to choose from. [CR 113.7a]
     pub gone: BTreeMap<ObjId, Arc<Chars>>,
 }
 
@@ -301,8 +302,18 @@ impl Game {
             ObjKind::Ability(a) => Some(a.source),
             _ => None,
         });
+        // "One of those sorcery spells" has been in a public zone.
+        let asked = self.decision().filter(|d| d.player == viewer).map(|d| &d.kind);
+        let options = match asked {
+            Some(Kind::Select { from, .. }) => &from[..],
+            _ => &[],
+        };
+        let options = options.iter().filter_map(|e| match e {
+            Entity::Object(o) => Some(*o),
+            Entity::Player(_) => None,
+        });
         AbilitiesBehind {
-            gone: (own.map(|t| t.ability.source).chain(on_stack))
+            gone: (own.map(|t| t.ability.source).chain(on_stack).chain(options))
                 .filter(|id| self.obj(*id).departed.is_some())
                 .map(|id| (id, self.chars_arc(id)))
                 .collect(),
