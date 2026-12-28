@@ -147,13 +147,19 @@ MEANT = set(
     ).split(",")
 )
 
+#: With another word beside it, one of them is still no name: "Max power" isn't a flavor word, but something that
+#: isn't known, and without it the ability would be there at any speed. [CR 702.178a]
+MEANT_WITH_MORE = re.compile(r"\b(?:max|speed|boast|exhaust|power-up|forecast|solved?)\b", re.I)
+
 
 def is_name(word: str) -> bool:
     """Whether what is before " — " only names the ability: an ability word or a flavor word.
     [CR 207.2c, 207.2d]"""
     if word in ABILITY_WORDS:
         return True
-    if word.lower() in MEANT or re.search(r'[:"|{}+•]', word) or "choice" in word:
+    if word.lower() in MEANT or MEANT_WITH_MORE.search(word):
+        return False
+    if re.search(r'[:"|{}+•]', word) or "choice" in word:
         return False
     # Not chapters, nor results of dice.
     if not re.search(r"[A-Z][a-z]|[A-Z]{2,}|^\.\.\.", re.sub(r"\b[IVX]+\b", "", word)):
