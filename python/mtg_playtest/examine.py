@@ -168,7 +168,8 @@ KEEPS = {"exiled": "Hideaway", "devoured": "Devour"}
 #: What the engine puts there itself: who or what an amount is worked out for, what a lasting
 #: effect is about, and the opponent who chooses the mode.
 GIVEN = {"them", "candidate", "#those", "chooser"}
-#: Somebody who is only a target because they have more of something: Oath of Druids.
+#: Somebody who is only a target because they have more of something: Oath of Druids; and with
+#: `as_chosen`, the Keepers.
 COMPARED = "Player, Among(OpponentsOf("
 
 
@@ -178,10 +179,10 @@ def dangling(ron: str) -> list[str]:
     for used, made in (
         (
             "Slot",
-            r'\b(?:slot|other|into|winners|as|called|dealt|excess|all|optional): (?:Some\()?"{}"'
+            r'\b(?:slot|other|into|winners|as|called|dealt|excess|all|optional|opponent): (?:Some\()?"{}"'
             r'|(?:ChooseOpponent|ThisWay)\("{}"\)|Vote\(Words\([^)]*"{}"',
         ),
-        ("Linked", r'Link\("{}"\)|link: "{}"'),
+        ("Linked", r'Link(?:Anew)?\("{}"\)|link: "{}"'),
     ):
         for name in set(re.findall(rf'\b{used}\("([^"]+)"\)', ron)):
             if used == "Linked" and f"word: {KEEPS.get(name)}," in ron:
@@ -219,6 +220,7 @@ def dangling(ron: str) -> list[str]:
                     and "Targets" not in body
                     and "AllTargets" not in body
                     and COMPARED not in body
+                    and "as_chosen: " not in body
                 ):
                     out.append(f"nothing happens to Target({n})")
     if (

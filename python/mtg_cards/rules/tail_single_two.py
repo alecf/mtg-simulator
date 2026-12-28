@@ -668,22 +668,6 @@ LINES: dict[str, list[str]] = {
             ],
         )
     ],
-    "As an additional cost to cast this spell, sacrifice a creature or sacrifice a modified creature.": [
-        f"AdditionalCost([OneOf([[Sacrifice(what: [{CREATURE}])], "
-        f'[Sacrifice(what: [{CREATURE}, Modified], slot: "modified")]])])'
-    ],
-    "Destroy target creature or planeswalker. If the modified creature was sacrificed, draw a card.": [
-        spell(
-            [
-                "Destroy(Target(0))",
-                when(
-                    'Compare(Count(Slot("modified")), Ge, N(1))',
-                    ["Draw(who: You)"],
-                ),
-            ],
-            f"(what: [OneOf([{CREATURE}, Type(Planeswalker)])])",
-        )
-    ],
     "Target player loses 2 life plus 2 life for each Spirit sacrificed this way. You gain that much life.": [
         spell(
             [
