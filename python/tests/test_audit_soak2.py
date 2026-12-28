@@ -9,7 +9,7 @@ import pytest
 from several_players import Several, side
 from test_audit_settle import Fair, fair
 
-from mtg_cards import Parser, Refused, rules
+from mtg_cards import Parser, rules
 from mtg_playtest import script
 
 PARSER = Parser([])
@@ -1432,6 +1432,15 @@ PLAYS = """\
   = me graveyard Runeclaw Bear; Hill Giant; Shock
   cast Doom Blade -> Serra Angel
   = Stubborn Burrowfiend 4/4
+
+- Baneclaw Marauder, and whoever blocks it dies
+  me hand: Baneblade Scoundrel
+  opp: Wall of Wood; Ornithopter
+  cast Baneblade Scoundrel
+  to my main
+  attack Baneclaw Marauder | Wall of Wood blocks Baneclaw Marauder
+  = opp graveyard Wall of Wood
+  = opp life 19
 // Read again after a change of the parser, and played by no test.
 - Barishi
   me: Barishi
@@ -1516,29 +1525,12 @@ PLAYS = """\
   cast The Fall of Lord Konda
   = opp board Runeclaw Bear
   = opp exile Craw Wurm
-
-- Baneclaw Marauder, and whoever blocks it dies
-  me hand: Baneblade Scoundrel
-  opp: Wall of Wood; Ornithopter
-  cast Baneblade Scoundrel
-  to my main
-  attack Baneclaw Marauder | Wall of Wood blocks Baneclaw Marauder
-  = opp graveyard Wall of Wood
-  = opp life 19
 """
 
 
 @pytest.mark.parametrize("test", script.tests_in(PLAYS), ids=lambda test: test.title)
 def test_it_does_something_when_it_must(test: script.Test) -> None:
     assert script.run(test) is None
-
-
-def test_blockers_that_die_are_refused() -> None:
-    """The engine doesn't know any more what a creature blocked that has died. [CR 603.10a]"""
-    line = "Whenever a creature blocking this creature {}, that creature's controller loses 1 life."
-    for what in ("dies", "leaves the battlefield"):
-        with pytest.raises(Refused):
-            PARSER.card({"layout": "normal", "name": "Test Wolf", "mana_cost": "{B}", "type_line": "Creature", "power": "1", "toughness": "1", "oracle_text": line.format(what)})  # fmt: skip
 
 
 def test_no_line_is_forgotten() -> None:
