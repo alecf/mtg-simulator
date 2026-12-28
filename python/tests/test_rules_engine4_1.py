@@ -5,6 +5,7 @@ What is expected here was written from the texts and the rules, not from the def
 """
 
 import json
+from typing import Any
 
 from test_rules_tail_three_players import WHO, Trio
 
@@ -27,7 +28,9 @@ def may_attack(t: Trio, name: str) -> list[str]:
     """Whom this creature may attack alone, and "nobody" if it may stay at home."""
     t.attackers()
     d, it = json.dumps(t.decision()), t.the(name)["id"]
-    ways = {"nobody": []} | {w: [[it, {"Player": WHO.index(w)}]] for w in WHO[1:]}
+    ways: dict[str, list[Any]] = {"nobody": []} | {
+        w: [[it, {"Player": WHO.index(w)}]] for w in WHO[1:]
+    }
     return [w for w, pairs in ways.items() if _native.allows(d, json.dumps({"Attack": pairs}))]
 
 
