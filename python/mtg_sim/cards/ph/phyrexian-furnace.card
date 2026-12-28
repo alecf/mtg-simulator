@@ -1,0 +1,19 @@
+// Phyrexian Furnace | 9d425ccb
+(name: "Phyrexian Furnace", mana_cost: "{1}", types: [Artifact], abilities: [Activated(cost: [Tap], body: (targets: [(what: [Player])], effects: [Move(what: All([In(Graveyard), OwnedBy(Target(0)), Not(Above(of: All([In(Graveyard), OwnedBy(Target(0))])))]), to: Exile)])), Activated(cost: [Mana("{1}"), Sacrifice(what: [This])], body: (targets: [(what: [In(Graveyard)])], effects: [Move(what: Target(0), to: Exile), Draw(who: You)]))])
+
+- the bottom one
+me: Phyrexian Furnace
+opp graveyard: Shock; Memnite
+me graveyard: Hill Giant
+activate Phyrexian Furnace #1 -> opp
+= opp graveyard Memnite
+= opp exile Shock
+= me graveyard Hill Giant
+
+- the other ability
+me: Phyrexian Furnace
+opp graveyard: Shock; Memnite
+activate Phyrexian Furnace #2 -> Memnite
+= opp exile Memnite
+= opp graveyard Shock
+= me hand Wastes

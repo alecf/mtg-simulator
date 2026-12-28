@@ -28,6 +28,7 @@ tests = [
   "crates/cards/tests/rules/combat.rs::illegal_declarations_are_refused",
   "crates/cards/tests/rules/combat_corners.rs::a_blocker_that_taps_to_pay",
   "crates/cards/tests/rules/declaring.rs::blocking_several",
+  "crates/cards/tests/rules/last_cards.rs::more_blocks_for_each",
   "crates/cards/tests/rules/last_words_five.rs::tapped_creatures_that_block",
 ]
 
@@ -75,7 +76,11 @@ tests = [
   "crates/cards/tests/rules/declaring.rs::competing_requirements",
   "crates/cards/tests/rules/declaring.rs::must_be_blocked",
   "crates/cards/tests/rules/declaring.rs::paying_to_block",
+  "crates/cards/tests/rules/last_cards.rs::by_exactly_one",
+  "crates/cards/tests/rules/last_cards.rs::by_one_of_a_kind",
+  "crates/cards/tests/rules/last_cards.rs::by_two_or_more",
   "crates/engine/src/pairing.rs::agrees_with_trying_everything",
+  "crates/engine/src/pairing.rs::attackers_that_are_alike_agree_with_trying_everything",
 ]
 examples = [
   { hash = "980f0c191875", tests = ["crates/cards/tests/rules/declaring.rs::both_have_to_block"] },
@@ -138,7 +143,7 @@ tests = [
   "crates/cards/tests/rules/declaring.rs::paying_to_block",
   "crates/cards/tests/rules/entering_combat.rs::joining_combat",
   "crates/cards/tests/rules/entering_combat.rs::removed_from_combat",
-  "crates/cards/tests/rules/last_words.rs::since_the_last_upkeep",
+  "crates/cards/tests/rules/last_words_one.rs::since_the_last_upkeep",
 ]
 
 ["509.1h"]
@@ -159,6 +164,7 @@ tests = [
   "crates/cards/tests/rules/declaring.rs::too_late_to_stop_them",
   "crates/cards/tests/rules/entering_combat.rs::curtain_of_light",
   "crates/cards/tests/rules/entering_combat.rs::removed_from_combat",
+  "crates/cards/tests/rules/last_words_five.rs::a_coin_for_a_blocker",
   "crates/cards/tests/rules/last_words_five.rs::what_it_blocked_becomes_unblocked",
   "crates/cards/tests/rules/reviewed_keywords.rs::rampage_without_blockers",
 ]

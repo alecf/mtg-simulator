@@ -1,0 +1,26 @@
+// Shadow the Hedgehog | 13548318
+(name: "Shadow the Hedgehog", mana_cost: "{B}{B}{R}{R}", supertypes: [Legendary], types: [Creature], subtypes: ["Hedgehog", "Mercenary"], power: 4, toughness: 2, abilities: [Keyword(Haste), Triggered(when: Moves(what: [OneOf([This, AllOf([Type(Creature), ControlledBy(You), OneOf([Has(Flash), Has(Haste)])])])], from: Battlefield, to: Graveyard), body: (effects: [Draw(who: You)])), Static(what: [In(Stack), Spell, ControlledBy(You), WasCast(You), Where(Compare(SpentFrom(of: Slot("candidate"), from: [Type(Artifact)]), Ge, N(1)))], does: [Gain([Keyword(SplitSecond)])])])
+
+- with mana from an artifact
+me: Shadow the Hedgehog; Mox Ruby
+me lands: none
+me hand: Shock
+opp hand: Shock
+cast Shock -> opp ...
+= opp cant cast Shock
+
+- with mana from a land
+me: Shadow the Hedgehog; Mox Ruby (tapped)
+me hand: Shock
+opp hand: Shock
+cast Shock -> opp ...
+= opp can cast Shock
+
+- not theirs
+me: Shadow the Hedgehog
+me hand: Shock
+opp: Mox Ruby
+opp lands: none
+opp hand: Shock
+opp cast Shock -> me ...
+= me can cast Shock

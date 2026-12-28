@@ -1,0 +1,36 @@
+// Aluren | a267a90d
+// parts: 2
+(name: "Aluren", mana_cost: "{2}{G}{G}", types: [Enchantment], abilities: [MayPayFor(who: Players, what: [Type(Creature), ManaValue(Le, N(3))], cost: [], name: Some("free")), AsThoughFlash(of: Spells(cast_by: Players, what: [Type(Creature)], paid: Some("free")))])
+
+- mine in their turn
+start: opp main
+me: Aluren
+me hand: Runeclaw Bear; Craw Wurm; Divination
+= me cant cast Craw Wurm
+= me cant cast Divination
+cast Runeclaw Bear
+= me untapped 20
+= me board Aluren; Runeclaw Bear
+
+- theirs in my turn
+me: Aluren
+opp hand: Runeclaw Bear; Craw Wurm
+= opp cant cast Craw Wurm
+opp cast Runeclaw Bear
+= opp untapped 20
+= opp board Runeclaw Bear
+
+- mana value 3
+me: Aluren
+me lands: none
+me hand: Gray Ogre; Hill Giant
+cast Gray Ogre
+= me board Aluren; Gray Ogre
+= me cant cast Hill Giant
+
+- for its mana cost it has no flash
+start: opp main
+me: Aluren
+me hand: Runeclaw Bear
+cast Runeclaw Bear
+= me untapped 20

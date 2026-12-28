@@ -1,0 +1,27 @@
+// Primal Prayers | 0550852c
+// parts: 2
+(name: "Primal Prayers", mana_cost: "{2}{G}{G}", types: [Enchantment], abilities: [Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [PutCounters(kind: "energy", count: N(2), on: You)])), MayPayFor(who: You, what: [Type(Creature), ManaValue(Le, N(3))], cost: [Energy(N(1))], name: Some("prayers")), AsThoughFlash(of: Spells(cast_by: You, what: [Type(Creature)], paid: Some("prayers")))])
+
+- twice
+me hand: Primal Prayers; Runeclaw Bear; Memnite; Gray Ogre; Hill Giant
+cast Primal Prayers
+= me energy 2
+to opp main
+= me cant cast Hill Giant
+cast Runeclaw Bear
+= me energy 1
+= me untapped 16
+cast Gray Ogre
+= me energy 0
+= me cant cast Memnite
+
+- in my turn for mana too
+me: Primal Prayers
+me hand: Runeclaw Bear
+cast Runeclaw Bear
+= me untapped 18
+
+- only for me
+me: Primal Prayers
+opp hand: Primal Prayers; Runeclaw Bear
+= opp cant cast Runeclaw Bear

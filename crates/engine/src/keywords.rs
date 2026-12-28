@@ -6,7 +6,9 @@
 //! means, which is where everything else finds them. They come and go together.
 
 use crate::{
-    card::{Ability, Activated, Cant, Cmp, Condition, Cost, Filter, Ref, Slot, Value, When},
+    card::{
+        Ability, Activated, Cant, Cmp, Condition, Cost, Filter, Ref, Slot, Together, Value, When,
+    },
     state::Zone,
     types::{CardType, Color, CounterKind, ManaCost, ManaSymbol},
     words,
@@ -41,6 +43,10 @@ pub struct Written {
     /// "From red", "[this] landwalk", "for artifacts".
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub what: Vec<Filter>,
+    /// "Craft with two that share a card type": what those have to be like together.
+    /// [CR 702.167a]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub together: Vec<Together>,
     /// What "this effect doesn't remove" from what has protection. [CR 702.16n, 702.16p]
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub spares: Vec<Filter>,
@@ -70,6 +76,7 @@ impl Written {
             cost: vec![],
             n: None,
             what: vec![],
+            together: vec![],
             spares: vec![],
             ability: None,
             below: vec![],
@@ -119,6 +126,17 @@ impl TryFrom<Written> for Named {
             let one = Arc::make_mut(one);
             one.costs.clone_from(&written.costs);
             one.per_turn = written.per_turn.or(one.per_turn);
+        }
+        if !written.together.is_empty() {
+            let costs = means.iter_mut().filter_map(|a| match a {
+                Ability::Activated(a) => Some(&mut Arc::make_mut(a).cost),
+                _ => None,
+            });
+            let chosen = costs.flatten().filter_map(|c| match c {
+                Cost::Exile(p) if p.slot.is_some() => Some(p),
+                _ => None,
+            });
+            chosen.for_each(|p| p.together.clone_from(&written.together));
         }
         Ok(Named { means: means.into(), written })
     }
@@ -879,6 +897,7 @@ impl Keyword {
                 what,
                 only_if: None,
                 unless_paid: None,
+                paid_by: None,
                 zone: Zone::Battlefield,
             };
             all.map(|(k, v)| (k, v.into_iter().map(cant).collect())).into()
@@ -898,6 +917,7 @@ mod tests {
             cost,
             n: None,
             what: vec![],
+            together: vec![],
             spares: vec![],
             ability: None,
             below: vec![],

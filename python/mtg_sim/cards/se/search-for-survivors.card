@@ -1,0 +1,24 @@
+// Search for Survivors | e1d9fb38
+// untested: what is chosen at random, and the order at random, can't be told from a choice
+// despite: whoever chooses at random makes no choice
+(name: "Search for Survivors", mana_cost: "{2}{R}", types: [Sorcery], abilities: [Spell(effects: [Choose(from: [In(Graveyard), OwnedBy(You)], min: CardsIn(Graveyard, You), max: CardsIn(Graveyard, You), ordered: true, random: true, slot: "order"), Arrange(Slot("order")), Choose(from: [In(Graveyard), OwnedBy(You)], random: true, slot: "it"), If(cond: Is(Slot("it"), [Type(Creature)]), then: [Move(what: Slot("it"), to: Battlefield)], or_else: [Move(what: Slot("it"), to: Exile)])])])
+
+- a creature card
+me hand: Search for Survivors
+me graveyard: Hill Giant
+opp graveyard: Shock
+cast Search for Survivors
+= me board Hill Giant
+
+- another card
+me hand: Search for Survivors
+me graveyard: Shock
+cast Search for Survivors
+= me exile Shock
+
+- one of several
+me hand: Search for Survivors
+me graveyard: 3 Hill Giant
+cast Search for Survivors
+= me board Hill Giant
+= me graveyard 2 Hill Giant; Search for Survivors

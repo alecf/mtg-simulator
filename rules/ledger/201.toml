@@ -227,6 +227,8 @@ hash = "cb88043f9c40"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::you",
+  "crates/engine/src/limits.rs::own_permits",
+  "crates/engine/src/words.rs::given_by",
   "crates/engine/src/words.rs::made_by",
 ]
 tests = [

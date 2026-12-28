@@ -6,7 +6,6 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/card.rs::def",
-  "crates/engine/src/card.rs::you",
   "crates/engine/src/frame.rs::step_turn",
   "crates/engine/src/state.rs::plan",
   "crates/engine/src/state.rs::wears_off",
@@ -107,6 +106,7 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/card.rs::def",
+  "crates/engine/src/card.rs::holds",
   "crates/engine/src/ending.rs::take_control",
   "crates/engine/src/event.rs",
   "crates/engine/src/frame.rs::step_turn",
@@ -121,6 +121,7 @@ tests = [
   "crates/cards/tests/rules/autotap.rs::rounds",
   "crates/cards/tests/rules/entering_combat.rs::an_extra_turn_for_each_player",
   "crates/cards/tests/rules/entering_combat.rs::extra_turns",
+  "crates/cards/tests/rules/last_cards.rs::not_in_an_extra_turn",
   "crates/cards/tests/rules/last_words_four.rs::a_rule_for_an_extra_turn",
   "crates/cards/tests/rules/most_played.rs::a_turn_after_a_controlled_one",
   "crates/cards/tests/rules/most_played.rs::a_turn_for_each_of_two_effects",
@@ -200,6 +201,7 @@ tests = [
 hash = "d363cf8a625e"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::zero",
   "crates/engine/src/frame.rs::step",
   "crates/engine/src/frame.rs::step_step",
 ]

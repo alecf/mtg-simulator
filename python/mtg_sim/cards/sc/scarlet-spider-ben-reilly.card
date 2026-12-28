@@ -1,0 +1,18 @@
+// Scarlet Spider, Ben Reilly | 1c4618b6
+// untested: if it was cast another way nothing was returned, so that X is 0 without the condition
+// despite: what is returned is always a creature
+(name: "Scarlet Spider, Ben Reilly", mana_cost: "{1}{R}{G}", supertypes: [Legendary], types: [Creature], subtypes: ["Spider", "Human", "Hero"], power: 4, toughness: 3, abilities: [Named(word: WebSlinging, cost: [Mana("{R}{G}")]), Keyword(Trample), Replace(would: Enter(), only_if: Paid("WebSlinging"), does: [Counters(kind: "+1/+1", count: ManaValue(PaidWith("WebSlinging")))])])
+
+- web-slinging
+me hand: Scarlet Spider, Ben Reilly
+me: Hill Giant (tapped); Memnite
+cast Scarlet Spider, Ben Reilly -> alt 2
+= me hand Hill Giant
+= Scarlet Spider, Ben Reilly 8/7
+= me untapped 18
+
+- for its mana cost
+me hand: Scarlet Spider, Ben Reilly
+me: Hill Giant (tapped)
+cast Scarlet Spider, Ben Reilly
+= Scarlet Spider, Ben Reilly 4/3

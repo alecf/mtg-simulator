@@ -8,7 +8,7 @@ import pytest
 
 import mtg_sim
 from mtg_playtest.decks import Imported
-from mtg_playtest.session import Session
+from mtg_playtest.session import Session, bound
 from mtg_sim import Position, Side, _native
 
 
@@ -87,3 +87,28 @@ def test_the_log_can_be_taken() -> None:
         g.submit('{"YesNo": false}')
     assert json.loads(copy.log()) == json.loads(first) + json.loads(game.log())
     assert json.loads(game.log())
+
+
+def test_what_tells_permanents_apart_is_what_the_saved_game_says() -> None:
+    field = ["Mountain"] * 6 + ["Grizzly Bears"] * 3 + ["Rootwalla", "Figure of Destiny"]
+    hand = ["Panic Attack", "Giant Growth", "Raise the Alarm", "Lightning Bolt"]
+    sides = [
+        Side([*field, "Plains", "Forest"], hand=hand, library={"Mountain": 20}) for _ in range(2)
+    ]
+    found = 0
+    for seed in range(4):
+        r = random.Random(seed)
+        s = Session(Imported(), seed=seed, position=Position(sides), seats=("human", "human"))
+        for _ in range(60):
+            if (d := s._decision()) is None:
+                break
+            q = s.view(d["player"])["question"]
+            s.pick(d["player"], r.randrange(len(q["options"])))
+            saved = json.loads(s._game.save())
+            there = set(saved["battlefield"])
+            known = (o for o in saved["objects"] if o and o["id"] in there)
+            saved["objects"] = [o for o in known if o["face_down"] is None]
+            ties = bound(json.loads(s._game.ties()))
+            assert ties == bound(saved)
+            found += bool(ties)
+    assert found

@@ -93,7 +93,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/ending.rs::conceding",
   "crates/cards/tests/rules/ending_turns.rs::a_controlled_player_concedes",
-  "crates/cards/tests/rules/last_words.rs::players_who_have_lost",
+  "crates/cards/tests/rules/last_words_one.rs::players_who_have_lost",
   "crates/cards/tests/rules/leaving_corners.rs::conceding_while_a_spell_is_cast",
   "crates/cards/tests/rules/limits.rs::a_player_who_cant_lose",
   "crates/cards/tests/rules/new_games.rs::a_short_subgame",
@@ -147,7 +147,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/corners.rs::a_player_who_cant_lose_to_an_effect",
-  "crates/cards/tests/rules/last_words.rs::players_who_have_lost",
+  "crates/cards/tests/rules/last_words_one.rs::players_who_have_lost",
   "crates/cards/tests/rules/limits.rs::an_effect_says_someone_loses",
 ]
 
@@ -326,7 +326,6 @@ code = [
   "crates/engine/src/leaving.rs::see_off",
 ]
 tests = [
-  "crates/cards/tests/rules/last_words.rs::life_and_hands_as_the_turn_began",
   "crates/cards/tests/rules/multiplayer.rs::the_last_one_in_the_game_wins",
 ]
 

@@ -9,7 +9,7 @@ use crate::{
     calm::Looks,
     card::{
         Ability, Affected, Cant, Chosen, Condition, Cost, Except, Filter, HandSize, Keyword,
-        Modify, Ref, Slot, Stat, Static, Until, Value,
+        Modify, Ref, Slot, Stat, Static, Until, Value, When,
     },
     eval::{Paying, Scope},
     event::Event,
@@ -151,6 +151,8 @@ pub enum Lasts {
     DuringTurnOf(PlayerId, u32),
     /// Only in the phase with this number of this turn.
     DuringPhase(u32),
+    /// In the next combat phase of this player: it becomes the one above as that begins.
+    DuringCombatOf(PlayerId),
     /// [CR 611.2b]
     While(Box<Condition>),
     /// Until another player than this one controls it. [CR 701.54a]
@@ -160,6 +162,8 @@ pub enum Lasts {
     /// Until a player planeswalks, or does so away from a plane. [CR 901.11]
     UntilPlaneswalk,
     OnPlane,
+    /// Until this happens.
+    UntilEvent(Box<When>),
     Forever,
 }
 
@@ -187,6 +191,9 @@ pub struct Lasting {
     /// What its controller may pay to end it. [CR 116.2c]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub end: Option<Vec<Cost>>,
+    /// Who may, if that is somebody else.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub end_by: Option<Ref>,
 }
 impl Lasting {
     /// Whether what it is on can enchant something because of it. [CR 303.4f]
@@ -977,6 +984,7 @@ impl Game {
                 self.turn.number > after && self.active_players().contains(&p)
             }
             Lasts::DuringPhase(n) => self.turn.phase == n,
+            Lasts::DuringCombatOf(_) => false,
             _ => true,
         }
     }
@@ -1022,6 +1030,7 @@ impl Game {
                 let next = self.turn.queue.iter().find(|s| s.phase != self.turn.phase);
                 next.map(|s| Lasts::DuringPhase(s.phase))
             }
+            Until::DuringNextCombat(r) => who(r).map(Lasts::DuringCombatOf),
             Until::DuringNextTurn(r) => who(r).map(|p| Lasts::DuringTurnOf(p, self.turn.number)),
             Until::While(c) => self.holds(c, s).then(|| Lasts::While(Box::new(c.clone()))),
             Until::TakenFrom(r) => who(r).map(Lasts::TakenFrom),
@@ -1029,10 +1038,40 @@ impl Game {
                 let is = |o: &ObjId| self.obj(*o).zone == Zone::Exile;
                 self.ref_objects(r, s).into_iter().find(is).map(Lasts::UntilCast)
             }
+            Until::Event(when) => Some(Lasts::UntilEvent(when.clone())),
             Until::Planeswalk => Some(Lasts::UntilPlaneswalk),
             Until::LeavesPlane => Some(Lasts::OnPlane),
             Until::Forever => Some(Lasts::Forever),
         }
+    }
+    /// End what lasts until one of these events. Whether there was any.
+    pub(crate) fn end_until(&mut self, events: &[Event]) -> bool {
+        let over = |e: &Lasting| match &e.lasts {
+            Lasts::UntilEvent(when) => when
+                .parts()
+                .iter()
+                .any(|w| events.iter().any(|x| !self.causes(w, x, events, &e.scope).is_empty())),
+            _ => false,
+        };
+        let over: Vec<bool> = self.lasting.iter().map(over).collect();
+        let mut each = over.iter();
+        self.lasting.retain(|_| !each.next().copied().unwrap_or(false));
+        over.contains(&true)
+    }
+    /// What has goaded it doesn't do so any more. What else those effects do goes on.
+    pub(crate) fn end_goading(&mut self, obj: ObjId) {
+        let goads = |e: &Lasting| e.does.contains(&Modify::Goaded) && e.on.contains(&obj);
+        let mut rest = vec![];
+        for e in self.lasting.iter_mut().filter(|e| goads(e)) {
+            if e.does.len() > 1 {
+                let does = e.does.iter().filter(|m| **m != Modify::Goaded).cloned().collect();
+                rest.push(Lasting { on: vec![obj], does, ..e.clone() });
+            }
+            e.on.retain(|o| *o != obj);
+        }
+        self.lasting.retain(|e| !e.on.is_empty() || !e.does.contains(&Modify::Goaded));
+        self.lasting.extend(rest);
+        self.lasting.sort_by_key(|e| e.timestamp);
     }
     /// What something is for as long as a condition holds that is about to begin to.
     pub(crate) fn lasting_while(
@@ -1111,6 +1150,7 @@ impl Game {
             lasts,
             marker: 0,
             end: None,
+            end_by: None,
         }))]
     }
     /// Effects about the next spell of a player begin with this one if it is like that.
@@ -1146,6 +1186,7 @@ impl Game {
                 lasts: Lasts::Forever,
                 marker: 0,
                 end: None,
+                end_by: None,
             })
         });
         gains.collect()
@@ -1166,6 +1207,12 @@ impl Game {
             e.scope.slots.insert(IT.into(), vec![spell.into()]);
             e.does = e.does.iter().map(|m| self.settle(m, &e.scope, spell)).collect();
             e.timestamp = self.clock;
+            // Only this one can be cast for that, and no other later on.
+            for a in &mut e.rules {
+                if let Ability::MayPayFor { what, .. } = a {
+                    what.push(Filter::Among(Ref::Slot(IT.into())));
+                }
+            }
             (e.on, e.next) = (vec![spell], None);
             self.lasting[i] = e;
         }
@@ -1235,6 +1282,7 @@ impl Game {
                     lasts: lasts.clone(),
                     marker: 0,
                     end: None,
+                    end_by: None,
                 }),
             }
         }
@@ -1325,6 +1373,14 @@ impl Game {
             },
             Modify::Gain(v) if self.has_chosen(s) => {
                 Modify::Gain(v.iter().map(|a| self.bound(a, s)).collect())
+            }
+            Modify::Gain(v) if v.iter().any(|a| about_player(a).is_some()) => {
+                let known = |a: &Ability| {
+                    let slot = about_player(a)?;
+                    let who = s.slots.get(slot)?.iter().find_map(|e| e.player())?;
+                    Some(words::knowing(a, slot, who))
+                };
+                Modify::Gain(v.iter().map(|a| known(a).unwrap_or_else(|| a.clone())).collect())
             }
             // [CR 702.1c]
             Modify::GainLike { words, from } => {
@@ -1458,6 +1514,10 @@ impl Game {
                 // What an object gives itself is as good as printed on it. [CR 607.1a]
                 let own = e.scope.source == id && e.scope.this.is_some();
                 let mut from = AbilityId::given(at, (i * 100) as u16, e.scope.source);
+                // [CR 113.2c]
+                if let Key::Static(_, which) = e.key {
+                    from = which.gives(from);
+                }
                 if own {
                     from.link = e.scope.given;
                 }
@@ -1592,6 +1652,14 @@ fn could_depend(e: &Active, layer: Layer, types: bool) -> bool {
         || !e.parts(layer).all(plain)
         || e.on.is_none() && !s.what.iter().all(|f| same(f) || is_settled(f, layer))
 }
+/// The slot with the player that "protection from the chosen player" is about.
+fn about_player(a: &Ability) -> Option<&Slot> {
+    let Ability::Named(a) = a else { return None };
+    a.what.iter().find_map(|f| match f {
+        Filter::BelongsTo(Ref::Slot(slot)) => Some(slot),
+        _ => None,
+    })
+}
 /// Whether its numbers can't depend on which object it changes. If in doubt, they do.
 fn is_same_for_all(m: &Modify) -> bool {
     match m {
@@ -1639,6 +1707,8 @@ fn is_fixed(v: &Value, layer: Layer) -> bool {
         Ref::Host(h) => **h == Ref::This,
         // What was chosen for it, for example, doesn't change here.
         Ref::Linked(_) => true,
+        // Whom it attacks doesn't change here, but who controls that might. [CR 508.5]
+        Ref::Defender => layer > Layer::Control,
         r => matches!(r, Ref::This | Ref::You | Ref::Team | Ref::Opponents | Ref::Players),
     };
     match v {
@@ -1662,6 +1732,15 @@ fn is_fixed(v: &Value, layer: Layer) -> bool {
             is_fixed(v, layer)
         }
         Value::Product(all) => all.iter().all(|v| is_fixed(v, layer)),
+        Value::If(c, a, b) => {
+            let sure = match &**c {
+                Condition::TurnOf(r) => same(r),
+                Condition::Is(r, what) => same(r) && what.iter().all(|f| is_settled(f, layer)),
+                Condition::Compare(a, _, b) => is_fixed(a, layer) && is_fixed(b, layer),
+                _ => false,
+            };
+            sure && is_fixed(a, layer) && is_fixed(b, layer)
+        }
         _ => false,
     }
 }
@@ -1674,7 +1753,7 @@ fn is_settled(f: &Filter, layer: Layer) -> bool {
         Filter::Not(f) => is_settled(f, layer),
         Filter::This | Filter::Other | Filter::In(_) | Filter::Token | Filter::Tapped => true,
         Filter::Commander | Filter::Untapped | Filter::HasCounter(_) | Filter::FaceDown => true,
-        Filter::Stickered(_) => true,
+        Filter::Stickered(_) | Filter::Attacking | Filter::Blocking => true,
         Filter::AttachedTo(v) => v.iter().all(|f| is_settled(f, layer)),
         Filter::Named(_) => layer > Layer::Text,
         Filter::Has(_) => layer > Layer::Ability,
@@ -1689,7 +1768,8 @@ fn is_settled(f: &Filter, layer: Layer) -> bool {
             matches!(r, Ref::You | Ref::Team | Ref::Opponents | Ref::Linked(_))
         }
         Filter::ControlledBy(r) => {
-            layer > Layer::Control && matches!(r, Ref::You | Ref::Team | Ref::Opponents)
+            let who = matches!(r, Ref::You | Ref::Team | Ref::Opponents | Ref::Defender);
+            layer > Layer::Control && who
         }
         _ => false,
     }

@@ -31,7 +31,7 @@ from ..several import THEY, all_search, at_once, everybody, for_all
 
 #: Where nobody is named, "you" do it.
 BY_YOU = {
-    "AddManaOf": "who", "Piles": "chooser", "Get": "who", "Take": "who", "IncreaseSpeed": "who",
+    "AddManaOf": "who", "Piles": "chooser", "ChoosePile": "chooser", "Separate": "by", "Get": "who", "Take": "who", "IncreaseSpeed": "who",
     "FlipCoin": "who", "RollDice": "who", "Search": "who", "ExileUntil": "who", "Shuffle": "who",
     "Create": "who", "Emblem": "who", "ChooseNumber": "who", "Copy": "who", "May": "who",
     "MayPay": "who", "Choose": "who", "ChooseWord": "who", "CastFree": "who", "CastFor": "who",

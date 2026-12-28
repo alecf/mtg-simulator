@@ -6,13 +6,14 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::holds",
   "crates/engine/src/eval.rs::quality",
+  "crates/engine/src/event.rs::apply",
   "crates/engine/src/frame.rs::step_step",
   "crates/engine/src/state.rs::wears_off",
 ]
 tests = [
   "crates/cards/tests/rules/damage.rs::first_strike",
   "crates/cards/tests/rules/entering_combat.rs::another_combat_and_main_phase",
-  "crates/cards/tests/rules/last_words.rs::whom_it_attacked_last",
+  "crates/cards/tests/rules/last_words_one.rs::whom_it_attacked_last",
   "crates/cards/tests/rules/turns.rs::a_whole_turn",
   "crates/cards/tests/rules/turns.rs::no_attack_no_blocks_or_damage",
 ]
@@ -150,11 +151,14 @@ code = [
   "crates/engine/src/event.rs::fall",
   "crates/engine/src/event.rs::leave_combat",
   "crates/engine/src/event.rs::refresh",
+  "crates/engine/src/event.rs::refresh_once",
   "crates/engine/src/event.rs::remove_from_combat",
   "crates/engine/src/phasing.rs::phase_out",
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
+  "crates/cards/tests/rules/by_whom.rs::an_attacker_with_another_controller",
+  "crates/cards/tests/rules/by_whom.rs::attackers_of_a_player_who_has_lost",
   "crates/cards/tests/rules/combat.rs::combat_ends",
   "crates/cards/tests/rules/combat_corners.rs::what_died_was_attacking",
   "crates/cards/tests/rules/entering_combat.rs::removed_from_combat",
@@ -196,10 +200,13 @@ hash = "545f5af57b59"
 status = "implemented"
 code = [
   "crates/engine/src/combat.rs::recipients",
+  "crates/engine/src/event.rs::refresh",
   "crates/engine/src/event.rs::remove_from_combat",
   "crates/engine/src/state.rs::is_never",
 ]
 tests = [
+  "crates/cards/tests/rules/by_whom.rs::attackers_of_a_player_who_has_lost",
+  "crates/cards/tests/rules/by_whom.rs::whom_they_attacked_has_lost",
   "crates/cards/tests/rules/combat_corners.rs::blocked_without_its_planeswalker",
   "crates/cards/tests/rules/combat_corners.rs::gone_between_the_damage_steps",
   "crates/cards/tests/rules/damage.rs::the_planeswalker_is_gone",
@@ -244,7 +251,7 @@ tests = [
   "crates/cards/tests/rules/entering_combat.rs::attacking_alone",
   "crates/cards/tests/rules/entering_combat.rs::blocking_alone",
   "crates/cards/tests/rules/entering_combat.rs::cards_that_trigger_on_attacks",
-  "crates/cards/tests/rules/last_words.rs::what_attacked_alone_when_it_died",
+  "crates/cards/tests/rules/last_words_one.rs::what_attacked_alone_when_it_died",
   "crates/cards/tests/rules/most_played_rest.rs::it_attacks_alone",
   "crates/cards/tests/rules/wanted_ways.rs::attacking_alone",
 ]

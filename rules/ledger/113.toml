@@ -54,9 +54,11 @@ note = "Such costs are abilities (Ability::AdditionalCost and others); paying th
 hash = "77f88e5ec52f"
 status = "implemented"
 code = [
-  "crates/engine/src/view.rs",
+  "crates/engine/src/layers.rs::apply_effect",
+  "crates/engine/src/view.rs::is_first",
 ]
 tests = [
+  "crates/cards/tests/rules/by_whom.rs::two_abilities_that_each_give_one",
   "crates/cards/tests/rules/combat_keywords.rs::having_it_twice",
   "crates/cards/tests/rules/layer_corners.rs::gifts_are_different_abilities",
 ]
@@ -391,7 +393,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::countering_an_ability",
-  "crates/cards/tests/rules/last_words.rs::a_loyalty_ability_on_the_stack",
+  "crates/cards/tests/rules/last_words_one.rs::a_loyalty_ability_on_the_stack",
 ]
 
 ["113.10"]

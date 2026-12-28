@@ -330,7 +330,7 @@ impl GameBuilder {
         }
         let synonyms = self.reference.synonyms(all.clone());
         let creature_names = self.reference.creature_names(all.clone());
-        let notes_starts = self.reference.asks_how_turns_began(all.clone());
+        let notes_attackers = self.reference.asks_what_could_attack(all.clone());
         let reference = self.reference.needed_by(all);
         let mut counters = self.counters;
         // Controlled since 1 < turn began 2 < came in this turn 3.
@@ -341,7 +341,7 @@ impl GameBuilder {
         g.dungeons = dungeons;
         g.synonyms = synonyms;
         g.creature_names = creature_names;
-        g.notes_starts = notes_starts;
+        g.notes_attackers = notes_attackers;
         // What one player of a team has that shares it, they all have. [CR 810.4, 810.10]
         let pools: Vec<_> = (0..n).map(|i| g.sharers(PlayerId(i as u8))).collect();
         let poisoned = |p: &PlayerId| counters[p.index()].get(&*POISON).copied();
@@ -522,8 +522,7 @@ impl GameBuilder {
             g.turn.queue = step.plan();
             g.skip_first_draw();
             g.count_turn(active);
-            // As far as anybody knows, the turn began like this.
-            g.turn.began = g.notes_starts.then(|| g.as_it_is());
+            g.remember_dawn();
             // As many turns as there were, if each player took theirs in order.
             for i in 0..n {
                 let since = (active.index() + n - i) % n;
@@ -585,6 +584,7 @@ impl Game {
                     drawn: 0,
                     last_drawn: None,
                     hurt: 0,
+                    hurt_by: Default::default(),
                     life_lost: 0,
                     drawn_in_step: 0,
                     discarded: false,
@@ -647,7 +647,7 @@ impl Game {
             dungeons: Arc::default(),
             synonyms: Arc::default(),
             creature_names: Arc::default(),
-            notes_starts: false,
+            notes_attackers: false,
             main: None,
             reference: None,
             quiet: Default::default(),

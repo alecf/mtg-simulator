@@ -15,6 +15,7 @@ code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/card.rs::def",
   "crates/engine/src/layers.rs::copiable",
+  "crates/engine/src/replace.rs::turn_up_as",
   "crates/engine/src/resolve.rs::tokens_of",
   "crates/engine/src/state.rs::cast_with",
   "crates/engine/src/token.rs",
@@ -30,6 +31,7 @@ tests = [
   "crates/cards/tests/rules/doing.rs::goaded_twice",
   "crates/cards/tests/rules/entering.rs::a_token_copy_of_a_planeswalker",
   "crates/cards/tests/rules/examples.rs::a_clone_of_a_chimeric_staff",
+  "crates/cards/tests/rules/last_words.rs::a_copy_as_it_is_turned_up",
   "crates/cards/tests/rules/mutating.rs::copying_a_merged_permanent",
   "crates/cards/tests/rules/rare_keywords.rs::a_clone_is_not_bestowed",
   "crates/cards/tests/rules/reviewed_keywords.rs::clone_of_animated_sunburst",
@@ -276,7 +278,7 @@ hash = "0ff2f790680e"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::itself",
-  "crates/engine/src/event.rs::simple_move",
+  "crates/engine/src/event.rs::paid_with",
   "crates/engine/src/layers.rs::changed_copy",
   "crates/engine/src/replace.rs::enter_as",
 ]
@@ -312,7 +314,7 @@ hash = "7e3d30b587ea"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::def",
-  "crates/engine/src/event.rs::simple_move",
+  "crates/engine/src/event.rs::paid_with",
   "crates/engine/src/replace.rs::enter_as",
 ]
 tests = [
@@ -342,7 +344,8 @@ tests = [
   "crates/cards/tests/rules/copies.rs::fork",
   "crates/cards/tests/rules/details.rs::copying_an_opponents_ability",
   "crates/cards/tests/rules/fine_points.rs::the_copy_was_not_cast",
-  "crates/cards/tests/rules/last_words.rs::counted_as_it_was_cast",
+  "crates/cards/tests/rules/last_words.rs::whenever_targets_are_chosen",
+  "crates/cards/tests/rules/last_words_one.rs::counted_as_it_was_cast",
   "crates/cards/tests/rules/mode_keywords.rs::overload_copied_and_free",
   "crates/cards/tests/rules/most_played.rs::one_more_copy_of_a_spell",
   "crates/cards/tests/rules/most_played_more.rs::a_number_noted_as_it_was_cast",

@@ -43,6 +43,7 @@ code = [
   "crates/engine/src/decision.rs",
   "crates/engine/src/frame.rs::also_untap",
   "crates/engine/src/frame.rs::before",
+  "crates/engine/src/frame.rs::returned_as_untaps",
   "crates/engine/src/frame.rs::step_step",
   "crates/engine/src/frame.rs::step_untap",
 ]
@@ -53,7 +54,6 @@ tests = [
   "crates/cards/tests/rules/keeping.rs::rubinia",
   "crates/cards/tests/rules/keeping.rs::two_static_orbs",
   "crates/cards/tests/rules/keeping.rs::winter_orb",
-  "crates/cards/tests/rules/last_words.rs::as_the_turn_began",
   "crates/cards/tests/rules/last_words_four.rs::two_untap_steps_of_its_controller",
   "crates/cards/tests/rules/skipping.rs::stasis",
   "crates/cards/tests/rules/turns.rs::untap_step_untaps_only_the_active_players_permanents",

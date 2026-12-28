@@ -31,9 +31,9 @@ tests = [
   "crates/cards/tests/rules/corners.rs::mana_for_each_of_them",
   "crates/cards/tests/rules/corners.rs::mana_from_the_stack",
   "crates/cards/tests/rules/doing.rs::doubling_cube",
-  "crates/cards/tests/rules/last_words.rs::neither_mana_nor_loyalty",
   "crates/cards/tests/rules/last_words_five.rs::all_activated_abilities_but_mana_abilities",
   "crates/cards/tests/rules/last_words_more.rs::nothing_but_mana_abilities",
+  "crates/cards/tests/rules/last_words_one.rs::neither_mana_nor_loyalty",
   "crates/cards/tests/rules/libraries.rs::deranged_assistant",
   "crates/cards/tests/rules/more_ways.rs::a_mana_ability_is_an_ability",
   "crates/cards/tests/rules/more_ways.rs::life_only_for_mana_abilities",
@@ -94,7 +94,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/abilities.rs::a_mana_ability_that_adds_nothing",
   "crates/cards/tests/rules/abilities.rs::a_mana_ability_with_x",
-  "crates/cards/tests/rules/last_words.rs::how_often_it_was_activated",
+  "crates/cards/tests/rules/last_words_one.rs::how_often_it_was_activated",
   "crates/cards/tests/rules/more_ways.rs::the_first_ability_of_a_turn",
 ]
 

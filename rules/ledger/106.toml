@@ -136,6 +136,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/found_reading.rs::whatever_kicks_it",
+  "crates/cards/tests/rules/last_words.rs::only_mana_from_creatures",
   "crates/cards/tests/rules/making.rs::boseiju",
   "crates/cards/tests/rules/making.rs::cavern_of_souls",
   "crates/cards/tests/rules/making.rs::cavern_of_souls_is_only_for_the_chosen_type",

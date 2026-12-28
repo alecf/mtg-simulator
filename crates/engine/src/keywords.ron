@@ -478,7 +478,10 @@
             MayPay(
                 cost: [Repeat(Counters("age", This), [Given])],
                 then: [UpkeepPaid(true)],
-                or_else: [UpkeepPaid(false), Sacrifice(who: You, what: [This])],
+                or_else: [
+                    UpkeepPaid(false), Did(act: MissUpkeep, who: You, what: This),
+                    Sacrifice(who: You, what: [This]),
+                ],
             ),
         ]),
     )],
@@ -1521,7 +1524,7 @@
     BeamMeUp: [
         MayCastFrom(
             zones: [Graveyard], name: "#name",
-            paying: [Given, Return(what: [Type(Creature), ControlledBy(You)], act: BeamUp)],
+            paying: [Given, Return(what: [Type(Creature), ControlledBy(You), Given], act: BeamUp)],
             only_if: Is(This, [OneOf([Type(Instant), Type(Sorcery)])]),
         ),
         Replace(

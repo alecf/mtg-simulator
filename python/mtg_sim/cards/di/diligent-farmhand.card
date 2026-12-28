@@ -1,0 +1,23 @@
+// Diligent Farmhand | fba6f84f
+(name: "Diligent Farmhand", mana_cost: "{G}", types: [Creature], subtypes: ["Human", "Druid"], power: 1, toughness: 1, abilities: [Activated(cost: [Mana("{1}{G}"), Sacrifice(what: [This])], body: (effects: [Search(what: [Type(Land), Supertype(Basic)], slot: "it"), Move(what: Slot("it"), to: Battlefield, tapped: true), Shuffle()])), CountsAs("Muscle Burst")])
+
+- a land
+me: Diligent Farmhand
+me library: Shock; Forest
+activate Diligent Farmhand -> Forest
+= me graveyard Diligent Farmhand
+= me untapped 18
+
+- for other spells
+me: Memnite
+me hand: Kindle
+me graveyard: Diligent Farmhand
+cast Kindle -> opp
+= opp life 18
+
+- for Muscle Burst
+me: Memnite
+me hand: Muscle Burst
+opp graveyard: Diligent Farmhand
+cast Muscle Burst -> Memnite
+= Memnite 5/5
