@@ -666,6 +666,10 @@ pub enum Ability {
     AsCast {
         of: Affected,
         gain: Vec<Modify>,
+        /// "[Spells] you cast *have* convoke": only as long as this ability works, so not any more if
+        /// what has it is sacrificed for mana before the spell is paid for. [CR 611.3a, 601.2g]
+        #[serde(default, skip_serializing_if = "is_false")]
+        meanwhile: bool,
     },
     /// "You may play [these cards]", which something has exiled. [CR 601.3]
     MayPlay(Arc<MayPlay>),
@@ -2394,8 +2398,8 @@ pub struct MayPlay {
     /// "Its owner may", whoever says so.
     #[serde(default, skip_serializing_if = "is_false")]
     pub by_owner: bool,
-    /// "You may cast *a* spell from among those cards": one, and then this lets them cast no
-    /// other. For lasting effects.
+    /// "You may cast *a* spell from among those cards", or "play a card": one, and then this lets
+    /// them play no other. For lasting effects.
     #[serde(default, skip_serializing_if = "is_false")]
     pub once: bool,
     /// "You may play up to [n] of those cards", lands among them.
@@ -5486,6 +5490,8 @@ pub enum Condition {
     WholePool,
     /// No effect stops you from searching your library. [CR 101.2, 608.2d]
     CanSearchLibrary,
+    /// The same for this player and their library, when you have them search.
+    CanSearchTheirs(Ref),
     /// "If [spell] would destroy [a land you control]": if it did so by itself when it resolved right
     /// now, whatever anybody chose and however lucky they were.
     WouldDestroy {
@@ -5833,6 +5839,10 @@ pub enum Filter {
     Paired,
     /// Attacking one of these: "attacking you".
     AttackingWhom(Ref),
+    /// "It blocks an attacking creature of your choice": one that this creature, or a player, can
+    /// block, since it attacks its controller, a planeswalker they control, or a battle they protect.
+    /// [CR 506.3e, 509.1a, 608.2d]
+    AttackingSideOf(Ref),
     /// An attacking creature that is, or isn't, blocked. [CR 509.1h]
     Blocked,
     Unblocked,
@@ -5901,6 +5911,8 @@ pub enum Filter {
     FirstPrintedIn(crate::expansions::Expansion),
     /// What this could be attached to. [CR 303.4k]
     HostFor(Ref),
+    /// What all of these could be attached to: "attach them to another creature". [CR 303.4j, 608.2d]
+    HostForAll(Ref),
     /// An Aura that could enchant one of these, wherever it is: "an Aura card that could enchant
     /// that creature". [CR 303.4f]
     CouldEnchant(Ref),

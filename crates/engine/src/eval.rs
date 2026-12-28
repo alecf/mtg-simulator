@@ -1735,8 +1735,10 @@ impl Game {
             }
             Condition::NotedWord(card, word) => self.words_noted(s.you, card).any(|w| w == word),
             Condition::WholePool => self.player(s.you).whole_pool,
-            Condition::CanSearchLibrary => {
-                !self.zones_to_search(s.you, s.you, &[Zone::Library], s.you).is_empty()
+            Condition::CanSearchLibrary => self.holds(&Condition::CanSearchTheirs(Ref::You), s),
+            Condition::CanSearchTheirs(who) => {
+                let may = |p| !self.zones_to_search(p, p, &[Zone::Library], s.you).is_empty();
+                self.ref_players(who, s).into_iter().any(may)
             }
             Condition::WouldDestroy { spell, which } => {
                 let spell = self.ref_objects(spell, s).first().copied();
@@ -1986,6 +1988,19 @@ impl Game {
         all.filter(move |a| a.obj == id)
     }
 
+    /// Whether this permanent or player could have what a filter says attached to it.
+    /// [CR 303.4j, 702.16c, 702.16d]
+    fn could_host(&self, host: Entity, f: &Filter, s: &Scope) -> bool {
+        let (Filter::HostFor(what) | Filter::HostForAll(what)) = f else { return false };
+        // "Enchant creature you control" is about whoever controls the Aura. [CR 109.5]
+        let by = |o| self.present(o).and_then(|o| o.controller).unwrap_or(s.you);
+        let can = |o: ObjId| self.can_attach(o, host, by(o));
+        let mut each = self.refs(what, s).into_iter().filter_map(Entity::object);
+        match f {
+            Filter::HostFor(_) => each.any(can),
+            _ => each.all(can),
+        }
+    }
     fn quality(&self, e: Entity, f: &Filter, s: &Scope) -> bool {
         match f {
             Filter::Where(c) => {
@@ -2035,6 +2050,7 @@ impl Game {
                         };
                         cmp.holds(n as i32, self.value(v, s, None))
                     }
+                    Filter::HostFor(_) | Filter::HostForAll(_) => self.could_host(e, f, s),
                     // Those that a team shares count for each of them. [CR 810.10a]
                     Filter::CounterCount(kind, cmp, v) => {
                         cmp.holds(self.counters_on(p.into(), kind) as i32, self.value(v, s, None))
@@ -2228,10 +2244,7 @@ impl Game {
                         && self.is_spell_named(s.source, name)
             }
             Filter::FirstPrintedIn(set) => c.names().any(|n| set.has(n)),
-            Filter::HostFor(r) => {
-                let mut what = self.refs(r, s).into_iter().filter_map(Entity::object);
-                what.any(|o| self.can_attach(o, id.into(), s.you))
-            }
+            Filter::HostFor(_) | Filter::HostForAll(_) => self.could_host(e, f, s),
             Filter::CouldEnchant(r) => {
                 c.is_aura() && self.refs(r, s).into_iter().any(|e| self.could_enchant(id, e, s.you))
             }
@@ -2344,6 +2357,14 @@ impl Game {
                 let whom = self.refs(r, s);
                 let at = |t: Entity| whom.contains(&t);
                 self.attacks_of(id).any(|a| a.target.is_some_and(at))
+            }
+            Filter::AttackingSideOf(r) => {
+                let whose = |e: Entity| match e {
+                    Entity::Player(p) => Some(p),
+                    Entity::Object(o) => self.obj(o).controller,
+                };
+                let whose: Vec<_> = self.refs(r, s).into_iter().filter_map(whose).collect();
+                self.attacks_of(id).any(|a| whose.iter().any(|p| self.same_side(a.defender, *p)))
             }
             Filter::Blocked | Filter::Unblocked => {
                 let blocked = Some(*f == Filter::Blocked);

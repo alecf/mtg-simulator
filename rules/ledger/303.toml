@@ -173,10 +173,14 @@ tests = [
 hash = "a0c3b5e64c43"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/eval.rs::could_host",
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
   "crates/cards/tests/rules/auras.rs::attaching_an_aura_to_something_else",
+  "crates/cards/tests/rules/given_spells.rs::a_host_for_all_of_them",
+  "crates/cards/tests/rules/given_spells.rs::a_player_as_a_host",
 ]
 
 ["303.4k"]

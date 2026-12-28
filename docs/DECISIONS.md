@@ -521,6 +521,11 @@ decklist) until a card has been brought in without being shown.
 - **"Are colorless sources of damage"** (Ghostly Flame) counts for protection, prevention, and whatever else asks about a
   source of damage. What asks about a red spell or a black creature that deals damage still finds one: they keep their
   colors, as the rulings say.
+- **"It blocks an attacking creature of your choice"** (Balduvian Warlord, False Orders): only one that attacks the creature's
+  controller, a planeswalker they control, or a battle they protect. No creature can block another one (509.1a, 802.4a;
+  506.3e says it of what enters blocking), and nobody can choose what is impossible (608.2d). The rulings don't speak of it.
+- **"Named Tiamat" on Tiamat** is that name, whatever Tiamat is called now. 201.5 is about text that means the object itself,
+  and 201.5b changes only those names in an ability that another object gains.
 
 ## Playtester
 - **The first version is far smaller than its brief**, as the owner asked: goldfishing only, no AI opponent,

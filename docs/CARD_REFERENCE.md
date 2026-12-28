@@ -152,7 +152,7 @@ The general categories of abilities. [CR 113.3]
 | `AsThoughOwn(Zone)` | "You may play lands and cast spells from other players' [graveyards] as though those cards were in your [graveyard]": they still need something that says so there. [CR 609.4a] |
 | `NotesAsCast(name: Slot, only_if: Condition)` | "If you controlled a [Dragon] as you cast this spell": whether that was so when it had been cast. It is asked with `Condition::SoAsCast(name)`, of the spell or of the permanent that it became. A copy wasn't cast. [CR 601.2i, 707.10] |
 | `NotesNumber(name: Slot, number: Value)` | "Where X is the greatest power among creatures you controlled as you cast this spell": how much that was, for `Value::AsCast(name)`. 0 for a copy. [CR 601.2i, 707.10] |
-| `AsCast(of: Affected, gain: [Modify])` | "Elemental spells you cast from your hand gain [evoke {4}] as you cast them." They keep it whatever happens to this. [CR 610.5, 601.2a] |
+| `AsCast(of: Affected, gain: [Modify], meanwhile?: true or false)` | "Elemental spells you cast from your hand gain [evoke {4}] as you cast them." They keep it whatever happens to this. [CR 610.5, 601.2a]<br>`meanwhile`: "[Spells] you cast *have* convoke": only as long as this ability works, so not any more if what has it is sacrificed for mana before the spell is paid for. [CR 611.3a, 601.2g] |
 | `MayPlay(MayPlay)` | "You may play [these cards]", which something has exiled. [CR 601.3] |
 | `ControlPlayers(who: Ref, searching?: true or false, only_if?: Condition or None)` | "You control [who]", as long as something is so, or only "while they're searching their libraries". [CR 724.2] |
 | `ChoosesCombat(who?: Ref, attacks?: true or false, blocks?: true or false)` | "You choose which creatures attack", "you choose which creatures block this turn and how those creatures block": for each player. They still pay for it themselves. [CR 508.1, 509.1]<br>`who`: "The attacking player chooses". |
@@ -452,6 +452,7 @@ A quality an object or player may have. A list means all of them.  Objects are l
 | `CouldTarget(Ref)` | "That that spell could target": it could be the target each time the spell says "target". [CR 707.10d] |
 | `Paired` | [CR 702.95b] |
 | `AttackingWhom(Ref)` | Attacking one of these: "attacking you". |
+| `AttackingSideOf(Ref)` | "It blocks an attacking creature of your choice": one that this creature, or a player, can block, since it attacks its controller, a planeswalker they control, or a battle they protect. [CR 506.3e, 509.1a, 608.2d] |
 | `Blocked` | An attacking creature that is, or isn't, blocked. [CR 509.1h] |
 | `Unblocked` |  |
 | `BlockingWhat(Ref)` | Blocking one of these. |
@@ -487,6 +488,7 @@ A quality an object or player may have. A list means all of them.  Objects are l
 | `Named(text)` | "Named [name]". |
 | `FirstPrintedIn(Expansion)` | "With a name originally printed in the [name] expansion". [CR 206.3] |
 | `HostFor(Ref)` | What this could be attached to. [CR 303.4k] |
+| `HostForAll(Ref)` | What all of these could be attached to: "attach them to another creature". [CR 303.4j, 608.2d] |
 | `CouldEnchant(Ref)` | An Aura that could enchant one of these, wherever it is: "an Aura card that could enchant that creature". [CR 303.4f] |
 | `TougherThanStrong` | "With toughness greater than its power". |
 | `InSector(Slot)` | It is in the sector chosen as this. [CR 702.158d, 702.158e] |
@@ -598,6 +600,7 @@ See [Cmp](#cmp), [Filter](#filter), [ManaType](#manatype), [Pick](#pick), [Ref](
 | `NotedWord(text, text)` | They noted this word as they drafted cards with this name. [CR 905.2b] |
 | `WholePool` | "Every card in your card pool started the game in your library or in the command zone." [CR 905.1d] |
 | `CanSearchLibrary` | No effect stops you from searching your library. [CR 101.2, 608.2d] |
+| `CanSearchTheirs(Ref)` | The same for this player and their library, when you have them search. |
 | `WouldDestroy(spell: Ref, which: [Filter])` | "If [spell] would destroy [a land you control]": if it did so by itself when it resolved right now, whatever anybody chose and however lucky they were. |
 | `WasCast(Ref)` | "If you cast it", of this object or the spell it was: it was cast, by them. [CR 400.7d] |
 | `Happened(when: When, during?: During)` | "If [you gained life] this turn": something has happened, whatever has become of what it happened to. See `Value::HowOften`. [CR 608.2i] |
@@ -1256,7 +1259,7 @@ One of `White`, `Blue`, `Black`, `Red`, `Green`, `Colorless`.
 | `from?: Zone` | Where they are: in exile, if nothing else is said. "From among the milled cards" is `Graveyard`, whoever's it is. |
 | `milled?: true or false` | "From among those cards", which were milled: wherever that has put them, as long as everybody can see them there, whatever `from` says. [CR 701.17c] |
 | `by_owner?: true or false` | "Its owner may", whoever says so. |
-| `once?: true or false` | "You may cast *a* spell from among those cards": one, and then this lets them cast no other. For lasting effects. |
+| `once?: true or false` | "You may cast *a* spell from among those cards", or "play a card": one, and then this lets them play no other. For lasting effects. |
 | `most?: number or None` | "You may play up to [n] of those cards", lands among them. |
 | `later?: true or false` | Only after the turn in which this effect began. [CR 702.143a, 702.170d, 702.185a] |
 | `only_if?: Condition or None` | With the player who would play it as `You`. |
