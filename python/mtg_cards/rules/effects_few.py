@@ -6,7 +6,6 @@ from __future__ import annotations
 import re
 
 from ..parse import COUNTERS, Refused, Text, listing, more, rule
-from .effects_values import one
 
 EVERY = "count: N(1000)"
 THEY = 'Slot("they")'
@@ -116,33 +115,6 @@ def goes_to_them(t: Text, m: re.Match[str]) -> list[str]:
 
 
 @rule(
-    r"for each (creature|creature token on the battlefield), its controller sacrifices (it|a permanent of their choice) unless they pay (X life|\{\d+\})"
-)
-def each_or_pay(t: Text, m: re.Match[str]) -> list[str]:
-    """All pay first, and then what wasn't paid for is sacrificed at once. [CR 101.4, 118.12a]"""
-    owner = 'Controller(Slot("each"))'
-    cost = f"Life({t.x()})" if m[3] == "X life" else f'Mana("{m[3]}")'
-    if m[2] != "it" or "token" in m[1]:
-        raise Refused(m[0])
-    note = 'Note(what: Each([Slot("unpaid"), Slot("each")]), slot: "unpaid")'
-    return [
-        f'ForEach(what: All([Type(Creature)]), slot: "each", do: [MayPay(who: {owner}, cost: [{cost}], or_else: [{note}])])',
-        f'Sacrifice(who: Players, what: [Among(Slot("unpaid"))], {EVERY})',
-    ]
-
-
-@rule(
-    r"for each creature token on the battlefield, its controller creates a token that's a copy of that creature"
-)
-def each_token_again(t: Text, m: re.Match[str]) -> list[str]:
-    each = 'Slot("each")'
-    return [
-        'ForEach(what: All([Type(Creature), Token]), slot: "each", do: '
-        f"[Create(who: Controller({each}), token: CopyOf(of: {each}))])"
-    ]
-
-
-@rule(
     r"for each of those (permanents|creatures), its controller (creates an? [^.\"]+? token(?: with [a-z, ]+)?)"
 )
 def for_each_of_those(t: Text, m: re.Match[str]) -> list[str]:
@@ -220,16 +192,6 @@ def one_for_each_life(t: Text, m: re.Match[str]) -> list[str]:
 
 
 @rule(
-    r"(target opponent|target player) sacrifices half the ([a-z ]+?) they control(?: of their choice)?, rounded (up|down)"
-)
-def half_of_that_ones(t: Text, m: re.Match[str]) -> list[str]:
-    what = t.filters(m[2])
-    who = t.player(m[1])
-    n = f"Half(of: Count(All({listing([*what, f'ControlledBy({who})'])})){', up: true' if m[3] == 'up' else ''})"
-    return [f"Sacrifice(who: {who}, what: {listing(what)}, count: {n})"]
-
-
-@rule(
     r"starting with the next opponent in turn order, each player chooses a creature you don't control\. Destroy the chosen creatures"
 )
 def shell_game(t: Text, m: re.Match[str]) -> list[str]:
@@ -283,32 +245,6 @@ def of_the_source(t: Text, m: re.Match[str]) -> list[str]:
     return out
 
 
-@rule(
-    r"put one, two, or three (target creature cards from graveyards) onto the battlefield under your control\. Each of them "
-    rf"enters with an additional ({COUNTERS}) counter on it"
-)
-def one_two_or_three(t: Text, m: re.Match[str]) -> list[str]:
-    t.targets.append("(what: [Type(Creature), In(Graveyard)], min: N(1), max: N(3))")
-    t.players.append(False)
-    t.unclear = True
-    return [f'Move(what: Target(0), to: Battlefield, under: You, counters: [("{m[2]}", N(1))])']
-
-
-@rule(r"that creature is (black) and is an? ([A-Z][a-z]+) in addition to its other creature types")
-def of_that_kind(t: Text, m: re.Match[str]) -> list[str]:
-    who = one(t, "that creature")
-    if who == "This":
-        raise Refused(m[0])
-    return [
-        f'Lasting(what: {who}, does: [Colors([Black]), Subtypes(types: ["{m[2]}"], keep: true)], until: Forever)'
-    ]
-
-
-@more("filters", r"(.*?)nonland, nontoken ([^,\"]+)")
-def neither(t: Text, m: re.Match[str]) -> list[str]:
-    return ["Not(Type(Land))", "Not(Token)", *t.filters(m[1] + m[2])]
-
-
 @rule(r"((?:~|it) deals \d+ damage to each) (creature[^.\"]*)\. Tap those creatures")
 def hit_and_tapped(t: Text, m: re.Match[str]) -> list[str]:
     """Also those to which the damage was prevented: nothing says "dealt damage this way"."""
@@ -326,29 +262,6 @@ def looked_at(t: Text, m: re.Match[str]) -> str:
     if not t.when.startswith("Does(act: Scry"):
         raise Refused(m[0])
     return "TriggeringAmount"
-
-
-@rule(r"add (twice )?that much \{([WUBRGC])\}")
-def as_much_mana(t: Text, m: re.Match[str]) -> list[str]:
-    n = t.amount("that much")
-    color = {"W": "White", "U": "Blue", "B": "Black", "R": "Red", "G": "Green", "C": "Colorless"}[
-        m[2]
-    ]
-    return [f"AddManaOf(choices: These([{color}]), count: {f'Times(2, {n})' if m[1] else n})"]
-
-
-@rule(r"([^\"]+?, then draws? that many cards) (plus|minus) one")
-def one_more_or_less(t: Text, m: re.Match[str]) -> list[str]:
-    if not m[1].endswith("draw that many cards"):
-        raise Refused("how many that is for each of them")
-    out = t.clause(m[1])
-    drawn = re.fullmatch(r"Draw\(who: You, count: (.+)\)", out[-1])
-    if not drawn:
-        raise Refused(m[0])
-    return [
-        *out[:-1],
-        f"Draw(who: You, count: Sum([{drawn[1]}, N({'1' if m[2] == 'plus' else '-1'})]))",
-    ]
 
 
 @rule(

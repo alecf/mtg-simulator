@@ -116,19 +116,6 @@ def of_those_hurt(t: Text, m: re.Match[str]) -> list[str]:
     return [*t.filters(m[1]), f"Among({HURT})"]
 
 
-@more("player", r"(players?|opponents?) dealt damage this way")
-def players_hurt(t: Text, m: re.Match[str]) -> str:
-    return those_hurt(t, m[1])
-
-
-@rule(
-    r"(?:an?|each) ((?:.+ )?(creature|permanent)) dealt damage this way ((?:can't|attacks|gets|gains) .+)"
-)
-def each_hurt(t: Text, m: re.Match[str]) -> list[str]:
-    does = re.sub(r"^(attack|get|gain)s\b", r"\1", m[3])
-    return t.clause(f"{m[1]}s dealt damage this way {does}")
-
-
 # ---- Destroyed this way ----
 
 
@@ -185,10 +172,6 @@ def taken(t: Text, m: re.Match[str], whom: str) -> str:
     return f"Damage(to: {whom}, amount: {number(m['n'])})"
 
 
-@rule(
-    r"any (?P<who>player|opponent) may have (?P<what>~|it) deal (?P<n>\d+) damage to them\. "
-    r"If (?P<any>no one|a player) does, (?P<then>.+)"
-)
 def anybody(t: Text, m: re.Match[str]) -> list[str]:
     """Each decides in turn, and then all who took it are dealt damage at once. [CR 101.4]"""
     if "asked" in t.notes:
@@ -203,33 +186,6 @@ def anybody(t: Text, m: re.Match[str]) -> list[str]:
     then = t.effects(m["then"].rstrip(".") + ".")
     many = "Eq, N(0)" if m["any"] == "no one" else "Ge, N(1)"
     return [offer, hit, f'If(cond: Compare(Count(Slot("took")), {many}), then: {listing(then)})']
-
-
-@rule(
-    r"(?P<who>target opponent|target player) may have (?P<what>~|it) deal (?P<n>\d+) damage to them\. "
-    r"If (?:that player|they) (?:doesn't|don't), (?P<then>.+)"
-)
-def one_may(t: Text, m: re.Match[str]) -> list[str]:
-    who = t.player(m["who"])
-    hit = taken(t, m, who)
-    or_else = t.effects(m["then"].rstrip(".") + ".")
-    return [f"May(who: {who}, then: [{hit}], or_else: {listing(or_else)})"]
-
-
-@rule(
-    r"(?P<does>[^.\"]*\btarget [^.\"]+?) unless (?:that \w+'s|its) controller has (?P<what>~|it) "
-    r"deal (?P<n>\d+) damage to them"
-)
-def unless_taken(t: Text, m: re.Match[str]) -> list[str]:
-    before = len(t.targets)
-    does = t.clause(m["does"])
-    if len(t.targets) != before + 1 or t.players[-1] or "max" in t.targets[-1]:
-        raise Refused(m[0])
-    who = f"Controller(Target({before}))"
-    if m["what"] != "~":
-        raise Refused("what deals it")
-    hit = f"Damage(to: {who}, amount: {number(m['n'])})"
-    return [f"May(who: {who}, then: [{hit}], or_else: {listing(does)})"]
 
 
 # ---- Whoever attacks the enchanted player ----

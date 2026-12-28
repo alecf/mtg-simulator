@@ -251,14 +251,6 @@ ALONE: dict[str, tuple[str, list[str], list[str]]] = {
             skips("combat phase", "Phase(phase: Combat, whose: TriggeringPlayer)"),
         ],
     ),
-    "choose a color. Target player adds three mana of the chosen color for each artifact sacrificed this way": (
-        "",
-        ["(what: [Player])"],
-        [
-            'ChooseWord(from: Any(Color), slot: "color")',
-            'AddManaOf(who: Target(0), choices: Chosen("color"), count: Times(3, Count(Slot("sacrificed"))))',
-        ],
-    ),
 }
 
 

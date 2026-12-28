@@ -27,39 +27,6 @@ def twice_if_large(t: Text, m: re.Match[str]) -> list[str]:
     return [hit]
 
 
-@line_rule(
-    r"((?:\{[^}]+\}, ?)*)Remove one or more ([^ ]+) counters from (~|among [^:\"]+): ([^\"]+)"
-)
-def one_or_more(p: Parser, m: re.Match[str]) -> list[str]:
-    """How many is X."""
-    if "X" in m[4] or not re.search(r"\bthat (?:much|many)\b", m[4]):
-        raise Refused(m[0])
-    body = re.sub(r"\bthat (?:much|many)\b", "X", m[4])
-    body = re.sub("^It deals", "~ deals", body)
-    [found] = p.activated(f"{m[1]}Remove X {m[2]} counters from {m[3]}: {body}")
-    cost = re.findall(
-        r'RemoveCounters\(kinds: \["[^"]+"\], count: X(?:, from: \[.*?\], among: true)?\)(?=[,\]])',
-        found,
-    )
-    if len(cost) != 1:
-        raise Refused(m[0])
-    return [found.replace(cost[0], f"{cost[0]}, XIs(Ge, N(1))")]
-
-
-@first_rule(
-    r"reveal cards from the top of your library until you reveal a Doctor card, a card with doctor's companion, or a "
-    r"Vehicle card\. (Put that card into your hand and the rest on the bottom of your library in a random order)"
-)
-def whoever_comes(t: Text, m: re.Match[str]) -> list[str]:
-    out = t.effects(
-        f"Reveal cards from the top of your library until you reveal a Vehicle card. {m[1]}."
-    )
-    kinds = 'OneOf([Subtype("Doctor"), Has(DoctorsCompanion), Subtype("Vehicle")])'
-    if str(out).count('Subtype("Vehicle")') != 2:
-        raise Refused(m[0])
-    return [e.replace('Subtype("Vehicle")', kinds) for e in out]
-
-
 @more("condition", r"it targets a creature you control with the chosen name")
 def one_of_that_name(t: Text, m: re.Match[str]) -> str:
     if not t.when.startswith("Casts(") or t.it not in (None, "Triggering"):

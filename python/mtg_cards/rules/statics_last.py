@@ -193,11 +193,6 @@ def cascade_up_to(p: Parser, m: re.Match[str]) -> list[str]:
     return [f"AsCast(of: {of}, gain: [Gain([Keyword(Cascade)])])"]
 
 
-@more("value", r"the total amount of life your opponents have lost this turn")
-def lost_by_opponents(t: Text, m: re.Match[str]) -> str:
-    return "LifeLost(Opponents)"
-
-
 @line_rule(
     r"As long as ~ is equipped, if a triggered ability of ~ or an Equipment attached to it "
     r"triggers, that ability triggers an additional time\."

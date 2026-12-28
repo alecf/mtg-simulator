@@ -8,17 +8,13 @@ from ..parse import Refused, Text, all_of, listing, more, one_of, rule
 from .library import (
     ANY_NUMBER,
     PLACE,
-    STAT,
     Cards,
-    cards_or_thing,
-    compared,
     first_rule,
     kind_of,
     known,
     place,
     put,
     remember,
-    seen,
     several,
 )
 
@@ -44,23 +40,6 @@ def whose_it_is(t: Text, m: re.Match[str]) -> str:
     if "In(" in t.targets[0] or "ControlledBy(Opponents)" not in t.targets[0]:
         raise Refused(m[0])
     return "Controller(Target(0))"
-
-
-@more(
-    "condition",
-    rf"(it|that card|that spell)'s {STAT} is ((?:less|greater) than (?:or equal to )?.+|\d+ or (?:less|greater))",
-)
-def of_that_much(t: Text, m: re.Match[str]) -> str:
-    """ "If that card's mana value is less than or equal to the number of ...": as it is now."""
-    if m[1] == "that spell" or seen(t).did:
-        raise Refused(m[0])
-    if m[1] == "that card" and len(t.targets) == 1 and "In(Graveyard)" in t.targets[0]:
-        cards = Cards("Target(0)", "max: " in t.targets[0])
-    else:
-        cards = cards_or_thing(t, m[1])
-    if cards.many:
-        raise Refused(m[0])
-    return f"Is({cards.ref}, [{compared(t, m[2], m[3])}])"
 
 
 @more("value", r"half X, rounded (up|down)")
@@ -92,30 +71,7 @@ def one_or_the_other(t: Text, m: re.Match[str]) -> list[str]:
     return [f"Move(what: Target({len(t.targets) - 1}), to: Hand)"]
 
 
-@rule(
-    r"return from your graveyard to the battlefield any number of target creature cards that each "
-    r"have a different mana value X or less"
-)
-def one_of_each_value(t: Text, m: re.Match[str]) -> list[str]:
-    t.targets.append(
-        f"(what: [Type(Creature), In(Graveyard), OwnedBy(You), ManaValue(Le, {t.amount('X')})], "
-        "min: N(0), max: N(99), together: [Different(ManaValue)])"
-    )
-    t.players.append(False)
-    return [f"Move(what: Target({len(t.targets) - 1}), to: Battlefield)"]
-
-
 # ---- Half of something ----
-
-
-@rule(r"(?:(you) )?(draw|gain|lose) half X (cards|life), rounded (up|down)")
-def half_as_many(t: Text, m: re.Match[str]) -> list[str]:
-    n = rounded(t.amount("X"), m[4])
-    if (m[2] == "draw") != (m[3] == "cards"):
-        raise Refused(m[0])
-    if m[2] == "draw":
-        return [f"Draw(who: You, count: {n})"]
-    return [f"{m[2].title()}Life(who: You, amount: {n})"]
 
 
 @rule(
@@ -156,12 +112,6 @@ def half_of_a_library(t: Text, m: re.Match[str]) -> list[str]:
     return [f'ForEach(what: {who}, slot: "{slot}", do: [{did}])']
 
 
-@rule(r"you gain half X life and draw half X cards\. Round (up|down) each time")
-def half_and_half(t: Text, m: re.Match[str]) -> list[str]:
-    n = rounded(t.amount("X"), m[1])
-    return [f"GainLife(who: You, amount: {n})", f"Draw(who: You, count: {n})"]
-
-
 # ---- Whole hands and graveyards ----
 
 
@@ -173,23 +123,6 @@ def buried_below(t: Text, m: re.Match[str]) -> list[str]:
     who = t.target(m[1])
     return [
         f"Move(what: All([In(Graveyard), OwnedBy({who})]), to: Library, bottom: true, random: true)"
-    ]
-
-
-@rule(
-    r"(each player|each opponent) discards (?:their hand|all the cards in their hand), then draws "
-    r"that many cards (minus|plus) one"
-)
-def nearly_as_many(t: Text, m: re.Match[str]) -> list[str]:
-    who = t.player(m[1])
-    gone, one = t.new_slot(), t.new_slot()
-    hands = "All([In(Hand)])" if who == "Players" else "All([In(Hand), OwnedBy(Opponents)])"
-    n = f'Count(Those(Slot("{gone}"), [OwnedBy(Slot("{one}"))]))'
-    remember(t, pile=None, one=None, taken=())
-    return [
-        f'Discard(who: {who}, these: {hands}, slot: "{gone}")',
-        f'ForEach(what: {who}, slot: "{one}", do: [Draw(who: Slot("{one}"), '
-        f"count: Sum([{n}, N({'-1' if m[2] == 'minus' else '1'})]))])",
     ]
 
 

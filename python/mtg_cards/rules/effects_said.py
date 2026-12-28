@@ -5,21 +5,13 @@ from __future__ import annotations
 
 import re
 
-from ..parse import COUNTERS, NUM, Parser, Refused, Text, hide, listing, more, rule
+from ..parse import COUNTERS, NUM, Refused, Text, hide, listing, more, rule
 from .effects_tokens import HOW_MANY, attacked, ordered
 
 NAME = r"(?:~'s |~ |[A-Z])[\w' -]*?"
 
 
 # ---- Order ----
-
-
-@rule(r'([^"]*"[^"]+),"( where .+)')
-def comma_within(t: Text, m: re.Match[str]) -> list[str]:
-    """Tokens with "This token can't block," where the comma is part of the sentence around it."""
-    if '"' in m[2]:
-        raise Refused(m[0])
-    return t.clause(f'{m[1]}.",{m[2]}')
 
 
 @rule(
@@ -179,38 +171,7 @@ def and_or(t: Text, m: re.Match[str]) -> list[str]:
     return t.filters(f"{m[1]}{m[2]} or {m[3]}")
 
 
-@more("filters", r"(tapped|untapped|nontoken) ((?:\w+, )*\w+,? or \w+(?: .+)?)")
-def of_both(t: Text, m: re.Match[str]) -> list[str]:
-    """ "Tapped artifacts and/or creatures": the creatures are tapped, too."""
-    is_so = t.adjective(m[1])
-    if not is_so or t.adjective(m[2].split(" or ")[1].split(" ")[0]):
-        raise Refused(m[0])
-    if m[1] != "nontoken" and not re.match(r"(?:\w+s, )*\w+s,? or \w+s\b", m[2]):
-        raise Refused(m[0])  # "Tapped artifact or creature": the creature as well?
-    return [is_so, *t.filters(m[2])]
-
-
-@more(
-    "static", r"(~|enchanted creature|equipped creature) can't block or be blocked by ([^.\"]+)\."
-)
-def neither(p: Parser, m: re.Match[str]) -> list[str]:
-    who = "[This]" if m[1] == "~" else "[Among(Host(This))]"
-    others = listing(Text(p).filters(m[2]))
-    return [
-        f"Cant(what: Block(what: {who}, whom: {others}))",
-        f"Cant(what: Block(what: {others}, whom: {who}))",
-    ]
-
-
 # ---- What it was ----
-
-
-@more("condition", r"(?:it|~)(?:'s not| isn't) a token|(they)'re not a token")
-def no_token(t: Text, m: re.Match[str]) -> str:
-    what = t.it if "~" not in m[0] else "This"
-    if what not in ("This", "Triggering") or t.targets:
-        raise Refused(m[0])
-    return f"Not(Is({what}, [Token]))"
 
 
 OBJECT = r"it|that (?:creature|permanent|artifact|land|enchantment|planeswalker)|the creature"
@@ -236,25 +197,3 @@ def it_was(t: Text, m: re.Match[str]) -> str:
         raise Refused(m[0])
     found = f"Is({what_left(t, m[1])}, {listing(t.is_like(m[3], m[1]))})"
     return f"Not({found})" if m[2] else found
-
-
-@more("condition", rf"({OBJECT}) had ([^,]+)")
-def it_had(t: Text, m: re.Match[str]) -> str:
-    return f"Is({what_left(t, m[1])}, {listing(t.has_got(m[2]))})"
-
-
-@more("condition", r"its (power|toughness|mana value) was ([^,]+)")
-def its_was(t: Text, m: re.Match[str]) -> str:
-    stat = {"power": "Power", "toughness": "Toughness", "mana value": "ManaValue"}[m[1]]
-    cmp, n = t.how_many(m[2])
-    return f"Is({what_left(t, 'it')}, [{stat}({cmp}, {n})])"
-
-
-@more("condition", rf"you controlled ({OBJECT})")
-def was_yours(t: Text, m: re.Match[str]) -> str:
-    return f"Is({what_left(t, m[1])}, [ControlledBy(You)])"
-
-
-@more("condition", r"you created (an?) ((?:[\w/-]+ )*?token) this turn")
-def created_one(t: Text, m: re.Match[str]) -> str:
-    return f"Happened(when: {Text(t.cards).event(f'you create {m[1]} {m[2]}')})"

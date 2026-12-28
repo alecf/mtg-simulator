@@ -418,12 +418,6 @@ def infinity(p: Parser, m: re.Match[str]) -> list[str]:
     return [f"Named(word: Infinity, ability: {a})" for a in p.inner(m[1])]
 
 
-@line_rule(r"Equip commander (\S+)")
-def equip_commander(p: Parser, m: re.Match[str]) -> list[str]:
-    """[CR 702.6c]"""
-    return [f'Named(word: Equip, what: [Commander], cost: [Mana("{m[1]}")])']
-
-
 @line_rule(r"Cycling (\S*\{X\}\S*)")
 def cycling_for_x(p: Parser, m: re.Match[str]) -> list[str]:
     """X is what the event of cycling is about as a number, for the ability that triggers on it."""

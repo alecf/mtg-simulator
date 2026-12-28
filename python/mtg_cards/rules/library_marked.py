@@ -165,15 +165,6 @@ SUSPENDED = (
 )
 
 
-@rule(r"if (it|that card|the exiled card) doesn't have suspend, (?:it|that card) gains suspend")
-def gains_suspend(t: Text, m: re.Match[str]) -> list[str]:
-    """[CR 702.62a]"""
-    card = known(t, "that card")
-    if not card or card.many or card.zone != "Exile" or not card.ref.startswith("Slot("):
-        raise Refused(m[0])
-    return [SUSPENDED.format(card=card.ref)]
-
-
 @rule(rf"put (an?|{NUM}) {KIND} counters? on (?:it|that card)")
 def put_there(t: Text, m: re.Match[str]) -> list[str]:
     card = known(t, "that card")
@@ -214,26 +205,6 @@ def travels(t: Text, m: re.Match[str]) -> list[str]:
 
 
 # ---- What few cards do with them ----
-
-
-@more("static", r"~ has all activated abilities of all (.+)\.")
-def has_abilities_of(p: Parser, m: re.Match[str]) -> list[str]:
-    n = re.fullmatch(CARDS, m[1])
-    if not n:
-        raise Refused(m[0])
-    return [f"Static(what: [This], does: [GainActivated(All({listing(marked(Text(p), n))}))])"]
-
-
-@first_rule(
-    rf"choose (another )?target creature\. Its controller may exile it with an? {KIND} counter on it"
-)
-def its_controller_exiles(t: Text, m: re.Match[str]) -> list[str]:
-    ref = t.target(f"{m[1] or ''}target creature")
-    slot = t.new_slot()
-    return [
-        f'May(who: Controller({ref}), then: [Move(what: {ref}, to: Exile, slot: "{slot}"), '
-        f'PutCounters(kind: "{m[2]}", count: N(1), on: Slot("{slot}"))])'
-    ]
 
 
 @first_rule(
