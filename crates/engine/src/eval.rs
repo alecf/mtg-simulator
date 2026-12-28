@@ -1627,8 +1627,10 @@ impl Game {
             }
             Condition::NotedWord(card, word) => self.words_noted(s.you, card).any(|w| w == word),
             Condition::WholePool => self.player(s.you).whole_pool,
-            Condition::CanSearchLibrary => {
-                !self.zones_to_search(s.you, s.you, &[Zone::Library], s.you).is_empty()
+            Condition::CanSearchLibrary => self.holds(&Condition::CanSearchTheirs(Ref::You), s),
+            Condition::CanSearchTheirs(who) => {
+                let may = |p| !self.zones_to_search(p, p, &[Zone::Library], s.you).is_empty();
+                self.ref_players(who, s).into_iter().any(may)
             }
             Condition::WouldDestroy { spell, which } => {
                 let spell = self.ref_objects(spell, s).first().copied();

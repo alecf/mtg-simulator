@@ -5490,6 +5490,8 @@ pub enum Condition {
     WholePool,
     /// No effect stops you from searching your library. [CR 101.2, 608.2d]
     CanSearchLibrary,
+    /// The same for this player and their library, when you have them search.
+    CanSearchTheirs(Ref),
     /// "If [spell] would destroy [a land you control]": if it did so by itself when it resolved right
     /// now, whatever anybody chose and however lucky they were.
     WouldDestroy {
@@ -6212,7 +6214,8 @@ impl Condition {
             Condition::Is(r, f) => r.about_targets() || f.iter().any(Filter::about_targets),
             Condition::Exists(f) | Condition::HasHit(f) => f.iter().any(Filter::about_targets),
             Condition::Not(c) => c.about_targets(),
-            Condition::WasCast(r)
+            Condition::CanSearchTheirs(r)
+            | Condition::WasCast(r)
             | Condition::TurnOf(r)
             | Condition::Completed(r, _)
             | Condition::Discarded(r)
