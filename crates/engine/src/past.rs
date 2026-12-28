@@ -155,13 +155,17 @@ impl When {
         match self {
             When::AnyOf(v) => v.iter().all(When::can_be_past),
             When::Attacks { first, .. } | When::Does { first, .. } => !first,
-            When::Draws { but_first, only_first, .. } => !but_first && !only_first,
+            When::Draws { but_first, only_first, what, .. } => {
+                !but_first && !only_first && what.is_empty()
+            }
             When::Blocks { exactly, .. } | When::BecomesBlocked { exactly, .. } => {
                 exactly.is_none()
             }
             When::Step { .. }
             | When::MainPhase { .. }
             | When::State(_)
+            | When::StateOf(_)
+            | When::GainsLife { by: Some(_), .. }
             | When::PlaysThisWay { .. }
             | When::Triggers(_)
             | When::TriggersOwn(_)
@@ -237,6 +241,14 @@ impl Game {
         g
     }
 
+    /// How often this player has ventured into the dungeon this turn. [CR 701.49a, 701.49b, 701.49c]
+    pub(crate) fn times_ventured(&self, p: PlayerId) -> usize {
+        let by = |e: &&Event| {
+            matches!(e, Event::EnterDungeon { player, .. } | Event::EnterRoom { player, .. }
+                if *player == p)
+        };
+        self.turn.past.iter().map(|x| x.events.iter().filter(by).count()).sum()
+    }
     /// Whether this player has activated an ability this turn that targeted something like this, as
     /// it was then. [CR 602.2b]
     pub(crate) fn has_aimed_at(&self, p: PlayerId, what: &[Filter], s: &Scope) -> bool {
@@ -279,10 +291,16 @@ impl Game {
 
     /// Each time that this happened, as it would have been for an ability that triggers on it.
     /// [CR 608.2i]
-    fn times(&self, when: &When, during: During, s: &Scope) -> Vec<(Cause, &Past)> {
+    fn times(&self, when: &When, during: &During, s: &Scope) -> Vec<(Cause, &Past)> {
         let (now, of) = (&self.turn.past, &self.turn.past_of);
         let whose = self.primary(s.you); // [CR 805.2, 805.4]
         let all: Vec<&Arc<Past>> = match during {
+            During::LastTurnOf(r) => {
+                let whose: Vec<_> =
+                    self.ref_players(r, s).into_iter().map(|p| self.primary(p)).collect();
+                let theirs = of.iter().rfind(|(p, _)| whose.contains(p));
+                theirs.map_or(vec![], |(_, past)| past.iter().collect())
+            }
             During::LastTurn => self.turn.past_before.iter().collect(),
             During::Turn => now.iter().collect(),
             During::YourLastTurn => {
@@ -322,10 +340,35 @@ impl Game {
         }
         out
     }
-    pub(crate) fn times_happened(&self, when: &When, during: During, s: &Scope) -> i32 {
+    /// This number of all that it happened to, as they were then.
+    pub(crate) fn total_of(
+        &self,
+        stat: crate::card::Stat,
+        (when, during): (&When, &During),
+        s: &Scope,
+    ) -> i32 {
+        let all = self.times(when, during, s);
+        let one = |(c, past): &(Cause, &Past)| {
+            let then = self.back_then(past);
+            let objects = c.objects.iter().map(|o| (*o).into()).collect();
+            then.stats_of(stat, objects).sum::<i32>()
+        };
+        all.iter().map(one).fold(0, i32::saturating_add)
+    }
+    /// Who or what had this part in it the last time. [CR 608.2i]
+    pub(crate) fn latest(&self, when: &When, during: &During, to: Party, s: &Scope) -> Vec<Entity> {
+        let all = self.times(when, during, s);
+        let Some((c, _)) = all.last() else { return vec![] };
+        match to {
+            Party::It => c.objects.iter().map(|o| (*o).into()).collect(),
+            Party::Player => c.player.map(Entity::Player).into_iter().collect(),
+            Party::Other => c.other.into_iter().collect(),
+        }
+    }
+    pub(crate) fn times_happened(&self, when: &When, during: &During, s: &Scope) -> i32 {
         self.times(when, during, s).len() as i32
     }
-    pub(crate) fn different_ones(&self, when: &When, during: During, s: &Scope) -> i32 {
+    pub(crate) fn different_ones(&self, when: &When, during: &During, s: &Scope) -> i32 {
         let all = self.times(when, during, s);
         let mut all: Vec<_> = all.iter().flat_map(|(c, _)| c.objects.iter().copied()).collect();
         all.sort();
@@ -333,7 +376,7 @@ impl Game {
         all.len() as i32
     }
     /// What it happened to, each once and in this order.
-    pub(crate) fn happened_to(&self, when: &When, during: During, s: &Scope) -> Vec<Entity> {
+    pub(crate) fn happened_to(&self, when: &When, during: &During, s: &Scope) -> Vec<Entity> {
         let mut out: Vec<Entity> = vec![];
         for (c, _) in self.times(when, during, s) {
             for o in c.objects {
@@ -346,25 +389,26 @@ impl Game {
     }
     /// Who controlled this when that last happened to it this turn.
     pub(crate) fn controller_then(&self, o: ObjId, when: &When, s: &Scope) -> Option<PlayerId> {
-        let all = self.times(when, During::Turn, s);
+        let all = self.times(when, &During::Turn, s);
         let (_, past) = all.iter().rfind(|(c, _)| c.objects.contains(&o))?;
         let then = past.objects.iter().find(|x| x.id == o).map(|x| &**x);
         then.or_else(|| self.object(o))?.controller
     }
-    /// `of_one`: only what the one that did the most of it did.
+    /// `of_one`: only what the one that did the most of it did, and `to_one`: to one other.
     pub(crate) fn amount_happened(
         &self,
         when: &When,
-        (during, of_one): (During, bool),
+        (during, of_one, to_one): (&During, bool, bool),
         s: &Scope,
     ) -> i32 {
         let all = self.times(when, during, s);
-        if !of_one {
+        if !of_one && !to_one {
             return all.iter().map(|(c, _)| c.amount).sum();
         }
-        let mut each: BTreeMap<ObjId, i32> = BTreeMap::new();
+        let mut each: BTreeMap<(ObjId, Option<Entity>), i32> = BTreeMap::new();
         for (c, _) in &all {
-            c.objects.iter().for_each(|o| *each.entry(*o).or_default() += c.amount);
+            let to = c.other.or(c.player.map(Entity::Player)).filter(|_| to_one);
+            c.objects.iter().for_each(|o| *each.entry((*o, to)).or_default() += c.amount);
         }
         each.into_values().max().unwrap_or(0)
     }
@@ -373,7 +417,7 @@ impl Game {
     pub(crate) fn it_happened_to(
         &self,
         e: Entity,
-        (when, during, to): (&When, During, Party),
+        (when, during, to): (&When, &During, Party),
         s: &Scope,
     ) -> bool {
         self.times(when, during, s).iter().any(|(c, past)| match to {

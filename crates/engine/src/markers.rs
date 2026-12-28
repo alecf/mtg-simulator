@@ -229,13 +229,13 @@ impl Game {
             (None, None) => (None, false),
         };
         let is_extra = extra.is_some();
-        let ExtraTurn { player, skips, with } = extra.unwrap_or_else(|| {
+        let ExtraTurn { player, skips, with, rules } = extra.unwrap_or_else(|| {
             self.turn.regular = holder;
-            ExtraTurn { player: holder, skips: vec![], with: vec![] }
+            ExtraTurn { player: holder, skips: vec![], with: vec![], rules: vec![] }
         });
         (self.markers[i].going, self.markers[i].before_own) = (true, before_own);
         self.turn.rounds.begin(player, is_extra);
-        self.propose(vec![Event::TurnBegins { player, skips, extra: is_extra, with }]);
+        self.propose(vec![Event::TurnBegins { player, skips, extra: is_extra, with, rules }]);
     }
 
     /// Who has the marker next, after a turn. [CR 807.4c, 807.4i, 807.4j]

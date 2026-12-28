@@ -1,0 +1,21 @@
+// The Caves of Androzani | 7ec34ea9
+// parts: 2
+(name: "The Caves of Androzani", mana_cost: "{3}{W}", types: [Enchantment], subtypes: ["Saga"], abilities: [Named(word: Chapter, n: N(1), ability: Spell(targets: [(what: [Type(Creature), Tapped], min: N(0), max: N(2))], effects: [PutCounters(kind: "stun", count: N(2), on: Target(0))])), Named(word: Chapter, n: N(2), ability: Spell(effects: [ForEach(what: All([In(Battlefield), Not(Subtype("Saga")), Where(Compare(AllCounters(Slot("candidate")), Ge, N(1)))]), slot: "it", do: [ChooseWord(from: CountersOn(Slot("it")), slot: "kind"), May(then: [PutCounters(kind: "=kind", on: Slot("it"))])])])), Named(word: Chapter, n: N(3), ability: Spell(effects: [ForEach(what: All([In(Battlefield), Not(Subtype("Saga")), Where(Compare(AllCounters(Slot("candidate")), Ge, N(1)))]), slot: "it", do: [ChooseWord(from: CountersOn(Slot("it")), slot: "kind"), May(then: [PutCounters(kind: "=kind", on: Slot("it"))])])])), Named(word: Chapter, n: N(4), ability: Spell(effects: [Search(what: [Subtype("Doctor")], reveal: true, slot: "it"), Move(what: Slot("it"), to: Hand), Shuffle()]))])
+
+- the third chapter
+me: The Caves of Androzani (lore 2); Memnite (+1/+1 1); Ornithopter
+opp: Hill Giant (stun 1)
+start: my draw
+to my main -> yes; yes
+= The Caves of Androzani lore 3
+= Hill Giant stun 2
+= Memnite +1/+1 2
+= Ornithopter 0/2
+
+- another counter of a kind that is there
+me: The Caves of Androzani (lore 1); Memnite (+1/+1 1)
+opp: Hill Giant (stun 1); Memnite (+1/+1 1)
+start: my draw
+to my main -> yes; yes; no
+= The Caves of Androzani lore 2
+= Hill Giant stun 2

@@ -24,6 +24,7 @@ tests = [
   "crates/cards/tests/rules/actions.rs::kenessos",
   "crates/cards/tests/rules/entering.rs::containment_priest",
   "crates/cards/tests/rules/last_words.rs::the_last_loyalty_counter",
+  "crates/cards/tests/rules/last_words_more.rs::life_from_ones_own_spells",
   "crates/cards/tests/rules/library_costs.rs::discarded_onto_the_battlefield",
   "crates/cards/tests/rules/library_words.rs::instead_of_countering",
   "crates/cards/tests/rules/most_played.rs::one_more_copy_of_a_spell",
@@ -35,6 +36,7 @@ tests = [
   "crates/cards/tests/rules/replacing.rs::losing_life_instead",
   "crates/cards/tests/rules/replacing.rs::rest_in_peace",
   "crates/cards/tests/rules/replacing.rs::worship",
+  "crates/cards/tests/rules/single_cards.rs::turned_face_up_by_what_would_happen_to_it",
   "crates/cards/tests/rules/unnoticed.rs::two_mana_at_once_are_replaced",
   "crates/cards/tests/rules/wanted_costs.rs::a_spell_that_is_exiled_after_it_was_cast",
   "crates/cards/tests/rules/wanted_extra.rs::copies_instead_of_tokens",
@@ -142,14 +144,17 @@ code = [
   "crates/engine/src/frame.rs",
   "crates/engine/src/replace.rs",
   "crates/engine/src/replace.rs::applicable",
+  "crates/engine/src/replace.rs::first_to_draw",
 ]
 tests = [
   "crates/cards/tests/rules/actions.rs::topography_tracker",
+  "crates/cards/tests/rules/last_words_four.rs::tokens_under_another_players_control",
   "crates/cards/tests/rules/preventing.rs::doubled_twice",
   "crates/cards/tests/rules/preventing.rs::two_giants",
   "crates/cards/tests/rules/replacing.rs::a_thief_each",
   "crates/cards/tests/rules/replacing.rs::drawing_twice_as_many",
   "crates/cards/tests/rules/replacing.rs::twice_as_many_tokens",
+  "crates/cards/tests/rules/single_cards.rs::two_that_change_the_first_draw",
   "crates/cards/tests/rules/wanted_too.rs::one_token_of_each",
 ]
 examples = [
@@ -257,7 +262,7 @@ code = [
   "crates/engine/src/frame.rs::step_turn",
   "crates/engine/src/replace.rs::skip",
   "crates/engine/src/rounds.rs",
-  "crates/engine/src/state.rs::before",
+  "crates/engine/src/state.rs::is_never",
   "crates/engine/src/state.rs::plan",
 ]
 tests = [
@@ -310,6 +315,7 @@ hash = "1dde906cb33a"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::def",
+  "crates/engine/src/replace.rs::first_to_draw",
   "crates/engine/src/replace.rs::would",
 ]
 tests = [
@@ -317,6 +323,8 @@ tests = [
   "crates/cards/tests/rules/replacing.rs::drawing_from_an_empty_library",
   "crates/cards/tests/rules/replacing.rs::drawing_twice_as_many",
   "crates/cards/tests/rules/replacing.rs::notion_thief",
+  "crates/cards/tests/rules/single_cards.rs::the_first_draw_apart_from_that_of_the_step",
+  "crates/cards/tests/rules/single_cards.rs::the_first_draw_of_a_turn",
 ]
 
 ["614.11a"]
@@ -511,7 +519,7 @@ hash = "010c20ba7bfe"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::def",
-  "crates/engine/src/limits.rs::cant_happen",
+  "crates/engine/src/limits.rs::can_become",
 ]
 tests = [
   "crates/cards/tests/rules/replacing.rs::what_cant_happen",

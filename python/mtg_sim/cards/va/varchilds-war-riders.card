@@ -1,0 +1,14 @@
+// Varchild's War-Riders | 09f2a307
+(name: "Varchild's War-Riders", mana_cost: "{1}{R}", types: [Creature], subtypes: ["Human", "Warrior"], power: 3, toughness: 4, abilities: [Named(word: CumulativeUpkeep, cost: [Do(does: [Choose(from: [Opponent], slot: "it"), Create(who: Slot("it"), token: New(colors: [Red], types: [Creature], subtypes: ["Survivor"], power: N(1), toughness: N(1)))])]), Keyword(Trample), Named(word: Rampage, n: N(1))])
+
+- one, then two more
+me: Varchild's War-Riders
+start: opp end
+to my main -> yes
+= opp count Survivor 1
+to opp main
+to my main -> yes
+= opp count Survivor 3
+= me board Varchild's War-Riders
+= Survivor 1/1
+= Survivor is red

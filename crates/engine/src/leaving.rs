@@ -359,6 +359,7 @@ impl Game {
             | Event::Take { player, .. }
             | Event::Own { player, .. }
             | Event::Tempted { player }
+            | Event::UpkeepPaid { player, .. }
             | Event::Speed { player, .. }
             | Event::EnterDungeon { player, .. }
             | Event::EnterRoom { player, .. }

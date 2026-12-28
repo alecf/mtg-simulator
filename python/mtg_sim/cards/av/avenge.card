@@ -1,0 +1,28 @@
+// Avenge | d418950f
+// parts: 2
+(name: "Avenge", mana_cost: "{4}{W}{W}", types: [Sorcery], abilities: [CostChange(of: This, by: Less(mana: "{2}"), only_if: Exists([Player, Where(Happened(when: Attacks(what: [ControlledBy(Slot("candidate"))], whom: [Among(You)]), during: LastTurnOf(Slot("candidate"))))])), Spell(effects: [Note(what: All([Type(Creature)]), slot: "gone"), Destroy(Slot("gone")), Note(what: Those(Slot("gone"), [Not(Among(All([Among(Slot("gone"))])))]), slot: "gone"), GainLife(who: You, amount: Count(Slot("gone")))])])
+
+- they attacked
+me: Hill Giant
+me hand: Avenge
+me lands: 6 Plains
+opp: Memnite; Darksteel Myr
+start: opp main
+opp attack Memnite
+to my main
+= me life 19
+cast Avenge
+= me untapped 2
+= me life 21
+= opp board Darksteel Myr
+
+- nobody attacked
+me: Hill Giant
+me hand: Avenge
+me lands: 6 Plains
+opp: Memnite
+start: opp main
+to my main
+cast Avenge
+= me untapped 0
+= me life 22

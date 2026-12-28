@@ -283,6 +283,14 @@ pub struct Receipt {
     pub helped: u32,
     /// Objects used, by the name the cost gives them. [CR 608.2k]
     pub slots: Slots,
+    /// What was found out while paying, and how much of what else was paid.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub numbers: std::collections::BTreeMap<Slot, i32>,
+}
+impl Receipt {
+    pub(crate) fn count(&mut self, what: crate::card::Payment, n: u32) {
+        *self.numbers.entry(what.slot()).or_default() += n as i32;
+    }
 }
 
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
@@ -328,6 +336,9 @@ pub struct Cause {
     pub players: Vec<PlayerId>,
     pub other: Option<Entity>,
     pub amount: i32,
+    /// The greatest of them, if there are several.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub most: Option<i32>,
     /// See `Value::LifeOtherwise`.
     pub life: i32,
     /// The types of mana a permanent was tapped for.
@@ -568,6 +579,13 @@ pub struct Object {
     /// The number of the turn in which it was drawn. A new object hasn't been.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) drawn: Option<u32>,
+    /// When it last attacked, blocked, and became blocked; 0 if it never has.
+    #[serde(default, skip_serializing_if = "is_never")]
+    pub(crate) attacked_at: u64,
+    #[serde(default, skip_serializing_if = "is_never")]
+    pub(crate) blocked_at: u64,
+    #[serde(default, skip_serializing_if = "is_never")]
+    pub(crate) was_blocked_at: u64,
     /// Set while on the stack, and kept by the permanent a spell becomes.
     /// [CR 400.7d, 607.2i, 607.2q]
     pub announced: Option<Arc<Announced>>,
@@ -690,6 +708,9 @@ impl Object {
             maker: None,
             noted: None,
             drawn: None,
+            attacked_at: 0,
+            blocked_at: 0,
+            was_blocked_at: 0,
             announced: None,
             linked: Default::default(),
             phased: None,
@@ -1087,6 +1108,12 @@ pub struct Player {
     /// [CR 702.30a]
     pub(crate) upkeep_began: u64,
     pub(crate) last_upkeep_began: u64,
+    /// Which creatures attacked which players in their latest combat phase, and in the one before
+    /// it. [CR 608.2i]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) attacks: Vec<(ObjId, PlayerId)>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) attacks_before: Vec<(ObjId, PlayerId)>,
     /// How often they have cast each commander from the command zone. [CR 903.8]
     pub(crate) casts: BTreeMap<LeaderId, u32>,
     /// How much combat damage each commander has dealt to them. [CR 903.10a]
@@ -1220,6 +1247,15 @@ pub struct Turn {
     pub(crate) fell_attacking: Vec<Attacker>,
     #[serde(default)]
     pub(crate) fell_blocking: Vec<ObjId>,
+    /// Which of those were the only ones that attacked, or that blocked. [CR 506.5, 608.2h]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) fell_alone: Vec<ObjId>,
+    /// How many attackers and how many blockers have left the battlefield at this time.
+    #[serde(default, skip_serializing_if = "Fallen::is_none")]
+    pub(crate) falling: Fallen,
+    /// What could have been declared as an attacker, if a card asks.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) could_attack: Vec<ObjId>,
     /// Which attackers and blockers were in combat with each other as one of them left the
     /// battlefield this turn. [CR 608.2h]
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -1319,6 +1355,9 @@ impl Turn {
             blockers: vec![],
             fell_attacking: vec![],
             fell_blocking: vec![],
+            fell_alone: vec![],
+            falling: Fallen::default(),
+            could_attack: vec![],
             attacked: vec![],
             fought: false,
             struck: None,
@@ -1346,6 +1385,21 @@ impl Turn {
     }
 }
 
+/// See `Turn::falling`.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
+pub struct Fallen {
+    pub(crate) attackers: u32,
+    pub(crate) blockers: u32,
+}
+impl Fallen {
+    fn is_none(&self) -> bool {
+        *self == Fallen::default()
+    }
+}
+fn is_never(at: &u64) -> bool {
+    *at == 0
+}
+
 /// An extra turn to come.
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub struct ExtraTurn {
@@ -1355,6 +1409,9 @@ pub struct ExtraTurn {
     /// Triggers of that turn.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub with: Vec<Delayed>,
+    /// Rules for that turn.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub rules: Vec<Lasting>,
 }
 
 /// What can be skipped. [CR 614.10]
@@ -1407,6 +1464,12 @@ pub struct Attacker {
     /// `None` until blockers are declared. Stays true if the blockers leave. [CR 509.1h]
     pub blocked: Option<bool>,
     pub blockers: Vec<ObjId>,
+    /// All that have blocked it this combat, also those that have left it. [CR 509.1h]
+    #[serde(default)]
+    pub(crate) blocked_by: Vec<ObjId>,
+    /// Whether an effect said that it becomes blocked.
+    #[serde(default)]
+    pub(crate) blocked_anyway: bool,
     /// Which band it is in. That lasts until it is removed from combat.
     /// They stay creatures of their own. [CR 702.22e, 702.22f, 702.22g]
     pub band: Option<u32>,
@@ -1602,6 +1665,9 @@ pub struct Game {
     /// Those of all nonlegendary creature cards, if something needs them. [CR 612.7]
     #[serde(default)]
     pub(crate) creature_names: Arc<crate::names::Names>,
+    /// Whether a card asks what could have attacked, so that it is written down.
+    #[serde(default, skip_serializing_if = "crate::card::is_false")]
+    pub(crate) notes_attackers: bool,
     /// The main game, if this is a subgame. [CR 730.1a]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) main: Option<Box<MainGame>>,
@@ -1692,6 +1758,7 @@ impl Hash for Game {
             dungeons: _,
             synonyms: _,
             creature_names: _,
+            notes_attackers: _,
             titles,
             main,
             in_control,

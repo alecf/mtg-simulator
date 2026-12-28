@@ -1,0 +1,13 @@
+// Psychic Paper | fc6c0644
+(name: "Psychic Paper", mana_cost: "{2}", types: [Artifact], subtypes: ["Equipment"], abilities: [Replace(would: Attach(to: [Type(Creature)]), does: [First([ChooseWord(from: CardNames([Type(Creature)]), slot: "name"), Link("name"), ChooseWord(from: Any(CreatureType), slot: "type"), Link("type")])]), Static(what: [Among(Host(This))], does: [ChosenName("name"), ChosenType(slot: "type"), Gain([Named(word: Ward, cost: [Mana("{1}")])]), Gain([Cant(what: Block(whom: [This]))])]), Named(word: Equip, cost: [Mana("{2}")])])
+
+- another name and type
+me: Psychic Paper; Hill Giant
+opp: Memnite
+activate Psychic Paper -> Hill Giant; Gray Ogre; Vampire
+= Gray Ogre is Vampire
+= Gray Ogre isnt Giant
+= Gray Ogre 3/3
+= Gray Ogre has ward
+attack Gray Ogre | Memnite cant block Gray Ogre
+= opp life 17
