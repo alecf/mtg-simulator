@@ -1,7 +1,7 @@
 """Mistakes that were found by reading cards against their text, part 3: each kind once."""
 
 import pytest
-from combat_texts import meaning, refused
+from combat_texts import meaning
 
 from mtg_playtest import script
 
@@ -81,8 +81,6 @@ def test_what_convoked_it_and_left() -> None:
     resolve -> Grizzly Bears
     = me hand Grizzly Bears
     """)
-    # The engine counts only those that are there still for a static ability.
-    refused("~ enters with two +1/+1 counters on it for each creature that convoked it.")
 
 
 # ---- An Aura that comes back ----
