@@ -3772,6 +3772,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/combat_keywords.rs::persist",
   "crates/cards/tests/rules/combat_keywords.rs::persist_for_the_owner",
+  "crates/cards/tests/rules/loops.rs::a_creature_that_persists_for_ever",
   "crates/cards/tests/rules/reviewed_keywords.rs::persist_and_undying",
 ]
 
