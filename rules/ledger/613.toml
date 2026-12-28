@@ -124,6 +124,7 @@ hash = "ac8f5ef9749e"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::def",
+  "crates/engine/src/event.rs::become_copy",
   "crates/engine/src/layers.rs::apply_first_layer",
   "crates/engine/src/layers.rs::layer",
   "crates/engine/src/merged.rs::merge_with_copy",

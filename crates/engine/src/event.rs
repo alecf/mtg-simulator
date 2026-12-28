@@ -1005,7 +1005,7 @@ impl Game {
 
     /// Moves back of what was exiled until something left that has now left. They are
     /// simultaneous and happen at once. [CR 610.3, 610.3c, 610.3d]
-    fn take_returning(&mut self) -> Vec<Event> {
+    pub(crate) fn take_returning(&mut self) -> Vec<Event> {
         // Phasing out isn't leaving. [CR 702.26d]
         let there = |g: &Game, o| g.is_permanent(o);
         let all = std::mem::take(&mut self.returns);
@@ -1436,7 +1436,10 @@ impl Game {
         }
         let Some(copy) = x.as_ref().and_then(|x| x.copy.clone()) else { return };
         let x = x.expect("it has a copy");
-        let (id, lasts) = (x.id, x.lasts.unwrap_or(Lasts::Forever));
+        self.become_copy(x.id, (*copy).clone(), x.lasts.unwrap_or(Lasts::Forever));
+    }
+    /// It has these copiable values, since when they say. [CR 613.2a, 707.2b]
+    fn become_copy(&mut self, id: ObjId, copy: Chars, lasts: Lasts) {
         let scope = self.own_scope(id);
         self.lasting.push(Lasting {
             timestamp: copy.since,
@@ -1445,11 +1448,12 @@ impl Game {
             does: vec![],
             rules: vec![],
             next: None,
-            becomes: Some(copy),
+            becomes: Some(Arc::new(copy)),
             lasts,
             marker: 0,
             end: None,
             end_by: None,
+            knows: Slots::new(),
         });
     }
     /// Whether an object is remembered as what damage was dealt to, for as long as its source is
@@ -1845,6 +1849,7 @@ impl Game {
                         marker,
                         end: None,
                         end_by: None,
+                        knows: Slots::new(),
                     });
                 }
             }
@@ -1991,6 +1996,16 @@ impl Game {
             }
             // It gets a new timestamp. [CR 701.3c]
             Event::Lasting(effect) => {
+                if !effect.knows.is_empty() {
+                    let s = &effect.scope;
+                    let link = AbilityId::given(now, 0, s.source).link;
+                    for o in &effect.on {
+                        let own = s.source == *o && s.this.is_some(); // [CR 607.1a]
+                        let links = &mut self.objects.get_mut(*o).linked;
+                        let links = links.entry(if own { s.given } else { link }).or_default();
+                        links.things.extend(effect.knows.clone());
+                    }
+                }
                 let marker = self.marker();
                 self.lasting.push(Lasting { timestamp: now, marker, ..(**effect).clone() });
             }
@@ -2348,6 +2363,7 @@ impl Game {
                         marker,
                         end_by: end.as_ref().map(|x| x.0.clone()),
                         end: end.map(|x| x.1),
+                        knows: Slots::new(),
                     });
                 }
                 self.delayed.push(d);
@@ -2705,7 +2721,14 @@ impl Game {
         // Elsewhere only the front face counts, and an Adventure is one only as a spell.
         // [CR 712.6a, 712.10, 712.11, 716.4, 719.3b]
         let layout = self.ordinary_chars(old).other.as_ref().map(|s| s.layout);
+        // As which half or face it was cast is remembered with the rest.
+        let like = m.as_spell.filter(|_| to == Zone::Stack);
+        let again = like.and_then(|o| self.obj(o).announced.as_deref()).map(|a| {
+            // It isn't cast, and mana isn't an object. [CR 707.10]
+            Arc::new(Announced { cast_by: None, spent: vec![], ..a.clone() })
+        });
         let side = match to {
+            Zone::Stack if like.is_some() => like.map_or(0, |o| self.obj(o).side),
             Zone::Stack | Zone::Battlefield if m.side > 0 => m.side,
             Zone::Battlefield if carried && layout.is_some_and(|l| l.lasts()) => old.side,
             _ => 0,
@@ -2856,7 +2879,7 @@ impl Game {
                     bestowed: m.bestowed,
                     ..Announced::default()
                 })),
-                (_, Zone::Stack) => Some(Arc::default()),
+                (_, Zone::Stack) => Some(again.unwrap_or_default()),
                 (Zone::Stack, Zone::Battlefield) => announced,
                 _ => None,
             },
@@ -2888,6 +2911,14 @@ impl Game {
             self.lasting.push(Lasting { on: vec![new], timestamp, ..(**e).clone() });
         }
         self.begin_as(m.entry.clone().filter(|_| to == Zone::Battlefield));
+        // The card has those values anyway, unless that spell was something else.
+        if let Some(of) = like.filter(|o| {
+            let o = self.obj(*o);
+            o.copiable.is_some() || o.face_down.is_some()
+        }) {
+            let copy = self.copiable(of).begun(self.clock);
+            self.become_copy(new, copy, Lasts::Forever);
+        }
         for new in [new].into_iter().chain(also.iter().copied()) {
             let list = self.zone_mut(self.obj(new).zone, owner);
             if bottom {
@@ -3306,6 +3337,9 @@ pub struct Move {
     /// "Only creatures can be enchanted this way": what an Aura that enters can enchant.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub onto: Option<Arc<[Filter]>>,
+    /// It goes onto the stack as a copy of this spell, which has left it. [CR 707.2, 707.10]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub as_spell: Option<ObjId>,
     /// It is revealed, so that everybody knows which card it is even in a hidden zone.
     pub shown: bool,
     /// What its abilities know from the start: see `Links`.
@@ -3386,6 +3420,7 @@ impl Move {
             caused_by: None,
             as_cost: false,
             onto: None,
+            as_spell: None,
             shown: false,
             remembers: Slots::new(),
             became: None,
