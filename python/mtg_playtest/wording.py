@@ -746,6 +746,8 @@ def named_options(ability: Json) -> list[str]:
         if not isinstance(j, dict):
             return []
         vote = j.get("Vote")
+        if isinstance(vote, dict) and "Secret" in vote:
+            vote = vote["Secret"]
         own = [vote["Words"]] if isinstance(vote, dict) and "Words" in vote else []
         return own + [x for v in j.values() for x in found(v)]
 
