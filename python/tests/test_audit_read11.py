@@ -517,18 +517,13 @@ def test_all_separate_before_a_pile_is_chosen() -> None:
 
 def test_bend_or_break() -> None:
     """Each says which opponent chooses, when all have separated theirs."""
-    lands = {
-        "a0": [*["Mountain"] * 4, "Forest"],
-        "a1": ["Forest", "Swamp"],
-        "a2": ["Island", "Plains"],
-    }
-    t = game("Squire", h0="Bend or Break", **lands)
+    mine, others = [*["Mountain"] * 4, "Forest"], (["Forest", "Swamp"], ["Island", "Plains"])
+    t = game("Squire", h0="Bend or Break", a0=mine, a1=others[0], a2=others[1])
     picks = ["0:Forest", "1:Forest", "2:Island"]
     picks += ["0:p2", "2:Pile 1", "1:p0", "0:Pile 2", "2:p0", "0:Pile 1"]
     t.cast("Bend or Break", *picks)
     left = [[(c["chars"]["name"], c["tapped"]) for c in t.zone(p, "board")] for p in t.players]
-    mine = [("Mountain", True)] * 4
-    assert [x for x in left[0] if x[0] != "Squire"] == mine
+    assert [x for x in left[0] if x[0] != "Squire"] == [("Mountain", True)] * 4
     assert left[1:] == [[("Forest", True)], [("Plains", True)]]
 
 
