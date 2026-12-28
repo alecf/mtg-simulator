@@ -182,7 +182,7 @@ def dangling(ron: str) -> list[str]:
             r'\b(?:slot|other|into|winners|as|called|dealt|excess|all|optional|opponent): (?:Some\()?"{}"'
             r'|(?:ChooseOpponent|ThisWay)\("{}"\)|Vote\(Words\([^)]*"{}"',
         ),
-        ("Linked", r'Link(?:Anew)?\("{}"\)|link: "{}"'),
+        ("Linked", r'Link(?:Anew|To)?\("{}"[,)]|link: "{}"'),
     ):
         for name in set(re.findall(rf'\b{used}\("([^"]+)"\)', ron)):
             if used == "Linked" and f"word: {KEEPS.get(name)}," in ron:
