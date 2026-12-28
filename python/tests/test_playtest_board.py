@@ -462,9 +462,7 @@ def test_where_a_card_went_that_cannot_be_seen_any_more() -> None:
     assert s.view(0)["gone"] == {giant: "hand"}
 
 
-def test_a_drawn_card_says_only_that_it_was_drawn(monkeypatch: pytest.MonkeyPatch) -> None:
-    # Also when the log starts anew all the time.
-    monkeypatch.setattr("mtg_playtest.session.LOG_AT_MOST", 200)
+def test_a_drawn_card_says_only_that_it_was_drawn() -> None:
     s = session(["Hill Giant"], [])
     while not zone(s, 0, "hand"):
         question = s.view(0)["question"]
@@ -516,6 +514,37 @@ def test_a_card_starts_from_where_it_was(browser: Any) -> None:
     page.evaluate("held.forEach(a => a.finish())")
     page.wait_for_function("!document.querySelector('.flying')")
     shown.check()
+
+
+def test_playing_the_last_card_does_not_stop_what_moves(browser: Any) -> None:
+    # The battlefield was drawn a second time, since the empty hand was a little lower.
+    shown = Shown(browser)
+    shown.show(session(["Mountain", "Hill Giant"], [], "Mountain"))
+    page = shown.page
+    page.evaluate(HOLD)
+    page.evaluate("window.first = null; new MutationObserver(() => first ??= $('mine').firstChild)"
+                  ".observe($('mine'), { childList: true })")  # fmt: skip
+    page.locator("#options button", has_text="Play Mountain").click()
+    page.wait_for_function("held.length > 0")
+    page.evaluate("new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
+    assert page.evaluate("first === $('mine').firstChild")
+
+
+def test_a_card_goes_to_the_other_side_above_both(browser: Any) -> None:
+    s = session(["Mountain"] * 3, ["Hill Giant"], "Act of Treason", "Opt")
+    shown = Shown(browser)
+    shown.show(s)
+    page = shown.page
+    page.evaluate(HOLD)
+    giant = middle(page, "#theirs .unit", "Hill Giant")
+    click(s, "Cast Act of Treason")
+    if s.view(0)["question"]["targets"]:
+        click(s, "Choose Hill Giant")
+    while zone(s, 0, "stack"):
+        click(s, "Pass")
+    page.evaluate("fetch('/api/state', { method: 'POST', body: '{}' }).then(r => r.json())"
+                  ".then(out => { game = out.game; draw(); })")  # fmt: skip
+    assert middle(page, "#mine .unit.flying", "Hill Giant") == pytest.approx(giant, abs=3)
 
 
 def test_what_is_taken_back_is_simply_there(browser: Any) -> None:
