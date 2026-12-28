@@ -2,11 +2,12 @@
 
 use crate::{
     announce::{Need, reduce, split_cost},
-    card::{Ability, Adjust, Affected, Condition, Cost, CostChange, Slot, Value},
+    card::{Ability, Adjust, Affected, Chosen, Condition, Cost, CostChange, Slot, Value},
     eval::{Paying, Scope},
     kinds::Has,
-    state::{Chosen, Game, Zone, is_paid_as, paid_as},
-    types::{ColorSet, Entity, EnumSet, ManaCost, ManaSymbol, ManaType, ObjId, PlayerId, Word},
+    state::{Game, Zone, is_paid_as, paid_as},
+    types::{ColorSet, Entity, EnumSet, ManaCost, ManaSymbol, ManaType, ObjId, PlayerId},
+    words::Word,
 };
 use serde::{Deserialize, Serialize};
 use std::{collections::BTreeMap, sync::Arc};

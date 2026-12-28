@@ -304,10 +304,12 @@ note = "The heading; 701.10a-g each double something else."
 hash = "c6376a61b7f3"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::any",
   "crates/engine/src/card.rs::itself",
 ]
 tests = [
   "crates/cards/tests/rules/doing.rs::unleash_fury",
+  "crates/cards/tests/rules/most_played_more.rs::twice_the_x",
 ]
 
 ["701.10b"]
@@ -437,6 +439,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/copies.rs::switcheroo",
+  "crates/cards/tests/rules/most_played_more.rs::it_resolves_without_its_target",
 ]
 
 ["701.12c"]

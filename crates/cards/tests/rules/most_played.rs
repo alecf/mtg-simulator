@@ -87,7 +87,12 @@ fn a_copy_until_the_turn_ends() {
     let s = scene().battlefield(B, "Bear").hand(A, "Mirror");
     let mut s = s.start(A, PrecombatMain);
     s.cast(A, "Mirror").pass().pass().select(&["Bear"]);
-    let id = s.game.battlefield().iter().copied().find(|o| s.game.object(*o).unwrap().controller == Some(A));
+    let id = s
+        .game
+        .battlefield()
+        .iter()
+        .copied()
+        .find(|o| s.game.object(*o).unwrap().controller == Some(A));
     let id = id.unwrap();
     assert_eq!((s.name(id), s.can_attack()), ("Bear".into(), vec!["Bear".to_string()]));
     s.to_turn(B, Upkeep);
@@ -109,7 +114,9 @@ fn a_copy_with_its_other_abilities() {
 // only. [CR 707.10, 614.1a]
 #[test]
 fn one_more_copy_of_a_spell() {
-    for (staffs, copy, life) in [("Staff", "Twice", 16), ("2 Staff", "Twice", 15), ("Staff", "Never", 19)] {
+    for (staffs, copy, life) in
+        [("Staff", "Twice", 16), ("2 Staff", "Twice", 15), ("Staff", "Never", 19)]
+    {
         let s = scene().battlefield(A, staffs).hand(A, &format!("Bolt; {copy}"));
         let mut s = s.start(A, PrecombatMain);
         s.cast_at(A, "Bolt", "B").cast_at(A, copy, "Bolt").pass().pass();
@@ -189,7 +196,9 @@ fn what_its_own_attack_makes_trigger() {
 // [CR 500.7, 724.1]
 #[test]
 fn a_turn_after_a_controlled_one() {
-    let mut s = three().hand(A, "Promise").start(A, PrecombatMain);
+    let s = three().hand(A, "Promise");
+    let mut s =
+        s.library(A, "9 Bear").library(B, "9 Bear").library(C, "9 Bear").start(A, PrecombatMain);
     s.cast_at(A, "Promise", "C").resolve();
     let mut turns = vec![];
     for _ in 0..4 {
@@ -202,7 +211,8 @@ fn a_turn_after_a_controlled_one() {
 // [CR 724.1a, 500.7]
 #[test]
 fn a_turn_for_each_of_two_effects() {
-    let mut s = scene().hand(A, "2 Promise").start(A, PrecombatMain);
+    let s = scene().hand(A, "2 Promise").library(A, "9 Bear").library(B, "9 Bear");
+    let mut s = s.start(A, PrecombatMain);
     s.cast_at(A, "Promise", "B").resolve().cast_at(A, "Promise", "B").resolve();
     let mut turns = vec![];
     for _ in 0..4 {
@@ -234,7 +244,9 @@ fn only_mana_of_the_chosen_color() {
 // [CR 609.4b, 105.4]
 #[test]
 fn any_color_for_the_given_abilities() {
-    for (theirs, lands, can) in [("Dragon", "Forest", true), ("Void", "Forest", false), ("Bear", "Forest", false)] {
+    for (theirs, lands, can) in
+        [("Dragon", "Forest", true), ("Void", "Forest", false), ("Bear", "Forest", false)]
+    {
         let s = scene().battlefield(A, &format!("Thief; {lands}")).battlefield(B, theirs);
         let s = s.start(A, PrecombatMain);
         assert_eq!(s.can_activate("Thief"), can, "{theirs}");
@@ -267,7 +279,11 @@ fn the_same_object_remembered_by_each() {
 // [CR 608.2c, 705.1]
 #[test]
 fn coins_for_each_opponent() {
-    let mut s = Scenario::of(4).define(CARDS).hand(A, "Vortex").start(A, PrecombatMain);
+    let mut s = Scenario::of(4)
+        .define(CARDS)
+        .hand(A, "Vortex")
+        .library(A, "9 Bear")
+        .start(A, PrecombatMain);
     s.coins(&[false, true, false]).cast(A, "Vortex").pass().pass().pass().pass();
     while s.decision().reason != Reason::Priority {
         s.answer(Answer::Choose(0));

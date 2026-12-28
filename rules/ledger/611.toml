@@ -16,13 +16,16 @@ hash = "76fb4b2bd33b"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/event.rs",
+  "crates/engine/src/event.rs::simple_move",
   "crates/engine/src/layers.rs::layer",
   "crates/engine/src/resolve.rs::carry_out",
   "crates/engine/src/state.rs::default",
 ]
 tests = [
   "crates/cards/tests/rules/layers.rs::until_your_next_turn_and_until_its_end",
+  "crates/cards/tests/rules/most_played.rs::a_copy_until_the_turn_ends",
 ]
 
 ["611.2a"]
