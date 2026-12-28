@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 
 from ..parse import Parser, Refused, Text, line_rule, more, rule
-from .library_newer import GONE, INSTANT, NO_LAND, OPPONENT, STAY, UPKEEP, triggered
+from .library_newer import GONE, INSTANT, NO_LAND, OPPONENT, STAY, triggered
 
 ENTERS = "Moves(what: [This], to: Battlefield)"
 DIES = "Moves(what: [This], from: Battlefield, to: Graveyard)"
@@ -406,20 +406,6 @@ LINES: dict[str, list[str]] = {
         "Spell(effects: [Delayed(this_turn: true, ability: (when: Discards(who: You, caused_by: Opponents), together: true, "
         f"body: (effects: [Move(what: Those({CARD}, [In(Graveyard)]), to: Hand)])))])"
     ],
-    # Mavinda, Students' Advocate
-    "{0}: You may cast target instant or sorcery card from your graveyard this turn. If that spell doesn't target a creature you control, it costs {8} "
-    "more to cast this way. If that spell would be put into your graveyard, exile it instead. Activate only once each turn.": [
-        activated(
-            'Mana("{0}")',
-            f'Note(what: Target(0), slot: "it"), Rules(rules: [MayPlay(what: {IT}, from: Graveyard, name: "mavinda"), '
-            f'CostChange(of: Spells(cast_by: You, what: [Among(Now({IT})), Not(Targets([In(Battlefield), {CREATURE}, ControlledBy(You)]))], '
-            'paid: "mavinda"), by: More([Mana("{8}")])), '
-            f'Replace(would: Move(what: [Among(Now({IT})), PaidFor("mavinda")], from: Stack, to: Graveyard), '
-            "does: [To(zone: Exile)])])",
-            targets=f"(what: [{INSTANT}, {YARD}])",
-            more="per_turn: 1, ",
-        )
-    ],
     # Marshland Bloodcaster
     "{1}{B}, {T}: Rather than pay the mana cost of the next spell you cast this turn, you may pay life equal to that spell's mana value.": [
         activated(
@@ -484,13 +470,6 @@ LINES: dict[str, list[str]] = {
             targets="(what: [AnyTarget])",
         )
     ],
-    # Altar of the Lost
-    "{T}: Add two mana in any combination of colors. Spend this mana only to cast spells with flashback from a graveyard.": [
-        activated(
-            "Tap",
-            "AddManaOf(choices: AnyColor, count: N(2), only: [Cast([Has(Flashback), CastFrom(Graveyard)])])",
-        )
-    ],
     # Creeping Peeper
     "{T}: Add {U}. Spend this mana only to cast an enchantment spell, unlock a door, or turn a permanent face up.": [
         activated(
@@ -516,7 +495,7 @@ LINES: dict[str, list[str]] = {
         )
     ],
     # Alaundo the Seer
-    "{T}: Draw a card, then exile a card from your hand and put a number of time counters on it equal to its mana value. It gains \"When the last time counter is "
+    '{T}: Draw a card, then exile a card from your hand and put a number of time counters on it equal to its mana value. It gains "When the last time counter is '
     "removed from this card, if it's exiled, you may cast it without paying its mana cost. If you cast a creature spell this way, it gains haste until end of "
     'turn." Then remove a time counter from each other card you own in exile.': [
         activated(
@@ -576,11 +555,6 @@ LINES: dict[str, list[str]] = {
     # Blaster Hulk
     "This spell costs {1} less to cast for each {E} you've paid or lost this turn.": [
         f'CostChange(of: This, by: Less(mana: "{{1}}"), times: {ENERGY})'
-    ],
-    # Serum Powder
-    "Any time you could mulligan and this card is in your hand, you may exile all the cards from your hand, then draw that many cards.": [
-        'CouldMulligan((effects: [Move(what: All([In(Hand), OwnedBy(You)]), to: Exile, slot: "gone"), '
-        f"Draw(who: You, count: Count({GONE}))]))"
     ],
 }
 
