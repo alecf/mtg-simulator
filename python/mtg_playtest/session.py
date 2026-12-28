@@ -30,6 +30,7 @@ from .wording import (
     LETTERS,
     Told,
     emblem_text,
+    emblem_told,
     emblems,
     given,
     is_just_mana,
@@ -203,9 +204,10 @@ def card(o: Json, texts: Texts | None = None, images: Images | None = None) -> J
     size = None if now["power"] is None else f"{now['power']}/{now['toughness']}"
     return {
         "id": o["id"],
-        "like": likeness(o),
+        "like": likeness(o, image, stand_in),
         "owner": o["owner"],
-        "name": title or ("Face-down card" if o["face_down"] else "Ability"),
+        "name": title
+        or ("Face-down card" if o["face_down"] else o.get("emblem", {}).get("name", "Ability")),
         "text": says or "",
         "image": image,
         # The picture is of another token, because this one was never printed.
@@ -240,9 +242,11 @@ def card(o: Json, texts: Texts | None = None, images: Images | None = None) -> J
     }
 
 
-def likeness(o: Json) -> str:
-    """The same for two objects if nothing that this player can see tells them apart."""
-    return digest({k: v for k, v in o.items() if k != "id"})
+def likeness(o: Json, *picture: Json) -> str:
+    """The same for two objects if nothing that this player can see tells them apart. What made a
+    token, and what it was then, only shows in its picture."""
+    origin = ("id", "maker", "made")
+    return digest([{k: v for k, v in o.items() if k not in origin}, *picture])
 
 
 def digest(j: Json) -> str:
@@ -745,6 +749,11 @@ class Session:
         def draw(zone: list[Json]) -> list[Json]:
             return [card(c, self.texts, self.images) for c in zone]
 
+        makers = {}
+        for seen in o["command"]:
+            if not seen["chars"]["name"] and not seen["face_down"]:
+                makers[seen["id"]] = self._makers(seen)
+                seen["emblem"] = self._emblem(seen, makers[seen["id"]])
         zones = ("battlefield", "stack", "exile", "command", "phased_out")
         drawn = {z: draw(o[z]) for z in zones}
         ties = bound(json.loads(self._game.save()))
@@ -752,11 +761,10 @@ class Session:
             if c["id"] in ties:
                 c["like"] = digest([c["like"], sorted(map(json.dumps, ties[c["id"]]))])
         for c, seen in zip(drawn["command"], o["command"], strict=True):
-            if c["name"] == "Ability":
-                makers = self._makers(seen)
-                c |= self._emblem(seen, makers)
+            if c["id"] in makers:
+                c |= seen["emblem"]
                 if self.images:
-                    c["image"], c["stand_in"] = self.images.emblem(makers)
+                    c["image"], c["stand_in"] = self.images.emblem(makers[c["id"]])
             elif self.images and ("Dungeon" in c["types"] or c["name"] == "The Ring"):
                 c["image"] = self.images.helper(c["name"])
         for c in drawn["stack"]:
@@ -940,6 +948,8 @@ def _told(abilities: str, name: str, text: str | None) -> Told:
 
 def told_of(o: Json, texts: Texts | None) -> Told:
     c = o["face"] or o["chars"]
+    if "emblem" in o:
+        return emblem_told(c["abilities"], o["emblem"]["text"])
     text = texts.of(c["name"]) if texts and c["name"] else None
     return _told(json.dumps(c["abilities"]), c["name"] or "", text)
 
