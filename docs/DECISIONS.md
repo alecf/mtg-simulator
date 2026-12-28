@@ -605,6 +605,12 @@ decklist) until a card has been brought in without being shown.
   creature by creature. If they can't attack like that, the session says which one is the reason, and nothing happens.
 - **Yellow is a thin line, red a wide band, orange dashed**, and attackers, blockers and targets have a sign as well,
   so that nobody has to tell the colours apart.
+- **Cards move, but nothing waits for them.** The page is drawn anew as before and is at once right; `settle()`
+  then puts each card back to where it was last seen and lets it go to its place (at most 180 ms, only
+  translate, scale, rotate and opacity). Which new object is which old one [CR 400.7] comes from the log of the engine
+  (`trail.py`), never from a guess, and ends where a card was hidden from the player. The log is
+  emptied each time it is read, so what can be gone back to doesn't keep it. Undo, restart and
+  `prefers-reduced-motion` show the new state without any of it.
 - **Graveyard order isn't asked** in the playtester.
 - **A face-down card of one's own** has its name and picture, but the size, colors, and types that it has now.
 - **A click counts only for the question that the page shows** (`now` in the server's answers). A page of
