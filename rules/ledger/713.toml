@@ -163,7 +163,7 @@ tests = [
 hash = "f7139833c7e7"
 status = "implemented"
 code = [
-  "crates/engine/src/event.rs::simple_move",
+  "crates/engine/src/event.rs::paid_with",
   "crates/engine/src/replace.rs::enters_specially",
   "crates/engine/src/resolve.rs::carry_out",
 ]
@@ -188,7 +188,7 @@ hash = "124a36241611"
 status = "implemented"
 code = [
   "crates/engine/src/event.rs::move_object",
-  "crates/engine/src/event.rs::simple_move",
+  "crates/engine/src/event.rs::paid_with",
   "crates/engine/src/merged.rs::all_new",
   "crates/engine/src/state.rs::works_in",
   "crates/engine/src/trigger.rs::causes",
@@ -209,7 +209,7 @@ code = [
   "crates/engine/src/decision.rs",
   "crates/engine/src/event.rs",
   "crates/engine/src/event.rs::move_object",
-  "crates/engine/src/event.rs::simple_move",
+  "crates/engine/src/event.rs::paid_with",
   "crates/engine/src/merged.rs::interleave",
   "crates/engine/src/merged.rs::to_arrange",
 ]
@@ -225,7 +225,7 @@ status = "implemented"
 code = [
   "crates/engine/src/decision.rs",
   "crates/engine/src/event.rs",
-  "crates/engine/src/event.rs::simple_move",
+  "crates/engine/src/event.rs::paid_with",
   "crates/engine/src/merged.rs::to_arrange",
 ]
 tests = [

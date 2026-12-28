@@ -24,8 +24,8 @@ use crate::{
     teams::TeamOrder,
     token::{Token, TokenDef},
     types::{
-        CardType, CounterKind, Counters, Entity, Flag, ManaSymbol, ManaType, ObjId, POISON, PlayerId,
-        Sector, Title,
+        CardType, CounterKind, Counters, Entity, Flag, ManaSymbol, ManaType, ObjId, POISON,
+        PlayerId, Sector, Title,
     },
     view::{AbilityId, Chars},
     words::{Word, WordKind},
@@ -1588,7 +1588,9 @@ impl Game {
                 let number =
                     |(kind, n): &(CounterKind, Value)| (kind.clone(), self.count(n, s) as u32);
                 let mut with: Counters = counters.iter().map(number).collect();
-                for o in counters_of.iter().flat_map(|r| self.ref_objects(r, s)) {
+                // Mostly of something that has left. [CR 608.2h]
+                let whose = counters_of.iter().flat_map(|r| self.refs(r, s));
+                for o in whose.filter_map(Entity::object) {
                     for (kind, n) in &self.obj(o).counters {
                         *with.entry(kind.clone()).or_insert(0) += *n;
                     }
@@ -1879,9 +1881,7 @@ impl Game {
                     }
                     // [CR 801.5a, 801.5b]
                     let mut near: Vec<_> = (0..n).collect();
-                    near.retain(|i| {
-                        on.get(*i).is_none_or(|e| self.reaches(p, s.source, *e))
-                    });
+                    near.retain(|i| on.get(*i).is_none_or(|e| self.reaches(p, s.source, *e)));
                     if near.is_empty() {
                         left.remove(0);
                         continue;

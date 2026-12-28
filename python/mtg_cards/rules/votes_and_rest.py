@@ -83,7 +83,7 @@ def exiles(p: Parser, m: re.Match[str]) -> list[str]:
     t = Text(p)
     does = m[1]
     if does == "put that many +1/+1 counters on ~.":
-        body = '(effects: [PutCounters(kind: "+1/+1", count: TriggeringAmount, on: This)])'
+        body = '(effects: [PutCounters(kind: "+1/+1", count: Count(Triggering), on: This)])'
     elif re.search(r"\b(?:it|them|that|those)\b", does):
         raise Refused(m[0])
     else:
@@ -180,14 +180,12 @@ PERMANENT = "Not(OneOf([Type(Instant), Type(Sorcery)]))"
 def bloodbender(p: Parser, m: re.Match[str]) -> list[str]:
     """[CR 118.9, 701.67a]"""
     card = f"[In(Graveyard), OwnedBy(Target(0)), Not({CREATURE}), Not(Type(Land))]"
-    may = (
-        'MayPlay(what: Slot("it"), only_if: TurnOf(You), paying: [WaterbendX(ManaValue(This))])'
-    )
+    may = 'MayPlay(what: Slot("it"), only_if: TurnOf(You), paying: [WaterbendX(ManaValue(This))])'
     does = [
         "Mill(who: Target(0), count: N(3))",
         f'Choose(from: {card}, min: N(0), slot: "one")',
         'Move(what: Slot("one"), to: Exile, slot: "it")',
-        f"Rules(rules: [{may}], until: While(Is(This, [{MINE}])))",
+        f"Rules(rules: [{may}], until: While(Exists([This, {MINE}])))",
     ]
     return [
         f"Triggered(when: {ENTERS}, body: (targets: [(what: [Opponent])], effects: {listing(does)}))"
@@ -221,9 +219,7 @@ def miracle_worker(p: Parser, m: re.Match[str]) -> list[str]:
 @line_rule(r"Craft with two that share a card type \{6\}")
 def crafted_with_alike(p: Parser, m: re.Match[str]) -> list[str]:
     """[CR 702.167a]"""
-    return [
-        'Named(word: Craft, what: [], together: [ShareCardType], n: N(2), cost: [Mana("{6}")])'
-    ]
+    return ['Named(word: Craft, what: [], together: [ShareCardType], n: N(2), cost: [Mana("{6}")])']
 
 
 @line_rule(r"~ enters tapped\. As it enters, choose a card type shared among two exiled cards used to craft it\.")  # fmt: skip
@@ -310,8 +306,9 @@ def surely_dead(t: Text, m: re.Match[str]) -> list[str]:
     aim(t, f"(what: [{CREATURE}])")
     it = "[Among(Target(0))]"
     cants = f"BeRegenerated({it})", f"PreventDamage(to: {it})", f"RedirectDamage({it})"
-    dies = f"Moves(what: {it}, from: Battlefield, to: Graveyard)"
+    dies = 'Moves(what: [Among(Slot("it"))], from: Battlefield, to: Graveyard)'
     return [
+        'Note(what: Target(0), slot: "it")',
         f"Rules(rules: {listing([f'Cant(what: {c})' for c in cants])})",
         f"Delayed(this_turn: true, next: true, ability: (when: {dies}, body: (effects: [Move(what: Now(Triggering), to: Exile)])))",
     ]
@@ -321,9 +318,10 @@ def surely_dead(t: Text, m: re.Match[str]) -> list[str]:
 def runes(t: Text, m: re.Match[str]) -> list[str]:
     """[CR 603.7, 614.1a, 701.19c]"""
     aim(t, f"(what: [{CREATURE}, Attacking])")
-    hurt = f"[{CREATURE}, Happened(when: Damage(source: [Among(Target(0))], to: Other))]"
-    leaves = "Moves(what: [Among(Target(0))], from: Battlefield)"
+    hurt = f"[{CREATURE}, Happened(when: Damage(source: [Among(Target(0))]), to: Other)]"
+    leaves = 'Moves(what: [Among(Slot("it"))], from: Battlefield)'
     return [
+        'Note(what: Target(0), slot: "it")',
         "Lasting(what: Target(0), does: [Boost(power: N(2))])",
         f"Delayed(this_turn: true, next: true, ability: (when: {leaves}, body: (effects: [Sacrifice(who: You, what: [This])])))",
         f"Rules(rules: [Cant(what: BeRegenerated({hurt})), "
@@ -338,9 +336,11 @@ def unspliced(t: Text, m: re.Match[str]) -> list[str]:
     hand = 'In(Hand), OwnedBy(Slot("whose"))'
     return [
         'Note(what: Controller(Target(0)), slot: "whose")',
+        # As it is known now: once it is countered, it isn't a target any more.
+        f'Note(what: All([{hand}, NamedAsSplicedOnto(Target(0))]), slot: "same")',
         "Counter(Target(0))",
         f"Reveal(what: All([{hand}]))",
-        f'Discard(who: Slot("whose"), these: All([{hand}, NamedAsSplicedOnto(Target(0))]))',
+        'Discard(who: Slot("whose"), these: Slot("same"))',
     ]
 
 

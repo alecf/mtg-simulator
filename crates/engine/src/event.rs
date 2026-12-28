@@ -2161,7 +2161,8 @@ impl Game {
                 self.count_use(*obj, *ability);
                 self.turn.done_once.extend(done.map(|p| (*obj, *ability, p)));
                 let spent = &mut self.objects.aside(*obj).spent;
-                if *once && !spent.contains(ability) {
+                // As often as it has been: something may let it be activated again.
+                if *once {
                     spent.push(*ability);
                 }
             }

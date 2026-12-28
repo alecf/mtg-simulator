@@ -158,8 +158,10 @@ code = [
   "crates/engine/src/replace.rs::apply_to",
   "crates/engine/src/replace.rs::settle_items",
   "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/trigger.rs::moved_by",
 ]
 tests = [
+  "crates/cards/tests/rules/by_whom.rs::exiled_instead_by_your_spell",
   "crates/cards/tests/rules/fine_points.rs::nothing_else_is_replaced_either",
   "crates/cards/tests/rules/fine_points.rs::seeing_what_is_put_into_a_library_instead",
   "crates/cards/tests/rules/fine_points.rs::the_first_draw_of_the_draw_step",
@@ -223,6 +225,7 @@ hash = "ea7645c24300"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::def",
+  "crates/engine/src/card.rs::zero",
   "crates/engine/src/replace.rs::apply_to",
   "crates/engine/src/replace.rs::can_be_dealt_damage",
 ]
@@ -338,7 +341,7 @@ code = [
   "crates/engine/src/card.rs::def",
   "crates/engine/src/eval.rs::is_past",
   "crates/engine/src/event.rs::expect",
-  "crates/engine/src/event.rs::simple_move",
+  "crates/engine/src/event.rs::paid_with",
   "crates/engine/src/replace.rs::enters_specially",
   "crates/engine/src/replace.rs::own_shields",
   "crates/engine/src/replace.rs::prepare",

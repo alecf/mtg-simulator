@@ -148,9 +148,10 @@ class Table:
             life = setup.get((p, "life"))
             top = listed(setup.get((p, "library"), ""))
             # What is on top can't be told by a mapping if a card is there twice, apart.
-            library: mtg_sim.Deck = _Ordered([*top, *["Wastes"] * 30])
+            cards = _Ordered([*top, *["Wastes"] * 30])
+            library: mtg_sim.Deck = cards
             if outside := listed(setup.get((p, "outside"), "")):
-                library = mtg_sim.DeckWithSideboard(library, sideboard=Counter(outside))
+                library = mtg_sim.DeckWithSideboard(cards, sideboard=Counter(outside))
             sides.append(
                 mtg_sim.Side(
                     [*lands, *board], library=library, life=int(life) if life else None, **zones

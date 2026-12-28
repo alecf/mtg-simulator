@@ -12,6 +12,7 @@ mod basics;
 mod battles;
 mod bonding_keywords;
 mod bounds;
+mod by_whom;
 mod card_parts;
 mod casting;
 mod casting_keywords;
@@ -114,7 +115,6 @@ mod unnoticed;
 mod upheaval;
 mod x;
 mod zones;
-mod by_whom;
 
 /// The examples in the documentation are the fixture cards of the same names.
 #[test]

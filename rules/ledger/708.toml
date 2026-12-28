@@ -63,7 +63,7 @@ hash = "e17560b6aab6"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
-  "crates/engine/src/event.rs::simple_move",
+  "crates/engine/src/event.rs::paid_with",
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
@@ -76,7 +76,7 @@ status = "implemented"
 code = [
   "crates/engine/src/announce.rs::propose_object",
   "crates/engine/src/event.rs::move_object",
-  "crates/engine/src/event.rs::simple_move",
+  "crates/engine/src/event.rs::paid_with",
   "crates/engine/src/face_down.rs::with_form",
 ]
 tests = [
@@ -89,7 +89,7 @@ hash = "92d962d5612f"
 status = "implemented"
 code = [
   "crates/engine/src/event.rs::move_object",
-  "crates/engine/src/event.rs::refresh",
+  "crates/engine/src/event.rs::refresh_once",
   "crates/engine/src/game.rs::unknown_cards",
   "crates/engine/src/merged.rs::part_name",
   "crates/engine/src/merged.rs::sees_parts",

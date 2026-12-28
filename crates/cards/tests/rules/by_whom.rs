@@ -326,7 +326,10 @@ fn an_attacker_with_another_controller() {
 // [CR 508.5, 604.3]
 #[test]
 fn a_number_that_combat_decides() {
-    let s = three().battlefield(A, "Liege; Forest").battlefield(B, "2 Forest").battlefield(C, "3 Forest");
+    let s = three()
+        .battlefield(A, "Liege; Forest")
+        .battlefield(B, "2 Forest")
+        .battlefield(C, "3 Forest");
     let s = s.library(A, "9 Bear").library(B, "9 Bear").library(C, "9 Bear");
     let mut s = s.start(A, PrecombatMain);
     let power = |s: &Play| s.game.chars(s.permanent("Liege")).power;
