@@ -20,7 +20,11 @@ Interpretations of the CR and significant engineering choices, newest last.
   (734.1). Agents that build answers with `Decision::next` are offered that only
   when nothing else is possible.
 - **Casting is offered only if the player's mana could pay.** The estimate errs
-  towards offering.
+  towards offering: after 2,000 arrangements of the sources it is taken to be possible, and of a cost paid with several
+  permanents at once (Heritage Druid) it only counts them. In some 700 random games with odd lands and artifacts that never
+  happened. On 570 boards full of abilities that turn mana into mana, 300 arrangements weren't enough 52 times in
+  208,000, nearly always for something impossible, and 2,000 would have been but for twice. What can't be paid after all is
+  undone (734.1), and the page says so.
 - **A draw by 104.4b** is declared when the same state comes back three times
   after 50 checks for priority in which nobody could do anything but pass. Choices
   that have to be made, such as targets, count as a way out only if they are one:
@@ -260,8 +264,21 @@ decklist) until a card has been brought in without being shown.
   table has to call `Objects::unsettle`. The invariant check works everything out without it.
 - **The property tests use the allocator mimalloc** (a dev-dependency), which makes them about an eighth
   faster. The engine and the Python module don't.
-- **Which permission a card is played with is asked** (601.3, 611.3d) only if it matters: if one of them
-  can be used once a turn or gives the card something (Serra Paragon) and there is another.
+- **Which permission a card is played with is asked** (601.3, 611.3d) only if it matters: if one of them can be used
+  once or once a turn, gives the card something (Serra Paragon), or says something about the spell cast this way, as
+  that it will be exiled, and there is another. Only that one is used, and the others don't find the spell (400.7h).
+  One without which the spell can't be paid for isn't asked about. Not covered: two lasting effects that each allow another
+  cost (`paying` or `word`) both count as used. It would
+  take two such effects on one card in exile or in a graveyard.
+- **"A spell or ability you control exiles"** (Hero of Bretagard, Ranar) isn't about costs. A cost is paid by a player, who
+  carries out its instructions (118.1), also while an ability resolves (118.12), and the rulings only speak of "the spell or
+  ability that exiled them". No ruling says anything about costs, so this follows from the rules alone. What leaves the hand counts for
+  any reason, by the rulings.
+- **The X of Relentless Dead** ("you may pay {X}. If you do, return another target Zombie creature card with mana value X")
+  is the mana value of the target. By 107.3f the player could choose another X as it resolves, but would
+  then pay for nothing, as the target wouldn't be a card with that mana value. So only the X that does something is offered.
+- **Yorion** needs 80 cards. A game doesn't know whether a deck is for Limited, where 60 would do, and with a commander the
+  deck has exactly as many cards as it may have (903.5a), so there Yorion is never a companion, as the ruling says.
 - **What would be put into two zones at once** (400.6) is asked of its controller, or of its owner if
   it has none, as part of the event in which it happens.
 - **"Plays that card if able" (Word of Command) is tried once** (724.7): if what the controlling player
@@ -549,6 +566,8 @@ decklist) until a card has been brought in without being shown.
   exiled for delve before lands are tapped. If it finds no way, the player is asked, as they are with it turned off.
   Costs of attacking and other abilities are paid like spells. Two ways of paying that differ in effect
   (adamant) aren't offered as in Arena. Simulated games go on using `payment_advice`, which is quicker and simpler.
+  Which mana pays for doubling the unspent mana (Doubling Cube) is the player's to say if there is some already. Nor
+  does it go on turning mana into other mana: if a source has done that more often than there is mana to pay, it asks.
 - **Auto attack all** attacks players rather than what they control. If the same attack is asked about again, because its
   cost wasn't paid, the player decides.
 - **The turn that is shown** counts rounds (`Game`'s `Rounds`): it goes up when somebody who has had a turn in this
@@ -679,17 +698,13 @@ decklist) until a card has been brought in without being shown.
 
 ## Where the engine falls short
 Known, and left as it is, because it is rare or would cost much:
-- **What the targets of one instruction have to be together**, such as "controlled by the same player", isn't looked at
-  when one of them is changed (115.7). As the spell resolves, they are compared.
 - **Something may be offered that can't be paid for** (601.2h). The search for a way to pay ends after a number of tries, and
   then says yes. That also goes for targets that change the cost, and for an X that nothing fits. The action is
-  taken back (734.1).
-- **If several effects let a player cast one card**, and nobody has to be asked which, each of them counts as the one used.
+  taken back (734.1), and the playtester says so.
+- **"Costs more unless it targets ..."** counts in full before there are targets (601.2c, 601.2f), so a spell that could be
+  paid for with the right target may not be offered. Mavinda, the only such card, says {8} more for each spell and {8} less
+  with such a target, for which the search is hopeful.
 - **A companion that asks for a larger deck** (Yorion) takes the smallest deck to be 60 cards, also in a Limited game.
-- **Relentless Dead** offers to pay the mana value of its target rather than an X that the player chooses.
-- **"A spell or ability you control exiles"** leaves out what is exiled to pay its costs.
-- **Autotap spends mana that is there first**, so with Doubling Cube, whose cost should come from lands, it has to be
-  turned off.
 - **Work that is too much ends the game** (`bounds.rs`) as `Aborted`, though by the rules it would go on.
 
 ## What has happened this turn

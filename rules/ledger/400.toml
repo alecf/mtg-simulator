@@ -105,6 +105,7 @@ code = [
   "crates/engine/src/choosing.rs::is_used_mode",
   "crates/engine/src/event.rs",
   "crates/engine/src/event.rs::move_object",
+  "crates/engine/src/limits.rs::forget_unused",
   "crates/engine/src/past.rs::it_happened_to",
   "crates/engine/src/singular.rs::on_these",
   "crates/engine/src/state.rs::works_in",
@@ -233,12 +234,19 @@ hash = "1448738aab9d"
 status = "implemented"
 code = [
   "crates/engine/src/eval.rs::all_refs",
+  "crates/engine/src/event.rs::paid_with",
   "crates/engine/src/limits.rs::affects",
   "crates/engine/src/limits.rs::find_on_stack",
+  "crates/engine/src/limits.rs::forget_unused",
+  "crates/engine/src/limits.rs::permissions",
+  "crates/engine/src/limits.rs::says_more",
 ]
 tests = [
   "crates/cards/tests/rules/leftovers.rs::a_spell_cast_with_serra_paragon",
   "crates/cards/tests/rules/leftovers.rs::torrential_gearhulk",
+  "crates/cards/tests/rules/settled_doubts.rs::cast_as_an_effect_says",
+  "crates/cards/tests/rules/settled_doubts.rs::cast_because_of_one_of_two_effects",
+  "crates/cards/tests/rules/settled_doubts.rs::the_only_way_to_pay_for_it",
   "crates/cards/tests/rules/wanted_costs.rs::a_card_that_costs_more_from_exile",
   "crates/cards/tests/rules/wanted_costs.rs::a_card_that_costs_more_no_longer",
   "crates/cards/tests/rules/wanted_costs.rs::a_spell_that_is_exiled_after_it_was_cast",
@@ -251,6 +259,7 @@ status = "implemented"
 code = [
   "crates/engine/src/announce.rs::step_land",
   "crates/engine/src/card.rs::def",
+  "crates/engine/src/limits.rs::forget_unused",
   "crates/engine/src/limits.rs::used",
 ]
 tests = [

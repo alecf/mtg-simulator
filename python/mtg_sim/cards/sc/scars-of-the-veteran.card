@@ -1,0 +1,28 @@
+// Scars of the Veteran | 2e336c70
+(name: "Scars of the Veteran", mana_cost: "{4}{W}", types: [Instant], abilities: [AlternativeCost(cost: [Exile(what: [In(Hand), OwnedBy(You), Color(White)])]), Spell(targets: [(what: [AnyTarget])], effects: [Rules(rules: [Replace(would: Damage(to: [Among(Target(0))]), next: Some(Damage(N(7))), does: [Prevent(None), Also([Remember(slot: "all", value: Sum([Stored("all"), Stored("prevented")])), Link("all")])])]), Note(what: Those(Target(0), [Type(Creature)]), slot: "it"), Delayed(ability: (when: Step(step: End, whose: Players), body: (effects: [PutCounters(kind: "+0/+1", on: Those(Slot("it"), [Type(Creature)]), count: Stored("all"))])))])])
+
+- for a white card
+me: Hill Giant
+me lands: 1 Mountain
+me hand: Scars of the Veteran; Savannah Lions; Lightning Bolt
+cast Scars of the Veteran -> Hill Giant
+= me exile Savannah Lions
+cast Lightning Bolt -> Hill Giant
+= Hill Giant damage 0
+to my end
+= Hill Giant 3/6
+
+- a player
+me hand: Scars of the Veteran; Lava Axe; Lightning Bolt
+cast Scars of the Veteran -> me
+cast Lava Axe -> me
+cast Lightning Bolt -> me
+= me life 19
+
+- once
+me: Hill Giant
+me hand: Scars of the Veteran; Shock
+cast Scars of the Veteran -> Hill Giant
+cast Shock -> Hill Giant
+to my end
+= Hill Giant 3/5

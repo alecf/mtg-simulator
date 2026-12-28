@@ -5,6 +5,7 @@ use Step::*;
 use mtg_cards::scenario::*;
 use mtg_engine::{
     card::Keyword,
+    commanders::CommanderGame,
     types::{CardType, Designation},
 };
 
@@ -515,6 +516,14 @@ fn a_companion_of_large_decks() {
         let s = s.library(A, deck).library(B, "20 Forest").sideboard(A, "Large Friend").new_game();
         assert_eq!(s.decision().reason == Reason::Companion, fits, "{deck}");
     }
+    // A deck with a commander has no more cards than it has to have. [CR 903.5a]
+    let s = Scenario::with(|c| {
+        c.first = First::Player(A);
+        c.commander = Some(CommanderGame::Commander);
+    });
+    let s = s.define(CARDS).library(A, "99 Forest").library(B, "20 Forest");
+    let s = s.commander(A, "Isamaru, Hound of Konda").sideboard(A, "Large Friend").new_game();
+    assert_ne!(s.decision().reason, Reason::Companion);
 }
 // "Each nonland card in your starting deck shares a card type", one that all of them have, or "has
 // a different name". [CR 702.139a, 205.2a, 201.2b]

@@ -50,6 +50,8 @@ pub enum Reason {
     BlockWhat,
     /// Whether a blocked creature assigns its damage as though it weren't.
     AsUnblocked,
+    /// Whether a creature assigns its damage to others than it would, or to which one.
+    Elsewhere,
     /// Discard to maximum hand size. [CR 514.1]
     HandSize,
     /// Which mode to choose next, or done. [CR 601.2b, 700.2]
@@ -280,6 +282,12 @@ pub enum Choice {
     },
     /// Pay to end a continuous effect of yours: the nth of those in force. [CR 116.2c]
     EndEffect(usize),
+    /// "You may pay [cost] any time you could cast an instant. If you do, ...": this one of the
+    /// rules of the nth continuous effect in force. [CR 116.2c]
+    Offer {
+        effect: usize,
+        rule: usize,
+    },
     /// Unlock this half of a Room, 0 for the left one, or lock it if it is unlocked. When a player
     /// has priority, it is a special action. [CR 116.2m, 709.5e, 709.5f, 709.5g]
     Door {

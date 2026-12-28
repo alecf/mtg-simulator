@@ -231,6 +231,7 @@ code = [
   "crates/engine/src/event.rs::lower",
 ]
 tests = [
+  "crates/cards/tests/rules/last_words_six.rs::whether_it_would_destroy_a_land",
   "crates/cards/tests/rules/leftovers.rs::linked_again",
   "crates/cards/tests/rules/spells.rs::destroying_all_creatures",
   "crates/cards/tests/rules/wanted_more.rs::what_was_destroyed_this_way",
@@ -371,9 +372,11 @@ tests = [
 hash = "ee5190574b7f"
 status = "implemented"
 code = [
+  "crates/engine/src/announce/autotap.rs::counts_what_is_left",
   "crates/engine/src/eval.rs::value",
 ]
 tests = [
+  "crates/cards/tests/rules/autotap.rs::paying_for_the_doubling_of_mana",
   "crates/cards/tests/rules/doing.rs::doubling_cube",
 ]
 
@@ -1673,6 +1676,7 @@ code = [
   "crates/engine/src/planes.rs::after_leaving",
 ]
 tests = [
+  "crates/cards/tests/rules/planes.rs::choosing_between_two_planes",
   "crates/cards/tests/rules/planes.rs::the_owner_of_a_plane_leaves",
   "crates/cards/tests/rules/planes.rs::the_planeswalking_ability",
 ]

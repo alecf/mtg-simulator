@@ -1,0 +1,13 @@
+// Halls of Mist | 85a1e28d
+(name: "Halls of Mist", types: [Land], abilities: [Named(word: CumulativeUpkeep, cost: [Mana("{1}")]), Cant(what: Attack(what: [Type(Creature), Where(Happened(when: Attacks(what: [Among(Slot("candidate"))]), during: LastTurnOf(Controller(Slot("candidate")))))]))])
+
+- not two turns in a row
+me: Halls of Mist; Hill Giant; Memnite
+attack Hill Giant
+to opp main
+to my main -> yes
+= me cant attack Hill Giant
+= me can attack Memnite
+to opp main
+to my main -> yes
+= me can attack Hill Giant
