@@ -92,27 +92,6 @@ def one_after_another(t: Text, m: re.Match[str]) -> list[str]:
 # ---- Others ----
 
 
-@more(
-    "thing", r"(?:each |all )?other ((?!.*\bother\b)[^,\"]+? (?:you control|that player controls))"
-)
-def others_than_it(t: Text, m: re.Match[str]) -> str:
-    """ "Put a counter on target creature you control. Other creatures you control get ..."."""
-    if not t.spell or len(t.targets) != 1 or t.players[0] or "max" in t.targets[0]:
-        raise Refused(m[0])
-    if "Type(Creature)" not in t.targets[0] or "In(" in t.targets[0]:
-        raise Refused(m[0])
-    p = m[1]
-    if p.endswith("that player controls"):
-        who = "ControlledBy(Controller(Target(0)))"
-        p = p.removesuffix(" that player controls")
-    else:
-        who = "ControlledBy(You)"
-        p = p.removesuffix(" you control")
-    if not re.search(r"\bcreatures?$", p):
-        raise Refused(m[0])
-    return f"All({listing([*t.filters(p), who, 'Not(Among(Target(0)))'])})"
-
-
 @rule(r"([A-Z][a-z]+)s you control (gets? [^.\"]+)\. Other creatures you control (gets? [^.\"]+)")
 def and_the_others(t: Text, m: re.Match[str]) -> list[str]:
     kind = t.filters(f"{m[1]}s")
@@ -179,7 +158,6 @@ def the_crewed(t: Text, m: re.Match[str]) -> str:
     return "TriggeringOther"
 
 
-@more("thing", r"that ([A-Z][a-z]+)")
 def that_kind(t: Text, m: re.Match[str]) -> str:
     """ "Whenever a Sliver becomes blocked, that Sliver gets +1/+1"."""
     if t.it != "Triggering" or t.unclear or t.targets or "AnyOf(" in t.when:
@@ -225,14 +203,6 @@ def named_like_type(t: Text, m: re.Match[str]) -> list[str]:
     if name not in t.cards.subtypes or "named" in m[0]:
         raise Refused(m[0])
     return t.filters(f"{m[1]}{name}{m[2]}")
-
-
-@rule(r"([^.\"]*\b)becomes an? ~( [^.\"]+)")
-def becomes_named(t: Text, m: re.Match[str]) -> list[str]:
-    name = t.cards.name or ""
-    if name not in t.cards.subtypes:
-        raise Refused(m[0])
-    return t.clause(f"{m[1]}becomes a {name}{m[2]}")
 
 
 # ---- "It" is the target of the sentence before ----

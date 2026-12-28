@@ -690,14 +690,6 @@ def always_changed(p: Parser, m: re.Match[str]) -> list[str]:
     return changes(p, m[1], only_if(p, m[2]), m[3])
 
 
-@more(
-    "static",
-    r"As long as ([^.,]+), if ([^.]+? would (?:deal|be dealt)\b[^.,]*?), ([^.]+(?:\. [^.]+)?)\.",
-)
-def changed_as_long(p: Parser, m: re.Match[str]) -> list[str]:
-    return changes(p, m[2], only_if(p, m[1]), m[3])
-
-
 def changes(p: Parser, event: str, only: str, does: str) -> list[str]:
     t = Text(p, it="This")
     e = would(t, event, static=True)
@@ -801,16 +793,6 @@ def all_but_theirs(t: Text, m: re.Match[str]) -> list[str]:
     ]
 
 
-@more(
-    "static", r"(As long as [^.,]+), prevent all combat damage it would deal and it has ([a-z ]+)\."
-)
-def harmless_and(p: Parser, m: re.Match[str]) -> list[str]:
-    if "~" not in m[1]:
-        raise Refused(m[0])
-    one = p.static(f"{m[1]}, prevent all combat damage that would be dealt by ~.")
-    return [*one, *p.static(f"{m[1]}, ~ has {m[2]}.")]
-
-
 @rule(
     r"prevent all damage that would be dealt by (up to one target creature) for as long as ~ remains on the battlefield"
 )
@@ -820,11 +802,3 @@ def as_long_as_this(t: Text, m: re.Match[str]) -> list[str]:
         f"Rules(rules: [Replace(would: Damage(by: [Among({ref})]), does: [Prevent(None)])], "
         "until: While(Exists([This])))"
     ]
-
-
-@more("target", r"target player, planeswalker, or ([A-Z][a-z]+ creature|creature)")
-def one_of_three(t: Text, m: re.Match[str]) -> str:
-    kind = all_of(t.filters(m[1]))
-    t.targets.append(f"(what: [OneOf([Player, Type(Planeswalker), {kind}])])")
-    t.players.append(True)
-    return f"Target({len(t.targets) - 1})"
