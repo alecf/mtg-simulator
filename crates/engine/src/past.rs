@@ -142,6 +142,7 @@ impl When {
             | When::MainPhase { .. }
             | When::State(_)
             | When::Triggers(_)
+            | When::TriggersOwn(_)
             | When::Room { .. }
             | When::UnlocksThis { .. } => false,
             _ => true,

@@ -372,6 +372,10 @@ impl Game {
                         all.any(|t| self.has_qualities(*t, targets, &scope))
                     })
             }
+            (Affected::OwnGiven, Paying::Activate { .. }) => {
+                let given = |a: AbilityId| a.at != 0 && a.by == from.source;
+                from.source == s.source && s.this.is_some_and(given)
+            }
             (Affected::Special { of, by: who, what }, Paying::Special(now)) => {
                 *of == now && by(who) && self.has_qualities(s.source.into(), what, &scope)
             }

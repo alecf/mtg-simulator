@@ -556,6 +556,13 @@ impl Game {
                         c.ids = None;
                     }
                 }
+                Except::OtherAbilities => {
+                    if let Some(id) = onto {
+                        let own = &self.face_up_chars(self.obj(id)).abilities;
+                        c.abilities.extend(own.iter().filter(|a| Some(*a) != this).cloned());
+                        c.ids = None;
+                    }
+                }
                 Except::NoManaCost => c.mana_cost = None,
                 Except::Loyalty(n) => c.loyalty = Some(self.value(n, s, None)),
                 Except::KeepsColor => {
