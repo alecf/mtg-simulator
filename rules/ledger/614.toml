@@ -187,6 +187,7 @@ tests = [
   "crates/cards/tests/rules/replacing.rs::losing_life_instead",
   "crates/cards/tests/rules/replacing.rs::regenerating",
   "crates/cards/tests/rules/replacing.rs::rest_in_peace",
+  "crates/cards/tests/rules/reviewed.rs::tokens_like_one_chosen_first",
   "crates/cards/tests/rules/settled_doubts.rs::destroyed_this_way",
   "crates/cards/tests/rules/settled_doubts.rs::it_went_elsewhere",
   "crates/cards/tests/rules/small_words.rs::tokens_are_exiled_instead",
@@ -519,7 +520,7 @@ hash = "010c20ba7bfe"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::def",
-  "crates/engine/src/limits.rs::can_become",
+  "crates/engine/src/limits.rs::cant_happen",
 ]
 tests = [
   "crates/cards/tests/rules/replacing.rs::what_cant_happen",

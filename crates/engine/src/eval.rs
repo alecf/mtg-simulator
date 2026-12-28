@@ -879,7 +879,9 @@ impl Game {
             Value::HandSize(r) => players(r, &|p| self.hand_size(p) as i32),
             Value::AsTurnBegan(what, r) => {
                 let all = self.ref_players(r, s).into_iter();
-                all.filter_map(|p| self.turn.dawn.get(p.index())).map(|p| p.total(*what)).capped_sum()
+                all.filter_map(|p| self.turn.dawn.get(p.index()))
+                    .map(|p| p.total(*what))
+                    .capped_sum()
             }
             // Those that a team shares count once. [CR 810.10a]
             Value::Counters(kind, r) if self.config.shares_poison() && *kind == *POISON => {
@@ -1003,9 +1005,11 @@ impl Game {
             Value::DamageTaken(who) => {
                 self.ref_players(who, s).iter().map(|p| self.player(*p).hurt as i32).capped_sum()
             }
-            Value::LifeLost(who) => {
-                self.ref_players(who, s).iter().map(|p| self.player(*p).life_lost as i32).capped_sum()
-            }
+            Value::LifeLost(who) => self
+                .ref_players(who, s)
+                .iter()
+                .map(|p| self.player(*p).life_lost as i32)
+                .capped_sum(),
             Value::CastBefore(r) => {
                 let place = |o| self.turn.cast.iter().position(|(_, c)| *c == o);
                 let of = self.refs(r, s).into_iter().filter_map(Entity::object);

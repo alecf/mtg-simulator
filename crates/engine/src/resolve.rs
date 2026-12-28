@@ -2,9 +2,9 @@
 //! (CR 608), whose state is data like everything else.
 
 use crate::{
-    bounds::{Capped, add_capped},
     actions::{Act, Block, Group},
     announce::{Permit, targets_of_each, uses_x, ways},
+    bounds::{Capped, add_capped},
     card::{
         Ability, After, Ballot, Body, Caused, Change, Chosen, Cost, Effect, Effects, Extra,
         InCombat, Keyword, Modify, Number, PutFaceDown, Ref, Slot, Triggered, Under, Until, Value,
@@ -20,6 +20,7 @@ use crate::{
     frame::Frame,
     kinds::Has,
     replace::{PLACED_AT_BOTTOM, PLACED_ON_TOP, REGENERATE},
+    rng::Rng,
     state::*,
     stickers::{self, Sticking},
     teams::TeamOrder,
@@ -702,6 +703,54 @@ impl Game {
         f.scope.slots.insert(each.slot.clone(), vec![next]);
         block.next = 0;
         self.frames.push(Frame::Run(f));
+    }
+
+    /// Other choices for what the others have chosen secretly so far: `viewer` doesn't know them.
+    /// Votes are cast again, after those that are missing. [CR 101.4]
+    pub(crate) fn guess_secrets(&mut self, viewer: PlayerId, rng: &mut Rng) {
+        let others: Vec<_> = self.apnap().filter(|p| *p != viewer).collect();
+        for i in 0..self.frames.len() {
+            let Frame::Run(f) = &self.frames[i] else { continue };
+            // Whoever asks has set the position back.
+            let at = f.blocks.last().map(|b| (b.effects.clone(), b.next));
+            let Some((effects, next)) = at else { continue };
+            let most = match effects.get(next) {
+                Some(Effect::ChooseNumber { max, secret: true, .. }) => self.count(max, &f.scope),
+                _ => 0,
+            };
+            // [CR 801.10]
+            let (you, source) = (f.scope.you, f.scope.source);
+            let near = others.iter().copied().filter(|p| self.reaches(you, source, (*p).into()));
+            let near: Vec<PlayerId> = near.collect();
+            let Frame::Run(f) = &mut self.frames[i] else { continue };
+            match (effects.get(next), &mut f.doing) {
+                (Some(Effect::ChooseNumber { min, secret: true, slot, .. }), _) => {
+                    let min = (*min as usize).min(most);
+                    for p in &others {
+                        if let Some(n) = f.scope.numbers.get_mut(&own_choice(slot, *p)) {
+                            *n = (min + rng.below(most - min + 1)) as i32;
+                        }
+                    }
+                }
+                (
+                    Some(Effect::ChooseWord { from: Words::Named(v), secret: true, slot, .. }),
+                    _,
+                ) => {
+                    for p in &others {
+                        if let Some(word) = f.scope.words.get_mut(&own_choice(slot, *p)) {
+                            *word = Chosen::Named(v[rng.below(v.len())].clone());
+                        }
+                    }
+                }
+                (Some(Effect::Vote(Ballot::Secret(_))), Doing::Voting(left, votes)) => {
+                    // Also those who seem to have voted for nothing.
+                    let again: Vec<_> = near.iter().filter(|p| !left.contains(p)).collect();
+                    left.extend(again);
+                    votes.retain(|(p, _)| *p == viewer);
+                }
+                _ => {}
+            }
+        }
     }
 
     /// Carry out one instruction. It has already been counted as done, so going on

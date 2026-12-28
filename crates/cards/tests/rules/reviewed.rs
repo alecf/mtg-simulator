@@ -19,6 +19,21 @@ const CARDS: &str = r#"[
     Replace(would: CreateTokens(who: You, types: [Creature]), does: [Amount(Times(3, TriggeringAmount))])]),
   (name: "Two Treasures", mana_cost: "{0}", types: [Instant], abilities: [
     Spell(effects: [Create(count: N(2), token: Named(Treasure))])]),
+  (name: "Model", types: [Enchantment], abilities: [
+    Replace(would: CreateTokens(who: You), may: true, does: [First([
+      Choose(from: [Type(Creature)], slot: "one"), Change([TokensLike(CopyOf(of: Slot("one")))])])])]),
+  // Secrets.
+  (name: "Bids", mana_cost: "{0}", types: [Sorcery], abilities: [
+    Spell(effects: [ChooseNumber(who: Players, max: N(9), secret: true, slot: "n"),
+      LoseLife(who: You, amount: NumberOf("n", You))])]),
+  (name: "Fame", mana_cost: "{0}", types: [Sorcery], abilities: [
+    Spell(effects: [ChooseWord(who: Players, from: Named(["fame", "money"]), secret: true, slot: "w"),
+      GainLife(who: All([Player, ChoseWord("w", "money")]), amount: N(4))])]),
+  (name: "Council", mana_cost: "{0}", types: [Sorcery], abilities: [Spell(effects: [
+    Vote(Secret(Each(what: [Player], slot: "votes"))),
+    LoseLife(who: Slot("votes"), amount: N(1))])]),
+  (name: "Verdict", mana_cost: "{0}", types: [Sorcery], abilities: [Spell(effects: [
+    Vote(Secret(Objects(what: [Type(Creature)], slot: "most", up_to: true))), Destroy(Slot("most"))])]),
   // Targets.
   (name: "Kin", mana_cost: "{0}", types: [Instant], abilities: [Spell(
     targets: [(what: [Type(Creature)]), (what: [Type(Creature), SharesCreatureType(Target(0)), Not(Among(Target(0)))])],
@@ -72,6 +87,16 @@ fn only_some_of_the_tokens() {
     assert_eq!(made("Squirrels; Angels"), [2, 0, 2, 0]);
     assert_eq!(made("Squirrels; Bears"), [2, 0, 0, 2]);
     assert_eq!(made("Squirrels; Three Times"), [2, 6, 0, 0]);
+}
+
+// "You may choose a creature. If you do, instead create that many tokens that are copies of it."
+// Which effect that is a part of makes no difference. [CR 614.6, 701.7b]
+#[test]
+fn tokens_like_one_chosen_first() {
+    let s = scene().battlefield(A, "Model; Hill Giant").hand(A, "Two Treasures");
+    let mut s = s.start(A, PrecombatMain);
+    s.cast(A, "Two Treasures").pass().pass().answer(Answer::YesNo(true)).select(&["Hill Giant"]);
+    assert_eq!((has(&s, "Hill Giant"), has(&s, "Treasure Token")), (3, 0));
 }
 
 // Nothing can be chosen first that leaves nothing for the second target. [CR 601.2c, 601.5]
@@ -157,4 +182,43 @@ fn a_huge_creature_three_times_as_strong() {
     let s = scene().battlefield(A, "Huge; Triple; Forge").start(A, PrecombatMain);
     let c = s.game.chars(s.permanent("Huge"));
     assert_eq!((c.power, c.toughness), (Some(i32::MAX), Some(i32::MAX)));
+}
+
+// What another player has chosen secretly isn't in what this one can imagine, which is the same
+// whatever it was. The game goes on from there. [CR 101.4]
+#[test]
+fn secrets_that_are_not_in_a_sample() {
+    let number = |n| Answer::Number(n);
+    let option = |n| Answer::Choose(n as usize);
+    let all: [(&str, &dyn Fn(u32) -> Answer); 4] =
+        [("Bids", &number), ("Fame", &option), ("Council", &option), ("Verdict", &option)];
+    for (spell, answer) in all {
+        let after = |n: u32| {
+            let mut s = scene().hand(A, spell).battlefield(B, "Memnite").start(A, PrecombatMain);
+            s.cast(A, spell).pass().pass().answer(answer(n));
+            assert_eq!(s.decision().player, B);
+            s
+        };
+        let (one, other) = (after(0), after(1));
+        assert_eq!(one.game.observe(B), other.game.observe(B), "{spell}");
+        let mut lives = std::collections::BTreeSet::new();
+        for seed in 0..40 {
+            let mut g = one.game.sample(B, seed);
+            assert_eq!(g.state_hash(), other.game.sample(B, seed).state_hash(), "{spell}");
+            // Whoever chose knows it.
+            assert_ne!(
+                one.game.sample(A, seed).state_hash(),
+                other.game.sample(A, seed).state_hash(),
+                "{spell}"
+            );
+            g.run();
+            while g.decision().is_some_and(|d| d.reason != Reason::Priority) {
+                g.submit(answer(0)).unwrap();
+                g.run();
+            }
+            lives.insert((g.players()[0].life, g.players()[1].life));
+        }
+        // By chance, unless they choose again in the sample.
+        assert!(lives.len() > 1 || ["Council", "Verdict"].contains(&spell), "{spell}: {lives:?}");
+    }
 }
