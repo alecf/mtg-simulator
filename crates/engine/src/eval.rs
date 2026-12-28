@@ -1070,6 +1070,8 @@ impl Game {
                 Spending::Activate(v) => Spending::Activate(all(v)),
                 Spending::Word(k) => Spending::Word(*k),
                 Spending::ForX => Spending::ForX,
+                Spending::NotGeneric => Spending::NotGeneric,
+                Spending::AnyOf(v) => Spending::AnyOf(self.settled_spending(v, s)),
                 Spending::Special { of, what } => Spending::Special { of: *of, what: all(what) },
                 Spending::Except(e) => {
                     let one = self.settled_spending(std::slice::from_ref(e), s);
@@ -1083,6 +1085,7 @@ impl Game {
         let filters = match (on, s.paying) {
             (Spending::Except(not), _) => return !self.is_spent_on(not, m, s),
             (Spending::NotGeneric, _) => return true,
+            (Spending::AnyOf(v), _) => return v.iter().any(|on| self.is_spent_on(on, m, s)),
             (Spending::Word(k), Paying::Activate { word, .. }) => {
                 return word.is_some_and(|w| w.is(*k));
             }
@@ -1140,6 +1143,11 @@ impl Game {
             }
             Palette::Chosen(slot) => match self.chosen(slot, s) {
                 Some(Chosen::Word(Word::Color(c))) => vec![(*c).into()],
+                // See `Words::ManaSpent`.
+                Some(Chosen::Named(w)) => {
+                    let all = <ManaType as Flag>::ALL.iter().copied();
+                    all.filter(|k| format!("{k:?}") == **w).collect()
+                }
                 _ => vec![],
             },
             Palette::Circled => self.chars(s.source).circled.iter().map(|c| (*c).into()).collect(),
