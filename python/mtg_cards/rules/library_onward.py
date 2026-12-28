@@ -80,9 +80,11 @@ LINES: dict[str, list[str]] = {
             "Tap, Life(N(4)), Sacrifice(what: [This])",
             'Move(what: All([In(Hand), OwnedBy(Target(0))]), to: Exile, face_down: (), slot: "it")',
             f"Rules(rules: [Shows(what: {IT}, to: You)], until: Forever)",
-            f"Rules(rules: [MayPlay(what: {IT}, any_mana: true)])",
-            f"Delayed(this_turn: true, ability: (when: AnyOf([Casts(who: You, what: [Among(Now({IT}))]), "
-            f"PlaysLand(who: You, what: [Among(Now({IT}))])]), body: (effects: [Draw(who: Owner(Triggering))])))",
+            f'Rules(rules: [MayPlay(what: {IT}, any_mana: true, name: "apple")])',
+            # One of them that is cast again from a graveyard isn't cast "this way".
+            'Delayed(this_turn: true, ability: (when: AnyOf([Casts(who: You, what: [PaidFor("apple"), '
+            f"Among(Now({IT}))]), PlaysLand(who: You, what: [Among(Now({IT}))], from: [Exile])]), "
+            "body: (effects: [Draw(who: Owner(Triggering))])))",
             "Delayed(ability: (when: Step(step: End, whose: Players), body: (effects: ["
             f"Move(what: Those(Now({IT}), [In(Exile)]), to: Hand)])))",
             targets="(what: [Opponent])",
@@ -175,18 +177,3 @@ def last_word_for_word(p: Parser, m: re.Match[str]) -> list[str]:
     if m[0] not in LINES:
         raise Refused(m[0])
     return LINES[m[0]]
-
-
-@line_rule(
-    r"At the beginning of your upkeep, draw a card if you had no cards in hand at the beginning of this turn\. "
-    r"If you had a card in hand, ~ deals (\d) damage to you\."
-)
-def hand_as_it_began(p: Parser, m: re.Match[str]) -> list[str]:
-    """Mindstorm Crown. Nothing gets into a hand or out of it before the upkeep, so it is known as
-    this triggers: exactly one of the two does."""
-    step = "Step(step: Upkeep, whose: You)"
-    none = "Compare(HandSize(You), Eq, N(0))"
-    return [
-        triggered(step, "Draw(who: You)", more=f"provided: {none}, "),
-        triggered(step, f"Damage(to: You, amount: N({m[1]}))", more=f"provided: Not({none}), "),
-    ]
