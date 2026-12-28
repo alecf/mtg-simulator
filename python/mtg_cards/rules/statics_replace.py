@@ -1,6 +1,6 @@
 """Replacement effects: "if [this] would happen, [that] instead". [CR 614.1a]
 
-`EVENTS` says what would happen, and `outcome` what does. Damage is in `combat_prevent.py`, and how
+`EVENTS` says what would happen, and `outcome` what does. Damage is in `damage_prevented.py`, and how
 things enter in `statics_entering.py`.
 """
 

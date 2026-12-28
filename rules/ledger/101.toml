@@ -75,11 +75,11 @@ tests = [
   "crates/cards/tests/rules/wanted_too.rs::not_caused_by_opponents",
   "crates/cards/tests/rules/wanted_too.rs::not_during_the_first_turns",
   "crates/cards/tests/rules/wanted_too.rs::not_searching_ones_own_library",
-  "python/tests/test_rules_statics_more.py::test_no_spells_this_turn",
-  "python/tests/test_rules_statics_newer.py::test_fighting_or_casting",
-  "python/tests/test_rules_statics_newer.py::test_what_others_cannot_make_you_do",
-  "python/tests/test_rules_statics_newer.py::test_who_has_more_than_you",
-  "python/tests/test_rules_tail.py::test_not_countered_if_x_is_large",
+  "python/tests/test_rules_instructions_in_play.py::test_not_countered_if_x_is_large",
+  "python/tests/test_rules_statics_permissions.py::test_fighting_or_casting",
+  "python/tests/test_rules_statics_permissions.py::test_what_others_cannot_make_you_do",
+  "python/tests/test_rules_statics_permissions.py::test_who_has_more_than_you",
+  "python/tests/test_rules_statics_rules.py::test_no_spells_this_turn",
 ]
 examples = [
   { hash = "22df2d0ec4ae", tests = ["crates/cards/tests/rules/examples.rs::an_additional_land_and_none"] },

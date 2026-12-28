@@ -17,7 +17,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/decks.rs::rats_and_dwarves",
   "crates/cards/tests/rules/library_words.rs::counted_under_another_name",
-  "python/tests/test_rules_statics_newer.py::test_what_there_is_already",
+  "python/tests/test_rules_statics_permissions.py::test_what_there_is_already",
 ]
 
 ["201.2a"]
@@ -38,7 +38,7 @@ tests = [
   "crates/cards/tests/rules/names.rs::spy_kit_and_the_legend_rule",
   "crates/cards/tests/rules/reviewed_cards.rs::legends_without_names",
   "crates/cards/tests/rules/wanted_too.rs::the_most_with_one_name",
-  "python/tests/test_rules_statics_late.py::test_no_more_of_that_name",
+  "python/tests/test_rules_statics_same_is_true.py::test_no_more_of_that_name",
 ]
 
 ["201.2b"]

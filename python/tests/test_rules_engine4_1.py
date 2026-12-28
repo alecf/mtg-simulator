@@ -7,7 +7,7 @@ What is expected here was written from the texts and the rules, not from the def
 import json
 from typing import Any
 
-from test_rules_tail_three_players import WHO, Trio
+from test_rules_by_three_directions import WHO, Trio
 
 import mtg_sim
 from mtg_playtest import script

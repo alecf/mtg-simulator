@@ -48,7 +48,7 @@ tests = [
   "crates/cards/tests/rules/permissions.rs::more_than_one_land",
   "crates/cards/tests/rules/turns.rs::one_land_per_turn",
   "crates/cards/tests/rules/wanted_too.rs::rules_for_somebody_else",
-  "python/tests/test_rules_statics_newer.py::test_a_creature_or_a_land",
+  "python/tests/test_rules_statics_permissions.py::test_a_creature_or_a_land",
 ]
 
 ["305.2a"]
@@ -138,8 +138,8 @@ tests = [
   "crates/cards/tests/rules/upheaval.rs::a_creature_is_no_forest",
   "crates/cards/tests/rules/upheaval.rs::no_longer_a_forest",
   "crates/cards/tests/rules/wanted_costs.rs::basic_land_types",
-  "python/tests/test_rules_statics_tail.py::test_every_land_type_with_its_mana",
-  "python/tests/test_rules_statics_tail.py::test_every_nonbasic_land_type",
+  "python/tests/test_rules_statics_extra_tokens.py::test_every_land_type_with_its_mana",
+  "python/tests/test_rules_statics_extra_tokens.py::test_every_nonbasic_land_type",
 ]
 
 ["305.7"]
@@ -160,8 +160,8 @@ tests = [
   "crates/cards/tests/rules/layers.rs::a_land_gets_its_abilities_back",
   "crates/cards/tests/rules/layers.rs::blood_moon_and_urborg",
   "python/tests/test_rules_statics.py::test_lands_that_are_something_else",
-  "python/tests/test_rules_statics_tail.py::test_every_land_type_with_its_mana",
-  "python/tests/test_rules_statics_tail.py::test_lands_with_all_basic_types",
+  "python/tests/test_rules_statics_extra_tokens.py::test_every_land_type_with_its_mana",
+  "python/tests/test_rules_statics_extra_tokens.py::test_lands_with_all_basic_types",
 ]
 
 ["305.8"]

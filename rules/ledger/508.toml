@@ -31,7 +31,7 @@ tests = [
   "crates/cards/tests/rules/combat.rs::who_can_attack",
   "crates/cards/tests/rules/declaring.rs::unable_to_attack",
   "crates/cards/tests/rules/last_words_more.rs::what_could_have_attacked",
-  "python/tests/test_rules_statics_newer.py::test_stronger_for_each_attack",
+  "python/tests/test_rules_statics_permissions.py::test_stronger_for_each_attack",
 ]
 
 ["508.1b"]
@@ -45,7 +45,7 @@ tests = [
   "crates/cards/tests/rules/battles.rs::who_can_attack_a_battle",
   "crates/cards/tests/rules/declaring.rs::attacking_planeswalkers",
   "crates/cards/tests/rules/multiplayer.rs::attacking_two_players",
-  "python/tests/test_rules_statics_newer.py::test_the_one_with_the_most_life",
+  "python/tests/test_rules_statics_permissions.py::test_the_one_with_the_most_life",
 ]
 
 ["508.1c"]
@@ -71,8 +71,8 @@ tests = [
   "crates/cards/tests/rules/second_look.rs::one_attacker_each_turn",
   "crates/cards/tests/rules/the_rest.rs::only_who_did_something_is_attacked",
   "crates/engine/src/pairing.rs::agrees_with_trying_everything",
-  "python/tests/test_rules_statics_newer.py::test_one_condition_within_another",
-  "python/tests/test_rules_statics_tail.py::test_only_behind_a_greater_one",
+  "python/tests/test_rules_statics_extra_tokens.py::test_only_behind_a_greater_one",
+  "python/tests/test_rules_statics_permissions.py::test_one_condition_within_another",
 ]
 examples = [
   { hash = "9a3becdf5304", tests = ["crates/cards/tests/rules/declaring.rs::two_that_cant_attack_alone"] },
@@ -179,7 +179,7 @@ tests = [
   "crates/cards/tests/rules/more_ways.rs::each_attacker_costs_its_own",
   "crates/cards/tests/rules/second_look.rs::a_cost_for_each_tapped_creature",
   "crates/cards/tests/rules/two_headed.rs::costs_of_a_combined_attack",
-  "python/tests/test_rules_statics_rare.py::test_a_land_for_an_attack",
+  "python/tests/test_rules_statics_sums_and_attached.py::test_a_land_for_an_attack",
 ]
 
 ["508.1i"]
@@ -460,7 +460,7 @@ tests = [
   "crates/cards/tests/rules/declaring.rs::only_against_someone_with_an_island",
   "crates/cards/tests/rules/declaring.rs::unblockable_on_a_condition",
   "crates/cards/tests/rules/triggers.rs::attacking",
-  "python/tests/test_rules_statics_more.py::test_the_defending_player_is_still_that_player_after_combat",
+  "python/tests/test_rules_statics_rules.py::test_the_defending_player_is_still_that_player_after_combat",
 ]
 
 ["508.5a"]

@@ -1324,7 +1324,7 @@ class Text(State):
 
     @open_to_more
     def excepted(self, p: str) -> str:
-        """What comes after "except" of a copy, which `rules.effects_copies` reads."""
+        """What comes after "except" of a copy, which `rules.copies` reads."""
         raise Refused(f"except {p!r}")
 
     @open_to_more

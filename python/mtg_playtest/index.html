@@ -42,15 +42,15 @@
   .band { position: absolute; border-radius: 6px; background: #20272c; }
   .unit { position: absolute; transition: none; }
   .unit:hover, .unit:focus-within { z-index: 2; }
-  .unit.forward { transform: translateY(-4px); } #theirs .unit.forward { transform: translateY(4px); }
+  .unit.forward { --step: min(8px, var(--h) * .06); transform: translateY(calc(var(--step) * -1)); } #theirs .unit.forward { transform: translateY(var(--step)); }
   .turn { position: absolute; inset: 0; } .turned > .turn { transform: rotate(8deg) scale(var(--turned)); }
   .turned img { filter: brightness(.74) saturate(.75); } #board .turned .plain { background-image: linear-gradient(#14181b52, #14181b52); }
-  #board .unit .card, .layer { position: absolute; left: 0; width: var(--w); height: var(--h); }
+  #board :is(.unit, .away) .card, .layer { position: absolute; left: 0; width: var(--w); height: var(--h); }
   .layer { border-radius: 6px; background: #4a555d; border: 1px solid #14181b; }
-  #board .unit .card { padding: 0; } .unit .card.plain { border: 1px solid #14181b66; } .unit .card.pictured img { border-radius: 0; object-position: 50% 0; transform: scale(1.04); }
+  #board :is(.unit, .away) .card { padding: 0; } :is(.unit, .away) .card.plain { border: 1px solid #14181b66; } :is(.unit, .away) .card.pictured img { border-radius: 0; object-position: 50% 0; transform: scale(1.04); }
   /* Its name is written over it, and under that begins what is painted. */
-  .unit .card.named img { width: 116%; height: auto; margin: calc(16px - var(--w) * .17) 0 0 -8%; flex: none; }
-  .unit .card.pictured:not(.named) .middle { margin-top: calc(var(--w) * .12); }
+  :is(.unit, .away) .card.named img { width: 116%; height: auto; margin: calc(16px - var(--w) * .17) 0 0 -8%; flex: none; }
+  :is(.unit, .away) .card.pictured:not(.named) .middle { margin-top: calc(var(--w) * .12); }
   /* What there is to know is written on the part that no other card covers. */
   .over { position: absolute; left: 0; top: 0; bottom: 0; width: var(--seen); display: flex; flex-direction: column; padding: 3px; }
   .over .plate { flex: none; font-size: 11px; line-height: 14px; font-weight: 600; padding: 0 2px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -77,7 +77,7 @@
   .row { display: flex; flex-wrap: wrap; gap: 6px; min-height: 0; }
   #bottom { display: flex; gap: 14px; align-items: flex-end; }
   /* Cards overlap when there are too many for the width. */
-  #hand { flex: 1; min-width: 0; min-height: calc(var(--hand) * 1.4); display: flex; gap: 6px; padding: 2px; }
+  #hand { flex: 1; min-width: 0; min-height: calc(var(--hand) * 1.4 + 4px); display: flex; gap: 6px; padding: 2px; }
   .slot { flex: 0 1 var(--hand); min-width: 0; } .slot:last-child { flex-shrink: 0; }
   .slot:hover, .slot:focus-within { z-index: 1; }
   #piles { display: flex; gap: 8px; min-width: 0; max-width: 60%; }
@@ -149,6 +149,21 @@
   #automations { position: fixed; inset: auto; margin: 0; width: 266px; padding: 10px 12px; border: 1px solid #56626b; border-radius: 8px; background: #262e34; color: inherit; box-shadow: 0 6px 24px #000a; }
   #automations label { display: grid; grid-template-columns: auto 1fr; gap: 0 8px; padding: 5px 0; cursor: pointer; }
   #automations label .hint { grid-column: 2; }
+  /* Cards on their way. Only what costs no new layout changes: see settle(). */
+  #air { position: fixed; inset: 0; z-index: 4; overflow: clip; pointer-events: none; }
+  .ghost { position: absolute; left: 0; top: 0; width: var(--w); height: var(--h); }
+  .ghost .card { width: 100%; height: 100%; top: 0 !important; }
+  .slot { position: relative; } .pile .top { position: relative; } .above { z-index: 3; } .flying { z-index: 5; }
+  :is(.unit, .slot, .ghost).flying::before { content: ""; position: absolute; left: 0; top: 0; width: var(--w, var(--hand)); height: var(--h, 100%); border-radius: 6px; box-shadow: 0 12px 20px #000b; }
+  .card.flying { box-shadow: 0 12px 20px #000b; }
+  .pile .top .under { position: absolute; inset: 0; }
+  .pile .top.awaits { box-shadow: none; outline: 2px dashed #56626b; outline-offset: -2px; }
+  @media (prefers-reduced-motion: no-preference) {
+    /* It grows from where it is, so that the mouse stays on it. */
+    .slot > .card, .unit > .turn { transition: scale .12s ease-out; } .slot > .card { transform-origin: 50% 100%; }
+    @media (hover: hover) { .slot:hover > .card, .unit:hover > .turn { scale: 1.03; } }
+    .slot.lifted > .card, .unit.lifted > .turn { scale: 1.03; }
+  }
   label { display: block; } .hint { color: #a4aeb5; font-size: 12px; }
 </style>
 
@@ -177,7 +192,7 @@
 <div id="game" hidden>
   <div id="table">
     <div id="top"><div id="bar"></div><div id="opponents"></div></div>
-    <div id="board"><div id="theirs" class="field"></div><div id="mine" class="field"></div><div id="time"></div></div>
+    <div id="board"><div id="theirs" class="field"></div><div id="mine" class="field"></div><div id="time"></div><div id="air" aria-hidden="true" inert></div></div>
     <div id="bottom">
       <div id="me"></div>
       <div id="hand"></div>
@@ -248,7 +263,8 @@ async function call(action, data = {}) {
     // Stay in a pile only while choosing several cards from it.
     const pile = game && piles().find(p => p.id === viewing);
     if (!pile || !game.question?.started || !canPick(pile)) viewing = null;
-    draw(); awaitMore();
+    // What is taken back or starts anew is simply there.
+    draw(["state", "new", "restart", "undo"].includes(action) || game?.failed); awaitMore();
   } catch { $("problem").textContent = $("question").textContent = "The server isn't answering. Is mtg-playtest still running?"; }
   finally { busy = false; }
 }
@@ -625,9 +641,12 @@ function unitsOf(cards, all) {
 
 const rowOf = c => c.types.includes("Creature") ? 0 : c.types.includes("Land") ? 2 : 1;
 
+let room = "";   // The size of the battlefield when it was drawn last.
+const roomNow = () => { const { width, height } = $("board").getBoundingClientRect(); return `${width} ${height}`; };
 function drawFields() {
   const { width, height } = $("board").getBoundingClientRect();
   if (!width || !height) return;
+  room = `${width} ${height}`;
   let sides, places;
   for (const all of [false, true]) {
     const rows = [[[], [], []], [[], [], []]];
@@ -643,6 +662,7 @@ function drawFields() {
     const roomy = places.every((side, i) => side.rows.every(r => r.units.every(u => u.w >= 84 * sides[i].scale && u.seen >= u.w * .98)));
     if (roomy) break;
   }
+  spots.board = [];
   $("theirs").hidden = sides.length < 2;
   // Between the players, over the edges that are empty.
   $("time").style.top = places.at(-1).top - (sides.length < 2 ? 10 : 15) + "px";
@@ -671,10 +691,12 @@ function drawUnit(u, at) {
   for (const [k, v] of Object.entries(px)) e.style.setProperty(k, v + "px");
   // Turned, it takes no more room than before, but for a part of the gaps.
   const a = 8 * Math.PI / 180, [sin, cos] = [Math.sin(a), Math.cos(a)], { width: w, height: h } = at;
-  e.style.setProperty("--turned", Math.min(1, (w + 6) / (w * cos + h * sin), (h + 6) / (w * sin + h * cos)));
+  const fits = Math.min(1, (w + 6) / (w * cos + h * sin), (h + 6) / (w * sin + h * cos));
+  e.style.setProperty("--turned", fits);
   u.behind.forEach((c, i) => {
     const b = drawPermanent(c, [c], at, true);
     b.style.top = i * at.peek + "px";
+    spots.board.push({ kind: "behind", host: u.card.id, unit: e, c, ids: [c.id], el: b, probe: b, node: b, turned, wide: at.w, base: at.w, tall: at.h / at.w });
     turn.append(b);
   });
   const down = u.behind.length * at.peek;
@@ -692,6 +714,10 @@ function drawUnit(u, at) {
     turn.append(many);
   }
   e.append(turn);
+  const middle = down + at.h / 2;
+  spots.board.push({ kind: "unit", theirs: at.theirs, c: u.card, ids: u.cards.map(c => c.id), el: e, probe: e, node: front, turn, turned,
+    turning: turned ? `rotate(8deg) scale(${fits})` : "none", fx: at.w / 2 / w, fy: middle / h, part: at.w / w,
+    base: at.w, tall: at.h / at.w, origin: `${at.w / 2}px ${middle}px` });
   return e;
 }
 
@@ -784,7 +810,11 @@ const canPick = p => p.cards.some(c => options().some(o => o.card === c.id));
 function drawPile(p) {
   const e = el("button", "pile"), top = el("div", "top" + (p.cards.length ? "" : " none"));
   const last = p.cards.at(-1);
-  if (last) { top.append(face(last)); enlarges(top, last); }
+  if (last) {
+    const card = face(last);
+    top.append(card); enlarges(top, last);
+    spots.rest.push({ kind: "pile", pile: p.id, c: last, cards: p.cards, ids: p.cards.map(c => c.id).reverse(), el: card, probe: card, node: card, tall: 1.16 / .84 });
+  }
   if (canPick(p)) e.classList.add("can");
   if (p.cards.some(c => going.targeted.has(c.id))) e.classList.add("targeted");
   e.append(top, el("span", "title", `${p.title} ${p.cards.length}`));
@@ -827,7 +857,8 @@ const aboutPlayer = p => [`hand ${p.hand_size}`, `library ${p.library_size}`,
 function drawPlayer(p, i) {
   const me = i === game.me, name = me ? "You" : "Opponent", mine = options().filter(o => o.players.includes(i));
   const e = el("button", "player" + (i === game.active ? " active" : "") + (going.players.has(i) ? " targeted" : ""));
-  const icon = el("span", "icon"), about = el("span", "about"), mana = p.mana.join("");
+  const icon = el("span", "icon"); seats[i] = icon;
+  const about = el("span", "about"), mana = p.mana.join("");
   icon.innerHTML = `<svg viewBox="0 0 60 60" fill="${me ? "#b9d3e0" : "#e0b9ad"}" aria-hidden="true"><circle cx="30" cy="22" r="11"/><path d="M8 60a22 22 0 0 1 44 0z"/></svg>`;
   icon.append(el("span", "life", p.life));
   about.append(el("b", "", name), ...aboutPlayer(p).slice(me ? 1 : 0).flatMap((a, n) => [...(n ? [me ? el("br") : " · "] : []), a]));
@@ -871,10 +902,164 @@ function drawSeat(p, i) {
   return seat;
 }
 
-function draw() {
+/* What moves. The page is drawn anew each time, and is at once as it should be: nothing waits for what
+   is written here. Each card that is somewhere else than before is then moved back to where it was last
+   seen, also if that is halfway, and goes from there to its place. All places are read before anything
+   is moved. */
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+const SOFT = "cubic-bezier(.2, .8, .3, 1)", FAR = 180, NEAR = 140, TURN = 130, MOST = 24;
+/** Where the cards are that can be seen: on the battlefield, which is drawn alone when the window
+ * changes, and elsewhere. `seats` are the icons of the players. */
+let spots = { board: [], rest: [] }, seats = [], drawn = null;
+/** Pictures of cards that go where they can't be seen themselves: by the id of the card. */
+const ghosts = new Map();
+
+/** The middle and the width of the card there. */
+function placeOf(s) {
+  const r = s.probe.getBoundingClientRect();
+  if (s.kind === "line") return { x: r.left + 24, y: r.top + Math.min(r.height, 24) / 2, w: 30 };
+  return { x: r.left + r.width * (s.fx ?? .5), y: r.top + r.height * (s.fy ?? .5), w: s.wide ?? r.width * (s.part ?? 1) };
+}
+const seatOf = i => { const r = seats[i].getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: 40, tilt: 0, s: null }; };
+
+/** Where every card is seen now, by its id. */
+function look() {
+  const at = new Map();
+  for (const s of [...spots.board, ...spots.rest]) {
+    const p = { ...placeOf(s), s, tilt: s.turned ? 8 : 0, flying: s.flight?.playState === "running",
+      turning: s.spin?.playState === "running" ? getComputedStyle(s.turn).transform : s.turning };
+    s.base ??= s.node.offsetWidth;
+    for (const id of s.ids) at.set(id, p);
+  }
+  for (const [id, g] of ghosts) {
+    const r = g.e.getBoundingClientRect();
+    at.set(id, { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, s: g.s, tilt: 0, flying: true });
+  }
+  return at;
+}
+
+function drop(id) { ghosts.get(id)?.e.remove(); ghosts.delete(id); }
+
+/** Moves `s`, which is in its place, there from where the card was. What has changed zones is lifted
+ * on its way. */
+function go(s, from, to, far) {
+  const dx = from.x - to.x, dy = from.y - to.y, k = from.w / to.w;
+  if (Math.abs(dx) < 1 && Math.abs(dy) < 1 && Math.abs(k - 1) < .02) return;
+  if (s.origin) s.el.style.transformOrigin = s.origin;
+  const start = { translate: `${dx}px ${dy}px`, scale: k }, end = { translate: "0px 0px", scale: 1 };
+  if (!far) { s.el.animate([start, end], { duration: NEAR, easing: SOFT }); return; }
+  if (from.tilt && !s.turned) { start.rotate = from.tilt + "deg"; end.rotate = "0deg"; }
+  // It comes out of the hand or the library of somebody, or out of a line of text.
+  const out = !from.s || from.s.kind === "line";
+  if (out) start.opacity = 0;
+  s.flight = s.el.animate([start, ...(out ? [{ offset: .3, opacity: 1 }] : []),
+    { offset: .5, translate: `${dx / 2}px ${dy / 2}px`, scale: (k + 1) / 2 * 1.06 }, end], { duration: FAR, easing: SOFT });
+  const high = s.kind === "behind" ? [s.unit, "above"] : [s.el, "flying"];
+  high[0].classList.add(high[1]);
+  s.flight.onfinish = () => { high[0].classList.remove(high[1]); s.under?.remove(); s.under = null; s.el.parentNode?.classList.remove("awaits"); };
+}
+
+/** Sends a picture of the card from where it was to a place where it isn't seen itself. It is what was
+ * seen there, if that was this card. */
+function send(id, c, from, to, { own = false, vanish = false, near = false }) {
+  if (ghosts.size >= MOST) return;
+  const node = own ? from.s.node : face(c), base = own ? from.s.base : 120, h = base * (own ? from.s.tall : 1.4);
+  const away = own && (from.s.away || ["unit", "behind"].includes(from.s.kind)), e = el("div", "ghost" + (near ? "" : " flying") + (away ? " away" : ""));
+  for (const [k, v] of Object.entries({ "--w": base, "--h": h, "--seen": base })) e.style.setProperty(k, v + "px");
+  // Only what it looks like, and not what could be done with it.
+  node.classList.remove("can", "holds", "flying", "under", ...STATES);
+  node.querySelector(".marks")?.remove();
+  e.append(node); $("air").append(e);
+  const at = p => `${p.x - base / 2}px ${p.y - h / 2}px`;
+  const flight = e.animate([{ translate: at(from), scale: from.w / base, rotate: from.tilt + "deg", opacity: 1 },
+    ...(vanish ? [{ offset: .6, opacity: 1 }] : []),
+    { translate: at(to), scale: to.w / base, rotate: "0deg", opacity: vanish ? 0 : 1 }], { duration: near ? NEAR : FAR, easing: SOFT, fill: "forwards" });
+  const g = { e, s: { kind: "ghost", c: { ...c, id }, ids: [id], node, base, tall: h / base, away } };
+  ghosts.set(id, g);
+  flight.onfinish = () => { e.remove(); if (ghosts.get(id) === g) ghosts.delete(id); };
+}
+
+/** After drawing: has everything go from where it was to where it is. */
+function settle(before, was) {
+  const all = [...spots.board, ...spots.rest], places = new Map(all.map(s => [s, placeOf(s)]));
+  const seat = game.players.map((_, i) => seatOf(i));
+  // Where each card came from, and where each of those that were seen has gone. The engine says which
+  // is which: a card that changes zones is a new object. [CR 400.7]
+  const origin = new Map(), next = new Map();
+  for (const s of all) for (const id of s.ids) {
+    const trail = game.trail[id], old = [id, ...(trail?.was ?? [])].find(i => before.has(i));
+    if (old !== undefined) { origin.set(id, { id: old, p: before.get(old) }); next.set(old, s); }
+  }
+  // Pictures that are still on their way start again from where they are, if they are needed.
+  const moves = [];
+  for (const [s, to] of places) {
+    const first = origin.get(s.ids[0]), p = first?.p;
+    // To the other side it goes above both, as from zone to zone.
+    const fresh = first && (first.id !== s.ids[0] || p.flying || p.s.kind !== s.kind || p.s.theirs !== s.theirs);
+    if (s.kind !== "line") {
+      if (!first) {
+        const from = ["hand", "library"].includes(game.trail[s.c.id]?.from) ? seat[s.c.owner] : null;
+        moves.push(() => from ? go(s, from, to, true)
+          : s.el.animate([{ opacity: 0, scale: .92 }, { opacity: 1, scale: 1 }], { duration: NEAR, easing: SOFT }));
+      } else if (s.kind === "behind" ? fresh || p.s.host !== s.host : fresh || s.kind !== "pile")
+        moves.push(() => { if (fresh) drop(first.id); go(s, p, to, fresh); });
+      if (s.kind === "pile" && (!first || fresh)) {
+        // Until it lands, the card below is seen.
+        const old = was.rest.find(o => o.pile === s.pile), under = old?.c.id === s.c.id ? old.under : s.ids.includes(old?.c.id) && old.node;
+        moves.push(() => {
+          if (!s.flight) return;
+          if (!under) { s.el.parentNode.classList.add("awaits"); return; }
+          under.classList.remove("flying"); under.classList.add("under");
+          s.el.before(under); s.under = under;
+        });
+      }
+      if (s.turn && p?.s.turn && p.turning !== s.turning)
+        moves.push(() => { s.spin = s.turn.animate([{ transform: p.turning }, { transform: s.turning }], { duration: TURN, easing: SOFT }); });
+      if (s.kind === "unit" && first?.id === s.c.id && p.s.c.id === s.c.id && s.c.face !== p.s.c.face)
+        moves.push(() => s.node.animate([{ scale: "0 1" }, { scale: "1 1" }], { duration: FAR, easing: SOFT }));
+      // What happens to it: only what is said about it moves.
+      if (s.kind === "unit" && first?.id === s.c.id && p.s.c.id === s.c.id
+          && (s.c.damage > p.s.c.damage || JSON.stringify(s.c.counters) !== JSON.stringify(p.s.c.counters)))
+        moves.push(() => nudge(s.node.querySelector(".chips")));
+    }
+    // Those that aren't seen themselves, as they are below others, or only a line of text.
+    const sent = new Set(s.kind === "line" ? [] : [p?.s]);
+    for (const id of s.kind === "line" ? s.ids : s.ids.slice(1)) {
+      const o = origin.get(id);
+      if (!o) {
+        const from = s.kind === "line" && ["hand", "library"].includes(game.trail[id]?.from) && seat[s.c.owner];
+        if (from) moves.push(() => send(id, s.c, from, to, { vanish: true }));
+        continue;
+      }
+      const near = o.id === id && !o.p.flying && o.p.s.kind === s.kind;
+      if (near && s.kind !== "unit" || sent.has(o.p.s)) continue;
+      // A stack goes there only if all of it does.
+      if (o.p.s.kind === "unit" && o.p.s.ids.some(i => next.get(i) !== s)) continue;
+      sent.add(o.p.s);
+      const own = o.p.s.c.id === o.id && o.p.s.kind !== "line", c = own ? o.p.s.c : s.kind === "line" ? s.c : s.cards?.find(c => c.id === id);
+      if (c) moves.push(() => { drop(o.id); send(id, c, o.p, to, { own, near, vanish: s.kind === "line" }); });
+    }
+  }
+  // What isn't anywhere any more.
+  for (const [id, p] of before) {
+    if (next.has(id) || p.s.kind === "ghost" || p.s.kind === "line" || p.s.c.id !== id || p.s.kind === "unit" && p.s.ids.some(i => next.has(i))) continue;
+    const to = ["hand", "library"].includes(game.gone[id]) && seat[p.s.c.owner];
+    if (to || p.s.kind !== "pile") moves.push(() => send(id, p.s.c, p, to || { ...p, w: p.w * .92 }, { own: true, vanish: true }));
+  }
+  for (const m of moves) m();
+  game.players.forEach((p, i) => { if (drawn && p.life !== drawn.players[i]?.life) nudge(seats[i].querySelector(".life")); });
+}
+const nudge = e => e?.animate([{ scale: 1.22 }, { scale: 1 }], { duration: FAR, easing: SOFT });
+
+function draw(plain = false) {
   shrink();
   $("setup").hidden = !!game; $("game").hidden = !game;
-  if (!game) { viewing = null; $("viewer").close(); return; }
+  const before = game && drawn && !plain && !calm.matches ? look() : null, was = spots;
+  // The mouse is still on it.
+  const under = before && was.board.concat(was.rest).find(s => ["unit", "slot"].includes(s.kind) && s.el.matches(":hover"));
+  if (!before) for (const id of [...ghosts.keys()]) drop(id);
+  spots = { board: [], rest: [] }; seats = [];
+  if (!game) { drawn = null; viewing = null; $("viewer").close(); return; }
   startAttack();
   going = goingOn();
   $("bar").replaceChildren(el("b", "", `Turn ${game.turn}${game.extra_turn ? " (extra)" : ""} · ${game.step}`));
@@ -882,7 +1067,11 @@ function draw() {
   $("time").replaceChildren(drawSigns(null));
   $("me").replaceChildren(drawSeat(game.players[game.me], game.me));
   $("hand").replaceChildren(...game.players[game.me].hand.map(c => {
-    const slot = el("div", "slot"); slot.append(drawCard(c)); return slot; }));
+    const slot = el("div", "slot"), card = drawCard(c);
+    slot.append(card);
+    spots.rest.push({ kind: "slot", c, ids: [c.id], el: slot, probe: card, node: card, tall: 1.4,
+      origin: "calc(var(--hand) / 2) 50%" });
+    return slot; }));
   $("piles").replaceChildren(...piles().map(drawPile));
   drawViewer();
   drawFields();
@@ -929,6 +1118,7 @@ function draw() {
       const line = el("div", "", (c.ability ? `${from ?? "Ability"} — ${c.ability}` : from ? `${from}'s ability` : c.name) + (at.length ? ` → ${at.join(", ")}` : ""));
       enlarges(line, objects.get(c.source) ?? c);
       line.className += " stacked";
+      spots.rest.push({ kind: "line", c, ids: [c.id], el: line, probe: line, node: line });
       line.classList.add(...statesOf(c.id));
       clickable(line, options().filter(o => o.card === c.id), { cards: [c.id] });
       return line;
@@ -944,6 +1134,13 @@ function draw() {
   $("undo").disabled = !game.can_undo;
   $("failed").hidden = !game.failed;
   for (const box of boxes) box.checked = game.automations[box.name];
+  if (under) {
+    const same = spots.board.concat(spots.rest).find(s => s.kind === under.kind && s.c.id === under.c.id);
+    same?.el.classList.add("lifted");
+    requestAnimationFrame(() => requestAnimationFrame(() => same?.el.classList.remove("lifted")));
+  }
+  if (before) settle(before, was);
+  drawn = game;
 }
 
 /** What answers the whole question at once, and what space does then. */
@@ -1014,7 +1211,8 @@ $("close").onclick = closeViewer;
 $("viewer").onclick = e => { if (e.target === $("viewer")) closeViewer(); };
 // With Escape.
 $("viewer").oncancel = e => { e.preventDefault(); closeViewer(); };
-new ResizeObserver(() => { if (game) { drawFields(); fade(); } }).observe($("board"));
+// Not if it was drawn for this size: that would stop what moves.
+new ResizeObserver(() => { if (game && roomNow() !== room) { drawFields(); fade(); } }).observe($("board"));
 $("leave").onclick = () => { if (!busy) { clearTimeout(waiting); game = null; draw(); } };
 addEventListener("keydown", e => {
   if (!game || $("viewer").open || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;

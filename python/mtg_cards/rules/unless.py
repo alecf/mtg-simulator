@@ -12,7 +12,7 @@ from copy import deepcopy
 from ..parse import MADE, Refused, Text, last_rule, listing, more
 from ..ron import Node, Tree, nodes, read, write
 from ..several import THEY, as_well, at_once, everybody, for_all, in_turn, offered, still_can
-from .combat_counter import price
+from .countering import price
 from .persons import PLAIN_VERB, THIRD, as_you, done_by
 
 #: Stand for what happens if it is done, and if it isn't.
