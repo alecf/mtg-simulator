@@ -9,9 +9,8 @@ is in `docs/ARCHITECTURE.md`. What each milestone brought, file by file: `git sh
 No rule is `todo` or `deferred` (`python3 rules/ledger.py report`).
 
 ## Cards
-`uv run mtg-cards status` counts them: 32,473 of the 32,598 cards that tournaments know can be played (28 December
-2026). 29 can't, because the engine lacks what they need: most are about a draft, two are thrown on a table, and for
-the others `status` says what is missing. 96 are open: nobody has read them yet, or the parser refuses them.
+`uv run mtg-cards status` counts them: 32,596 of the 32,598 cards that tournaments know can be played (28 December
+2026). Chaos Orb and Falling Star can't, since they are thrown onto a real table.
 
 - Most are made from their Oracle text if all of it is understood (`python/mtg_cards`), and kept in
   `mtg_sim/library.ron`. The others are written one by one: a file each in `mtg_sim/cards`, or in `crates/cards/data`.
@@ -20,6 +19,9 @@ the others `status` says what is missing. 96 are open: nobody has read them yet,
 - Most definitions that came after the first 16,440 were read against their text, and many were played, also with
   three players. About one to four in 100 were wrong, and were put right. So some mistakes are left, most likely
   in cards that no test plays, and in the first ones, which were read by shape and not one by one.
+- 503 cards that were both written by hand and read by the parser came out differently. All were compared: 89 had a
+  mistake on one side or both, now put right. `uv run mtg-cards coverage` lists those that still differ, in ways that
+  make no difference. After a change to the parser, a new name there is worth a look.
 
 ## Playtester (`python/mtg_playtest`, `docs/PLAYTEST_BRIEF.md`)
 `uv run mtg-playtest`: paste a deck and goldfish it, with undo, the text and picture of each card, tokens with the
@@ -27,9 +29,8 @@ picture that goes with their maker, piles, and what is done without asking ("Aut
 brief is open; the owner put off an AI opponent and two players (there is only a list of seats).
 
 ## Next step
-1. **The open cards.** `uv run mtg-cards pool` lists why cards are refused, `pool --why WORDS` which they are. Nearly
-   every reason is now about a single card, so `/add-cards` is quicker than a new rule of the parser. What
-   `needs:` files ask of the engine comes after that.
+1. **New sets.** `uv run mtg-cards pool` lists which new cards are refused and why, `pool --why WORDS` which they are.
+   `/add-cards` writes single ones.
 2. **Play what no test plays.** `uv run mtg-cards soak --since REV` plays each card that is new since then, a minute at
    a time, and says what broke, got stuck, or did nothing. Then settle each finding by the Oracle text and the rules.
 3. **The rest of the playtester's brief**, once the owner wants it: an AI opponent first.
