@@ -1,0 +1,32 @@
+// Sharkey, Tyrant of the Shire | 1113ec2f
+(name: "Sharkey, Tyrant of the Shire", mana_cost: "{2}{U}{B}", supertypes: [Legendary], types: [Creature], subtypes: ["Avatar", "Rogue"], power: 2, toughness: 4, abilities: [Cant(what: Use(Abilities(of: [Type(Land), ControlledBy(Opponents)], mana: false))), Static(what: [This], does: [GainNonmana(All([Type(Land), ControlledBy(Opponents)]))]), AnyMana(of: Some(Abilities(of: [This])))])
+
+- it has their abilities, for mana of any type
+me: Sharkey, Tyrant of the Shire
+me lands: 1 Mountain
+opp: Pendelhaven; Barbarian Ring; Faceless Haven; Hill Giant
+= me cant activate Sharkey, Tyrant of the Shire
+
+- a color that isn't there
+me: Sharkey, Tyrant of the Shire; Memnite
+me lands: 2 Wastes
+opp: Castle Garenbrig; Shivan Gorge; Skarrg, the Rage Pits
+activate Sharkey, Tyrant of the Shire -> Memnite
+= Memnite 2/2
+= Memnite has trample
+
+- their lands can't, it can, with any mana
+me: Sharkey, Tyrant of the Shire
+me lands: 4 Mountain
+opp: Ghost Quarter; Mishra's Factory; Hill Giant
+= opp cant activate Ghost Quarter #2
+= opp can activate Ghost Quarter
+= opp cant activate Mishra's Factory #2
+
+- their mana abilities still work, and it doesn't have those
+me: Sharkey, Tyrant of the Shire
+opp: Ancient Tomb
+opp hand: Shock
+opp lands: 1 Mountain
+= me cant activate Sharkey, Tyrant of the Shire
+= opp can activate Ancient Tomb

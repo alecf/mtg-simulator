@@ -1,0 +1,28 @@
+// Magus Lucea Kane | ffb61004
+// despite: "you may choose new targets" is `new_targets`
+(name: "Magus Lucea Kane", mana_cost: "{1}{G}{U}{R}", supertypes: [Legendary], types: [Creature], subtypes: ["Human", "Tyranid", "Wizard"], power: 1, toughness: 1, abilities: [Triggered(when: Step(step: BeginCombat, whose: You), body: (targets: [(what: [Type(Creature)])], effects: [PutCounters(kind: "+1/+1", on: Target(0))])), Activated(cost: [Tap], body: (effects: [AddMana([Colorless, Colorless]), Delayed(this_turn: true, next: true, ability: (when: AnyOf([Casts(who: You, what: [HasX]), Activates(who: You, what: [HasX])]), body: (effects: [Copy(what: Triggering, new_targets: true)])))]))])
+
+- the next spell with X, and only that one
+me: Magus Lucea Kane
+me hand: Shock; Blaze; Blaze
+me lands: 9 Mountain
+activate Magus Lucea Kane
+cast Shock -> opp
+= opp life 18
+cast Blaze -> 2; opp; opp
+= opp life 14
+cast Blaze -> 1; opp
+= opp life 13
+
+- its own mana pays for it
+me: Magus Lucea Kane
+me hand: Blaze
+me lands: 2 Mountain
+activate Magus Lucea Kane
+cast Blaze -> 3; opp; opp
+= opp life 14
+
+- an ability with X, for another target
+me: Magus Lucea Kane; Hill Giant; Pyrite Spellbomb; Walking Ballista
+to my combat -> Hill Giant
+= Hill Giant 4/4
