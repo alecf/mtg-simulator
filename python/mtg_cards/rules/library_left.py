@@ -412,33 +412,6 @@ def having_searched(t: Text, m: re.Match[str]) -> list[str]:
 
 
 @first_rule(
-    r"you may search your library for an Aura card with mana value less than or equal to that Aura and with a different name than each Aura you control, put that "
-    r"card onto the battlefield attached to ~, then shuffle"
-)
-def another_aura(t: Text, m: re.Match[str]) -> list[str]:
-    if not t.when.startswith("Moves("):
-        raise Refused(m[0])
-    slot = t.new_slot()
-    forget(t)
-    aura = 'Subtype("Aura")'
-    f = f"{aura}, ManaValue(Le, ManaValue(Triggering)), OtherNameThan(All([{aura}, ControlledBy(You)]))"
-    return [
-        f'May(then: [Search(what: [{f}], slot: "{slot}"), '
-        f'Move(what: Slot("{slot}"), to: Battlefield, attached: Some(This)), Shuffle()])'
-    ]
-
-
-@more("static", r"If you would draw a card, instead ([^\"]+\.)")
-def drawn_otherwise(p: Parser, m: re.Match[str]) -> list[str]:
-    """A card that this draws is the same draw, which this doesn't replace again. [CR 614.5]"""
-    t = Text(p, it="This")
-    does = t.effects(m[1])
-    if t.targets:
-        raise Refused(m[0])
-    return [f"Replace(would: Draw(who: You), does: [Do({listing(does)})])"]
-
-
-@first_rule(
     r"the next time they would draw a card this turn, instead they exile the top card of their library\. They may play it this turn"
 )
 def exiled_instead(t: Text, m: re.Match[str]) -> list[str]:
@@ -502,14 +475,6 @@ def the_strongest(t: Text, m: re.Match[str]) -> list[str]:
         f'Choose(from: [{f}, Power(Eq, Highest(Power, All([{f}])))], slot: "{slot}")',
         f'Move(what: Slot("{slot}"), to: Hand)',
     ]
-
-
-@first_rule(
-    r"sacrifice ~ unless you put (\w+) cards from your graveyard on the bottom of your library"
-)
-def feed_it(t: Text, m: re.Match[str]) -> list[str]:
-    cost = f"OnBottom(what: [In(Graveyard), OwnedBy(You)], count: {t.amount(m[1])})"
-    return [f"MayPay(cost: [{cost}], or_else: [Sacrifice(who: You, what: [This])])"]
 
 
 @first_rule(
@@ -599,24 +564,6 @@ def borrowed(t: Text, m: re.Match[str]) -> list[str]:
 
 
 @first_rule(
-    r"its controller looks at the top card of that opponent's library and exiles it face down\. They may play that card for as long as it remains exiled\. Mana of "
-    r"any type can be spent to cast a spell this way"
-)
-def for_its_controller(t: Text, m: re.Match[str]) -> list[str]:
-    if not t.when.startswith("Damage(") or t.targets:
-        raise Refused(m[0])
-    top, gone = slots(t, 2)
-    forget(t)
-    who = "Controller(Triggering)"
-    return [
-        f'Note(what: Top(of: TriggeringOther), slot: "{top}")',
-        f'Reveal(what: Slot("{top}"), to: {who})',
-        f'Move(what: Slot("{top}"), to: Exile, face_down: (), slot: "{gone}")',
-        f'Rules(who: {who}, rules: [Shows(what: Slot("{gone}"), to: You), MayPlay(what: Slot("{gone}"), any_mana: true)], until: Forever)',
-    ]
-
-
-@first_rule(
     r"(target opponent) looks at the top card of your library, then exiles it face down\. You look at the top two cards of their library, then exile them face "
     r"down\. For each card exiled this way, the player who exiled it may play it for as long as it remains exiled\. Mana of any type can be spent to cast spells "
     r"this way"
@@ -639,27 +586,6 @@ def mind_meld(t: Text, m: re.Match[str]) -> list[str]:
             f'Rules(who: {who}, rules: [{sees}MayPlay(what: Slot("{gone}"), any_mana: true)], until: Forever)'
         )
     return [*out, *ways]
-
-
-@first_rule(
-    r"you may play that card for as long as it remains exiled, and mana of any type can be spent to cast it"
-)
-def with_any_mana(t: Text, m: re.Match[str]) -> list[str]:
-    s = seen(t)
-    if not s.one or s.one.many or s.one.zone != "Exile":
-        raise Refused(m[0])
-    ref = s.did or s.one.ref
-    forget(t)
-    return [f"Rules(rules: [MayPlay(what: {ref}, any_mana: true)], until: Forever)"]
-
-
-@first_rule(
-    r"until end of turn, you may cast a spell from among cards exiled with ~ without paying its mana cost"
-)
-def one_of_those_here(t: Text, m: re.Match[str]) -> list[str]:
-    those = f"Those({t.thing('cards exiled with ~')}, [In(Exile), Not(Type(Land))])"
-    forget(t)
-    return [f"Rules(rules: [MayPlay(what: {those}, once: true, paying: Some([]))])"]
 
 
 @first_rule(
@@ -696,19 +622,6 @@ def up_to_two_spells(t: Text, m: re.Match[str]) -> list[str]:
     ]
 
 
-@first_rule(r"you may cast a (creature) spell from your graveyard this turn")
-def one_from_there(t: Text, m: re.Match[str]) -> list[str]:
-    return [
-        f"Rules(rules: [MayPlayFrom(from: Graveyard, what: {listing(t.filters(m[1]))}, once: true, any_turn: true)])"
-    ]
-
-
-@first_rule(r"you may cast your commander from the command zone without paying its mana cost")
-def lead_for_free(t: Text, m: re.Match[str]) -> list[str]:
-    """What it costs for having been cast before has to be paid. [CR 118.9d, 903.8]"""
-    return ["CastFree(what: Those(Commanders, [In(Command)]))"]
-
-
 # ---- Several players ----
 
 
@@ -735,17 +648,6 @@ def ensnared(t: Text, m: re.Match[str]) -> list[str]:
 
 
 @first_rule(
-    r"~ deals damage to each opponent equal to the number of cards that player has drawn this turn"
-)
-def for_what_they_drew(t: Text, m: re.Match[str]) -> list[str]:
-    slot = t.new_slot()
-    n = f'HowOften(when: Draws(who: Slot("{slot}")))'
-    return [
-        f'ForEach(what: Opponents, slot: "{slot}", do: [Damage(to: Slot("{slot}"), amount: {n})])'
-    ]
-
-
-@first_rule(
     r"(each (?:other )?player|each opponent) may put (an? [^.]*?card) onto the battlefield from their hand"
 )
 def in_the_usual_order(t: Text, m: re.Match[str]) -> list[str]:
@@ -767,11 +669,6 @@ def start_again(t: Text, m: re.Match[str]) -> list[str]:
         "Shuffle(who: Players)",
         "TakeMana(from: Players)",
     ]
-
-
-@more("condition", r"a player has more cards in hand than each other player")
-def one_has_the_most(t: Text, m: re.Match[str]) -> str:
-    return f"Compare(Count({MOST_CARDS}), Eq, N(1))"
 
 
 MOST_CARDS = 'All([Player, HasCards(Hand, Ge, Most(of: Players, each: HandSize(Slot("it"))))])'
@@ -805,13 +702,6 @@ def aligned(t: Text, m: re.Match[str]) -> list[str]:
     each = [f"Exists([In({z}), OwnedBy(You), NameOf(This), Not(Token)])" for z in zones]
     win = f"If(cond: AllOf({listing(each)}), then: [WinGame(You)])"
     return [f"May(then: [Reveal(what: {HAND.format('You')}), {win}])"]
-
-
-@more("condition", r"you (didn't play|played) a card from exile this turn")
-def played_from_exile(t: Text, m: re.Match[str]) -> str:
-    ways = "Casts(who: You, what: [CastFrom(Exile)]), PlaysLand(who: You, from: [Exile])"
-    did = f"Happened(when: AnyOf([{ways}]))"
-    return f"Not({did})" if "didn't" in m[1] else did
 
 
 @more(
@@ -848,9 +738,6 @@ def for_what_was_theirs(t: Text, m: re.Match[str]) -> list[str]:
     ]
 
 
-@first_rule(
-    r"(that player reveals cards from the top of their library until they reveal \w+ [a-z]+ cards, then puts) those cards into their graveyard"
-)
 def all_of_them(t: Text, m: re.Match[str]) -> list[str]:
     """Those that weren't counted as well: there is no rest."""
     return t.effects(f"{m[1]} all cards revealed this way into their graveyard.")
@@ -860,22 +747,6 @@ def all_of_them(t: Text, m: re.Match[str]) -> list[str]:
 def activates_one_of(t: Text, m: re.Match[str]) -> str:
     each = (f"Activates(who: You, word: {w.title()})" for w in (m[1], m[2]))
     return f"AnyOf([{', '.join(each)}])"
-
-
-@first_rule(
-    r"(tap (?:that|target) creature) and it (doesn't untap during its controller's next untap step)"
-)
-def and_stays_so(t: Text, m: re.Match[str]) -> list[str]:
-    return t.effects(f"{m[1][:1].upper()}{m[1][1:]}. It {m[2]}.")
-
-
-@first_rule(
-    r"put the ([a-z]+) cards revealed this way into your hand, then (put the rest of the revealed cards on the bottom of your library in any order)"
-)
-def found_until(t: Text, m: re.Match[str]) -> list[str]:
-    if t.notes.get("revealed until") != f"{m[1]} cards":
-        raise Refused(m[0])
-    return t.effects(f"Put those cards into your hand, then {m[2]}.")
 
 
 @first_rule(r"sacrifice (~|it) unless you return (an? [a-z]+) to its owner's hand")
@@ -947,44 +818,6 @@ def unless_another_pays(p: Parser, m: re.Match[str]) -> list[str]:
     return [f"Replace(would: Draw(who: Players), does: [Do({listing(does)})])"]
 
 
-@first_rule(
-    r"~ deals (\d+) damage to target creature\. Exile up to one target Equipment attached to that creature\. If that creature would die this turn, exile it instead"
-)
-def fiery(t: Text, m: re.Match[str]) -> list[str]:
-    ref = t.target("target creature")
-    out = [f"Damage(to: {ref}, amount: N({m[1]}))"]
-    if ref != "Target(0)":
-        raise Refused(m[0])
-    t.targets.append('(what: [Subtype("Equipment"), AttachedTo([Among(Target(0))])], min: N(0))')
-    t.players.append(False)
-    die = f"Move(what: [Among({ref})], from: Battlefield, to: Graveyard)"
-    return [
-        *out,
-        "Move(what: Target(1), to: Exile)",
-        f"Rules(rules: [Replace(would: {die}, does: [To(zone: Exile)])])",
-    ]
-
-
-@more(
-    "condition",
-    r"one or more of them entered from a graveyard or was cast from a graveyard",
-)
-def any_from_a_grave(t: Text, m: re.Match[str]) -> str:
-    if not re.match(r"Moves\(.*to: Battlefield", t.when) or not t.together:
-        raise Refused(m[0])
-    came = "Happened(when: Moves(from: Graveyard, to: Battlefield), during: Turn)"
-    return f"Is(Those(Triggering, [OneOf([{came}, WasCastFrom(Graveyard)])]), [])"
-
-
-@first_rule(
-    r"search your library for (an? [^.]+? card), (an? [^.]+? card), or (an? [^.]+? card), (reveal it, [^.]+)"
-)
-def one_of_three_kinds(t: Text, m: re.Match[str]) -> list[str]:
-    kinds = [kind_of(t, re.sub(r"^an? ", "", x)) for x in (m[1], m[2], m[3])]
-    either = f"OneOf([{', '.join(f'AllOf({listing(k)})' if len(k) > 1 else k[0] for k in kinds)}])"
-    return found_of(t, either, m[4])
-
-
 def found_of(t: Text, kind: str, then: str) -> list[str]:
     found = t.effects(f"Search your library for a card, {then}.")
     if not found[0].startswith("Search(reveal: true, "):
@@ -992,23 +825,10 @@ def found_of(t: Text, kind: str, then: str) -> list[str]:
     return [found[0].replace("Search(", f"Search(what: [{kind}], ", 1), *found[1:]]
 
 
-@more("value", r"the number of \{S\} spent to cast this spell")
-def snow_spent(t: Text, m: re.Match[str]) -> str:
-    """Mana from a source that is snow. [CR 107.4h]"""
-    return "SpentFrom(of: This, from: [Supertype(Snow)])"
-
-
 @rule(r"you gain (\d+) life for each \{S\} spent to cast this spell")
 def life_for_snow(t: Text, m: re.Match[str]) -> list[str]:
     n = "SpentFrom(of: This, from: [Supertype(Snow)])"
     return [f"GainLife(who: You, amount: {n if m[1] == '1' else f'Times({m[1]}, {n})'})"]
-
-
-@more("event", r"a player mills one or more creature cards")
-def mills_some(t: Text, m: re.Match[str]) -> str:
-    t.together = True
-    t.by_player = True
-    return "Mills(who: Players, what: [Type(Creature)])"
 
 
 @first_rule(
@@ -1039,24 +859,6 @@ def back_at_the_end(t: Text, m: re.Match[str]) -> list[str]:
     return [f"Rules(rules: [Replace(would: {would}, does: [Do([{move}, {later}])])])"]
 
 
-@first_rule(
-    r"(exile the top card of each opponent's library\. You may play those cards for as long as they remain exiled)\. If you cast a spell this way, you may spend "
-    r"mana as though it were mana of any color to cast it"
-)
-def in_any_color(t: Text, m: re.Match[str]) -> list[str]:
-    [*first, last] = t.effects(m[1][:1].upper() + m[1][1:] + ".")
-    if "MayPlay(what: " not in last or last.count("Rules(") != 1:
-        raise Refused(m[0])
-    return [*first, re.sub(r"(MayPlay\(what: Slot\(\"[^\"]+\"\))", r"\1, any_mana: true", last)]
-
-
-@more("condition", r"you didn't cast it from your hand")
-def not_from_hand(t: Text, m: re.Match[str]) -> str:
-    if "[This]" in t.when or not re.match(r"Moves\(.*to: Battlefield", t.when) or t.together:
-        raise Refused(m[0])
-    return "Not(Is(Triggering, [WasCast(You), WasCastFrom(Hand)]))"
-
-
 @rule(r"if any player pays ((?:\{\w+\})+), ([^.]+)")
 def if_somebody_pays(t: Text, m: re.Match[str]) -> list[str]:
     """In turn order, and nobody is asked once one has paid."""
@@ -1083,11 +885,3 @@ def one_or_the_other(t: Text, m: re.Match[str]) -> list[str]:
     kinds = [kind_of(t, re.sub(r"^an? ", "", x)) for x in (m[1], m[2])]
     either = f"OneOf([{', '.join(f'AllOf({listing(k)})' for k in kinds)}])"
     return found_of(t, either, m[3])
-
-
-@more(
-    "event", r"a nonland permanent an opponent owns enters(?: the battlefield)? under your control"
-)
-def theirs_for_you(t: Text, m: re.Match[str]) -> str:
-    t.that_player, t.it = "Owner(Triggering)", "Triggering"
-    return "Moves(what: [Not(Type(Land)), OwnedBy(Opponents), ControlledBy(You)], to: Battlefield)"

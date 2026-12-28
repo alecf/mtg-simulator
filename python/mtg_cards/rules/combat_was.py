@@ -103,14 +103,6 @@ def it_was_fighting(t: Text, m: re.Match[str]) -> list[str]:
     ]  # fmt: skip
 
 
-@rule(r"(?:its|that [a-z]+'s) controller sacrifices another ([^.,]+?)(?: of their choice)?")
-def another_one(t: Text, m: re.Match[str]) -> list[str]:
-    """Not the one that could not be destroyed."""
-    ref = which_left(t, "it")
-    what = [*t.filters(m[1]), f"Not(Among({ref}))"]
-    return [f"Sacrifice(who: Controller({ref}), what: {listing(what)})"]
-
-
 #: What brings up others, that "it" could be as well.
 BRINGS = ("Create(", "Search(", "Reveal(", "Mill(", "ExileTop", "Copy(", "May(", "If(", "Choose(")
 

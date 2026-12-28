@@ -24,22 +24,9 @@ from .statics_types import EACH
 # ---- Descriptions ----
 
 
-@more("filters", r"(.+?) with the same name as ~")
-def of_this_name(t: Text, m: re.Match[str], zone: str | None) -> list[str]:
-    return [*t.filters(m[1], zone), "NameOf(This)"]
-
-
 @more("filters", r"(.+?) that's attached to an? (.+)")
 def worn_by(t: Text, m: re.Match[str], zone: str | None) -> list[str]:
     return [*t.filters(m[1], zone), f"AttachedTo({listing(t.filters(m[2]))})"]
-
-
-@more("filters", r"untapped artifacts, creatures, and lands (you control)")
-def all_untapped(t: Text, m: re.Match[str], zone: str | None) -> list[str]:
-    return [
-        *t.filters(f"untapped permanents {m[1]}", zone),
-        "OneOf([Type(Artifact), Type(Creature), Type(Land)])",
-    ]
 
 
 # ---- What is paid or sacrificed as it enters ----
@@ -214,20 +201,6 @@ def search_for_them(p: Parser, m: re.Match[str]) -> list[str]:
 
 
 # ---- Several at once ----
-
-
-@clause(
-    r"each (.+? you control) has ([a-z ]+), attacks each combat if able, and gets \+X/\+0, where X is (the number of other .+)"
-)
-def all_rush(p: Parser, m: re.Match[str]) -> list[str]:
-    what = listing(Text(p).filters(m[1]))
-    counted = Text(p).filters(m[3].removeprefix("the number of other "))
-    n = f"Count(All({listing([*counted, f'Not(Among({EACH}))'])}))"
-    have = listing(abilities_in(Text(p), m[2]))
-    return [
-        f"Static(what: {what}, does: [Gain({have}), Boost(power: {n})])",
-        f"Must(what: Attack(what: {what}))",
-    ]
 
 
 @line_rule(

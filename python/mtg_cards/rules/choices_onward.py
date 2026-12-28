@@ -772,24 +772,6 @@ def whole_line(p: Parser, m: re.Match[str]) -> list[str]:
 
 PARTS: Table = {
     # Empty the Laboratory
-    "sacrifice X Zombies, then reveal cards from the top of your library until you reveal a number of Zombie creature cards equal to "
-    "the number of Zombies sacrificed this way. Put those cards onto the battlefield and the rest on the bottom of your library in a "
-    "random order": (
-        "",
-        [],
-        [
-            'Sacrifice(who: You, what: [Subtype("Zombie")], count: X, slot: "gone")',
-            when(
-                some('Slot("gone")'),
-                [
-                    f'Note(what: TopUntil(of: You, what: [{CREATURE}, Subtype("Zombie")], count: Count(Slot("gone"))), slot: "all")',
-                    'Reveal(what: Slot("all"))',
-                    f'Move(what: Those(Slot("all"), [{CREATURE}, Subtype("Zombie")]), to: Battlefield)',
-                    'Move(what: Those(Slot("all"), [In(Library)]), to: Library, bottom: true, random: true)',
-                ],
-            ),
-        ],
-    ),
     # Sorceress's Schemes
     "return target instant or sorcery card from your graveyard or exiled card with flashback you own to your hand. Add {R}": (
         "",
@@ -938,23 +920,7 @@ PARTS: Table = {
         ],
     ),
     # Dewdrop Cure
-    "return up to two target creature cards each with mana value 2 or less from your graveyard to the battlefield. If the gift was "
-    "promised, instead return up to three target creature cards each with mana value 2 or less from your graveyard to the battlefield": (
-        "",
-        [f'(what: [{YARD}, {CREATURE}, ManaValue(Le, N(2))], min: N(0), max: If(Paid("Gift"), N(3), N(2)))'],
-        ["Move(what: Target(0), to: Battlefield)"],
-    ),
     # Blood for Bones
-    "return a creature card from your graveyard to the battlefield, then return another creature card from your graveyard to your hand": (
-        "",
-        [],
-        [
-            f'Choose(from: [{YARD}, {CREATURE}], slot: "one")',
-            'Move(what: Slot("one"), to: Battlefield)',
-            f'Choose(from: [{YARD}, {CREATURE}, Not(Among(Slot("one")))], slot: "two")',
-            'Move(what: Slot("two"), to: Hand)',
-        ],
-    ),
 }  # fmt: skip
 
 

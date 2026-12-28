@@ -4,11 +4,9 @@ that a player controls, life totals, turns, players who lose, permanents that ph
 from __future__ import annotations
 
 import re
-from copy import deepcopy
 
 from ..parse import (
     COUNTERS,
-    NUM,
     PLAYER,
     Refused,
     Text,
@@ -18,7 +16,6 @@ from ..parse import (
     more,
     number,
     one_of,
-    own_cost,
     rule,
     words,
 )
@@ -26,7 +23,6 @@ from ..parse import (
 # ---- What things are ----
 
 
-@more("filters", r"(.+?) that(?:'s|'re| is| are) one or more colors( .+)?")
 def colored(t: Text, m: re.Match[str], zone: str | None) -> list[str]:
     return [*t.filters(m[1] + (m[2] or ""), zone), "Not(Colorless)"]
 
@@ -51,14 +47,6 @@ def without_any(t: Text, m: re.Match[str], zone: str | None) -> list[str]:
     """Without any of these."""
     has = [f"Has({k[8:-1]})" for w in words(m[2]) for k in t.cards.keyword(w)]
     return [*t.filters(m[1], zone), f"Not({one_of(has)})"]
-
-
-@more("thing", r"(?:all|each) (.+?) target (player|opponent) controls")
-def all_of_theirs(t: Text, m: re.Match[str]) -> str:
-    those = t.filters(m[1])
-    who = t.target(f"target {m[2]}")
-    t.group = None
-    return f"All({listing([*those, f'ControlledBy({who})'])})"
 
 
 @more("thing", r"~ and (?:all|each) (.+)")
@@ -104,23 +92,7 @@ def two_kinds(t: Text, m: re.Match[str]) -> str:
 # ---- Counters ----
 
 
-@rule(
-    rf"put ({NUM}) ({COUNTERS}) counters? on (each [^.]+?) and ({NUM}) ({COUNTERS}) counters? on (each [^.]+)"
-)
-def on_each_and_on_each(t: Text, m: re.Match[str]) -> list[str]:
-    return [
-        f'PutCounters(kind: "{kind}"{count(n)}, on: {t.thing(what)})'
-        for n, kind, what in ((m[1], m[2], m[3]), (m[4], m[5], m[6]))
-    ]
-
-
 ON_ONE = r"(it|them|that creature|~|up to one target [^.]+|target [^.]+)"
-
-
-@rule(rf"put your choice of an? ({COUNTERS}) counter((?:, an? (?:{COUNTERS}) counter)*),? or an? ({COUNTERS}) counter on {ON_ONE}")  # fmt: skip
-def counter_of_choice(t: Text, m: re.Match[str]) -> list[str]:
-    kinds = [m[1], *re.findall(rf"an? ({COUNTERS}) counter", m[2]), m[3]]
-    return choose_counter(t, kinds, t.thing(m[4]))
 
 
 @rule(
@@ -146,64 +118,12 @@ def choose_counter(t: Text, kinds: list[str], what: str) -> list[str]:
     ]
 
 
-@rule(rf"for each (.+? in your graveyard), put an? ({COUNTERS}) counter on (each [^.]+)")
-def one_on_each_for_each(t: Text, m: re.Match[str]) -> list[str]:
-    return [f'PutCounters(kind: "{m[2]}", count: {t.each(m[1])}, on: {t.thing(m[3])})']
-
-
 # ---- Players: life, turns, winning and losing ----
-
-
-@rule(rf"({PLAYER}) (wins?|loses?) the game")
-def wins(t: Text, m: re.Match[str]) -> list[str]:
-    who = t.player(m[1])
-    if m[2].startswith("w"):
-        if who in ("Players", "Opponents"):
-            raise Refused("several winners")
-        return [f"WinGame({who})"]
-    return [f"LoseGame({who})"]
-
-
-@rule(r"each (opponent|player) who (controls|doesn't control) an? (.+?) loses the game")
-def without_it_they_lose(t: Text, m: re.Match[str]) -> list[str]:
-    who = "Opponent" if m[1] == "opponent" else "Player"
-    how = "Ge, N(1)" if m[2] == "controls" else "Eq, N(0)"
-    return [f"LoseGame(All([{who}, Controls({listing(t.filters(m[3]))}, {how})]))"]
-
-
-@rule(rf"(your|(?:{PLAYER})'s) life total becomes (\d+|.+)")
-def life_total(t: Text, m: re.Match[str]) -> list[str]:
-    who = t.player("you" if m[1] == "your" else m[1].removesuffix("'s"))
-    return [f"SetLife(who: {who}, to: {number(m[2]) if m[2].isdigit() else t.value(m[2])})"]
 
 
 @rule(r"(?:you )?control (target (?:player|opponent)) during that player's next turn")
 def their_next_turn(t: Text, m: re.Match[str]) -> list[str]:
     return [f"ControlNextTurn(who: {t.target(m[1])})"]
-
-
-@rule(rf"(?:({PLAYER}) )?takes? (an|two|three) extra turns? after this one(?: for each (.+))?")
-def more_turns(t: Text, m: re.Match[str]) -> list[str]:
-    who = t.player(m[1]) if m[1] else "You"
-    if m[3] and m[2] != "an":
-        raise Refused(m[0])
-    n = f", count: {t.each(m[3])}" if m[3] else count(m[2])
-    inside = f"{'' if who == 'You' else f'who: {who}'}{n}".removeprefix(", ")
-    return [f"ExtraTurn({inside})"]
-
-
-@rule(rf"({PLAYER}) skips? (?:your|their) next (untap|draw|upkeep) step")
-def skips_step(t: Text, m: re.Match[str]) -> list[str]:
-    would = f"Step(step: {m[2].title()}, whose: {t.player(m[1])})"
-    return [f"Rules(rules: [Replace(would: {would}, next: Time, does: [Do([])])], until: Forever)"]
-
-
-@rule(r"((?:any number of|up to \w+|two) target (?:players|opponents)) each (.+)")
-def each_target_player(t: Text, m: re.Match[str]) -> list[str]:
-    if t.targets or t.that_player:
-        raise Refused(m[0])
-    t.target(m[1])
-    return t.clause(f"that player {m[2]}")
 
 
 @rule(
@@ -242,52 +162,6 @@ def hands_and_graveyards(t: Text, m: re.Match[str]) -> list[str]:
 
 
 @rule(
-    r"((?:up to \w+ )?(?:other |two other )?target .+? you control) phase out at the beginning of the next end step"
-)
-def phase_out_later(t: Text, m: re.Match[str]) -> list[str]:
-    what, slot = t.target(m[1]), t.new_slot()
-    return [
-        f'Note(what: {what}, slot: "{slot}")',
-        "Delayed(ability: (when: Step(step: End, whose: Players), body: (effects: "
-        f'[Phase(out: Slot("{slot}"))])))',
-    ]
-
-
-@rule(r"(each .+? you control) deals damage equal to its power to (.+)")
-def each_deals(t: Text, m: re.Match[str]) -> list[str]:
-    those = t.thing(m[1])
-    if m[2] == "each opponent":
-        to = "Opponents"
-    elif re.match(r"target ", m[2]):
-        to = t.target(m[2])
-    else:
-        raise Refused(m[0])
-    return [f'Damage(source: {those}, to: {to}, amount: Power(Slot("source")))']
-
-
-@rule(r"(target .+?) gets \+X/\+X or -X/-X until end of turn, where X is (.+)")
-def more_or_less(t: Text, m: re.Match[str]) -> list[str]:
-    what, n, slot = t.target(m[1]), t.value(m[2]), t.new_slot()
-    ways = (("+X/+X", n), ("-X/-X", f"Times(-1, {n})"))
-    return [
-        f'ChooseWord(from: Named(["+X/+X", "-X/-X"]), slot: "{slot}")',
-        *(
-            f'If(cond: Chose("{slot}", "{w}"), then: [Lasting(what: {what},'
-            f" does: [Boost(power: {v}, toughness: {v})])])"
-            for w, v in ways
-        ),
-    ]
-
-
-@rule(r"(target .+?) doesn't untap during its controller's next untap step")
-def stays_as_it_is(t: Text, m: re.Match[str]) -> list[str]:
-    what = t.target(m[1])
-    return [
-        f"Rules(rules: [Cant(what: UntapInStep([Among({what})]))], until: AfterUntap(Controller({what})))"
-    ]
-
-
-@rule(
     r"(destroy all .+? target opponent controls)\. ~ deals damage to that player equal to their total power"
 )
 def and_their_power(t: Text, m: re.Match[str]) -> list[str]:
@@ -301,30 +175,6 @@ def and_their_power(t: Text, m: re.Match[str]) -> list[str]:
         *does,
         'Damage(to: Target(0), amount: Stored("power"))',
     ]
-
-
-@rule(r"((?:draw|create|sacrifice|discard|mill) [^.]+)\. When you do, (?:if ([^,.]+), )?(.+)")
-def when_you_do(t: Text, m: re.Match[str]) -> list[str]:
-    """What is done first is no choice, but if it is impossible nothing triggers. [CR 603.12]"""
-    if t.targets:
-        raise Refused(m[0])
-    then = deepcopy(t)
-    then.it, then.targets, then.players = "This", [], []
-    if re.search(r"\b(?:it|its|that|those|them|they|this way)\b", m[3]):
-        raise Refused(f"what it is about: {m[3]!r}")
-    if not m[2]:
-        body = then.body(m[3].rstrip(".") + ".")
-        does = f"Reflexive(body: {body})"
-    else:
-        # Asked as it triggers, and again as it resolves. [CR 603.4]
-        cond = then.condition(m[2])
-        effects = then.effects(m[3].rstrip(".") + ".")
-        body = then.finish([f"If(cond: {cond}, then: {listing(effects)})"])
-        does = f"If(cond: {cond}, then: [Reflexive(body: {body})])"
-    if re.match(r"(?:draw|create|mill) ", m[1]):
-        return [*t.effects(m[1] + "."), does]
-    paid = own_cost(t, m[1])
-    return [f"MayPay(must: true, cost: {listing(paid)}, then: [{does}])"]
 
 
 @rule(r"each (opponent|player) chooses (?:from among the (.+?) they control )?(an? \w+(?:, an? \w+)*,? and an? \w+)(?: from among the (.+?) they control)?, then sacrifices the rest")  # fmt: skip
@@ -360,7 +210,6 @@ def sacrifices_greatest(t: Text, m: re.Match[str]) -> list[str]:
     ]
 
 
-@more("filters", r"(.+?) with lesser (mana value|power|toughness)")
 def lesser(t: Text, m: re.Match[str], zone: str | None) -> list[str]:
     """Than the spell that was just cast."""
     if not t.when.startswith("Casts(") or t.unclear or t.targets:

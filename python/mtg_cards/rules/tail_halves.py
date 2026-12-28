@@ -28,16 +28,6 @@ def half_a_hand(t: Text, m: re.Match[str]) -> list[str]:
     return [f"Discard(who: You, count: {half('HandSize(You)', m[1])})"]
 
 
-@rule(r"mill half your library, rounded (up|down)")
-def half_a_library(t: Text, m: re.Match[str]) -> list[str]:
-    return [f"Mill(who: You, count: {half('CardsIn(Library, You)', m[1])})"]
-
-
-@rule(r"discard a number of cards equal to (.+)")
-def discard_so_many(t: Text, m: re.Match[str]) -> list[str]:
-    return [f"Discard(who: You, count: {t.value(m[1])})"]
-
-
 # ---- One of those that did something at the same time ----
 
 

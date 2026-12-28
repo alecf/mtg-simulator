@@ -1,0 +1,21 @@
+// Diseased Vermin | a4b52ca1
+(name: "Diseased Vermin", mana_cost: "{2}{B}", types: [Creature], subtypes: ["Rat"], power: 1, toughness: 1, abilities: [Triggered(when: Damage(source: [This], to: [Player], combat_only: true), body: (effects: [PutCounters(kind: "infection", on: This)])), Triggered(when: Step(step: Upkeep, whose: You), body: (targets: [(what: [Opponent, HurtBy(This)])], effects: [Damage(to: Target(0), amount: Counters("infection", This))]))])
+
+- a counter each time
+me: Diseased Vermin
+attack Diseased Vermin
+= opp life 19
+to opp main
+= Diseased Vermin infection 1
+to my main
+= opp life 18
+attack Diseased Vermin
+to opp main
+to my main
+= opp life 15
+
+- nobody was hurt
+me: Diseased Vermin (infection 3)
+to opp main
+to my main
+= opp life 20

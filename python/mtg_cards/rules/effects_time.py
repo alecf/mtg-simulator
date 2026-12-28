@@ -15,60 +15,13 @@ from .effects_values import one
 SUSPENDED = 'In(Exile), Has(Suspend), HasCounter("time")'
 
 
-@more(
-    "target", r"(.*\b)?target (nonland )?permanent( with a time counter on it)? or suspended card"
-)
-def permanent_or_suspended(t: Text, m: re.Match[str]) -> str:
-    """[CR 702.62b]"""
-    if m[1]:
-        raise Refused(m[0])
-    here = ["In(Battlefield)"]
-    if m[2]:
-        here.append("Not(Type(Land))")
-    if m[3]:
-        here.append('HasCounter("time")')
-    t.targets.append(f"(what: [OneOf([AllOf({listing(here)}), AllOf([{SUSPENDED}])])])")
-    t.players.append(False)
-    return f"Target({len(t.targets) - 1})"
-
-
 GAINS = (
     r"(?:(?:,? and|\.) [Ii]t gains suspend|"
     r"\. If (?:it|that card|the exiled card) doesn't have suspend, it gains suspend)"
 )
 
 
-@rule(rf"exile (.+?) (?:with|and put) ({NUM}) time counters on it{GAINS}")
-def suspends(t: Text, m: re.Match[str]) -> list[str]:
-    """[CR 702.62a]"""
-    what, slot = t.moving(m[1]), t.new_slot()
-    if what.startswith(("All(", "Each(")) or "max" in "".join(t.targets):
-        raise Refused(m[0])
-    return [
-        f'Move(what: {what}, to: Exile, counters: [("time", {t.amount(m[2])})], slot: "{slot}")',
-        f'Lasting(what: Those(Slot("{slot}"), [Not(Has(Suspend))]), '
-        "does: [Gain([Keyword(SuspendOnly)])], until: Forever)",
-    ]
-
-
 # ---- What paid for it ----
-
-
-@more("thing", r"each creature that convoked (?:it|~)")
-def that_convoked(t: Text, m: re.Match[str]) -> str:
-    return 'PaidWith("Convoke")'
-
-
-@more("value", r"the number of creatures that convoked (?:it|~)")
-def how_many_convoked(t: Text, m: re.Match[str]) -> str:
-    """Also those that have left since."""
-    return 'Count(PaidWith("Convoke"))'
-
-
-@more("filters", r"(.+?) that (crewed|saddled) (?:it|~) this turn")
-def that_crewed(t: Text, m: re.Match[str]) -> list[str]:
-    """[CR 702.122c, 702.171c]"""
-    return [*t.filters(m[1]), f"TappedFor({'Crew' if m[2] == 'crewed' else 'Saddle'}, This)"]
 
 
 OLD = {"modular": "Modular", "level up": "LevelUp", "fading": "Fading", "vanishing": "Vanishing"}
@@ -127,24 +80,6 @@ def when_it_is(t: Text, it: str, word: str, what: str, does: str) -> str:
 
 
 # ---- Counters of two kinds ----
-
-
-@rule(
-    rf"return (target [^.\"]+? card from your graveyard) to the battlefield with an? ({COUNTERS}) counter "
-    rf"and an? ({COUNTERS}) counter on it"
-)
-def with_two_kinds(t: Text, m: re.Match[str]) -> list[str]:
-    what = t.target(m[1])
-    kinds = ", ".join(f'("{kind_of(k)}", N(1))' for k in (m[2], m[3]))
-    return [f"Move(what: {what}, to: Battlefield, counters: [{kinds}])"]
-
-
-@rule(rf"put its (?:({COUNTERS}) )?counters on (~|target [^.\"]+|that creature)")
-def its_counters(t: Text, m: re.Match[str]) -> list[str]:
-    """As many as it had. [CR 122.8]"""
-    kind = f'kind: "{kind_of(m[1])}", ' if m[1] else ""
-    of = one(t, "it")
-    return [f"SameCounters({kind}of: {of}, on: {t.thing(m[2])})"]
 
 
 @rule(r"mill (a card|two cards) for each ([^.\"]+)")

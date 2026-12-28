@@ -22,15 +22,6 @@ def aim(t: Text, *what: str, more_: str = "") -> None:
     t.players.append(False)
 
 
-# ---- Cards in a hand ----
-
-
-@rule(r"(target opponent|target player) discards half the cards in their hand, rounded up")
-def half_a_hand(t: Text, m: re.Match[str]) -> list[str]:
-    who = t.player(m[1])
-    return [f"Discard(who: {who}, count: Half(of: HandSize({who}), up: true))"]
-
-
 # ---- Spells and abilities ----
 
 
@@ -57,9 +48,6 @@ def exchanged_for_spell(t: Text, m: re.Match[str]) -> list[str]:
         'May(then: [ExchangeControl(what: Each([This, Triggering]), slot: "exchanged"), '
         'If(cond: Is(Slot("exchanged"), []), then: [ChangeTargets(what: Triggering, how: New)])])'
     ]
-
-
-# ---- Tokens and copies ----
 
 
 # ---- What each player's library or permanents give ----

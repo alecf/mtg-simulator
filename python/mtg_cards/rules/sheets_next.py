@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import re
 
-from ..parse import Parser, Refused, Text, listing, more, rule
+from ..parse import Parser, Refused, Text, more, rule
 from .library import first_rule
 
 
@@ -15,50 +15,6 @@ def with_its_mana(t: Text, m: re.Match[str]) -> str:
     event = t.event(f"you cast {m[1]}")
     t.provided.append("Compare(SpentFrom(of: Triggering, from: [This]), Ge, N(1))")
     return event
-
-
-@rule(r"~ deals damage equal to the excess to any target other than that permanent")
-def onto_another(t: Text, m: re.Match[str]) -> list[str]:
-    if t.much != "TriggeringAmount" or not str(t.when).startswith("Excess("):
-        raise Refused(m[0])
-    t.targets.append("(what: [AnyTarget, Not(Among(Triggering))])")
-    t.players.append(False)
-    return [f"Damage(to: Target({len(t.targets) - 1}), amount: TriggeringAmount)"]
-
-
-@first_rule(
-    r"you may have that player gain control of ~ until end of turn\. If you do, untap ~, goad it, and it can't "
-    r"be sacrificed this turn\. If you don't, convert it"
-)
-def lent(t: Text, m: re.Match[str]) -> list[str]:
-    if t.that_player != "TriggeringPlayer":
-        raise Refused(m[0])
-    then = [
-        "Lasting(what: This, does: [Control(TriggeringPlayer)])",
-        "Untap(This)",
-        "Lasting(what: This, does: [Goaded], until: NextTurn(You))",
-        "Rules(rules: [Cant(what: BeSacrificed([Among(This)]))])",
-    ]
-    return [f"May(then: {listing(then)}, or_else: [Transform(This)])"]
-
-
-@rule(
-    r"reveal up to (\w+) nonland cards from your hand\. For each of those cards that has the same mana value as "
-    r"another card revealed this way, (create a Treasure token)"
-)
-def pairs_of_a_kind(t: Text, m: re.Match[str]) -> list[str]:
-    """Three alike are three such cards."""
-    from ..parse import number
-
-    [make] = t.effects(m[2] + ".")
-    other = 'Those(Slot("it"), [Not(Among(Slot("each"))), ManaValue(Eq, ManaValue(Slot("each")))])'
-    return [
-        f"Choose(from: [In(Hand), OwnedBy(You), Not(Type(Land))], min: N(0), max: {number(m[1])}, "
-        'slot: "it")',
-        'Reveal(what: Slot("it"))',
-        f'ForEach(what: Slot("it"), slot: "each", do: [If(cond: Compare(Count({other}), Ge, N(1)), '
-        f"then: [{make}])])",
-    ]
 
 
 @rule(r"put that many \+1/\+1 counters on ~")

@@ -56,10 +56,3 @@ def remove_some(t: Text, m: re.Match[str]) -> Costs:
 def again_with(p: Parser, m: re.Match[str]) -> list[str]:
     """Not with warp: the engine lets that be used only from the hand."""
     return [f"MayCastFrom(zones: [Graveyard], word: {m[1].title()})"]
-
-
-@line_rule(r"Spend only (white|blue|black|red|green) mana on X\.")
-def one_color_on_x(p: Parser, m: re.Match[str]) -> list[str]:
-    if not p.card_x:
-        raise Refused(m[0])
-    return [f"XOnly({m[1].title()})"]

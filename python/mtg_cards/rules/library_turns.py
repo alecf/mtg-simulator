@@ -55,7 +55,6 @@ def discard_drawn(t: Text, m: re.Match[str]) -> list[str]:
     ]
 
 
-@more("value", r"the difference")
 def difference(t: Text, m: re.Match[str]) -> str:
     """How many are missing, by the condition of the ability: "if you have fewer than eight cards in hand"."""
     cond = t.notes.get("only if", "")
@@ -65,20 +64,6 @@ def difference(t: Text, m: re.Match[str]) -> str:
 
 
 # ---- Whoever a permanent belonged to ----
-
-THING = r"(?:permanent|creature|artifact|enchantment|land|planeswalker)"
-
-
-@more("condition", rf"you controlled (?:that|the) {THING}")
-def was_yours(t: Text, m: re.Match[str]) -> str:
-    """Of the only target, as it was."""
-    objects = [i for i, player in enumerate(t.players) if not player]
-    if len(objects) != 1 or "In(" in t.targets[objects[0]]:
-        raise Refused(m[0])
-    many = re.search(r"max: (?!N\(1\))", t.targets[objects[0]])
-    if many:
-        raise Refused(m[0])
-    return f"Is(Target({objects[0]}), [ControlledBy(You)])"
 
 
 @more("player", r"that player or that (?:planeswalker|permanent|creature)'s controller")
@@ -94,16 +79,6 @@ def player_or_controller(t: Text, m: re.Match[str]) -> str:
         raise Refused(m[0])
     t.subject = f"Controller(Target({found[0]}))"
     return t.subject
-
-
-@more("player", r"[Tt]he player")
-def the_same_player(t: Text, m: re.Match[str]) -> str:
-    """Whoever did the sentence before."""
-    who = seen(t).one.of if seen(t).one else ""  # type: ignore[union-attr]
-    if not who or who == "You" or several(who):
-        raise Refused(m[0])
-    t.subject = who
-    return who
 
 
 # ---- From outside the game ----

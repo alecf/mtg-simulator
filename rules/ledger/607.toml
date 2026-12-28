@@ -359,6 +359,7 @@ code = [
   "crates/engine/src/eval.rs::all_refs",
   "crates/engine/src/eval.rs::links",
   "crates/engine/src/event.rs",
+  "crates/engine/src/event.rs::move_object",
   "crates/engine/src/layers.rs::apply_effect",
   "crates/engine/src/layers.rs::changed_copy",
   "crates/engine/src/layers.rs::settle",
