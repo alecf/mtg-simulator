@@ -256,6 +256,15 @@ def test_an_older_page_answers_nothing() -> None:
     assert app.handle("settings", {"show_mana": True, "now": old["now"]})["game"]
 
 
+def test_the_click_after_an_error_counts() -> None:
+    app = App()
+    shown = app.handle("new", {"deck": BURN})
+    with pytest.raises(ValueError):
+        app.handle("pick", {"index": 99, "now": shown["now"]})
+    after = app.handle("pick", {"index": 1, "now": shown["now"]})
+    assert after["game"] != shown["game"]
+
+
 def test_the_server() -> None:
     server = make_server(0)
     threading.Thread(target=server.serve_forever, daemon=True).start()

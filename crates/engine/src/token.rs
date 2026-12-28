@@ -420,6 +420,7 @@ impl Predefined {
                         paying: None,
                         word: None,
                         any_mana: false,
+                        most: None,
                         name: None,
                     }))],
                     until: Until::EndOfTurn,
