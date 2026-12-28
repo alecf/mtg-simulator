@@ -460,7 +460,7 @@ def what_it_swallowed(p: Parser, m: re.Match[str]) -> list[str]:
     r"You may cast ([A-Z]\w+) creature spells from among cards you own exiled with ~\. If you cast a spell this way, that creature enters with a finality counter on it\."
 )
 def dug_up(p: Parser, m: re.Match[str]) -> list[str]:
-    these = f'[Among({IMPRINTED}), OwnedBy(You), {CREATURE}, Subtype("{m[1]}")]'
+    these = f'[Among({IMPRINTED}), OwnedBy(You), {CREATURE}, Subtype("{m[1]}"), Not(Type(Land))]'
     final = 'Replace(would: Enter(), does: [Counters(kind: "finality")])'
     return [f"MayPlayFrom(from: Exile, what: {these}, gains: [Gain([{final}])])"]
 

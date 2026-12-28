@@ -63,7 +63,8 @@ LINES: dict[str, list[str]] = {
         triggered(
             "AnyOf([Moves(what: [Type(Creature), Other], from: Battlefield, to: Graveyard), "
             + ", ".join(
-                f"Moves(what: [Type(Creature)], from: {z}, to: Graveyard)"
+                # The copy of a spell isn't a card. [CR 111.7]
+                f"Moves(what: [Type(Creature), Not(SpellCopy)], from: {z}, to: Graveyard)"
                 for z in ("Library", "Hand", "Stack", "Exile", "Command")
             )
             + ", Moves(what: [Type(Creature), OwnedBy(You)], from: Graveyard)])",
@@ -292,7 +293,8 @@ LINES: dict[str, list[str]] = {
             'Lasting(what: Slot("made"), does: [Gain([Keyword(Haste), Triggered(when: Moves(what: [This], '
             "from: Battlefield, to: Graveyard), body: (effects: [Draw(who: You)]))])], until: Forever)",
             "Delayed(ability: (when: Step(step: End, whose: Players), body: (effects: ["
-            'Sacrifice(who: You, what: [Among(Slot("made"))])])))',
+            # All of them, if something made more than one. [CR 614.1a]
+            'Sacrifice(who: You, what: [Among(Slot("made"))], count: N(1000))])))',
             targets="(what: [Type(Creature), Other, ControlledBy(You)])",
             more=SLOW,
         )
