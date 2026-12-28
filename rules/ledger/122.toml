@@ -20,6 +20,7 @@ tests = [
   "crates/cards/tests/rules/counters.rs::power_and_toughness",
   "crates/cards/tests/rules/details.rs::a_player_with_so_many",
   "crates/cards/tests/rules/details.rs::counters_on_something_that_is_gone",
+  "crates/cards/tests/rules/most_played_more.rs::a_counter_of_the_chosen_kind",
   "crates/cards/tests/rules/planes.rs::aretopolis",
   "crates/cards/tests/rules/wanted_costs.rs::countered_and_put_off",
   "crates/cards/tests/rules/wanted_last.rs::counters_from_among_several",

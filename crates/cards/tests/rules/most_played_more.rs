@@ -187,7 +187,8 @@ fn twice_the_x() {
 // A copy has the same X. An ability counts if its cost has {X}, and only then. [CR 707.10, 602.1a]
 #[test]
 fn copies_of_what_has_an_x() {
-    let s = scene().battlefield(A, "Bloom; Pump; 5 Forest").hand(A, "Blaze").start(A, PrecombatMain);
+    let s =
+        scene().battlefield(A, "Bloom; Pump; 5 Forest").hand(A, "Blaze").start(A, PrecombatMain);
     let mut s = s;
     s.begin_cast(A, "Blaze").x(2).target(&["B"]).pay().resolve().resolve().resolve();
     assert_eq!((s.life(B), s.stack().len()), (16, 0));
@@ -283,7 +284,8 @@ fn up_to_that_many_among_them() {
 // [CR 101.2, 707.10]
 #[test]
 fn an_ability_that_is_not_copied() {
-    let s = scene().battlefield(A, "Mimic; Tapper; 4 Forest").hand(A, "Twice").start(A, PrecombatMain);
+    let s =
+        scene().battlefield(A, "Mimic; Tapper; 4 Forest").hand(A, "Twice").start(A, PrecombatMain);
     let mut s = s;
     s.activate("Tapper").activate("Mimic");
     s.x(2);
@@ -317,7 +319,8 @@ fn not_countered_by_blue_spells() {
 fn all_players_hit_at_once() {
     let s = three().battlefield(A, "Captain; 3 Pirate").start(A, DeclareAttackers);
     let mut s = s;
-    let pirates: Vec<_> = s.game.battlefield().iter().copied().filter(|o| s.name(*o) == "Pirate").collect();
+    let pirates: Vec<_> =
+        s.game.battlefield().iter().copied().filter(|o| s.name(*o) == "Pirate").collect();
     assert_eq!(pirates.len(), 3);
     s.attack_at(&[("Pirate", "B"), ("Pirate#2", "B"), ("Pirate#3", "C")]);
     s.to(CombatDamage);
