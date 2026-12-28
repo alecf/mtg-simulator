@@ -128,6 +128,16 @@ def test_a_spirit_for_what_your_spell_exiles() -> None:
     """)  # fmt: skip
 
 
+def test_no_spirit_for_what_pays_a_cost() -> None:
+    """It isn't the ability that exiles it, but the player who pays. [CR 118.1]"""
+    play("Ranar the Ever-Watchful", """
+    me: Ranar the Ever-Watchful; City of Shadows; Memnite
+    activate City of Shadows -> Memnite
+    = me exile Memnite
+    = me count Spirit 1
+    """)  # fmt: skip
+
+
 def test_a_hero_becomes_an_angel_and_a_god() -> None:
     """As many counters as are exiled together, whatever kind they are."""
     play("Hero of Bretagard", """

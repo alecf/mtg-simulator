@@ -179,7 +179,8 @@ static COUNTERS: LazyLock<Vec<(CounterKind, Arc<Replace>)>> = LazyLock::new(|| {
         [Effect::RemoveCounters { kind, count, from: Ref::This, up_to: false }].into()
     };
     let destroyed = Would::Destroy { what: itself(), by_effect: true };
-    let damaged = Would::Damage { by: vec![], to: itself(), combat: None, whole: true };
+    let damaged =
+        Would::Damage { by: vec![], to: itself(), combat: None, whole: true, caused_by: vec![] };
     let died = Would::Move {
         what: itself(),
         from: Some(Zone::Battlefield),
@@ -598,15 +599,18 @@ impl Game {
                 (fits && is(*obj, what)).then(|| object(*obj))
             }
             (
-                Would::Damage { by, to, combat, .. },
+                Would::Damage { by, to, combat, caused_by, .. },
                 Event::Damage { source, target, amount, combat: now },
             ) => {
                 let fits = *amount > 0 && combat.is_none_or(|c| c == *now);
+                let cause = || self.at_work().and_then(|(o, _)| o);
+                let fits =
+                    fits && (caused_by.is_empty() || cause().is_some_and(|o| is(o, caused_by)));
                 // Without a word about either, both have to be within range. [CR 801.13b]
                 let near = |e| self.reaches(s.you, s.source, e);
                 let any = by.is_empty() && to.is_empty();
                 let fits = fits && (!any || near((*source).into()) && near(*target));
-                (fits && on((*source).into(), by) && on(*target, to)).then(|| Cause {
+                (fits && self.is_source_like(*source, by, s) && on(*target, to)).then(|| Cause {
                     player: target.player(),
                     other: Some(*target),
                     amount: *amount as i32,
@@ -889,7 +893,7 @@ impl Game {
                 self.back(m.obj).is_some_and(|c| special(c) || c.is_aura())
             }
             // "It's an Aura enchantment with enchant creature you control". [CR 303.4f, 614.12]
-            Event::Move(m) if m.being.as_ref().is_some_and(|l| l.makes_aura()) => true,
+            Event::Move(m) if m.being.as_ref().is_some_and(|l| l.changes_aura()) => true,
             // "Lands played this way enter tapped." [CR 614.12]
             Event::Move(m) if m.being.as_ref().is_some_and(|l| gains_entering(&l.does)) => true,
             // Whatever it has lost where it is now.
@@ -914,8 +918,49 @@ impl Game {
             matches!(c, Cant::PreventDamage { by, combat: when, to }
                 if (to.is_empty() || self.has_qualities(target, to, &s))
                     && when.is_none_or(|w| w == combat)
-                    && (by.is_empty() || self.has_qualities(source.into(), by, &s)))
+                    && self.is_source_like(source, by, &s))
         })
+    }
+    /// Whether this is a source of damage like that. Some are colorless as a source, whatever
+    /// color they have themselves, which matters if this is about sources and not about creatures
+    /// or spells. [CR 609.7]
+    pub(crate) fn is_source_like(&self, source: ObjId, what: &[Filter], s: &Scope) -> bool {
+        if what.is_empty() {
+            return true;
+        }
+        let colorless = self.working(&[Has::ColorlessSources]).any(|w| {
+            matches!(w.ability, Ability::ColorlessSources(these)
+                if self.has_qualities(source.into(), these, &w.scope()))
+        });
+        let about_it =
+            |f: &Filter| matches!(f, Filter::Type(_) | Filter::Subtype(_) | Filter::Spell);
+        if !colorless || what.iter().any(about_it) {
+            return self.has_qualities(source.into(), what, s);
+        }
+        let what: Vec<_> = what.iter().map(|f| self.for_colorless(f, s)).collect();
+        self.has_qualities(source.into(), &what, s)
+    }
+    /// What is left to find out for something that is colorless.
+    fn for_colorless(&self, f: &Filter, s: &Scope) -> Filter {
+        let settled = |yes| if yes { Filter::AllOf(vec![]) } else { Filter::OneOf(vec![]) };
+        let each = |v: &[Filter]| v.iter().map(|f| self.for_colorless(f, s)).collect();
+        match f {
+            Filter::Color(_)
+            | Filter::Multicolored
+            | Filter::SharesColor(_)
+            | Filter::NotedColor(_) => settled(false),
+            Filter::Colorless => settled(true),
+            Filter::ColorCount(cmp, n) => settled(cmp.holds(0, self.value(n, s, None))),
+            Filter::Chosen(slot) => match self.chosen_quality(slot, s) {
+                Filter::Color(_) => settled(false),
+                Filter::OneOf(v) => Filter::OneOf(each(&v)),
+                other => other,
+            },
+            Filter::Not(f) => Filter::Not(Box::new(self.for_colorless(f, s))),
+            Filter::OneOf(v) => Filter::OneOf(each(v)),
+            Filter::AllOf(v) => Filter::AllOf(each(v)),
+            other => other.clone(),
+        }
     }
 
     /// Apply what can be applied, one effect at a time, until there is nothing more. False if
@@ -1541,6 +1586,23 @@ impl Game {
                         add_capped(m.counters.entry(kind.clone()).or_default(), n);
                     }
                 }
+                Instead::CountersLike(of) => {
+                    used = 1;
+                    let kinds = self.counter_kinds(of, &scope);
+                    let counters = if let Event::Move(m) = &mut item.event
+                        && m.entry.is_none()
+                        && m.to == Zone::Battlefield
+                    {
+                        &mut m.counters
+                    } else if let Some(x) = entry_of(&mut item.event) {
+                        &mut x.counters
+                    } else {
+                        continue;
+                    };
+                    for kind in kinds {
+                        *counters.entry(CounterKind::new(&kind)).or_default() += 1;
+                    }
+                }
                 // [CR 616.1b]
                 Instead::Under(who) => {
                     used = 1;
@@ -1831,7 +1893,7 @@ impl Game {
             let o = e.object().expect("only objects");
             matches!(self.obj(o).kind, ObjKind::Ability(_))
         };
-        all.retain(|e| !ability(e) && self.has_qualities(*e, what, s));
+        all.retain(|e| !ability(e) && e.object().is_some_and(|o| self.is_source_like(o, what, s)));
         all
     }
 }

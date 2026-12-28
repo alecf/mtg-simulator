@@ -1,0 +1,12 @@
+// Charmed Pendant | fe961057
+(name: "Charmed Pendant", mana_cost: "{4}", types: [Artifact], abilities: [Activated(cost: [Tap, Do(does: [Mill(who: You, count: N(1), slot: "milled")], needs: [In(Library), OwnedBy(You)])], body: (effects: [AddManaCost(of: PaidWith("milled"), colored: true)]))])
+
+- its colors
+me: Charmed Pendant
+me lands: 1 Wastes
+me library: Lightning Bolt
+me hand: Shock
+activate Charmed Pendant
+= me graveyard Lightning Bolt
+cast Shock -> opp
+= opp life 18

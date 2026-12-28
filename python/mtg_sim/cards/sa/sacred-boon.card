@@ -1,0 +1,28 @@
+// Sacred Boon | 6c800d67
+(name: "Sacred Boon", mana_cost: "{1}{W}", types: [Instant], abilities: [Spell(targets: [(what: [Type(Creature)])], effects: [Rules(rules: [Replace(would: Damage(to: [Among(Target(0))]), next: Some(Damage(N(3))), does: [Prevent(None), Also([Remember(slot: "all", value: Sum([Stored("all"), Stored("prevented")])), Link("all")])])]), Note(what: Target(0), slot: "it"), Delayed(ability: (when: Step(step: End, whose: Players), body: (effects: [PutCounters(kind: "+0/+1", on: Slot("it"), count: Stored("all"))])))])])
+
+- two and then one more
+me: Hill Giant
+me hand: Sacred Boon; Shock; Shock
+cast Sacred Boon -> Hill Giant
+cast Shock -> Hill Giant
+= Hill Giant 3/3
+cast Shock -> Hill Giant
+= Hill Giant damage 1
+to my end
+= Hill Giant 3/6
+
+- nothing prevented
+me: Hill Giant
+me hand: Sacred Boon
+cast Sacred Boon -> Hill Giant
+to my end
+= Hill Giant 3/3
+
+- once
+me: Hill Giant
+me hand: Sacred Boon; Shock
+cast Sacred Boon -> Hill Giant
+cast Shock -> Hill Giant
+to my end
+= Hill Giant 3/5
