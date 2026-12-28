@@ -1,0 +1,27 @@
+// Oblivious Bookworm | ab523c04
+(name: "Oblivious Bookworm", mana_cost: "{G}{U}", types: [Creature], subtypes: ["Human", "Wizard"], power: 2, toughness: 3, abilities: [Triggered(when: Step(step: End, whose: You), body: (effects: [May(then: [Draw(who: You), If(cond: Not(AnyOf([Happened(when: Moves(what: [FaceDown, ControlledBy(You)], to: Battlefield)), Happened(when: TurnedFaceUp(what: [], by: Some(You)))])), then: [Discard(who: You)])])]))])
+
+- nothing happened
+me: Oblivious Bookworm
+to end -> yes
+= me graveyard Wastes
+= me hand none
+
+- one entered face down
+me: Oblivious Bookworm
+me hand: Soul Summons
+cast Soul Summons
+to end -> yes
+= me hand Wastes
+
+- one turned up
+me: Oblivious Bookworm
+me hand: Soul Summons
+me library: Memnite
+cast Soul Summons
+to end -> no
+to opp main
+activate Memnite
+to my main
+to end -> yes
+= me graveyard Soul Summons; Wastes

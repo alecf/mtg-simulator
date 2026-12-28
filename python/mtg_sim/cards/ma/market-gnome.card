@@ -1,0 +1,22 @@
+// Market Gnome | 195ba9a7
+(name: "Market Gnome", mana_cost: "{W}", types: [Artifact, Creature], subtypes: ["Gnome"], power: 0, toughness: 3, abilities: [Triggered(when: Moves(what: [This], from: Battlefield, to: Graveyard), body: (effects: [GainLife(who: You, amount: N(1)), Draw(who: You)])), Triggered(when: Moves(what: [This], from: Battlefield, to: Exile), provided: Announcing(word: Craft), body: (effects: [GainLife(who: You, amount: N(1)), Draw(who: You)]))])
+
+- it dies
+me: Market Gnome
+opp hand: Lightning Bolt
+opp cast Lightning Bolt -> Market Gnome
+= me life 21
+= me hand Wastes
+
+- for a craft ability
+me: Market Gnome; Clay-Fired Bricks
+activate Clay-Fired Bricks
+= me life 21
+= me hand Wastes
+
+- for something else
+me: Market Gnome
+opp hand: Swords to Plowshares
+opp cast Swords to Plowshares -> Market Gnome
+= me life 20
+= me hand none
