@@ -61,6 +61,7 @@ tests = [
   "crates/cards/tests/rules/counters.rs::counters_with_nowhere_to_go",
   "crates/cards/tests/rules/examples.rs::a_spell_whose_target_is_illegal",
   "crates/cards/tests/rules/insets.rs::an_adventure_without_a_target",
+  "crates/cards/tests/rules/interface.rs::a_target_that_is_gone_has_a_name",
   "crates/cards/tests/rules/mode_keywords.rs::awaken_with_another_target",
   "crates/cards/tests/rules/more_ways.rs::damage_divided_evenly",
   "crates/cards/tests/rules/most_played_more.rs::it_resolves_without_its_target",
