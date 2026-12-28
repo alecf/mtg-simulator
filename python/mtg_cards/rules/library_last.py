@@ -196,6 +196,14 @@ def is_plotted(t: Text, m: re.Match[str]) -> list[str]:
 
 
 @first_rule(
+    r"(you may exile an? [^.]*?card from among them\. If you do, it becomes plotted\.) (Put the rest [^.]+)"
+)
+def plotted_from_among(t: Text, m: re.Match[str]) -> list[str]:
+    """The rest is put there whether one was exiled or not."""
+    return [*t.effects(m[1][0].upper() + m[1][1:]), *t.effects(f"{m[2]}.")]
+
+
+@first_rule(
     r"put (two) cards from your hand both on top of your library or both on the bottom of your library"
 )
 def both_there(t: Text, m: re.Match[str]) -> list[str]:

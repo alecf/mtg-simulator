@@ -513,7 +513,7 @@ LINES: dict[str, list[str]] = {
             ENTERS,
             'Note(what: Owner(Target(0)), slot: "they")',
             'Move(what: Target(0), to: Exile, slot: "first")',
-            'Search(of: Slot("they"), zones: [Library, Graveyard, Hand], what: [NameOf(Target(0))], max: N(999), slot: "more")',
+            'Search(of: Slot("they"), zones: [Library, Graveyard, Hand], what: [NameOf(Target(0))], max: N(999), up_to: true, slot: "more")',
             'Move(what: Slot("more"), to: Exile, slot: "rest")',
             'Shuffle(who: Slot("they"))',
             'Note(what: Each([Slot("first"), Slot("rest")]), slot: "all")',
@@ -1451,7 +1451,7 @@ LINES: dict[str, list[str]] = {
             when(
                 f"Compare(TypesAmong(All([{YARD}])), Ge, N(4))",
                 [
-                    f"Search(of: Target(0), zones: [Library, Graveyard, Hand], what: [NameOf({IT})], max: N(999), slot: \"more\")",
+                    f"Search(of: Target(0), zones: [Library, Graveyard, Hand], what: [NameOf({IT})], max: N(999), up_to: true, slot: \"more\")",
                     'Move(what: Slot("more"), to: Exile)',
                     "Shuffle(who: Target(0))",
                 ],
