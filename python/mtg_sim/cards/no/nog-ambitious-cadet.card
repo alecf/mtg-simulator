@@ -1,0 +1,40 @@
+// Nog, Ambitious Cadet | 77edd7f5
+(name: "Nog, Ambitious Cadet", mana_cost: "{B}{G}", supertypes: [Legendary], types: [Creature], subtypes: ["Ferengi", "Rogue"], power: 2, toughness: 2, abilities: [Keyword(Menace), Activated(cost: [Mana("{1}")], body: (effects: [If(cond: Is(This, [Subtype("Rogue")]), then: [Lasting(what: This, does: [Subtypes(types: ["Ferengi", "Scout"]), Base(power: N(3), toughness: N(4)), Gain([Triggered(when: Tapped(what: [This]), body: (effects: [Act(act: Surveil, count: N(2))]))])], until: Forever)])])), Activated(cost: [Mana("{3}")], body: (effects: [If(cond: Is(This, [Subtype("Scout")]), then: [Lasting(what: This, does: [Subtypes(types: ["Ferengi", "Officer"]), Gain([MayPlayFrom(from: Graveyard, what: [Type(Land)]), MoreLands(1)])], until: Forever)])]))])
+
+- a Scout
+me: Nog, Ambitious Cadet
+me library: Shock; Memnite; Hill Giant
+activate Nog, Ambitious Cadet #1
+= Nog, Ambitious Cadet 3/4
+= Nog, Ambitious Cadet is Scout
+= Nog, Ambitious Cadet isnt Rogue
+attack Nog, Ambitious Cadet -> Shock
+= me graveyard Shock
+= me unseen Hill Giant
+to opp main
+= Nog, Ambitious Cadet 3/4
+
+- an Officer
+me: Nog, Ambitious Cadet
+me graveyard: Forest; Island; Memnite
+activate Nog, Ambitious Cadet #1
+activate Nog, Ambitious Cadet #2
+= Nog, Ambitious Cadet is Officer
+= Nog, Ambitious Cadet isnt Scout
+play Forest
+play Island
+= me graveyard Memnite
+
+- not a Scout yet
+me: Nog, Ambitious Cadet
+me graveyard: Forest
+activate Nog, Ambitious Cadet #2
+= me cant play Forest
+= Nog, Ambitious Cadet 2/2
+
+- not a Rogue any more
+me: Nog, Ambitious Cadet
+activate Nog, Ambitious Cadet #1
+activate Nog, Ambitious Cadet #2
+activate Nog, Ambitious Cadet #1
+= Nog, Ambitious Cadet isnt Scout
