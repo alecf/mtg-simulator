@@ -11,7 +11,7 @@ use crate::{
     eval::Scope,
     event::Event,
     state::{Attacker, Cause, Game, Object, Step},
-    types::{Entity, ObjId},
+    types::{Entity, ObjId, PlayerId},
 };
 
 /// Events that happened at the same time.
@@ -206,7 +206,7 @@ impl Game {
                 };
                 then.events.iter().any(|e| match e {
                     Event::Attack { attackers, .. } => attackers.iter().any(|(id, at)| {
-                        at.player().is_some_and(|q| whom.contains(&q)) && by(*id) == p
+                        at.player().is_some_and(|q| whom.contains(&q)) && by(*id) == Some(p)
                     }),
                     _ => false,
                 })

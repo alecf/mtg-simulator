@@ -1068,6 +1068,7 @@ impl Game {
                 Spending::Activate(v) => Spending::Activate(all(v)),
                 Spending::Word(k) => Spending::Word(*k),
                 Spending::ForX => Spending::ForX,
+                Spending::NotGeneric => Spending::NotGeneric,
                 Spending::Special { of, what } => Spending::Special { of: *of, what: all(what) },
                 Spending::Except(e) => {
                     let one = self.settled_spending(std::slice::from_ref(e), s);
