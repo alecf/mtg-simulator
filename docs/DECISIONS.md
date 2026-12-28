@@ -506,6 +506,19 @@ decklist) until a card has been brought in without being shown.
 - **An option that begins with choosing something** (608.2d) can't be chosen if there are fewer things to
   choose from than it says, also if nobody else can see that.
 
+## Single cards whose texts leave something open
+- **"Could block"** (Sorrow's Path, General Jarkeld) asks what 509.1a and 509.1b ask when blockers are declared. So
+  a creature that has become tapped couldn't block, unless something lets tapped creatures block, though it goes on
+  blocking what it blocks now (506.4b).
+- **"Other players can't gain control of them"** (Guardian Beast) stops an effect that would give control as it begins
+  (101.2). One that began while the Beast was tapped goes on when it untaps, since control has been gained already, and
+  one that was stopped doesn't begin later (611.2c).
+- **Charmed Pendant** isn't a mana ability, since its cost moves a card from a library (605.1a). It uses the stack. A
+  ruling says otherwise, but the rules as they are now win over rulings.
+- **"Are colorless sources of damage"** (Ghostly Flame) counts for protection, prevention, and whatever else asks about a
+  source of damage. What asks about a red spell or a black creature that deals damage still finds one: they keep their
+  colors, as the rulings say.
+
 ## Playtester
 - **The first version is far smaller than its brief**, as the owner asked: goldfishing only, no AI opponent,
   a skeleton for two players. So it is one HTML page and Python's own HTTP server, without FastAPI, React,
@@ -702,6 +715,9 @@ Known, and left as it is, because it is rare or would cost much:
   paid for with the right target may not be offered. Mavinda, the only such card, says {8} more for each spell and {8} less
   with such a target, for which the search is hopeful.
 - **A companion that asks for a larger deck** (Yorion) takes the smallest deck to be 60 cards, also in a Limited game.
+- **What a permanent could produce** (106.7) takes account of five different effects like "white instead of any other
+  color" at most, and leaves out what a sixth would add. Only Hall of Gemstone, False Dawn, and Quarum Trench Gnomes have
+  one: it takes four Halls with different colors in one turn, though Hall is a world enchantment, and both of the others.
 - **Work that is too much ends the game** (`bounds.rs`) as `Aborted`, though by the rules it would go on.
 
 ## What has happened this turn
