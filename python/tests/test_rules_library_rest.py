@@ -349,7 +349,7 @@ def test_what_shares_the_name_of_a_spell() -> None:
           opp graveyard: {grave}
           me hand: 2 Divination
           cast Divination ...
-          opp cast {name} -> Divination{"; Divination" if gone else ""}
+          opp cast {name} -> Divination{"; Divination; Divination" if gone else ""}
           = me hand {"none" if gone else "Divination"}
           = me exile {"2 Divination" if gone else "none"}
         """)
