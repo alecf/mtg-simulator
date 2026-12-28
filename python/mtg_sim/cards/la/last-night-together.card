@@ -1,0 +1,18 @@
+// Last Night Together | fed815b4
+// untested: that no third one can be chosen; everything else has been left out in turn, and a test failed
+(name: "Last Night Together", mana_cost: "{3}{R}{G}", types: [Sorcery], abilities: [Spell(targets: [(what: [Type(Creature)], min: N(2), max: N(2))], effects: [Untap(Target(0)), PutCounters(kind: "+1/+1", count: N(2), on: Target(0)), Lasting(what: Target(0), does: [Gain([Keyword(Vigilance), Keyword(Indestructible), Keyword(Haste)])]), If(cond: AnyOf([During(PrecombatMain), During(PostcombatMain)]), then: [Extra(what: [Combat]), Rules(rules: [Cant(what: Attack(what: [Not(Among(Target(0)))]))], until: DuringNextPhase)])])])
+
+- only they attack in that combat, and all in the next one
+me: Hill Giant (tapped); Gray Ogre (sick); Memnite
+me hand: Last Night Together
+cast Last Night Together -> Hill Giant; Gray Ogre
+= Hill Giant 5/5
+= Hill Giant untapped
+to my combat
+= me cant attack Memnite
+attack Hill Giant; Gray Ogre
+= opp life 11
+to my combat
+= me can attack Memnite
+attack Memnite
+= opp life 10

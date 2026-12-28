@@ -1,0 +1,24 @@
+// Telekinesis | bbbed9ac
+(name: "Telekinesis", mana_cost: "{U}{U}", types: [Instant], abilities: [Spell(targets: [(what: [Type(Creature)])], effects: [Tap(Target(0)), Rules(rules: [Replace(would: Damage(by: [Among(Target(0))], combat: true), does: [Prevent(None)])]), Rules(rules: [Cant(what: UntapInStep([Among(Target(0))]))], until: AfterUntapsOf(Target(0), N(2)))])])
+
+- two of its controller's untap steps
+me hand: Telekinesis
+opp: Hill Giant
+start: opp upkeep
+cast Telekinesis -> Hill Giant
+= Hill Giant tapped
+to opp upkeep
+= Hill Giant tapped
+to opp upkeep
+= Hill Giant tapped
+to opp upkeep
+= Hill Giant untapped
+
+- an attacker
+me hand: Telekinesis
+opp: Hill Giant; Memnite
+start: opp main
+opp attack Hill Giant; Memnite ...
+cast Telekinesis -> Hill Giant
+to opp end
+= me life 19
