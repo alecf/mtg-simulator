@@ -75,7 +75,7 @@ const CARDS: &str = r#"[
     Activated(cost: [Mana("{1}")], body: (effects: [AddMana([White]),
       If(cond: Compare(TimesActivated, Ge, N(2)), then: [GainLife(who: You, amount: N(1))])]))]),
   (name: "Count", mana_cost: "{0}", types: [Sorcery], abilities: [
-    CountsAsCast("bears", Count(All([Type(Creature), ControlledBy(You)]))),
+    NotesNumber(name: "bears", number: Count(All([Type(Creature), ControlledBy(You)]))),
     Spell(targets: [(what: [Player])], effects: [Damage(to: Target(0), amount: AsCast("bears"))])]),
   (name: "Twice", mana_cost: "{0}", types: [Instant], abilities: [
     Spell(targets: [(what: [In(Stack)])], effects: [Copy(what: Target(0))])]),

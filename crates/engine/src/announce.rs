@@ -1365,6 +1365,7 @@ impl Game {
                     options.push(Choice::AllModes);
                 }
                 let enough = n >= min
+                    || m.optional && n == 0
                     || other.as_ref().is_some_and(|(o, ..)| n >= o.min) && with_cost(chosen);
                 if !enough && options.is_empty() {
                     return self.fail(*f);
@@ -1394,6 +1395,10 @@ impl Game {
                     if choice == Choice::AllModes {
                         f.announced.modes = every;
                         f.announced.paid.extend(all_for.map(|name| (name, 1)));
+                    }
+                    // [CR 603.3c, 700.2b]
+                    if m.optional && f.announced.modes.is_empty() {
+                        return self.fail(*f);
                     }
                     // Carried out in printed order. [CR 700.2d, 608.2c, 702.42b]
                     f.announced.modes.sort_unstable();
@@ -1801,13 +1806,32 @@ impl Game {
             }
             // [CR 601.2d]
             Stage::Divide(p, t) => {
+                let slot: crate::card::Slot = format!("#total {p} {t}").as_str().into();
                 let part = &mut f.announced.parts[p];
                 let among = part.targets[t].clone();
+                let spec = &part.body.targets[t];
+                // "Up to that many": the number comes first.
+                let most = spec.divide.as_ref().filter(|_| spec.up_to && !among.is_empty());
+                if let Some(most) = most
+                    && !f.announced.numbers.contains_key(&slot)
+                {
+                    let (min, max) = (among.len() as u32, self.count(most, &scope) as u32);
+                    let n = if min >= max { Some(min) } else { self.take_number() };
+                    f.stage = Stage::Divide(p, t);
+                    if let Some(n) = n {
+                        f.announced.numbers.insert(slot, n as i32);
+                        return self.frames.push(Frame::Announce(f));
+                    }
+                    self.frames.push(Frame::Announce(f));
+                    let kind = Kind::Number { min, max };
+                    return self.ask(player, Reason::Amount, kind);
+                }
                 let shares = match &part.body.targets[t].divide {
                     Some(total) if !among.is_empty() => match self.take_division() {
                         Some(shares) => shares,
                         None => {
-                            let total = self.count(total, &scope) as u32;
+                            let fixed = f.announced.numbers.get(&slot).map(|n| *n as u32);
+                            let total = fixed.unwrap_or_else(|| self.count(total, &scope) as u32);
                             self.frames.push(Frame::Announce(f));
                             let kind = Kind::Divide {
                                 total,
@@ -1868,11 +1892,13 @@ impl Game {
                 // How things are once it has been cast. [CR 601.2i]
                 if let What::Cast { .. } = f.what {
                     let noted = self.chars(obj).abilities.iter().filter_map(|a| match a {
-                        Ability::CountsAsCast(name, n) => {
-                            Some((crate::eval::noted_as_cast(name), self.value(n, &scope, None)))
-                        }
+
                         Ability::NotesAsCast { name, only_if } if self.holds(only_if, &scope) => {
                             Some((crate::eval::noted_as_cast(name), 1))
+                        }
+                        Ability::NotesNumber { name, number } => {
+                            let number = self.value(number, &scope, None);
+                            Some((crate::eval::noted_as_cast(name), number))
                         }
                         _ => None,
                     });
