@@ -15,7 +15,7 @@ import json
 import random
 import re
 from collections import Counter
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from dataclasses import asdict, dataclass, field, replace
 from typing import Any, Literal
 
@@ -156,6 +156,8 @@ RESOLVING = {
     "May", "MayPay", "NewTargets", "NewWord", "OldWord", "PickCounter", "Reroll", "Sacrifice", "Search",
     "Separate", "StickerOn", "Vote", "WhichSticker", "WhichTarget",
 }  # fmt: skip
+#: How many names are shown at once, when any card can be named.
+MOST_NAMES = 60
 #: Where passing leads to, as somebody would say it.
 PLACES = {
     "Untap": "untap",
@@ -823,8 +825,10 @@ class Session:
             for n, p, count in found
         ]
 
-    def view(self, player: int) -> Json:
-        """Everything the page of this player gets. It is made only from their observation."""
+    def view(self, player: int, sought: str | None = None) -> Json:
+        """Everything the page of this player gets. It is made only from their observation.
+
+        Of all the names there are, only the first with `sought` in them, if that is given."""
         o = json.loads(self._game.observe(player))
         cards = self._cards(o)
         behind = json.loads(self._game.abilities_behind(player))
@@ -893,9 +897,15 @@ class Session:
             if d["reason"] == "Mulligan" and (real := self._decision())["reason"] != "Mulligan":
                 n = variant(real["kind"])[1]["min"]
                 text = f"Take another mulligan? If you keep, you put {n} card{'s' * (n > 1)} back"
+            every = self._next(d)
+            some: Sequence[int] = range(len(every))
+            found = len(every)
+            named = variant(d["kind"])[0] == "Name" and found > MOST_NAMES
+            if sought is not None and named:
+                some, found = with_names(variant(d["kind"])[1]["names"], sought)
             options = [
-                {**label(p, cards, player, ask), "mana": self._just_mana(d, p, cards)}
-                for p in self._next(d)
+                {**label(every[i], cards, player, ask), "mana": self._just_mana(d, every[i], cards)}
+                for i in some
             ]
             picked = self._picked(d)
             blocked = Counter(p.get("attacker") for p in picked)
@@ -906,13 +916,14 @@ class Session:
             priority = d["reason"] == "Priority"
             if priority and self._passing is None:
                 self._passing = self._where_passing_leads(player)
+            first = primary(d["reason"], options)
             question = {
                 "text": f"{asks}: {text}" if asks else text,
                 "priority": priority,
                 "mulligan": d["reason"] == "Mulligan",
                 "options": options,
                 # The option that goes on, which space takes, and what it is called if it passes.
-                "primary": primary(d["reason"], options),
+                "primary": None if first is None else some[first],
                 "passing": self._passing if priority else None,
                 "started": bool(self._picks),
                 "attack": variant(d["kind"])[0] == "Attack",
@@ -920,6 +931,9 @@ class Session:
                 "targets": d["reason"] == "Targets",
                 "picked": picked,
             }
+            if sought is not None and named:
+                # Where each is among all, which is how it is picked, and how many there are.
+                question |= {"places": list(some), "found": found, "sought": sought}
             if question["attack"]:
                 # All attacks there could be, to be chosen in any order, and those that must be.
                 pairs = variant(d["kind"])[1]["pairs"]
@@ -976,6 +990,16 @@ class Session:
             return False
         ability = self._activated(option, cards)
         return ability is not None and is_just_mana(ability)
+
+
+def with_names(names: list[str], sought: str) -> tuple[list[int], int]:
+    """Where the first names like this are, those that begin with it before others, and how many
+    there are."""
+    sought = sought.strip().lower()
+    found = [i for i, name in enumerate(names) if sought in name.lower()]
+    if sought:
+        found.sort(key=lambda i: not names[i].lower().startswith(sought))
+    return found[:MOST_NAMES], len(found)
 
 
 def primary(reason: str, options: list[Json]) -> int | None:
