@@ -989,32 +989,6 @@ LINES: dict[str, list[str]] = {
             f"(what: [{CREATURE}])",
         )
     ],
-    "Untap target creature and gain control of it until end of turn. That creature gains haste until end of turn. If {W} was spent to "
-    'cast this spell, the creature gains "Whenever ~ deals combat damage, you gain that much life" until end of turn.': [
-        spell(
-            [
-                "Untap(Target(0))",
-                lasting("Target(0)", "Control(You)"),
-                lasting("Target(0)", "Gain([Keyword(Haste)])"),
-                when(
-                    "Compare(ManaSpent(White), Ge, N(1))",
-                    [
-                        lasting(
-                            "Target(0)",
-                            "Gain(["
-                            + triggered(
-                                "Damage(source: [This], combat: true)",
-                                ["GainLife(who: You, amount: TriggeringAmount)"],
-                                more_="together: true, to_all: true, ",
-                            )
-                            + "])",
-                        )
-                    ],
-                ),
-            ],
-            f"(what: [{CREATURE}])",
-        )
-    ],
     "{G}, {T}: Choose target opponent who controls more creatures than you do as you activate this ability. Create a 2/2 green Beast "
     "creature token.": [
         keeper(
