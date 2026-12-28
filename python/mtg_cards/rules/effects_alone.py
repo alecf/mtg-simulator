@@ -6,6 +6,8 @@ from __future__ import annotations
 import re
 
 from ..parse import COUNTERS, Parser, Refused, Text, line_rule, listing, more, rule
+from ..ron import read, write
+from ..several import everybody
 from .effects_values import one
 
 EVERY = "count: N(1000)"
@@ -104,16 +106,17 @@ EITHER = "|".join(WAY)
     r"didn't(?: sacrifice a permanent or discard a card this way)?"
 )
 def or_be_hit(t: Text, m: re.Match[str]) -> list[str]:
-    """All of them have chosen before anybody is dealt damage, and that is dealt to all at once. [CR 101.4]"""
+    """All of them choose, then they discard and sacrifice at the same time, and then the damage is dealt to all
+    at once. [CR 101.4]"""
     if bool(m[3]) == bool(m[4]) or m[1] == m[2]:
         raise Refused(m[0])
     n = f"N({int(m[3])})" if m[3] else "Power(This)"
     cost = f"OneOf([[{WAY[m[1]]}], [{WAY[m[2]]}]])"
-    note = 'Note(what: Each([Slot("hit"), Slot("they")]), slot: "hit")'
-    return [
-        f'ForEach(what: Opponents, slot: "they", do: [MayPay(who: Slot("they"), cost: [{cost}], or_else: [{note}])])',
-        f'Damage(to: Slot("hit"), amount: {n})',
-    ]
+    hit = f'Damage(to: Slot("they"), amount: {n})'
+    does = everybody(
+        t, "Opponents", [read(f'MayPay(who: Slot("they"), cost: [{cost}], or_else: [{hit}])')]
+    )
+    return [write(e) for e in does]
 
 
 @rule(

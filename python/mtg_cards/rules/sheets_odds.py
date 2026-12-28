@@ -105,13 +105,18 @@ def cast_one_keep_one(t: Text, m: re.Match[str]) -> list[str]:
 def each_looks(t: Text, m: re.Match[str]) -> list[str]:
     kinds = [listing(kind_of(t, x)) for x in (m[2], m[3])]
     each, top, slot = t.new_slot(), t.new_slot(), t.new_slot()
+    all_, seen = t.new_slot(), t.new_slot()
     who = f'Slot("{each}")'
     return [
         f'ForEach(what: Players, slot: "{each}", do: [Note(what: Top(of: {who}, count: {number(m[1])}), slot: "{top}"), '
         f'Reveal(what: Slot("{top}"), to: {who}), Choose(who: {who}, from: [In(Library), Among(Slot("{top}"))], '
-        f'min: N(0), max: N(2), together: [OneEach([{", ".join(kinds)}])], slot: "{slot}"), Reveal(what: Slot("{slot}")), '
-        f'Move(what: Slot("{slot}"), to: Hand), '
-        f'Move(what: Those(Slot("{top}"), [In(Library)]), to: Library, bottom: true, random: true)])'
+        f'min: N(0), max: N(2), together: [OneEach([{", ".join(kinds)}])], slot: "{slot}"), '
+        f'Note(what: Each([Slot("{all_}"), Slot("{slot}")]), slot: "{all_}"), '
+        f'Note(what: Each([Slot("{seen}"), Slot("{top}")]), slot: "{seen}")])',
+        # Nobody shows anything before all have chosen. [CR 101.4]
+        f'Reveal(what: Slot("{all_}"))',
+        f'Move(what: Slot("{all_}"), to: Hand)',
+        f'Move(what: Those(Slot("{seen}"), [In(Library)]), to: Library, bottom: true, random: true)',
     ]
 
 
