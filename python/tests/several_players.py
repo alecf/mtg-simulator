@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Mapping, Sequence
-from typing import Any
+from typing import Any, Literal
 
 from mtg_playtest import script
 from mtg_playtest.session import Session, variant
@@ -50,7 +50,13 @@ class Several(script.Table):
     """Picks are as in `script.GUIDE`, with `p0`, `p1`, ... for players. `2:yes` is only for the
     player with that number."""
 
-    def __init__(self, *sides: Mapping[str, Any], active: int = 0, step: str = "main") -> None:
+    def __init__(
+        self,
+        *sides: Mapping[str, Any],
+        active: int = 0,
+        step: str = "main",
+        commander: Literal["Commander"] | None = None,
+    ) -> None:
         known: dict[str, Any] = {}
         there = [
             Side(
@@ -66,7 +72,7 @@ class Several(script.Table):
         ]
         at: Any = script.STEPS[step]
         position = Position(there, active=active, step=at, turn=len(sides) * 2 + 1, ordered=True)
-        self.whole = Game(position, auto_forced=False, check_invariants=True)
+        self.whole = Game(position, auto_forced=False, check_invariants=True, commander=commander)
         self.session = Asks(self.whole)  # type: ignore[assignment]
         self.players = range(len(sides))
         self.asked, self.lines = [], []
