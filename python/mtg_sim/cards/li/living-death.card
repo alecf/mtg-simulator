@@ -1,5 +1,5 @@
 // Living Death | 91ce5fc3
-(name: "Living Death", mana_cost: "{3}{B}{B}", types: [Sorcery], abilities: [Spell(effects: [Move(what: All([In(Graveyard), Type(Creature)]), to: Exile, slot: "exiled"), Sacrifice(who: Players, what: [Type(Creature)], count: Count(All([Type(Creature)]))), Move(what: Slot("exiled"), to: Battlefield, under: Owner)])])
+(name: "Living Death", mana_cost: "{3}{B}{B}", types: [Sorcery], abilities: [Spell(effects: [Move(what: All([In(Graveyard), Type(Creature)]), to: Exile, slot: "exiled"), Sacrifice(who: Players, what: [Type(Creature)], count: Count(All([Type(Creature)]))), Move(what: Slot("exiled"), to: Battlefield, under: Owner, put_by: Owner(Slot("it")))])])
 
 - everybody's
 me: Hill Giant; Memnite; Mind Stone

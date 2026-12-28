@@ -144,9 +144,9 @@ def targeted_by_ability_of(t: Text, m: re.Match[str]) -> str:
 
 @more("event", r"a player puts (an? [^,]+) onto the battlefield")
 def anybody_puts(t: Text, m: re.Match[str]) -> str:
-    """Under whose control it enters. "That player" is who that is."""
+    """Whoever does it, under whose control it enters doesn't matter."""
     when = t.event(f"{m[1]} enters")
-    if t.together or not when.startswith("Moves("):
+    if t.together or not re.fullmatch(r"Moves\(.*\bto: Battlefield\)", when):
         raise Refused(m[0])
-    t.that_player = "Controller(Triggering)"
-    return when
+    t.that_player = "TriggeringPlayer"
+    return when.removesuffix(")") + ", put_by: Players)"

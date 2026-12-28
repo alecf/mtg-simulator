@@ -126,6 +126,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/as_it_began.rs::whether_a_library_can_be_searched",
+  "crates/cards/tests/rules/auras.rs::attaching_an_aura_to_something_else",
   "crates/cards/tests/rules/copies.rs::cytoshape",
   "crates/cards/tests/rules/corners.rs::choosing_to_discard_or_mill",
   "crates/cards/tests/rules/costs.rs::an_impossible_option_during_resolution",
@@ -404,10 +405,12 @@ tests = [
 hash = "618686472930"
 status = "implemented"
 code = [
+  "crates/engine/src/event.rs::putter",
   "crates/engine/src/resolve.rs::begin_resolving",
 ]
 tests = [
   "crates/cards/tests/rules/casting.rs::casting_a_creature",
+  "crates/cards/tests/rules/the_rest.rs::who_puts_it_onto_the_battlefield",
 ]
 
 ["608.3b"]

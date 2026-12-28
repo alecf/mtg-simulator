@@ -16,6 +16,7 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/event.rs",
+  "crates/engine/src/event.rs::putter",
   "crates/engine/src/event.rs::take_returning",
   "crates/engine/src/leaving.rs::commit_aside",
   "crates/engine/src/resolve.rs",
@@ -26,6 +27,7 @@ tests = [
   "crates/cards/tests/rules/corners.rs::exiling_itself_until_it_leaves",
   "crates/cards/tests/rules/most_played_rest.rs::until_an_opponent_is_the_monarch",
   "crates/cards/tests/rules/multiplayer.rs::exiled_until_their_priest_leaves",
+  "crates/cards/tests/rules/the_rest.rs::nobody_puts_back_what_was_exiled_until_then",
   "crates/cards/tests/rules/triggers.rs::back_to_the_hand",
   "crates/cards/tests/rules/triggers.rs::exiled_until_it_leaves",
   "crates/cards/tests/rules/triggers.rs::two_banisher_priests",

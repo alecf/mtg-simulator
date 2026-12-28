@@ -3,6 +3,7 @@
 import json
 import random
 import threading
+import typing
 import urllib.error
 import urllib.request
 
@@ -11,7 +12,7 @@ import pytest
 import mtg_sim
 from mtg_playtest.decks import Imported, read
 from mtg_playtest.server import App, make_server
-from mtg_playtest.session import Session
+from mtg_playtest.session import QUESTIONS, Session, label
 from mtg_playtest.wording import is_just_mana
 from mtg_sim import _native
 
@@ -291,3 +292,90 @@ def test_the_server() -> None:
     finally:
         server.shutdown()
         server.server_close()
+
+
+# ---- What is beside the deck ----
+
+
+def test_a_companion_and_a_sideboard() -> None:
+    # Some sites write the companion twice.
+    deck = read(
+        "Companion\n1 Umori, the Collector\n\nDeck\n30 Hill Giant\n30 Mountain\n\n"
+        "Sideboard\n1 Umori, the Collector\n2 Shock\n1 No Such Card\n\nMaybeboard\n1 Opt"
+    )
+    assert deck.side == {"Umori, the Collector": 1, "Shock": 2}
+    assert (deck.left_out, deck.missing) == (["No Such Card"], {})
+    s = Session(deck, seed=1)
+    question = s.view(0)["question"]
+    assert question["text"] == "Do you reveal a companion?"
+    # It can be looked at before that is answered, but not by the other player.
+    assert "Umori, the Collector" in [c["name"] for c in s.view(0)["players"][0]["sideboard"]]
+    assert "Umori" not in str(s.view(1))
+    click(s, "Choose Umori, the Collector")
+    assert s.view(0)["question"]["mulligan"]
+    s.undo()
+    assert s.view(0)["question"] == question
+
+
+def test_a_commander_deck_has_only_a_companion() -> None:
+    deck = read(
+        "Commander\n1 Krenko, Mob Boss\n\nCompanion\n1 Umori, the Collector\n\n"
+        "Deck\n99 Mountain\n\nSideboard\n1 Shock"
+    )
+    assert deck.side == {"Umori, the Collector": 1}
+
+
+def test_conspiracies() -> None:
+    s = Session(
+        read("40 Mountain\n20 Hill Giant\n1 Backup Plan\nSB: 1 Muzzio's Preparations"), seed=1
+    )
+    assert s.view(0)["question"]["text"] == "Which conspiracies do you use?"
+    click(s, "Choose Backup Plan")
+    click(s, "Choose Muzzio's Preparations")
+    assert s.view(0)["question"]["text"] == "Muzzio's Preparations: Choose a card name"
+    click(s, "Hill Giant")
+    # There was an error here, so that the game couldn't go on.
+    question = s.view(0)["question"]
+    assert question["text"] == "Which opening hand do you keep?"
+    assert all(o["text"].count(",") == 6 for o in question["options"])
+    s.pick(0, 0)
+    click(s, "No")
+    [mine] = [c for c in s.view(0)["command"] if c["name"] == "Muzzio's Preparations"]
+    assert mine["state"] == ["face down", "named Hill Giant"]
+    seen = str(s.view(1))
+    assert "Muzzio" not in seen and "Hill Giant" not in seen
+    click(s, "Turn Muzzio's Preparations face up")
+    assert "named Hill Giant" in str(s.view(1))
+
+
+def test_what_was_noted_in_a_draft() -> None:
+    cards = "20 Lurking Automaton\n4 Regicide\n36 Forest"
+    deck = read(cards + "\n\nDraft notes\nlurking automaton: 3\nRegicide: red, Green")
+    assert deck.notes == {"Lurking Automaton": [3], "Regicide": ["Red", "Green"]}
+    app = App()
+    # Without them, the page says so.
+    [remark] = app.handle("new", {"deck": cards})["remarks"]
+    assert "Lurking Automaton, Regicide" in remark and "Draft notes" in remark
+    assert app.handle("new", {"deck": cards + "\nDraft notes\nRegicide: Red\nLurking Automaton: 0"})[
+        "remarks"
+    ] == []  # fmt: skip
+    with pytest.raises(ValueError, match="Hill Giant: 3"):
+        read(cards + "\nDraft notes\nHill Giant: 3")
+
+
+# ---- What is asked ----
+
+
+def test_every_question_is_in_plain_words() -> None:
+    worked_out = {"ChooseObjects"}
+    assert set(typing.get_args(mtg_sim.types.Reason)) == QUESTIONS.keys() | worked_out
+
+
+def test_choices_in_plain_words() -> None:
+    def said(choice: object) -> str:
+        return str(label({"Choose": choice}, {}, 0)["text"])
+
+    assert said({"RollPlanarDie": {"cost": 0}}) == "Roll the planar die"
+    assert said({"RollPlanarDie": {"cost": 2}}) == "Roll the planar die for {2}"
+    assert said({"IgnoreFace": {"die": 0, "face": "Chaos"}}) == "Ignore the chaos"
+    assert said({"LifeTotal": {"player": 0, "of": 1}}) == "You get the opponent's life total"

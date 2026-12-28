@@ -64,7 +64,9 @@ LINES |= {
     ],
     "During your turn, you may play cards exiled with ~. If you cast a spell this way, pay life equal to its mana "
     "value rather than pay its mana cost.": [
-        'MayPlay(what: Those(Linked("exiled"), [In(Exile)]), only_if: TurnOf(You), paying: [Life(ManaValue(This))])'
+        'MayPlay(what: Those(Linked("exiled"), [In(Exile), Not(Type(Land))]), only_if: TurnOf(You), '
+        "paying: [Life(ManaValue(This))])",
+        'MayPlay(what: Those(Linked("exiled"), [In(Exile), Type(Land)]), only_if: TurnOf(You))',
     ],
     # One with the Multiverse
     "Once during each of your turns, you may cast a spell from your hand or the top of your library without paying its "

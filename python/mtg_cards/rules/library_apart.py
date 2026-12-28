@@ -265,7 +265,7 @@ def one_of_the_two(t: Text, m: re.Match[str]) -> list[str]:
     return [
         f'Move(what: Now(This), to: Exile, slot: "{this}")',
         f'If(cond: Exists([In(Exile), Among(Slot("{this}"))]), then: [Move(what: Top(), to: Exile, slot: "{top}"), '
-        f"Rules(rules: [MayPlay(what: {both}, once: true)]{until})])",
+        f"Rules(rules: [MayPlay(what: {both}, most: 1)]{until})])",
     ]
 
 

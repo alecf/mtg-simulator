@@ -1,5 +1,5 @@
 // Ice Cauldron | 50fd3a47
-(name: "Ice Cauldron", mana_cost: "{4}", types: [Artifact], abilities: [Activated(cost: [Mana("{X}"), Tap], only_if: Not(Is(This, [HasCounter("charge")])), body: (effects: [Choose(from: [In(Hand), OwnedBy(You), Not(Type(Land))], min: N(0), slot: "card"), Move(what: Slot("card"), to: Exile, slot: "exiled"), Link("exiled"), Rules(rules: [MayPlay(what: Slot("exiled"))], until: Forever), PutCounters(kind: "charge", on: This), NoteManaSpent("mana")])), Activated(cost: [Tap, RemoveCounters(kinds: ["charge"])], body: (effects: [AddNotedMana(slot: "mana", only: [Cast([Among(Last(Linked("exiled")))])])]))])
+(name: "Ice Cauldron", mana_cost: "{4}", types: [Artifact], abilities: [Activated(cost: [Mana("{X}"), Tap], only_if: Not(Is(This, [HasCounter("charge")])), body: (effects: [Choose(from: [In(Hand), OwnedBy(You), Not(Type(Land))], min: N(0), slot: "card"), Move(what: Slot("card"), to: Exile, slot: "exiled"), Link("exiled"), Rules(rules: [MayPlay(what: Those(Slot("exiled"), [Not(Type(Land))]))], until: Forever), PutCounters(kind: "charge", on: This), NoteManaSpent("mana")])), Activated(cost: [Tap, RemoveCounters(kinds: ["charge"])], body: (effects: [AddNotedMana(slot: "mana", only: [Cast([Among(Last(Linked("exiled")))])])]))])
 
 - mana for the card
 me: Ice Cauldron
@@ -42,3 +42,9 @@ activate Ice Cauldron -> 0; Hill Giant
 cast Shatter -> Ice Cauldron
 cast Hill Giant
 = me board Hill Giant
+
+- not the land on its back
+me: Ice Cauldron
+me hand: Jwari Disruption
+activate Ice Cauldron -> 0; Jwari Disruption
+= me cant play Jwari Ruins

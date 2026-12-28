@@ -149,6 +149,9 @@
         Named(word: Offspring, cost: [Mana("{2}")]),
         Triggered(
             when: Targeted(what: [This], by: [ControlledBy(You)]),
+            provided: Compare(
+                HowOften(when: Targeted(what: [This], by: [ControlledBy(You)]), during: Earlier), Eq, N(0),
+            ),
             per_turn: 1,
             body: (effects: [Lasting(
                 what: All([Subtype("Mouse"), ControlledBy(You)]), does: [Boost(power: N(1))],
