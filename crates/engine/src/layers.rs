@@ -1142,6 +1142,14 @@ impl Game {
         for id in on {
             let cant = &self.chars(id).cant_have;
             let mut does: Vec<_> = does.iter().map(|m| self.settle(m, s, id)).collect();
+            // Not even once that is possible again. [CR 101.2]
+            does.retain(|m| match m {
+                Modify::Control(r) => {
+                    let to = self.new_controller(r, s, id);
+                    to.is_none_or(|p| !self.cant_gain_control(p, id))
+                }
+                _ => true,
+            });
             let mut scope = s.clone();
             for m in &mut does {
                 // Who that is doesn't change later, and can differ between objects.

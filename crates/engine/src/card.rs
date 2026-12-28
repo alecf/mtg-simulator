@@ -194,6 +194,10 @@ pub enum Ability {
         /// [CR 702.162a, 712.8a]
         #[serde(default, skip_serializing_if = "is_false")]
         transformed: bool,
+        /// "Spend only mana produced by [Treasures] to cast it this way." It needs a `name`.
+        /// [CR 106.3, 106.6]
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        only_from: Vec<Filter>,
     },
     /// "Any time [only_if] and you don't have [this], you get it for the rest of the game."
     /// [CR 702.131b, 702.195a]
@@ -470,6 +474,14 @@ pub enum Ability {
         #[serde(default)]
         colors_only: bool,
     },
+    /// "Rather than pay {2} for each previous time you've cast this spell from the command zone this
+    /// game, pay [cost] that many times." [CR 903.8]
+    CommanderTax(Vec<Cost>),
+    /// "You may pay [cost] rather than pay the echo cost for [of]." [CR 702.30a]
+    MayPayEcho {
+        of: Vec<Filter>,
+        cost: Vec<Cost>,
+    },
     /// "For each {B} in a cost, you may pay 2 life rather than pay that mana." [CR 118.9]
     LifeFor(Vec<Color>),
     /// "You may play lands from your graveyard", "You may cast creature spells from the
@@ -517,6 +529,9 @@ pub enum Ability {
         name: Slot,
         only_if: Condition,
     },
+    /// "For each modified creature you controlled as you cast this spell": what that number was
+    /// when it had been cast, asked with `Value::AsCast(name)`. [CR 601.2i, 707.10]
+    CountsAsCast(Slot, Value),
     /// "Elemental spells you cast from your hand gain [evoke {4}] as you cast them." They keep it
     /// whatever happens to this. [CR 610.5, 601.2a]
     AsCast {
@@ -1106,6 +1121,9 @@ pub enum Affected {
         /// Only loyalty abilities.
         #[serde(default)]
         loyalty: bool,
+        /// Not loyalty abilities: "unless they're loyalty abilities".
+        #[serde(default, skip_serializing_if = "is_false")]
+        but_loyalty: bool,
         /// "Cycling abilities", "equip costs". [CR 702.29f]
         #[serde(default)]
         word: Option<Keyword>,
@@ -1404,6 +1422,20 @@ pub enum Cant {
     /// "[who] don't lose the game for having 0 or less life." [CR 104.3b]
     LoseForLife(Ref),
     WinGame(Ref),
+    /// "[who] can't become the monarch." [CR 101.2, 725.1]
+    Take(Ref, Title),
+    /// "[what] can't become suspected." [CR 701.60a]
+    Become(Vec<Filter>, Designation),
+    /// "[who] can't venture into the dungeon more than once each turn." [CR 701.49]
+    VentureMoreThan {
+        who: Ref,
+        each_turn: u32,
+    },
+    /// "[who] can't gain control of [what]." Whoever has it already keeps it. [CR 101.2]
+    GainControl {
+        who: Ref,
+        what: Vec<Filter>,
+    },
     /// Spells or abilities like this can't be countered.
     BeCountered(Vec<Filter>),
     /// "This spell can't be copied." [CR 101.2, 113.6g]
@@ -2050,6 +2082,10 @@ pub struct Activated {
     /// Without one it can't be paid for. [CR 602.1b, 607.2d]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub only_mana: Option<Slot>,
+    /// "For each mana in this ability's activation cost, you may tap [one of these] rather than pay
+    /// that mana." [CR 118.9]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub instead: Vec<Filter>,
 }
 
 fn is_battlefield(z: &Zone) -> bool {
@@ -2225,6 +2261,9 @@ pub enum When {
         whom: Vec<Filter>,
         #[serde(default = "one")]
         least: u32,
+        /// "With creatures with total power [n] or greater", as they attack.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        total: Option<(Stat, Value)>,
     },
     /// "Whenever [what] blocks [n or more creatures]", or if `each`, "blocks a [whom]",
     /// once for each of those, which are the other party. [CR 509.3a, 509.3b, 509.3e]
@@ -2488,6 +2527,12 @@ pub enum When {
         #[serde(default)]
         by: Option<Ref>,
     },
+    /// "Whenever [this]'s cumulative upkeep is paid", or isn't. `TriggeringMana` counts what mana
+    /// was spent. [CR 702.24a]
+    UpkeepPaid {
+        what: Vec<Filter>,
+        paid: bool,
+    },
     /// "Whenever [who] [does a keyword action]", or "whenever [what] explores". The amount is
     /// the number. (CR 701)
     Does {
@@ -2656,6 +2701,20 @@ pub enum Cost {
     ChooseOpponent(Slot),
     /// "[cost] for each ...": all of it that many times. [CR 702.24a]
     Repeat(Value, Vec<Cost>),
+    /// "Flip a coin", "gain control of a land you don't control", "roll a d8": what the player who
+    /// pays does, who is `You` in it. It can be paid while there is something like `needs`, or with
+    /// `uses_up`, something else for each such part. What it stores as numbers is known to what is
+    /// paid for. [CR 118.1, 118.3]
+    Do {
+        does: Effects,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        needs: Vec<Filter>,
+        #[serde(default, skip_serializing_if = "is_false")]
+        uses_up: bool,
+    },
+    /// Only in `keywords.ron`: an echo cost, which `Ability::MayPayEcho` can offer another one for.
+    /// [CR 702.30a]
+    Echo(Vec<Cost>),
 }
 
 impl Cost {
@@ -2741,7 +2800,7 @@ impl Cost {
     pub(crate) fn moves_library_cards(&self) -> bool {
         match self {
             Cost::Exile(pick) => pick.what.contains(&Filter::In(Zone::Library)),
-            Cost::Mill(_) | Cost::Draw(_) => true,
+            Cost::Mill(_) | Cost::Draw(_) | Cost::Do { .. } => true,
             Cost::OneOf(v) => v.iter().flatten().any(Cost::moves_library_cards),
             Cost::Repeat(_, all) => all.iter().any(Cost::moves_library_cards),
             _ => false,
@@ -2842,6 +2901,9 @@ pub enum Words {
     Any(WordKind),
     /// "Choose Island or Swamp".
     These(Vec<Word>),
+    /// The colors of the mana spent on this: one that "shares a color with the mana spent on this
+    /// activation cost". [CR 105.2, 602.2b]
+    ColorsSpent,
     /// Words without a meaning of their own, such as anchor words.
     /// [CR 607.2f, 607.2m, 614.12c]
     Named(Vec<Arc<str>>),
@@ -3634,6 +3696,11 @@ pub enum Effect {
         what: Ref,
         is: Designation,
     },
+    /// Only in `Cost::Do`, at its end: what was stored as numbers is known to what is paid for.
+    KeepPaid,
+    /// Only in `keywords.ron`: the cumulative upkeep of this has been paid, or not.
+    /// [CR 702.24a]
+    UpkeepPaid(bool),
     /// The keyword action has been done, for `When::Does`. [CR 701.22d]
     Did {
         act: Act,
@@ -4017,6 +4084,10 @@ pub enum Spending {
     Word(Keyword),
     /// "On costs that contain {X}".
     ForX,
+    /// "To pay a cost that contains {C}".
+    ForColorless,
+    /// "To pay cumulative upkeep costs". [CR 702.24a]
+    Upkeep,
     /// "To turn creatures face up", "to unlock doors", "to foretell cards", of what is like this.
     Special {
         of: SpecialCost,
@@ -4031,10 +4102,43 @@ pub enum Spending {
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum SpecialCost {
+    /// For whatever cost that is done, also the two that follow.
     TurnFaceUp,
+    /// Only for a morph or megamorph cost. [CR 702.37b, 702.37e]
+    Morph,
+    /// Only for the mana cost of a creature that was manifested. [CR 701.40b]
+    Manifested,
     Foretell,
     Unlock,
     Plot,
+}
+impl SpecialCost {
+    /// Whether what is said about this one is about that one.
+    pub(crate) fn covers(self, that: Self) -> bool {
+        self == that
+            || self == Self::TurnFaceUp && matches!(that, Self::Morph | Self::Manifested)
+    }
+}
+/// Something other than mana that was used to activate an ability or cast a spell.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub enum Payment {
+    /// How much life was paid. [CR 118.3b]
+    Life,
+    /// How many loyalty counters were removed. [CR 606.4]
+    Loyalty,
+    /// How many permanents were sacrificed. [CR 701.21a]
+    Sacrificed,
+}
+impl Payment {
+    /// Where the number is kept.
+    pub(crate) fn slot(self) -> Slot {
+        match self {
+            Payment::Life => "#life paid",
+            Payment::Loyalty => "#loyalty paid",
+            Payment::Sacrificed => "#sacrificed",
+        }
+        .into()
+    }
 }
 
 /// How long mana isn't lost. [CR 106.4, 500.5]
@@ -4169,6 +4273,16 @@ pub enum Ref {
     Those(Box<Ref>, Vec<Filter>),
     /// The object the trigger event was about, as it was then.
     Triggering,
+    /// What this happened to last: "the last red instant or sorcery spell that dealt damage to you
+    /// this turn". [CR 608.2i]
+    Latest {
+        #[serde(deserialize_with = "crate::past::read")]
+        when: Box<When>,
+        #[serde(default)]
+        during: During,
+        #[serde(default)]
+        to: Party,
+    },
     /// What these are now, if they have changed zones since. "Return that card" is
     /// about `Now(Triggering)`. [CR 400.7e, 603.6e]
     Now(Box<Ref>),
@@ -4229,7 +4343,7 @@ pub enum Ref {
 }
 
 /// How far something looks back. [CR 608.2i]
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
 pub enum During {
     #[default]
     Turn,
@@ -4244,6 +4358,8 @@ pub enum During {
     YourLastTurn,
     /// "Since your last turn": after that one, or since the game began.
     SinceYourLastTurn,
+    /// "During their last turn", of this player: the same as `YourLastTurn` for somebody else.
+    LastTurnOf(Box<Ref>),
 }
 
 /// What a die shows.
@@ -4360,6 +4476,27 @@ pub enum Value {
     CommanderColors,
     /// "The number of times you've cast your commander from the command zone this game".
     CommanderCasts,
+    /// The same for these players: "each time they've cast a commander from the command zone".
+    CommanderCastsOf(Ref),
+    /// "Each player who has lost the game", however and whenever that was. [CR 104.3]
+    PlayersLost,
+    /// "As the turn began", or "at the beginning of this turn": this number as it was then, before
+    /// anything untapped. It can be about what was on the battlefield, about life totals, and about
+    /// how many cards players had in hand. [CR 500.1, 608.2i]
+    AsTurnBegan(Box<Value>),
+    /// "For each point of bushido it has": the numbers of all these abilities, together.
+    /// [CR 702.45b]
+    KeywordNumber(Keyword, Ref),
+    /// How many times an optional cost was paid for another spell: "the number of times that spell
+    /// was kicked". A multikicker cost counts each time. [CR 702.33c]
+    TimesPaidFor(Slot, Ref),
+    /// How many times this ability has been activated this turn, this time too. Mana abilities
+    /// count as well. [CR 602.5b, 605.3]
+    TimesActivated,
+    /// How many different kinds of counters there are on them. [CR 122.1]
+    CounterKinds(Ref),
+    /// What `Ability::CountsAsCast` has counted under this name; 0 for a copy.
+    AsCast(Slot),
     /// The same for this commander only, whatever it is now. [CR 903.8]
     TimesLed(Ref),
     /// Their total power, or toughness for those that station with it. [CR 702.184a, 702.184c]
@@ -4395,8 +4532,24 @@ pub enum Value {
     /// spent to cast it". [CR 106.3]
     SpentFrom {
         of: Ref,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
         from: Vec<Filter>,
+        /// "Of {S}": only mana from snow sources. [CR 107.4h]
+        #[serde(default, skip_serializing_if = "is_false")]
+        snow: bool,
+        /// "Of any of that spell's colors".
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        colors_of: Option<Ref>,
     },
+    /// "That much life", "if one or more permanents were sacrificed to activate it": how much of
+    /// this went into casting or activating it. [CR 602.2b]
+    PaidOn(Ref, Payment),
+    /// "For each {B} or {R} spent this way", in an ability that triggers on that, or how much mana
+    /// of these types that land produced.
+    TriggeringMana(Vec<ManaType>),
+    /// "For each black mana symbol in their activation costs": only as `times` of a `CostChange`
+    /// for abilities. [CR 107.4]
+    ActivationSymbols(Vec<Color>),
     /// "Domain", "the number of basic land types among lands you control". [CR 305.6]
     BasicLandTypes(Ref),
     /// "The number of creature types among [them]". [CR 205.3m]
@@ -4516,6 +4669,19 @@ pub enum Value {
         /// this turn".
         #[serde(default, skip_serializing_if = "is_false")]
         of_one: bool,
+        /// Only what one of them did to one other: "the greatest amount of damage dealt by a source
+        /// to a permanent or player".
+        #[serde(default, skip_serializing_if = "is_false")]
+        to_one: bool,
+    },
+    /// A number of what it happened to, as it was then, all together: "the total power of
+    /// [creatures that died] this turn". [CR 608.2i]
+    TotalOf {
+        stat: Stat,
+        #[serde(deserialize_with = "crate::past::read")]
+        when: Box<When>,
+        #[serde(default)]
+        during: During,
     },
     /// This recipient's share of the amount divided on announcement. [CR 601.2d]
     Divided,
@@ -4585,6 +4751,9 @@ pub enum Condition {
     Paid(Slot),
     /// What `Ability::NotesAsCast` has noted under this name.
     SoAsCast(Slot),
+    /// "If [this] started the turn untapped", "if you had no cards in hand at the beginning of this
+    /// turn": see `Value::AsTurnBegan`. What was on the battlefield is looked for with `Exists`.
+    AsTurnBegan(Box<Condition>),
     /// "If you cast it", of this object or the spell it was: it was cast, by them. [CR 400.7d]
     WasCast(Ref),
     /// "If [you gained life] this turn": something has happened, whatever has become of what it
@@ -4795,8 +4964,30 @@ pub enum Filter {
     /// [CR 613.2c, 702.44a]
     Copiable(Vec<Filter>),
     Attacking,
-    /// "Attacking alone": the only attacking creature. [CR 506.5]
+    /// "Attacking alone": the only attacking creature. Of what has left the battlefield, as it last
+    /// was. [CR 506.5, 608.2h]
     AttackingAlone,
+    /// The same for blocking.
+    BlockingAlone,
+    /// "[It] attacked or blocked since your last upkeep": any of these that say so. What was put
+    /// onto the battlefield attacking or blocking hasn't. Asked in your upkeep. [CR 508.4, 509.4]
+    SinceUpkeep {
+        #[serde(default, skip_serializing_if = "is_false")]
+        attacked: bool,
+        #[serde(default, skip_serializing_if = "is_false")]
+        blocked: bool,
+        #[serde(default, skip_serializing_if = "is_false")]
+        was_blocked: bool,
+    },
+    /// Of a player: one of these creatures attacked them, and not a planeswalker of theirs, "during
+    /// your last combat", which is the combat phase of yours before this one. [CR 506.1, 608.2i]
+    AttackedLastCombat(Ref),
+    /// It has no name. [CR 201.2a]
+    Nameless,
+    /// Nothing says that it can't become this: "can't become suspected". [CR 101.2]
+    CanBecome(Designation),
+    /// A loyalty ability on the stack. [CR 606.1]
+    LoyaltyAbility,
     /// This optional cost was paid for it: `PaidFor("Kicker")` is a kicked spell, whichever its
     /// kicker costs are, or the permanent that it became. [CR 702.33c, 702.33d]
     PaidFor(Slot),
@@ -4821,6 +5012,8 @@ pub enum Filter {
     },
     /// A player has just chosen to attack with it, and pays what that costs. [CR 508.1g]
     ChosenToAttack,
+    /// The same for blocking. [CR 509.1d]
+    ChosenToBlock,
     /// It can't attack because its controller hasn't controlled it since their turn began.
     /// [CR 302.6]
     SummoningSick,
@@ -5278,6 +5471,7 @@ impl Activated {
             costs: vec![],
             opponent: None,
             only_mana: None,
+            instead: vec![],
         }
     }
     /// [CR 606.2]

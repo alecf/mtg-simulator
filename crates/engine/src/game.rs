@@ -330,6 +330,7 @@ impl GameBuilder {
         }
         let synonyms = self.reference.synonyms(all.clone());
         let creature_names = self.reference.creature_names(all.clone());
+        let notes_starts = self.reference.asks_how_turns_began(all.clone());
         let reference = self.reference.needed_by(all);
         let mut counters = self.counters;
         // Controlled since 1 < turn began 2 < came in this turn 3.
@@ -340,6 +341,7 @@ impl GameBuilder {
         g.dungeons = dungeons;
         g.synonyms = synonyms;
         g.creature_names = creature_names;
+        g.notes_starts = notes_starts;
         // What one player of a team has that shares it, they all have. [CR 810.4, 810.10]
         let pools: Vec<_> = (0..n).map(|i| g.sharers(PlayerId(i as u8))).collect();
         let poisoned = |p: &PlayerId| counters[p.index()].get(&*POISON).copied();
@@ -573,6 +575,8 @@ impl Game {
                     turns: 0,
                     upkeep_began: 0,
                     last_upkeep_began: 0,
+                    attacks: vec![],
+                    attacks_before: vec![],
                     drew_from_empty: false,
                     casts: Default::default(),
                     dealt_by: Default::default(),
@@ -638,6 +642,7 @@ impl Game {
             dungeons: Arc::default(),
             synonyms: Arc::default(),
             creature_names: Arc::default(),
+            notes_starts: false,
             main: None,
             reference: None,
             quiet: Default::default(),
