@@ -31,6 +31,21 @@ def one_stun(slot: str) -> str:
     )
 
 
+def dealt_out(*kind: str) -> str:
+    """Each opponent in turn gets one of these tokens to be attacked by, until none is left: as many
+    for each of them, whatever was created instead or in addition."""
+    left = listing(['Among(Slot("all"))', *kind, 'Not(Among(Slot("used")))'])
+    one = [
+        f'Choose(from: {left}, random: true, slot: "one")',
+        'Rules(rules: [Must(what: Attack(what: [Among(Slot("one"))], whom: Slot("p")))])',
+        'Note(what: Each([Slot("used"), Slot("one")]), slot: "used")',
+    ]
+    return (
+        f'Process(does: [ForEach(what: Opponents, slot: "p", do: [{when(f"Exists({left})", one)}])], '
+        f"again: Exists({left}))"
+    )
+
+
 Table = dict[str, tuple[str, list[str], list[str]]]
 
 #: The text; how the event has to begin that it is about, or "also" if something with a target can come
@@ -311,11 +326,11 @@ LONE: Table = {
         "",
         [],
         [
-            'ForEach(what: Opponents, slot: "p", do: ['
-            'Create(count: N(2), token: New(colors: [Blue, Red], types: [Creature], subtypes: ["Elemental"], power: N(3), '
-            'toughness: N(3), abilities: [Keyword(Flying)]), slot: "made"), '
-            'Rules(rules: [Must(what: Attack(what: [Among(Slot("made"))], whom: Slot("p")))]), '
-            'Note(what: Each([Slot("all"), Slot("made")]), slot: "all")])',
+            # All of them at once, however many it is then for each opponent. [CR 608.2f]
+            "Create(count: Times(2, Count(Opponents)), token: New(colors: [Blue, Red], types: [Creature], "
+            'subtypes: ["Elemental"], power: N(3), toughness: N(3), abilities: [Keyword(Flying)]), slot: "all")',
+            dealt_out('Subtype("Elemental")'),
+            dealt_out(),
             'Lasting(what: Slot("all"), does: [Gain([Keyword(Haste)])])',
         ],
     ),

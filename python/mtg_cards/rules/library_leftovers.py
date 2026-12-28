@@ -355,10 +355,11 @@ LEFT: Table = {
         ENTERS,
         [],
         [
-            NOTHING.format('"did"'),
-            'ForEach(what: Team, slot: "it", do: [MayPay('
-            f"who: {IT}, cost: [Discard(what: [])], then: [{one_more('did')}])])",
-            'Draw(who: Slot("did"))',
+            # They choose in turn and discard at the same time. [CR 101.4]
+            f'ForEach(what: Team, slot: "it", do: [May(who: {IT}, then: [Choose(who: {IT}, from: [In(Hand), OwnedBy({IT})], '
+            f'slot: "one"), Note(what: Each([Slot("all"), {ONE}]), slot: "all")])])',
+            'Discard(who: Team, these: Slot("all"), slot: "gone")',
+            'Draw(who: Owner(Slot("gone")))',
         ],
     ),
     "reveal any number of cards in your hand. You gain 2 life for each green mana symbol in those cards' mana costs": (

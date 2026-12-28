@@ -218,12 +218,16 @@ def counter_unless(t: Text, m: re.Match[str]) -> list[str]:
       r"its controller ([^.]+)")  # fmt: skip
 def counter_each(t: Text, m: re.Match[str]) -> list[str]:
     what = listing(on_stack(t, m[1] + " your opponents control"))
-    slot = t.new_slot()
+    slot, who, not_paid = t.new_slot(), t.new_slot(), t.new_slot()
     cost = listing(price(t, m[2]))
-    one = f'Slot("{slot}")'
+    one, all_ = f'Slot("{slot}")', f'Slot("{not_paid}")'
+    # The next opponent in turn order pays for what they choose, then the others do, and then
+    # all that wasn't paid for is countered at the same time. [CR 101.4, 608.2f]
     return [
-        f'ForEach(what: All({what}), slot: "{slot}", do: [MayPay(who: Controller({one}), '
-        f"cost: {cost}, or_else: [Counter({one})])])"
+        f'ForEach(what: Opponents, slot: "{who}", do: [ForEach(what: Those(All({what}), [ControlledBy(Slot("{who}"))]), '
+        f'slot: "{slot}", do: [MayPay(who: Slot("{who}"), cost: {cost}, '
+        f'or_else: [Note(what: Each([{all_}, {one}]), slot: "{not_paid}")])])])',
+        f"Counter({all_})",
     ]
 
 

@@ -1,5 +1,5 @@
 // Smuggler's Share | 429eef54
-(name: "Smuggler's Share", mana_cost: "{2}{W}", types: [Enchantment], abilities: [Triggered(when: Step(step: End, whose: Players), body: (effects: [ForEach(what: Opponents, slot: "they", do: [If(cond: Compare(HowOften(when: Draws(who: Slot("they"))), Ge, N(2)), then: [Draw(who: You)])]), ForEach(what: Opponents, slot: "they", do: [If(cond: Compare(HowOften(when: Moves(what: [Type(Land), ControlledBy(Slot("they"))], to: Battlefield)), Ge, N(2)), then: [Create(token: Named(Treasure))])])]))])
+(name: "Smuggler's Share", mana_cost: "{2}{W}", types: [Enchantment], abilities: [Triggered(when: Step(step: End, whose: Players), body: (effects: [ForEach(what: Opponents, slot: "they", do: [If(cond: Compare(HowOften(when: Draws(who: Slot("they"))), Ge, N(2)), then: [Note(what: Each([Slot("drew"), Slot("they")]), slot: "drew")])]), Draw(who: You, count: Count(Slot("drew"))), ForEach(what: Opponents, slot: "they", do: [If(cond: Compare(HowOften(when: Moves(what: [Type(Land), ControlledBy(Slot("they"))], to: Battlefield)), Ge, N(2)), then: [Note(what: Each([Slot("landed"), Slot("they")]), slot: "landed")])]), Create(count: Count(Slot("landed")), token: Named(Treasure))]))])
 
 - cards
 me: Smuggler's Share
