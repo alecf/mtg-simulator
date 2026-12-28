@@ -191,14 +191,14 @@ def hurt_and_robbed(t: Text, m: re.Match[str]) -> list[str]:
     r"each player may discard up to (\w+) cards\. ~ deals damage to each player equal to (\d+) minus the number of cards they discarded this way"
 )
 def or_be_hurt(t: Text, m: re.Match[str]) -> list[str]:
-    slot, gone, one = t.new_slot(), t.new_slot(), t.new_slot()
+    slot, gone = t.new_slot(), t.new_slot()
     forget(t)
     f = ["In(Hand)", "OwnedBy(Players)"]
-    count = f'Count(Those(Slot("{gone}"), [OwnedBy(Slot("{one}"))]))'
+    count = f'Count(Those(Slot("{gone}"), [OwnedBy(Slot("them"))]))'
     return [
         chooses("Players", f, "N(0)", t.amount(m[1]), slot, False, False),
         f'Discard(who: Players, these: Some(Slot("{slot}")), slot: "{gone}")',
-        f'ForEach(what: Players, slot: "{one}", do: [Damage(to: Slot("{one}"), amount: Sum([N({m[2]}), Times(-1, {count})]))])',
+        f"Damage(to: Players, amount: Sum([N({m[2]}), Times(-1, {count})]))",
     ]
 
 
@@ -420,7 +420,7 @@ def for_each_discarded(t: Text, m: re.Match[str]) -> list[str]:
 
 @more("value", r"the number of basic land types among lands you control")
 def domain(t: Text, m: re.Match[str]) -> str:
-    return "BasicLandTypes(You)"
+    return "BasicLandTypes(All([Type(Land), ControlledBy(You)]))"
 
 
 @first_rule(

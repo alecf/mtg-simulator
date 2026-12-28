@@ -224,7 +224,10 @@ UNIQUE: Table = {
     "exile the top card of your library. Until your next turn, you may cast it if it's an instant or sorcery spell": (
         "",
         [],
-        ['Move(what: Top(), to: Exile, slot: "it")', play(cards(IT, CARDS), "NextTurn(You)")],
+        [
+            'Move(what: Top(), to: Exile, slot: "it")',
+            play(cards(IT, CARDS, f"Not({LAND})"), "NextTurn(You)"),
+        ],
     ),
     "exile the top two cards of your library. Until your next end step, you may play one of those cards": (
         "",
@@ -260,7 +263,7 @@ UNIQUE: Table = {
                 is_("Now(Triggering)", CARDS, "In(Graveyard)"),
                 [
                     'Move(what: Now(Triggering), to: Exile, slot: "it")',
-                    play(IT, "EndOfNextTurn(You)"),
+                    play(cards(IT, f"Not({LAND})"), "EndOfNextTurn(You)"),
                 ],
             )
         ],
