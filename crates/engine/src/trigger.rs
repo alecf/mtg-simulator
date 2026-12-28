@@ -857,10 +857,11 @@ impl Game {
                 out.push(Cause { objects, player, amount, other, ..Cause::default() });
             }
             (
-                When::Activates { who, what, word, loyalty, mana },
-                Event::Activated { player, source, word: w, loyalty: l, on_stack },
+                When::Activates { who, what, word, loyalty, mana, without_tap },
+                Event::Activated { player, source, word: w, loyalty: l, tap, on_stack },
             ) if word.is_none_or(|word| w.is_some_and(|w| w.is(word)))
                 && (*l || !loyalty)
+                && !(*tap && *without_tap)
                 // A mana ability doesn't go on the stack. [CR 605.3b]
                 && (*mana || on_stack.is_some())
                 && self.ref_players(who, s).contains(player)
@@ -1295,7 +1296,7 @@ impl Game {
                 // What it doesn't mention can be out of range. [CR 801.7]
                 if (*combat || !combat_only)
                     && asked.is_none_or(|c| c == *combat)
-                    && (source.is_empty() || is(*by, source))
+                    && self.is_source_like(*by, source, s)
                     && (to.is_empty() || self.has_qualities(*target, to, s))
                 {
                     out.push(Cause {

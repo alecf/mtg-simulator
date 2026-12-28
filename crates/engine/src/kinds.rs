@@ -29,11 +29,11 @@ macro_rules! kinds {
 }
 kinds! {
     AfterRoll AlsoDraws AlsoUntaps AnyMana AsCast AssignsAsUnblocked AsThoughFlash AsThoughHaste AsThoughOwn AsThoughUnused
-    AssignsForAttackers AssignsNegative AttackAsThough
+    AssignsElsewhere AssignsForAttackers AssignsNegative AttackAsThough ColorlessSources UntapsOneOf
     AttackCost BlankIsChaos BlockAsThough BlockCost BlockTapped Cant ChoosesCombat ControlPlayers CostChange DamageAsThough Defines
     DrawsFromBottom HandSize
     KeepsLoyalty KeepsMana Keyword Landwalk LethalByPower LifeFor LoyaltyAsInstant LoyaltyMore LoyaltyTwice ManaBurns MayAsAttacks MayPayEcho MayPayFor MayPayToActivate MayPlay MayPlayFrom MayStayTapped MoreActivations MoreBlocks MoreCopies MoreLands MoreVotes Must
-    PlayersHave Replace ReturnsAsUntaps RevealsDrawn RevealsFirstDrawn Shows SpecialFrom Static StrongerFor TargetAsThough Triggered
+    PlayersHave Replace ReturnsAsUntaps RevealsDrawn RevealsFirstDrawn Shows SpecialFrom Static StrongerFor TapsForMana TargetAsThough Triggered
     TriggersAgain UsesToughness
 }
 

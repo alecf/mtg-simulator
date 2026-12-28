@@ -4,7 +4,7 @@
 use crate::{
     announce::{Means, OwnPermit, Permit},
     card::{
-        Ability, Affected, AsThoughFlash, Cant, Caused, Condition, Cost, Effect, Filter, HandSize,
+        Ability, Affected, AsThoughFlash, Body, Cant, Caused, Condition, Cost, Effect, Filter, HandSize,
         Keyword, MayPlay, Modify, Ref, Slot, Special, SpecialCost, SpecialTime, Until, Value, When,
     },
     decision::{Choice, Form},
@@ -28,8 +28,14 @@ fn as_a_spell(f: &Filter) -> Filter {
 }
 /// This quality of the source of an ability, asked about the ability: that is no spell, even if its
 /// source is one. [CR 112.1, 113.7]
-fn as_an_ability(f: &Filter) -> Filter {
-    with_spell(f, &|f| matches!(f, Filter::Spell).then_some(Filter::OneOf(vec![])))
+/// An ability isn't a spell, and what it can target is what it says itself.
+fn as_an_ability(f: &Filter, body: Option<&Body>) -> Filter {
+    let settled = |yes| if yes { Filter::AllOf(vec![]) } else { Filter::OneOf(vec![]) };
+    with_spell(f, &|f| match f {
+        Filter::Spell => Some(settled(false)),
+        Filter::CanTargetOnly(those) => Some(settled(body.is_some_and(|b| b.targets_only(those)))),
+        _ => None,
+    })
 }
 fn with_spell(f: &Filter, now: &dyn Fn(&Filter) -> Option<Filter>) -> Filter {
     if let Some(f) = now(f) {
@@ -308,7 +314,16 @@ impl Game {
             // A card that would be cast is asked about as the spell it would be. [CR 601.2a, 601.2c]
             let from = match (will_be_cast, s.this) {
                 (true, _) => Cow::Owned(from.iter().map(as_a_spell).collect::<Vec<_>>()),
-                (_, Some(_)) => Cow::Owned(from.iter().map(as_an_ability).collect()),
+                (_, Some(id)) => {
+                    let c = self.chars(s.source);
+                    let body = c.position(id).and_then(|i| match &c.abilities[i] {
+                        Ability::Activated(a) => Some(&a.body),
+                        Ability::Triggered(a) => Some(&a.body),
+                        _ => None,
+                    });
+                    let one = |f: &Filter| as_an_ability(f, body.map(|b| &**b));
+                    Cow::Owned(from.iter().map(one).collect())
+                }
                 _ => Cow::Borrowed(from),
             };
             self.has_qualities(s.source.into(), &from, bar) || from.iter().any(theirs)
@@ -396,10 +411,12 @@ impl Game {
                     word,
                     targets,
                     first,
+                    tap,
                 },
-                Paying::Activate { mana: m, loyalty: l, word: w, .. },
+                Paying::Activate { mana: m, loyalty: l, word: w, tap: t, .. },
             ) => {
                 (*mana || !m)
+                    && (t || !tap)
                     && (m || !only_mana)
                     && (l || !loyalty)
                     && !(l && *but_loyalty)

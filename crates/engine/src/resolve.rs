@@ -5,7 +5,7 @@ use crate::{
     actions::{Act, Block, Group},
     announce::{Permit, targets_of_each, uses_x, ways},
     card::{
-        Ability, After, Ballot, Body, Caused, Change, Chosen, Cost, Effect, Effects, Extra,
+        Ability, After, Ballot, Body, Caused, Change, Chosen, Cost, Effect, Effects, Extra, Filter,
         InCombat, Keyword, Modify, Number, PutFaceDown, Ref, Slot, Triggered, Under, Until, Value,
         Words,
     },
@@ -477,6 +477,7 @@ impl Game {
                         f.spent = receipt.spent.iter().map(|m| m.kind).collect();
                         f.scope.slots.extend(receipt.slots);
                         f.scope.numbers.extend(receipt.numbers);
+                        f.scope.words.extend(receipt.words);
                         then
                     }
                     (None, Some(before)) => return self.go_back_to(before),
@@ -660,6 +661,11 @@ impl Game {
         if &*each.slot == AGAIN {
             each.left.pop();
             block.next = 0;
+            if let Some((slot, kinds)) = &mut block.kinds
+                && let Some(kind) = kinds.pop()
+            {
+                f.scope.words.insert(slot.clone(), Chosen::Named(kind));
+            }
             return self.frames.push(Frame::Run(f));
         }
         // [CR 805.6]
@@ -730,17 +736,23 @@ impl Game {
                 self.add_mana(f, events);
             }
             // Symbol by symbol. {X} is 0. [CR 106.8, 106.9, 106.10, 106.11, 107.3g]
-            Effect::AddManaCost { of } => {
+            Effect::AddManaCost { of, colored } => {
                 let costs = self.refs(of, s).into_iter().filter_map(Entity::object);
                 let costs = costs.filter_map(|o| self.chars(o).mana_cost.clone());
-                let symbols: Vec<_> = costs.flat_map(|m| m.0).collect();
+                let mut symbols: Vec<_> = costs.flat_map(|m| m.0).collect();
+                let is_color = |c: &Choice| matches!(c, Choice::PayMana(k) if *k != ManaType::Colorless);
+                if *colored {
+                    symbols.retain(|s| {
+                        matches!(s, ManaSymbol::Colored(_)) || ways(*s).iter().any(is_color)
+                    });
+                }
                 let (mut done, mut picked) = match std::mem::replace(&mut f.doing, Doing::Nothing) {
                     Doing::ManaOfCost(n, v) => (n, v),
                     _ => (0, vec![]),
                 };
                 while let Some(symbol) = symbols.get(done) {
                     let mut options = ways(*symbol);
-                    options.retain(|c| *c != Choice::PayLife);
+                    options.retain(|c| *c != Choice::PayLife && (!colored || is_color(c)));
                     let way = match options[..] {
                         [] => None,
                         [one] => Some(one),
@@ -858,13 +870,13 @@ impl Game {
                 self.go_on(f, events);
             }
             Effect::KeepPaid => {
-                let found = own(&f.scope.numbers);
+                let (found, words) = (own(&f.scope.numbers), own(&f.scope.words));
                 let paid = self.frames.iter_mut().rev().find_map(|x| match x {
                     Frame::Pay(p) => Some(p),
                     _ => None,
                 });
                 if let Some(p) = paid {
-                    p.found(found);
+                    p.found(found, words);
                 }
                 self.frames.push(Frame::Run(f));
             }
@@ -1806,6 +1818,14 @@ impl Game {
                     Entity::Object(_) => None,
                 });
                 f.blocks.push(Block::for_each(does.clone(), slot.clone(), each));
+                self.frames.push(Frame::Run(f));
+            }
+            Effect::ForEachKind { on, slot, does } => {
+                let kinds = self.counter_kinds(on, s);
+                let each = vec![Entity::Player(you); kinds.len()];
+                let mut block = Block::for_each(does.clone(), AGAIN.into(), each);
+                block.kinds = Some((slot.clone(), kinds.into_iter().rev().collect()));
+                f.blocks.push(block);
                 self.frames.push(Frame::Run(f));
             }
             Effect::Times { times, does } => {
@@ -2916,6 +2936,13 @@ impl Game {
                 let events = events.collect();
                 self.go_on(f, events);
             }
+            Effect::SwapBlocks(what) => {
+                let events = match self.ref_objects(what, s)[..] {
+                    [a, b] => self.swapped_blocks(a, b),
+                    _ => vec![],
+                };
+                self.go_on(f, events);
+            }
             Effect::Unblock(what) => {
                 let all = self.ref_objects(what, s).into_iter();
                 let events = all.map(|obj| Event::RemoveFromCombat { obj, unblocks: true });
@@ -3067,11 +3094,7 @@ impl Game {
                     all.extend(Sector::ALL.map(|x| (Choice::Sector(x), Chosen::Sector(x))));
                 }
                 if let Words::CountersOn(on) = from {
-                    let kinds = self.refs(on, s).into_iter().flat_map(|e| self.counters(e).keys());
-                    let mut kinds: Vec<_> = kinds.map(|k| Arc::<str>::from(k.name())).collect();
-                    kinds.sort_unstable();
-                    kinds.dedup();
-                    let named = kinds.into_iter().map(Chosen::Named).enumerate();
+                    let named = self.counter_kinds(on, s).into_iter().map(Chosen::Named).enumerate();
                     all.extend(named.map(|(i, w)| (Choice::Mode(i), w)));
                 }
                 if let Words::SharedCardTypes(of) = from {
@@ -4321,6 +4344,43 @@ impl Game {
             _ => None,
         }
     }
+    /// The names of the kinds of counters on any of these, in order. [CR 122.1]
+    pub(crate) fn counter_kinds(&self, on: &Ref, s: &Scope) -> Vec<Arc<str>> {
+        let kinds = self.refs(on, s).into_iter().flat_map(|e| self.counters(e).keys());
+        let mut kinds: Vec<_> = kinds.map(|k| Arc::<str>::from(k.name())).collect();
+        kinds.sort_unstable();
+        kinds.dedup();
+        kinds
+    }
+    /// Whether this spell would destroy one of [which] itself if it resolved right now. It is tried
+    /// out until a player would have to choose something, or luck to decide.
+    pub(crate) fn would_destroy(&self, spell: ObjId, which: &[Filter], s: &Scope) -> bool {
+        /// More than any spell takes.
+        const STEPS: usize = 20_000;
+        let these = |o: &&ObjId| self.has_qualities((**o).into(), which, s);
+        let these: Vec<ObjId> = self.battlefield.iter().filter(these).copied().collect();
+        if these.is_empty() || self.present(spell).is_none_or(|o| o.zone != Zone::Stack) {
+            return false;
+        }
+        let mut then = self.clone();
+        (then.frames, then.committed) = (vec![], vec![]);
+        then.begin_resolving(spell);
+        for _ in 0..STEPS {
+            if then.frames.is_empty()
+                || then.pending.is_some()
+                || then.result.is_some()
+                || then.rng != self.rng
+            {
+                break;
+            }
+            then.step();
+            let one = |e: &Event| matches!(e, Event::Destroy { obj, .. } if these.contains(obj));
+            if then.committed.iter().any(one) {
+                return true;
+            }
+        }
+        false
+    }
     /// The mana spent to pay for the spell or ability that is resolving.
     fn spent_now(&self) -> &[Mana] {
         let now = self.resolving.and_then(|o| self.present(o)?.announced.as_ref());
@@ -4393,7 +4453,8 @@ impl Game {
         events.retain(|e| !matches!(e, Event::AddMana { mana, .. } if mana.is_empty()));
         if !events.is_empty() {
             for e in events.iter_mut().filter(|_| f.tapped) {
-                if let Event::AddMana { tapped, .. } = e {
+                if let Event::AddMana { tapped, player, mana } = e {
+                    self.tapped_for(*player, f.scope.source, mana);
                     *tapped = Some(f.scope.source);
                 }
             }

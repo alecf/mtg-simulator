@@ -1,0 +1,20 @@
+// Artifact Possession | d3b020ac
+(name: "Artifact Possession", mana_cost: "{2}{B}", types: [Enchantment], subtypes: ["Aura"], abilities: [Enchant([Type(Artifact)]), Triggered(when: AnyOf([Tapped(what: [Among(Host(This))]), Activates(what: [Among(Host(This))], mana: true, without_tap: true)]), body: (effects: [Damage(to: Controller(Host(This)), amount: N(2))]))])
+
+- tapped, or used without tapping
+me hand: Artifact Possession; Artifact Possession
+opp: Basalt Monolith
+cast Artifact Possession -> Basalt Monolith
+opp activate Basalt Monolith
+= opp life 18
+opp activate Basalt Monolith #1
+= opp life 16
+
+- not another one
+me hand: Artifact Possession
+opp: Mind Stone; Sol Ring
+cast Artifact Possession -> Mind Stone
+opp activate Sol Ring
+= opp life 20
+opp activate Mind Stone
+= opp life 18
