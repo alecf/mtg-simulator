@@ -99,6 +99,11 @@ def searched(
         parts = [f"{look}{w})" for w in (what, more) if w]
         shuffled = [f"Shuffle(who: {who})"] if "Library" in these else []
         does.append(when(f'Chose("where", "{word}")', [*parts, *then, *shuffled]))
+    if who == "You" and "Library" in zones:
+        # Nobody chooses what they can't do. [CR 608.2d]
+        rest = ", ".join(f'"{w}"' for w in words if "library" not in w)
+        rest = f'ChooseWord(from: Named([{rest}]), slot: "where")'
+        does[0] = f"If(cond: CanSearchLibrary, then: [{does[0]}], or_else: [{rest}])"
     return does
 
 
