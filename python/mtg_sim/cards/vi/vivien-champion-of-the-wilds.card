@@ -1,6 +1,6 @@
 // Vivien, Champion of the Wilds | cfbd768d
 // despite: MayPlay is a may
-(name: "Vivien, Champion of the Wilds", mana_cost: "{2}{G}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Vivien"], loyalty: 4, abilities: [AsThoughFlash(of: Spells(cast_by: You, what: [Type(Creature)])), Activated(cost: [Loyalty(N(1))], body: (targets: [(what: [Type(Creature)], min: N(0))], effects: [Lasting(what: Target(0), does: [Gain([Keyword(Reach), Keyword(Vigilance)])], until: NextTurn(You))])), Activated(cost: [Loyalty(N(-2))], body: (effects: [Note(what: Top(count: N(3)), slot: "top"), Reveal(what: Slot("top"), to: You), Choose(from: [In(Library), Among(Slot("top"))], slot: "one"), Move(what: Slot("one"), to: Exile, face_down: (), slot: "it"), Move(what: Those(Slot("top"), [Not(Among(Slot("one")))]), to: Library, bottom: true), Rules(rules: [Shows(what: Slot("it"), to: You), MayPlay(what: Those(Slot("it"), [Type(Creature)]))], until: Forever)]))])
+(name: "Vivien, Champion of the Wilds", mana_cost: "{2}{G}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Vivien"], loyalty: 4, abilities: [AsThoughFlash(of: Spells(cast_by: You, what: [Type(Creature)])), Activated(cost: [Loyalty(N(1))], body: (targets: [(what: [Type(Creature)], min: N(0))], effects: [Lasting(what: Target(0), does: [Gain([Keyword(Reach), Keyword(Vigilance)])], until: NextTurn(You))])), Activated(cost: [Loyalty(N(-2))], body: (effects: [Note(what: Top(count: N(3)), slot: "top"), Reveal(what: Slot("top"), to: You), Choose(from: [In(Library), Among(Slot("top"))], slot: "one"), Move(what: Slot("one"), to: Exile, face_down: (), slot: "it"), Move(what: Those(Slot("top"), [Not(Among(Slot("one")))]), to: Library, bottom: true), Rules(rules: [Shows(what: Slot("it"), to: You), MayPlay(what: Those(Slot("it"), [Type(Creature), Not(Type(Land))]))], until: Forever)]))])
 
 - a creature, later
 me: Vivien, Champion of the Wilds (loyalty 4)
@@ -19,3 +19,9 @@ me: Vivien, Champion of the Wilds (loyalty 4)
 me library: Shock; Hill Giant; Craw Wurm; Mind Stone
 activate Vivien, Champion of the Wilds #2 -> Shock
 = me cant cast Shock
+
+- a land creature isn't cast
+me: Vivien, Champion of the Wilds (loyalty 4)
+me library: Shock; Dryad Arbor; Craw Wurm; Mind Stone
+activate Vivien, Champion of the Wilds #2 -> Dryad Arbor
+= me cant play Dryad Arbor

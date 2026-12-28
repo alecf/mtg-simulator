@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import re
 
-from ..parse import COUNTERS, NUM, Refused, Text, listing, more, number, rule
+from ..parse import COLORS, COUNTERS, NUM, Refused, Text, listing, more, number, rule
 from .triggers import HOST, OTHERS, of_spell, subject, those_at_once
 from .triggers_delayed import later
 
@@ -71,12 +71,9 @@ def first_upkeep(t: Text, m: re.Match[str]) -> str:
     return f"Step(step: Upkeep, whose: {whose}, first: true)"
 
 
-BLUE = {"white": "White", "blue": "Blue", "black": "Black", "red": "Red", "green": "Green"}
-
-
-@of_spell(rf"with one or more ({'|'.join(BLUE)}) mana symbols in its mana cost")
+@of_spell(rf"with one or more ({'|'.join(COLORS)}) mana symbols in its mana cost")
 def spell_of_symbols(t: Text, m: re.Match[str]) -> list[str]:
-    symbols = f"ManaSymbols([{BLUE[m[2]]}], Triggering)"
+    symbols = f"ManaSymbols([{COLORS[m[2]]}], Triggering)"
     t.provided.append(f"Compare({symbols}, Ge, N(1))")
     t.much = symbols
     return []

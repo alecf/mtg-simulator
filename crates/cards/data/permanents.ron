@@ -296,6 +296,7 @@
      power: 1, toughness: 1, abilities: [
         Triggered(
             when: Damage(source: [This]),
+            together: true,
             body: (effects: [GainLife(who: You, amount: TriggeringAmount)]),
         ),
     ]),
@@ -599,7 +600,7 @@
     ]),
     (name: "Multani's Presence", mana_cost: "{G}", types: [Enchantment], abilities: [
         Triggered(
-            when: Countered(what: [Spell, ControlledBy(You), Not(SpellCopy)]),
+            when: Countered(what: [Spell, WasCast(You)]),
             body: (effects: [Draw(who: You)]),
         ),
     ]),
