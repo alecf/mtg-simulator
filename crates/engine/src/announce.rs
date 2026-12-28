@@ -10,12 +10,12 @@ use crate::{
     },
     decision::{Answer, Choice, Decision, Form, Kind, Reason},
     eval::{Paying, Producers, Scope},
-    event::{Event, Move, MoveCause, paid_with},
+    event::{Event, Move, MoveCause, ThanksTo, paid_with},
     face_down::{MORPH, as_cast},
     frame::Frame,
     keywords,
     kinds::{Has, Kinds},
-    limits::{Timing, Working, all_of},
+    limits::{Permission, Timing, Working, all_of},
     means::{Making, Sources},
     resolve::{Run, put_counters},
     state::*,
@@ -766,9 +766,11 @@ impl Game {
             }
         };
         let Some(by) = all.get(i) else { return self.play_land(player, card, side) };
+        let thanks_to = Some(Box::new(by.thanks.clone()));
         let (used, being) = by.used(self, card);
         self.turn_up_to_play(card);
-        let m = Move { side, being, ..Move::new(card, Zone::Battlefield, MoveCause::PlayLand) };
+        let m = Move::new(card, Zone::Battlefield, MoveCause::PlayLand);
+        let m = Move { side, being, thanks_to, ..m };
         let played = Event::Move(m.controlled(player));
         self.propose([played].into_iter().chain(used).collect());
     }
@@ -2468,16 +2470,45 @@ impl Game {
     fn propose_object(&mut self, mut f: Box<Announce>) {
         if let Stage::Propose = f.stage {
             let mut because = (None, None);
+            let mut thanks_to = None;
             if let (true, What::Cast { card, form, .. }) = (f.seeks, &f.what) {
                 let (card, form) = (*card, *form);
                 let all = match form {
                     Some(form) => self.with_form(card, form).permissions(f.player, card),
                     None => self.permissions(f.player, card),
                 };
-                let mut options: Vec<_> = all.iter().map(|p| p.choice()).collect();
-                if !options.is_empty() && !f.permit.own.is_empty() {
-                    options.push(Choice::Cast(card));
+                let mut all: Vec<_> = all.into_iter().map(Some).collect();
+                if !all.is_empty() && !f.permit.own.is_empty() {
+                    all.push(None);
                 }
+                // One of them can be what makes it possible to pay for it.
+                if all.len() > 1 {
+                    let own = Permit { usual: false, ..f.permit.clone() };
+                    let costs = self.thanks_to_costs(f.player, card);
+                    let works = |by: &Option<Permission>| {
+                        let (permit, thanks) = match by {
+                            Some(by) => (&Permit::USUAL, &by.thanks),
+                            None => (&own, &costs),
+                        };
+                        let g = self.only_thanks_to(f.player, card, thanks);
+                        match form {
+                            Some(form) if form != Form::FaceDown => {
+                                g.with_form(card, form).could_cast_as(f.player, card, permit)
+                            }
+                            Some(_) => true,
+                            None => g.could_cast_as(f.player, card, permit),
+                        }
+                    };
+                    let some: Vec<bool> = all.iter().map(works).collect();
+                    if some.contains(&true) {
+                        let mut works = some.into_iter();
+                        all.retain(|_| works.next() == Some(true));
+                    }
+                }
+                let choice = |p: &Option<Permission>| {
+                    p.as_ref().map_or(Choice::Cast(card), |p| p.choice())
+                };
+                let options: Vec<_> = all.iter().map(choice).collect();
                 let i = match self.take_choice() {
                     Some(i) => i,
                     None if options.len() < 2 => 0,
@@ -2489,12 +2520,26 @@ impl Game {
                     }
                 };
                 match all.get(i) {
-                    Some(by) => {
+                    Some(Some(by)) => {
                         f.permit = Permit::USUAL;
                         because = by.used(self, card);
+                        thanks_to = Some(Box::new(by.thanks.clone()));
                     }
-                    None => f.permit.usual &= options.is_empty(),
+                    Some(None) => {
+                        f.permit.usual = false;
+                        thanks_to = Some(Box::new(self.thanks_to_costs(f.player, card)));
+                    }
+                    None => {}
                 }
+            }
+            // Cast because another effect says so, it isn't cast because of those that last.
+            if let (false, What::Cast { card, .. }) = (f.seeks, &f.what)
+                && self.is_let(f.player, *card)
+            {
+                let any_mana = self.allows_any_mana(f.player, *card);
+                let colorless = self.allows_colorless(f.player, *card);
+                let effects = vec![];
+                thanks_to = Some(Box::new(ThanksTo { effects, any_mana, colorless }));
             }
             let on_stack = |ability: StackAbility, became| Event::PutOnStack {
                 kind: ObjKind::Ability(Arc::new(ability)),
@@ -2510,6 +2555,7 @@ impl Game {
                     bestowed: *form == Some(Form::Bestowed),
                     side: if let Some(Form::Side(n)) = form { *n } else { 0 },
                     being: because.1,
+                    thanks_to,
                     ..Move::new(*card, Zone::Stack, MoveCause::Cast).controlled(f.player)
                 }),
                 What::Activate { source, which, ability } => {
