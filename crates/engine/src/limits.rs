@@ -1147,7 +1147,7 @@ impl Game {
     /// Whether the triggered ability that is resolving can't have its controller sacrifice or exile
     /// this. [CR 101.2]
     fn triggers_spare(&self, o: ObjId) -> bool {
-        let now = self.resolving.map(|o| self.obj(o));
+        let now = self.resolving.and_then(|o| self.present(o));
         let now = now.filter(|o| matches!(&o.kind, ObjKind::Ability(a) if a.triggered));
         let Some(you) = now.and_then(|o| o.controller) else { return false };
         self.cants().into_iter().any(|(s, c)| {

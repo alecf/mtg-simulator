@@ -94,7 +94,7 @@ def test_a_tidebinder() -> None:
     me hand: Tishana's Tidebinder; Murder
     start: opp main
     opp activate Prodigal Sorcerer -> me ...
-    cast Tishana's Tidebinder -> Prodigal Sorcerer
+    cast Tishana's Tidebinder -> Ability
     = me life 20
     to my main
     to opp main
