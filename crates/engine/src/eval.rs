@@ -73,6 +73,9 @@ pub struct Scope {
     /// What life can be paid for in the cost is settled, or offered as a choice already.
     #[serde(default, skip_serializing_if = "crate::card::is_false")]
     pub settled: bool,
+    /// The cost that is being paid contains {C}. [CR 106.6]
+    #[serde(default, skip_serializing_if = "crate::card::is_false")]
+    pub colorless: bool,
 }
 
 /// What is known about the mana that permanents could produce. [CR 106.7]
@@ -111,6 +114,8 @@ pub enum Paying {
     },
     /// A special action with it.
     Special(crate::card::SpecialCost),
+    /// Cumulative upkeep of it. [CR 702.24a]
+    Upkeep,
     #[default]
     Else,
 }
@@ -169,6 +174,7 @@ impl Scope {
             modes: None,
             beyond: false,
             settled: false,
+            colorless: false,
         }
     }
     pub(crate) fn paying(self, paying: Paying) -> Self {
@@ -218,6 +224,10 @@ impl Scope {
             | Value::BasicLandTypes(r)
             | Value::CreatureTypesAmong(r)
             | Value::Counters(_, r)
+            | Value::CounterKinds(r)
+            | Value::KeywordNumber(_, r)
+            | Value::TimesPaidFor(_, r)
+            | Value::CommanderCastsOf(r)
             | Value::AllCounters(r)
             | Value::XOf(r)
             | Value::Life(r)
@@ -435,6 +445,7 @@ impl Game {
                 out
             }
             Ref::Triggering => s.cause.objects.iter().map(|o| Entity::Object(*o)).collect(),
+            Ref::Latest { when, during, to } => self.latest(when, during, *to, s),
             Ref::Now(r) => {
                 let now = |e: Entity| match e {
                     Entity::Player(_) => vec![e],
@@ -605,6 +616,38 @@ impl Game {
             Value::OrMore(n) => self.value(n, s, it),
             Value::CommanderColors => self.identity(s.you).map_or(0, |c| c.len() as i32),
             Value::CommanderCasts => self.player(s.you).casts.values().sum::<u32>() as i32,
+            Value::CommanderCastsOf(r) => players(r, &|p| p.casts.values().sum::<u32>() as i32),
+            Value::PlayersLost => {
+                self.players.iter().filter(|p| p.lost.is_some()).count() as i32
+            }
+            Value::AsTurnBegan(v) => self.as_turn_began().map_or(0, |g| g.value(v, s, it)),
+            // [CR 702.45b]
+            Value::KeywordNumber(k, r) => objects(r, &|o| {
+                let of = self.own_scope(o);
+                let all = crate::keywords::written(&self.chars(o).abilities);
+                let numbers = all.iter().filter_map(|a| match a {
+                    Ability::Named(a) if a.word == *k => a.n.as_ref(),
+                    _ => None,
+                });
+                numbers.map(|n| self.value(n, &of, None)).sum()
+            }),
+            Value::TimesPaidFor(name, r) => objects(r, &|o| {
+                let paid = self.obj(o).announced.iter().flat_map(|a| &a.paid);
+                paid.filter(|(k, _)| is_paid_as(k, name)).map(|(_, n)| *n as i32).sum()
+            }),
+            Value::TimesActivated => {
+                s.this.map_or(0, |this| self.times_used(s.source, this) as i32)
+            }
+            Value::CounterKinds(r) => {
+                let all = self.refs(r, s).into_iter();
+                let kinds = all.flat_map(|e| self.counters(e).keys());
+                kinds.collect::<std::collections::BTreeSet<_>>().len() as i32
+            }
+            Value::AsCast(name) => {
+                let noted = self.obj(s.source).announced.as_ref();
+                noted.and_then(|a| a.numbers.get(&noted_as_cast(name))).copied().unwrap_or(0)
+            }
+            Value::TotalOf { stat, when, during } => self.total_of(*stat, (when, during), s),
             Value::TimesLed(r) => {
                 let all = self.ref_objects(r, s).into_iter();
                 all.map(|o| self.led_so_far(s.you, o)).sum::<u32>() as i32
@@ -634,10 +677,10 @@ impl Game {
                 };
                 self.turn.activations.iter().filter(like).count() as i32
             }
-            Value::HowOften { when, during } => self.times_happened(when, *during, s),
-            Value::HowMany { when, during } => self.different_ones(when, *during, s),
-            Value::HowMuch { when, during, of_one } => {
-                self.amount_happened(when, (*during, *of_one), s)
+            Value::HowOften { when, during } => self.times_happened(when, during, s),
+            Value::HowMany { when, during } => self.different_ones(when, during, s),
+            Value::HowMuch { when, during, of_one, to_one } => {
+                self.amount_happened(when, (during, *of_one, *to_one), s)
             }
             Value::Half { of, up } => {
                 let n = self.value(of, s, it);
@@ -815,6 +858,16 @@ impl Game {
                 let spent = |o| self.obj(o).announced.as_ref().map_or(0, |a| a.spent.len());
                 of.map(spent).sum::<usize>() as i32
             }
+            Value::PaidOn(r, what) => {
+                let of = self.refs(r, s).into_iter().filter_map(Entity::object);
+                let paid = of.filter_map(|o| self.obj(o).announced.as_ref());
+                paid.filter_map(|a| a.numbers.get(&what.slot())).sum()
+            }
+            Value::TriggeringMana(of) => {
+                s.cause.mana.iter().filter(|m| of.contains(m)).count() as i32
+            }
+            // `changes_for` sees to it.
+            Value::ActivationSymbols(_) => 0,
             // [CR 702.179f]
             Value::Level(r) => {
                 let all = self.ref_objects(r, s).into_iter();
@@ -918,9 +971,17 @@ impl Game {
                 };
                 self.ref_players(who, s).iter().map(|p| count(self.player(*p)) as i32).sum()
             }
-            Value::SpentFrom { of, from } => {
+            Value::SpentFrom { of, from, snow, colors_of } => {
+                let colors = colors_of.as_ref().map(|r| {
+                    let of = self.refs(r, s).into_iter().filter_map(Entity::object);
+                    of.fold(ColorSet::EMPTY, |all, o| all.union(self.chars(o).colors))
+                });
                 let like = |m: &&Mana| {
-                    self.object(m.source).is_some() && self.has_qualities(m.source.into(), from, s)
+                    (m.snow || !snow)
+                        && colors.is_none_or(|all| all.iter().any(|c| m.kind == c.into()))
+                        && (from.is_empty()
+                            || self.object(m.source).is_some()
+                                && self.has_qualities(m.source.into(), from, s))
                 };
                 let of = self.refs(of, s).into_iter().filter_map(Entity::object);
                 let spent = of.filter_map(|o| self.obj(o).announced.as_ref());
@@ -1043,7 +1104,7 @@ impl Game {
                 Spending::Cast(v) => Spending::Cast(all(v)),
                 Spending::Activate(v) => Spending::Activate(all(v)),
                 Spending::Word(k) => Spending::Word(*k),
-                Spending::ForX => Spending::ForX,
+                Spending::ForX | Spending::ForColorless | Spending::Upkeep => on.clone(),
                 Spending::Special { of, what } => Spending::Special { of: *of, what: all(what) },
                 Spending::Except(e) => {
                     let one = self.settled_spending(std::slice::from_ref(e), s);
@@ -1061,7 +1122,9 @@ impl Game {
             }
             (Spending::ForX, Paying::Cast) => &vec![Filter::HasX],
             (Spending::ForX, Paying::Activate { x, .. }) => return x,
-            (Spending::Special { of, what }, Paying::Special(now)) if *of == now => what,
+            (Spending::ForColorless, _) => return s.colorless,
+            (Spending::Upkeep, now) => return now == Paying::Upkeep,
+            (Spending::Special { of, what }, Paying::Special(now)) if of.covers(now) => what,
             (Spending::Cast(f), Paying::Cast)
             | (Spending::Activate(f), Paying::Activate { .. }) => f,
             _ => return false,
@@ -1085,8 +1148,26 @@ impl Game {
         let filters: Vec<_> = filters.iter().map(|f| paid(f, s)).collect();
         self.has_qualities(s.source.into(), &filters, &scope)
     }
+    /// What mana has to be from, if the alternative cost that is being paid says so.
+    pub(crate) fn only_from(&self, s: &Scope) -> Option<&[Filter]> {
+        self.chars(s.source).abilities.iter().find_map(|a| match a {
+            Ability::AlternativeCost { name: Some(name), only_from, .. }
+                if !only_from.is_empty() =>
+            {
+                (self.times_paid(name, s) > 0).then_some(&only_from[..])
+            }
+            _ => None,
+        })
+    }
     /// Whether it may be spent on this. [CR 106.6]
     pub(crate) fn may_spend(&self, m: &Mana, s: &Scope) -> bool {
+        // "Spend only mana produced by Treasures to cast it this way."
+        if s.paying == Paying::Cast
+            && let Some(only) = self.only_from(s)
+            && !(self.object(m.source).is_some() && self.has_qualities(m.source.into(), only, s))
+        {
+            return false;
+        }
         m.rider
             .as_ref()
             .is_none_or(|r| r.only.is_empty() || r.only.iter().any(|on| self.is_spent_on(on, m, s)))
@@ -1301,7 +1382,8 @@ impl Game {
                 let of = self.obj(s.source).announced.as_deref().and_then(|a| a.cast_by);
                 of.is_some_and(|p| by.contains(&p))
             }
-            Condition::Happened { when, during } => self.times_happened(when, *during, s) > 0,
+            Condition::Happened { when, during } => self.times_happened(when, during, s) > 0,
+            Condition::AsTurnBegan(c) => self.as_turn_began().is_some_and(|g| g.holds(c, s)),
             Condition::HasHit(what) => self.turn.hits.iter().any(|h| {
                 h.by == s.you && self.with_past(h).has_qualities(h.source.into(), what, s)
             }),
@@ -1373,7 +1455,10 @@ impl Game {
     /// All players and objects matching, players first.
     /// This number of each of them that has it.
     fn stats(&self, stat: Stat, r: &Ref, s: &Scope) -> impl Iterator<Item = i32> {
-        self.refs(r, s).into_iter().filter_map(move |e| match (stat, e) {
+        self.stats_of(stat, self.refs(r, s))
+    }
+    pub(crate) fn stats_of(&self, stat: Stat, all: Vec<Entity>) -> impl Iterator<Item = i32> {
+        all.into_iter().filter_map(move |e| match (stat, e) {
             (Stat::Life, Entity::Player(p)) => Some(self.player(p).life),
             (Stat::Power, Entity::Object(o)) => self.chars(o).power,
             (Stat::Toughness, Entity::Object(o)) => self.chars(o).toughness,
@@ -1499,7 +1584,12 @@ impl Game {
         match f {
             Filter::OneOf(v) => return v.iter().any(|f| self.quality(e, f, s)),
             Filter::Happened { when, during, to } => {
-                return self.it_happened_to(e, (when, *during, *to), s);
+                return self.it_happened_to(e, (when, during, *to), s);
+            }
+            Filter::Where(c) => {
+                let mut s = s.clone();
+                s.slots.insert("candidate".into(), vec![e]);
+                return self.holds(c, &s);
             }
             Filter::AllOf(v) | Filter::Bracketed(v) => {
                 return v.iter().all(|f| self.quality(e, f, s));
@@ -1558,6 +1648,14 @@ impl Game {
                     Filter::Defending => self.is_defending(p),
                     // [CR 726.5]
                     Filter::Holds(title) => self.titles.get(title) == Some(&p),
+                    // [CR 506.1, 608.2i]
+                    Filter::AttackedLastCombat(r) => {
+                        let you = self.player(s.you);
+                        let now = self.turn.step.is_combat() && self.is_active(s.you);
+                        let all = if now { &you.attacks_before } else { &you.attacks };
+                        let by = self.ref_objects(r, s);
+                        all.iter().any(|(o, whom)| *whom == p && by.contains(o))
+                    }
                     // [CR 702.121a]
                     Filter::AttackedBy(r) => {
                         let by = self.ref_players(r, s);
@@ -1581,6 +1679,8 @@ impl Game {
             | Filter::Happened { .. }
             | Filter::Not(_)
             | Filter::Among(_)
+            | Filter::Where(_)
+            | Filter::AttackedLastCombat(_)
             | Filter::Player
             | Filter::Opponent
             | Filter::Teammate
@@ -1699,10 +1799,20 @@ impl Game {
                 cmp.holds(spent as i32, *n)
             }
             Filter::Emblem => matches!(o.kind, ObjKind::Emblem(_)),
-            Filter::Where(c) => {
-                let mut s = s.clone();
-                s.slots.insert("candidate".into(), vec![e]);
-                self.holds(c, &s)
+            Filter::Nameless => c.names().next().is_none(),
+            Filter::LoyaltyAbility => match &o.kind {
+                ObjKind::Ability(a) => {
+                    matches!(&a.whole, Some(Ability::Activated(a)) if a.is_loyalty())
+                }
+                _ => false,
+            },
+            Filter::CanBecome(d) => self.can_become(id.into(), *d),
+            // [CR 508.4, 509.4]
+            Filter::SinceUpkeep { attacked, blocked, was_blocked } => {
+                let last = self.player(s.you).last_upkeep_began;
+                *attacked && o.attacked_at > last
+                    || *blocked && o.blocked_at > last
+                    || *was_blocked && o.was_blocked_at > last
             }
             Filter::Spell => o.zone == Zone::Stack && !is_ability,
             Filter::TriggeredAbility => matches!(&o.kind, ObjKind::Ability(a) if a.triggered),
@@ -1736,12 +1846,20 @@ impl Game {
                 .any(|o| o != id && self.band(o).contains(&id)),
             Filter::AttackingAlone => {
                 matches!(&self.turn.attackers[..], [only] if only.obj == id)
+                    || self.turn.fell_alone.contains(&id)
+                        && !self.turn.fell_blocking.contains(&id)
+            }
+            // [CR 506.5]
+            Filter::BlockingAlone => {
+                self.turn.blockers == [id]
+                    || self.turn.fell_alone.contains(&id) && self.turn.fell_blocking.contains(&id)
             }
             Filter::Attacking => self.attacks_of(id).next().is_some(),
             Filter::Blocking => {
                 self.turn.blockers.contains(&id) || self.turn.fell_blocking.contains(&id)
             }
             Filter::ChosenToAttack => self.is_chosen_to_attack(id),
+            Filter::ChosenToBlock => self.is_chosen_to_block(id),
             Filter::SummoningSick => self.is_summoning_sick(id),
             Filter::NewlyControlled => self.is_newly_controlled(id),
             Filter::HasManaAbility => c.abilities.iter().any(|a| match a {

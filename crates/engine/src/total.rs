@@ -2,11 +2,13 @@
 
 use crate::{
     announce::{Need, reduce, split_cost},
-    card::{Ability, Adjust, Affected, Chosen, Condition, Cost, CostChange, Slot, Value},
+    card::{
+        Ability, Activated, Adjust, Affected, Chosen, Condition, Cost, CostChange, Slot, Value,
+    },
     eval::{Paying, Scope},
     kinds::Has,
     state::{Game, Zone, is_paid_as, paid_as},
-    types::{ColorSet, Entity, EnumSet, ManaCost, ManaSymbol, ManaType, ObjId, PlayerId},
+    types::{Color, ColorSet, Entity, EnumSet, ManaCost, ManaSymbol, ManaType, ObjId, PlayerId},
     words::Word,
 };
 use serde::{Deserialize, Serialize};
@@ -134,7 +136,10 @@ impl Game {
             if !c.only_if.as_ref().is_none_or(holds) {
                 return None;
             }
-            let n = self.count(&c.times, &scope);
+            let n = match &c.times {
+                Value::ActivationSymbols(of) => self.symbols_to_activate(of, s),
+                times => self.count(times, &scope),
+            };
             (n > 0).then_some(((from, i, c), n))
         };
         let of_ability = self.changes_said(s).into_iter().filter_map(|(from, i, c)| {
@@ -156,6 +161,23 @@ impl Game {
         found
     }
 
+    /// The activated ability that is being paid for.
+    pub(crate) fn activating(&self, s: &Scope) -> Option<&Activated> {
+        let (Paying::Activate { .. }, Some(this)) = (s.paying, s.this) else { return None };
+        let c = self.chars(s.source);
+        let i = c.position(this)?;
+        c.activated().find(|(n, _)| *n == i).map(|(_, a)| &**a)
+    }
+    /// How many mana symbols of these colors its activation cost has. [CR 107.4, 602.1a]
+    fn symbols_to_activate(&self, of: &[Color], s: &Scope) -> usize {
+        let cost = self.activating(s).map_or(&[][..], |a| &a.cost);
+        let of = EnumSet::of(of);
+        let symbols = cost.iter().map(|c| match c {
+            Cost::Mana(m) | Cost::Waterbend(m) => m.symbols_of(of),
+            _ => 0,
+        });
+        symbols.sum()
+    }
     /// What the ability that is being activated says about its own cost. [CR 601.2f, 602.2b]
     fn changes_said(&self, s: &Scope) -> Vec<Changer> {
         let (Paying::Activate { .. }, Some(this)) = (s.paying, s.this) else { return vec![] };
@@ -186,8 +208,13 @@ impl Game {
         let mut out = vec![];
         if s.paying == Paying::Cast {
             // The "commander tax". [CR 903.8]
-            let two = Cost::Mana(ManaCost(vec![ManaSymbol::Generic(2)]));
-            out.extend(std::iter::repeat_n(two, self.times_led(s.you, s.source)));
+            let tax = self.chars(s.source).abilities.iter().find_map(|a| match a {
+                Ability::CommanderTax(cost) => Some(cost.clone()),
+                _ => None,
+            });
+            let two = || vec![Cost::Mana(ManaCost(vec![ManaSymbol::Generic(2)]))];
+            let tax = tax.unwrap_or_else(two);
+            out.extend(std::iter::repeat_n(tax, self.times_led(s.you, s.source)).flatten());
         }
         for ((from, _, c), n) in self.changes_for(all, s, guess) {
             if let Adjust::More(more) = &c.by {

@@ -250,6 +250,12 @@ pub enum Event {
         /// The permanent that is being tapped for mana. [CR 106.12b]
         tapped: Option<ObjId>,
     },
+    /// The cumulative upkeep of this has been paid, with this mana, or not. [CR 702.24a]
+    UpkeepPaid {
+        obj: ObjId,
+        player: PlayerId,
+        spent: Option<Vec<ManaType>>,
+    },
     /// A mana ability with {T} in its cost has resolved and made this. [CR 106.12a]
     TappedForMana {
         player: PlayerId,
@@ -1401,6 +1407,7 @@ impl Game {
     }
     fn carry_out_batch(&mut self, mut events: Vec<Event>, again: bool) {
         self.clock += 1;
+        self.turn.falling = Default::default();
         let before = self.before_events();
         // Whoever would both win and lose loses. [CR 104.3f]
         events.sort_by_key(|e| matches!(e, Event::WinGame { .. }));
@@ -1667,6 +1674,8 @@ impl Game {
                 self.turn.last_blocks.clear();
                 self.turn.fell_attacking.clear();
                 self.turn.fell_blocking.clear();
+                self.turn.fell_alone.clear();
+                self.turn.falling = Default::default();
                 self.turn.past_before = std::mem::take(&mut self.turn.past);
                 if earlier {
                     let (whose, past) = (self.turn.active, self.turn.past_before.clone());
@@ -1719,6 +1728,9 @@ impl Game {
                     p.flipped = false;
                     (p.expended, p.descended, p.dilemmas) = (0, 0, 0);
                 }
+                if self.notes_starts {
+                    self.turn.began = Some(self.as_it_is());
+                }
                 let marker = self.marker();
                 for step in skips {
                     let source = self.battlefield.first().copied().unwrap_or(ObjId(0));
@@ -1743,6 +1755,12 @@ impl Game {
                     for p in &team {
                         let p = &mut self.players[p.index()];
                         p.last_upkeep_began = std::mem::replace(&mut p.upkeep_began, self.clock);
+                    }
+                }
+                if *step == Step::BeginCombat {
+                    for p in &team {
+                        let p = &mut self.players[p.index()];
+                        p.attacks_before = std::mem::take(&mut p.attacks);
                     }
                 }
                 if self.turn.step == Step::Untap {
@@ -1817,6 +1835,7 @@ impl Game {
             Event::BecomeBlocked { obj } => {
                 for a in self.turn.attackers.iter_mut().filter(|a| a.obj == *obj) {
                     a.blocked = Some(true);
+                    self.objects.aside(*obj).was_blocked_at = now;
                 }
             }
             Event::PhaseOut { obj, with, held } => self.phase_out(*obj, *with, *held),
@@ -2201,6 +2220,7 @@ impl Game {
                 self.players[player.index()].mana = stays.collect();
             }
             Event::Tempted { player } => self.players[player.index()].tempted += 1,
+            Event::UpkeepPaid { .. } => {}
             Event::TimeOfDay { to, .. } => self.time = Some(*to),
             Event::Take { player, title } => {
                 self.titles.insert(*title, *player);
@@ -2319,6 +2339,10 @@ impl Game {
                     // One of the attacking players. [CR 805.10a, 805.10c]
                     let by = self.obj(obj).controller.unwrap_or(self.turn.active);
                     self.turn.attacked.push(Attacked { obj, by, target, phase, had_to });
+                    self.objects.aside(obj).attacked_at = now;
+                    if let Entity::Player(whom) = target {
+                        self.players[by.index()].attacks.push((obj, whom));
+                    }
                     self.now_attacks(obj, target, None);
                 }
                 for a in &mut self.turn.attackers {
@@ -2334,6 +2358,10 @@ impl Game {
                             blocks.push((b, other));
                         }
                     }
+                }
+                for (b, a) in blocks.iter() {
+                    self.objects.aside(*b).blocked_at = now;
+                    self.objects.aside(*a).was_blocked_at = now;
                 }
                 let team = self.side(*by);
                 for a in self.turn.attackers.iter_mut().filter(|a| team.contains(&a.defender)) {
@@ -2939,6 +2967,17 @@ impl Game {
     /// It leaves the battlefield. What it was doing is still known. [CR 506.4, 603.10a, 608.2h]
     fn fall(&mut self, id: ObjId) {
         let turn = &mut self.turn;
+        let attacks = turn.attackers.iter().any(|a| a.obj == id);
+        let blocks = turn.blockers.contains(&id);
+        // What left at the same time was there with it. [CR 506.5]
+        let first = turn.falling;
+        if attacks && turn.attackers.len() == 1 && first.attackers == 0
+            || blocks && turn.blockers.len() == 1 && first.blockers == 0
+        {
+            turn.fell_alone.push(id);
+        }
+        turn.falling.attackers += u32::from(attacks);
+        turn.falling.blockers += u32::from(blocks);
         turn.fell_attacking.extend(turn.attackers.iter().filter(|a| a.obj == id).cloned());
         turn.fell_blocking.extend(turn.blockers.contains(&id).then_some(id));
         self.remove_from_combat(id);

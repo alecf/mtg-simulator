@@ -60,6 +60,8 @@ struct Needs {
     cards: bool,
     /// It gives the names of all nonlegendary creature cards.
     creatures: bool,
+    /// It asks how things were as a turn began.
+    starts: bool,
 }
 impl Needs {
     fn of(def: &CardDef) -> Needs {
@@ -69,6 +71,7 @@ impl Needs {
         Needs {
             cards: has(&["CardNames(", "OfCard(", "CopyNamedCard", "HiddenAgenda"]),
             creatures: has(&["CreatureNames"]),
+            starts: has(&["AsTurnBegan("]),
         }
     }
 }
@@ -132,6 +135,13 @@ impl Reference {
             return Arc::new(creature_names(these));
         }
         self.creatures.get_or_init(|| Arc::new(creature_names(self.all().iter()))).clone()
+    }
+    /// Whether one of these cards, or one that they could bring, asks how things were as a turn began.
+    pub(crate) fn asks_how_turns_began<'a>(
+        &self,
+        mut these: impl Iterator<Item = &'a Arc<CardDef>>,
+    ) -> bool {
+        these.any(|c| self.needs(c).starts || !self.is_empty() && self.needs(c).cards)
     }
     /// The cards, if one of these needs them.
     pub(crate) fn needed_by<'a>(

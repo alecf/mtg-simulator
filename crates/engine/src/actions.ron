@@ -377,7 +377,7 @@
     // It has the abilities as long as it is suspected, unless it loses them.
     // [CR 701.60a, 701.60b, 701.60c, 701.60d]
     Suspect: [ForEach(what: Slot("#it"), slot: "#it", do: [
-        If(cond: Exists([Among(Slot("#it")), Not(Designated(Suspected))]), then: [
+        If(cond: Exists([Among(Slot("#it")), Not(Designated(Suspected)), CanBecome(Suspected)]), then: [
             Lasting(what: Slot("#it"), until: Forever, does: [
                 Become(Suspected),
                 Gain([Keyword(Menace), Cant(what: Block(what: [This]))]),

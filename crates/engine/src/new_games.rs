@@ -55,6 +55,7 @@ impl Game {
         g.dungeons = self.dungeons.clone();
         g.synonyms = self.synonyms.clone();
         g.creature_names = self.creature_names.clone();
+        g.notes_starts = self.notes_starts;
         // Everybody keeps the sheets they have. [CR 123.2c]
         for (new, old) in g.players.iter_mut().zip(&self.players) {
             new.stickers.clone_from(&old.stickers);
