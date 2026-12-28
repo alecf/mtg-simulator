@@ -549,7 +549,7 @@ impl Game {
     /// Whether an effect lets `p` play that exiled card now. If it is face down, what it has to be
     /// like is about what it will be, and `p` must be allowed to look at it. [CR 406.3b, 601.3, 601.3f]
     fn lets_play(&self, w: &Working, m: &MayPlay, p: PlayerId, card: ObjId) -> bool {
-        let there = self.present(card).filter(|o| o.zone == m.from);
+        let there = self.present(card).filter(|o| m.lets_from(o.zone));
         let s = w.scope();
         let may = there.is_some_and(|o| {
             (if m.by_owner { o.owner == p } else { w.you == p })
@@ -895,9 +895,11 @@ impl Game {
             let free = m.paying.as_ref().is_some_and(Vec::is_empty) && !as_usual;
             if (m.paying.is_none() || free) && m.word.is_none() {
                 let of = |z: Zone| self.apnap().flat_map(move |q| self.zone(z, q)).copied();
-                let other = Some(m.from).filter(|z| *z != Zone::Exile);
-                let exiled = self.exile.iter().copied().filter(|_| m.from == Zone::Exile);
-                let cards = exiled.chain(other.into_iter().flat_map(of));
+                let others =
+                    [m.from, Zone::Graveyard].into_iter().take(if m.milled { 2 } else { 1 });
+                let others = others.filter(|z| *z != Zone::Exile);
+                let exiled = self.exile.iter().copied().filter(|_| m.lets_from(Zone::Exile));
+                let cards = exiled.chain(others.flat_map(of));
                 let cards = cards.filter(|c| !free || self.chars(*c).is(CardType::Land));
                 out.extend(cards.filter(|c| self.lets_play(&w, m, p, *c)));
             }

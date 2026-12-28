@@ -61,6 +61,22 @@ const CARDS: &str = r#"[
     Move(what: Top(of: You), to: Exile, slot: "it"),
     Rules(rules: [MayPlay(what: Slot("it"), name: "taxed"),
       CostChange(of: Spells(paid: "taxed"), by: More([Mana("{2}")]))], until: Forever)])]),
+  (name: "Waste", types: [Land]),
+  (name: "Field Watch", types: [Enchantment], abilities: [
+    Triggered(when: Moves(what: [Type(Land)], to: Battlefield), together: true, body: (effects: [
+      GainLife(who: You, amount: N(1))]))]),
+  (name: "Ashes", mana_cost: "{0}", types: [Sorcery], abilities: [Spell(effects: [
+    Destroy(All([Type(Land), Not(Supertype(Basic))])), ThisWay("gone"),
+    Search(who: Controller(Slot("gone")), optional: "searched", what: [Type(Land), Supertype(Basic)],
+      max: Count(Those(Slot("gone"), [ControlledBy(Slot("them"))])), slot: "found"),
+    Move(what: Slot("found"), to: Battlefield, under: Owner), Shuffle(who: Slot("searched"))])]),
+  (name: "Hunt", mana_cost: "{0}", types: [Sorcery], abilities: [Spell(effects: [
+    Mill(who: Players, slot: "it"),
+    Rules(rules: [MayPlay(what: Those(Slot("it"), [Not(Type(Land))]), milled: true, once: true)])])]),
+  (name: "First Spell", mana_cost: "{0}", types: [Sorcery]),
+  (name: "Second Spell", mana_cost: "{0}", types: [Sorcery]),
+  (name: "Void", types: [Enchantment], abilities: [
+    Replace(would: Move(what: [OwnedBy(Opponents)], to: Graveyard), does: [To(zone: Exile)])]),
   (name: "Red Spell", mana_cost: "{R}", types: [Sorcery], abilities: [Spell(effects: [
     GainLife(who: You, amount: N(3))])]),
 ]"#;
@@ -220,4 +236,45 @@ fn a_tax_on_what_is_cast_like_this() {
     s.cast(A, "Taxing").resolve().cast_and_resolve(A, "Red Spell");
     s.play_land(A, "Forest");
     assert_eq!((s.life(A), s.names(A, Zone::Exile).len()), (23, 0));
+}
+
+// "For each land destroyed this way, its controller may search": once each, for as many cards as they
+// have lost lands, and all of those enter together. [CR 608.2e, 701.23h, 701.23i]
+#[test]
+fn a_land_for_each_that_is_gone() {
+    let s = Scenario::of(3).define(CARDS).battlefield(A, "Field Watch; Forest").hand(A, "Ashes");
+    let s = s.battlefield(B, "2 Waste").battlefield(C, "Waste").library(A, "3 Forest");
+    let mut s = s.library(B, "3 Forest; Bear").library(C, "3 Island").start(A, PrecombatMain);
+    s.cast(A, "Ashes").pass().pass().pass();
+    s.expects(B, Reason::GraveyardOrder).select(&["Waste", "Waste#2"]);
+    let mut without = s.clone();
+    s.yes_no(B, Reason::May, true).yes_no(C, Reason::May, true);
+    s.expects(B, Reason::Search).select(&["Forest", "Forest#2"]);
+    s.expects(C, Reason::Search).select(&["Island"]).resolve();
+    let lands = |s: &Play| [A, B, C].map(|p| s.names(p, Zone::Battlefield).len());
+    assert_eq!((lands(&s), s.life(A)), ([2, 2, 1], 21));
+    without.yes_no(B, Reason::May, false).yes_no(C, Reason::May, true);
+    without.expects(C, Reason::Search).select(&["Island"]).resolve();
+    assert_eq!((lands(&without), without.life(A)), ([2, 0, 1], 21));
+}
+
+// "You may cast a spell from among those cards": one, be it in a graveyard or in exile.
+// [CR 601.2a, 701.17c]
+#[test]
+fn one_of_the_milled_wherever_it_is() {
+    let s = scene().battlefield(A, "Void").hand(A, "Hunt");
+    let s = s.library(A, "First Spell; Bear").library(B, "Second Spell; Bear");
+    let mut s = s.start(A, PrecombatMain);
+    s.cast(A, "Hunt").resolve();
+    assert_eq!((s.names(A, Zone::Graveyard).len(), s.names(B, Zone::Exile).len()), (2, 1));
+    let both = ["First Spell", "Second Spell"];
+    let can_cast = |s: &Play, name: &str| {
+        s.options().iter().any(|c| matches!(c, Choice::Cast(card) if s.name(*card) == name))
+    };
+    assert_eq!(both.map(|c| can_cast(&s, c)), [true, true]);
+    for (first, other) in [(both[0], both[1]), (both[1], both[0])] {
+        let mut s = s.clone();
+        s.cast(A, first).resolve();
+        assert!(!can_cast(&s, other));
+    }
 }

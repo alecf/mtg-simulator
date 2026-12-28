@@ -480,3 +480,56 @@ def test_not_the_kind_it_has() -> None:
     = Goldberry, River-Daughter charge 1
     = Hill Giant +1/+1 2
     """)  # fmt: skip
+
+
+# ---- Everybody at the same time, and one of several cards ----
+
+
+def test_from_the_ashes() -> None:
+    """[CR 608.2e, 701.23h, 701.23i]"""
+    play("From the Ashes", """
+    me hand: From the Ashes
+    opp: 2 Wasteland
+    opp library: 2 Forest; Shock
+    cast From the Ashes -> yes; Forest; Forest
+    = opp graveyard 2 Wasteland
+    = opp library 31
+    """)  # fmt: skip
+
+
+def test_no_search_for_ashes() -> None:
+    play("From the Ashes", """
+    me hand: From the Ashes
+    opp: Wasteland; Darksteel Citadel
+    opp library: Forest; Shock
+    cast From the Ashes -> no
+    = opp board Darksteel Citadel
+    = opp library 32
+    """)  # fmt: skip
+
+
+def test_a_spell_out_of_exile() -> None:
+    """[CR 701.17c]"""
+    play("Locke, Treasure Hunter", """
+    me: Locke, Treasure Hunter; Leyline of the Void
+    me library: Shock
+    opp library: Lightning Bolt
+    attack Locke, Treasure Hunter
+    = opp exile Lightning Bolt
+    = me can cast Shock
+    cast Lightning Bolt -> opp
+    = opp life 15
+    = me cant cast Shock
+    """)  # fmt: skip
+
+
+def test_a_spell_out_of_a_graveyard() -> None:
+    play("Locke, Treasure Hunter", """
+    me: Locke, Treasure Hunter; Leyline of the Void
+    me library: Forest
+    opp library: Lightning Bolt
+    attack Locke, Treasure Hunter
+    = me board has Treasure
+    to my main
+    = me cant cast Lightning Bolt
+    """)  # fmt: skip

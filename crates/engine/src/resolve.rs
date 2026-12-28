@@ -3724,7 +3724,7 @@ impl Game {
         };
         let (hidden, open): (Vec<_>, Vec<_>) =
             all.filter(fits).partition(|o| self.obj(*o).zone.is_hidden());
-        let max = self.count(max, s);
+        let max = self.count_for(max, s, p.into()) as usize;
         // One after the other. Cards in a hidden zone need not be found. [CR 701.23b]
         if !together.is_empty() {
             let found = |v: &[Entity]| v.iter().filter_map(|e| e.object()).collect::<Vec<_>>();

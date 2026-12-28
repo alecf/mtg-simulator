@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from ..parse import MILLED_TO, Parser, Refused, Text, listing, more, rule
+from ..parse import Parser, Refused, Text, listing, more, rule
 from .library import (
     ANY_NUMBER,
     Cards,
@@ -669,7 +669,7 @@ def one_of_the_milled(t: Text, m: re.Match[str]) -> list[str]:
     return [
         f'Mill(who: Players, slot: "{slot}")',
         f'If(cond: Is(Those(Slot("{slot}"), [Type(Land)]), []), then: {listing(then)})',
-        f'Rules(rules: [MayPlay(what: Those(Slot("{slot}"), [{MILLED_TO}, Not(Type(Land))]), once: true)])',
+        f'Rules(rules: [MayPlay(what: Those(Slot("{slot}"), [Not(Type(Land))]), milled: true, once: true)])',
     ]
 
 

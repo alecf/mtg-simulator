@@ -690,6 +690,9 @@ put on the stack (601.2a), and the spell keeps the ability when what gave it has
 | "There is an additional combat phase. They attack that combat if able" | `Extra(what: [Combat])`, then `Rules(rules: [..], until: DuringNextPhase)` |
 | "Note the type of mana spent to pay this activation cost" | `ChooseWord(from: ManaSpent, slot: "mana"), LinkAnew("mana")`, then `AddManaOf(choices: Chosen("mana"))` |
 | "Counter target loyalty ability of a planeswalker" | `[In(Stack), LoyaltyAbility, SourceIs([Type(Planeswalker)])]` |
+| "For each land destroyed this way, its controller may search ... for a basic land card" | `ThisWay("gone")`, then `Search(who: Controller(Slot("gone")), optional: "searched", max: Count(Those(Slot("gone"), [ControlledBy(Slot("them"))])), ..)`: one search each, all at once |
+| "You may cast a spell from among those cards" (that were milled, wherever that has put them) | `MayPlay(what: .., milled: true, once: true)` |
+| "The next time one or more creatures enter this turn, they enter as copies" | `Replace(would: Enter(what: [..]), next: Time, does: [CopyOf(..)])`: all that enter together |
 
 A delayed or reflexive ability knows the numbers and words that the effect which created it had
 found out (`Stored("n")`, `Chosen("type")`), and an emblem also what its maker is linked to.

@@ -143,6 +143,7 @@ tests = [
   "crates/cards/tests/rules/corners.rs::two_actions_of_each_player",
   "crates/cards/tests/rules/each_of_them.rs::a_copy_of_what_each_player_chose",
   "crates/cards/tests/rules/each_of_them.rs::a_counter_from_each_player",
+  "crates/cards/tests/rules/each_of_them.rs::a_land_for_each_that_is_gone",
   "crates/cards/tests/rules/each_of_them.rs::as_many_tokens_as_each_has_forests",
   "crates/cards/tests/rules/each_of_them.rs::tokens_as_large_as_each_hand",
   "crates/cards/tests/rules/found_reading.rs::damage_to_both_at_once",
