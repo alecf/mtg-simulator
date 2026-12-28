@@ -1492,6 +1492,7 @@ impl Game {
                 self.objects.get_mut(*id).arrived = self.clock;
             }
         }
+        self.note_exiled(&events);
         let known = events.len();
         self.begin_past(&events);
         // Before anything can trigger from what has entered. [CR 603.6b]
@@ -1802,6 +1803,7 @@ impl Game {
                     p.lands_played = 0;
                     p.planar_rolls = 0;
                     p.drawn = 0;
+                    p.would_draw = None;
                     p.hurt = 0;
                     p.life_lost = 0;
                     p.discarded = false;
@@ -1986,7 +1988,11 @@ impl Game {
                 }
             }
             Event::Draw { player } => {
+                let for_step = self.draws_for_step(*player);
                 let p = &mut self.players[player.index()];
+                if !for_step {
+                    p.would_draw = Some(vec![]);
+                }
                 p.drawn += 1;
                 p.drawn_in_step += 1;
             }
@@ -2301,7 +2307,12 @@ impl Game {
             Event::TappedForMana { .. } => {}
             Event::CreateReturn(r) => self.returns.push(r.clone()),
             Event::DrawFromEmpty { player } => {
-                self.players[player.index()].drew_from_empty = true;
+                let for_step = self.draws_for_step(*player);
+                let p = &mut self.players[player.index()];
+                p.drew_from_empty = true;
+                if !for_step {
+                    p.would_draw = Some(vec![]);
+                }
             }
             Event::Tap { obj, .. } => self.objects.aside(*obj).tapped = true,
             Event::Untap { obj } => self.objects.aside(*obj).tapped = false,

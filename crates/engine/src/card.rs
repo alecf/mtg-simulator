@@ -393,6 +393,9 @@ pub enum Ability {
     /// "Counters remain on [this] as it moves to any zone other than a player's hand or library."
     /// [CR 122.2]
     KeepsCounters,
+    /// "Note the mana value of each card as it's put into exile", while this is on the battlefield.
+    /// `Value::GreatestNoted` is the greatest one of this turn. [CR 202.3, 406.3a, 607.2d]
+    NotesExiled,
     /// "If this card is in a graveyard, effects from spells named [name] count it as a card named
     /// [name]." `Filter::Named` in the text of such a spell finds it.
     CountsAs(Arc<str>),
@@ -827,6 +830,14 @@ pub enum Would {
         /// "Except the first one they draw in each of their draw steps".
         #[serde(default)]
         but_first: bool,
+        /// "The first time they would draw a card each turn except" that one, which doesn't
+        /// count as the first time.
+        #[serde(default, skip_serializing_if = "is_false")]
+        first_other: bool,
+        /// "If a cycling ability of [this] would cause" it. The source of that ability, which is
+        /// the cycled card, is `Triggering`.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        cycled: Option<Vec<Filter>>,
     },
     /// [who], or one of [what] that they control, would do this keyword action.
     Act {
@@ -2361,6 +2372,11 @@ pub enum When {
     TargetsChosen {
         #[serde(default)]
         what: Vec<Filter>,
+        /// "Whenever a player chooses one or more targets" for [what]: also other ones for
+        /// something that had some, or for a copy, unless the source of what changes them is
+        /// like this. A copy that keeps those it has isn't meant then. [CR 115.7, 707.10c]
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        new_but_by: Option<Vec<Filter>>,
     },
     /// "Whenever a player loses the game." [CR 603.9]
     Loses {
@@ -4601,6 +4617,21 @@ pub enum Ref {
     Last(Box<Ref>),
     /// The sources of these abilities. [CR 113.7]
     SourceOf(Box<Ref>),
+    /// What this happened to, each once, as it was then: "one of those sorcery spells" that a
+    /// player has cast this turn. [CR 608.2h, 608.2i]
+    Past {
+        #[serde(deserialize_with = "crate::past::read")]
+        when: Box<When>,
+        #[serde(default)]
+        during: During,
+    },
+    /// "The player who controlled that creature the last time it became blocked by" that: whoever
+    /// controlled these when this last happened to them this turn. [CR 608.2i]
+    ControllerThen {
+        of: Box<Ref>,
+        #[serde(deserialize_with = "crate::past::read")]
+        when: Box<When>,
+    },
     /// What is attached to these, or was as they left the battlefield. [CR 603.10a, 608.2h]
     AttachedTo(Box<Ref>),
     /// The creatures paired with these. [CR 702.95b]
@@ -4791,6 +4822,8 @@ pub enum Value {
     CardsIn(Zone, Ref),
     /// How many targets this spell has, as chosen.
     Targets,
+    /// "The greatest number noted for it this turn" by `Ability::NotesExiled`, or 0.
+    GreatestNoted,
     /// How many colors it is, added up. [CR 105.2]
     ColorCount(Ref),
     /// How many different colors there are among them.
