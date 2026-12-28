@@ -166,7 +166,7 @@ APART: dict[str, tuple[str, list[str], list[str]]] = {
         [],
         [
             f"Search(zones: [Library, Graveyard], what: [{CREATURE}, ManaValue(Le, X)], max: N(4), "
-            'together: [DifferentNames], reveal: true, slot: "found")',
+            'together: [DifferentNames], up_to: true, reveal: true, slot: "found")',
             'Choose(from: [Opponent], slot: "player")',
             'Choose(who: Slot("player"), from: [OneOf([In(Library), In(Graveyard)]), Among(Slot("found"))], min: N(2), '
             'max: N(2), slot: "two")',
