@@ -18,30 +18,6 @@ def tapped(t: Text, what: list[str], kind: str | None) -> str:
     return f"{TAPPED}what: {listing(what)}{of})"
 
 
-@more("event", rf"(enchanted|fortified) ([A-Za-z]+) is tapped{KIND}")
-def host_tapped(t: Text, m: re.Match[str]) -> str:
-    """The Aura can enchant nothing else, so "enchanted Forest" is what it is attached to."""
-    host = {"land", "permanent", "creature", "artifact", "Forest", "Island", "Plains", "Swamp",
-            "Mountain"}  # fmt: skip
-    if m[2] not in host:
-        raise Refused(m[0])
-    kind = [] if m[2] in ("permanent", "land") else t.filters(m[2])
-    t.that_player = "TriggeringPlayer"
-    return tapped(t, ["Among(Host(This))", *kind], m[3])
-
-
-@more("event", rf"(you|a player|an opponent) taps? (~|.+?){KIND}")
-def somebody_taps(t: Text, m: re.Match[str]) -> str:
-    whose = {"you": ["ControlledBy(You)"], "an opponent": ["ControlledBy(Opponents)"]}.get(m[1], [])
-    if m[1] != "you":
-        t.that_player = "TriggeringPlayer"
-    if m[2] == "~":
-        found = tapped(t, ["This", *whose], m[3])
-        t.it = "This"
-        return found
-    return tapped(t, [*t.some(m[2]), *whose], m[3])
-
-
 @more("event", rf"(~|an? .+) is tapped{KIND}")
 def is_tapped(t: Text, m: re.Match[str]) -> str:
     what = ["This"] if m[1] == "~" else t.some(m[1])
@@ -85,7 +61,6 @@ def same_type(t: Text, m: re.Match[str]) -> list[str]:
     return ["AddManaOf(choices: Triggering)"]
 
 
-@rule(r"add one mana of the chosen color")
 def chosen(t: Text, m: re.Match[str]) -> list[str]:
     if t.cards.about.count("choose a color") != 1:
         raise Refused("which color was chosen")
@@ -97,10 +72,6 @@ def chosen(t: Text, m: re.Match[str]) -> list[str]:
 TIMES = {"twice": 2, "three times": 3}
 
 
-@more(
-    "static",
-    r"If (you tap|a player taps|an opponent taps) (an? [^,]+) for mana, it produces (twice|three times) as much of that mana instead\.",
-)
 def times(p: Parser, m: re.Match[str]) -> list[str]:
     t = Text(p)
     what = t.some(m[2])

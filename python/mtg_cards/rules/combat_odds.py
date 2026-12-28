@@ -114,12 +114,6 @@ def one_was_hurt(t: Text, m: re.Match[str]) -> str:
     return f"Compare(Most(of: {who}, each: {each}), Ge, {n})"
 
 
-@more("condition", rf"(an opponent|a player) (?:lost|has lost) ({NUM}) or more life this turn")
-def one_lost(t: Text, m: re.Match[str]) -> str:
-    who = "Opponents" if "opp" in m[1] else "Players"
-    return f'Compare(Most(of: {who}, each: LifeLost(Slot("it"))), Ge, N({n_of(m[2])}))'
-
-
 @more("condition", rf"({NUM}) or more damage was dealt to (it|~) this turn")
 def it_was_hurt(t: Text, m: re.Match[str]) -> str:
     ref = "This" if m[2] == "~" else t.thing("it")
@@ -161,12 +155,6 @@ def in_that_state(t: Text, m: re.Match[str]) -> list[str]:
     return [*t.filters(m[2]), f"Designated({STATE[m[1]]})"]
 
 
-@more("filters", r"(.+?) with power greater than its base power")
-@more("filters", r"(.+?) each with power greater than its base power")
-def stronger_now(t: Text, m: re.Match[str]) -> list[str]:
-    return [*t.filters(m[1]), "Pumped"]
-
-
 @more("filters", r"source of the chosen color")
 def source_chosen(t: Text, m: re.Match[str]) -> list[str]:
     return [chosen_color(t)]
@@ -177,7 +165,6 @@ def another_source(t: Text, m: re.Match[str]) -> list[str]:
     return ["ControlledBy(You)", "Other"]
 
 
-@more("filters", r"outlaws(?: (you control|your opponents control))?")
 def outlaws(t: Text, m: re.Match[str]) -> list[str]:
     whose = t.filters(f"permanent {m[1]}") if m[1] else []
     return ["Outlaw", *whose]
@@ -289,19 +276,6 @@ def three_of_them(t: Text, m: re.Match[str]) -> list[str]:
     t.players.append(not kind)
     return [
         f"Damage(to: Target({i}), amount: {t.amount(n)})" for i, n in enumerate((m[1], m[3], m[5]))
-    ]
-
-
-@rule(
-    rf"~ deals ({NUM}) damage to the creature with the (least|greatest) (power|toughness)\. If two or more creatures "
-    r"are tied for \2 \3, you choose one of them"
-)
-def at_the_least(t: Text, m: re.Match[str]) -> list[str]:
-    what = t.filters(f"creature with the {m[2]} {m[3]} among creatures on the battlefield")
-    slot = t.new_slot()
-    return [
-        f'Choose(from: {listing(what)}, slot: "{slot}")',
-        f'Damage(to: Slot("{slot}"), amount: {t.amount(m[1])})',
     ]
 
 

@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import re
 
-from ..parse import NUM, Parser, Refused, Text, line_rule, listing, more, number, rule
+from ..parse import NUM, Parser, Refused, Text, listing, more, number, rule
 from .choices_players import CHOSEN
 
 # ---- What players can't do ----
@@ -13,36 +13,11 @@ from .choices_players import CHOSEN
 WHO = r"([Ee]ach opponent|[Yy]our opponents|[Ee]ach player|[Pp]layers|[Yy]ou)"
 
 
-@more("static", rf"{WHO} can't draw more than ({NUM}) cards? each turn\.")
-def draws_no_more(p: Parser, m: re.Match[str]) -> list[str]:
-    return [f"Cant(what: DrawMoreThan(who: {Text(p).player(m[1])}, each_turn: {plain(m[2])}))"]
-
-
 def plain(word: str) -> str:
     n = number(word)
     if not (found := re.fullmatch(r"N\((\d+)\)", n)):
         raise Refused(word)
     return found[1]
-
-
-@more("static", rf"{WHO} can cast spells only any time they could cast a sorcery\.")
-def only_as_sorcery(p: Parser, m: re.Match[str]) -> list[str]:
-    """Whose turn it is only in a main phase with an empty stack, and the others not at all."""
-    kind = {"Opponents": "Opponent", "Players": "Player"}.get(Text(p).player(m[1]))
-    if not kind:
-        raise Refused(m[0])
-    return [
-        f"Cant(what: Use(Spells(cast_by: All([{kind}, {who}]))){when})"
-        for who, when in (
-            ("Not(ActivePlayer)", ""),
-            ("ActivePlayer", f", only_if: Not(SorceryTime(All([{kind}, ActivePlayer])))"),
-        )
-    ]
-
-
-@more("static", rf"{WHO} can't gain life\.")
-def no_life(p: Parser, m: re.Match[str]) -> list[str]:
-    return [f"Cant(what: GainLife({Text(p).player(m[1])}))"]
 
 
 @more(
@@ -57,54 +32,7 @@ def untaps_no_more(p: Parser, m: re.Match[str]) -> list[str]:
     return [f"Cant(what: UntapMoreThan(n: {plain(m[2])}{w}))"]
 
 
-@more("static", rf"{WHO} can't cast ([^.]*?)spells\.")
-def casts_none(p: Parser, m: re.Match[str]) -> list[str]:
-    who, kind = Text(p).player(m[1]), m[2].strip()
-    w = f", what: {listing(Text(p).noun(kind, card=True))}" if kind else ""
-    return [f"Cant(what: Use(Spells(cast_by: {who}{w})))"]
-
-
-@more(
-    "static",
-    r"[Aa]ctivated abilities of ([^.]+?) can't be activated( unless they're mana abilities)?\.",
-)
-def no_abilities(p: Parser, m: re.Match[str]) -> list[str]:
-    mana = ", mana: false" if m[2] else ""
-    of = listing(Text(p).filters(m[1]))
-    if of == "[]":
-        raise Refused(m[0])
-    return [f"Cant(what: Use(Abilities(of: {of}{mana})))"]
-
-
-@more("static", rf"[Nn]o more than ({NUM}) creatures? can attack (~|you) each combat\.")
-def attacked_by_few(p: Parser, m: re.Match[str]) -> list[str]:
-    return [
-        f"Cant(what: AttackMoreThan(n: {plain(m[1])}, whom: {'This' if m[2] == '~' else 'You'}))"
-    ]
-
-
-# ---- Who wins and loses ----
-
-
-@more(
-    "static",
-    r"(?:As long as ([^,]+), )?[Yy]ou can't lose the game and your opponents can't win the game\.",
-)
-def nobody_wins(p: Parser, m: re.Match[str]) -> list[str]:
-    cond = f", only_if: {Text(p).condition(m[1])}" if m[1] else ""
-    return [f"Cant(what: {w}{cond})" for w in ("LoseGame(You)", "WinGame(Opponents)")]
-
-
 # ---- Instead ----
-
-
-@more(
-    "static",
-    r"[Ii]f one or more tokens would be created under your control, (twice|three times) that many(?: of those)? tokens are created instead\.",
-)
-def more_tokens(p: Parser, m: re.Match[str]) -> list[str]:
-    n = 2 if m[1] == "twice" else 3
-    return [f"Replace(would: CreateTokens(who: You), does: [Amount(Times({n}, TriggeringAmount))])"]
 
 
 @more(
@@ -116,14 +44,6 @@ def pays_with_library(p: Parser, m: re.Match[str]) -> list[str]:
         "Replace(would: PayLife(who: You), only_if: Compare(CardsIn(Library, You), Ge, TriggeringAmount),"
         " does: [Do([Move(what: Top(count: TriggeringAmount), to: Exile)])])"
     ]
-
-
-# ---- Protection ----
-
-
-@line_rule(r"Protection from permanents with ([a-z]+) counters on them")
-def safe_from_marked(p: Parser, m: re.Match[str]) -> list[str]:
-    return [f'Named(word: Protection, what: [In(Battlefield), HasCounter("{m[1]}")])']
 
 
 # ---- The same for a time ----

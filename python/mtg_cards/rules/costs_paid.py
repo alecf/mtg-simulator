@@ -44,11 +44,6 @@ def the_paid(t: Text, m: re.Match[str]) -> str:
     return the_one(t, m[1], m[2])
 
 
-@more("thing", rf"the {DONE} ((?:creature|card|permanent|artifact|land)s)")
-def the_paid_ones(t: Text, m: re.Match[str]) -> str:
-    return those(t, m[1], m[2])
-
-
 @more("value", rf"the {DONE} ({NOUN})'s (power|toughness|mana value)")
 def stat_of_paid(t: Text, m: re.Match[str]) -> str:
     return f"{STATS[m[3]]}({the_one(t, m[1], m[2])})"

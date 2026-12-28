@@ -24,11 +24,6 @@ def to_hand(t: Text, m: re.Match[str]) -> list[str]:
     return [f"Move(what: {there(t)}, to: Hand)"]
 
 
-@rule(r"exile ~ from your graveyard")
-def to_exile(t: Text, m: re.Match[str]) -> list[str]:
-    return [f"Move(what: {there(t)}, to: Exile)"]
-
-
 @rule(
     r"(?:return|put) ~ from your graveyard (?:on)?to the battlefield"
     rf"( tapped and attacking| tapped)?(?: with (an?|{NUM}) ({COUNTERS}) counters? on (?:it|h[ie][mr]))?"
