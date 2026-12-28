@@ -428,7 +428,7 @@ def last_one_only(t: Text, m: re.Match[str]) -> list[str]:
 
 
 @first_rule(
-    r"((?:[Pp]ut|[Rr]eturn) [^.]+ battlefield[^.]*)\. (?:That creature is|It's) an? (white|blue|black|red|green) "
+    r"((?:[Pp]ut|[Rr]eturn) [^.]+ battlefield[^.]*)\. (?:That creature is|It's|Each of those creatures is) an? (white|blue|black|red|green) "
     r"([A-Z]\w+) in addition to its other colors and types"
 )
 def as_a_zombie(t: Text, m: re.Match[str]) -> list[str]:

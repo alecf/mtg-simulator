@@ -3567,7 +3567,13 @@ def pump_each(t: Text, m: re.Match[str]) -> list[str]:
     if "where X" not in m[0]:
         if "X" in (m[3], m[5]):
             raise Refused("X for each")
-        return [f"Lasting(what: {what}, does: [{boost(m, 2, t.each(m[6]))}])"]
+        each = t.each(m[6])
+        if what.startswith("All(") and "Defender" in each:  # Each has its own. [CR 508.5a]
+            one = f'Slot("{t.new_slot()}")'
+            each = re.sub(r"\bDefender\b", f"DefenderFor({one})", each)
+            does = f"Lasting(what: {one}, does: [{boost(m, 2, each)}])"
+            return [f"ForEach(what: {what}, slot: {one[5:-1]}, do: [{does}])"]
+        return [f"Lasting(what: {what}, does: [{boost(m, 2, each)}])"]
     value, parts = t.value(m[6]), []
     for name, sign, n in (("power", m[2], m[3]), ("toughness", m[4], m[5])):
         if n == "X":
