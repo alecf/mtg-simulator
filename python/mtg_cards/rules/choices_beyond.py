@@ -91,7 +91,7 @@ LINES: dict[str, list[str]] = {
             # What is sacrificed doesn't see the other discard, as if it went at the same time.
             'Sacrifice(who: Each([You, Defender]), what: [Among(Slot("all"))], count: N(2))',
             'Discard(who: Each([You, Defender]), these: Slot("all"))',
-            'Draw(who: You, count: Count(All([In(Graveyard), Type(Land), Not(Among(Slot("before")))])))',
+            'Draw(who: You, count: Count(All([In(Graveyard), Type(Land), Not(Token), Not(Among(Slot("before")))])))',
         )
     ],
     # Obeka, Brute Chronologist
@@ -204,7 +204,7 @@ LINES: dict[str, list[str]] = {
         triggered(
             "Casts(who: You)",
             when(
-                "Is(Triggering, [Targets([OneOf([Player, Not(Player)])])])",
+                "Is(Triggering, [Targets([OneOf([Player, In(Battlefield)])])])",
                 ['Copy(what: Triggering, new_targets: true, slot: "copies")'],
                 ["Draw(who: You)"],
             ),
@@ -527,7 +527,7 @@ LINES: dict[str, list[str]] = {
         triggered(
             'AttacksWith(who: You, what: [Subtype("Sphinx")])',
             'Mill(who: Players, count: Count(Triggering), slot: "gone")',
-            'ForEach(what: Players, slot: "one", do: [CastFree(what: Those(Slot("gone"), [In(Graveyard), OwnedBy(Slot("one"))]))])',
+            'ForEach(what: Players, slot: "one", do: [CastFree(what: Those(Slot("gone"), [OneOf([In(Graveyard), In(Exile)]), OwnedBy(Slot("one"))]))])',
         )
     ],
     # Ria Ivor, Bane of Bladehold
@@ -905,7 +905,7 @@ PARTS: Table = {
         "",
         ["(what: [In(Graveyard), Not(AllOf([Type(Land), Supertype(Basic)]))])"],
         [
-            "Search(of: Owner(Target(0)), zones: [Library, Graveyard, Hand], what: [NameOf(Target(0))], max: N(999), slot: \"it\")",
+            "Search(of: Owner(Target(0)), zones: [Library, Graveyard, Hand], what: [NameOf(Target(0))], max: N(999), up_to: true, slot: \"it\")",
             f"Move(what: {IT}, to: Exile)",
             "Shuffle(who: Owner(Target(0)))",
         ],

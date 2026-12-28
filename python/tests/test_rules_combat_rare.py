@@ -51,8 +51,8 @@ ME = T.Player(0)
             "Whenever you attack, each opponent loses life equal to the number of creatures "
             "attacking them.",
             ENCHANTMENT,
-            'LoseLife(who: Slot("each"), amount: Count(All([Type(Creature), '
-            'AttackingWhom(Slot("each"))])))',
+            "LoseLife(who: Opponents, amount: Count(All([Type(Creature), "
+            'AttackingWhom(Slot("them"))])))',
         ),
         (
             "At the beginning of your end step, investigate for each opponent who lost life this "

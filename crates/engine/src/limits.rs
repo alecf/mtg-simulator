@@ -22,10 +22,22 @@ use std::{borrow::Cow, ops::Range, sync::LazyLock};
 
 /// This quality of a card, if it were on the stack as a spell.
 fn as_a_spell(f: &Filter) -> Filter {
-    let all = |v: &[Filter]| v.iter().map(as_a_spell).collect();
+    with_spell(f, &|f| {
+        matches!(f, Filter::Spell | Filter::In(Zone::Stack)).then_some(Filter::AllOf(vec![]))
+    })
+}
+/// This quality of the source of an ability, asked about the ability: that is no spell, even if its
+/// source is one. [CR 112.1, 113.7]
+fn as_an_ability(f: &Filter) -> Filter {
+    with_spell(f, &|f| matches!(f, Filter::Spell).then_some(Filter::OneOf(vec![])))
+}
+fn with_spell(f: &Filter, now: &dyn Fn(&Filter) -> Option<Filter>) -> Filter {
+    if let Some(f) = now(f) {
+        return f;
+    }
+    let all = |v: &[Filter]| v.iter().map(|f| with_spell(f, now)).collect();
     match f {
-        Filter::Spell | Filter::In(Zone::Stack) => Filter::AllOf(vec![]),
-        Filter::Not(f) => Filter::Not(Box::new(as_a_spell(f))),
+        Filter::Not(f) => Filter::Not(Box::new(with_spell(f, now))),
         Filter::OneOf(v) => Filter::OneOf(all(v)),
         Filter::AllOf(v) => Filter::AllOf(all(v)),
         f => f.clone(),
@@ -267,15 +279,19 @@ impl Game {
             // From a player means from their abilities as well. [CR 702.16k]
             let theirs = |f: &Filter| matches!(f, Filter::BelongsTo(r) if self.ref_players(r, bar).contains(&s.you));
             // A card that would be cast is asked about as the spell it would be. [CR 601.2a, 601.2c]
-            let from = match will_be_cast {
-                true => Cow::Owned(from.iter().map(as_a_spell).collect::<Vec<_>>()),
-                false => Cow::Borrowed(from),
+            let from = match (will_be_cast, s.this) {
+                (true, _) => Cow::Owned(from.iter().map(as_a_spell).collect::<Vec<_>>()),
+                (_, Some(_)) => Cow::Owned(from.iter().map(as_an_ability).collect()),
+                _ => Cow::Borrowed(from),
             };
             self.has_qualities(s.source.into(), &from, bar) || from.iter().any(theirs)
         };
         let mut out = vec![];
         for ((bar, cant), word) in all {
-            let Cant::BeTargeted { what, from: by, of } = cant else { continue };
+            let Cant::BeTargeted { what, from: by, of, abilities } = cant else { continue };
+            if *abilities && s.this.is_none() {
+                continue;
+            }
             if !of.as_ref().is_none_or(|r| self.ref_players(r, &bar).contains(&s.you))
                 || !from(by, &bar)
             {
@@ -356,6 +372,13 @@ impl Game {
                         all.any(|t| self.has_qualities(*t, targets, &scope))
                     })
             }
+            (Affected::OwnGiven, Paying::Activate { .. }) => {
+                let given = |a: AbilityId| a.at != 0 && a.by == from.source;
+                from.source == s.source && s.this.is_some_and(given)
+            }
+            (Affected::Special { of, by: who, what }, Paying::Special(now)) => {
+                *of == now && by(who) && self.has_qualities(s.source.into(), what, &scope)
+            }
             _ => false,
         };
         affected.then_some(scope)
@@ -414,7 +437,8 @@ impl Game {
             return vec![];
         }
         for w in self.working(&[Has::MayPlayFrom]).filter(|w| w.you == p) {
-            let Ability::MayPlayFrom { from, what, once, paying, plus, word, .. } = w.ability
+            let Ability::MayPlayFrom { from, what, once, paying, plus, word, whose, .. } =
+                w.ability
             else {
                 continue;
             };
@@ -422,7 +446,7 @@ impl Game {
                 continue;
             }
             let there = self.obj(card);
-            let own = there.owner == p || self.borrows(p, there.zone);
+            let own = self.is_one_of(p, there, whose, &w.scope());
             if there.zone == *from
                 && own
                 && self.has_qualities(card.into(), what, &w.scope())
@@ -533,11 +557,11 @@ impl Game {
     pub(crate) fn allows_any_mana(&self, p: PlayerId, card: ObjId) -> bool {
         self.working(&[Has::MayPlay, Has::MayPlayFrom]).any(|w| match w.ability {
             Ability::MayPlay(m) => m.any_mana && self.lets_play(&w, m, p, card),
-            Ability::MayPlayFrom { from, what, once, any_mana: true, .. } => {
+            Ability::MayPlayFrom { from, what, once, any_mana: true, whose, .. } => {
                 let there = self.obj(card);
                 w.you == p
                     && there.zone == *from
-                    && (there.owner == p || self.borrows(p, there.zone))
+                    && self.is_one_of(p, there, whose, &w.scope())
                     && !(*once && !self.may_use_again(&w))
                     && self.has_qualities(card.into(), what, &w.scope())
             }
@@ -607,9 +631,10 @@ impl Game {
             }
         }
     }
-    /// The effects that let players cast exiled cards for something else than their mana cost.
+    /// The effects that let players cast exiled cards for something else than their mana cost, or
+    /// for which it matters later that a card was cast because of them.
     fn special_permissions(&self) -> Vec<Working<'_>> {
-        let special = |w: &Working| matches!(w.ability, Ability::MayPlay(m) if m.paying.is_some() || m.word.is_some());
+        let special = |w: &Working| matches!(w.ability, Ability::MayPlay(m) if m.paying.is_some() || m.word.is_some() || m.name.is_some());
         self.working(&[Has::MayPlay]).filter(special).collect()
     }
     /// What effects let `p` cast an exiled card for rather than its mana cost.
@@ -634,12 +659,15 @@ impl Game {
                 Ability::Named(n) if m.word.is_some_and(|k| n.word.is(k)) => Some(n.cost.clone()),
                 _ => None,
             });
-            for cost in m.paying.iter().cloned().chain(of_word) {
+            // With only a name it costs what it always does, and is known by that name.
+            let named = m.paying.is_none() && m.word.is_none() && m.name.is_some();
+            let costs = m.paying.iter().cloned().chain(of_word).map(Some);
+            for paying in costs.chain(named.then_some(None)) {
                 out.push(OwnPermit {
                     ability: after + out.len(),
                     id: AbilityId::new(0, 0),
                     written: None,
-                    paying: Some(cost),
+                    paying,
                     plus: vec![],
                     word: None,
                     uses: None,
@@ -668,6 +696,16 @@ impl Game {
     }
     /// Whether `p` can play cards of other players there as though they were their own.
     /// [CR 609.4a]
+    /// Whether this card is one of those that `p` may play from where they are. "Your graveyard" is
+    /// also what is as though it were. [CR 609.4a]
+    fn is_one_of(&self, p: PlayerId, card: &crate::state::Object, whose: &Ref, s: &Scope) -> bool {
+        match whose {
+            // Exile is nobody's own.
+            Ref::You if card.zone == Zone::Exile => true,
+            Ref::You => card.owner == p || self.borrows(p, card.zone),
+            _ => self.ref_players(whose, s).contains(&card.owner),
+        }
+    }
     fn borrows(&self, p: PlayerId, zone: Zone) -> bool {
         self.working(&[Has::AsThoughOwn])
             .any(|w| w.you == p && matches!(w.ability, Ability::AsThoughOwn(z) if *z == zone))
@@ -701,6 +739,7 @@ impl Game {
     pub(crate) fn paying_for_special(&self, obj: ObjId, ability: usize) -> Paying {
         match self.chars(obj).keyword_of(ability) {
             Some(k) if k.is(Keyword::Foretell) => Paying::Special(SpecialCost::Foretell),
+            Some(k) if k.is(Keyword::Plot) => Paying::Special(SpecialCost::Plot),
             _ => Paying::Else,
         }
     }
@@ -788,7 +827,8 @@ impl Game {
     fn allowed(&self, p: PlayerId, as_usual: bool) -> Vec<ObjId> {
         let mut out = vec![];
         for w in self.working(&[Has::MayPlayFrom]).filter(|w| w.you == p) {
-            let Ability::MayPlayFrom { from, what, once, paying, plus, word, .. } = w.ability
+            let Ability::MayPlayFrom { from, what, once, paying, plus, word, whose, .. } =
+                w.ability
             else {
                 continue;
             };
@@ -797,19 +837,22 @@ impl Game {
             {
                 continue;
             }
-            let cards = self.zone(*from, p);
-            let mut cards = match from {
-                Zone::Library => cards[cards.len().saturating_sub(1)..].to_vec(),
-                _ => cards.to_vec(),
+            let s = w.scope();
+            let of = |q: PlayerId| match (*from, self.zone(*from, q)) {
+                (Zone::Library, cards) => &cards[cards.len().saturating_sub(1)..],
+                (_, cards) => cards,
+            };
+            let mut cards = match whose {
+                Ref::You => of(p).to_vec(),
+                _ => self.ref_players(whose, &s).into_iter().flat_map(of).copied().collect(),
             };
             if !plus.is_empty() || word.is_some() {
                 cards.retain(|c| !self.chars(*c).is(CardType::Land));
             }
-            if *from == Zone::Graveyard && self.borrows(p, *from) {
+            if *from == Zone::Graveyard && *whose == Ref::You && self.borrows(p, *from) {
                 let others = self.apnap().filter(|q| *q != p);
                 cards.extend(others.flat_map(|q| &self.player(q).graveyard));
             }
-            let s = w.scope();
             let able = |c: &ObjId| {
                 // Of a card nobody has shown them, they can't tell. [CR 601.3f]
                 self.obj(*c).known_by.contains(p) && self.has_qualities((*c).into(), what, &s)
@@ -823,6 +866,9 @@ impl Game {
         out.extend(self.ready_spells(p));
         for w in self.working(&[Has::MayPlay]) {
             let Ability::MayPlay(m) = w.ability else { continue };
+            if as_usual && m.name.is_some() {
+                continue; // One of the `permits_of_effects`.
+            }
             // "Play that card without paying its mana cost": a land has none. [CR 118.9, 305.1]
             let free = m.paying.as_ref().is_some_and(Vec::is_empty) && !as_usual;
             if (m.paying.is_none() || free) && m.word.is_none() {
@@ -856,7 +902,7 @@ impl Game {
         }
         let mut out = vec![];
         for w in self.working(&[Has::MayPlayFrom]).filter(|w| w.you == p) {
-            let Ability::MayPlayFrom { from, what, once, paying, plus, word, gains, .. } =
+            let Ability::MayPlayFrom { from, what, once, paying, plus, word, gains, whose, .. } =
                 w.ability
             else {
                 continue;
@@ -868,7 +914,7 @@ impl Game {
             }
             let once = &(*once && !costs);
             let s = w.scope();
-            let own = self.obj(card).owner == p || self.borrows(p, zone);
+            let own = self.is_one_of(p, self.obj(card), whose, &s);
             let fits = *from == zone && own && self.has_qualities(card.into(), what, &s);
             if !fits || *once && !self.may_use_again(&w) {
                 continue;
@@ -1101,8 +1147,9 @@ impl Game {
     pub(crate) fn cant_pay_with(&self, p: PlayerId, what: Option<ObjId>, s: &Scope) -> bool {
         s.paying != Paying::Else
             && self.cants().into_iter().any(|(own, c)| {
-                let Cant::PayWith { who, life, sacrifice } = c else { return false };
-                self.ref_players(who, &own).contains(&p)
+                let Cant::PayWith { who, life, sacrifice, but_mana } = c else { return false };
+                !(*but_mana && matches!(s.paying, Paying::Activate { mana: true, .. }))
+                    && self.ref_players(who, &own).contains(&p)
                     && match (what, sacrifice) {
                         (None, _) => *life,
                         (Some(o), Some(f)) => self.has_qualities(o.into(), f, &own),

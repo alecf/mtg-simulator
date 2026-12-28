@@ -1068,7 +1068,7 @@ def one_of_them_free(p: object, m: re.Match[str]) -> list[str]:
 def once_from_there(t: Text, m: re.Match[str]) -> list[str]:
     enters = f'Gain([Replace(would: Enter(), does: [Counters(kind: "{m[1]}", count: N(1))])])'
     return [
-        "Rules(rules: [MayPlayFrom(from: Graveyard, what: [Type(Creature)], once: true, "
+        "Rules(rules: [MayPlayFrom(from: Graveyard, what: [Type(Creature), Not(Type(Land))], once: true, "
         f'gains: [{enters}, Subtypes(types: ["{m[2]}"], keep: true)])])'
     ]
 

@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 from test_library import BASICS, LANDS
-from test_rules_choices import Chooser, Mode, names_in, new, printed, refused
+from test_rules_choices import Chooser, Mode, meaning, names_in, new, printed
 
 import mtg_sim
 from mtg_playtest.script import card_index
@@ -253,11 +253,14 @@ def test_who_cannot_draw_is_not_offered_it() -> None:
 
 def test_a_beam_that_could_have_no_target() -> None:
     """Beamsplitter Mage triggers only "if you control one or more other creatures that spell could
-    target", which can't be said yet."""
-    refused(
-        "Whenever you cast an instant or sorcery spell that targets only this creature, if you control one or more other "
-        "creatures that spell could target, choose one of those creatures. Copy that spell. The copy targets the chosen creature."
-    )
+    target". Smite can't target a creature with power 5."""
+    b, wurm = "Beamsplitter Mage", "Siege Wurm"
+    small = new("Test Smite", "Tap target creature with power 2 or less.", "Instant")
+    for others, tapped in ([BEAR, wurm], [b, BEAR]), ([wurm], [b]):
+        t = Round([b, *others], [], hands=[[small]])
+        t.cast(small, b)
+        t.settle()
+        assert sorted(c.name for c in t.cards() if c.tapped and c.name in (b, *others)) == tapped
 
 
 def test_a_friend_discards_and_draws_one_more() -> None:
@@ -301,15 +304,28 @@ def test_either_of_two_is_copied_though_one_has_left(first: bool, copy: str) -> 
     assert t.names() == sorted([d, bears, copy])
 
 
-def test_only_the_named_cost_gets_cheaper() -> None:
-    """With Sphere of Resistance, the engine would take it off what that adds, too. [CR 118.7a]"""
-    refused(
-        "Flashback costs you pay cost {2} less.\nFlashback costs your opponents pay cost {2} more."
+@pytest.mark.parametrize(("sphere", "lands"), [(False, 1), (True, 2)])
+def test_only_the_named_cost_gets_cheaper(sphere: bool, lands: int) -> None:
+    """What Sphere of Resistance adds isn't part of the flashback cost. [CR 118.7a]"""
+    less = (
+        "Flashback costs you pay cost {2} less. Flashback costs your opponents pay cost {2} more."
     )
-    refused("Dash costs you pay cost {2} less.")
-    refused(
-        "Blitz costs you pay cost {1} less for each time you've cast your commander from the command zone this game."
+    stone = new("Test Cheap Echoes", less, "Artifact")
+    spell = new("Test Green Echo", "You gain 3 life.\nFlashback {G}", "Sorcery")
+    more = new("Test Dear Spells", "Spells cost {1} more to cast.", "Artifact")
+    t = Round([stone, *([more] if sphere else [])], [], graveyards=[[spell]])
+    t.cast(spell)
+    assert t.lives() == [23, 20] and sum(c.tapped for c in t.cards()) == lands
+
+
+def test_blitz_for_less_each_time() -> None:
+    """Henzie "Toolbox" Torre."""
+    text = (
+        "Blitz costs you pay cost {1} less for each time you've cast your commander from the command "
+        "zone this game."
     )
+    less = 'by: Less(mana: "{1}"), times: CommanderCasts'
+    assert f'CostChange(of: Spells(cast_by: You, paid: "Blitz"), {less})' in meaning(text)
 
 
 @pytest.mark.parametrize("moved", [False, True])
@@ -889,3 +905,395 @@ def test_who_convoked_and_died_connives() -> None:
     t.settle()
     assert t.names() == [ELF]
     assert [reason for _, reason, _ in t.asked].count("Discard") == 2
+
+
+# ---- The defending player ----
+
+
+def attack(t: Round, who: dict[str, int]) -> None:
+    """These attack these players, and the attacking player has priority then."""
+    while (d := t.game.decision) and d.reason != "Attackers":
+        t.game.submit(T.Choose(0)) if d.reason == "Priority" else t.answer([], True, False)
+    t.game.submit(T.Attack({t.the(n).id: T.Player(p) for n, p in who.items()}))
+    while (d := t.game.decision) and d.reason != "Priority":
+        t.answer([], True, False)
+
+
+def test_each_attacker_has_its_own_defending_player() -> None:
+    """[CR 508.5, 508.5a]"""
+    t = Round(["Brutal Hordechief", BEAR, GIANT], [], [], [])
+    t.strike({BEAR: T.Player(1), GIANT: T.Player(3)})
+    assert t.lives() == [22, 20 - 2 - 1, 20, 20 - 3 - 1]
+    bear, n = Permanent(BEAR), "Captain America's Shield"
+    t = Round([bear, Permanent(n, on=bear), GIANT], [ELF], [ANGEL], [])
+    t.strike({BEAR: T.Player(2), GIANT: T.Player(1)})
+    assert t.the(ANGEL).tapped and not t.the(ELF).tapped
+    n = "Ancient Hellkite"
+    t = Round([n, BEAR], [ELF], [ANGEL])
+    attack(t, {n: 2, BEAR: 1})
+    t.activate(n)
+    assert t.the(ANGEL).damage == 1 and t.the(ELF).damage == 0
+    t = Round(["Within Range", BEAR, GIANT, ELF], [], [], [])
+    t.strike({BEAR: T.Player(1), GIANT: T.Player(1), ELF: T.Player(2)})
+    assert t.lives() == [20, 20 - 2 - 3 - 2, 20 - 1 - 1, 20]
+
+
+def test_who_defends_when_the_attacker_has_died() -> None:
+    n, bolt = "Brutal Hordechief", "Lightning Bolt"
+    t = Round([n, BEAR], [], [], hands=[[bolt]])
+    attack(t, {BEAR: 2})
+    t.cast(bolt, BEAR)
+    t.settle()
+    assert t.lives() == [21, 20, 19]
+
+
+@pytest.mark.parametrize(("player", "blocks"), [(1, False), (2, True)])
+def test_can_be_blocked_by_who_has_no_enchantment(player: int, blocks: bool) -> None:
+    n = "Bubbling Beebles"
+    t = Round([n], ["Rest in Peace", BEAR], [GIANT])
+    attack(t, {n: player})
+    while (d := t.game.decision) and d.reason != "Blockers":
+        t.game.submit(T.Choose(0))
+    assert d and d.player == player
+    blocker = t.the(BEAR if player == 1 else GIANT).id
+    assert d.allows(T.Block({blocker: (t.the(n).id,)})) == blocks
+
+
+def test_any_defending_player() -> None:
+    """For what isn't about an attacking creature, any one of them. [CR 508.5a]"""
+    sleigh, guard, yare = "Arcum's Sleigh", "Kjeldoran Guard", "Yare"
+    snow = "Snow-Covered Island"
+    for boards, sleds, guards in (([[], []], 0, 1), ([[], [snow]], 1, 1), ([[snow], [snow]], 1, 0)):
+        t = Round([sleigh, guard, BEAR], *boards)
+        assert not t.options(T.Activate, sleigh) and not t.options(T.Activate, guard)
+        attack(t, {BEAR: 1})
+        assert len(t.options(T.Activate, sleigh)) == sleds
+        assert len(t.options(T.Activate, guard)) == guards
+    t = Round([BEAR], [], [GIANT], hands=[[yare]])
+    attack(t, {BEAR: 1})
+    t.cast(yare, GIANT)
+    assert t.the(GIANT).power == 6
+
+
+def test_a_prowler_that_blocked_isnt_worth_a_card() -> None:
+    n, bolt = "Guildsworn Prowler", "Lightning Bolt"
+    t = Round([n], [GIANT], hands=[[bolt]])
+    t.cast(bolt, n)
+    assert t.held() == [1, 0]
+    for active, cards in ((0, 1), (1, 0)):  # Blocked, and blocking.
+        t = Round([n], [GIANT], active=active)
+        mine, theirs = t.the(n).id, t.the(GIANT).id
+        at, by = (theirs, mine) if active else (mine, theirs)
+        while n in t.names() or t.game.observe(0).stack:
+            d = t.game.decision
+            assert d and t.game.observe(0).step != "End"
+            if d.reason == "Attackers":
+                t.game.submit(T.Attack({at: T.Player(1 - active)}))
+            elif d.reason == "Blockers":
+                t.game.submit(T.Block({by: (at,)}))
+            else:
+                t.game.submit(T.Choose(0))
+        assert t.held()[0] == cards and not t.names(player=1)
+
+
+def test_an_elf_that_is_no_creature() -> None:
+    """As Wellgabber Apothecary."""
+    text = "{1}{W}: Prevent all damage that would be dealt to target tapped Elf or Goblin creature this turn."
+    both = [f'AllOf([Type(Creature), Subtype("{kind}")])' for kind in ("Elf", "Goblin")]
+    assert f"(what: [OneOf([{', '.join(both)}]), Tapped])" in meaning(text)
+
+
+@pytest.mark.parametrize("more", [0, 1])
+def test_thirteen_permanents(more: int) -> None:
+    n = "Stensia Uprising"
+    t = Round([n], [], lands=["Mountain"] * (11 + more))
+    until_turn(t, 1)  # Somebody is the target.
+    assert sum(t.lives()) == (40 if more else 33) and (n in t.names()) == bool(more)
+
+
+def test_a_snail_is_worth_its_power() -> None:
+    n, rat = "Wick, the Whorled Mind", "Typhoid Rats"
+    t = Round([], [], [], hands=[[n, rat]])
+    t.cast(n)
+    t.cast(rat)
+    assert t.the("Snail Token").counters == {"+1/+1": 1}
+    t.activate(n)
+    assert t.lives() == [20, 18, 18] and t.held()[0] == 2
+
+
+# ---- What several players do at once ----
+
+
+@pytest.mark.parametrize(
+    ("name", "each"),
+    [("Browbeat", 5), ("Vexing Devil", 4), ("Longhorn Firebeast", 5), ("Book Burning", 6)],
+)
+def test_everybody_decides_before_anybody_is_hurt(name: str, each: int) -> None:
+    """ "Any player may have it deal damage to them": in turn, and then to all of them. [CR 101.4]"""
+    t = Round([], [], [], hands=[[name]])
+    t.look = t.lives
+    if name == "Browbeat":
+        t.cast(name, T.Player(0), yes=(1, 2))
+    else:
+        t.cast(name, yes=(1, 2))
+    asked = [(p, lives) for p, reason, lives in t.asked if reason == "May"]
+    assert [a for a in asked if a[0]] == [(1, [20] * 3), (2, [20] * 3)]
+    assert t.lives() == [20, 20 - each, 20 - each] and t.held() == [0, 0, 0] and not t.names()
+
+
+def test_nobody_takes_five() -> None:
+    t = Round([], [], [], hands=[["Browbeat"]])
+    t.cast("Browbeat", T.Player(0), yes=())
+    assert t.lives() == [20, 20, 20] and t.held() == [3, 0, 0]
+
+
+def test_a_viper_asks_once_for_each_counter() -> None:
+    v = "Rottenmouth Viper"
+    t = Round([Permanent(v, counters={"blight": 1})], [BEAR], [], [], hands=[[], [], [ELF] * 3])
+    t.strike({v: T.Player(1)}, [], [BEAR], [], [])
+    # The second counter, so twice: a bear and then 4 life, after which the snake deals 6.
+    assert t.the(v).counters == {"blight": 2}
+    assert t.lives() == [20, 10, 12, 12] and t.boards() == [[v], [], [], []]
+
+
+def test_life_lost_by_each_as_they_stand() -> None:
+    t = Round([], [BEAR], [], [], hands=[["Skull Storm"]], lives=[20, 20, 15, 20])
+    t.cast("Skull Storm")
+    assert t.lives() == [20, 20, 7, 10] and t.boards() == [[], [], [], []]
+    t = Round(["Outpace Oblivion"], [], [])
+    t.activate("Outpace Oblivion")
+    assert t.lives() == [18, 18, 18]
+    g = "Gul Dukat, Colonial Prefect"
+    t = Round([g], [], [], hands=[["Lightning Bolt", "Shock"]])
+    t.cast("Lightning Bolt", T.Player(1))
+    t.cast("Shock", T.Player(2))
+    until_turn(t, 1)
+    assert t.lives() == [25, 14, 16]
+
+
+def test_each_mills_or_creates_a_number_of_their_own() -> None:
+    """Half of each one's own library, and as many tokens as each one's own creatures. [CR 608.2e]"""
+    a, b = "Singularity Rupture", "The Phasing of Zhalfir"
+    libraries = [{"Forest": 9}, {"Forest": 20}, {"Forest": 30}]
+    t = Round([BEAR], [GIANT], [], hands=[[a]], libraries=libraries)
+    t.cast(a, T.Player(0), T.Player(1))
+    assert [p.library_size for p in t.game.observe(0).players] == [5, 10, 30]
+    assert t.boards() == [[], [], []]
+    t = Round([BEAR], [GIANT, ELF], [], hands=[[b]])
+    t.cast(b, 3)
+    assert t.boards() == [["Phyrexian Token"], ["Phyrexian Token"] * 2, []]
+
+
+# ---- What `read8` doubted ----
+
+
+@pytest.mark.parametrize("dead", [True, False])
+def test_orvar_copies_one_that_has_died(dead: bool) -> None:
+    """One of the two targets is still there, so the "if" is still true, and the other one is copied
+    as it last was. [CR 603.4, 608.2h]"""
+    o = "Orvar, the All-Form"
+    t = Round([o, BEAR, GIANT], [], hands=[["Symbiosis", "Terminate"]])
+    bear, giant = t.the(BEAR).id, t.the(GIANT).id
+    for name, targets in (("Symbiosis", [bear, giant]), ("Terminate", [bear])):
+        t.game.submit(T.Choose(t.options(T.Cast, name)[0]))
+        while (d := t.game.decision) and d.reason != "Priority":
+            t.answer(targets, True, False)
+    # The copy that Terminate made is a bear in any case.
+    t.settle(yes=dead)
+    assert t.names() == sorted([o, GIANT, BEAR, BEAR if dead else GIANT])
+
+
+@pytest.mark.parametrize("times", [1, 2, 3])
+def test_a_palace_counts_this_time_too(times: int) -> None:
+    """Nothing else makes white mana."""
+    boss, n = "Isamaru, Hound of Konda", "Opal Palace"
+    lands = ["Swamp", "Mountain"] * 9 + [n] * 9
+    t = Round([Permanent(boss, commander=True)], [], hands=[["Terminate"] * 3], lands=lands)
+    for i in range(times):
+        t.cast("Terminate", boss, boss)
+        from_palace(t, boss, n)
+        assert t.the(boss).counters == {"+1/+1": i + 1}
+
+
+def from_palace(t: Round, boss: str, n: str) -> None:
+    """Cast this commander with the mana of an Opal Palace."""
+    here = {c.id for c in t.cards() if c.name == n and not c.tapped}
+    led = {c.id for c in t.game.observe(0).command if c.name == boss}
+    makes = option(t, lambda o: isinstance(o, T.Activate) and o.source in here and o.ability == 1)
+    t.game.submit(T.Choose(makes))
+    while (d := t.game.decision) and d.reason != "Priority":
+        t.answer(["White"], True, False)
+    t.game.submit(T.Choose(option(t, lambda o: isinstance(o, T.Cast) and o.card in led)))
+    t.settle()
+
+
+def option(t: Round, fits: Any) -> int:
+    d = t.game.decision
+    assert d and isinstance(d.kind, T.ChooseOne)
+    return next(i for i, o in enumerate(d.kind.options) if fits(o))
+
+
+def acting(t: Round, step: str, active: int) -> None:
+    """Until the first player may act in this step of that player's turn."""
+    for _ in range(900):
+        d, seen = t.game.decision, t.game.observe(0)
+        assert d
+        if d.reason != "Priority":
+            t.answer([], True, False)
+        elif d.player == 0 and (seen.step, seen.active) == (step, active) and not seen.stack:
+            return
+        else:
+            t.game.submit(T.Choose(0))
+    raise AssertionError(step)
+
+
+def test_creature_spells_but_no_land_creatures() -> None:
+    """ "You may cast a creature spell from your graveyard" doesn't let a land be played. [CR 305.9]"""
+    arbor = "Dryad Arbor"
+
+    def offered(t: Round) -> list[int]:
+        return [
+            len(t.options(T.Cast, BEAR)),
+            *(len(t.options(k, arbor)) for k in (T.Cast, T.PlayLand)),
+        ]
+
+    t = Round(["Kotis, Sibsig Champion"], [], graveyards=[[arbor, BEAR, *[GIANT] * 4]])
+    assert offered(t) == [1, 0, 0]
+    t = Round(["Chainer, Nightmare Adept"], [], hands=[["Shock"]], graveyards=[[arbor, BEAR]])
+    t.activate("Chainer, Nightmare Adept")
+    assert offered(t) == [1, 0, 0]
+    t = Round(["Tarrian's Journal"], [], graveyards=[[arbor, BEAR]])
+    t.activate("Tarrian's Journal")
+    acting(t, "Upkeep", 1)
+    acting(t, "PrecombatMain", 0)
+    t.activate("The Tomb of Aclazotz")
+    assert offered(t) == [1, 0, 0]
+    t.cast(BEAR)
+    assert t.the(BEAR).counters == {"finality": 1} and "Vampire" in t.the(BEAR).subtypes
+
+
+def test_a_bandit_steals_the_top_card() -> None:
+    """The first spell in each opponent's turn, whoever it is aimed at."""
+    b, me, them = "Blightwing Bandit", ["Lightning Bolt", "Shock", "Shock"], [{ANGEL: 9}, {ELF: 9}]
+    t = Round([b], [], [], hands=[me], libraries=[FOREST, *them], lands=["Mountain"] * 8)
+
+    def gone() -> list[int]:
+        return [len(t.cards("exile", p)) for p in range(3)]
+
+    t.cast("Shock", T.Player(2))
+    assert gone() == [0, 0, 0]
+    for name in ("Lightning Bolt", "Shock"):
+        acting(t, "Upkeep", 1)
+        t.cast(name, T.Player(2))
+        assert gone() == [0, 1, 0]
+    acting(t, "PrecombatMain", 0)
+    [card] = t.cards("exile", 1)
+    t.game.submit(T.Choose(option(t, lambda o: isinstance(o, T.Cast) and o.card == card.id)))
+    t.settle()
+    assert t.names() == [b, ANGEL]  # With red mana only.
+
+
+@pytest.mark.parametrize(
+    ("more", "pays", "left"), [((), True, 2), ((), False, 1), (("Doubling Season",), False, 1)]
+)
+def test_satyas_tokens_go_unless_paid_for(more: Sequence[str], pays: bool, left: int) -> None:
+    s = "Satya, Aetherflux Genius"
+    t = Round([s, ELF, *more], [])
+    t.strike({s: T.Player(1)}, ELF)
+    assert t.names().count(ELF) == (3 if more else 2)
+    for _ in range(900):
+        d = t.game.decision
+        if t.game.observe(0).active:
+            break
+        assert d
+        if d.reason == "Priority":
+            t.game.submit(T.Choose(0))
+        else:
+            t.answer([], pays, False)
+    assert t.names().count(ELF) == left
+    assert t.game.observe(0).players[0].counters == {"energy": 1 if pays else 2}
+
+
+# ---- What one source deals to several at the same time ----
+
+GRAND, PRIEST = "Soulfire Grand Master", "Marauding Blight-Priest"
+YOU, THEM, THIRD = T.Player(0), T.Player(1), T.Player(2)
+
+
+@pytest.mark.parametrize(
+    ("name", "picks", "lives", "dealt"),
+    [
+        ("Char", [THEM], [20 - 2 + 6, 15, 19], {}),
+        ("Burn the Accursed", [ANGEL], [27, 17, 19], None),
+        ("Cunning Strike", [ANGEL, THIRD], [24, 19, 17], {ANGEL: 2}),
+        ("Boulder Dash", [THIRD, ANGEL], [23, 19, 17], {ANGEL: 1}),
+        ("Cone of Flame", [THEM, THIRD, ANGEL], [26, 18, 17], {ANGEL: 3}),
+        ("Radiating Lightning", [THEM], [25, 16, 19], {ANGEL: 1, GIANT: 1}),
+        ("Chandra's Fury", [THEM], [26, 15, 19], {ANGEL: 1, GIANT: 1}),
+        ("Reckless Rage", [GIANT, PRIEST], [26, 19, 19], None),
+        ("Self-Destruct", [PRIEST, ANGEL], [20, 20, 20], None),
+    ],
+)
+def test_damage_in_one_sentence_is_one_event(
+    name: str, picks: list[Any], lives: list[int], dealt: dict[str, int] | None
+) -> None:
+    """All of it is gained at once, so the priest triggers once. [CR 120.3f]"""
+    t = Round([GRAND, PRIEST], [ANGEL, GIANT], [], hands=[[name]])
+    t.cast(name, *picks)
+    assert t.lives() == lives
+    for card, damage in (dealt or {}).items():
+        assert t.the(card).damage == damage
+
+
+def test_an_ability_deals_to_two() -> None:
+    """Also one that a card gives, and one that hurts what deals it."""
+    for name, target, life in (("Fireslinger", THEM, 21), ("Psionic Sliver", THEM, 25)):
+        t = Round([name, PRIEST], [], [], hands=[["Lifelink"]])
+        t.cast("Lifelink", name)
+        t.activate(name, target)
+        # One damage to you and two gained, or five gained.
+        assert t.lives() == [life, 18 if name == "Fireslinger" else 17, 19]
+        assert (name in t.names()) == (name == "Fireslinger")
+
+
+def test_a_green_creature_is_dealt_two() -> None:
+    """Kaervek's Hex: "and an additional 1 damage to each green creature"."""
+    t = Round([GRAND, PRIEST], [ANGEL], ["Craw Wurm"], hands=[["Kaervek's Hex"]])
+    t.cast("Kaervek's Hex")
+    assert t.the("Craw Wurm").damage == 2 and t.the(ANGEL).damage == 1
+    assert t.the(PRIEST).damage == 0 and t.lives() == [24, 19, 19]
+
+
+def test_all_that_a_spike_hits_is_exiled() -> None:
+    n = "Serpentine Spike"
+    t = Round([GRAND, PRIEST], [BEAR, GIANT, ANGEL], [], hands=[[n]])
+    t.cast(n, BEAR, GIANT, ANGEL)
+    assert t.lives() == [29, 19, 19] and t.names(player=1) == []
+    assert t.names("exile", 1) == sorted([BEAR, GIANT, ANGEL])
+
+
+def test_a_fire_shared_with_the_controller() -> None:
+    n = "Liquid Fire"
+    t = Round([GRAND, PRIEST], [ANGEL], [], hands=[[n]])
+    t.cast(n, Mode(2), ANGEL)
+    assert t.lives() == [25, 16, 19] and t.the(ANGEL).damage == 2
+
+
+def test_two_sentences_are_two_events() -> None:
+    text = "~ deals 2 damage to any target. ~ deals 1 damage to you."
+    assert "and: [" not in meaning(text, "Sorcery")
+    assert "and: [(You, N(1))]" in meaning(
+        "~ deals 2 damage to any target and 1 damage to you.", "Sorcery"
+    )
+
+
+@pytest.mark.parametrize(
+    ("lands", "gained", "hurt"),
+    [(["Mountain"] * 3, 9, 0), (["Forest"] * 3, 3, 3), (["Mountain", "Forest", "Forest"], 12, 3)],
+)
+def test_a_spout_of_two_colors_is_one_event(lands: list[str], gained: int, hurt: int) -> None:
+    """Three creatures without flying, among them the priest, and an angel."""
+    t = Round([GRAND, PRIEST], [ANGEL, ELF], [], hands=[["Firespout"]], lands=lands)
+    t.cast("Firespout")
+    assert t.lives() == [20 + gained, 19, 19] and t.the(ANGEL).damage == hurt
+    assert t.names(player=1) == ([ELF, ANGEL] if gained == 3 else [ANGEL])

@@ -1,0 +1,20 @@
+// Lethal Throwdown | d0228d43
+(name: "Lethal Throwdown", mana_cost: "{B}", types: [Sorcery], abilities: [AdditionalCost([OneOf([[Sacrifice(what: [Type(Creature)])], [Sacrifice(what: [Type(Creature), Modified], slot: "modified")]])]), Spell(targets: [(what: [OneOf([Type(Creature), Type(Planeswalker)])])], effects: [Destroy(Target(0)), If(cond: Compare(Count(Slot("modified")), Ge, N(1)), then: [Draw(who: You)])])])
+
+- any creature
+me: Memnite; Hill Giant (+1/+1 1)
+opp: Craw Wurm
+me hand: Lethal Throwdown
+cast Lethal Throwdown -> Pay with 1; Craw Wurm; Memnite
+= opp graveyard Craw Wurm
+= me graveyard Lethal Throwdown; Memnite
+= me hand none
+
+- a modified creature
+me: Memnite; Hill Giant (+1/+1 1)
+opp: Craw Wurm; Jace Beleren (loyalty 3)
+me hand: Lethal Throwdown
+cast Lethal Throwdown -> Pay with 2; Jace Beleren
+= opp board Craw Wurm
+= me board Memnite
+= me hand Wastes

@@ -13,9 +13,9 @@ GROUPS = {
     "each other player": "Those(Players, [Player, Not(Among(You))])",  # Without `Player` nobody fits.
 }  # fmt: skip
 GROUP = r"each (?:other )?player|each opponent"
-#: What can be done by one after the other as if they all did it at once, as nothing that one of them does
-#: changes how much the next one does, or lets them see what the others chose.
-ALONE = ("GainLife(", "LoseLife(", "Create(", "Draw(", "Mill(", "SetLife(")
+#: What can be said for one after the other. `several.not_in_turn` makes it happen for all at once,
+#: and cards are drawn in turn anyway. [CR 121.2c, 608.2e]
+ALONE = ("GainLife(", "LoseLife(", "Draw(", "SetLife(", "Mill(", "Create(")
 EACH = 'Slot("each")'
 
 
@@ -29,8 +29,7 @@ def one_by_one(t: Text, group: str, text: str) -> str:
     t.that_player, t.unclear = before
     if not all(e.startswith(ALONE) and f"who: {EACH}" in e for e in does):
         raise Refused(text)
-    # Tokens of one player could be counted for the next.
-    if any(e.startswith("Create(") for e in does) and len(does) > 1:
+    if any(e.startswith("Create(") and EACH in e.partition("token: ")[2] for e in does):
         raise Refused(text)
     return f'ForEach(what: {group}, slot: "each", do: {listing(does)})'
 

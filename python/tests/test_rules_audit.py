@@ -143,13 +143,15 @@ def test_each_player_may_do_all_of_it() -> None:
     "text",
     [
         "Each player may draw up to three cards.",
-        "Each opponent may sacrifice a creature and scry 2.",
+        "Each opponent may create a Treasure token.",
     ],
 )
 def test_the_engine_asks_only_one_player(text: str) -> None:
-    """So they are asked one after the other."""
+    """So they are asked one after the other, and do all of it themselves."""
     ron = meaning(text, "Sorcery")
-    assert re.search(r'ForEach\(what: (Players|Opponents), slot: "they", do: \[May\(who: Slot', ron)
+    assert re.search(
+        r'ForEach\(what: (Players|Opponents), slot: "[^"]+", do: \[May\(who: Slot', ron
+    )
     assert ron.count("Players") + ron.count("Opponents") == 1
 
 
@@ -191,8 +193,10 @@ def test_everybody_shuffles_what_they_own() -> None:
 
 
 def test_a_permanent_does_not_count_its_own_spell() -> None:
-    # While it enters, it isn't the object that was cast.
-    refused("~ enters with a +1/+1 counter on it for each other spell cast this turn.")
+    # While it enters, it isn't the object that was cast: it is one less if it was cast.
+    assert "If(WasCast(Players), N(1), N(0))" in meaning(
+        "~ enters with a +1/+1 counter on it for each other spell cast this turn."
+    )
     assert "HowOften(when: Casts(who: Players))" in meaning(
         "This spell costs {3} less to cast for each other spell cast this turn."
     )
@@ -247,13 +251,6 @@ def test_what_is_found_either_way_goes_where_it_is_said() -> None:
       cast {name} -> Island; Island
       = me hand Island; Island
     """)
-
-
-def test_under_target_players_control() -> None:
-    refused(
-        "When ~ enters, you may search your library for a Forest card, put it onto the "
-        "battlefield tapped under target player's control, then shuffle."
-    )
 
 
 def test_what_follows_otherwise_is_done_in_either_case() -> None:
@@ -340,11 +337,12 @@ def test_where_a_name_ends() -> None:
         "Sorcery",
     )
     assert 'OneOf([Named("Halvar, God of Battle"), Subtype("Equipment")])' in ron
-    refused(
+    ron = meaning(
         "Search your library and graveyard for a card named Forest, a card named Grizzly Bears, "
         "and a card named Hill Giant. Reveal those cards, put them into your hand, then shuffle.",
         "Sorcery",
     )
+    assert re.findall(r'Named\("([^"]+)"\)', ron) == ["Forest", "Grizzly Bears", "Hill Giant"]
 
 
 def test_twice_its_own_power() -> None:

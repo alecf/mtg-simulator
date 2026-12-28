@@ -133,6 +133,9 @@ pub enum Act {
     /// "Becomes crewed", when the ability resolves. The number is how many creatures crewed it.
     /// [CR 702.122e]
     BecomeCrewed,
+    /// "Becomes saddled", when the ability resolves. The number is how many creatures saddled it.
+    /// [CR 702.171b]
+    BecomeSaddled,
     /// "Foretells a card": the special action. [CR 702.143c]
     Foretell,
     /// "[That] becomes foretold", of a card in exile. [CR 702.143d]
@@ -293,7 +296,7 @@ impl Game {
                 }
             }
         }
-        let note = |slot| Effect::Note { what: Ref::Slot("#out".into()), slot };
+        let note = |slot| Effect::Note { what: Ref::Slot("#out".into()), slot, by: None };
         let after = Block::new(slot.into_iter().map(note).collect());
         let meaning = |g| Block { group: Some(g), ..Block::new(act.meaning().clone()) };
         // [CR 701.32c]

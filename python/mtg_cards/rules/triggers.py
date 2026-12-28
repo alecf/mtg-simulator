@@ -236,7 +236,7 @@ def place(t: Text, p: str) -> tuple[str, list[str]]:
 @predicate(r"is (?:put into|returned to) (.+?)(?: from (anywhere other than )?(.+))?")
 def put_somewhere(t: Text, s: Subject, m: re.Match[str]) -> str:
     to, whose = place(t, m[1])
-    if to not in ("Graveyard", "Hand", "Exile"):
+    if to not in ("Graveyard", "Hand", "Exile") and not (to == "Library" and s.card and not s.this):
         raise Refused(m[0])
     froms: list[str | None] = [None]
     if m[3] and m[3] != "anywhere":
@@ -246,6 +246,9 @@ def put_somewhere(t: Text, s: Subject, m: re.Match[str]) -> str:
         froms = [z for z, _ in sources]
         if m[2]:
             froms = [z for z in FROM_ANYWHERE if z not in froms and z != to]
+    elif to == "Library":
+        # What only changes its place in a library was there before.
+        froms = [z for z in FROM_ANYWHERE if z != to]
     elif not s.card and not (m[3] and s.this):
         froms = ["Battlefield"]  # A permanent is there. [CR 109.2]
     if s.this and froms != ["Battlefield"]:
@@ -466,7 +469,8 @@ SIMPLE = {
     "mentors a creature": "Does(act: Mentor, what: {})",
     "enlists a creature": "Does(act: Enlist, to: {})", "blocks": "Blocks(what: {})",
     "crews a Vehicle": "Does(act: Crew, what: {})", "saddles a Mount": "Does(act: Saddle, what: {})",
-    "becomes crewed": "Does(act: BecomeCrewed, what: {})", "becomes blocked": "BecomesBlocked(what: {})",
+    "becomes crewed": "Does(act: BecomeCrewed, what: {})",
+    "becomes saddled": "Does(act: BecomeSaddled, what: {})", "becomes blocked": "BecomesBlocked(what: {})",
     "is countered": "Countered(what: {})",
 }  # fmt: skip
 
@@ -1023,6 +1027,20 @@ def activates(t: Text, who: str, m: re.Match[str]) -> str:
         what = ["In(Battlefield)", *what]
     t.it = None
     return f"Activates(who: {who}{with_what(what)})"
+
+
+@does(r"activate an ability of (an? (?!.*\bmana ability).+)")
+def activates_any(t: Text, who: str, m: re.Match[str]) -> str:
+    """A mana ability is one, too. [CR 605.1a]"""
+    if re.search(r"\b(?:card|source|that targets|activation)\b", m[1]):
+        raise Refused(m[0])
+    s = subject(t, m[1].removesuffix(" they control"))
+    # That it is theirs is what allows them to activate it, but for what anybody may. What the event
+    # is about isn't known yet while a trigger event is compared, so this is asked after it.
+    if m[1].endswith(" they control"):
+        t.provided.append("Is(Triggering, [ControlledBy(TriggeringPlayer)])")
+    t.it = None
+    return f"Activates(who: {who}, what: {listing(['In(Battlefield)', *s.what])}, mana: true)"
 
 
 @does(r"activate a loyalty ability of (.+)")

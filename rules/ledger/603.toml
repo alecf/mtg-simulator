@@ -49,6 +49,7 @@ tests = [
   "crates/cards/tests/rules/gaps.rs::only_this_one_transforms",
   "crates/cards/tests/rules/hidden_keywords.rs::what_recover_is_about",
   "crates/cards/tests/rules/main.rs::flowerfoot_swordmaster",
+  "crates/cards/tests/rules/most_played.rs::what_its_own_attack_makes_trigger",
   "crates/cards/tests/rules/skipping.rs::eon_hub",
   "crates/cards/tests/rules/triggers.rs::a_trigger_with_another_cause",
   "crates/cards/tests/rules/triggers.rs::another_creature_enters",
@@ -214,6 +215,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/abilities.rs::a_trigger_that_makes_no_mana",
   "crates/cards/tests/rules/mana.rs::a_trigger_on_spending_mana",
+  "crates/cards/tests/rules/more_ways.rs::a_mana_ability_is_an_ability",
   "crates/cards/tests/rules/triggers.rs::at_the_beginning_of_upkeep",
   "crates/cards/tests/rules/triggers.rs::casting_a_spell",
   "crates/cards/tests/rules/triggers.rs::enters_the_battlefield",
@@ -245,6 +247,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/abilities.rs::keeping_what_makes_more_trigger_than_before",
   "crates/cards/tests/rules/examples.rs::what_was_revealed_as_drawn",
+  "crates/cards/tests/rules/most_played.rs::what_its_own_attack_makes_trigger",
   "crates/cards/tests/rules/triggers.rs::a_trigger_with_another_cause",
   "crates/cards/tests/rules/triggers.rs::an_ability_that_triggers_from_a_trigger",
   "crates/cards/tests/rules/triggers.rs::the_order_of_triggers",
@@ -304,6 +307,7 @@ tests = [
   "crates/cards/tests/rules/meld_pairs.rs::ragnarok",
   "crates/cards/tests/rules/melding.rs::someone_elses_card",
   "crates/cards/tests/rules/newest_keywords.rs::two_instances_of_increment",
+  "crates/cards/tests/rules/settled_doubts.rs::what_that_spell_could_target",
   "crates/cards/tests/rules/triggers.rs::an_intervening_if",
   "crates/cards/tests/rules/triggers.rs::howling_mine",
   "crates/cards/tests/rules/triggers.rs::two_kicker_costs",
@@ -421,6 +425,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/gaps.rs::what_a_given_ability_exiled_comes_back",
+  "crates/cards/tests/rules/small_words.rs::a_combat_after_the_main_phase",
   "crates/cards/tests/rules/triggers.rs::a_delayed_trigger",
   "python/tests/test_rules_triggers.py::test_back_at_the_next_end_step",
 ]
@@ -587,10 +592,13 @@ hash = "5c794df037ee"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/eval.rs",
+  "crates/engine/src/eval.rs::all_refs",
   "crates/engine/src/eval.rs::attacks_of",
   "crates/engine/src/event.rs::fall",
   "crates/engine/src/state.rs::plan",
   "crates/engine/src/trigger.rs::additional_times",
+  "crates/engine/src/trigger.rs::all_causes",
   "crates/engine/src/trigger.rs::looks_back",
 ]
 tests = [
@@ -599,6 +607,7 @@ tests = [
   "crates/cards/tests/rules/counters.rs::counters_of_something_that_died",
   "crates/cards/tests/rules/details.rs::a_spell_returned_to_its_owners_hand",
   "crates/cards/tests/rules/details.rs::the_card_that_was_drawn",
+  "crates/cards/tests/rules/found_reading.rs::the_greatest_of_those_that_died",
   "crates/cards/tests/rules/hidden_keywords.rs::recover_on_what_dies",
   "crates/cards/tests/rules/second_look.rs::an_ability_lost_in_the_same_event",
   "crates/cards/tests/rules/second_look.rs::an_additional_time_from_something_that_died_too",
@@ -705,6 +714,7 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/state.rs::new",
 ]
 tests = [
   "crates/cards/tests/rules/counters.rs::the_nth_counter",

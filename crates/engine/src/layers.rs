@@ -176,6 +176,13 @@ pub struct Lasting {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub end: Option<Vec<Cost>>,
 }
+impl Lasting {
+    /// Whether what it is on can enchant something because of it. [CR 303.4f]
+    pub(crate) fn makes_aura(&self) -> bool {
+        let enchants = |a: &Ability| matches!(a, Ability::Enchant(_));
+        self.does.iter().any(|m| matches!(m, Modify::Gain(v) if v.iter().any(enchants)))
+    }
+}
 
 /// Which effect it is, however far applying the layers has got.
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Debug)]
@@ -546,6 +553,13 @@ impl Game {
                 Except::ThisAbility => {
                     if let Some(a) = this {
                         c.abilities.extend(spelled_out(std::slice::from_ref(a)));
+                        c.ids = None;
+                    }
+                }
+                Except::OtherAbilities => {
+                    if let Some(id) = onto {
+                        let own = &self.face_up_chars(self.obj(id)).abilities;
+                        c.abilities.extend(own.iter().filter(|a| Some(*a) != this).cloned());
                         c.ids = None;
                     }
                 }
@@ -1531,12 +1545,16 @@ fn is_fixed(v: &Value, layer: Layer) -> bool {
         Value::Counters(_, r) | Value::AllCounters(r) => same(r),
         // Names and mana costs. [CR 613.1c]
         Value::DifferentNames(r) | Value::Devotion { who: r, .. } => layer > Layer::Text && same(r),
+        Value::ManaSymbols(_, r) | Value::ManaValue(r) => layer > Layer::Text && same(r),
+        Value::Unspent(_, r) => same(r),
         Value::Highest(Stat::ManaValue, r)
         | Value::Lowest(Stat::ManaValue, r)
         | Value::Different(Stat::ManaValue, r) => layer > Layer::Text && same(r),
         Value::Party(r) => layer > Layer::Type && same(r),
         Value::ColorsAmong(r) => layer > Layer::Color && same(r),
-        Value::TypesAmong(r) | Value::BasicLandTypes(r) => layer > Layer::Type && same(r),
+        Value::TypesAmong(r) | Value::BasicLandTypes(r) | Value::CreatureTypesAmong(r) => {
+            layer > Layer::Type && same(r)
+        }
         Value::Sum(v) | Value::Max(v) | Value::Min(v) => v.iter().all(|v| is_fixed(v, layer)),
         Value::Times(_, v) | Value::Half { of: v, .. } | Value::Share { of: v, .. } => {
             is_fixed(v, layer)

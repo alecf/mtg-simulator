@@ -158,6 +158,11 @@ def process(t: Text, m: re.Match[str]) -> Costs:
     return [f"PutInGraveyard(what: [In(Exile), OwnedBy(Opponents)]{count(m[1])})"], HERE
 
 
+@more("cost", r"Put ~ on the bottom of its owner's library")
+def goes_under(t: Text, m: re.Match[str]) -> Costs:
+    return ["OnBottom(what: [This])"], HERE
+
+
 @more("cost", r"\[([+−-]?)(\d+|X)\]")
 def loyalty(t: Text, m: re.Match[str]) -> Costs:
     """The way it is written in a quotation."""
@@ -166,9 +171,11 @@ def loyalty(t: Text, m: re.Match[str]) -> Costs:
 
 @more("cost", rf"Pay ({MANA}) for each (.+)")
 def mana_for_each(t: Text, m: re.Match[str]) -> Costs:
-    if "X" in m[1]:
+    """As one amount: nothing repeats in the cost to activate an ability."""
+    if not (n := re.fullmatch(r"\{(\d+)\}", m[1])):
         raise Refused(m[0])
-    return [f'Repeat({t.each(m[2])}, [Mana("{m[1]}")])'], HERE
+    each = t.each(m[2])
+    return [f"Generic({each if n[1] == '1' else f'Times({n[1]}, {each})'})"], HERE
 
 
 @more("cost", r"Pay (\d+) life for each (.+)")
@@ -210,10 +217,10 @@ def total(t: Text, m: re.Match[str]) -> Costs:
 
 @more(
     "cost",
-    rf"Put ({NUM}) cards? exiled with ~ into (?:its owner's graveyard|their owners' graveyards)",
+    rf"Put ({NUM}) ((?:[a-z]+ )?card)s? exiled with ~ into (?:its owner's graveyard|their owners' graveyards)",
 )
 def back_from_exile(t: Text, m: re.Match[str]) -> Costs:
-    what = t.filters("card exiled with ~")
+    what = t.filters(f"{m[2]} exiled with ~")
     return [f"PutInGraveyard(what: {listing(what)}{count(m[1])})"], HERE
 
 

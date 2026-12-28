@@ -218,15 +218,6 @@ LINES |= {
             "body: (effects: [GainLife(who: You, amount: N(3))]))])])]))",
         )
     ],
-    # Orvar, the All-Form
-    "Whenever you cast an instant or sorcery spell, if it targets one or more other permanents you control, create a "
-    "token that's a copy of one of those permanents.": [
-        triggered(
-            f"Casts(who: You, what: [{INSTANT}, Targets([In(Battlefield), ControlledBy(You), Other])])",
-            'Choose(from: [In(Battlefield), ControlledBy(You), Other, Among(TargetsOf(Triggering))], slot: "it")',
-            f"Create(token: CopyOf(of: {IT}))",
-        )
-    ],
     # Fractured Powerstone
     "{T}: Roll the planar die. Activate only as a sorcery.": [
         activated("Tap", "RollPlanarDie()", more=SLOW)
@@ -268,7 +259,7 @@ CLAUSES |= {
         [],
         [
             'Mill(who: You, count: N(4), slot: "milled")',
-            f'Choose(from: [In(Graveyard), Among(Slot("milled")), OneOf([{PERMANENT}])], min: N(0), slot: "it")',
+            f'Choose(from: [OneOf([In(Graveyard), In(Exile)]), Among(Slot("milled")), OneOf([{PERMANENT}])], min: N(0), slot: "it")',
             f'Move(what: {IT}, to: Hand, slot: "back")',
             f"If(cond: AnyOf([{some('s').replace('Slot("s")', 'All([Subtype("Squirrel"), ControlledBy(You)])')}, "
             f'Is(Slot("back"), [Subtype("Squirrel")])]), then: [Create(token: Named(Food))])',

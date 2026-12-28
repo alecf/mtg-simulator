@@ -109,25 +109,28 @@ def test_other_creatures_than_the_target() -> None:
     assert "Not(Among(Target(0)))" in found
 
 
-# ---- What the engine can't tell apart ----
+# ---- Spells and their abilities, a cost and what is added to it, and what died together ----
 
 
 def test_less_for_what_is_paid_in_addition() -> None:
     """Not off the spell's own mana cost. [CR 118.7a]"""
-    refused("Buyback costs cost {2} less.")
+    assert 'paid: "Buyback"), by: Less(' in made("Buyback costs cost {2} less.", "Artifact")
     assert "More(" in made("Buyback costs cost {2} more.", "Artifact")
 
 
 def test_targets_of_spells_alone() -> None:
     """The abilities of a spell aren't spells. [CR 113.7]"""
-    refused("Creatures can't be the targets of spells.", "Enchantment")
-    refused("~ can't be the target of black or red spells your opponents control.")
-    assert "BeTargeted(" in made("~ can't be the target of spells or abilities.", "Artifact")
+    assert "from: [Spell]" in made("Creatures can't be the targets of spells.", "Enchantment")
+    theirs = made("~ can't be the target of black or red spells your opponents control.")
+    assert "Spell, " in theirs and "of: Opponents" in theirs
+    both = made("~ can't be the target of spells or abilities.", "Artifact")
+    assert "BeTargeted(" in both and "Spell" not in both
 
 
 def test_the_greatest_of_those_that_die_together() -> None:
     """Compared with what was there before. [CR 603.10a]"""
-    refused(
+    found = made(
         "Whenever a creature an opponent controls with the greatest power among creatures that player "
         "controls dies, draw a card."
     )
+    assert "Highest(Power, All(" in found

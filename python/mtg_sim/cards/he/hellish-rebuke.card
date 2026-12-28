@@ -1,0 +1,21 @@
+// Hellish Rebuke | 109d05d3
+(name: "Hellish Rebuke", mana_cost: "{2}{B}", types: [Instant], abilities: [Spell(effects: [Lasting(what: All([In(Battlefield), ControlledBy(Opponents)]), does: [Gain([Triggered(when: Damage(source: [This], to: [Among(Controller(Giver))]), together: true, body: (effects: [Sacrifice(who: You, what: [This]), LoseLife(who: You, amount: N(2))]))])])])])
+
+- who attacks loses the attacker and 2 life
+me hand: Hellish Rebuke
+opp: Craw Wurm; Hill Giant
+start: opp main
+cast Hellish Rebuke
+opp attack Craw Wurm
+= me life 14
+= opp life 18
+= opp board Hill Giant
+
+- only for a turn
+me hand: Hellish Rebuke
+opp: Craw Wurm
+cast Hellish Rebuke
+to opp main
+opp attack Craw Wurm
+= opp life 20
+= opp board Craw Wurm

@@ -183,7 +183,6 @@ def test_the_card_under_a_hideaway_land() -> None:
         "Hexproof from activated and triggered abilities",
         "Companion — Each nonland card in your starting deck has a different name.",
         "Firebending X",
-        "Devour X, where X is the number of creatures devoured this way",
         # Labels that mean something don't just go away.
         "Forecast — {1}: Draw a card.",
         "Solved — {1}: Draw a card.",

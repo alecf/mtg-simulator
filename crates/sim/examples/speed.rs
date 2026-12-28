@@ -24,11 +24,32 @@ fn main() {
     ]);
     let burn =
         deck(&[(17, "Mountain"), (8, "Lightning Bolt"), (8, "Gray Ogre"), (7, "Hill Giant")]);
+    // Many ways to pay, most of which don't lead anywhere.
+    let signets = deck(&[
+        (4, "Plains"),
+        (4, "Island"),
+        (3, "Mystic Gate"),
+        (2, "Cabal Coffers"),
+        (3, "Swamp"),
+        (4, "Boros Signet"),
+        (4, "Azorius Signet"),
+        (2, "Phyrexian Altar"),
+        (2, "Springleaf Drum"),
+        (4, "Serra Angel"),
+        (4, "Memnite"),
+        (4, "Hill Giant"),
+    ]);
     let matchup = |decks: [&Deck; 2], agents: [AgentKind; 2]| {
         let decks = decks.map(Clone::clone).to_vec();
         Matchup::new(decks, agents.to_vec(), CardDb::reference())
     };
-    for (name, deck) in [("vanilla creatures", &bears), ("anthems", &anthems), ("burn", &burn)] {
+    let all = [
+        ("vanilla creatures", &bears),
+        ("anthems", &anthems),
+        ("burn", &burn),
+        ("signets", &signets),
+    ];
+    for (name, deck) in all {
         let agents = [
             (AgentKind::Random, 2000),
             (AgentKind::Heuristic, 300),
@@ -36,10 +57,11 @@ fn main() {
         ];
         for (agent, n) in agents {
             let m = matchup([deck, deck], [agent; 2]);
+            let n: u64 = if name == "signets" { n / 20 + 1 } else { n };
             let start = Instant::now();
             let games = m.play_many(1, n, Some(1)).unwrap();
             let per_second = n as f64 / start.elapsed().as_secs_f64();
-            if agent == AgentKind::Random {
+            if agent == AgentKind::Random && name != "signets" {
                 slowest = slowest.min(per_second);
             }
             let turns: u32 = games.iter().map(|g| g.turns).sum();

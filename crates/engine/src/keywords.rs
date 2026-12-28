@@ -186,6 +186,7 @@ fn together(keyword: Ability, own: Option<&Ability>) -> Ability {
         x_as_paid: own.x_as_paid,
         costs: [&k.costs[..], &own.costs[..]].concat(),
         opponent: own.opponent.clone(),
+        only_mana: own.only_mana.clone(),
     }))
 }
 

@@ -14,6 +14,7 @@ use crate::{
     event::{DestroyedBy, Entry, Event, EventsFrame, Joins, Move, MoveCause, simple_move},
     frame::Frame,
     kinds::Has,
+    layers::Lasts,
     limits::Working,
     resolve::Run,
     state::*,
@@ -817,6 +818,8 @@ impl Game {
             Event::Move(m) if m.side > 0 => {
                 self.back(m.obj).is_some_and(|c| special(c) || c.is_aura())
             }
+            // "It's an Aura enchantment with enchant creature you control". [CR 303.4f, 614.12]
+            Event::Move(m) if m.being.as_ref().is_some_and(|l| l.makes_aura()) => true,
             // Whatever it has lost where it is now.
             Event::Move(m) => {
                 special(self.face_up_chars(self.obj(m.obj))) || special(self.chars(m.obj))
@@ -1181,6 +1184,12 @@ impl Game {
                     }
                 }
                 Instead::To { zone, reveal, bottom, shuffle } => {
+                    // A token that is created anywhere else ceases to exist at once. [CR 111.7]
+                    if matches!(item.event, Event::CreateToken { .. }) && *zone != Zone::Battlefield
+                    {
+                        (stays, used) = (false, 1);
+                        continue;
+                    }
                     let Event::Move(m) = &mut item.event else { continue };
                     used = 1;
                     // The other cards go where they would have gone. [CR 903.9c]
@@ -1416,11 +1425,12 @@ impl Game {
                         x.under = Some(p);
                     }
                 }
-                Instead::CopyOf { of, except, then } => {
+                Instead::CopyOf { of, except, then, until } => {
                     used = 1;
                     let of = self.refs(of, &scope).into_iter().find_map(Entity::object);
                     if let Some(of) = of {
-                        self.enter_as(&mut item.event, of, (except, then), &scope);
+                        let lasts = self.how_long(until, &scope);
+                        self.enter_as(&mut item.event, of, (except, then), lasts, &scope);
                     }
                 }
                 Instead::Gains(does) => {
@@ -1475,6 +1485,7 @@ impl Game {
         e: &mut Event,
         of: ObjId,
         (except, then): (&[Except], &Effects),
+        lasts: Option<Lasts>,
         s: &Scope,
     ) {
         let Some(id) = entry_of(e).map(|x| x.id) else { return };
@@ -1485,6 +1496,7 @@ impl Game {
         c.since = self.clock;
         let x = entry_of(e).expect("it has just had one");
         (x.copy, x.with_copy) = (Some(Arc::new(c)), Counters::new());
+        x.lasts = lasts.filter(|l| *l != Lasts::Forever);
         x.then = (!then.is_empty()).then(|| Aftermath {
             does: then.clone(),
             scope: s.clone(),

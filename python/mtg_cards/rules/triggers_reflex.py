@@ -230,7 +230,7 @@ def some_exiled(t: Text, m: re.Match[str]) -> list[str]:
 def was_put_there(t: Text, m: re.Match[str]) -> list[str]:
     found = t.effects(m[1][:1].upper() + m[1][1:] + ".")
     [n] = [i for i, f in enumerate(found) if re.search(r"^Move\(.*to: Battlefield", f)]
-    if 'what: Slot("it")' not in found[n] or "slot: " in found[n]:
+    if not re.search(r'what: Slot\("it( \d+)?"\)', found[n]) or "slot: " in found[n]:
         raise Refused(m[0])
     found[n], slot = in_slot(t, found[n], "put")
     ref = f'Slot("{slot}")'
@@ -524,9 +524,11 @@ def hurt_by_yours(t: Text, m: re.Match[str], zone: str | None) -> list[str]:
     r"a creature an opponent controls with the greatest power among creatures that player controls dies",
 )
 def their_greatest_dies(t: Text, m: re.Match[str]) -> str:
-    """The others would have to be compared as they were right before, but those that die together are
-    gone by then. [CR 603.10a]"""
-    raise Refused(m[0])
+    """As they were right before, those that die together too. [CR 603.10a]"""
+    when = t.event("a creature an opponent controls dies")
+    all_theirs = "All([Type(Creature), ControlledBy(Controller(Triggering))])"
+    t.provided.append(f"Compare(Power(Triggering), Ge, Highest(Power, {all_theirs}))")
+    return when
 
 
 @more("event", r"a Vehicle crewed by ~ this turn attacks")

@@ -64,6 +64,25 @@ def dressed(how: str, size: int, *more: str) -> str:
 
 
 LINES: dict[str, list[str]] = {
+    # Firespout: one event if both were spent
+    "~ deals 3 damage to each creature without flying if {R} was spent to cast this spell and 3 damage to each creature with flying if "
+    "{G} was spent to cast this spell.": [
+        "Spell(effects: [If(cond: Compare(ManaSpent(Red), Ge, N(1)), then: [Note(what: All([Type(Creature), Not(Has(Flying))]), "
+        'slot: "hit")]), If(cond: Compare(ManaSpent(Green), Ge, N(1)), then: [Note(what: Each([Slot("hit"), '
+        'All([Type(Creature), Has(Flying)])]), slot: "hit")]), Damage(to: Slot("hit"), amount: N(3))])'
+    ],
+    # Outpace Oblivion
+    "{2}, Sacrifice ~: It deals 2 damage to each player who doesn't have max speed.": [
+        'Activated(cost: [Mana("{2}"), Sacrifice(what: [This])], body: (effects: ['
+        'ForEach(what: Players, slot: "p", do: [If(cond: Compare(Speed(Slot("p")), Lt, N(4)), then: ['
+        'Note(what: Each([Slot("slow"), Slot("p")]), slot: "slow")])]), Damage(to: Slot("slow"), amount: N(2))]))'
+    ],
+    # Gul Dukat, Colonial Prefect
+    "At the beginning of each end step, each opponent loses life equal to the life that player lost this turn. You gain life equal to the "
+    "life lost this way.": [
+        "Triggered(when: Step(step: End, whose: Players), body: (effects: ["
+        'LoseLife(who: Opponents, amount: LifeLost(Slot("them")), slot: "all"), GainLife(who: You, amount: Stored("all"))]))'
+    ],
     # The Ghoul, Gunslinger
     "Whenever ~ or another nontoken Zombie or Mutant you control dies, target player gets two rad counters. If that player is you, "
     "create a Treasure token.": [
@@ -617,8 +636,8 @@ PARTS: Table = {
         [],
         [
             f'Sacrifice(who: Opponents, what: [{CREATURE}], slot: "gone")',
-            'ForEach(what: Those(Opponents, [Player, Not(Among(Controller(Slot("gone"))))]), slot: "p", do: ['
-            'LoseLife(who: Slot("p"), amount: Half(of: Life(Slot("p")), up: true))])',
+            'LoseLife(who: Those(Opponents, [Player, Not(Among(Controller(Slot("gone"))))]), '
+            'amount: Half(of: Life(Slot("them")), up: true))',
         ],
     ),
     # Supper for Spiders

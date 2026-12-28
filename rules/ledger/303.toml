@@ -112,11 +112,13 @@ code = [
   "crates/engine/src/decision.rs",
   "crates/engine/src/event.rs::hosts_of",
   "crates/engine/src/event.rs::settle_host",
+  "crates/engine/src/layers.rs::makes_aura",
   "crates/engine/src/replace.rs::enters_specially",
 ]
 tests = [
   "crates/cards/tests/rules/auras.rs::an_aura_enters_without_being_cast",
   "crates/cards/tests/rules/keeping.rs::tokens_that_are_attached",
+  "crates/cards/tests/rules/more_ways.rs::a_creature_that_comes_back_as_an_aura",
 ]
 
 ["303.4g"]
@@ -129,6 +131,7 @@ tests = [
   "crates/cards/tests/rules/auras.rs::an_aura_enters_without_being_cast",
   "crates/cards/tests/rules/conditional_combat.rs::an_aura_stays_in_hand",
   "crates/cards/tests/rules/keeping.rs::tokens_that_are_attached",
+  "crates/cards/tests/rules/more_ways.rs::a_creature_that_comes_back_as_an_aura",
 ]
 
 ["303.4h"]
@@ -154,6 +157,7 @@ tests = [
   "crates/cards/tests/rules/details.rs::an_aura_with_nothing_to_enchant",
   "crates/cards/tests/rules/keeping.rs::asinine_antics",
   "crates/cards/tests/rules/keeping.rs::tokens_that_are_attached",
+  "python/tests/test_audit_read7.py::test_an_aura_that_can_not_enchant_it_does_not_enter",
 ]
 
 ["303.4j"]
@@ -200,7 +204,7 @@ note = "Points to 717 for Classes."
 hash = "82aca5dc0d41"
 status = "implemented"
 code = [
-  "crates/engine/src/token.rs",
+  "crates/engine/src/token.rs::can_differ",
 ]
 tests = [
   "crates/cards/tests/rules/keeping.rs::roles_of_the_same_player",

@@ -130,7 +130,8 @@ def everyones_losses(t: Text, m: re.Match[str]) -> str:
 
 @more("cost", r"Put (an?|two|three) (\+\d/\+\d|-\d/-\d) counters? on an? (.+)")
 def counters_on(t: Text, m: re.Match[str]) -> Costs:
-    if " or " in m[3]:
+    """Only on what the player who pays controls: the engine looks for nothing else."""
+    if " or " in m[3] or "opponent" in m[3]:
         raise Refused(m[0])
     on = listing(t.filters(m[3]))
     return [f'PutCounters(kind: "{m[2]}"{count(m[1])}, on: (what: {on}))'], HERE

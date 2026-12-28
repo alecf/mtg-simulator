@@ -197,7 +197,7 @@ def test_a_copy_except_for_something() -> None:
 
 
 def choosing(t: Table, name: str, word: str) -> None:
-    """Cast the card and choose this word (or the number of a word that it names) as it enters."""
+    """Cast the card and choose this word as it enters."""
     t.game.submit(T.Choose(t.options(T.Cast, name)[0]))
     for _ in range(50):
         d = t.game.decision
@@ -207,7 +207,7 @@ def choosing(t: Table, name: str, word: str) -> None:
                 return
             t.game.submit(T.Choose(0))
             continue
-        options = list(getattr(d.kind, "options", ()))
+        options = getattr(d.kind, "options", getattr(d.kind, "names", ()))
         named = [i for i, o in enumerate(options) if word in str(o)]
         if named and d.reason not in ("ManaAbilities", "SpendMana"):
             t.game.submit(T.Choose(named[0]))
@@ -225,11 +225,11 @@ def test_an_anchor_word() -> None:
         "Enchantment",
     )
     t = Table(["Grizzly Bears"], hand=[siege])
-    choosing(t, siege, "index=0")
+    choosing(t, siege, "Khans")
     assert t.size("Grizzly Bears") == (3, 3)
     assert "Flying" not in t.keywords("Grizzly Bears")
     t = Table(["Grizzly Bears"], hand=[siege])
-    choosing(t, siege, "index=1")
+    choosing(t, siege, "Dragons")
     assert t.size("Grizzly Bears") == (2, 2)
     assert "Flying" in t.keywords("Grizzly Bears")
 
@@ -548,7 +548,10 @@ def test_colorless_spells_are_not_lands() -> None:
     ("text", "possible"),
     [
         ("black spells or abilities from black sources.", False),
+        ("white or black spells.", False),
+        ("spells your opponents control.", False),
         ("red spells or abilities from red sources.", True),
+        ("Aura spells.", True),
     ],
 )
 def test_what_cannot_be_the_target(text: str, possible: bool) -> None:
@@ -557,12 +560,6 @@ def test_what_cannot_be_the_target(text: str, possible: bool) -> None:
     t.game.submit(T.Choose(t.options(T.Cast, "Doom Blade")[0]))
     assert t.game.decision and isinstance(t.game.decision.kind, T.SelectObjects)
     assert (t.the(warded).id in t.game.decision.kind.candidates) == possible
-
-
-def test_what_is_only_about_abilities_is_refused() -> None:
-    """A card in a hand would be taken for the source of an ability."""
-    with pytest.raises(Refused):
-        new("Test Shanna", "This creature can't be the target of abilities your opponents control.")
 
 
 def blockers(t: Table, attacker: str) -> set[int]:
