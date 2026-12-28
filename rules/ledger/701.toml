@@ -209,7 +209,7 @@ tests = [
   "crates/cards/tests/rules/reviewed.rs::only_some_of_the_tokens",
   "crates/cards/tests/rules/reviewed.rs::tokens_like_one_chosen_first",
   "crates/cards/tests/rules/wanted_too.rs::one_token_of_each",
-  "python/tests/test_rules_statics_newer.py::test_tokens_besides_those",
+  "python/tests/test_rules_statics_permissions.py::test_tokens_besides_those",
 ]
 
 ["701.7c"]

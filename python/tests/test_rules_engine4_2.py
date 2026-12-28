@@ -6,8 +6,8 @@ What is expected here was written from the texts and the rules, not from the def
 import json
 
 import pytest
+from test_rules_by_three_directions import WHO, Trio
 from test_rules_engine4_1 import on
-from test_rules_tail_three_players import WHO, Trio
 
 from mtg_playtest import script
 

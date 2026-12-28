@@ -13,7 +13,7 @@ tests = [
   "crates/cards/tests/rules/preventing.rs::may_prevent",
   "crates/cards/tests/rules/preventing.rs::the_next_damage",
   "crates/cards/tests/rules/wanted.rs::all_damage_dealt_this_way",
-  "python/tests/test_rules_statics_late.py::test_spells_that_target_it_do_no_harm",
+  "python/tests/test_rules_statics_same_is_true.py::test_spells_that_target_it_do_no_harm",
 ]
 
 ["615.1a"]
