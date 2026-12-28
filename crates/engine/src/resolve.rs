@@ -1630,6 +1630,7 @@ impl Game {
                 tapped,
                 attached,
                 onto,
+                as_spell,
                 combat,
                 being,
                 face_down,
@@ -1642,6 +1643,8 @@ impl Game {
             } => {
                 let tied = tied_to.as_ref().and_then(|r| self.ref_objects(r, s).first().copied());
                 let joins = self.joins(combat.as_ref(), s);
+                let like = as_spell.iter().flat_map(|r| self.refs(r, s));
+                let like = like.filter_map(Entity::object).next();
                 let number =
                     |(kind, n): &(CounterKind, Value)| (kind.clone(), self.count(n, s) as u32);
                 let mut with: Counters = counters.iter().map(number).collect();
@@ -1698,14 +1701,13 @@ impl Game {
                                 )
                                 .filter(|_| !being.is_empty()),
                             joins: joins.filter(|_| *to == Zone::Battlefield),
-                            controller: (*to == Zone::Battlefield).then_some(controller),
+                            controller: (*to == Zone::Battlefield || like.is_some())
+                                .then_some(controller),
+                            as_spell: like,
                             by: Some(you),
                             face_down: face_down.as_ref().map(|f| self.put_face_down(f, *to, s)),
                             shown: s.shown.contains(&obj),
-                            remembers: remembers
-                                .iter()
-                                .map(|x| (x.clone(), s.slots.get(x).cloned().unwrap_or_default()))
-                                .collect(),
+                            remembers: stored(remembers, s),
                             side: u8::from(*transformed),
                             flipped: *flipped,
                             ..Move::new(
@@ -2110,7 +2112,7 @@ impl Game {
                 self.frames.push(Frame::Run(f));
             }
             // [CR 611.2, 611.2c, 611.2d]
-            Effect::Lasting { what, does, until, end } => {
+            Effect::Lasting { what, does, until, remembers, end } => {
                 let on = self.ref_objects(what, s);
                 let solved = if does.contains(&Modify::Become(Designation::Solved)) {
                     self.solves(&on)
@@ -2121,6 +2123,7 @@ impl Game {
                 events.extend(solved);
                 for e in &mut events {
                     if let Event::Lasting(e) = e {
+                        e.knows = stored(remembers, s);
                         e.end.clone_from(end);
                     }
                 }
@@ -3928,7 +3931,9 @@ impl Game {
                 _ => None,
             };
             let subtypes = kind.into_iter().copied().chain(def.subtypes.iter().copied()).collect();
-            let abilities = crate::words::made_by(&def.abilities, s.source);
+            let mut abilities = crate::words::made_by(&def.abilities, s.source);
+            let of = def.triggered_of.iter().flat_map(|r| self.ref_objects(r, s));
+            abilities.extend(of.flat_map(|o| self.triggered_of(o)));
             let def = TokenDef { subtypes, abilities, ..def.clone() };
             vec![Arc::new(def.chars(&|v| self.value(v, s, None)))]
         };
@@ -4479,6 +4484,12 @@ impl Game {
     fn in_turn_order(&self, players: Vec<PlayerId>) -> Vec<PlayerId> {
         self.apnap().filter(|p| players.contains(p)).collect()
     }
+}
+
+/// What is in these slots now.
+fn stored(slots: &[Slot], s: &Scope) -> Slots {
+    let one = |x: &Slot| (x.clone(), s.slots.get(x).cloned().unwrap_or_default());
+    slots.iter().map(one).collect()
 }
 
 /// Where it is kept what has been chosen so far, one after the other.

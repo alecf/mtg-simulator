@@ -24,6 +24,7 @@ code = [
   "crates/engine/src/state.rs::new",
 ]
 tests = [
+  "crates/cards/tests/rules/copies.rs::a_face_down_spell_put_there_again",
   "crates/cards/tests/rules/face_down.rs::a_copy_of_a_face_down_creature",
   "crates/cards/tests/rules/face_down.rs::morph",
   "crates/cards/tests/rules/face_down.rs::yedora",
