@@ -5,7 +5,9 @@ from __future__ import annotations
 import argparse
 import contextlib
 import json
+import secrets
 import threading
+import traceback
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib.resources import files
@@ -21,6 +23,8 @@ from .translate import add
 
 #: The seat that the browser plays. For two players, a secret link for each seat would say which.
 PLAYER = 0
+#: What is about the question that the page shows.
+ANSWERS = {"pick", "attack_all", "declare", "order_randomly", "undo"}
 
 
 class App:
@@ -32,10 +36,19 @@ class App:
         #: They stay for other decks.
         self.automations = Automations()
         self.lock = threading.Lock()
+        #: Which question is on the page: this changes with everything that is done.
+        self.now = secrets.token_hex(8)
 
     def handle(self, action: str, data: dict[str, Any]) -> dict[str, Any]:
         """Do something, and return what the page should show then."""
         with self.lock:
+            # Another tab of the browser still shows an older question, or an older game. What is
+            # clicked there would answer this one.
+            data = dict(data)
+            if data.pop("now", self.now) != self.now and action in ANSWERS:
+                action = "state"
+            elif action != "state":
+                self.now = secrets.token_hex(8)
             if action == "new":
                 deck = read(str(data["deck"]))
                 why: dict[str, str] = {}
@@ -85,7 +98,7 @@ class App:
                 case _:
                     raise ValueError(f"no action {action}")
             made = library.cards.keys() & {*s.deck.main, *s.deck.commanders}
-            return {"game": s.view(PLAYER), "translated": sorted(made)}
+            return {"game": s.view(PLAYER), "translated": sorted(made), "now": self.now}
 
 
 def make_server(port: int, texts: Texts | None = None, get: Fetch = fetch) -> ThreadingHTTPServer:
@@ -121,9 +134,14 @@ def make_server(port: int, texts: Texts | None = None, get: Fetch = fetch) -> Th
                 return self.reply(403, "text/plain", b"")
             try:
                 data = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
+                if not isinstance(data, dict):
+                    raise ValueError("not an object")
                 status, out = 200, app.handle(self.path.removeprefix("/api/"), data)
-            except (ValueError, KeyError, TypeError) as e:
+            except ValueError as e:
                 status, out = 400, {"error": str(e)}
+            except BaseException as e:  # A panic of the engine is no `Exception`.
+                traceback.print_exc()
+                status, out = 500, {"error": f"Something is wrong here: {type(e).__name__}: {e}"}
             self.reply(status, "application/json", json.dumps(out).encode())
 
         def log_message(self, format: str, *args: Any) -> None:
