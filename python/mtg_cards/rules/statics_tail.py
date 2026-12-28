@@ -11,6 +11,7 @@ from .statics import clause
 from .statics_newer import beside
 from .statics_replace import FACTORS, WAYS, Event, event, replaced
 from .statics_spells import WHO, Spells, change, player
+from .statics_types import OTHER_LAND_TYPES
 
 # ---- Tokens ----
 
@@ -186,8 +187,6 @@ def behind_a_greater(p: Parser, m: re.Match[str]) -> list[str]:
 
 # ---- Types ----
 
-#: The land types that aren't basic. [CR 205.3i]
-LANDS = ("Cave", "Desert", "Gate", "Lair", "Locus", "Mine", "Planet", "Power-Plant", "Sphere", "Tower", "Town", "Urza's")  # fmt: skip
 BASIC = ("Plains", "Island", "Swamp", "Mountain", "Forest")
 
 
@@ -197,7 +196,7 @@ def quoted(words: tuple[str, ...]) -> str:
 
 @line_rule(r"~ is every nonbasic land type\.")
 def every_other_land(p: Parser, m: re.Match[str]) -> list[str]:
-    return [f"Defines([Subtypes(types: {quoted(LANDS)}, keep: true)])"]
+    return [f"Defines([Subtypes(types: {quoted(OTHER_LAND_TYPES)}, keep: true)])"]
 
 
 @rule(r"(lands you control) gain all basic land types until end of turn")
