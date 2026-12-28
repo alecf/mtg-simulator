@@ -977,9 +977,9 @@ impl Game {
             };
             self.committed.iter().any(is)
         };
-        let (stay, done): (Vec<_>, _) = all.into_iter().partition(|r| {
-            if r.crowned.is_empty() { there(self, r.host) } else { !crowned(r) }
-        });
+        let (stay, done): (Vec<_>, _) = all
+            .into_iter()
+            .partition(|r| if r.crowned.is_empty() { there(self, r.host) } else { !crowned(r) });
         self.returns = stay;
         let mut out = vec![];
         // Not one that has phased in since, even if it is phased out again. [CR 610.4a, 610.4d]
@@ -1180,7 +1180,7 @@ impl Game {
             Event::Destroy { obj, by } => {
                 // What destroys it is resolving, unless it is a state-based action.
                 let by = self.resolving.filter(|_| *by != DestroyedBy::Damage);
-                let caused_by = by.and_then(|o| self.obj(o).controller);
+                let caused_by = by.and_then(|o| self.present(o)?.controller);
                 let m = Move::new(*obj, Zone::Graveyard, MoveCause::Destroy);
                 (true, vec![Event::Move(Move { caused_by, ..m })])
             }
