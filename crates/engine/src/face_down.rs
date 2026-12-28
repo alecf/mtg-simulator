@@ -148,14 +148,14 @@ impl Game {
     }
     /// What happens if an effect turns this face up. Any card in exile can be [CR 406.3], but an
     /// instant or sorcery card on the battlefield is only shown. [CR 701.40g, 701.58g]
-    pub(crate) fn turning_up(&self, obj: ObjId) -> Option<Event> {
+    pub(crate) fn turning_up(&self, obj: ObjId, by: PlayerId) -> Option<Event> {
         let o = self.present(obj).filter(|o| matches!(o.zone, Zone::Battlefield | Zone::Exile))?;
         o.face_down.as_ref()?;
         if o.zone == Zone::Exile {
-            return Some(Event::TurnFaceUp { obj, x: None });
+            return Some(Event::TurnFaceUp { obj, x: None, by: Some(by) });
         }
         Some(if self.printed(obj).types.is_permanent() && !self.stays_down(o) {
-            Event::TurnFaceUp { obj, x: None }
+            Event::TurnFaceUp { obj, x: None, by: Some(by) }
         } else {
             Event::Reveal { cards: vec![obj], to: PlayerSet::ALL }
         })

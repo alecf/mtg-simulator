@@ -21,6 +21,7 @@ hash = "746d1e372602"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::step_announce",
+  "crates/engine/src/card.rs::holds",
   "crates/sim/src/check.rs::can_be_finished",
 ]
 tests = [
@@ -36,6 +37,7 @@ hash = "465cda6dbfda"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::how_many",
+  "crates/engine/src/announce.rs::payment_candidates",
   "crates/engine/src/announce.rs::propose_object",
   "crates/engine/src/card.rs::def",
   "crates/engine/src/layers.rs::next_begin",
@@ -50,6 +52,7 @@ tests = [
   "crates/cards/tests/rules/for_a_time.rs::insist",
   "crates/cards/tests/rules/for_a_time.rs::the_next_spell_is_black",
   "crates/cards/tests/rules/libraries.rs::casting_the_top_card",
+  "crates/cards/tests/rules/library_costs.rs::not_paid_with_itself",
   "crates/cards/tests/rules/odds.rs::ashling_the_limitless",
   "crates/cards/tests/rules/odds.rs::the_next_spell_has_convoke",
   "crates/cards/tests/rules/x.rs::discarding_the_rest_of_the_hand",
@@ -60,12 +63,14 @@ tests = [
 hash = "2a8fe533cb20"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::activations",
   "crates/engine/src/announce.rs::could_go_through",
   "crates/engine/src/announce.rs::for_some_x",
   "crates/engine/src/announce.rs::is_legal_mode",
   "crates/engine/src/announce.rs::only",
   "crates/engine/src/announce.rs::pays_for",
   "crates/engine/src/announce.rs::step_announce",
+  "crates/engine/src/announce.rs::with_early",
   "crates/engine/src/announce/autotap.rs::best_symbol",
   "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/card.rs::is_none_given",
@@ -84,6 +89,8 @@ tests = [
   "crates/cards/tests/rules/costs.rs::hybrid_mana",
   "crates/cards/tests/rules/gaps.rs::affordable_only_if_bargained",
   "crates/cards/tests/rules/leftovers.rs::modes_of_a_kicked_spell",
+  "crates/cards/tests/rules/library_costs.rs::choosing_as_a_cost",
+  "crates/cards/tests/rules/library_costs.rs::its_mana_cost",
   "crates/cards/tests/rules/markers.rs::wild_unraveling",
   "crates/cards/tests/rules/mode_keywords.rs::emerge_chooses_early",
   "crates/cards/tests/rules/more_ways.rs::as_many_modes_as_x",
@@ -109,6 +116,7 @@ tests = [
 hash = "2b2a2e2c4306"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::activations",
   "crates/engine/src/announce.rs::can_announce",
   "crates/engine/src/announce.rs::could_go_through",
   "crates/engine/src/announce.rs::for_some_x",
@@ -139,6 +147,7 @@ tests = [
   "crates/cards/tests/rules/details.rs::a_player_becomes_the_target",
   "crates/cards/tests/rules/details.rs::the_objects_involved",
   "crates/cards/tests/rules/examples.rs::one_word_target_or_two",
+  "crates/cards/tests/rules/library_costs.rs::a_target_for_what_is_paid",
   "crates/cards/tests/rules/mode_keywords.rs::entwine_needs_targets_for_every_mode",
   "crates/cards/tests/rules/mode_keywords.rs::overload_without_any_target",
   "crates/cards/tests/rules/newest_keywords.rs::cruel_alliance",
@@ -317,6 +326,7 @@ code = [
   "crates/engine/src/card.rs::moves_library_cards",
   "crates/engine/src/card.rs::you",
   "crates/engine/src/decision.rs",
+  "crates/engine/src/eval.rs::takes_no_mana",
   "crates/engine/src/state.rs::before",
   "crates/sim/src/check.rs::can_be_finished",
 ]
@@ -334,6 +344,10 @@ tests = [
   "crates/cards/tests/rules/costs.rs::the_order_of_payments",
   "crates/cards/tests/rules/counters.rs::removing_a_counter_as_a_cost",
   "crates/cards/tests/rules/examples.rs::the_total_cost_is_locked_in",
+  "crates/cards/tests/rules/library_costs.rs::choosing_as_a_cost",
+  "crates/cards/tests/rules/library_costs.rs::not_paid_with_itself",
+  "crates/cards/tests/rules/library_costs.rs::three_card_types_among_them",
+  "crates/cards/tests/rules/library_words.rs::while_casting",
   "crates/cards/tests/rules/limits.rs::no_mana_was_spent",
   "crates/cards/tests/rules/mode_keywords.rs::emerge_chooses_early",
   "crates/cards/tests/rules/more_ways.rs::an_opponent_gains_life_as_a_cost",
@@ -410,6 +424,8 @@ tests = [
   "crates/cards/tests/rules/hidden_keywords.rs::mayhem_at_another_time",
   "crates/cards/tests/rules/leftovers.rs::which_permission",
   "crates/cards/tests/rules/libraries.rs::lands_from_the_graveyard",
+  "crates/cards/tests/rules/library_words.rs::everybody_plays_them",
+  "crates/cards/tests/rules/library_words.rs::up_to_two_of_those",
   "crates/cards/tests/rules/limits.rs::a_free_spell_forbidden",
   "crates/cards/tests/rules/limits.rs::one_spell_each_turn",
   "crates/cards/tests/rules/limits.rs::only_at_some_time",

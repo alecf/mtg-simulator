@@ -116,8 +116,8 @@ impl Game {
             Attacks::Several => true,
             Attacks::One => self.players.len() == 2 || self.turn.defending == Some(p),
             // Turns go to the left. [CR 103.8]
-            Attacks::Left => self.next_player(active) == p,
-            Attacks::Right => self.next_player(p) == active,
+            Attacks::Left => self.beside(active, false) == p,
+            Attacks::Right => self.beside(active, true) == p,
             // [CR 809.3c, 811.4]
             Attacks::Neighbors => self.are_neighbors(active, p),
         };
