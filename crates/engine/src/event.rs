@@ -13,8 +13,8 @@ use crate::{
     replace::{Aftermath, Applied, Asked, Item, PLACED_AT_BOTTOM, PLACED_ON_TOP, Settled, skip},
     state::*,
     types::{
-        CardType, ColorSet, CounterKind, Counters, DEFENSE, Designation, Designations, Entity, LORE, LOYALTY,
-        ManaType, ObjId, POISON, PlayerId, Sector, Subtype, TimeOfDay, Title,
+        CardType, ColorSet, CounterKind, Counters, DEFENSE, Designation, Designations, Entity,
+        LORE, LOYALTY, ManaType, ObjId, POISON, PlayerId, Sector, Subtype, TimeOfDay, Title,
     },
     view::{AbilityId, Chars, Layout},
 };

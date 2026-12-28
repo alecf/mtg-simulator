@@ -694,6 +694,7 @@ put on the stack (601.2a), and the spell keeps the ability when what gave it has
 | "The next spell they cast this turn has cascade" | `NextSpell(who: .., does: [Gain([Keyword(Cascade)])])` |
 | "It has 'return the exiled card'", on a token | `LinkTo("card", Slot("tokens"))`, and `Linked("card")` in the ability that the token has |
 | "For each 1 life they paid this way" | `Remember(slot: "paid", by: Slot("they"), value: ..)`, then `NumberOf("paid", Slot("them"))` |
+| "Instead of declaring blockers, each defending player divides any number of creatures they control into piles. Assign each pile to a different attacking creature at random" | `Rules(rules: [BlocksInPiles])` |
 | "Tapped creatures you control can block as though they were untapped" | `BlockTapped([Type(Creature), ControlledBy(You)])` |
 | "The attacking player chooses how each creature blocks" | `ChoosesCombat(who: Those(Players, [Player, ActivePlayer]), blocks: true)` |
 | "Rather than the attacking player, you assign the combat damage of each creature attacking you" | `AssignsForAttackers` |
@@ -929,7 +930,7 @@ They have the types `Vanguard`, `Scheme`, and `Conspiracy`, and are described in
 | "Hidden agenda", "double agenda" | `HiddenAgenda()`, `HiddenAgenda(double: true)`; "the chosen name" is `Chosen("name")`, and the second one `Chosen("other name")` |
 | "Start the game with this conspiracy face up. You are the starting player." | `StartingPlayer` |
 | "Your starting deck can't have basic land cards", "your starting hand size is five" | `DeckWithout([Type(Land), Supertype(Basic)])`, `StartingHand(5)` |
-| "Before drawing your opening hand, choose 1, 2, or 3" | `BeforeHand((effects: [..]))` |
+| "Before drawing your opening hand, choose 1, 2, or 3" | `BeforeHand(effects: [..])` |
 | "Draw an additional hand of seven cards ... shuffle all but one of your hands into your library" | `ExtraHand(7)` |
 | "As long as every card in your card pool started the game in your library or in the command zone" | the condition `WholePool` |
 | "Your minimum deck size is reduced by five." | `DeckRule(FewerCards(5))` |
@@ -1110,6 +1111,7 @@ knows nothing of a bargain ability that something else gave the spell (607.5).
 | "Enters with a +1/+1 counter for each time it was kicked" | `Replace(would: Enter(), does: [Counters(kind: "+1/+1", count: TimesPaid("Multikicker"))])` |
 | "Escape—{4}{G}, Exile three other cards from your graveyard" | `Named(word: Escape, cost: [Mana("{4}{G}"), Exile(what: [In(Graveyard), OwnedBy(You), Other], count: N(3))])` |
 | "Escapes with a +1/+1 counter" | `Replace(would: Enter(), only_if: Paid("Escape"), does: [..])` |
+| "For one spell this turn, you may spend mana as though it were mana of any type to pay that spell's mana cost" | `Rules(rules: [MayPayFor(who: You, cost: [ManaCostOf(of: This, any_type: true)], once: true, any_turn: true)])`: each of these is for one spell |
 | "Gains flashback. The flashback cost is equal to its mana cost" | `Gain([Named(word: Flashback, cost: [ManaCostOf(of: This)])])` |
 | "Creatures that convoked it" | `PaidWith("Convoke")` |
 | "Costs {1} less if it's bargained" | `CostChange(of: This, by: Less(mana: "{1}"), only_if: Paid("Bargain"))` |

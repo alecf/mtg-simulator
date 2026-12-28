@@ -569,8 +569,9 @@ impl Game {
             }
             // [CR 103.5]
             Setup::BeforeHand(i) => {
-                let body =
-                    |a: &Ability| if let Ability::BeforeHand(b) = a { Some(b.clone()) } else { None };
+                let body = |a: &Ability| {
+                    if let Ability::BeforeHand(b) = a { Some(b.clone()) } else { None }
+                };
                 let Some((p, obj, body)) = self.conspired(body).into_iter().nth(i) else {
                     return next(self, Setup::Draw);
                 };
@@ -583,7 +584,8 @@ impl Game {
             }
             Setup::ExtraHand(i) => {
                 let Some(player) = self.setup_seat(i) else { return next(self, Setup::Mulligan) };
-                let says = |a: &Ability| if let Ability::ExtraHand(n) = a { Some(*n) } else { None };
+                let says =
+                    |a: &Ability| if let Ability::ExtraHand(n) = a { Some(*n) } else { None };
                 let left = self.conspired(says).iter().filter(|x| x.0 == player).map(|x| x.2).sum();
                 if left == 0 {
                     return next(self, Setup::ExtraHand(i + 1));
@@ -1755,7 +1757,8 @@ impl Game {
             let Object { damage, touched, .. } = *self.obj(obj);
             if toughness <= 0 {
                 out.push(to_graveyard(MoveCause::ZeroToughness));
-            } else if (touched || damage >= self.lethal_to(obj) && self.is_lethal(obj, self.lethal_to(obj)))
+            } else if (touched
+                || damage >= self.lethal_to(obj) && self.is_lethal(obj, self.lethal_to(obj)))
                 && !self.cant_happen(&Event::Destroy { obj, by: DestroyedBy::Damage })
             {
                 // [CR 702.2b, 702.12b, 704.5g, 704.5h]

@@ -379,10 +379,18 @@ class ExchangeRoll:
 
 @dataclass(frozen=True, slots=True)
 class IgnoreRoll:
-    """Ignore the roll of the `die`th die, from 0: a number, or the face of a planar die."""
+    """Ignore the roll of the `die`th die, from 0."""
 
     die: int
-    result: int | str
+    result: int
+
+
+@dataclass(frozen=True, slots=True)
+class IgnoreFace:
+    """Ignore the roll of the `die`th planar die, from 0."""
+
+    die: int
+    face: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -505,6 +513,7 @@ Choice = (
     | ChangeRoll
     | ExchangeRoll
     | IgnoreRoll
+    | IgnoreFace
     | KeepHand
     | RerollDie
     | ChooseSticker
@@ -537,8 +546,10 @@ def _choice(j: Json) -> Choice:
             return ChangeRoll(o, a, d, r, c)
         case {"ExchangeRoll": {"obj": o, "ability": a, "die": d, "result": r, **to}}:
             return ExchangeRoll(o, a, d, r, to["power"], to["number"])
-        case {"IgnoreRoll": {"die": d, "result": r}} | {"IgnoreFace": {"die": d, "face": r}}:
+        case {"IgnoreRoll": {"die": d, "result": r}}:
             return IgnoreRoll(d, r)
+        case {"IgnoreFace": {"die": d, "face": f}}:
+            return IgnoreFace(d, f)
         case {"Hand": {"from": a, "to": b}}:
             return KeepHand(a, b)
         case {"Reroll": {"die": d, "result": r}}:
@@ -776,6 +787,7 @@ Reason = Literal[
     "SpendMana",
     "Attackers",
     "Blockers",
+    "BlockPiles",
     "CombatDamage",
     "AsUnblocked",
     "AttackWhat",

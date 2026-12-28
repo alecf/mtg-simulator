@@ -1319,9 +1319,7 @@ impl Game {
             },
             Palette::Circled => self.chars(s.source).circled.iter().map(|c| (*c).into()).collect(),
             Palette::Noted(card) => {
-                let is = |c: &Color| {
-                    self.words_noted(s.you, card).any(|w| format!("{c:?}") == **w)
-                };
+                let is = |c: &Color| self.words_noted(s.you, card).any(|w| format!("{c:?}") == **w);
                 colors().filter(is).map(ManaType::from).collect()
             }
             Palette::Triggering => {
@@ -1921,6 +1919,7 @@ impl Game {
             | Filter::HurtByNamed(..)
             | Filter::VotedLike(..)
             | Filter::VotedUnlike(..)
+            | Filter::NotedPlayer(_)
             | Filter::Spared => false,
             // [CR 115.4]
             Filter::AnyTarget => {
