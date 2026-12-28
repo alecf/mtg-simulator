@@ -222,7 +222,9 @@ def once_from_those(p: Parser, m: re.Match[str]) -> list[str]:
     rf"({NUM}) or more cards were put into your graveyard from anywhere other than the battlefield this turn",
 )
 def many_came(t: Text, m: re.Match[str]) -> str:
-    when = NOT_FROM_THERE.replace("(from", "(what: [OwnedBy(You), Not(Token)], from")
+    when = NOT_FROM_THERE.replace(
+        "(from", "(what: [OwnedBy(You), Not(Token), Not(SpellCopy)], from"
+    )
     return f"Compare(HowOften(when: {when}, during: Turn), Ge, {t.amount(m[1])})"
 
 
@@ -236,7 +238,7 @@ def those_can_be_cast(t: Text, m: re.Match[str]) -> list[str]:
     remember(t, pile=None, taken=(), one=None)
     return [
         f'Note(what: All({listing(f)}), slot: "{slot}")',
-        f'Rules(rules: [MayPlay(what: Slot("{slot}"))])',
+        f'Rules(rules: [MayPlay(what: Those(Slot("{slot}"), [Not(Type(Land))]), from: Graveyard)])',
     ]
 
 

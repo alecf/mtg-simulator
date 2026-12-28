@@ -207,9 +207,9 @@
             effects: [
                 Create(token: CopyOf(of: Triggering), slot: "token"),
                 Lasting(what: Slot("token"), does: [Gain([Keyword(Haste)])]),
-                Delayed(ability: (when: Step(step: End, whose: You), body: (effects: [
+                Delayed(next: true, ability: (when: Step(step: End, whose: You), body: (effects: [
                     MayPay(cost: [Mana("{W}{U}{B}{R}{G}")], or_else: [
-                        Sacrifice(who: You, what: [Among(Slot("token"))]),
+                        Sacrifice(who: You, what: [Among(Slot("token"))], count: N(1000)),
                     ]),
                 ]))),
             ],

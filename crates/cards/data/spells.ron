@@ -114,8 +114,7 @@
         Spell(
             targets: [(what: [AnyTarget]), (what: [AnyTarget, Not(Among(Target(0)))])],
             effects: [
-                Damage(to: Target(0), amount: N(2)),
-                Damage(to: Target(1), amount: N(1)),
+                Damage(to: Target(0), amount: N(2), and: [(Target(1), N(1))]),
             ],
         ),
     ]),
@@ -387,7 +386,7 @@
             targets: [(what: [Opponent])],
             effects: [
                 Move(what: Top(of: Target(0), count: X), to: Exile, slot: "cards"),
-                CastFree(what: All([In(Exile), Among(Slot("cards")), ManaValue(Le, X)]), any_number: true),
+                CastFree(what: Slot("cards"), any_number: true, only: [ManaValue(Le, X)]),
             ],
         ),
     ]),

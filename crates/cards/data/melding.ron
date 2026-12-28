@@ -287,7 +287,7 @@
      types: [Creature], subtypes: ["Elemental"], power: 3, toughness: 4, abilities: [
         Keyword(Reach),
         Triggered(
-            when: Moves(what: [Type(Land), OwnedBy(You)], to: Graveyard), together: true,
+            when: Moves(what: [Type(Land), Not(Token), Not(SpellCopy), OwnedBy(You)], to: Graveyard), together: true,
             body: (effects: [GainLife(who: You, amount: N(2))]),
         ),
         Triggered(

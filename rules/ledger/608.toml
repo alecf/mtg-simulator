@@ -126,6 +126,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/as_it_began.rs::whether_a_library_can_be_searched",
+  "crates/cards/tests/rules/auras.rs::attaching_an_aura_to_something_else",
   "crates/cards/tests/rules/copies.rs::cytoshape",
   "crates/cards/tests/rules/corners.rs::choosing_to_discard_or_mill",
   "crates/cards/tests/rules/costs.rs::an_impossible_option_during_resolution",
