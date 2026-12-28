@@ -349,6 +349,10 @@ mod _native {
         fn abilities_behind(&self, player: u8) -> PyResult<String> {
             json(&self.0.abilities_behind(self.player(player)?))
         }
+        /// What a saved game says that can tell permanents apart that look the same.
+        fn ties(&self) -> PyResult<String> {
+            json(&self.0.ties())
+        }
         fn sample(&self, player: u8, seed: u64) -> PyResult<Self> {
             let mut g = self.0.sample(self.player(player)?, seed);
             g.run();

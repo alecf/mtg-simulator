@@ -1417,12 +1417,14 @@ impl Game {
 
     pub(crate) fn find(&self, filters: &[Filter], s: &Scope) -> Vec<Entity> {
         // Who these are doesn't depend on who is asked about: "equipped creature", for example.
-        let among = match filters {
-            [Filter::Among(r), ..] => Some(self.refs(r, s)),
-            _ => None,
+        let (among, rest) = match filters {
+            [Filter::Among(r), rest @ ..] => (Some(self.refs(r, s)), rest),
+            _ => (None, filters),
         };
         let is = |e: &Entity| {
-            among.as_ref().is_none_or(|v| v.contains(e)) && self.has_qualities(*e, filters, s)
+            among.as_ref().is_none_or(|v| v.contains(e))
+                && self.may_have_qualities(*e, filters, s)
+                && rest.iter().all(|f| self.quality(*e, f, s))
         };
         let mut out: Vec<Entity> = self.apnap().map(Entity::Player).filter(is).collect();
         let mut look = vec![];
@@ -1481,6 +1483,10 @@ impl Game {
     /// Whether it matches, whatever zone it is in unless one is named. Uses
     /// last-known information for objects that have left.
     pub(crate) fn has_qualities(&self, e: Entity, filters: &[Filter], s: &Scope) -> bool {
+        self.may_have_qualities(e, filters, s) && filters.iter().all(|f| self.quality(e, f, s))
+    }
+    /// Whether these filters can speak of it at all.
+    fn may_have_qualities(&self, e: Entity, filters: &[Filter], s: &Scope) -> bool {
         // A player matches only filters that speak of players.
         fn about_players(f: &Filter) -> bool {
             match f {
@@ -1521,10 +1527,7 @@ impl Game {
         }
         // For targets, choices, effects, and what triggers or is replaced alike.
         // [CR 801.4, 801.5a, 801.7, 801.7a, 801.8, 801.9, 801.10, 801.11, 801.13b]
-        if !s.beyond && !self.reaches(s.you, s.source, e) {
-            return false;
-        }
-        filters.iter().all(|f| self.quality(e, f, s))
+        s.beyond || self.reaches(s.you, s.source, e)
     }
 
     /// How it attacks, or did when it left the battlefield. [CR 603.10a, 608.2h]
