@@ -196,10 +196,14 @@ pub struct Lasting {
     pub end_by: Option<Ref>,
 }
 impl Lasting {
-    /// Whether what it is on can enchant something because of it. [CR 303.4f]
-    pub(crate) fn makes_aura(&self) -> bool {
+    /// Whether what it is on can enchant something because of it, or can't any more. [CR 303.4f]
+    pub(crate) fn changes_aura(&self) -> bool {
         let enchants = |a: &Ability| matches!(a, Ability::Enchant(_));
-        self.does.iter().any(|m| matches!(m, Modify::Gain(v) if v.iter().any(enchants)))
+        self.does.iter().any(|m| match m {
+            Modify::Gain(v) => v.iter().any(enchants),
+            Modify::LoseSubtypes(kind) => *kind == SubtypeKind::Enchantment,
+            _ => false,
+        })
     }
     /// Those among its rules that go on: about whatever is like that at any time.
     fn statics(&self) -> impl Iterator<Item = &Arc<Static>> {

@@ -1,0 +1,9 @@
+// Sorrow's Path | b3a26b00
+// untested: the swap itself (in a Rust test)
+// despite: "other" is part of what SwapBlocks says
+(name: "Sorrow's Path", types: [Land], abilities: [Activated(cost: [Tap], body: (targets: [(what: [Type(Creature), Blocking, ControlledBy(Opponents)], min: N(2), max: N(2), together: [SamePlayer])], effects: [SwapBlocks(Target(0))])), Triggered(when: Tapped(what: [This]), body: (effects: [Damage(to: Each([You, All([Type(Creature), ControlledBy(You)])]), amount: N(2))]))])
+
+- no blocking creatures
+me: Sorrow's Path
+opp: Hill Giant
+= me cant activate Sorrow's Path

@@ -83,17 +83,32 @@ pub(crate) type Producers = BTreeMap<ObjId, Producer>;
 
 pub(crate) struct Producer {
     makes: EnumSet<ManaType>,
-    /// As much as any of these could, or only the colors.
-    from: Vec<(Vec<ObjId>, bool)>,
+    /// As much as any of these could, or only some of that.
+    from: Vec<(Vec<ObjId>, Kept)>,
+}
+
+/// Which of the mana that something else could produce counts.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Kept {
+    All,
+    Colors,
+    Colorless,
+}
+impl Kept {
+    fn colors(only: bool) -> Self {
+        if only { Kept::Colors } else { Kept::All }
+    }
 }
 
 /// What any of these could produce, as far as it is known.
-fn could_be(from: &[ObjId], colors_only: bool, known: &Producers) -> EnumSet<ManaType> {
+fn could_be(from: &[ObjId], kept: Kept, known: &Producers) -> EnumSet<ManaType> {
     let mut out = EnumSet::EMPTY;
-    out.extend(from.iter().flat_map(|o| known[o].makes.iter()));
-    if colors_only {
-        out.remove(ManaType::Colorless);
-    }
+    let fits = |t: &ManaType| match kept {
+        Kept::All => true,
+        Kept::Colors => *t != ManaType::Colorless,
+        Kept::Colorless => *t == ManaType::Colorless,
+    };
+    out.extend(from.iter().flat_map(|o| known[o].makes.iter()).filter(fits));
     out
 }
 
@@ -111,6 +126,9 @@ pub enum Paying {
         /// Whether there is an {X} in its cost.
         #[serde(default, skip_serializing_if = "crate::card::is_false")]
         x: bool,
+        /// Whether {T} is a part of its cost.
+        #[serde(default, skip_serializing_if = "crate::card::is_false")]
+        tap: bool,
     },
     /// A special action with it.
     Special(crate::card::SpecialCost),
@@ -122,12 +140,13 @@ pub enum Paying {
 
 impl Paying {
     pub(crate) const MANA: Self =
-        Paying::Activate { mana: true, loyalty: false, word: None, x: false };
+        Paying::Activate { mana: true, loyalty: false, word: None, x: false, tap: false };
     /// The ability at `i` of something that is like this.
     pub(crate) fn activating(a: &Activated, c: &Chars, i: Option<usize>) -> Self {
         let word = i.and_then(|i| c.keyword_of(i));
         let x = a.cost.iter().any(crate::announce::uses_x);
-        Paying::Activate { mana: a.is_mana_ability(), loyalty: a.is_loyalty(), word, x }
+        let tap = a.cost.contains(&Cost::Tap);
+        Paying::Activate { mana: a.is_mana_ability(), loyalty: a.is_loyalty(), word, x, tap }
     }
     /// Whether this is a cost that is totaled: others can be added to it, and it can be
     /// reduced. [CR 601.2f, 602.2b, 118.7]
@@ -604,7 +623,9 @@ impl Game {
     }
     /// The word chosen, if there is one. [CR 607.2d, 607.5a]
     pub(crate) fn chosen<'a>(&'a self, slot: &Slot, s: &'a Scope) -> Option<&'a Chosen> {
-        s.words.get(slot).or_else(|| self.links(s)?.words.get(slot))
+        // As it was cast, a cost could be to choose it. [CR 601.2b]
+        let as_cast = || self.obj(s.source).announced.as_ref()?.words.get(slot);
+        s.words.get(slot).or_else(|| self.links(s)?.words.get(slot)).or_else(as_cast)
     }
     /// Those chosen before the last one, if all of them count.
     pub(crate) fn chosen_before<'a>(&'a self, slot: &Slot, s: &'a Scope) -> &'a [Chosen] {
@@ -886,11 +907,18 @@ impl Game {
                 };
                 all.map(|e| of(e).values().sum::<u32>() as i32).sum()
             }
-            Value::Stickers { kind, on } => objects(on, &|o| {
+            Value::Stickers { kind, on, letters: 0, begins: None } => objects(on, &|o| {
                 let of =
                     |k: &StickerKind| self.stickers_on(o).filter(|s| s.what.kind() == *k).count();
                 kind.as_ref().map_or(self.obj(o).stickers.len(), of) as i32
             }),
+            Value::Stickers { on, letters, begins, .. } => {
+                let first = begins.as_ref().map(|slot| match self.chosen(slot, s) {
+                    Some(Chosen::Named(letter)) => letter.to_lowercase(),
+                    _ => String::new(),
+                });
+                objects(on, &|o| self.names_like(o, *letters as usize, first.as_deref()))
+            }
             Value::StickerLetters { letters, on } => objects(on, &|o| self.letters_on(o, letters)),
             Value::UniqueVowels(slot) => {
                 s.numbers.get(slot).map_or(0, |n| self.unique_vowels(s.you, *n as usize))
@@ -1182,6 +1210,7 @@ impl Game {
                 | Spending::Upkeep
                 | Spending::NotGeneric => on.clone(),
                 Spending::AnyOf(v) => Spending::AnyOf(self.settled_spending(v, s)),
+                Spending::AllOf(v) => Spending::AllOf(self.settled_spending(v, s)),
                 Spending::Special { of, what } => Spending::Special { of: *of, what: all(what) },
                 Spending::Except(e) => {
                     let one = self.settled_spending(std::slice::from_ref(e), s);
@@ -1196,6 +1225,7 @@ impl Game {
             (Spending::Except(not), _) => return !self.is_spent_on(not, m, s),
             (Spending::NotGeneric, _) => return true,
             (Spending::AnyOf(v), _) => return v.iter().any(|on| self.is_spent_on(on, m, s)),
+            (Spending::AllOf(v), _) => return v.iter().all(|on| self.is_spent_on(on, m, s)),
             (Spending::Word(k), Paying::Activate { word, .. }) => {
                 return word.is_some_and(|w| w.is(*k));
             }
@@ -1324,7 +1354,7 @@ impl Game {
                 let from: Vec<_> =
                     self.refs(what, s).into_iter().filter_map(Entity::object).collect();
                 self.find_producers(&from, known);
-                could_be(&from, *colors_only, known).iter().collect()
+                could_be(&from, Kept::colors(*colors_only), known).iter().collect()
             }
             Palette::AnyOf(v) => {
                 let mut out = vec![];
@@ -1430,7 +1460,25 @@ impl Game {
         let mut instead: Option<Producer> = None;
         for (_, does, scope) in all.iter().filter(|x| count >= x.0 as usize) {
             for (palette, chosen) in does.iter().flat_map(Instead::mana_instead) {
-                let to = instead.get_or_insert(Producer { makes: EnumSet::EMPTY, from: vec![] });
+                let mut new = Producer { makes: EnumSet::EMPTY, from: vec![] };
+                let keeps = |i: &Instead| matches!(i, Instead::ManaOf { colored: true, .. });
+                if does.iter().any(keeps) {
+                    // What is colorless stays.
+                    let before = instead.take();
+                    let before = before.as_ref().unwrap_or(made);
+                    let colorless = Kept::Colorless;
+                    if before.makes.contains(ManaType::Colorless) {
+                        new.makes.extend([ManaType::Colorless]);
+                    }
+                    let from = before.from.iter().filter(|(_, kept)| *kept != Kept::Colors);
+                    new.from.extend(from.map(|(of, _)| (of.clone(), colorless)));
+                    let is_colored = |t: ManaType| t != ManaType::Colorless;
+                    if before.from.is_empty() && !before.makes.iter().any(is_colored) {
+                        instead = Some(new);
+                        continue;
+                    }
+                }
+                let to = instead.get_or_insert(new);
                 match palette {
                     _ if chosen => to.makes.extend(self.palette(&Palette::AnyColor, scope)),
                     _ => self.may_make(palette, scope, known, to),
@@ -1446,7 +1494,7 @@ impl Game {
         match of {
             Palette::CouldProduce { what, colors_only } => {
                 let from = self.refs(what, s).into_iter().filter_map(Entity::object);
-                out.from.push((from.collect(), *colors_only));
+                out.from.push((from.collect(), Kept::colors(*colors_only)));
             }
             Palette::AnyOf(v) => v.iter().for_each(|p| self.may_make(p, s, known, out)),
             _ => out.makes.extend(self.palette_with(of, s, known)),
@@ -1516,6 +1564,10 @@ impl Game {
             }
             Condition::CanSearchLibrary => {
                 !self.zones_to_search(s.you, s.you, &[Zone::Library], s.you).is_empty()
+            }
+            Condition::WouldDestroy { spell, which } => {
+                let spell = self.ref_objects(spell, s).first().copied();
+                spell.is_some_and(|o| self.would_destroy(o, which, s))
             }
             Condition::WasCast(by) => {
                 let by = self.ref_players(by, s);
@@ -2268,6 +2320,19 @@ impl Game {
                 let there = |e: &Entity| e.object().is_none_or(|o| self.present(o).is_some());
                 o.zone == Zone::Stack
                     && targets_of(o).any(|t| there(&t) && self.has_qualities(t, f, s))
+            }
+            Filter::CanTargetOnly(those) => {
+                let mut out = vec![];
+                match &o.kind {
+                    ObjKind::Ability(a) => a.body.all_targets(&mut out),
+                    _ => c.abilities.iter().for_each(|a| match a {
+                        Ability::Spell(b) => b.all_targets(&mut out),
+                        // [CR 303.4a]
+                        Ability::Enchant(what) if c.is_a("Aura") => out.push(what),
+                        _ => {}
+                    }),
+                }
+                o.zone == Zone::Stack && crate::card::all_say(&out, those)
             }
             // [CR 115.9c]
             Filter::TargetsOnly(f) => {
