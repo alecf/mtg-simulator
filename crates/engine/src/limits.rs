@@ -4,12 +4,13 @@
 use crate::{
     announce::{Means, OwnPermit, Permit},
     card::{
-        Ability, Affected, AsThoughFlash, Cant, Caused, Condition, Cost, Effect, Filter, HandSize,
-        Keyword, MayPlay, Modify, Ref, Slot, Special, SpecialCost, SpecialTime, Until, Value, When,
+        Ability, Affected, AsThoughFlash, Body, Cant, Caused, Condition, Cost, Effect, Filter,
+        HandSize, Keyword, MayPlay, Modify, Ref, Slot, Special, SpecialCost, SpecialTime, Until,
+        Value, When,
     },
     decision::{Choice, Form},
     eval::{Paying, Scope},
-    event::{Event, Move, MoveCause},
+    event::{Event, Move, MoveCause, ThanksTo},
     keywords,
     kinds::{Has, Kinds},
     layers::{BEGAN, IT, Lasting},
@@ -28,8 +29,14 @@ fn as_a_spell(f: &Filter) -> Filter {
 }
 /// This quality of the source of an ability, asked about the ability: that is no spell, even if its
 /// source is one. [CR 112.1, 113.7]
-fn as_an_ability(f: &Filter) -> Filter {
-    with_spell(f, &|f| matches!(f, Filter::Spell).then_some(Filter::OneOf(vec![])))
+/// An ability isn't a spell, and what it can target is what it says itself.
+fn as_an_ability(f: &Filter, body: Option<&Body>) -> Filter {
+    let settled = |yes| if yes { Filter::AllOf(vec![]) } else { Filter::OneOf(vec![]) };
+    with_spell(f, &|f| match f {
+        Filter::Spell => Some(settled(false)),
+        Filter::CanTargetOnly(those) => Some(settled(body.is_some_and(|b| b.targets_only(those)))),
+        _ => None,
+    })
 }
 fn with_spell(f: &Filter, now: &dyn Fn(&Filter) -> Option<Filter>) -> Filter {
     if let Some(f) = now(f) {
@@ -61,6 +68,9 @@ pub(crate) struct Permission {
     pub once: Option<AbilityId>,
     pub gains: Vec<Modify>,
     pub scope: Scope,
+    /// Whether it is a lasting effect that can be used up or says something else about the card.
+    says_more: bool,
+    pub thanks: ThanksTo,
 }
 impl Permission {
     pub fn choice(&self) -> Choice {
@@ -308,7 +318,16 @@ impl Game {
             // A card that would be cast is asked about as the spell it would be. [CR 601.2a, 601.2c]
             let from = match (will_be_cast, s.this) {
                 (true, _) => Cow::Owned(from.iter().map(as_a_spell).collect::<Vec<_>>()),
-                (_, Some(_)) => Cow::Owned(from.iter().map(as_an_ability).collect()),
+                (_, Some(id)) => {
+                    let c = self.chars(s.source);
+                    let body = c.position(id).and_then(|i| match &c.abilities[i] {
+                        Ability::Activated(a) => Some(&a.body),
+                        Ability::Triggered(a) => Some(&a.body),
+                        _ => None,
+                    });
+                    let one = |f: &Filter| as_an_ability(f, body.map(|b| &**b));
+                    Cow::Owned(from.iter().map(one).collect())
+                }
                 _ => Cow::Borrowed(from),
             };
             self.has_qualities(s.source.into(), &from, bar) || from.iter().any(theirs)
@@ -398,10 +417,12 @@ impl Game {
                     word,
                     targets,
                     first,
+                    tap,
                 },
-                Paying::Activate { mana: m, loyalty: l, word: w, .. },
+                Paying::Activate { mana: m, loyalty: l, word: w, tap: t, .. },
             ) => {
                 (*mana || !m)
+                    && (t || !tap)
                     && (m || !only_mana)
                     && (l || !loyalty)
                     && !(l && *but_loyalty)
@@ -702,7 +723,8 @@ impl Game {
             Ability::MayPlay(may) => w.lasting.is_some() && g.lets_play(w, may, p, m.obj),
             _ => false,
         });
-        all.filter_map(|w| w.lasting.map(|e| e.timestamp)).collect()
+        let all = all.filter_map(|w| w.lasting.map(|e| e.timestamp));
+        all.filter(|at| m.thanks_to.as_ref().is_none_or(|t| t.effects.contains(at))).collect()
     }
     /// The effect that lets a player cast only one card and now has, unless another one, or what
     /// is always so, lets them as well.
@@ -712,7 +734,12 @@ impl Game {
         };
         let land = m.cause == MoveCause::PlayLand;
         let all = self.working(&[Has::MayPlay]).filter_map(|w| match w.ability {
-            Ability::MayPlay(may) if self.lets_play(&w, may, p, m.obj) => {
+            Ability::MayPlay(may)
+                if self.lets_play(&w, may, p, m.obj)
+                    && m.thanks_to.as_ref().is_none_or(|t| {
+                        w.lasting.is_some_and(|e| t.effects.contains(&e.timestamp))
+                    }) =>
+            {
                 Some((may.once && !land || may.most.is_some(), w.lasting?.timestamp))
             }
             _ => None,
@@ -746,6 +773,38 @@ impl Game {
             for (name, v) in &mut e.scope.slots {
                 if slots.iter().any(|(o, k, was)| *o == source && k == name && was == v) {
                     v.push(spell.into());
+                }
+            }
+        }
+    }
+    /// The effects that would have let a player play this card too, but aren't why they do, don't
+    /// find what it becomes. [CR 400.7, 400.7h, 400.7i]
+    pub(crate) fn forget_unused(&mut self, m: &Move) {
+        let (Some(thanks), Some(p)) = (&m.thanks_to, m.controller) else { return };
+        let card = Entity::Object(m.obj);
+        let g = match m.side {
+            0 => Cow::Borrowed(&*self),
+            n => Cow::Owned(self.with_form(m.obj, Form::Side(n))),
+        };
+        let all = g.letting(p, m.obj).into_iter().filter_map(|(w, ..)| w.lasting);
+        let (used, unused): (Vec<_>, Vec<_>) =
+            all.partition(|e| thanks.effects.contains(&e.timestamp));
+        let slots = |all: Vec<&Lasting>| {
+            let of = |e: &Lasting| {
+                let mut slots = e.scope.slots.clone();
+                slots.retain(|_, v| v.contains(&card));
+                slots.into_iter().map(|(k, v)| (e.scope.source, k, v)).collect::<Vec<_>>()
+            };
+            all.into_iter().flat_map(of).collect::<Vec<_>>()
+        };
+        let (used, mut unused) = (slots(used), slots(unused));
+        drop(g);
+        unused.retain(|x| !used.contains(x));
+        for e in self.lasting.iter_mut().filter(|_| !unused.is_empty()) {
+            let source = e.scope.source;
+            for (name, v) in &mut e.scope.slots {
+                if unused.iter().any(|(o, k, was)| *o == source && k == name && was == v) {
+                    v.retain(|x| *x != card);
                 }
             }
         }
@@ -1050,8 +1109,65 @@ impl Game {
         );
         (any || self.is_active(w.you)) && !self.turn.used.contains(&(w.source, w.this))
     }
+    /// Whether other parts of that effect say something about the card that it lets a player play:
+    /// about the spell if it is cast this way, and no other. [CR 400.7h]
+    fn says_more(&self, e: &Lasting, card: ObjId) -> bool {
+        let card = Entity::Object(card);
+        let more = |e: &Lasting| {
+            !e.does.is_empty() || e.rules.iter().any(|a| !matches!(a, Ability::MayPlay(_)))
+        };
+        more(e)
+            || e.scope.slots.iter().filter(|(_, v)| v.contains(&card)).any(|(k, v)| {
+                self.lasting.iter().any(|x| {
+                    let same = x.scope.source == e.scope.source && x.scope.slots.get(k) == Some(v);
+                    same && more(x)
+                })
+            })
+    }
+    /// The lasting effects that let `p` play this card, and whether each is only for some cost, or
+    /// for one that has a name. Those are among the `permits_of_effects`.
+    fn letting(&self, p: PlayerId, card: ObjId) -> Vec<(Working<'_>, &MayPlay, bool)> {
+        let land = self.chars(card).is(CardType::Land);
+        let all = self.working(&[Has::MayPlay]).filter_map(|w| match w.ability {
+            Ability::MayPlay(m) if self.lets_play(&w, m, p, card) => {
+                // A land has no mana cost to be played without.
+                let paying = m.paying.as_ref().is_some_and(|v| !land || !v.is_empty());
+                Some((w, &**m, paying || m.word.is_some() || m.name.is_some()))
+            }
+            _ => None,
+        });
+        all.collect()
+    }
+    pub(crate) fn is_let(&self, p: PlayerId, card: ObjId) -> bool {
+        self.letting(p, card).iter().any(|(w, ..)| w.lasting.is_some())
+    }
+    /// What those among them that are for a cost of their own do.
+    pub(crate) fn thanks_to_costs(&self, p: PlayerId, card: ObjId) -> ThanksTo {
+        let all = self.letting(p, card).into_iter().filter(|(.., special)| *special);
+        ThanksTo {
+            effects: all.filter_map(|(w, ..)| w.lasting.map(|e| e.timestamp)).collect(),
+            any_mana: self.allows_any_mana(p, card),
+            colorless: self.allows_colorless(p, card),
+            snow: self.allows_snow(p, card),
+        }
+    }
+    /// This game without the other lasting effects that let `p` play this card.
+    pub(crate) fn only_thanks_to(&self, p: PlayerId, card: ObjId, t: &ThanksTo) -> Cow<'_, Game> {
+        let all = self.letting(p, card).into_iter();
+        let others: Vec<u64> = all
+            .filter_map(|(w, ..)| w.lasting.map(|e| e.timestamp))
+            .filter(|at| !t.effects.contains(at))
+            .collect();
+        if others.is_empty() {
+            return Cow::Borrowed(self);
+        }
+        let mut g = self.clone();
+        g.lasting.retain(|e| !others.contains(&e.timestamp));
+        Cow::Owned(g)
+    }
     /// The effects that let `p` play this card from where it is, if it matters which: one can be
-    /// used only once each turn, or the card gains something by it. [CR 601.3, 611.3d]
+    /// used only once or once each turn, the card gains something by it, or the effect says more
+    /// about it. [CR 400.7h, 601.3, 611.3d]
     pub(crate) fn permissions(&self, p: PlayerId, card: ObjId) -> Vec<Permission> {
         let matters = |w: Working| match w.ability {
             Ability::MayPlayFrom { once, gains, .. } => {
@@ -1060,7 +1176,16 @@ impl Game {
             _ => false,
         };
         let zone = self.obj(card).zone;
-        if zone == Zone::Hand || !self.may_play_from(p).any(matters) {
+        if zone == Zone::Hand {
+            return vec![];
+        }
+        let land = self.chars(card).is(CardType::Land);
+        let once = |m: &MayPlay| m.once && !land || m.most.is_some();
+        let letting = self.letting(p, card);
+        let more = |(w, m, _): &(Working, &MayPlay, bool)| {
+            w.lasting.is_some_and(|e| once(m) || self.says_more(e, card))
+        };
+        if !letting.iter().any(more) && !self.may_play_from(p).any(matters) {
             return vec![];
         }
         let mut out = vec![];
@@ -1075,6 +1200,9 @@ impl Game {
                 word,
                 whose,
                 gains,
+                any_mana,
+                colors_only,
+                snow_as_any,
                 ..
             } = w.ability
             else {
@@ -1100,17 +1228,53 @@ impl Game {
                 once: (*once || self.is_watched(&w)).then_some(w.this),
                 gains: gains.clone(),
                 scope: s,
+                says_more: false,
+                thanks: ThanksTo {
+                    effects: vec![],
+                    any_mana: any_mana.then_some(*colors_only),
+                    colorless: false,
+                    snow: *snow_as_any,
+                },
             });
         }
-        let plain = |p: &Permission| p.once.is_none() && p.gains.is_empty();
-        // It doesn't matter which one of those is used that do nothing else.
-        let first = out.iter().position(plain);
-        let mut i = 0;
-        out.retain(|p| {
-            i += 1;
-            !plain(p) || Some(i - 1) == first
-        });
-        out
+        for one in letting.iter().filter(|(.., special)| !special) {
+            let (w, m, _) = one;
+            // After its abilities come the effects that it has made.
+            let after = w.lasting.map_or(0, |_| self.chars(w.source).abilities.len());
+            out.push(Permission {
+                source: w.source,
+                index: after + w.index,
+                player: p,
+                once: None,
+                gains: vec![],
+                scope: w.scope(),
+                says_more: more(one),
+                thanks: ThanksTo {
+                    effects: w.lasting.iter().map(|e| e.timestamp).collect(),
+                    any_mana: m.any_mana.then_some(false),
+                    colorless: m.colorless_as_any,
+                    snow: false,
+                },
+            });
+        }
+        // It doesn't matter which one of those is used that do nothing else, nor which one of
+        // several of the same ability.
+        let plain = |p: &Permission| p.once.is_none() && p.gains.is_empty() && !p.says_more;
+        let mut each: Vec<Permission> = vec![];
+        for p in out {
+            match each.iter_mut().find(|x| plain(x) && plain(&p) || x.choice() == p.choice()) {
+                Some(x) if plain(x) && plain(&p) => {
+                    let (to, from) = (&mut x.thanks, p.thanks);
+                    to.effects.extend(from.effects);
+                    to.any_mana = to.any_mana.into_iter().chain(from.any_mana).min();
+                    to.colorless |= from.colorless;
+                    to.snow |= from.snow;
+                }
+                Some(_) => {}
+                None => each.push(p),
+            }
+        }
+        each
     }
     /// Cards in hidden zones that some players may see all the time. [CR 401.5]
     pub(crate) fn open_to(&self) -> Vec<(Vec<ObjId>, PlayerSet)> {

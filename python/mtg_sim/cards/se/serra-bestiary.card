@@ -1,0 +1,23 @@
+// Serra Bestiary | 60a545a8
+// parts: 3
+(name: "Serra Bestiary", mana_cost: "{W}{W}", types: [Enchantment], subtypes: ["Aura"], abilities: [Enchant([Type(Creature)]), Triggered(when: Step(step: Upkeep, whose: You), body: (effects: [MayPay(cost: [Mana("{W}{W}")], or_else: [Sacrifice(who: You, what: [This])])])), Cant(what: Attack(what: [Among(Host(This))])), Cant(what: Block(what: [Among(Host(This))])), Cant(what: Use(Abilities(of: [Among(Host(This))], tap: true)))])
+
+- those with {T} only
+me: Prodigal Sorcerer; Hill Giant; Serra Bestiary (on Prodigal Sorcerer)
+= me cant activate Prodigal Sorcerer
+= me cant attack Prodigal Sorcerer
+= me can attack Hill Giant
+
+- mana abilities too, but not those without {T}
+me: Shivan Dragon; Llanowar Elves; Serra Bestiary (on Shivan Dragon); Serra Bestiary (on Llanowar Elves)
+activate Shivan Dragon
+= Shivan Dragon 6/5
+= me cant activate Llanowar Elves
+
+- it can't block
+me hand: Serra Bestiary
+me: Memnite
+opp: Hill Giant
+cast Serra Bestiary -> Hill Giant
+attack Memnite | Hill Giant cant block Memnite
+= opp life 19

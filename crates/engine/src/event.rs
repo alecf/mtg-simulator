@@ -756,6 +756,12 @@ pub enum Event {
         #[serde(default)]
         unblocks: bool,
     },
+    /// It blocks that one no longer, but it is still a blocking creature, and that one stays
+    /// blocked.
+    StopsBlocking {
+        blocker: ObjId,
+        attacker: ObjId,
+    },
     /// Another choice of what a creature is attacking. [CR 508.7]
     Reselect {
         obj: ObjId,
@@ -1971,10 +1977,17 @@ impl Game {
             }
             Event::Move(m) => {
                 let (allowed, used) = (self.cast_this_way(m), self.uses_up(m));
+                self.forget_unused(m);
                 let by = m.controller.filter(|_| m.cause == MoveCause::Cast);
-                let any = by.and_then(|p| self.allows_any_mana(p, m.obj));
-                let colorless = by.is_some_and(|p| self.allows_colorless(p, m.obj));
-                let snow = by.is_some_and(|p| self.allows_snow(p, m.obj));
+                let (any, colorless, snow) = match (&m.thanks_to, by) {
+                    (Some(t), Some(_)) => (t.any_mana, t.colorless, t.snow),
+                    (_, Some(p)) => (
+                        self.allows_any_mana(p, m.obj),
+                        self.allows_colorless(p, m.obj),
+                        self.allows_snow(p, m.obj),
+                    ),
+                    _ => (None, false, false),
+                };
                 m.became = self.move_object(m);
                 if let Some(new) = m.became {
                     self.find_on_stack(&allowed, m.obj, new);
@@ -2009,6 +2022,11 @@ impl Game {
                     }
                 }
                 self.remove_from_combat(*obj);
+            }
+            Event::StopsBlocking { blocker, attacker } => {
+                for a in self.turn.attackers.iter_mut().filter(|a| a.obj == *attacker) {
+                    a.blockers.retain(|b| b != blocker);
+                }
             }
             // It hasn't attacked again. [CR 508.7a]
             Event::Reselect { obj, target } => {
@@ -2940,6 +2958,11 @@ impl Game {
                 let mut all = m.entry.as_ref().map(|x| self.links_of(x.id)).unwrap_or_default();
                 if !m.remembers.is_empty() {
                     all.entry(own).or_default().things.extend(m.remembers.clone());
+                    // For what it gains as it enters as well. [CR 607.5]
+                    if let Some(e) = &m.being {
+                        let link = AbilityId::given(self.clock, 0, e.scope.source).link;
+                        all.entry(link).or_default().things.extend(m.remembers.clone());
+                    }
                 }
                 all
             },
@@ -3323,6 +3346,17 @@ pub enum Joins {
     },
 }
 
+/// What lets a player play a card, where several effects would.
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub struct ThanksTo {
+    /// The lasting effects, by their timestamps.
+    pub(crate) effects: Vec<u64>,
+    /// See `Game::allows_any_mana`, `Game::allows_colorless`, and `Game::allows_snow`. [CR 609.4b]
+    pub(crate) any_mana: Option<bool>,
+    pub(crate) colorless: bool,
+    pub(crate) snow: bool,
+}
+
 /// See [`Event::Move`].
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub struct Move {
@@ -3335,6 +3369,9 @@ pub struct Move {
     pub nth: u32,
     /// Among others in a random order, so nobody knows which card is which.
     pub random: bool,
+    /// Which effects let the player play it, if it matters: only they are used. [CR 400.7h, 601.3]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub thanks_to: Option<Box<ThanksTo>>,
     /// Who will control it, on the battlefield or the stack.
     pub controller: Option<PlayerId>,
     /// It enters the battlefield tapped. [CR 110.5b]
@@ -3459,6 +3496,7 @@ impl Move {
             random: false,
             joins: None,
             being: None,
+            thanks_to: None,
             leaders_to: None,
             face_down: None,
             side: 0,

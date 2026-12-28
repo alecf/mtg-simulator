@@ -1,0 +1,17 @@
+// Piracy | 3b1a6f16
+// despite: "you may tap" is TapsForMana
+(name: "Piracy", mana_cost: "{U}{U}", types: [Sorcery], abilities: [Spell(effects: [Rules(rules: [TapsForMana(what: [Type(Land), Not(ControlledBy(You))], only: [Cast([])])])])])
+
+- a land of theirs pays for a spell, and only this turn
+me lands: 2 Island
+opp lands: 2 Mountain
+me hand: Piracy; Shock
+= me cant cast Shock
+cast Piracy
+= me can cast Shock
+activate Mountain
+cast Shock -> opp
+= opp life 18
+= Mountain tapped
+to opp main
+= me cant activate Mountain

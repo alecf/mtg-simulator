@@ -412,6 +412,24 @@ pub enum Ability {
     /// "You may have [what] assign its combat damage as though it weren't blocked."
     /// [CR 510.1c]
     AssignsAsUnblocked(Vec<Filter>),
+    /// "You may have [what] assign its combat damage to a creature defending player controls", if it
+    /// is unblocked. If it is `divided`, "divided as you choose among defending player and/or any
+    /// number of creatures they control", blocked or not. [CR 510.1c]
+    AssignsElsewhere {
+        what: Vec<Filter>,
+        #[serde(default, skip_serializing_if = "is_false")]
+        divided: bool,
+    },
+    /// "[what] are colorless sources of damage." Their color stays what it is for everything else.
+    /// [CR 609.7]
+    ColorlessSources(Vec<Filter>),
+    /// "Each player chooses one of these types during their untap step. That player can untap only
+    /// permanents of the chosen type this step." [CR 502.3]
+    UntapsOneOf {
+        types: Vec<CardType>,
+        #[serde(default)]
+        only_if: Option<Condition>,
+    },
     /// "[what] assigns combat damage equal to its toughness rather than its power", and
     /// "stations permanents using its toughness rather than its power". [CR 510.1a, 702.184c]
     UsesToughness {
@@ -745,6 +763,13 @@ pub enum Ability {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         only_if: Option<Condition>,
     },
+    /// "You may tap [lands you don't control] for mana. Spend this mana only [so]": their mana
+    /// abilities with {T} can be activated. [CR 106.12]
+    TapsForMana {
+        what: Vec<Filter>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        only: Vec<Spending>,
+    },
     /// "Any time you have priority, you may [pay cost and do this]", without using the stack.
     /// [CR 116.2]
     Special(Arc<Special>),
@@ -902,6 +927,9 @@ pub enum Would {
         /// what happens doesn't depend on the amount. [CR 122.1c]
         #[serde(default)]
         whole: bool,
+        /// "If a spell or ability that is [so] would cause a source to deal damage".
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        caused_by: Vec<Filter>,
     },
     /// One card. [CR 614.11]
     Draw {
@@ -1201,6 +1229,8 @@ pub enum Instead {
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         rather_than: Vec<ManaType>,
     },
+    /// "Enters with a counter of that kind for each kind of counter on [of]".
+    CountersLike(Ref),
     /// Do this before it happens: "as [this] enters, ...". `Effect::Change` in it is about the
     /// event, and `Effect::Link` remembers something for the abilities of what enters.
     /// [CR 614.12a]
@@ -1341,6 +1371,9 @@ pub enum Affected {
         /// "The first activated ability you activate each turn that targets [this]".
         #[serde(default, skip_serializing_if = "is_false")]
         first: bool,
+        /// "Activated abilities with {T} in their costs".
+        #[serde(default, skip_serializing_if = "is_false")]
+        tap: bool,
     },
     /// "Those abilities": the activated ones that this has given itself, or that the effect
     /// has given that gave it this rule too. [CR 613.1f]
@@ -2068,11 +2101,37 @@ pub struct Body {
     /// "This effect always happens before any other spell abilities of the card." [CR 702.174j]
     #[serde(default, skip_serializing_if = "is_false")]
     pub first: bool,
+    /// "Of an opponent's choice", for a spell: its controller chooses an opponent, who is this
+    /// slot, before the targets are chosen. For an ability it is `Activated::opponent`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub opponent: Option<Slot>,
     /// See `AbilityId::link`, for a spell ability that something gave the spell. Not for cards.
     #[serde(default, skip_serializing_if = "is_none_given")]
     pub given: u64,
 }
+/// Whether each of these descriptions of a target says all of this by itself, and there are any.
+pub(crate) fn all_say(targets: &[&[Filter]], those: &[Filter]) -> bool {
+    fn says(what: &[Filter], f: &Filter) -> bool {
+        what.iter().any(|x| match x {
+            Filter::AllOf(v) => says(v, f),
+            Filter::OneOf(v) => !v.is_empty() && v.iter().all(|x| says(std::slice::from_ref(x), f)),
+            x => x == f,
+        })
+    }
+    !targets.is_empty() && targets.iter().all(|what| those.iter().all(|f| says(what, f)))
+}
 impl Body {
+    /// What each target has to be, in any mode.
+    pub(crate) fn all_targets<'a>(&'a self, out: &mut Vec<&'a [Filter]>) {
+        out.extend(self.targets.iter().map(|t| &t.what[..]));
+        self.modes.iter().flat_map(|m| &m.options).for_each(|b| b.all_targets(out));
+    }
+    /// Whether it can target nothing but [those]: "that can target only Walls".
+    pub(crate) fn targets_only(&self, those: &[Filter]) -> bool {
+        let mut out = vec![];
+        self.all_targets(&mut out);
+        all_say(&out, those)
+    }
     /// Of an ability with this `AbilityId::link`.
     pub(crate) fn given_with(self: &Arc<Self>, link: u64) -> Arc<Self> {
         if link == self.given {
@@ -3409,6 +3468,9 @@ pub enum Effect {
     /// "Add mana equal to [of]'s mana cost". [CR 106.8, 106.9, 106.10, 106.11]
     AddManaCost {
         of: Ref,
+        /// "For each colored mana symbol in its mana cost, one mana of that color".
+        #[serde(default, skip_serializing_if = "is_false")]
+        colored: bool,
     },
     /// "Add [count] mana" of types to choose among, in any combination, or all of one
     /// type if `same`.
@@ -4562,6 +4624,12 @@ pub enum Effect {
     /// "Remove [it] from combat. Creatures it was blocking that had become blocked by only that
     /// creature this combat become unblocked." [CR 506.4, 509.1h]
     Unblock(Ref),
+    /// Of two blocking creatures: "if each of those creatures could block all creatures that the
+    /// other is blocking, remove both of them from combat. Each one then blocks all creatures the
+    /// other was blocking". Of two attacking ones: "if each could be blocked by all creatures that
+    /// the other is blocked by, each creature that's blocking exactly one of them stops blocking it
+    /// and is blocking the other". [CR 506.4, 509.1b]
+    SwapBlocks(Ref),
     /// "[out] phase out", and at the same time all phased-out permanents like `back` phase in.
     /// [CR 702.26]
     Phase {
@@ -4667,6 +4735,8 @@ pub enum Spending {
     NotGeneric,
     /// "To cast a spell or activate an ability": one of these.
     AnyOf(Vec<Spending>),
+    /// All of these at once, if two things say what it can be spent on.
+    AllOf(Vec<Spending>),
     /// Anything else: "this mana can't be spent to ...".
     Except(Box<Spending>),
 }
@@ -5058,6 +5128,12 @@ pub enum Value {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         letters: Option<u32>,
         on: Ref,
+        /// "Name stickers with eight or more letters".
+        #[serde(default, skip_serializing_if = "is_zero")]
+        at_least: u32,
+        /// "Name stickers that begin with the chosen letter".
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        begins: Option<Slot>,
     },
     /// "The number of o's in name stickers on [that]". Give the letters in lower case.
     /// [CR 123.6d]
@@ -5398,6 +5474,12 @@ pub enum Condition {
     WholePool,
     /// No effect stops you from searching your library. [CR 101.2, 608.2d]
     CanSearchLibrary,
+    /// "If [spell] would destroy [a land you control]": if it did so by itself when it resolved right
+    /// now, whatever anybody chose and however lucky they were.
+    WouldDestroy {
+        spell: Ref,
+        which: Vec<Filter>,
+    },
     /// "If you cast it", of this object or the spell it was: it was cast, by them. [CR 400.7d]
     WasCast(Ref),
     /// "If [you gained life] this turn": something has happened, whatever has become of what it
@@ -5593,6 +5675,9 @@ pub enum Filter {
     VotedUnlike(Ref),
     /// Of a player: how much life they lost this turn. [CR 119.3]
     LostLife(Cmp, Value),
+    /// "That can target only [those]", of a spell or ability: every target that it could have, in
+    /// each of its modes, has to be like this by its own words.
+    CanTargetOnly(Vec<Filter>),
     /// "With mana cost {0} or {1}": exactly one of these. [CR 202.1]
     CostIs(Vec<ManaCost>),
     /// Of a color that isn't in your commander's color identity. Nothing is without a commander.
@@ -6264,6 +6349,7 @@ impl Effect {
             | Effect::May { then, or_else, .. }
             | Effect::MayPay { then, or_else, .. } => (then, or_else),
             Effect::ForEach { does, .. }
+            | Effect::ForEachKind { does, .. }
             | Effect::Times { does, .. }
             | Effect::Process { does, .. } => (does, &[]),
             Effect::Act { act, .. } => (act.meaning(), &[]),
