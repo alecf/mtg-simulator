@@ -44,7 +44,8 @@ def meaning(text: str, types: str = "Sorcery") -> str:
             "Each player searches their library for a basic land card, puts it onto the battlefield,"
             " then shuffles.",
             'Search(who: Players, what: [Type(Land), Supertype(Basic)], slot: "it"), '
-            'Move(what: Slot("it"), to: Battlefield, under: Owner), Shuffle(who: Players)',
+            'Move(what: Slot("it"), to: Battlefield, under: Owner, put_by: Owner(Slot("it"))), '
+            "Shuffle(who: Players)",
         ),
         # A number of their own for each of them.
         (
