@@ -34,9 +34,11 @@ hash = "cdf6f1e073e2"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::hand",
+  "crates/engine/src/total.rs::only_chosen",
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::only_as_a_sorcery",
+  "crates/cards/tests/rules/most_played.rs::only_mana_of_the_chosen_color",
 ]
 
 ["602.1c"]
