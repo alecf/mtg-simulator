@@ -1430,8 +1430,7 @@ impl Game {
     }
 
     /// Those of its abilities that this gives to something else: its activated or triggered ones,
-    /// only its
-    /// loyalty abilities, or all activated ones but mana abilities. [CR 603.1, 605.1a, 606.1]
+    /// only its loyalty abilities, or all activated ones but mana abilities. [CR 603.1, 605.1a, 606.1]
     fn abilities_to_gain(&self, o: ObjId, m: &Modify) -> Vec<Ability> {
         let c = self.chars(o);
         let once = matches!(m, Modify::GainActivatedOnce(_));

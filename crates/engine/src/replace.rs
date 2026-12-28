@@ -1169,7 +1169,6 @@ impl Game {
                     let (does, scope) = (does.clone(), scope.clone());
                     f.after.push(Aftermath { does, scope, applied: vec![] });
                 }
-                // Twice that much, for example. [CR 701.10g]
                 // Each kind of token by itself.
                 Instead::Amount(v) if matches!(&item.event, Event::CreateTokens { more, .. } if !more.is_empty()) =>
                 {
@@ -1185,6 +1184,7 @@ impl Game {
                         *n = self.count(v, &s) as u32;
                     }
                 }
+                // Twice that much, for example. [CR 701.10g]
                 Instead::Amount(v) => {
                     used = 1;
                     let n = self.count(v, &scope) as u32;

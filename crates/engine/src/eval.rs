@@ -1598,7 +1598,6 @@ impl Game {
         }
     }
 
-    /// All players and objects matching, players first.
     /// This number of each of them that has it.
     fn stats(&self, stat: Stat, r: &Ref, s: &Scope) -> impl Iterator<Item = i32> {
         self.stats_of(stat, self.refs(r, s))
@@ -1615,6 +1614,7 @@ impl Game {
         })
     }
 
+    /// All players and objects matching, players first.
     pub(crate) fn find(&self, filters: &[Filter], s: &Scope) -> Vec<Entity> {
         // Who these are doesn't depend on who is asked about: "equipped creature", for example.
         let (among, rest) = match filters {
