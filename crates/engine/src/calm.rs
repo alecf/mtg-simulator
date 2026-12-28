@@ -72,6 +72,7 @@ impl Looks {
             | Modify::Colors { .. }
             | Modify::Gain(_)
             | Modify::LoseAbilities
+            | Modify::LoseButMana
             | Modify::LoseThis
             | Modify::LoseAbility(_)
             | Modify::Multiply { .. }
@@ -203,7 +204,7 @@ impl Game {
     /// Stands for all that effects which look at this depend on besides objects.
     pub(crate) fn seen(&self, looks: Looks) -> u64 {
         let mut mark = Mark::default();
-        for e in self.lasting.iter().filter(|e| !e.does.is_empty() || e.becomes.is_some()) {
+        for e in self.lasting.iter().filter(|e| e.has_layers()) {
             (e.timestamp, e.does.len(), &e.on).hash(&mut mark);
         }
         for (i, _) in self.players.iter().enumerate() {

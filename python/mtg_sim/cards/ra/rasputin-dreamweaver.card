@@ -1,0 +1,21 @@
+// Rasputin Dreamweaver | fd7828dd
+(name: "Rasputin Dreamweaver", mana_cost: "{4}{W}{U}", supertypes: [Legendary], types: [Creature], subtypes: ["Human", "Wizard"], power: 4, toughness: 1, abilities: [Replace(would: Enter(), does: [Counters(kind: "dream", count: N(7))]), Activated(cost: [RemoveCounters(kinds: ["dream"])], body: (effects: [AddMana([Colorless])])), Activated(cost: [RemoveCounters(kinds: ["dream"])], body: (effects: [Rules(rules: [Replace(would: Damage(to: [This]), next: Damage(N(1)), does: [Prevent(None)])])])), Triggered(when: Step(step: Upkeep, whose: You), only_if: AsTurnBegan(Exists([This, Untapped])), body: (effects: [PutCounters(kind: "dream", on: This)])), MaxCounters(kind: "dream", n: 7)])
+
+- untapped as the turn began
+me: Rasputin Dreamweaver (dream 3)
+start: opp end
+to my main
+= Rasputin Dreamweaver dream 4
+
+- tapped then, though it has untapped since
+me: Rasputin Dreamweaver (dream 3) (tapped)
+start: opp end
+to my main
+= Rasputin Dreamweaver dream 3
+= Rasputin Dreamweaver untapped
+
+- seven at most
+me: Rasputin Dreamweaver (dream 7)
+start: opp end
+to my main
+= Rasputin Dreamweaver dream 7

@@ -1,0 +1,17 @@
+// Dynaheir, Invoker Adept | b6864fda
+// despite: new targets are only offered
+(name: "Dynaheir, Invoker Adept", mana_cost: "{1}{U}{R}{W}", supertypes: [Legendary], types: [Creature], subtypes: ["Human", "Wizard"], power: 4, toughness: 4, abilities: [Keyword(Haste), AsThoughHaste(what: [Type(Creature), Other, ControlledBy(You)], to: [Activate]), Activated(cost: [Tap], body: (effects: [Delayed(ability: (when: Activates(who: You), provided: Compare(SpentOn(TriggeringOther), Ge, N(4)), body: (effects: [Copy(what: TriggeringOther, new_targets: true)])), this_turn: true, next: true)]))])
+
+- three mana isn't enough, four are, but only once
+me: Dynaheir, Invoker Adept; Rod of Ruin; Elaborate Firecannon; Elaborate Firecannon
+opp: Craw Wurm; Memnite
+activate Dynaheir, Invoker Adept
+activate Rod of Ruin -> opp
+= opp life 19
+activate Elaborate Firecannon -> opp; Memnite
+= opp life 17
+= opp board Craw Wurm
+activate Elaborate Firecannon -> opp
+= opp life 15
+= Craw Wurm damage 0
+= me life 20

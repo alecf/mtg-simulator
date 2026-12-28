@@ -1,0 +1,20 @@
+// Hot Pursuit | f96d90ed
+// untested: two players who have lost: test_rules_engine4_1
+(name: "Hot Pursuit", mana_cost: "{1}{R}", types: [Enchantment], abilities: [Triggered(when: Moves(what: [This], to: Battlefield), body: (targets: [(what: [Type(Creature), ControlledBy(Opponents)])], effects: [Act(act: Suspect, what: Target(0)), Lasting(what: Target(0), does: [Goaded], until: While(Exists([This])))])), Triggered(when: Step(step: BeginCombat, whose: You), only_if: Compare(PlayersLost, Ge, N(2)), body: (effects: [Note(what: All([Type(Creature), OneOf([Goaded, Designated(Suspected)])]), slot: "those"), Lasting(what: Slot("those"), does: [Control(You)]), Untap(Slot("those")), Lasting(what: Slot("those"), does: [Gain([Keyword(Haste)])])]))])
+
+- goaded for as long as this is there
+opp: Hill Giant
+me hand: Hot Pursuit; Disenchant
+cast Hot Pursuit -> Hill Giant
+= Hill Giant is goaded
+= Hill Giant has menace
+cast Disenchant -> Hot Pursuit
+= Hill Giant isnt goaded
+= Hill Giant has menace
+
+- nobody has lost
+opp: Hill Giant
+me hand: Hot Pursuit
+cast Hot Pursuit -> Hill Giant
+to my combat
+= opp board Hill Giant

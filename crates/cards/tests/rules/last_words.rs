@@ -130,17 +130,14 @@ fn players_who_have_lost() {
 #[test]
 fn since_the_last_upkeep() {
     let asks = "Count(All([Type(Creature), SinceUpkeep(attacked: true, was_blocked: true)]))";
-    for (blocks, n) in [(true, 2), (false, 2)] {
-        let s = watching(asks).battlefield(A, "Bear; Giant").battlefield(B, "Walker");
-        let s = s.library(A, "9 Bear").library(B, "9 Bear").library(C, "9 Bear");
-        let mut s = s.start(A, PrecombatMain);
-        s.to(DeclareAttackers).attack_at(&[("Bear", "B"), ("Giant", "C")]);
-        let _ = blocks;
-        s.to_turn(A, Upkeep);
-        assert_eq!(seen(&s), n);
-        s.to(PrecombatMain).to_turn(A, Upkeep);
-        assert_eq!(seen(&s), 0);
-    }
+    let s = watching(asks).battlefield(A, "Bear; Giant").battlefield(B, "Walker");
+    let s = s.library(A, "9 Bear").library(B, "9 Bear").library(C, "9 Bear");
+    let mut s = s.start(A, PrecombatMain);
+    s.to(DeclareAttackers).attack_at(&[("Bear", "B"), ("Giant", "C")]);
+    s.to_turn(A, Upkeep);
+    assert_eq!(seen(&s), 2);
+    s.to(PrecombatMain).to_turn(A, Upkeep);
+    assert_eq!(seen(&s), 0);
 }
 
 // Only players, and only in the last combat phase, not in this one. [CR 506.1, 608.2i]
@@ -288,9 +285,7 @@ fn venturing_once() {
             s.cast(who, "Venture").pass().pass().pass();
             settle(&mut s);
         }
-        let into = |e: &&Event| {
-            matches!(e, Event::EnterRoom { .. } | Event::EnterDungeon { .. })
-        };
+        let into = |e: &&Event| matches!(e, Event::EnterRoom { .. } | Event::EnterDungeon { .. });
         assert_eq!(s.batches().flatten().filter(into).count(), times);
     }
 }

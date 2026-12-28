@@ -512,7 +512,12 @@ impl Chars {
         written.sort_by_key(|b| !b.first); // [CR 702.174j]
         if self.is_aura() {
             let what = self.enchants();
-            let target = Target::one(what);
+            let as_cast = self.abilities.iter().filter_map(|a| match a {
+                Ability::EnchantAsCast(f) => Some(&f[..]),
+                _ => None,
+            });
+            let as_chosen = as_cast.flatten().cloned().collect();
+            let target = Target { as_chosen, ..Target::one(what) };
             let aura = Arc::new(Body { targets: vec![target], ..Body::default() });
             return std::iter::once(aura).chain(written).collect();
         }

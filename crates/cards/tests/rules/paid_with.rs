@@ -203,7 +203,12 @@ fn costs_paid_with_what_others_control() {
 #[test]
 fn life_rather_than_the_commander_tax() {
     let kill = "2 Poke";
-    let s = Scenario::with(|c| c.commander = Some(mtg_engine::commanders::CommanderGame::Commander)).define(CARDS).commander(A, "Dusk").battlefield(A, "2 Forest").hand(A, kill);
+    let s =
+        Scenario::with(|c| c.commander = Some(mtg_engine::commanders::CommanderGame::Commander))
+            .define(CARDS)
+            .commander(A, "Dusk")
+            .battlefield(A, "2 Forest")
+            .hand(A, kill);
     let mut s = s.start(A, PrecombatMain);
     s.cast_and_resolve(A, "Dusk").cast_at(A, "Poke", "Dusk").pass().pass();
     s.expects(A, Reason::CommandZone).select(&["Dusk"]);

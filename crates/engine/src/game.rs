@@ -522,6 +522,8 @@ impl GameBuilder {
             g.turn.queue = step.plan();
             g.skip_first_draw();
             g.count_turn(active);
+            // As far as anybody knows, the turn began like this.
+            g.turn.began = g.notes_starts.then(|| g.as_it_is());
             // As many turns as there were, if each player took theirs in order.
             for i in 0..n {
                 let since = (active.index() + n - i) % n;
@@ -709,6 +711,17 @@ impl Game {
     /// is part of that.
     pub fn resolving(&self) -> Option<ObjId> {
         self.frames.iter().find_map(|f| if let Frame::Run(r) = f { r.resolving() } else { None })
+    }
+
+    /// The spell or ability that makes things happen now, if it isn't a mana ability, and who
+    /// controls it: what is resolving, or what is being cast or activated while its costs are paid.
+    /// Damage in combat, and what the rules do, isn't caused by one. [CR 601.2h, 602.2b, 608.2c]
+    pub(crate) fn at_work(&self) -> Option<(Option<ObjId>, PlayerId)> {
+        self.frames.iter().rev().find_map(|f| match f {
+            Frame::Run(r) => Some((r.resolving(), r.you())),
+            Frame::Pay(p) => Some(p.for_whom()),
+            _ => None,
+        })
     }
 
     /// Answer the pending decision. If the answer is illegal, nothing changes.

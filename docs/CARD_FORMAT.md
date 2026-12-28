@@ -655,6 +655,50 @@ put on the stack (601.2a), and the spell keeps the ability when what gave it has
 | "Spend only mana of the chosen color to activate this ability" | `Activated(.., only_mana: "color")` |
 | "It has all activated abilities of [those]. You may spend mana as though it were mana of any color to activate those abilities" | `Static(what: [This], does: [GainActivated(..)])`, `AnyMana(of: Some(OwnGiven), colors_only: true)` |
 | "A triggered ability of an emblem you own" | `[Emblem, OwnedBy(You)]` |
+| "Had 40 life as this turn began", "the number of lands they had untapped as the turn began" | the condition or the number `AsTurnBegan(..)` around the usual one |
+| "For each player who has lost the game" | `PlayersLost` |
+| "The number of times that player has cast their commander from the command zone this game" | `CommanderCastsOf(Target(0))` |
+| "That attacked during its controller's last turn" | `Happened(when: Attacks(..), during: LastTurnOf(Controller(..)))` |
+| "If this creature blocked or became blocked since your last upkeep" | `[SinceUpkeep(blocked: true, was_blocked: true)]`: any of these |
+| "A player that ~ didn't attack during your last combat" | `[Opponent, Not(AttackedLastCombat(This))]` |
+| "For each point of bushido it has" | `KeywordNumber(Bushido, Slot("it"))` |
+| "The number of times that spell was kicked" | `TimesPaidFor("Kicker", Triggering)` |
+| "If this ability has been activated four or more times this turn", for a mana ability too | `Compare(TimesActivated, Ge, N(4))` |
+| "For each kind of counter among permanents you control" | `CounterKinds(All([ControlledBy(You)]))` |
+| "The greatest amount of damage dealt by a source to a permanent or player this turn" | `HowMuch(when: Damage(source: []), to_one: true)` |
+| "The total power of the creatures that died this turn" | `TotalOf(stat: Power, when: Moves(what: [Type(Creature)], from: Battlefield, to: Graveyard))` |
+| "The controller of the last red spell that dealt damage to you this turn" | `Controller(Latest(when: Damage(source: [Spell, Color(Red)], to: [Among(You)])))` |
+| "Whenever you attack with creatures with total power 12 or greater" | `AttacksWith(who: You, total: (Power, N(12)))` |
+| "If it was attacking or blocking alone" | `[OneOf([AttackingAlone, BlockingAlone])]` |
+| "A creature without a name", "target loyalty ability" | `[Nameless]`, `[In(Stack), LoyaltyAbility]` |
+| "Can't become the monarch", "can't become suspected" | `Cant(what: Take(You, Monarch))`, `Cant(what: Become([..], Suspected))` |
+| "Your opponents can't venture into the dungeon more than once each turn" | `Cant(what: VentureMoreThan(who: Opponents, each_turn: 1))` |
+| "Other players can't gain control of them" | `Cant(what: GainControl(who: .., what: [..]))` |
+| "Can't activate abilities that aren't mana abilities or loyalty abilities" | `Cant(what: Use(Abilities(.., mana: false, but_loyalty: true)))` |
+| "Cumulative upkeep—[do something]", "Ward—[do something]", "{6}, Roll a d8:" | the cost `Do(does: [..])`; `needs: [..]` is what there has to be for it, and with `uses_up: true` another one each time |
+| "You may pay {0} rather than pay the echo cost" | `MayPayEcho(of: [..], cost: [Mana("{0}")])` |
+| "Rather than pay {2} for each previous time you've cast this spell from the command zone, pay 2 life" | `CommanderTax([Life(N(2))])` |
+| "You may pay {R}{G}. Spend only mana produced by Treasures" | `AlternativeCost(cost: [..], name: "..", only_from: [Subtype("Treasure")])` |
+| "For each mana in this ability's activation cost, you may tap an untapped creature rather than pay that mana" | `Activated(.., instead: [Type(Creature), Untapped, ControlledBy(You)])` |
+| "Spend this mana only on costs that contain {C}", "only on cumulative upkeep", "only to turn creatures face up" | `only: [ForColorless]`, `only: [Upkeep]`, `only: [Special(of: Manifested), Special(of: Morph)]` |
+| "If life was paid to activate it", "if you removed two or more loyalty counters", "if permanents were sacrificed" | `Compare(PaidOn(TriggeringOther, Life), Ge, N(1))`, `Loyalty`, `Sacrificed` |
+| "If {S} of any of that spell's colors was spent" | `Compare(SpentFrom(of: Triggering, snow: true, colors_of: Triggering), Ge, N(1))` |
+| "Whenever its cumulative upkeep is paid", "for each {B} or {R} spent this way" | `UpkeepPaid(what: [This], paid: true)`, `TriggeringMana([Black, Red])` |
+| "For each black mana symbol in their activation costs" | `times: ActivationSymbols([Black])` in a `CostChange` |
+| "A color of the mana spent on this activation" | `ChooseWord(from: ColorsSpent, slot: "c")` |
+| "Tapped to pay for its abilities", "tapped to pay a teamwork cost" | `TapUntapped(.., act: TapFor)` with `Does(act: TapFor, what: [..], to: [This])`; `Does(act: Teamwork, what: [This])` |
+| "Whenever a [white instant] causes you to gain life" | `GainsLife(who: You, by: [Spell, ..])` |
+| "If a spell or ability would cause its controller to gain life" | `Replace(would: GainLife(who: Players, by_own: true), ..)` |
+| "Whenever you turn a permanent face up" | `TurnedFaceUp(what: [], who: You)` |
+| "Whenever a creature has four or more fuse counters on it" | `StateOf([Type(Creature), Where(..)])`, for each of them by itself |
+| "As long as this is on the stack, spells that target it cost {2} more" | `CostChange(of: Spells(what: [Targets([This])]), by: .., on_stack: true)` |
+| "Loses all abilities except mana abilities" | `LoseButMana` |
+| "You can't choose an untapped creature as this spell's target as you cast it" | `EnchantAsCast([Not(Untapped)])` besides `Enchant` |
+| "Lethal damage dealt to creatures you control is determined by their power" | `LethalByPower([Type(Creature), ControlledBy(You)])` |
+| "The spell's controller may choose new targets for it" | `ChangeTargets(what: Target(0), how: New, by: Controller(Target(0)))` |
+| "Reveals each card they draw", "when they draw a card with the chosen name" | `RevealsDrawn(REF)`, `Draws(who: REF, what: [Chosen("name")])` |
+| "Except for creatures that couldn't attack" | `CouldAttack` in the description of the others |
+| "If this leaves the battlefield, this effect continues until end of turn" | the same `Static` in `Rules(rules: [..])`, in a `Replace` of leaving with `Also` |
 
 A delayed or reflexive ability knows the numbers and words that the effect which created it had
 found out (`Stored("n")`, `Chosen("type")`), and an emblem also what its maker is linked to.

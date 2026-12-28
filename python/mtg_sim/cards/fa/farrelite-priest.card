@@ -1,0 +1,31 @@
+// Farrelite Priest | 344efc2b
+(name: "Farrelite Priest", mana_cost: "{1}{W}{W}", types: [Creature], subtypes: ["Human", "Cleric"], power: 1, toughness: 3, abilities: [Activated(cost: [Mana("{1}")], body: (effects: [AddMana([White]), If(cond: Compare(TimesActivated, Ge, N(4)), then: [Delayed(ability: (when: Step(step: End, whose: Players), body: (effects: [Sacrifice(who: You, what: [This])])))])]))])
+
+- three times
+me: Farrelite Priest
+me lands: 5 Mountain
+activate Farrelite Priest
+activate Farrelite Priest
+activate Farrelite Priest
+to opp main
+= me board Farrelite Priest
+
+- white mana
+me: Farrelite Priest
+me lands: Mountain
+me hand: Savannah Lions
+activate Farrelite Priest
+cast Savannah Lions
+= me board Farrelite Priest; Savannah Lions
+
+- four times
+me: Farrelite Priest
+me lands: 5 Mountain
+activate Farrelite Priest
+activate Farrelite Priest
+activate Farrelite Priest
+activate Farrelite Priest
+= me board Farrelite Priest
+to opp main
+= me board none
+= me graveyard Farrelite Priest

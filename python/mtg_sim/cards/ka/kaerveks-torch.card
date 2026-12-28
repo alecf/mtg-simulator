@@ -1,0 +1,26 @@
+// Kaervek's Torch | 81f8b93b
+// parts: 2
+(name: "Kaervek's Torch", mana_cost: "{X}{R}", types: [Sorcery], abilities: [CostChange(of: Spells(what: [Targets([This])]), by: More([Mana("{2}")]), on_stack: true), Spell(targets: [(what: [AnyTarget])], effects: [Damage(to: Target(0), amount: X)])])
+
+- X damage
+me hand: Kaervek's Torch
+cast Kaervek's Torch -> 3; opp
+= opp life 17
+= me untapped 16
+
+- to counter it costs two more
+me hand: Kaervek's Torch
+opp hand: Counterspell
+opp lands: 4 Island
+cast Kaervek's Torch -> 3; opp ...
+opp cast Counterspell -> Kaervek's Torch
+= opp untapped 0
+= opp life 20
+
+- another spell isn't dearer
+me hand: Shock
+opp hand: Counterspell
+opp lands: 4 Island
+cast Shock -> opp ...
+opp cast Counterspell -> Shock
+= opp untapped 2

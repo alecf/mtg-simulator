@@ -24,8 +24,8 @@ use crate::{
     teams::TeamOrder,
     token::{Token, TokenDef},
     types::{
-        CardType, Color, CounterKind, Counters, Entity, Flag, ManaSymbol, ManaType, ObjId,
-        POISON, PlayerId, Sector, Title,
+        CardType, Color, CounterKind, Counters, Entity, Flag, ManaSymbol, ManaType, ObjId, POISON,
+        PlayerId, Sector, Title,
     },
     view::{AbilityId, Chars},
     words::{Word, WordKind},
@@ -2878,9 +2878,11 @@ impl Game {
                     Words::Any(kind) => Word::all(*kind),
                     Words::These(v) => v.clone(),
                     Words::ColorsSpent => {
-                        let spent = self.obj(s.source).announced.iter().flat_map(|a| &a.spent);
+                        let of = self.obj(f.obj.unwrap_or(s.source));
+                        let spent = of.announced.iter().flat_map(|a| &a.spent);
                         let spent: Vec<_> = spent.map(|m| m.kind).collect();
-                        let all = <Color as Flag>::ALL.iter().filter(|c| spent.contains(&(**c).into()));
+                        let all =
+                            <Color as Flag>::ALL.iter().filter(|c| spent.contains(&(**c).into()));
                         all.map(|c| Word::Color(*c)).collect()
                     }
                     _ => vec![],
@@ -3121,7 +3123,9 @@ impl Game {
                 let events = self.ref_objects(what, s).into_iter().filter_map(doubled).collect();
                 self.go_on(f, events);
             }
-            Effect::ChangeTargets { what, how, to } => {
+            Effect::ChangeTargets { what, how, to, by } => {
+                let by = by.as_ref().and_then(|r| self.ref_players(r, s).first().copied());
+                let chooser = by.unwrap_or(you);
                 let (mut left, mut done) = match std::mem::replace(&mut f.doing, Doing::Nothing) {
                     Doing::Retarget { left, done } => (left, done),
                     _ => {
@@ -3138,7 +3142,7 @@ impl Game {
                     }
                 };
                 while let Some((_, r)) = left.first_mut() {
-                    if !self.choose_targets(you, r) {
+                    if !self.choose_targets(chooser, r) {
                         self.frames.push(again(f, Doing::Retarget { left, done }));
                         return;
                     }

@@ -620,7 +620,10 @@ impl Game {
             (Would::Step { step, whose }, Event::StepBegins { step: now, .. }) if step == now => {
                 self.active_players().into_iter().find_map(|p| theirs(whose, p, 1))
             }
-            (Would::GainLife { who }, Event::GainLife { player, amount, .. }) if *amount > 0 => {
+            (Would::GainLife { who, by_own }, Event::GainLife { player, amount, .. })
+                if *amount > 0
+                    && (!by_own || self.at_work().is_some_and(|(_, by)| by == *player)) =>
+            {
                 theirs(who, *player, *amount)
             }
             (Would::Mill { who }, Event::Mill { player, count }) if *count > 0 => {

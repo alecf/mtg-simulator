@@ -106,6 +106,7 @@ impl Modify {
             | Modify::GainLoyalty(_)
             | Modify::GainStickers(_)
             | Modify::LoseAbilities
+            | Modify::LoseButMana
             | Modify::LoseThis
             | Modify::LoseAbility(_)
             | Modify::LoseThese(_)
@@ -181,6 +182,17 @@ impl Lasting {
     pub(crate) fn makes_aura(&self) -> bool {
         let enchants = |a: &Ability| matches!(a, Ability::Enchant(_));
         self.does.iter().any(|m| matches!(m, Modify::Gain(v) if v.iter().any(enchants)))
+    }
+    /// Those among its rules that go on: about whatever is like that at any time.
+    fn statics(&self) -> impl Iterator<Item = &Arc<Static>> {
+        self.rules.iter().filter_map(|a| match a {
+            Ability::Static(s) => Some(s),
+            _ => None,
+        })
+    }
+    /// Whether it can change the characteristics of something.
+    pub(crate) fn has_layers(&self) -> bool {
+        !self.does.is_empty() || self.becomes.is_some() || self.statics().next().is_some()
     }
 }
 
@@ -341,7 +353,7 @@ impl Game {
         }
         if sources.is_empty()
             && other.of_objects.is_empty()
-            && self.lasting.iter().all(|e| e.on.is_empty())
+            && self.lasting.iter().all(|e| e.on.is_empty() && e.statics().next().is_none())
             && !self.config.deploy_creatures
         {
             for id in special {
@@ -388,7 +400,19 @@ impl Game {
                 on: Some(e.on.clone()),
             })
         };
-        all.map(one).collect()
+        let several = self.lasting.len();
+        let going_on = self.lasting.iter().enumerate().flat_map(move |(i, e)| {
+            e.statics().enumerate().map(move |(n, s)| {
+                Arc::new(Active {
+                    key: Key::Stored(i + (n + 1) * several),
+                    order: (e.timestamp, true, ObjId(0), 0, n as u16),
+                    scope: e.scope.clone().of_static(),
+                    source: Source::Static(s.clone()),
+                    on: None,
+                })
+            })
+        });
+        all.map(one).chain(going_on).collect()
     }
     /// Whether nothing has happened to this and it has no continuous effects, in a zone where nothing
     /// else can make a difference. The layers leave it alone.
@@ -1433,7 +1457,8 @@ fn takes_abilities(m: &Modify) -> bool {
         | Modify::LoseThis
         | Modify::LoseAbility(_)
         | Modify::LoseThese(_)
-        | Modify::LoseAbilities => true,
+        | Modify::LoseAbilities
+        | Modify::LoseButMana => true,
         // [CR 305.7]
         Modify::Subtypes { types, keep } => {
             !keep && types.iter().any(|t| t.basic_land_color().is_some())
@@ -1689,6 +1714,11 @@ impl Chars {
                 }
             }
             Modify::LoseAbilities => self.lose(|_, _| true),
+            Modify::LoseButMana => self.lose(|_, a| match a {
+                Ability::Activated(a) => !a.is_mana_ability(),
+                Ability::Triggered(a) => !a.is_mana_ability(),
+                _ => true,
+            }),
             // Settled or applied elsewhere.
             Modify::Multiply { .. } | Modify::Goaded => {}
             // Of a token as it is created. [CR 702.128b]

@@ -71,7 +71,7 @@ impl Needs {
         Needs {
             cards: has(&["CardNames(", "OfCard(", "CopyNamedCard", "HiddenAgenda"]),
             creatures: has(&["CreatureNames"]),
-            starts: has(&["AsTurnBegan("]),
+            starts: has(&["AsTurnBegan(", "CouldAttack"]),
         }
     }
 }

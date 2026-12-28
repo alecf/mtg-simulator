@@ -129,6 +129,13 @@ impl Game {
     /// Abilities that work all the time, on the battlefield or as emblems, and what
     /// effects have changed about the rules for a time.
     /// [CR 113.6, 113.6p, 611.2c, 613.11]
+    /// Whether they reveal each card they draw. [CR 121.9]
+    pub(crate) fn reveals_drawn(&self, p: PlayerId) -> bool {
+        self.working(&[Has::RevealsDrawn]).any(|w| match w.ability {
+            Ability::RevealsDrawn(who) => self.ref_players(who, &w.scope()).contains(&p),
+            _ => false,
+        })
+    }
     pub(crate) fn working(&self, kinds: &[Has]) -> impl Iterator<Item = Working<'_>> {
         self.working_among(Some(Kinds::these(kinds)))
     }
@@ -163,7 +170,11 @@ impl Game {
                 if idle {
                     return matches!(a, Ability::CostChange(c) if c.in_command_zone);
                 }
-                let far = matches!(a, Ability::Cant { zone: Zone::Stack, .. });
+                let far = match a {
+                    Ability::Cant { zone, .. } => *zone == Zone::Stack,
+                    Ability::CostChange(c) => c.on_stack,
+                    _ => false,
+                };
                 far == on_stack
             };
             let all = c.abilities.iter().enumerate().filter(move |(_, a)| works(a));
@@ -361,15 +372,7 @@ impl Game {
                 None => from.you == s.you && like(what),
             },
             (
-                Affected::Abilities {
-                    activated_by,
-                    of,
-                    mana,
-                    loyalty,
-                    but_loyalty,
-                    word,
-                    targets,
-                },
+                Affected::Abilities { activated_by, of, mana, loyalty, but_loyalty, word, targets },
                 Paying::Activate { mana: m, loyalty: l, word: w, .. },
             ) => {
                 (*mana || !m)
@@ -1199,17 +1202,13 @@ impl Game {
     /// Whether an effect says that this can't happen. [CR 101.2, 614.17]
     /// Whether something says that it can't become this. [CR 701.60a]
     pub(crate) fn can_become(&self, e: Entity, d: Designation) -> bool {
-        let says = |(s, c): (Scope, &Cant)| {
-            matches!(c, Cant::Become(what, x) if *x == d && self.has_qualities(e, what, &s))
-        };
+        let says = |(s, c): (Scope, &Cant)| matches!(c, Cant::Become(what, x) if *x == d && self.has_qualities(e, what, &s));
         !self.cants().into_iter().any(says)
     }
     /// Whether they have ventured into the dungeon as often as they may this turn. [CR 701.49]
     pub(crate) fn cant_venture(&self, p: PlayerId) -> bool {
         let most = self.cants().into_iter().filter_map(|(s, c)| match c {
-            Cant::VentureMoreThan { who, each_turn }
-                if self.ref_players(who, &s).contains(&p) =>
-            {
+            Cant::VentureMoreThan { who, each_turn } if self.ref_players(who, &s).contains(&p) => {
                 Some(*each_turn as usize)
             }
             _ => None,

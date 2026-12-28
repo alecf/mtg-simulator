@@ -1,0 +1,22 @@
+// Airtight Alibi | 92e76ccd
+// parts: 1 2
+(name: "Airtight Alibi", mana_cost: "{2}{G}", types: [Enchantment], subtypes: ["Aura"], abilities: [Keyword(Flash), Enchant([Type(Creature)]), Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [Untap(Host(This)), Lasting(what: Host(This), does: [Gain([Keyword(Hexproof)])]), NoLonger(what: Host(This), is: Suspected)])), Static(what: [Among(Host(This))], does: [Boost(power: N(2), toughness: N(2))]), Cant(what: Become([Among(Host(This))], Suspected))])
+
+- it was suspected
+me: Hill Giant (tapped)
+opp hand: Reasonable Doubt; Shock
+opp lands: 4 Island
+me hand: Airtight Alibi; Shock; Convenient Target
+start: my main2
+cast Shock -> opp ...
+opp cast Reasonable Doubt -> Shock; Hill Giant
+= Hill Giant has menace
+cast Airtight Alibi -> Hill Giant
+= Hill Giant 5/5
+= Hill Giant untapped
+= Hill Giant lacks menace
+= Hill Giant has hexproof
+cast Convenient Target -> Hill Giant
+= Hill Giant lacks menace
+to opp main
+= Hill Giant lacks hexproof
