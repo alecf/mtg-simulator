@@ -1,0 +1,42 @@
+// Me, the Immortal | aad8a168
+// despite: "other than" names the two zones that are the exception of the rule itself
+(name: "Me, the Immortal", mana_cost: "{2}{G}{U}{R}", supertypes: [Legendary], types: [Creature], subtypes: ["Human", "Rogue"], power: 3, toughness: 3, abilities: [Triggered(when: Step(step: BeginCombat, whose: You), body: (effects: [ChooseWord(from: Named(["+1/+1", "first strike", "vigilance", "menace"]), slot: "counter"), If(cond: Chose("counter", "+1/+1"), then: [PutCounters(kind: "+1/+1", on: This)], or_else: [If(cond: Chose("counter", "first strike"), then: [PutCounters(kind: "first strike", on: This)], or_else: [If(cond: Chose("counter", "vigilance"), then: [PutCounters(kind: "vigilance", on: This)], or_else: [PutCounters(kind: "menace", on: This)])])])])), KeepsCounters, MayCastFrom(zones: [Graveyard], plus: [Discard(what: [], count: N(2))])])
+
+- it keeps them
+me: Me, the Immortal
+me hand: Shock; Opt; Duress
+opp hand: Murder
+to combat -> first strike
+= Me, the Immortal has first strike
+= Me, the Immortal +1/+1 0
+to main2
+opp cast Murder -> Me, the Immortal
+= me graveyard Me, the Immortal
+cast Me, the Immortal -> Shock; Opt
+= Me, the Immortal has first strike
+= me hand Duress
+= me untapped 15
+
+- each of the counters
+me: Me, the Immortal
+to combat -> +1/+1
+= Me, the Immortal 4/4
+to my main
+to combat -> vigilance
+= Me, the Immortal has vigilance
+to my main
+to combat -> menace
+= Me, the Immortal has menace
+= Me, the Immortal 4/4
+
+- not in a hand
+me: Me, the Immortal (menace 1)
+opp hand: Unsummon
+opp cast Unsummon -> Me, the Immortal
+cast Me, the Immortal
+= Me, the Immortal menace 0
+
+- one card is too little
+me graveyard: Me, the Immortal
+me hand: Shock
+= me cant cast Me, the Immortal

@@ -360,7 +360,7 @@ impl Game {
         // What players have isn't among the kinds, nor is what effects have said for a time.
         let some = Kinds::CHANGES_MANA.and(Kinds::these(&[Has::PlayersHave]));
         (self.kinds_at_work().meets(some) || self.lasting.iter().any(|e| !e.rules.is_empty()))
-            && self.has_shield(|w| matches!(w, Would::Mana { .. }))
+            && self.has_shield(|w| matches!(w, Would::Mana { .. } | Would::AddsMana { .. }))
     }
     /// Whether this is what something that has yet to enter the battlefield will be.
     fn is_entering(&self, o: ObjId) -> bool {
@@ -605,12 +605,15 @@ impl Game {
             }
             (
                 Would::Mana { from, who, at_least },
-                Event::AddMana { player, mana, tapped: Some(obj) },
+                Event::AddMana { player, mana, tapped: Some(obj), .. },
             ) => {
                 let count = mana.len() as u32;
                 let cause = theirs(who, *player, count)?;
                 (count >= *at_least && is(*obj, from))
                     .then(|| Cause { objects: vec![*obj], ..cause })
+            }
+            (Would::AddsMana { who }, Event::AddMana { mana, by: Some(by), .. }) => {
+                theirs(who, *by, mana.len() as u32)
             }
             // Also if it is that of the player's team. [CR 805.8]
             (Would::Turn { who, extra: only }, Event::TurnBegins { player, extra, .. })
@@ -1197,13 +1200,21 @@ impl Game {
                     let to = self.refs(to, &scope).first().copied();
                     let to = to.filter(|e| self.can_be_dealt_damage(*e));
                     // [CR 101.2]
-                    let stays = |at: Entity| {
+                    let stays = |from: ObjId, at: Entity| {
                         self.cants().into_iter().any(|(s, c)| {
-                            matches!(c, Cant::RedirectDamage(what)
-                                if self.has_qualities(at, what, &s))
+                            match c {
+                                Cant::RedirectDamage(what) => self.has_qualities(at, what, &s),
+                                Cant::RedirectDamageFrom { by, to } => {
+                                    self.has_qualities(from.into(), by, &s)
+                                        && self.has_qualities(at, to, &s)
+                                }
+                                _ => false,
+                            }
                         })
                     };
-                    if matches!(&item.event, Event::Damage { target, .. } if stays(*target)) {
+                    if matches!(&item.event, Event::Damage { source, target, .. }
+                        if stays(*source, *target))
+                    {
                         continue;
                     }
                     let (Some(to), Event::Damage { source, target, combat, .. }) =
@@ -1370,6 +1381,16 @@ impl Game {
                         (*count, *ignored) = (*count + 1, *ignored + 1);
                     }
                 }
+                Instead::ExtraDieFor(who) => {
+                    used = 1;
+                    let who = self.ref_players(who, &scope).first().copied();
+                    if let (Some(who), Event::RollDice { count, ignored_by, .. }) =
+                        (who, &mut item.event)
+                    {
+                        *count += 1;
+                        ignored_by.push(who);
+                    }
+                }
                 Instead::TopOnly(n) => {
                     used = 1;
                     if let Event::Search { top, .. } = &mut item.event {
@@ -1385,7 +1406,7 @@ impl Game {
                         *mana = all.flat_map(|m| std::iter::repeat_n(m, n)).collect();
                     }
                 }
-                Instead::ManaOf { of, count } => {
+                Instead::ManaOf { of, count, rather_than } => {
                     used = 1;
                     let kind = self.palette(of, &scope).first().copied();
                     let count = count.as_ref().map(|v| self.count(v, &scope));
@@ -1393,10 +1414,14 @@ impl Game {
                         if let (Some(n), Some(first)) = (count, mana.first().cloned()) {
                             *mana = vec![first; self.so_often(n)];
                         }
+                        let changes =
+                            |m: &Mana| rather_than.is_empty() || rather_than.contains(&m.kind);
                         match kind {
-                            Some(kind) => mana.iter_mut().for_each(|m| m.kind = kind),
+                            Some(kind) => {
+                                mana.iter_mut().filter(|m| changes(m)).for_each(|m| m.kind = kind);
+                            }
                             // [CR 106.5]
-                            None => mana.clear(),
+                            None => mana.retain(|m| !changes(m)),
                         }
                     }
                 }

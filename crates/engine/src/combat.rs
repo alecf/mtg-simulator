@@ -543,9 +543,19 @@ impl Game {
         }
         self.frames.push(Frame::Attack(next));
         // [CR 702.20b]
-        let taps = chosen.iter().filter(|(o, _)| !self.chars(*o).has(Keyword::Vigilance));
+        let taps = chosen.iter().filter(|(o, _)| {
+            !self.chars(*o).has(Keyword::Vigilance) && !self.attacks_untapped(*o)
+        });
         let by = Some(self.turn.active);
         self.propose(taps.map(|(obj, _)| Event::Tap { obj: *obj, by }).collect());
+    }
+    /// Whether an effect says that attacking doesn't cause it to tap. [CR 508.1f]
+    fn attacks_untapped(&self, o: ObjId) -> bool {
+        self.working(&[Has::AttacksUntapped]).any(|w| {
+            let Ability::AttacksUntapped { what, only_if } = w.ability else { return false };
+            self.has_qualities(o.into(), what, &w.scope())
+                && only_if.as_ref().is_none_or(|c| self.holds(c, &w.scope()))
+        })
     }
     /// What these creatures can't attack without, for each player who pays any. [CR 508.1h]
     fn required_attack_costs(&self, chosen: &[(ObjId, Entity)]) -> Vec<ToPay> {

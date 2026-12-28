@@ -1,0 +1,22 @@
+// O-Kagachi, Vengeful Kami | 4ce5686f
+(name: "O-Kagachi, Vengeful Kami", mana_cost: "{1}{W}{U}{B}{R}{G}", supertypes: [Legendary], types: [Creature], subtypes: ["Dragon", "Spirit"], power: 6, toughness: 6, abilities: [Keyword(Flying), Keyword(Trample), Triggered(when: Damage(source: [This], to: [Player], combat_only: true), only_if: Is(TriggeringOther, [AttackedLastTurn(You)]), body: (targets: [(what: [Not(Type(Land)), ControlledBy(TriggeringOther)])], effects: [Move(what: Target(0), to: Exile)]))])
+
+- they attacked
+me: O-Kagachi, Vengeful Kami; Mind Stone
+opp: Hill Giant; Glorious Anthem; Treetop Village
+start: opp main
+opp attack Hill Giant
+to my main
+attack O-Kagachi, Vengeful Kami -> Glorious Anthem
+= opp exile Glorious Anthem
+= opp life 14
+= opp board Hill Giant; Treetop Village
+
+- they didn't
+me: O-Kagachi, Vengeful Kami
+opp: Hill Giant
+start: opp main
+to my main
+attack O-Kagachi, Vengeful Kami
+= opp exile none
+= opp life 14

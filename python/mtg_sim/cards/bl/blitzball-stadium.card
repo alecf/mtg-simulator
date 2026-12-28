@@ -1,0 +1,31 @@
+// Blitzball Stadium | 9de52c84
+(name: "Blitzball Stadium", mana_cost: "{X}{U}", types: [Artifact], abilities: [Triggered(when: Moves(what: [This], to: Battlefield), body: (targets: [(what: [Type(Creature), Other], min: N(0), max: X)], effects: [PutCounters(kind: "+1/+1", on: Target(0))])), Activated(cost: [Mana("{3}"), Tap], body: (targets: [(what: [Type(Creature)])], effects: [Lasting(what: Target(0), does: [Gain([Triggered(when: Damage(source: [This], to: [Player], combat_only: true), body: (effects: [Draw(who: You, count: CounterKinds(This))]))])]), Rules(rules: [Cant(what: Block(whom: [Among(Target(0))]))])]))])
+
+- goal
+me: Blitzball Stadium; Hill Giant (+1/+1 2) (flying 1); Elvish Mystic (+1/+1 1)
+opp: Serra Angel; Wall of Wood
+me library: Shock; Opt; Duress
+activate Blitzball Stadium -> Hill Giant
+= Blitzball Stadium tapped
+= me untapped 17
+attack Hill Giant; Elvish Mystic | Wall of Wood blocks Elvish Mystic
+= opp life 15
+= me hand Shock; Opt
+
+- it can't be blocked
+me: Blitzball Stadium; Hill Giant
+opp: Wall of Wood
+activate Blitzball Stadium -> Hill Giant
+attack Hill Giant | Wall of Wood cant block Hill Giant
+= opp life 17
+= me hand none
+
+- support
+me hand: Blitzball Stadium
+me: Hill Giant; Grizzly Bears; Elvish Mystic
+opp: Llanowar Elves
+cast Blitzball Stadium -> 2; Hill Giant; Llanowar Elves
+= me untapped 17
+= Hill Giant +1/+1 1
+= Llanowar Elves +1/+1 1
+= Grizzly Bears +1/+1 0

@@ -166,4 +166,27 @@
             ])],
         )),
     ]),
+    (name: "Worldknit", types: [Conspiracy], abilities: [
+        Static(only_if: WholePool, what: [Type(Land), ControlledBy(You)], does: [
+            Gain([Activated(cost: [Tap], body: (effects: [AddManaOf(choices: AnyColor)]))]),
+        ]),
+    ]),
+    (name: "Backup Plan", types: [Conspiracy], abilities: [ExtraHand(7)]),
+    (name: "Emissary's Ploy", types: [Conspiracy], abilities: [
+        BeforeHand((effects: [ChooseNumber(min: 1, max: N(3), slot: "n"), Link("n")])),
+        AnyMana(
+            of: Spells(cast_by: You, what: [Type(Creature), ManaValue(Eq, Stored("n"))]),
+            colors_only: true,
+        ),
+    ]),
+    (name: "Sovereign's Realm", types: [Conspiracy], abilities: [
+        DeckWithout([Type(Land), Supertype(Basic)]),
+        StartingHand(5),
+        Activated(cost: [Exile(what: [In(Hand), OwnedBy(You)])], body: (effects: [Rules(rules: [
+            MayPlayFrom(from: Outside, what: [In(Outside), Type(Land), Supertype(Basic)]),
+        ])])),
+        Static(what: [Type(Land), Supertype(Basic), ControlledBy(You)], does: [
+            Gain([Activated(cost: [Tap], body: (effects: [AddManaOf(choices: AnyColor)]))]),
+        ]),
+    ]),
 ]
