@@ -209,6 +209,8 @@ fn flowerfoot_swordmaster() {
 mod conspiracies;
 mod more_ways;
 mod most_played;
+mod most_played_more;
+mod most_played_rest;
 mod schemes;
 mod second_look;
 mod settled_doubts;

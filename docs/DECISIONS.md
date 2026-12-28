@@ -555,7 +555,7 @@ decklist) until a card has been brought in without being shown.
   noncreatures if there is no height for another row. `test_playtest_board.py` checks it with Node, and the page
   itself in Chrome if Playwright is there; without them those tests are skipped.
 - **What is the same in every way is one stack** (`like` in the view: everything of an object that this player
-  can see, except its id). Tokens and lands always are, other cards only when there isn't room. A click takes one of a stack.
+  can see, except its id, and what `bound` finds: that one can't block this turn, or is sacrificed later). Tokens and lands always are, other cards only when there isn't room. A click takes one of a stack.
 - **Attackers are chosen on the page, in any order,** and declared together (`Session.declare`), since the engine asks
   creature by creature. If they can't attack like that, the session says which one is the reason, and nothing happens.
 - **Yellow is a thin line, red a wide band, orange dashed**, and attackers, blockers and targets have a sign as well,
@@ -580,10 +580,11 @@ decklist) until a card has been brought in without being shown.
 - **Which token card**: one of the set of the printing of the card that made it, or of what came out with that
   set; else the nearest by date. Scryfall names a token for each printing, but the newest one where it knows
   none of the set, so its answer only chooses among those of one set. A token is known by name, types, colors,
-  size, and keywords, and by its maker if the engine tells it.
+  size, and keywords, and by its maker if the engine tells it. If the set's own token card differs only in not
+  saying "haste", as many do, it comes before one of another set that says so.
 - **All token cards are in a table in the repository** (`tokens.json`, 450 KB, made by `mtg-cards tokens
   --build` from the bulk data), so nobody has to be asked which tokens a deck makes; only the pictures are
-  fetched, after those of the cards. For 59 old tokens that were never printed, a similar one stands in, chosen by
+  fetched, after those of the cards. For 64 tokens that were never printed, a similar one stands in, chosen by
   hand in `tokens_by_hand.json`; the page gets `stand_in` for them. A token that nobody expected, such as one of
   a chosen type, is looked up in the whole table when it appears, and drawn as text until its picture is here.
 - **Over a picture** come size, counters, and what was given to the card; enlarged, it has today's text

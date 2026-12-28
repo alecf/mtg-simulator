@@ -310,6 +310,9 @@ pub enum Ability {
     AttackAsThough {
         what: Vec<Filter>,
         lacks: Keyword,
+        /// "Can attack [these players]".
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        whom: Option<Ref>,
     },
     /// "[what] can block [whom] as though [they] had [keyword]". [CR 609.4]
     BlockAsThough {
@@ -339,6 +342,9 @@ pub enum Ability {
     TargetAsThough {
         what: Vec<Filter>,
         lacks: Keyword,
+        /// Whose spells and abilities, if not only yours.
+        #[serde(default = "you", skip_serializing_if = "is_you")]
+        by: Ref,
     },
     /// "[who] has [these abilities]", such as "you have hexproof". `This` in them is that player.
     /// [CR 702.11c, 702.16b, 702.18a]
@@ -516,6 +522,12 @@ pub enum Ability {
     NotesAsCast {
         name: Slot,
         only_if: Condition,
+    },
+    /// "Where X is the greatest power among creatures you controlled as you cast this spell": how
+    /// much that was, for `Value::AsCast(name)`. 0 for a copy. [CR 601.2i, 707.10]
+    NotesNumber {
+        name: Slot,
+        number: Value,
     },
     /// "Elemental spells you cast from your hand gain [evoke {4}] as you cast them." They keep it
     /// whatever happens to this. [CR 610.5, 601.2a]
@@ -1249,6 +1261,8 @@ pub enum Modify {
     /// "If [this] is your commander, choose a color before the game begins. [This] is the chosen
     /// color." It stays that wherever it goes. [CR 607.2p, 903.4b]
     CommanderColor,
+    /// "It has the creature types of [this]", instead of those it had. [CR 205.1a]
+    CreatureTypesOf(Ref),
     /// Its color is the chosen one, or it has that in addition.
     ChosenColor {
         slot: Slot,
@@ -1406,6 +1420,11 @@ pub enum Cant {
     WinGame(Ref),
     /// Spells or abilities like this can't be countered.
     BeCountered(Vec<Filter>),
+    /// "[what] can't be countered by [blue or black spells]".
+    BeCounteredBy {
+        what: Vec<Filter>,
+        by: Vec<Filter>,
+    },
     /// "This spell can't be copied." [CR 101.2, 113.6g]
     BeCopied(Vec<Filter>),
     /// Damage dealt by [by], or any damage, can't be prevented. [CR 615.12]
@@ -1459,6 +1478,11 @@ pub enum Cant {
     },
     /// "Counters can't be put on [what]." [CR 113.6i]
     PutCounters(Vec<Filter>),
+    /// "[Stun] counters can't be removed from [these]."
+    RemoveCounters {
+        kind: CounterKind,
+        from: Vec<Filter>,
+    },
     /// Of one kind only.
     PutCountersOf {
         kind: CounterKind,
@@ -1472,6 +1496,11 @@ pub enum Cant {
     Trigger {
         when: When,
         #[serde(default)]
+        of: Vec<Filter>,
+    },
+    /// "[Ward] abilities of [these] don't trigger." [CR 603.2f]
+    TriggerWord {
+        word: Keyword,
         of: Vec<Filter>,
     },
     /// "[They] can cast spells only any time they could cast a sorcery": `unless` is asked when that
@@ -1523,6 +1552,11 @@ pub enum Cant {
         who: Option<Ref>,
         to: Vec<Caused>,
     },
+    /// "Triggered abilities [by] control can't cause them to sacrifice or exile [what]". [CR 101.2]
+    TriggersRemove {
+        by: Ref,
+        what: Vec<Filter>,
+    },
     /// "[what] can't phase in".
     PhaseIn(Vec<Filter>),
     /// "[what] can't attack [whom]": players, planeswalkers, or battles, or anything if
@@ -1543,6 +1577,8 @@ pub enum Cant {
         #[serde(default)]
         whom: Option<Ref>,
     },
+    /// "[what] can only attack alone": no other creature attacks if it does. [CR 506.5]
+    AttackBeside(Vec<Filter>),
     /// "[what] can't attack unless at least [n] [others] also attack". "Can't attack
     /// alone" is one of any.
     AttackWithout {
@@ -1728,6 +1764,12 @@ pub struct Body {
     /// "This ability can't be countered." It isn't part of the effect. [CR 603.1a]
     #[serde(default, skip_serializing_if = "is_false")]
     pub uncounterable: bool,
+    /// "This ability can't be copied." [CR 101.2, 707.10]
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub uncopiable: bool,
+    /// "This ability still resolves if its target becomes illegal." [CR 101.1, 608.2b]
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub always_resolves: bool,
     /// "This effect always happens before any other spell abilities of the card." [CR 702.174j]
     #[serde(default, skip_serializing_if = "is_false")]
     pub first: bool,
@@ -1789,6 +1831,10 @@ pub struct Modes {
     /// "Choose one at random": nobody chooses.
     #[serde(default, skip_serializing_if = "is_false")]
     pub random: bool,
+    /// "You may choose two": that many or none. Without a mode, the ability is removed from the
+    /// stack. [CR 603.3c, 700.2b]
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub optional: bool,
     /// "Each mode must target a different player."
     #[serde(default, skip_serializing_if = "is_false")]
     pub other_players: bool,
@@ -1846,6 +1892,9 @@ pub struct Target {
     /// An amount divided among these targets on announcement. [CR 601.2d]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub divide: Option<Value>,
+    /// "Distribute up to that many": how many of them is announced as well.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub up_to: bool,
     /// "Of an opponent's choice": who chooses, if that isn't the controller.
     /// [CR 601.7, 602.3]
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1921,6 +1970,7 @@ impl Target {
             min: value_one(),
             max: value_one(),
             divide: None,
+            up_to: false,
             by: None,
             each: None,
             together: vec![],
@@ -2118,6 +2168,9 @@ pub enum When {
         /// "During its resolution", of an instant or sorcery. [CR 702.55a]
         #[serde(default, skip_serializing_if = "is_false")]
         resolving: bool,
+        /// "Without being played", of a land. [CR 305.4]
+        #[serde(default, skip_serializing_if = "is_false")]
+        unplayed: bool,
     },
     /// "At the beginning of [whose] [step]". [CR 603.2b, 703.1a]
     Step {
@@ -2178,6 +2231,13 @@ pub enum When {
     Countered {
         what: Vec<Filter>,
         /// By a spell or ability that one of these controls.
+        #[serde(default)]
+        by: Option<Ref>,
+    },
+    /// "Whenever a spell or ability [by] control destroys [what]", whatever happens to that instead
+    /// of going to a graveyard. The player is who controls that spell or ability. [CR 701.8b]
+    Destroyed {
+        what: Vec<Filter>,
         #[serde(default)]
         by: Option<Ref>,
     },
@@ -2851,6 +2911,9 @@ pub enum Words {
     AnySector,
     /// "Choose a [nonland] card name": of a card like this. [CR 201.4, 201.4a]
     CardNames(Vec<Filter>),
+    /// "Choose a counter on [these]": one of their kinds. What puts or removes counters of the kind
+    /// `"=slot"` is about the chosen one. [CR 122.1]
+    CountersOn(Ref),
 }
 
 /// What a creature's power is used for.
@@ -3388,6 +3451,9 @@ pub enum Effect {
         /// can't be enchanted, the Aura stays where it is. [CR 303.4i]
         #[serde(default)]
         attached: Option<Ref>,
+        /// "Only [creatures] can be enchanted this way": what else an Aura can enter attached to.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        onto: Option<Arc<[Filter]>>,
         #[serde(default)]
         slot: Option<Slot>,
     },
@@ -3706,6 +3772,8 @@ pub enum Effect {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         slot: Option<Slot>,
     },
+    /// "Double the value of X" of a spell on the stack. [CR 107.3a, 701.10a]
+    DoubleX(Ref),
     /// "Change the target(s) of" or "choose new targets for". [CR 115.7, 700.2f]
     ChangeTargets {
         what: Ref,
@@ -3815,6 +3883,11 @@ pub enum Effect {
         what: Ref,
         #[serde(default = "this")]
         host: Ref,
+    },
+    /// "Exile [what] until [an opponent] becomes the monarch". [CR 610.3]
+    ExileUntilMonarch {
+        what: Ref,
+        who: Ref,
     },
     /// Create a delayed triggered ability. [CR 603.7]
     Delayed {
@@ -4023,6 +4096,8 @@ pub enum Spending {
         #[serde(default)]
         what: Vec<Filter>,
     },
+    /// "This mana can't be spent to pay generic mana costs": on anything else. [CR 107.4b]
+    NotGeneric,
     /// Anything else: "this mana can't be spent to ...".
     Except(Box<Spending>),
 }
@@ -4196,6 +4271,8 @@ pub enum Ref {
     },
     /// The player the trigger event was about.
     TriggeringPlayer,
+    /// All of those that several events at once were about: "each of those opponents".
+    TriggeringPlayers,
     /// The defending player: whom the attacking creature that this is about attacks, or
     /// whose planeswalker, or who protects the battle. [CR 508.5, 508.5a]
     Defender,
@@ -4210,6 +4287,12 @@ pub enum Ref {
     TriggeringOther,
     /// What this attacks, or attacked last this turn. [CR 702.49c]
     WhomAttacked(Box<Ref>),
+    /// The last one of these, in the order in which they came: "the last card exiled with" it.
+    Last(Box<Ref>),
+    /// The sources of these abilities. [CR 113.7]
+    SourceOf(Box<Ref>),
+    /// What is attached to these, or was as they left the battlefield. [CR 603.10a, 608.2h]
+    AttachedTo(Box<Ref>),
     /// The creatures paired with these. [CR 702.95b]
     PairedWith(Box<Ref>),
     /// What this spell or ability on the stack targets. [CR 115.1]
@@ -4308,6 +4391,8 @@ pub enum Value {
     /// Added up, if there are several objects.
     Power(Ref),
     Toughness(Ref),
+    /// What `Ability::NotesNumber` has noted under this name.
+    AsCast(Slot),
     /// Without what counters and other effects add. [CR 208.4b]
     BasePower(Ref),
     BaseToughness(Ref),
@@ -4833,6 +4918,9 @@ pub enum Filter {
     HasActivatedAbility {
         #[serde(default, skip_serializing_if = "is_false")]
         but_mana: bool,
+        /// "With {T} in its cost". [CR 107.5]
+        #[serde(default, skip_serializing_if = "is_false")]
+        tap: bool,
     },
     /// "That that spell could target": it could be the target each time the spell says "target".
     /// [CR 707.10d]
@@ -4858,6 +4946,8 @@ pub enum Filter {
     Commander,
     /// A player whom this player attacked with a creature this combat.
     AttackedBy(Ref),
+    /// A player who attacked one of these during their own last turn. [CR 508.6]
+    AttackedLastTurn(Ref),
     /// The same in this combat phase, and it had to. [CR 506.7]
     HadToAttack,
     /// It came under its controller's control since the beginning of their last upkeep, asked in
@@ -4890,6 +4980,8 @@ pub enum Filter {
     ManaValue(Cmp, Value),
     /// "With an even mana value". Zero is even.
     EvenManaValue,
+    /// "Has more than one of the same mana symbol in its mana cost". [CR 107.4]
+    RepeatedSymbol,
     /// A spell that this much mana was spent to cast.
     ManaSpent(Cmp, i32),
     /// "Named [name]".
@@ -4935,7 +5027,7 @@ pub enum Filter {
     Chosen(Slot),
     /// "That could produce {C}": mana of this type. [CR 106.7]
     CouldProduce(ManaType),
-    /// "With {X} in its mana cost".
+    /// "With {X} in its mana cost", or for an ability on the stack, in its activation cost.
     HasX,
     /// "With a [kind] counter on it", or with any counter.
     HasCounter(Option<CounterKind>),
@@ -5002,6 +5094,9 @@ impl Ref {
             | Ref::ChosenBy(_, r)
             | Ref::DefenderFor(r)
             | Ref::Now(r)
+            | Ref::AttachedTo(r)
+            | Ref::Last(r)
+            | Ref::SourceOf(r)
             | Ref::PairedWith(r)
             | Ref::TargetsOf(r)
             | Ref::TiedTo(r)
@@ -5153,9 +5248,9 @@ impl Body {
             | Effect::ExileUntil { .. }
             | Effect::CounterTo { to: Zone::Library, .. }
             | Effect::Move { to: Zone::Library, .. } => true,
-            Effect::Move { what, .. } | Effect::ExileUntilLeaves { what, .. } => {
-                what.is_in_library()
-            }
+            Effect::Move { what, .. }
+            | Effect::ExileUntilLeaves { what, .. }
+            | Effect::ExileUntilMonarch { what, .. } => what.is_in_library(),
             Effect::Choose { from, .. } => from.contains(&Filter::In(Zone::Library)),
             _ => false,
         };
