@@ -246,10 +246,7 @@ fn monarch_as_the_turn_began() {
 // All but one of the loyalty counters are removed, if it is by damage. [CR 120.3c, 614.1a]
 #[test]
 fn the_last_loyalty_counter() {
-    let start = |mine: &str| {
-        let s = table(mine, "").hand(B, "2 Bolt").start(A, PrecombatMain);
-        s
-    };
+    let start = |mine: &str| table(mine, "").hand(B, "2 Bolt").start(A, PrecombatMain);
     let mut s = start("Walker; Shelter; Memnite");
     s.cast_at(B, "Bolt", "Walker").resolve();
     assert_eq!(counters(&s, "Walker", "loyalty"), 1);
