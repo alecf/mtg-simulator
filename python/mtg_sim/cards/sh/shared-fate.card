@@ -1,0 +1,17 @@
+// Shared Fate | 390a64d6
+// despite: lands are played with MayPlayFrom too
+(name: "Shared Fate", mana_cost: "{4}{U}", types: [Enchantment], abilities: [Replace(would: Draw(who: Players), does: [Do([Choose(who: TriggeringPlayer, from: [Player, Among(OpponentsOf(TriggeringPlayer))], slot: "whose"), Move(what: Top(of: Slot("whose")), to: Exile, face_down: (), slot: "exiled"), Note(what: Slot("exiled"), slot: "exiled", by: TriggeringPlayer), Link("exiled")])]), PlayersHave(who: Players, have: [Shows(what: Those(Linked("exiled"), [In(Exile), Among(ChosenBy("exiled", You))]), to: You), MayPlayFrom(from: Exile, what: [Among(Linked("exiled")), Among(ChosenBy("exiled", You))], whose: Players)])])
+
+- each plays theirs
+me: Shared Fate
+me hand: Divination
+opp library: Memnite; Shock
+me library: Ornithopter
+cast Divination
+= opp exile 2 face-down
+= me hand none
+cast Memnite
+= me board Shared Fate; Memnite
+to opp main
+= me exile face-down
+= opp can cast Ornithopter

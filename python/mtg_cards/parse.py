@@ -3056,8 +3056,6 @@ class Text(State):
         }
         if found := moves.get(p):
             self.moved = p.startswith(("dies", "leaves", "is put"))
-            if self.moved and re.search(r"Block(?:ing|edBy)What\(", w):
-                raise Refused(p)  # The engine forgets what it blocked as it leaves. [CR 603.10a]
             return f"Moves(what: {w}, {found})"
         if p in ("enters under your control", "enters tapped", "enters untapped"):
             state = {"y": "ControlledBy(You)", "t": "Tapped", "u": "Untapped"}[

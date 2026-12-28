@@ -142,7 +142,6 @@ def test_each_player_may_do_all_of_it() -> None:
 @pytest.mark.parametrize(
     "text",
     [
-        "Each player may draw up to three cards.",
         "Each opponent may create a Treasure token.",
     ],
 )

@@ -118,7 +118,7 @@ def test_tokens_with_different_pictures_are_in_different_piles() -> None:
 
 
 def test_what_is_sacrificed_later_is_not_like_the_others() -> None:
-    now: Json = {"lasting": [], "delayed": [], "battlefield": [7, 8], "objects": []}
+    now: Json = {"lasting": [], "delayed": [], "objects": []}
     assert bound(now) == {}
     ability = {"body": {"effects": [{"Sacrifice": {"what": [{"Among": {"Slot": "it"}}]}}]}}
     slots = {"it": [{"Object": 7}], "other": [{"Object": 8}]}

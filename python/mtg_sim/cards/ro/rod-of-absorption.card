@@ -1,0 +1,17 @@
+// Rod of Absorption | 400ebe03
+// untested: to choose none is the same as to cast none
+(name: "Rod of Absorption", mana_cost: "{2}{U}", types: [Artifact], abilities: [Triggered(when: Casts(who: Players, what: [OneOf([Type(Instant), Type(Sorcery)])]), body: (effects: [Rules(rules: [Replace(would: Move(what: [Among(Triggering)], to: Graveyard, resolving: true), does: [To(zone: Exile), Also([Note(what: Now(Triggering), slot: "exiled"), Link("exiled")])])], until: Forever)])), Activated(cost: [Mana("{X}"), Tap, Sacrifice(what: [This])], body: (effects: [Choose(from: [In(Exile), Among(Linked("exiled")), Not(Type(Land))], min: N(0), max: Count(Linked("exiled")), together: [Total(ManaValue, Le, X)], slot: "it"), CastFree(what: Slot("it"), any_number: true)]))])
+
+- two of three
+me: Rod of Absorption
+me hand: 2 Shock
+opp hand: Divination
+start: opp main
+opp cast Divination
+cast Shock -> opp
+cast Shock -> opp
+= opp exile Divination
+activate Rod of Absorption -> 2; Shock; Shock; Shock; opp; Shock; opp
+= opp life 12
+= me graveyard has Rod of Absorption
+= opp exile Divination

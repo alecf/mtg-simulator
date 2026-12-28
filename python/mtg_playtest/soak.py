@@ -229,7 +229,7 @@ def used_for_long(name: str) -> Permanent:
     return Permanent(name, counters=dict.fromkeys(fine, 3))
 
 
-def position(names: Sequence[str], scene: int) -> Position:
+def position(names: Sequence[str], scene: int, players: int = 2) -> Position:
     """The middle of a game with these cards in many places. The scenes differ in life totals, whose
     turn it is, who has the cards, and how much else there is."""
     rng = random.Random(f"{names} {scene}")
@@ -296,10 +296,17 @@ def position(names: Sequence[str], scene: int) -> Position:
                  graveyard=[] if poor else [*GRAVE, *names, *more[:2]],
                  counters={} if poor else {"energy": 6}),
             Side(yours, hand=[*names, *SPELLS, *deeds[3:]], library=piles, graveyard=[*GRAVE, *names], life=life[1]),
+            *(Side([*LANDS[8:], *BASICS, *OTHERS], hand=[*names, *SPELLS], library=piles, graveyard=GRAVE, life=life[1])
+              for _ in range(players - 2)),
         ],
         active=int(scene % 9 == 5),
         step=("PrecombatMain", "Upkeep")[scene % 2],
     )  # fmt: skip
+
+
+def how_many(scene: int) -> int:
+    """Three players in half of the scenes: only then are all opponents more than one."""
+    return 3 if scene % 4 in (0, 3) else 2
 
 
 def rules(at: Position) -> dict[str, Any]:
@@ -355,7 +362,7 @@ class Play:
         self.name, self.scene = name, scene
         self.faces = {c["name"] for c in sides(name)}
         self.rng = random.Random(f"{name} {scene} {seed}")
-        at = position([name], scene)
+        at = position([name], scene, how_many(scene))
         #: What a player says who has to choose a word.
         self.words = {
             s for z in (at.sides[0].battlefield, at.sides[0].hand) for c in z
@@ -646,7 +653,7 @@ def play_promises(
     names: Sequence[str], scene: int, seed: int
 ) -> tuple[dict[str, list[str]], str | None]:
     try:
-        at = position(names, scene)
+        at = position(names, scene, how_many(scene))
         out = mtg_sim.simulate(at, games=2, seed=seed, agents="Random", check=40, decision_limit=700,
                                threads=1, **rules(at))  # fmt: skip
         aborted = [o.aborted for o in out.outcomes if o.aborted not in (None, "DecisionLimit")]

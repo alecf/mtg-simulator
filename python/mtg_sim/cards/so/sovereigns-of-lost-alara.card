@@ -1,0 +1,22 @@
+// Sovereigns of Lost Alara | 76f29927
+(name: "Sovereigns of Lost Alara", mana_cost: "{4}{W}{U}", types: [Creature], subtypes: ["Spirit"], power: 4, toughness: 5, abilities: [Keyword(Exalted), Triggered(when: Attacks(what: [Type(Creature), ControlledBy(You)], alone: true), body: (effects: [May(then: [Search(what: [CouldEnchant(Triggering)], slot: "it"), Move(what: Slot("it"), to: Battlefield, attached: Triggering), Shuffle()])]))])
+
+- one that fits
+me: Sovereigns of Lost Alara; Memnite
+me library: Wild Growth; Holy Strength
+attack Memnite -> yes; Holy Strength
+= Memnite 3/4
+= opp life 17
+= me board has Holy Strength
+
+- it is shuffled
+me: Sovereigns of Lost Alara; Memnite; Psychogenic Probe
+me library: Holy Strength
+attack Memnite -> yes; Holy Strength
+= me life 18
+
+- not alone
+me: Sovereigns of Lost Alara; Memnite; Ornithopter
+me library: Holy Strength
+attack Memnite; Ornithopter
+= opp life 19

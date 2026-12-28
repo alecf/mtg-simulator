@@ -13,9 +13,12 @@ code = [
   "crates/engine/src/trigger.rs::causes",
 ]
 tests = [
+  "crates/cards/tests/rules/by_whom.rs::creatures_played_by_opponents",
   "crates/cards/tests/rules/casting.rs::creatures_and_lands_need_an_empty_stack_in_your_main_phase",
   "crates/cards/tests/rules/corners.rs::a_known_card_below_the_top",
   "crates/cards/tests/rules/libraries.rs::lands_from_the_graveyard",
+  "crates/cards/tests/rules/library_costs.rs::lands_played_this_way_enter_tapped",
+  "crates/cards/tests/rules/library_words.rs::up_to_two_of_those",
   "crates/cards/tests/rules/more_ways.rs::a_land_that_is_played_for_nothing",
   "crates/cards/tests/rules/turns.rs::one_land_per_turn",
   "crates/cards/tests/rules/unnoticed.rs::who_played_a_land",

@@ -21,7 +21,11 @@
         when: Step(step: Upkeep, whose: You),
         only_if: Is(This, [NewSinceUpkeep]),
         body: (effects: [
-            MayPay(who: You, cost: [Given], or_else: [Sacrifice(who: You, what: [This])]),
+            MayPay(
+                who: You, cost: [Given],
+                then: [Did(act: Echo, who: You, what: This)],
+                or_else: [Sacrifice(who: You, what: [This])],
+            ),
         ]),
     )],
 
@@ -473,7 +477,7 @@
             PutCounters(kind: "age", on: This),
             MayPay(
                 cost: [Repeat(Counters("age", This), [Given])],
-                or_else: [Sacrifice(who: You, what: [This])],
+                or_else: [Did(act: MissUpkeep, who: You, what: This), Sacrifice(who: You, what: [This])],
             ),
         ]),
     )],
@@ -1195,7 +1199,7 @@
     )],
     // [CR 702.188a]
     WebSlinging: [AlternativeCost(name: "#name", cost: [
-        Given, Return(what: [Type(Creature), Tapped, ControlledBy(You)]),
+        Given, Return(what: [Type(Creature), Tapped, ControlledBy(You)], slot: "#name"),
     ])],
 
     // [CR 702.73a]
@@ -1516,7 +1520,7 @@
     BeamMeUp: [
         MayCastFrom(
             zones: [Graveyard], name: "#name",
-            paying: [Given, Return(what: [Type(Creature), ControlledBy(You)], act: BeamUp)],
+            paying: [Given, Return(what: [Type(Creature), ControlledBy(You), Given], act: BeamUp)],
             only_if: Is(This, [OneOf([Type(Instant), Type(Sorcery)])]),
         ),
         Replace(
