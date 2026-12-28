@@ -102,10 +102,12 @@ def second_or_last(t: Text, m: re.Match[str]) -> list[str]:
 @rule(r"shuffle (all .*?cards) from your graveyard into your library")
 def shuffle_back(t: Text, m: re.Match[str]) -> list[str]:
     f = listing([*kind_of(t, m[1].removeprefix("all ")), "In(Graveyard)", "OwnedBy(You)"])
-    # Once they are shuffled, nobody knows which they were: only how many.
+    # Once they are shuffled, nobody knows which they were: only how many. A commander can go to
+    # the command zone instead. [CR 903.9b]
     t.notes["shuffled"] = 'Stored("shuffled")'
     return [
         f'Move(what: All({f}), to: Library, slot: "back")',
+        'ThisWay("back")',
         'Remember(slot: "shuffled", value: Count(Slot("back")))',
         "Shuffle()",
     ]
