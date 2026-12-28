@@ -2965,17 +2965,17 @@ impl Game {
                 let (mut left, mut done) = match std::mem::replace(&mut f.doing, Doing::Nothing) {
                     Doing::Retarget { left, done } => (left, done),
                     _ => {
-                        let copy = |e: Entity| {
-                            let o = self.obj(e.object()?);
-                            if self.cant_be_copied(o.id) {
+                        // They are given the game, since something may be asked in between.
+                        let copy = |g: &Game, e: Entity| {
+                            let o = g.obj(e.object()?);
+                            if g.cant_be_copied(o.id) {
                                 return None;
                             }
-                            let mut announced =
-                                self.with_current_text(o.id, o.announced.as_deref()?);
+                            let mut announced = g.with_current_text(o.id, o.announced.as_deref()?);
                             let kind = match &o.kind {
                                 ObjKind::Ability(a) => ObjKind::Ability(a.clone()),
                                 _ => {
-                                    let copy = self.copy_of(o.id, except, &f.scope, (None, None));
+                                    let copy = g.copy_of(o.id, except, &f.scope, (None, None));
                                     if !except.is_empty() {
                                         // Without what it doesn't say any more. [CR 702.50a]
                                         let says = |c: &Chars, p: &Part| {
@@ -2984,25 +2984,26 @@ impl Game {
                                             let mut modes = modes.flat_map(|m| &m.options);
                                             all.contains(&p.body) || modes.any(|m| *m == p.body)
                                         };
-                                        let whole = self.copy_of(o.id, &[], &f.scope, (None, None));
+                                        let whole = g.copy_of(o.id, &[], &f.scope, (None, None));
                                         announced
                                             .parts
                                             .retain(|p| says(&copy, p) || !says(&whole, p));
                                     }
                                     // [CR 707.10g]
-                                    let faces = self.made_as_copy(o.id, |c| {
-                                        self.changed_copy(c, o.id, except, &f.scope, (None, None))
+                                    let faces = g.made_as_copy(o.id, |c| {
+                                        g.changed_copy(c, o.id, except, &f.scope, (None, None))
                                     });
                                     ObjKind::Copy(Arc::new(Chars { other: faces.other, ..copy }))
                                 }
                             };
-                            let scope = Scope { you, ..self.stack_scope(o.id, &announced) };
+                            let scope = Scope { you, ..g.stack_scope(o.id, &announced) };
                             let change = Change::New;
                             Some((Some(kind), Retarget::new(o.id, None, scope, change, announced)))
                         };
-                        let more = self.working(&[Has::MoreCopies]).filter(|w| w.you == you).count();
+                        let more =
+                            self.working(&[Has::MoreCopies]).filter(|w| w.you == you).count();
                         // As many of a spell, if there is any copy of it.
-                        let added = |of: &[(Option<ObjKind>, Retarget)]| {
+                        let added = |g: &Game, of: &[(Option<ObjKind>, Retarget)]| {
                             let mut seen: Vec<ObjId> = vec![];
                             let new = |(kind, r): &&(Option<ObjKind>, Retarget)| {
                                 let first = !seen.contains(&r.obj);
@@ -3012,11 +3013,11 @@ impl Game {
                             let each: Vec<_> = of.iter().filter(new).map(|(_, r)| r.obj).collect();
                             let each = each.into_iter().flat_map(|o| vec![Entity::Object(o); more]);
                             let extra = |(kind, r)| (kind, Retarget { extra: true, ..r });
-                            each.filter_map(copy).map(extra).collect::<Vec<_>>()
+                            each.filter_map(|e| copy(g, e)).map(extra).collect::<Vec<_>>()
                         };
                         let all = self.refs(what, &f.scope).into_iter();
                         if let Some(each) = each.as_ref().or(at.as_ref()) {
-                            let copies: Vec<_> = all.filter_map(copy).collect();
+                            let copies: Vec<_> = all.filter_map(|e| copy(self, e)).collect();
                             let of = self.refs(each, &f.scope);
                             let able = |e: &Entity| copies.iter().any(|(_, r)| self.aimed(r, *e));
                             let mut of: Vec<_> = of.into_iter().filter(able).collect();
@@ -3043,7 +3044,7 @@ impl Game {
                                     left.push((kind.clone(), r));
                                 }
                             }
-                            let extra = added(&left);
+                            let extra = added(self, &left);
                             if extra.is_empty() {
                                 f.doing = Doing::Store(slot.clone());
                                 return self.put_copies(f, left);
@@ -3054,9 +3055,11 @@ impl Game {
                             (left, vec![])
                         } else {
                             let n = self.so_often(self.count(count, &f.scope));
-                            let mut left: Vec<_> =
-                                all.flat_map(|e| vec![e; n]).filter_map(copy).collect();
-                            left.extend(added(&left));
+                            let mut left: Vec<_> = all
+                                .flat_map(|e| vec![e; n])
+                                .filter_map(|e| copy(self, e))
+                                .collect();
+                            left.extend(added(self, &left));
                             (left, vec![])
                         }
                     }

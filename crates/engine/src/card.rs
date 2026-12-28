@@ -1970,6 +1970,7 @@ impl Target {
             min: value_one(),
             max: value_one(),
             divide: None,
+            up_to: false,
             by: None,
             each: None,
             together: vec![],

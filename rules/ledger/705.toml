@@ -12,6 +12,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/chance.rs::a_fair_coin",
   "crates/cards/tests/rules/chance.rs::an_extra_turn_for_winning",
+  "crates/cards/tests/rules/most_played.rs::coins_for_each_opponent",
 ]
 
 ["705.2"]

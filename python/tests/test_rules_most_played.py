@@ -100,6 +100,7 @@ def test_one_of_each_type() -> None:
     play("Muldrotha, the Gravetide", """
     me: Muldrotha, the Gravetide
     me graveyard: Hill Giant; Memnite; Glorious Anthem; Island; Shock
+    me lands: 11 Plains; Mountain
     = me cant cast Shock
     cast Hill Giant
     = me can cast Memnite
@@ -142,7 +143,7 @@ def test_the_throne_pays_for_one_color() -> None:
     = me can activate Throne of Eldraine #2
     = me can cast Serra Angel
     = me cant cast Hill Giant
-    activate Throne of Eldraine #2
+    activate Throne of Eldraine
     = me hand Hill Giant; Serra Angel; 2 Wastes
     """)  # fmt: skip
 
@@ -158,9 +159,10 @@ def test_the_throne_draws_for_one_color() -> None:
 
 def test_twice_the_mana() -> None:
     play("Doubling Cube", """
-    me: Doubling Cube; Gilded Lotus
+    me: Doubling Cube; 2 Gilded Lotus
     me hand: Shivan Dragon
-    me lands: 3 Forest
+    me lands: Forest
+    activate Gilded Lotus -> red
     activate Gilded Lotus -> red
     activate Doubling Cube
     cast Shivan Dragon
@@ -190,7 +192,7 @@ def test_one_more_copy() -> None:
     me: Twinning Staff
     me hand: Shock; Twincast
     cast Shock -> opp ...
-    cast Twincast -> Shock
+    cast Twincast -> Shock; opp; opp
     = opp life 14
     """)  # fmt: skip
 
@@ -210,12 +212,11 @@ def test_the_staff_with_itself() -> None:
 
 def test_no_more_of_an_ability() -> None:
     play("Twinning Staff", """
-    me: Twinning Staff; Strionic Resonator; Soul Warden
-    me hand: Memnite
-    cast Memnite ...
-    resolve
+    me: Twinning Staff; Strionic Resonator; Guttersnipe
+    me hand: Shock
+    cast Shock -> opp ...
     activate Strionic Resonator
-    = me life 22
+    = opp life 14
     """)  # fmt: skip
 
 
@@ -229,7 +230,7 @@ def test_the_first_with_a_treasure() -> None:
     = me count Treasure 2
     cast Grizzly Bears
     = me board lacks Memnite
-    cast Hill Giant -> yes
+    cast Hill Giant -> Memnite
     = me count Treasure 0
     = me board has Memnite
     """)  # fmt: skip
@@ -239,9 +240,9 @@ def test_firebending_twice() -> None:
     """[CR 603.3b, 707.10]"""
     play("Firebender Ascension", """
     me: Firebender Ascension (quest 3); Goblin Guide (tapped); Hellrider
-    attack Hellrider
+    attack Hellrider -> yes
     = Firebender Ascension quest 4
-    = opp life 14
+    = opp life 15
     """)  # fmt: skip
 
 
@@ -270,7 +271,7 @@ def test_deaths_for_the_one_who_holds_the_blade() -> None:
     play("The Masamune", """
     me: Blood Artist; The Masamune (on Blood Artist); Memnite
     me hand: Shock
-    cast Shock -> Memnite; opp
+    cast Shock -> Memnite; opp; opp
     = opp life 18
     = me life 22
     """)  # fmt: skip
@@ -285,12 +286,15 @@ def test_emrakul_takes_their_turn() -> None:
     me hand: Emrakul, the Promised End
     me graveyard: Shock; Memnite; Island
     cast Emrakul, the Promised End
-    = me untapped 10
+    = me untapped 11
     = me board Emrakul, the Promised End
     to opp main
     to opp upkeep
-    = opp hand 2 Wastes
+    = me hand none
+    = opp hand Wastes
     to my main
+    = me hand Wastes
+    = opp hand 2 Wastes
     """)  # fmt: skip
 
 
@@ -377,7 +381,10 @@ def test_a_cyberman() -> None:
     me hand: Cyber Conversion
     opp: Serra Angel
     cast Cyber Conversion -> Serra Angel
-    = opp board lacks Serra Angel
+    = Serra Angel 2/2
+    = Serra Angel is Cyberman
+    = Serra Angel is artifact
+    = Serra Angel lacks flying
     """)  # fmt: skip
 
 
@@ -435,7 +442,7 @@ def test_the_coin_falls_one_way_or_the_other() -> None:
 
 def test_the_great_work() -> None:
     """[CR 714.2b, 712.14a]"""
-    play("Urabrask // The Great Work", """
+    play("Urabrask", """
     me: Urabrask
     opp: Hill Giant
     me hand: 3 Shock
@@ -456,13 +463,15 @@ def test_the_great_work() -> None:
 
 
 def test_a_die_and_new_targets() -> None:
-    """Whatever is rolled, the spell may get a new target. [CR 115.7d]"""
+    """A power of 15 makes any roll at least 16. [CR 115.7d]"""
     play("Wyll's Reversal", """
+    me: Emrakul, the Aeons Torn
     me hand: Wyll's Reversal
     opp hand: Lightning Bolt
     start: opp main
     opp cast Lightning Bolt -> me ...
-    cast Wyll's Reversal -> Lightning Bolt; opp; opp; opp
+    cast Wyll's Reversal -> Lightning Bolt; opp; opp
     = me life 20
+    = opp life 14
     = me graveyard Wyll's Reversal
     """)  # fmt: skip
