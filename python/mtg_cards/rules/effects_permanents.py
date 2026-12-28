@@ -154,10 +154,11 @@ def takes(t: Text, m: re.Match[str]) -> list[str]:
 
 @rule(r"each player gains control of all ([a-z ]+) they own")
 def back_home(t: Text, m: re.Match[str]) -> list[str]:
-    what = listing([*t.filters(m[1]), 'OwnedBy(Slot("owner"))'])
+    """All at the same time: what they are can depend on who controls them. [CR 608.2f]"""
     return [
-        'ForEach(what: Players, slot: "owner", do: '
-        f'[Lasting(what: All({what}), does: [Control(Slot("owner"))], until: Forever)])'
+        f'Note(what: All({listing(t.filters(m[1]))}), slot: "all of them")',
+        'ForEach(what: Players, slot: "owner", do: [Lasting(what: Those(Slot("all of them"), '
+        '[OwnedBy(Slot("owner"))]), does: [Control(Slot("owner"))], until: Forever)])',
     ]
 
 
