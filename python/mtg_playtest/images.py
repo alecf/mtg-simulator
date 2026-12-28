@@ -265,11 +265,19 @@ class Images:
         card, _ = self._cards.get(plain(name).lower(), (None, None))
         return [name, *names_of(card)] if card else [name]
 
-    def emblem(self, owners: Iterable[str]) -> str | None:
-        """The picture of an emblem, if only one of these cards can have made it."""
+    def emblem(self, owners: Iterable[str]) -> tuple[str | None, bool]:
+        """The picture of an emblem, if only one of these cards can have made it, and whether it
+        only stands in for one that was never printed."""
         names = {plain(n).lower() for n in owners}
-        urls = {s.url for s in self._tokens if "Emblem" in s.look.types and s.makers & names}
-        return self._path_of(urls.pop()) if len(urls) == 1 else None
+        found = {
+            (s.url, s.stand_in)
+            for s in self._tokens
+            if "Emblem" in s.look.types and s.makers & names
+        }
+        if len(found) != 1:
+            return None, False
+        url, stand_in = found.pop()
+        return self._path_of(url), stand_in
 
     def helper(self, name: str) -> str | None:
         """The picture of what helps to play, and is no token: "The Monarch", or a dungeon."""
