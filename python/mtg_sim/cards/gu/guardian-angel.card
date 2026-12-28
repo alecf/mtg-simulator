@@ -1,0 +1,12 @@
+// Guardian Angel | 2a9ef30c
+// despite: may pay is the special action
+(name: "Guardian Angel", mana_cost: "{X}{W}", types: [Instant], abilities: [Spell(targets: [(what: [AnyTarget])], effects: [Rules(rules: [Replace(would: Damage(to: [Among(Target(0))]), next: Some(Damage(X)), does: [Prevent(None)])]), Rules(rules: [Special(cost: [Mana("{1}")], when: AnyTime, zone: Battlefield, effects: [Rules(rules: [Replace(would: Damage(to: [Among(Target(0))]), next: Some(Damage(N(1))), does: [Prevent(None)])])])])])])
+
+- one more, as often as it is paid for
+me: Hill Giant
+me lands: 1 Plains; 3 Mountain; 2 Wastes
+me hand: Guardian Angel; Lightning Bolt
+cast Guardian Angel -> 1; Hill Giant
+pay
+cast Lightning Bolt -> Hill Giant
+= Hill Giant damage 1

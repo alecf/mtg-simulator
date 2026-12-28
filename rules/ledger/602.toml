@@ -45,6 +45,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::only_as_a_sorcery",
+  "crates/cards/tests/rules/last_words_six.rs::abilities_with_a_tap_symbol",
   "crates/cards/tests/rules/most_played.rs::only_mana_of_the_chosen_color",
 ]
 
@@ -139,6 +140,7 @@ tests = [
   "crates/cards/tests/rules/abilities.rs::an_ability_with_x",
   "crates/cards/tests/rules/abilities.rs::paying_life",
   "crates/cards/tests/rules/as_it_began.rs::a_cost_repeated_to_activate",
+  "crates/cards/tests/rules/autotap.rs::paying_for_the_doubling_of_mana",
   "crates/cards/tests/rules/by_whom.rs::a_cost_is_no_ability_that_exiles",
   "crates/cards/tests/rules/counters.rs::removing_a_counter_as_a_cost",
   "crates/cards/tests/rules/crew_keywords.rs::frenzied_raider",
@@ -224,6 +226,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/entering_combat.rs::a_mana_ability_with_a_condition",
   "crates/cards/tests/rules/entering_combat.rs::trap_runner",
+  "crates/cards/tests/rules/last_words_six.rs::abilities_with_a_tap_symbol",
   "crates/cards/tests/rules/limits.rs::abilities_that_cant_be_activated",
 ]
 

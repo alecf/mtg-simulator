@@ -1,0 +1,34 @@
+// Jaws, Relentless Predator | ad28bc0b
+(name: "Jaws, Relentless Predator", mana_cost: "{3}{R}{R}", supertypes: [Legendary], types: [Creature], subtypes: ["Shark"], power: 5, toughness: 5, abilities: [Keyword(Trample), Keyword(Haste), Triggered(when: Damage(source: [This], to: [Player], combat_only: true), body: (effects: [Create(count: TriggeringAmount, token: Named(Blood))])), Triggered(when: AnyOf([Sacrifices(who: Players, what: [Type(Artifact), Not(Type(Creature))]), Destroyed(what: [Type(Artifact), Not(Type(Creature))])]), body: (effects: [Damage(to: Opponents, amount: N(1))]))])
+
+- sacrificed or destroyed, by anybody
+me: Jaws, Relentless Predator; Mind Stone; Sol Ring
+opp: Mind Stone; Sol Ring; Ornithopter
+me hand: Smash to Smithereens; Shatter; Shatter; Shatter
+activate Mind Stone #1
+= opp life 19
+opp activate Mind Stone #1
+= opp life 18
+cast Shatter -> Sol Ring
+= opp life 17
+cast Shatter -> Ornithopter
+= opp life 17
+
+- an artifact creature isn't a noncreature artifact, and bouncing isn't either
+me: Jaws, Relentless Predator; Memnite; Sol Ring
+me hand: Boomerang; Shatter
+cast Shatter -> Memnite
+= opp life 20
+cast Boomerang -> Sol Ring
+= opp life 20
+
+- Blood tokens for damage, and one of them sacrificed
+me: Jaws, Relentless Predator
+me hand: Shock
+attack Jaws, Relentless Predator
+to my main2
+= opp life 15
+= me count Blood 5
+activate Blood -> Shock
+= opp life 14
+= me count Blood 4

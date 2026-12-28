@@ -6,7 +6,7 @@ use crate::{
     announce::{Permit, targets_of_each, uses_x, ways},
     bounds::{Capped, add_capped},
     card::{
-        Ability, After, Ballot, Body, Caused, Change, Chosen, Cost, Effect, Effects, Extra,
+        Ability, After, Ballot, Body, Caused, Change, Chosen, Cost, Effect, Effects, Extra, Filter,
         InCombat, Keyword, Modify, Number, PutFaceDown, Ref, Slot, Triggered, Under, Until, Value,
         Words,
     },
@@ -479,6 +479,7 @@ impl Game {
                         f.spent = receipt.spent.iter().map(|m| m.kind).collect();
                         f.scope.slots.extend(receipt.slots);
                         f.scope.numbers.extend(receipt.numbers);
+                        f.scope.words.extend(receipt.words);
                         then
                     }
                     (None, Some(before)) => return self.go_back_to(before),
@@ -785,17 +786,24 @@ impl Game {
                 self.add_mana(f, events);
             }
             // Symbol by symbol. {X} is 0. [CR 106.8, 106.9, 106.10, 106.11, 107.3g]
-            Effect::AddManaCost { of } => {
+            Effect::AddManaCost { of, colored } => {
                 let costs = self.refs(of, s).into_iter().filter_map(Entity::object);
                 let costs = costs.filter_map(|o| self.chars(o).mana_cost.clone());
-                let symbols: Vec<_> = costs.flat_map(|m| m.0).collect();
+                let mut symbols: Vec<_> = costs.flat_map(|m| m.0).collect();
+                let is_color =
+                    |c: &Choice| matches!(c, Choice::PayMana(k) if *k != ManaType::Colorless);
+                if *colored {
+                    symbols.retain(|s| {
+                        matches!(s, ManaSymbol::Colored(_)) || ways(*s).iter().any(is_color)
+                    });
+                }
                 let (mut done, mut picked) = match std::mem::replace(&mut f.doing, Doing::Nothing) {
                     Doing::ManaOfCost(n, v) => (n, v),
                     _ => (0, vec![]),
                 };
                 while let Some(symbol) = symbols.get(done) {
                     let mut options = ways(*symbol);
-                    options.retain(|c| *c != Choice::PayLife);
+                    options.retain(|c| *c != Choice::PayLife && (!colored || is_color(c)));
                     let way = match options[..] {
                         [] => None,
                         [one] => Some(one),
@@ -913,13 +921,17 @@ impl Game {
                 self.go_on(f, events);
             }
             Effect::KeepPaid => {
-                let found = own(&f.scope.numbers);
+                let (found, words) = (own(&f.scope.numbers), own(&f.scope.words));
                 let paid = self.frames.iter_mut().rev().find_map(|x| match x {
                     Frame::Pay(p) => Some(p),
                     _ => None,
                 });
                 if let Some(p) = paid {
-                    p.found(found);
+                    let known = p.known();
+                    let new = |(slot, _): &(&Slot, _)| !known.contains_key(*slot);
+                    let slots = f.scope.slots.iter().filter(new);
+                    let slots = slots.map(|(k, v)| (k.clone(), v.clone())).collect();
+                    p.found(slots, found, words);
                 }
                 self.frames.push(Frame::Run(f));
             }
@@ -3048,6 +3060,13 @@ impl Game {
                 let events = events.collect();
                 self.go_on(f, events);
             }
+            Effect::SwapBlocks(what) => {
+                let events = match self.ref_objects(what, s)[..] {
+                    [a, b] => self.swapped_blocks(a, b),
+                    _ => vec![],
+                };
+                self.go_on(f, events);
+            }
             Effect::Unblock(what) => {
                 let all = self.ref_objects(what, s).into_iter();
                 let events = all.map(|obj| Event::RemoveFromCombat { obj, unblocks: true });
@@ -3209,11 +3228,8 @@ impl Game {
                     all.extend(Sector::ALL.map(|x| (Choice::Sector(x), Chosen::Sector(x))));
                 }
                 if let Words::CountersOn(on) = from {
-                    let kinds = self.refs(on, s).into_iter().flat_map(|e| self.counters(e).keys());
-                    let mut kinds: Vec<_> = kinds.map(|k| Arc::<str>::from(k.name())).collect();
-                    kinds.sort_unstable();
-                    kinds.dedup();
-                    let named = kinds.into_iter().map(Chosen::Named).enumerate();
+                    let named =
+                        self.counter_kinds(on, s).into_iter().map(Chosen::Named).enumerate();
                     all.extend(named.map(|(i, w)| (Choice::Mode(i), w)));
                 }
                 if let Words::SharedCardTypes(of) = from {
@@ -4488,6 +4504,43 @@ impl Game {
             _ => None,
         }
     }
+    /// The names of the kinds of counters on any of these, in order. [CR 122.1]
+    pub(crate) fn counter_kinds(&self, on: &Ref, s: &Scope) -> Vec<Arc<str>> {
+        let kinds = self.refs(on, s).into_iter().flat_map(|e| self.counters(e).keys());
+        let mut kinds: Vec<_> = kinds.map(|k| Arc::<str>::from(k.name())).collect();
+        kinds.sort_unstable();
+        kinds.dedup();
+        kinds
+    }
+    /// Whether this spell would destroy one of [which] itself if it resolved right now. It is tried
+    /// out until a player would have to choose something, or luck to decide.
+    pub(crate) fn would_destroy(&self, spell: ObjId, which: &[Filter], s: &Scope) -> bool {
+        /// More than any spell takes.
+        const STEPS: usize = 20_000;
+        let these = |o: &&ObjId| self.has_qualities((**o).into(), which, s);
+        let these: Vec<ObjId> = self.battlefield.iter().filter(these).copied().collect();
+        if these.is_empty() || self.present(spell).is_none_or(|o| o.zone != Zone::Stack) {
+            return false;
+        }
+        let mut then = self.clone();
+        (then.frames, then.committed) = (vec![], vec![]);
+        then.begin_resolving(spell);
+        for _ in 0..STEPS {
+            if then.frames.is_empty()
+                || then.pending.is_some()
+                || then.result.is_some()
+                || then.rng != self.rng
+            {
+                break;
+            }
+            then.step();
+            let one = |e: &Event| matches!(e, Event::Destroy { obj, .. } if these.contains(obj));
+            if then.committed.iter().any(one) {
+                return true;
+            }
+        }
+        false
+    }
     /// The mana spent to pay for the spell or ability that is resolving.
     pub(crate) fn spent_now(&self) -> &[Mana] {
         let now = self.resolving.and_then(|o| self.present(o)?.announced.as_ref());
@@ -4561,8 +4614,11 @@ impl Game {
         events.retain(|e| !matches!(e, Event::AddMana { mana, .. } if mana.is_empty()));
         if !events.is_empty() {
             for e in &mut events {
-                if let Event::AddMana { tapped, by, .. } = e {
-                    *tapped = f.tapped.then_some(f.scope.source);
+                if let Event::AddMana { tapped, player, mana, by } = e {
+                    if f.tapped {
+                        self.tapped_for(*player, f.scope.source, mana);
+                        *tapped = Some(f.scope.source);
+                    }
                     *by = Some(f.scope.you);
                 }
             }
@@ -4767,7 +4823,26 @@ impl Game {
             };
             let new = part.targets[..t].to_vec();
             // Each share needs another target, and so does each player. [CR 115.7a, 115.7f]
-            let for_each = part.body.targets[t].each.is_some();
+            let spec = &part.body.targets[t];
+            let for_each = spec.each.is_some();
+            // "Controlled by the same player" is about all of them, whatever each could be.
+            let together = !for_each && !spec.together.is_empty() && old.len() > 1;
+            if r.how == Change::Random && together {
+                let from = self.candidates(r, p, &new);
+                let mut now = vec![];
+                while now.len() < old.len() {
+                    let next = self.next_new(r, (p, t), &now, &from);
+                    let Some(i) = (!next.is_empty()).then(|| self.rng.below(next.len())) else {
+                        break;
+                    };
+                    now.push(next[i]);
+                }
+                if now.len() == old.len() {
+                    r.announced.parts[p].targets[t] = now;
+                }
+                r.at.1 += 1;
+                continue;
+            }
             if r.how == Change::Random {
                 let mut from = self.candidates(r, p, &new);
                 from.retain(|c| {
@@ -4784,7 +4859,30 @@ impl Game {
                 continue;
             }
             let shares = r.how == Change::All && old.len() > 1 && !part.divided[t].is_empty();
-            if for_each || shares {
+            if together {
+                if let Some(v) = self.take_entities() {
+                    r.announced.parts[p].targets[t][r.nth] = v[0];
+                    r.nth += 1;
+                }
+                if r.nth < old.len() {
+                    let now = &r.announced.parts[p].targets[t][..r.nth];
+                    let from = self.next_new(r, (p, t), now, &self.candidates(r, p, &new));
+                    if from.is_empty() {
+                        // It can't be done. [CR 115.7a]
+                        r.change_nothing();
+                        return true;
+                    }
+                    if from == [r.old[p][t][r.nth]] {
+                        r.announced.parts[p].targets[t][r.nth] = from[0];
+                        r.nth += 1;
+                        continue;
+                    }
+                    let kind = Kind::Select { from, min: 1, max: 1, ordered: false };
+                    self.ask(who, Reason::NewTargets, kind);
+                    return false;
+                }
+                r.nth = 0;
+            } else if for_each || shares {
                 if let Some(v) = self.take_entities() {
                     r.announced.parts[p].targets[t][r.nth] = v[0];
                     r.nth += 1;
@@ -4849,6 +4947,55 @@ impl Game {
         }
     }
 
+    /// Which of these can come next, after the new targets `now`, where the targets have to be like
+    /// something together. Only what they are in the end counts, and all of them can stay as they
+    /// are. [CR 115.7a, 115.7d, 115.7e]
+    fn next_new(
+        &self,
+        r: &Retarget,
+        (p, t): (usize, usize),
+        now: &[Entity],
+        from: &[Entity],
+    ) -> Vec<Entity> {
+        let part = &r.announced.parts[p];
+        let (spec, was) = (&part.body.targets[t], &r.old[p][t]);
+        let s = r.scope_with(part.targets[..t].to_vec());
+        // Each share needs another target. [CR 115.7f]
+        let shares = r.how == Change::All && !part.divided[t].is_empty();
+        let mut next = match shares {
+            true => {
+                let mut next = from.to_vec();
+                next.retain(|c| {
+                    self.can_share(&[now, &[*c]].concat(), from, was, &spec.together, &s)
+                });
+                next
+            }
+            false => self.next_together(now, from, was.len(), &spec.together, &s),
+        };
+        let stays = was[now.len()];
+        if r.how == Change::New && was.starts_with(now) && !next.contains(&stays) {
+            let rest = &was[now.len()..];
+            next.extend(rest.iter().all(|e| from.contains(e)).then_some(stays));
+        }
+        next
+    }
+    /// Whether each share can get another target than it had, beginning with `now`.
+    fn can_share(
+        &self,
+        now: &[Entity],
+        from: &[Entity],
+        was: &[Entity],
+        rules: &[crate::card::Together],
+        s: &Scope,
+    ) -> bool {
+        let (last, before) = now.split_last().expect("one at least");
+        !before.contains(last)
+            && was[before.len()] != *last
+            && self.go_together(now, rules, s)
+            && (now.len() == was.len()
+                || from.iter().any(|c| self.can_share(&[now, &[*c]].concat(), from, was, rules, s)))
+    }
+
     /// Whether this could be the only target of a copy of that spell or ability.
     pub(crate) fn could_be_aimed(&self, spell: ObjId, at: ObjId) -> bool {
         let Some(announced) = self.obj(spell).announced.as_deref() else { return false };
@@ -4867,7 +5014,9 @@ impl Game {
                     part.targets.iter().map(|v| v.iter().map(|_| at).collect()).collect();
                 (0..new.len()).filter(|t| !new[*t].is_empty()).all(|t| {
                     let before = r.scope_with(new[..t].to_vec());
-                    self.legal_targets(&part.body.targets[t], &before, None).contains(&at)
+                    let spec = &part.body.targets[t];
+                    self.legal_targets(spec, &before, None).contains(&at)
+                        && self.go_together(&[at], &spec.together, &before)
                 })
             })
     }
@@ -4943,6 +5092,8 @@ impl Game {
             !old[t].contains(c)
                 && self.is_for_them(&r.announced, (p, t, i), *c)
                 && r.to.as_ref().is_none_or(|to| to.contains(c))
+                && (part.body.targets[t].each.is_some()
+                    || self.go_together(&new[t], &part.body.targets[t].together, &before))
                 && later.all(|(n, (spec, list))| {
                     let legal = |all: &[Vec<Entity>]| {
                         let scope = r.scope_with(all[..n].to_vec());
@@ -4962,6 +5113,11 @@ impl Game {
         let (spec, old) = (&part.body.targets[t], &r.old[p]);
         let mut from = self.legal_targets(spec, &r.scope_with(new.to_vec()), r.not);
         from.retain(|c| r.to.as_ref().is_none_or(|to| to.contains(c)));
+        // Several are looked at together later.
+        if old[t].len() == 1 && spec.each.is_none() {
+            let s = r.scope_with(new.to_vec());
+            from.retain(|c| self.go_together(&[*c], &spec.together, &s));
+        }
         match r.how {
             // Several can also change places. [CR 115.7e]
             Change::All if old[t].len() > 1 => {}
@@ -4970,7 +5126,11 @@ impl Game {
             // An unchanged target may already be illegal, but not become so.
             Change::New | Change::One => {
                 let before = r.scope_with(old[..t].to_vec());
-                let stale = |c: &&Entity| !self.is_legal_target(**c, &spec.what, &before);
+                let alone = old[t].len() == 1 && spec.each.is_none();
+                let stale = |c: &&Entity| {
+                    !self.is_legal_target(**c, &spec.what, &before)
+                        || alone && !self.go_together(&[**c], &spec.together, &before)
+                };
                 let stale: Vec<_> =
                     old[t].iter().filter(stale).filter(|c| !from.contains(c)).copied().collect();
                 from.extend(stale);
@@ -4987,7 +5147,13 @@ impl Game {
         if old.len() != 1 || r.how == Change::Random && from.is_empty() {
             let mut new = new;
             new.push(old.clone());
-            let enough = r.how == Change::Random || from.len() >= old.len();
+            let spec = &r.announced.parts[p].body.targets[new.len() - 1];
+            let s = r.scope_with(new[..new.len() - 1].to_vec());
+            let fit = spec.each.is_some()
+                || spec.together.is_empty()
+                || r.how == Change::New && old.iter().all(|e| from.contains(e))
+                || self.complete(&[], &from, old.len(), &spec.together, &s).is_some();
+            let enough = r.how == Change::Random || from.len() >= old.len() && fit;
             return enough && self.can_complete(r, p, new);
         }
         from.into_iter().any(|c| {

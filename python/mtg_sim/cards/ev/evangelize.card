@@ -1,0 +1,22 @@
+// Evangelize | 6437a74d
+(name: "Evangelize", mana_cost: "{4}{W}", types: [Sorcery], abilities: [Named(word: Buyback, cost: [Mana("{2}{W}{W}")]), Spell(opponent: Some("they"), targets: [(what: [Type(Creature), ControlledBy(Slot("they"))], by: Some(Slot("they")))], effects: [Lasting(what: Target(0), does: [Control(You)], until: Forever)])])
+
+- the opponent chooses which
+me hand: Evangelize
+opp: Hill Giant; Memnite
+cast Evangelize -> Memnite
+= me board Memnite
+= opp board Hill Giant
+
+- with buyback
+me lands: 9 Plains
+me hand: Evangelize
+opp: Memnite
+cast Evangelize -> Optional cost 2
+= me hand Evangelize
+= me board Memnite
+
+- nothing to choose
+me hand: Evangelize
+me: Memnite
+= me cant cast Evangelize
