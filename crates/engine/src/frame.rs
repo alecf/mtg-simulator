@@ -3,7 +3,7 @@
 
 use crate::{
     announce::{Announce, ManaAbility, Pay, What},
-    card::{Ability, Cant, Keyword, SpecialCost, SpecialTime},
+    card::{Ability, Cant, Effect, Keyword, SpecialCost, SpecialTime},
     combat::{CombatDamage, Declare},
     commanders::CommanderGame,
     decision::{Choice, Kind, Reason},
@@ -709,7 +709,16 @@ impl Game {
         let mut out = vec![];
         for &obj in &self.player(p).hand {
             for (_, ability, a) in self.abilities_of(obj) {
-                if matches!(a, Ability::OpeningHand(_)) && !done.contains(&(obj, ability)) {
+                let Ability::OpeningHand(body) = a else { continue };
+                // "If you're not the starting player, you may ...": the starting player may not.
+                let never = |e: &Effect| match e {
+                    Effect::If { cond, or_else, .. } => {
+                        or_else.is_empty() && !self.holds(cond, &Scope::new(obj, p))
+                    }
+                    _ => false,
+                };
+                let allowed = body.effects.is_empty() || !body.effects.iter().all(never);
+                if allowed && !done.contains(&(obj, ability)) {
                     out.push(Choice::OpeningHand { obj, ability });
                 }
             }

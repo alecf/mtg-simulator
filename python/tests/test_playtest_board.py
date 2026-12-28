@@ -11,6 +11,7 @@ import time
 from collections import Counter
 from collections.abc import Sequence
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -19,7 +20,7 @@ import mtg_playtest
 import mtg_sim
 from mtg_playtest.decks import Imported, read
 from mtg_playtest.server import App
-from mtg_playtest.session import Session, bound, likeness
+from mtg_playtest.session import Session, bound, likeness, say
 from mtg_playtest.wording import Told
 from mtg_sim import Permanent
 
@@ -364,7 +365,10 @@ def test_what_a_face_down_creature_is_given_and_its_name() -> None:
     aura = Permanent("Presence of Gond", on=bender)
     s = between_two([bender, aura], ["Mountain"])
     [create] = [o["text"] for o in s.view(0)["question"]["options"] if "Will" in o["text"]]
-    assert "{T}: Create" in create, "it said Morph"
+    # By the text of the Aura if that is known, and else with its name.
+    assert "{T}: Create" in create and "Morph" not in create
+    if s.texts is None:
+        assert create.endswith("(from Presence of Gond)")
     answer(s, create)
     assert asked(s) == 1 and "Willbender" not in str(s.view(1))
     assert s.view(1)["question"]["passing"] == "Let Face-down card's ability resolve"
@@ -373,6 +377,68 @@ def test_what_a_face_down_creature_is_given_and_its_name() -> None:
     answer(s, "Choose Face-down card")
     # Everybody sees what it was as it dies. [CR 708.9]
     assert "Willbender" in [c["name"] for c in s.view(1)["players"][0]["graveyard"]]
+
+
+def test_what_is_given_is_said_as_by_what_gives_it() -> None:
+    [given] = json.loads(mtg_sim._native.definition_with("Presence of Gond") or "")["abilities"][1][
+        "Static"
+    ]["does"]
+    cards = {1: {"face": None, "chars": {"name": "Presence of Gond"}}}
+    said = 'Enchant creature\nEnchanted creature has "{T}: Create a 1/1 token."'
+    texts: Any = SimpleNamespace(of=lambda _: said)
+    told = Told(given["Gain"])
+    assert say(told, 0, cards, texts) == "{T}: Create a 1/1 token."
+    assert say(told, 0, cards, None) == "{T}: Create (from Presence of Gond)"
+
+
+def test_which_target_is_changed() -> None:
+    s = between_two(["Mountain"] * 2, ["Spellskite", "Hill Giant", "Craw Wurm"], "Arc Trail")
+    for a in ("Cast Arc Trail", "Choose Hill Giant", "Choose Craw Wurm"):
+        answer(s, a)
+    skite = next(o["text"] for o in s.view(1)["question"]["options"] if "Spellskite" in o["text"])
+    answer(s, skite)
+    resolve(s)
+    changes = [f"Change the target that is now {n}" for n in ("Hill Giant", "Craw Wurm")]
+    assert [o["text"] for o in s.view(1)["question"]["options"]] == changes
+
+
+def test_a_target_that_is_gone() -> None:
+    s = between_two(["Mountain"] * 3, ["Memnite", "Mountain"], "Lightning Bolt", "Shock")
+    for a in ("Cast Lightning Bolt", "Choose Memnite", "Cast Shock", "Choose Memnite"):
+        answer(s, a)
+    answer(s, "Pass")
+    answer(s, "Pass")
+    for player in (0, 1):
+        assert [c["at"] for c in s.view(player)["stack"]] == [["Memnite"]]
+
+
+def test_whose_vote_it_is() -> None:
+    mine = ["Island"] * 3 + ["Mountain"] * 3
+    s = between_two(mine, [], "Illusion of Choice", "Truth or Consequences")
+    answer(s, "Cast Illusion of Choice")
+    resolve(s)
+    answer(s, "Cast Truth or Consequences")
+    resolve(s)
+    said = []
+    for _ in range(2):
+        said.append(s.view(0)["question"]["text"].removeprefix("Truth or Consequences: "))
+        answer(s, "Truth")
+    assert said == ["What do you vote for?", "What does the opponent vote for? You choose it"]
+
+
+def test_words_for_what_is_just_entering() -> None:
+    s = between_two(["Denry Klin, Editor in Chief", "Plains"], [], "Cloudshift")
+    answer(s, "Cast Cloudshift")
+    resolve(s)
+    assert s.view(0)["question"]["text"] == "Denry Klin, Editor in Chief: Choose a word"
+
+
+def test_a_conspiracy_that_asks_before_the_game() -> None:
+    s = Session(read("40 Forest\n1 Emissary's Ploy"), seed=1)
+    answer(s, "Choose Emissary's Ploy")
+    while s.view(0)["question"]["text"].startswith("Which consp"):
+        answer(s, "Done")
+    assert s.view(0)["question"]["text"] == "Emissary's Ploy: Choose a number"
 
 
 def test_blockers_in_piles() -> None:
