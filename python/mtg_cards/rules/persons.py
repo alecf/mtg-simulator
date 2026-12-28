@@ -517,7 +517,6 @@ def enchanted_opponent(t: Text, m: re.Match[str]) -> str:
     return t.subject
 
 
-@more("player", r"the player|(?:the|that) opponent")
 def the_player(t: Text, m: re.Match[str]) -> str:
     return t.player("that player")
 
@@ -527,11 +526,6 @@ def the_player(t: Text, m: re.Match[str]) -> str:
 
 #: What anybody who wants to can do, so that who doesn't has decided so.
 ALWAYS = r"Draw|Create|GainLife|LoseLife|Damage|Shuffle|Take|Act\(act: (?:Scry|Surveil|Investigate)"
-
-
-@rule(r"reveal your hand")
-def reveal_hand(t: Text, m: re.Match[str]) -> list[str]:
-    return ["Reveal(what: All([In(Hand), OwnedBy(You)]))"]
 
 
 @rule(r"you may ([^.]+)\. If you don't, (.+)")

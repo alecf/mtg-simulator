@@ -8,7 +8,7 @@ from __future__ import annotations
 import re
 from copy import deepcopy
 
-from ..parse import MANA, NUM, Parser, Refused, Text, both, count_at_once, line_rule, listing, rule
+from ..parse import MANA, Parser, Refused, Text, both, count_at_once, line_rule, listing, rule
 from .library import first_rule
 
 # ---- When ----
@@ -106,9 +106,7 @@ def one_whole(effect: str) -> None:
 # ---- At some time ----
 
 
-@first_rule(rf"((?:you|they|that player|its owner|its controller) may [^.]+?) at ({TIME})")
 @rule(rf"([^.]+?),? at ({TIME})")
-@rule(rf"(return [^.]+?) at ({TIME})(\. (?:It|They|Those [a-z]+|That [a-z]+) gains? [a-z, ]+)")
 def do_it_then(t: Text, m: re.Match[str]) -> list[str]:
     """ "Return it to its owner's hand at the beginning of the next end step"."""
     # Only the last of several things would be done later.
@@ -131,12 +129,6 @@ def do_it_then(t: Text, m: re.Match[str]) -> list[str]:
 def both_then(t: Text, m: re.Match[str]) -> list[str]:
     """ "Exile it at end of combat, then return it to the battlefield"."""
     return t.clause(f"at {m[2]}, {m[1]}, then {m[3]}")
-
-
-@rule(rf"if you do, (return [^.]+? at {TIME}\. (?:It|They) gains? [a-z, ]+)")
-def if_done_then(t: Text, m: re.Match[str]) -> list[str]:
-    cond = t.condition("you do")
-    return [f"If(cond: {cond}, then: {listing(t.clause(m[1]))})"]
 
 
 @rule(rf"at ({TIME}), (.+)")
@@ -395,24 +387,6 @@ def copies_itself(p: Parser, m: re.Match[str]) -> list[str]:
 
 
 TIMES = {"twice": "N(2)", "three times": "N(3)", "": "N(1)"}
-NEW_TARGETS = (
-    r"(?:(?:\. You| and(?: you)?) may choose new targets for (?:the cop(?:y|ies)|that copy))"
-)
-
-
-@rule(
-    rf"(that player )?cop(?:y|ies) (?:it|that spell)(?: (twice|three times|{NUM} times))?({NEW_TARGETS})?"
-)
-def copy_it(t: Text, m: re.Match[str]) -> list[str]:
-    """What was just cast."""
-    if not t.when.startswith("Casts(") or t.targets or t.it not in ("Triggering", None):
-        raise Refused(m[0])
-    if t.unclear or t.gone:
-        raise Refused(m[0])
-    who = f"who: {t.player('that player')}, " if m[1] else ""
-    n = TIMES.get(m[2] or "") or t.amount(m[2].removesuffix(" times"))
-    c = "" if n == "N(1)" else f", count: {n}"
-    return [f"Copy({who}what: Triggering{c}{', new_targets: true' if m[3] else ''})"]
 
 
 # ---- Abilities that work in two places ----
@@ -437,14 +411,4 @@ def eminence(p: Parser, m: re.Match[str]) -> list[str]:
     return [
         also(found, "only_if: Exists([This])"),
         also(found, "only_if: Is(This, [In(Command)]), zone: Command"),
-    ]
-
-
-@line_rule(
-    r"Whenever you cycle this card or cycle another card while ~ is on the battlefield, (.+)"
-)
-def cycled_or_there(p: Parser, m: re.Match[str]) -> list[str]:
-    return [
-        Text(p).trigger(f"When you cycle this card, {m[1]}"),
-        Text(p).trigger(f"Whenever you cycle another card, {m[1]}"),
     ]

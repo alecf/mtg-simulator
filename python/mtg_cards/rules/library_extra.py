@@ -103,17 +103,6 @@ EXTRA: Table = {
             'Move(what: Slot("mine"), to: Graveyard)',
         ],
     ),
-    "you may have it deal 2 damage to another creature you control. If you do, draw a card": (
-        ENTERS,
-        [],
-        [
-            f'Choose(from: [{CREATURE}, ControlledBy(You), Other], min: N(0), slot: "one")',
-            when(
-                f"Compare(Count({ONE}), Ge, N(1))",
-                [f"Damage(to: {ONE}, amount: N(2))", "Draw(who: You)"],
-            ),
-        ],
-    ),
     "that player draws an additional card for each growth counter on ~, then ~ deals damage to the player equal to the number of cards "
     "they drew this way": (
         "Step(",
@@ -415,24 +404,6 @@ def as_many_as_before(t: Text, m: re.Match[str]) -> list[str]:
 
 
 # ---- Whole lines ----
-
-
-@line_rule(
-    r"Whenever a player casts a spell that shares a color or mana value with the exiled card, ~ deals (\d+) damage to that player\."
-)
-def on_ones_mind(p: Parser, m: re.Match[str]) -> list[str]:
-    like = f"OneOf([SharesColor({IMPRINTED}), ManaValue(Eq, ManaValue({IMPRINTED}))])"
-    return [
-        f"Triggered(when: Casts(who: Players, what: [{like}]), "
-        # Without a card there is nothing to share.
-        f"only_if: Compare(Count({IMPRINTED}), Ge, N(1)), "
-        f"body: (effects: [Damage(to: {HERS}, amount: N({m[1]}))]))"
-    ]
-
-
-@line_rule(r"Players can't cast spells with the same name as the exiled card\.")
-def that_name_is_out(p: Parser, m: re.Match[str]) -> list[str]:
-    return [f"Cant(what: Use(Spells(what: [NameOf({IMPRINTED})])))"]
 
 
 @line_rule(

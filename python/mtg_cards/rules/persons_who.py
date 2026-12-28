@@ -232,21 +232,6 @@ def who_controls_that(t: Text, m: re.Match[str]) -> str:
     return who
 
 
-# ---- You, too ----
-
-
-@rule(
-    r"you and ((?:permanents|creatures|planeswalkers)) you control gain "
-    r"(hexproof|shroud|protection from everything)(?: (until end of turn))"
-)
-def you_as_well(t: Text, m: re.Match[str]) -> list[str]:
-    """What a player gets is a rule for them. [CR 702.11c]"""
-    yours = t.clause(f"{m[1]} you control gain {m[2]} {m[3]}")
-    if len(yours) != 1 or not (n := re.search(r"does: \[Gain\((\[.+\])\)\]", yours[0])):
-        raise Refused(m[0])
-    return [f"Rules(rules: [PlayersHave(have: {n[1]})])", *yours]
-
-
 # ---- "The chosen creature" ----
 
 KIND = r"creature|permanent|card|artifact|land|enchantment|planeswalker"

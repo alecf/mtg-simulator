@@ -369,12 +369,6 @@ def abilities_cost(p: Parser, m: re.Match[str]) -> list[str]:
     return [change(about_others(p, m[2]), but_mana(of) if m[3] else of, m[2])]
 
 
-@clause(rf"(equip|cycling|unearth|ninjutsu) costs you pay cost ({MANA}) (less|more)")
-def word_costs(p: Parser, m: re.Match[str]) -> list[str]:
-    of = f"Abilities(activated_by: You, word: {WORDS[m[1]]})"
-    return [change(Text(p), of, f"cost {m[2]} {m[3]} to activate")]
-
-
 # ---- This spell itself ----
 
 
@@ -403,7 +397,6 @@ WHEN = r"(?:if|as long as|during) .+"
 
 
 @line_rule(rf"This spell (costs [^.]+? to cast)(?: ({WHEN}))?((?:\. This effect [^.]+)?)\.")
-@line_rule(r"(If) ([^,]+(?:, [^,]+)*), this spell (costs [^.]+ to cast)\.")
 def this_costs(p: Parser, m: re.Match[str]) -> list[str]:
     if m[1] == "If":
         cost, when, after = m[3], f"if {m[2]}", ""
@@ -415,20 +408,8 @@ def this_costs(p: Parser, m: re.Match[str]) -> list[str]:
 
 
 @line_rule(r"This spell (costs [^.]+? to cast (?:for each|, where X is) [^.]+)\.")
-@line_rule(r"This spell (costs \{X\} less to cast, where X is [^.]+)\.")
 def this_costs_for_each(p: Parser, m: re.Match[str]) -> list[str]:
     return [change(own(p), "This", m[1])]
-
-
-@line_rule(
-    rf"This spell (costs {MANA} less to cast) (if [^.]+?)(?: and|\. It also costs) ({MANA}) less to cast"
-    rf" (if [^.]+)\."
-)
-def this_costs_twice(p: Parser, m: re.Match[str]) -> list[str]:
-    out = []
-    for cost, when in ((m[1], m[2]), (f"costs {m[3]} less to cast", m[4])):
-        out += when_so([change(own(p), "This", cost)], when_cast(p, when))
-    return out
 
 
 @line_rule(rf"This spell costs ({NUM}|\d+) life more to cast for each target\.")
@@ -516,21 +497,6 @@ def its_abilities(p: Parser, m: re.Match[str]) -> list[str]:
     return [f"Cant(what: Use(Abilities(of: [Among(Host(This))]{', mana: false' if m[2] else ''})))"]
 
 
-@clause(
-    r"(enchanted (?:creature|permanent|artifact|land)) (.+?),? and its activated abilities can't be activated"
-    r"( unless they're mana abilities)?"
-)
-def and_its_abilities(p: Parser, m: re.Match[str]) -> list[str]:
-    said = m[2].removesuffix(",")
-    first = p.static(
-        f"{m[1].replace('permanent', 'creature') if 'attack' in said else m[1]} {said}."
-    )
-    return [
-        *first,
-        f"Cant(what: Use(Abilities(of: [Among(Host(This))]{', mana: false' if m[3] else ''})))",
-    ]
-
-
 # ---- Countering ----
 
 
@@ -579,58 +545,6 @@ def play_from(p: Parser, m: re.Match[str]) -> list[str]:
     return [f"MayPlayFrom(from: {where}, what: {listing(what)}{once})"]
 
 
-@clause(
-    r"(once during each of your turns, )?you may (play|cast) an? (.+?) from (your graveyard|the top of your library)"
-)
-def play_one_from(p: Parser, m: re.Match[str]) -> list[str]:
-    if not m[1]:
-        raise Refused(m[0])
-    if m[2] == "play":
-        if m[3] != "land":
-            raise Refused(m[0])
-        what = ["Type(Land)"]
-    else:
-        spells = Spells(p, m[3])
-        if spells.by or spells.zones:
-            raise Refused(m[0])
-        what = no_lands(spells)
-    return [f"MayPlayFrom(from: {OWN[m[4]]}, what: {listing(what)}, once: true)"]
-
-
-@clause(r"you may look at the top card of your library any time(, and you may .+)?")
-def look_at_top(p: Parser, m: re.Match[str]) -> list[str]:
-    from .statics import sentence
-
-    more = sentence(p, m[1].removeprefix(", and ")) if m[1] else []
-    return ["Shows(what: Top(), to: You)", *more]
-
-
-@clause(r"play with the top card of your library revealed")
-def revealed_top(p: Parser, m: re.Match[str]) -> list[str]:
-    return ["Shows(what: Top())"]
-
-
-@clause(r"players play with the top card of their libraries revealed")
-def revealed_tops(p: Parser, m: re.Match[str]) -> list[str]:
-    return ["Shows(what: Top(of: Players))"]
-
-
-@clause(r"(players|your opponents) play with their hands revealed")
-def revealed_hands(p: Parser, m: re.Match[str]) -> list[str]:
-    whose = ", OwnedBy(Opponents)" if m[1] != "players" else ""
-    return [f"Shows(what: All([In(Hand){whose}]))"]
-
-
-@clause(r"enchanted player plays with their hand revealed")
-def revealed_hand(p: Parser, m: re.Match[str]) -> list[str]:
-    return ["Shows(what: All([In(Hand), OwnedBy(Host(This))]))"]
-
-
-@clause(r"you may look at face-down creatures you don't control any time")
-def look_at_face_down(p: Parser, m: re.Match[str]) -> list[str]:
-    return ["Shows(what: All([Type(Creature), FaceDown, Not(ControlledBy(You))]), to: You)"]
-
-
 @clause(rf"({WHO}) may cast (.*?spells(?: .+?)?) as though they had flash")
 def with_flash(p: Parser, m: re.Match[str]) -> list[str]:
     spells = Spells(p, m[2])
@@ -640,7 +554,6 @@ def with_flash(p: Parser, m: re.Match[str]) -> list[str]:
     return [f"AsThoughFlash(of: {spells.affected()})"]
 
 
-@clause(rf"you may pay ({MANA}|\{{0\}}) rather than pay the mana cost for (.*?spells(?: .+)?)")
 def other_cost(p: Parser, m: re.Match[str]) -> list[str]:
     spells = Spells(p, m[2])
     if spells.by != "You":
@@ -731,13 +644,6 @@ def gerunds(p: Parser, text: str) -> list[str]:
             raise Refused(f"cost {text!r}")
         out += found
     return out
-
-
-@line_rule(
-    r"If this card is in your opening hand, you may begin the game with it on the battlefield\."
-)
-def leyline(p: Parser, m: re.Match[str]) -> list[str]:
-    return ["OpeningHand(effects: [Move(what: This, to: Battlefield)])"]
 
 
 @line_rule(r"A deck can have any number of cards named ~\.")

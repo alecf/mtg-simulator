@@ -119,26 +119,12 @@ LINES: dict[str, list[str]] = {
             ]
         )
     ],
-    "Whenever a player casts a spell, if no colored mana was spent to cast it, counter that spell.": [
-        triggered(
-            "Casts(who: Players)",
-            ["Counter(Triggering)"],
-            more_="only_if: Compare(ColorsSpentOn(Triggering), Eq, N(0)), ",
-        )
-    ],
     "Whenever one or more creatures you control become the target of an activated ability, draw a card. This ability "
     "triggers only once each turn.": [
         triggered(
             f"Targeted(what: [{CREATURE}, {MINE}], by: [In(Stack), ActivatedAbility])",
             ["Draw(who: You)"],
             more_="together: true, per_turn: 1, ",
-        )
-    ],
-    "Whenever you cast an instant or sorcery spell, creatures you control get +1/+0 until end of turn for each color of "
-    "mana spent to cast that spell.": [
-        triggered(
-            f"Casts(who: You, what: [{SPELLS}])",
-            [lasting(f"All([{CREATURE}, {MINE}])", boost("ColorsSpentOn(Triggering)"))],
         )
     ],
     # ---- Mana ----
@@ -523,23 +509,6 @@ LINES: dict[str, list[str]] = {
                 ),
             ],
             more_="together: true, only_if: Is(This, [Designated(Suspected)]), ",
-        )
-    ],
-    "When ~ enters, tap target artifact or creature an opponent controls. If {S} was spent to cast this spell, that "
-    "permanent doesn't untap during its controller's next untap step.": [
-        triggered(
-            ENTERS,
-            [
-                "Tap(Target(0))",
-                when(
-                    "Compare(SpentFrom(of: This, from: [Supertype(Snow)]), Ge, N(1))",
-                    [
-                        "Rules(rules: [Cant(what: UntapInStep([Among(Target(0))]))], "
-                        "until: AfterUntap(Controller(Target(0))))"
-                    ],
-                ),
-            ],
-            f"(what: [OneOf([{ARTIFACT}, {CREATURE}]), {THEIRS}])",
         )
     ],
     "When ~ enters, tap up to one target creature. If an opponent controls that creature, put a stun counter on it.": [

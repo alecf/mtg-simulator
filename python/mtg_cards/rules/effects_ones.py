@@ -7,17 +7,6 @@ import re
 
 from ..parse import Refused, Text, listing, rule
 
-# ---- Moved ----
-
-
-@rule(
-    r"((?:exile|return) (?:up to one )?(?:another )?target [^.]*card [^.]*)\. ((?:You )?[Cc]reate [^.\"]*? cop(?:y|ies) of )it\b((?s:.*))"
-)
-def copy_of_card(t: Text, m: re.Match[str]) -> list[str]:
-    """ "It" is the card that was exiled, as nothing else was mentioned."""
-    return t.effects(f"{m[1]}. {m[2]}that card{m[3].removesuffix('.')}.")
-
-
 # ---- Untapping ----
 
 
@@ -59,27 +48,6 @@ def of_the_sacrificed(t: Text, m: re.Match[str]) -> list[str]:
     slot = t.new_slot()
     t.notes[f"that {m[5]}"] = f'Slot("{slot}")'
     return [f'{found[0][:-1]}, slot: "{slot}")', *t.effects(m[4] + ".")]
-
-
-# ---- How often it resolved ----
-
-
-@rule(
-    r"(.+?) if this is the first time this ability has resolved this turn\. If it's the second time, (.+?)"
-    r"(?:\. If it's the third time, (.+?))?"
-)
-def time_after_time(t: Text, m: re.Match[str]) -> list[str]:
-    if m[1].lower().startswith(("if", "when")):
-        raise Refused(m[0])
-    out = []
-    for n, does in enumerate(m.groups(), 1):
-        if does:
-            before, t.subject = len(t.targets), None
-            found = t.effects(does.removesuffix(".") + ".")
-            if len(t.targets) > before:
-                raise Refused("a target at only one of the times")
-            out.append(f"If(cond: Compare(TimesResolved, Eq, N({n})), then: {listing(found)})")
-    return out
 
 
 # ---- Kinship ----
