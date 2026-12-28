@@ -88,11 +88,11 @@ const CARDS: &str = r#"[
   (name: "Veil", mana_cost: "{0}", types: [Instant], abilities: [Spell(effects: [Rules(rules: [
     Cant(what: BeCounteredBy(what: [Spell, ControlledBy(You)], by: [Spell, Color(Blue)]))])])]),
   (name: "Blue No", mana_cost: "{0}", color_indicator: [Blue], types: [Instant], abilities: [
-    Spell(targets: [(what: [In(Stack), Spell])], effects: [Counter(what: Target(0))])]),
+    Spell(targets: [(what: [In(Stack), Spell])], effects: [Counter(Target(0))])]),
   (name: "No", mana_cost: "{0}", types: [Instant], abilities: [
-    Spell(targets: [(what: [In(Stack), Spell])], effects: [Counter(what: Target(0))])]),
+    Spell(targets: [(what: [In(Stack), Spell])], effects: [Counter(Target(0))])]),
   (name: "Blue Box", color_indicator: [Blue], types: [Artifact], abilities: [
-    Activated(cost: [], body: (targets: [(what: [In(Stack), Spell])], effects: [Counter(what: Target(0))]))]),
+    Activated(cost: [], body: (targets: [(what: [In(Stack), Spell])], effects: [Counter(Target(0))]))]),
   (name: "Captain", types: [Enchantment], abilities: [
     Triggered(when: Damage(source: [Subtype("Pirate"), ControlledBy(You)], to: [Opponent]),
       together: true, to_all: true, body: (effects: [
@@ -117,9 +117,9 @@ fn a_counter_of_the_chosen_kind() {
     let s = scene().battlefield(A, "Bear; Module").hand(A, "Mixed").start(A, PrecombatMain);
     let mut s = s;
     s.cast_at(A, "Mixed", "Bear").resolve();
-    s.activate_nth("Module", 0).target(&["Bear"]).pass().pass().word(A, "study");
+    s.activate_nth("Module", 0).target(&["Bear"]).pass().pass().choose(Choice::Mode(1));
     assert_eq!((count(&s, "Bear", "study"), count(&s, "Bear", "charge")), (3, 1));
-    s.activate_nth("Module", 1).target(&["Bear"]).pass().pass().word(A, "charge");
+    s.activate_nth("Module", 1).target(&["Bear"]).pass().pass().choose(Choice::Mode(0));
     assert_eq!((count(&s, "Bear", "study"), count(&s, "Bear", "charge")), (3, 0));
     // There is nothing to choose without any. [CR 609.3]
     s.activate_nth("Module", 0).target(&["Module"]).resolve();
@@ -131,7 +131,7 @@ fn a_counter_of_a_players() {
     let mut s = s;
     s.activate_nth("Module", 0).target(&["B"]).pass().pass();
     if s.decision().reason == Reason::ChooseWord {
-        s.word(A, "poison");
+        s.choose(Choice::Mode(0));
     }
     let poison = &s.game.player(B).counters;
     assert_eq!(poison.get(&CounterKind::new("poison")), Some(&3));
@@ -290,7 +290,7 @@ fn an_ability_that_is_not_copied() {
     let ability = s.candidates()[0].clone();
     s.target(&[&ability]).pay();
     assert_eq!(s.stack().len(), 2);
-    s.begin_cast(A, "Twice").target(&["Mimic"]).pay().resolve();
+    s.begin_cast(A, "Twice").target(&["Mimic ability"]).pay().resolve();
     assert_eq!(s.stack().len(), 2);
     s.resolve().resolve().resolve().resolve();
     assert_eq!((s.life(A), s.stack().len()), (23, 0));

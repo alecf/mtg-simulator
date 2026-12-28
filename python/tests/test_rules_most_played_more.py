@@ -3,6 +3,7 @@
 Played as the texts and the rules say. What takes three players is in `most_played_more.rs`.
 """
 
+from test_rules_choices import new
 from test_rules_most_played import play
 
 # ---- Counters ----
@@ -22,7 +23,7 @@ def test_planeswalkers_proliferate() -> None:
     """[CR 606.3, 701.34a]"""
     play("Ichormoon Gauntlet", """
     me: Ichormoon Gauntlet; Hill Giant (+1/+1 1); Jace Beleren (loyalty 3)
-    activate Jace Beleren #4 -> Hill Giant; Jace Beleren
+    activate Jace Beleren #3 -> Hill Giant; Jace Beleren
     = Hill Giant +1/+1 2
     = Jace Beleren loyalty 4
     """)  # fmt: skip
@@ -112,8 +113,8 @@ def test_a_land_that_was_not_played() -> None:
     start: opp main
     opp play Forest
     = me untapped 0
-    opp cast Rampant Growth -> Island ...
-    resolve -> yes; Plains
+    opp cast Rampant Growth ...
+    resolve -> Island; yes; Plains
     = me hand none
     = me library 30
     """)  # fmt: skip
@@ -136,7 +137,7 @@ def test_twice_the_fire() -> None:
     play("Unbound Flourishing", """
     me: Unbound Flourishing
     me hand: Blaze; Shock
-    cast Blaze -> 3; opp
+    cast Blaze -> 3; opp; opp
     = opp life 14
     cast Shock -> opp
     = opp life 12
@@ -148,7 +149,7 @@ def test_as_it_was_cast() -> None:
     me: Hill Giant
     me hand: Lifestream's Blessing; Fling
     cast Lifestream's Blessing ...
-    cast Fling -> Hill Giant; opp
+    cast Fling -> opp
     = me hand 3 Wastes
     = me life 20
     """)  # fmt: skip
@@ -202,6 +203,20 @@ def test_spells_behind_a_veil() -> None:
     """)  # fmt: skip
 
 
+def test_creature_spells_are_no_creatures() -> None:
+    """Creatures can't be the targets of spells, but a creature spell can. [CR 109.2, 109.2a]"""
+    name = new("Test Foliage", "Creatures can't be the targets of spells.", "Enchantment")
+    play(name, """
+    me: Test Foliage; Memnite
+    me hand: Hill Giant
+    opp hand: Counterspell; Shock
+    cast Hill Giant ...
+    = opp cast Shock targets me; opp
+    opp cast Counterspell -> Hill Giant
+    = me board Test Foliage; Memnite
+    """)  # fmt: skip
+
+
 def test_a_stone_for_mages() -> None:
     """[CR 107.5]"""
     play("Magewright's Stone", """
@@ -228,7 +243,7 @@ def test_abilities_twice_more() -> None:
     play("Gogo, Master of Mimicry", """
     me: Gogo, Master of Mimicry; Prodigal Pyromancer
     activate Prodigal Pyromancer -> opp ...
-    activate Gogo, Master of Mimicry -> 2; Prodigal Pyromancer
+    activate Gogo, Master of Mimicry -> 2; opp; opp
     = opp life 17
     """)  # fmt: skip
 
