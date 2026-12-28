@@ -703,6 +703,17 @@ def emblem_text(abilities: list[Json], printed: list[Json], text: str | None) ->
     return "\n".join(told.say(i) for i in told.own())
 
 
+def emblem_told(abilities: list[Json], text: str) -> Told:
+    """The abilities of an emblem, each with its line of what `emblem_text` says."""
+    told, lines = Told(abilities), text.split("\n")
+    own = told.own()
+    if len(lines) != len(own):
+        return Told(abilities, text)
+    for i, line in zip(own, lines, strict=True):
+        told.lines[i] = line
+    return told
+
+
 def modes(abilities: list[Json], text: str | None) -> list[str]:
     """The modes of the only modal ability among these, in words."""
 
