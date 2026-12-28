@@ -60,7 +60,7 @@ QUESTIONS = {
     "ManaColor": "Which mana do you add?",
     "Attackers": "Choose attackers",
     "Blockers": "Choose blockers",
-    "BlockPiles": "Make a pile for each attacker. Chance decides which of them each pile blocks",
+    "BlockPiles": "Camouflage: Put blockers into piles, one for each attacker. Chance decides which of them each pile blocks",
     "CombatDamage": "Divide the combat damage",
     "HandSize": "Discard down to your maximum hand size",
     "Mode": "Choose a mode",
@@ -82,7 +82,79 @@ QUESTIONS = {
     "Replacement": "Which effect applies first?",
     "Permission": "How do you play this?",
     "MergeOver": "Put this on top? No puts it underneath.",
+    "OpeningHand": "Begin the game with something from your opening hand?",
+    "CouldMulligan": "Use this before you decide whether to keep your hand?",
+    "HowOften": "How many times do you pay?",
+    "AsUnblocked": "Assign its combat damage as though it weren't blocked?",
+    "AttackWhat": "Choose what it attacks",
+    "Band": "Which creature attacks in a band with it?",
+    "BlockWhat": "Choose what it blocks",
+    "Splice": "Splice a card onto this spell?",
+    "WhoAssists": "Who helps to pay for this?",
+    "AssistMana": "Make mana to help pay for this spell?",
+    "Assist": "Which mana do you give to help pay for this spell?",
+    "Vote": "What do you vote for?",
+    "VillainousChoice": "Choose what happens to you",
+    "DivideAmongTargets": "Divide this among the targets",
+    "WhichEvent": "Which of these does this ability trigger for?",
+    "Enchant": "What does it enchant?",
+    "StayTapped": "Which of these stay tapped?",
+    "Untap": "Which one do you untap?",
+    "TimestampOrder": "In which order do these enter? What enters last prevails",
+    "Protector": "Who protects this battle?",
+    "StandIn": "Who chooses for the player who has left?",
+    "Amount": "Choose a number",
+    "PickCounter": "Choose a counter",
+    "ReduceBy": "Which part of this symbol does it cost less?",
+    "ReductionOrder": "Which cost reduction applies next?",
+    "PaymentOrder": "What do you pay next?",
+    "Dungeon": "Which dungeon do you enter?",
+    "Room": "Which room do you go to?",
+    "OldWord": "Which word do you replace?",
+    "NewWord": "Which word takes its place?",
+    "AfterRoll": "Change the result of this roll?",
+    "Reroll": "Which dice do you roll again?",
+    "KeepCoin": "Which flip counts? Yes for one that was won or came up heads, No for the other",
+    "StickerOn": "What do you put the sticker on?",
+    "WhichSticker": "Which sticker do you put there?",
+    "WhereInName": "After how many words of its name does the sticker go?",
+    "KeepStickers": "Which card keeps the stickers?",
+    "WhoChooses": "Who chooses the modes?",
+    "Opponent": "Choose an opponent",
+    "LifeTotal": "Who gets whose life total?",
+    "OneOfTeam": "Which player of the team does this happen to?",
+    "TeamOrder": "Which player of your team is first?",
+    "DefendingPlayer": "Which opponent do you attack this turn?",
+    "Separate": "Choose what goes into the first pile. The rest is the second",
+    "ChoosePile": "Choose a pile",
+    "WhereTo": "Where does it go?",
+    "AssignSector": "Choose a sector for this creature",
+    "Discard": "Choose what to discard",
+    "Sacrifice": "Choose what to sacrifice",
+    "CastAs": "What do you cast it as?",
+    "WhichDoor": "Choose a door",
+    "NewTargets": "Choose new targets",
+    "WhichTarget": "Which target do you change?",
+    "CopyOrder": "In which order do the copies go on the stack?",
+    "Companion": "Do you reveal a companion?",
+    "Conspiracies": "Which conspiracies do you use?",
+    "RevealFromDeck": "Reveal this card from your deck, to set aside others for it?",
+    "SetAside": "Which cards from your sideboard do you set aside for it?",
+    "CommandZone": "Put your commander into the command zone?",
+    "GraveyardOrder": "In which order do these go into the graveyard? The first is at the bottom",
+    "PartsOrder": "In which order do these go there?",
+    "WhichDamage": "How much of this damage does it prevent?",
+    "DamageSource": "Choose a source of damage",
 }
+#: What a word is that is chosen. Some cards have words of their own.
+WORDS = {"Color": "Choose a color", "Subtype": "Choose a type", "CardType": "Choose a card type"}
+#: Questions that only come up while something resolves, which is what is on top of the stack.
+RESOLVING = {
+    "Amount", "CastAs", "CastNow", "ChooseObjects", "ChoosePile", "ChooseWord", "DamageSource",
+    "AfterRoll", "Discard", "DivideAmongTargets", "HowOften", "IgnoreRoll", "KeepCoin", "LifeTotal",
+    "May", "MayPay", "NewTargets", "NewWord", "OldWord", "PickCounter", "Reroll", "Sacrifice", "Search",
+    "Separate", "StickerOn", "Vote", "WhichSticker", "WhichTarget",
+}  # fmt: skip
 #: Where passing leads to, as somebody would say it.
 PLACES = {
     "Untap": "untap",
@@ -314,7 +386,12 @@ class Session:
     def restart(self, seed: int | None = None, *, same_shuffle: bool = False) -> None:
         if not same_shuffle:
             self.seed = random.getrandbits(63) if seed is None else seed
-        cards = mtg_sim.DeckWithSideboard(self.deck.main, commanders=self.deck.commanders)
+        cards = mtg_sim.DeckWithSideboard(
+            self.deck.main,
+            sideboard=self.deck.side,
+            commanders=self.deck.commanders,
+            notes=self.deck.notes,
+        )
         self._undo: list[tuple[_native.Game, dict[int, bool], bool]] = []
         self._picks: list[int] = []
         #: The last decision as the engine gave it, and what it says.
@@ -514,8 +591,11 @@ class Session:
         view = json.loads(self._game.observe(me))
         if view["stack"]:
             top = view["stack"][-1]
-            source = self._cards(view).get(int((top["announced"] or {}).get("source") or -1))
-            name = card(top)["name"] if source is None else f"{card(source)['name']}'s ability"
+            name = card(top)["name"]
+            if (top["announced"] or {}).get("source") is not None:
+                gone = departed(json.loads(self._game.abilities_behind(me)))
+                source = source_of(top, self._cards(view), gone)
+                name = f"{source}'s ability" if source else name
             mine = top["controller"] == me and "human" not in self._others(me)
             return f"Resolve {name}" if mine else f"Let {name} resolve"
         trial = copy.copy(self)
@@ -694,7 +774,7 @@ class Session:
         if emblem.get("maker"):
             return [emblem["maker"]]
         every = makers_of(emblem["chars"]["abilities"])
-        mine = {*self.deck.main, *self.deck.commanders}
+        mine = {*self.deck.main, *self.deck.commanders, *self.deck.side}
         if self.images:
             mine = {f for name in mine for f in self.images.faces(name)}
         return [n for n in every if n in mine] or every
@@ -767,11 +847,13 @@ class Session:
                     c["image"], c["stand_in"] = self.images.emblem(makers[c["id"]])
             elif self.images and ("Dungeon" in c["types"] or c["name"] == "The Ring"):
                 c["image"] = self.images.helper(c["name"])
-        for c in drawn["stack"]:
+        for c, seen in zip(drawn["stack"], o["stack"], strict=True):
             # What an ability says, next to the name of its source.
             if c["id"] in on_stack:
                 source = cards.get(c["source"]) or gone.get(c["source"])
                 c["ability"] = ability_of(source, on_stack[c["id"]], self.texts)
+            # Also if that isn't there anymore.
+            c["from"] = source_of(seen, cards, gone) if c["source"] is not None else None
         d = o["decision"] and self._asked()
         question = None
         if d is not None:
@@ -790,11 +872,19 @@ class Session:
                 {int(k): a for k, a in behind["waiting"].items()},
                 o["piles"],
                 gone,
-                o["players"][player]["hand"],
+                [a["obj"] for a in o["combat"]],
+                [c["id"] for c in o["players"][player]["hand"]],
             )
             if about is None and top is not None and d["reason"] in ANNOUNCING:
                 about = cards.get((top["announced"] or {}).get("source") or top["id"])
+            asks = name_of(about) if about else None
+            if d["about"] is None and d["reason"] in RESOLVING and o["stack"]:
+                asks = source_of(o["stack"][-1], cards, gone)
             text = QUESTIONS.get(d["reason"], words(d["reason"]))
+            if d["reason"] == "ChooseWord":
+                text = what_word(d["kind"])
+            elif d["reason"] == "ChooseObjects":
+                text = how_many(d["kind"])
             if d["reason"] == "Mulligan" and (real := self._decision())["reason"] != "Mulligan":
                 n = variant(real["kind"])[1]["min"]
                 text = f"Take another mulligan? If you keep, you put {n} card{'s' * (n > 1)} back"
@@ -806,12 +896,13 @@ class Session:
             blocked = Counter(p.get("attacker") for p in picked)
             for option in options:
                 if n := blocked[option.get("attacker", -1)]:
-                    option["text"] += f" (blocked by {n})"
+                    there = f"{n} there" if d["reason"] == "BlockPiles" else f"blocked by {n}"
+                    option["text"] += f" ({there})"
             priority = d["reason"] == "Priority"
             if priority and self._passing is None:
                 self._passing = self._where_passing_leads(player)
             question = {
-                "text": f"{card(about)['name']}: {text}" if about else text,
+                "text": f"{asks}: {text}" if asks else text,
                 "priority": priority,
                 "mulligan": d["reason"] == "Mulligan",
                 "options": options,
@@ -848,6 +939,9 @@ class Session:
                     "mana": [LETTERS[m] for m in p["mana"]],
                     "hand": draw(p["hand"]),
                     "graveyard": draw(p["graveyard"]),
+                    # Those that this player knows, the top one last, as in other piles.
+                    "library": draw([c for _, c in sorted(p["library"], key=lambda x: -x[0])]),
+                    "sideboard": draw(p["sideboard"]),
                 }
                 for p in o["players"]
             ],
@@ -886,10 +980,54 @@ def primary(reason: str, options: list[Json]) -> int | None:
     return next((texts.index(w) for w in wanted if w in texts), None)
 
 
+def name_of(o: Json) -> str:
+    """What a player sees that it is called, also if it isn't there anymore."""
+    if "id" in o:
+        return str(card(o)["name"])
+    return (o["face"] or o["chars"])["name"] or "Face-down card"
+
+
+def source_of(top: Json, cards: dict[int, Json], gone: dict[int, Json]) -> str | None:
+    """What a spell on the stack is called, or the source of an ability, if that is known."""
+    source = (top["announced"] or {}).get("source")
+    if source is None:
+        return name_of(top)
+    found = cards.get(source) or gone.get(source)
+    return name_of(found) if found else None
+
+
+def how_many(kind: Json) -> str:
+    """Of what can be chosen, which the options show."""
+    name, v = variant(kind)
+    if name != "Select":
+        return "Choose one"
+    least, most = v["min"], v["max"]
+    count = dict(enumerate(("none", "one", "two", "three", "four", "five")))
+    if least == most:
+        return f"Choose {count.get(most, most)}"
+    if least == 0:
+        every = most > 1 and most >= len(v["from"])
+        return "Choose any number" if every else f"Choose up to {count.get(most, most)}"
+    return f"Choose {count.get(least, least)} to {count.get(most, most)}"
+
+
+def what_word(kind: Json) -> str:
+    """What sort of word is chosen."""
+    name, v = variant(kind)
+    if name == "Name":
+        of_a_card = v["names"] and _native.definition_with(v["names"][0])
+        return "Choose a card name" if of_a_card else "Choose one"
+    options = v.get("options", [])
+    sorts = {variant(o["Word"])[0] for o in options if isinstance(o, dict) and "Word" in o}
+    return WORDS.get(sorts.pop(), "Choose one") if len(sorts) == 1 else "Choose one"
+
+
 def ability_of(source: Json | None, ability: Json, texts: Texts | None) -> str:
     """What the source of an ability says about it, or what the engine knows if it has changed."""
     told = told_of(source, texts) if source is not None else None
     i = None if told is None else told.find(ability)
+    if told is not None and i is None:
+        i = told.within(ability)
     return Told([ability]).say(0) if told is None or i is None else told.say(i)
 
 
@@ -977,6 +1115,8 @@ class Asked:
     piles: list[list[int]] = field(default_factory=list)
     #: The sources of abilities that aren't there anymore, as they last were.
     gone: dict[int, Json] = field(default_factory=dict)
+    #: All creatures that attack.
+    attackers: list[int] = field(default_factory=list)
     #: The hand of the player who is asked.
     hand: list[int] = field(default_factory=list)
 
@@ -1059,13 +1199,18 @@ def label(pick: Json, cards: dict[int, Json], me: int, ask: Asked | None = None)
                 return "you" if value == me else "the opponent"
             e = value
         if o := (ask.gone.get(e) if ask else None) or cards.get(e):
-            return str(card(o)["name"] if "id" in o else o["chars"]["name"])
+            return name_of(o)
         return "a card"
 
     texts = ask.texts if ask else None
 
     def ability(e: int, i: int) -> str:
-        return told_of(cards[e], texts).say(i) if e in cards else "ability"
+        if e not in cards:
+            return "ability"
+        o = cards[e]
+        # What is face down has only the abilities that something gives it, whatever its owner sees.
+        now = {**o, "face": None} if i < len(o["chars"]["abilities"]) else o
+        return told_of(now, texts).say(i)
 
     def result(text: str, *about: Json) -> Json:
         ids = [variant(a)[1] if isinstance(a, dict) else a for a in about if a is not None]
@@ -1087,6 +1232,11 @@ def label(pick: Json, cards: dict[int, Json], me: int, ask: Asked | None = None)
             return result(f"{name(v[0])} attacks {name(v[1])}", v[0])
         case "Block":
             text = f"{name(v['blocker'])} blocks {name(v['attacker'])}"
+            if ask and ask.decision["reason"] == "BlockPiles":
+                # An attacker only stands for the pile. It isn't known which of them that will block.
+                text = (
+                    f"Put {name(v['blocker'])} into pile {ask.attackers.index(v['attacker']) + 1}"
+                )
             # Two attackers can be the same but for how many block them already.
             return {**result(text, v["blocker"]), "attacker": v["attacker"]}
         case "Assign":
@@ -1134,6 +1284,8 @@ def label(pick: Json, cards: dict[int, Json], me: int, ask: Asked | None = None)
             )
         case "TurnFaceUp":
             o = cards.get(v["obj"])
+            if o and "Conspiracy" in whole(o)["types"]:
+                return result(f"Turn {name(v['obj'])} face up", v["obj"])
             costs = (
                 [a for a in told_of(o, texts).own_words("Morph", "Megamorph", "Disguise")]
                 if o
@@ -1197,6 +1349,14 @@ def label(pick: Json, cards: dict[int, Json], me: int, ask: Asked | None = None)
             return result(
                 f"Ignore the {v['result'] if 'result' in v else words(v['face']).lower()}"
             )
+        case "RollPlanarDie":
+            return result("Roll the planar die" + (f" for {{{v['cost']}}}" if v["cost"] else ""))
+        case "EndEffect":
+            return result(f"Pay to end one of your effects ({v + 1})")
+        case "LifeTotal":
+            whose = "your" if v["of"] == me else "the opponent's"
+            gets = "you get" if v["player"] == me else "the opponent gets"
+            return result(f"{gets} {whose} life total")
         case "AfterRoll":
             to = f"{v['result']} into {v['result'] + v['change']}"
             what = f"turn {to}" if v["change"] else f"reroll the {v['result']}"
