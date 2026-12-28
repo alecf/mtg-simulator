@@ -11,7 +11,7 @@ from mtg_cards import Parser
 from mtg_playtest import script
 from mtg_sim import _native
 
-PARSER = Parser(["Bear", "Borg", "Elf"])
+PARSER = Parser(["Bear", "Borg", "Elf", "Performer"])
 
 
 def new(name: str, text: str, types: str = "Creature — Bear", **more: str) -> str:
@@ -333,6 +333,20 @@ def test_a_sticker_on_what_entered() -> None:
     [it] = [c for c in t.cards() if "Creature" in c.types]
     assert sticker.on == it.id
     assert me.counters.get("ticket", 0) == 1 - (sticker.cost or 0)
+
+
+def test_an_art_sticker_alone() -> None:
+    """An art sticker costs nothing. [CR 123.3b]"""
+    name = new(
+        "Shared Pyrodancer",
+        "When this creature enters, you may put an art sticker on a nonland permanent you own.\n"
+        "{2}{R}: Another target creature with an art sticker on it gets +2/+0 and gains menace until end of turn.",
+        "Creature — Bear Performer",
+        mana_cost="{2}{R}",
+    )
+    t = Fair(["Hill Giant"], [], hands=[[name]], libraries=[fair({"Forest": 20})])
+    t.cast(name)
+    assert [s.kind for s in t.game.observe(0).players[0].stickers if s.on is not None] == ["Art"]
 
 
 def test_what_isnt_read() -> None:
