@@ -646,6 +646,15 @@ put on the stack (601.2a), and the spell keeps the ability when what gave it has
 | "For each even result"; "if you rolled 6 exactly seven times" | `Rolled("roll", Even)`, `Odd`; `Compare(Rolled("roll", Is(Eq, 6)), Eq, N(7))`, after `RollDice(.., slot: "roll")` |
 | "This spell can't be copied" | `Cant(what: BeCopied([This]))` |
 | "Unattach this Equipment", "untap a tapped creature you control", "put a card from your hand on top of your library" (costs) | `Unattach(This)` (`Giver` in an ability that the Equipment gives); `UntapTapped(what: [Type(Creature)])`; `OnTop(what: [In(Hand), OwnedBy(You)])`, `OnBottom(..)` |
+| "As this enters, you may have it become a copy of any creature until end of turn, except it has haste" | `Change([CopyOf(of: Slot("it"), except: [Is([Gain([Keyword(Haste)])])], until: EndOfTurn)])` after `Choose` in `First`; "except it has this's other abilities" is `except: [OtherAbilities]` |
+| "That doesn't have the same name as another permanent you control", and whatever else no filter says | `Where(Not(Exists([In(Battlefield), ControlledBy(You), NameOf(Slot("candidate")), Not(Among(Slot("candidate")))])))`: any condition, about `Slot("candidate")` |
+| "The first spell you cast each turn that mana from a Treasure was spent to cast has cascade" | `Static(what: [In(Stack), Spell, ControlledBy(You), Where(Compare(SpentFrom(of: Slot("candidate"), ..), Ge, N(1))), Where(Compare(EarlierCasts(of: Slot("candidate"), who: You, what: [..]), Eq, N(0)))], does: [Gain([Keyword(Cascade)])])` |
+| "If you would copy a spell one or more times, instead copy it that many times plus an additional time. You may choose new targets for the additional copy" | `MoreCopies` |
+| "Whenever a creature attacking causes a triggered ability of that creature to trigger, copy that ability" | `Triggered(when: TriggersOwn(Attacks(what: [Type(Creature)])), body: (effects: [Copy(what: Triggering)]))`; `Triggers(..)` is any ability that this makes trigger |
+| "You gain control of target opponent during their next turn. After that turn, they take an extra turn" | `ControlNextTurn(who: Target(0), extra: true)` |
+| "Spend only mana of the chosen color to activate this ability" | `Activated(.., only_mana: "color")` |
+| "It has all activated abilities of [those]. You may spend mana as though it were mana of any color to activate those abilities" | `Static(what: [This], does: [GainActivated(..)])`, `AnyMana(of: Some(OwnGiven), colors_only: true)` |
+| "A triggered ability of an emblem you own" | `[Emblem, OwnedBy(You)]` |
 
 A delayed or reflexive ability knows the numbers and words that the effect which created it had
 found out (`Stored("n")`, `Chosen("type")`), and an emblem also what its maker is linked to.

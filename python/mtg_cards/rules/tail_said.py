@@ -421,16 +421,6 @@ SAID: list[tuple[str, list[str], list[str]]] = [
         ],
     ),
     (
-        r"each player may draw up to two cards\. For each card less than two a player draws this way, that player gains 2 life",
-        [],
-        [
-            'ForEach(what: Players, slot: "p", do: ['
-            'ChooseNumber(who: Slot("p"), max: N(2), slot: "many"), '
-            'Draw(who: Slot("p"), count: Stored("many"), slot: "drawn"), '
-            'GainLife(who: Slot("p"), amount: Sum([N(4), Times(-2, Count(Slot("drawn")))]))])'
-        ],
-    ),
-    (
         r"draw a card for each creature target player controls, then draw a card for each creature another target player controls",
         [PLAYER, "(what: [Player, Not(Among(Target(0)))])"],
         [
