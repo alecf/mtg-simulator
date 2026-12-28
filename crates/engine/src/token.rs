@@ -32,6 +32,19 @@ pub enum Token {
     New(Arc<TokenDef>),
 }
 
+impl Token {
+    /// Whether it can be another one for each player who creates it.
+    pub(crate) fn can_differ(&self) -> bool {
+        match self {
+            Token::CopyOf { .. } => true,
+            Token::New(def) => {
+                [&def.power, &def.toughness].iter().any(|n| !matches!(n, None | Some(Value::N(_))))
+            }
+            Token::Named(_) | Token::OfCard(_) => false,
+        }
+    }
+}
+
 /// The "text" of a token. What it leaves out, the token doesn't have. [CR 111.3]
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -362,6 +375,7 @@ impl Predefined {
                 let small = Condition::Compare(Value::Toughness(Ref::This), Cmp::Le, Value::N(3));
                 let grow = Effect::PutCounters {
                     slot: None,
+                    who: None,
                     kind: CounterKind::new("+1/+1"),
                     count: Value::N(1),
                     on: Ref::This,
@@ -452,6 +466,7 @@ impl Predefined {
             Predefined::Mutagen => {
                 let put = Effect::PutCounters {
                     slot: None,
+                    who: None,
                     kind: CounterKind::new("+1/+1"),
                     count: Value::N(1),
                     on: Ref::Target(0),

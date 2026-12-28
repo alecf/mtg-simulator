@@ -1,5 +1,5 @@
 // Riverchurn Monument | 49be1467
-(name: "Riverchurn Monument", mana_cost: "{1}{U}", types: [Artifact], abilities: [Activated(cost: [Mana("{1}"), Tap], body: (targets: [(what: [Player], min: N(0), max: N(99))], effects: [Mill(who: Target(0), count: N(2))])), Named(word: Exhaust, ability: Activated(cost: [Mana("{2}{U}{U}"), Tap], body: (targets: [(what: [Player], min: N(0), max: N(99))], effects: [ForEach(what: Target(0), slot: "they", do: [Mill(who: Slot("they"), count: CardsIn(Graveyard, Slot("they")))])])))])
+(name: "Riverchurn Monument", mana_cost: "{1}{U}", types: [Artifact], abilities: [Activated(cost: [Mana("{1}"), Tap], body: (targets: [(what: [Player], min: N(0), max: Count(Players))], effects: [Mill(who: Target(0), count: N(2))])), Named(word: Exhaust, ability: Activated(cost: [Mana("{2}{U}{U}"), Tap], body: (targets: [(what: [Player], min: N(0), max: Count(Players))], effects: [Mill(who: Target(0), count: CardsIn(Graveyard, Slot("them")))])))])
 
 - both
 me: Riverchurn Monument

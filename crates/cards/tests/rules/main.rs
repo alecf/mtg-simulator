@@ -32,6 +32,7 @@ mod declaring;
 mod details;
 mod doing;
 mod dungeons;
+mod each_of_them;
 mod ending;
 mod ending_turns;
 mod entering;

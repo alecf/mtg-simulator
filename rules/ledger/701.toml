@@ -220,6 +220,7 @@ code = [
   "crates/engine/src/event.rs::lower",
 ]
 tests = [
+  "crates/cards/tests/rules/leftovers.rs::linked_again",
   "crates/cards/tests/rules/spells.rs::destroying_all_creatures",
   "crates/cards/tests/rules/wanted_more.rs::what_was_destroyed_this_way",
 ]
@@ -2531,7 +2532,7 @@ tests = [
 hash = "00cf80e58abe"
 status = "implemented"
 code = [
-  "crates/engine/src/token.rs",
+  "crates/engine/src/token.rs::can_differ",
 ]
 tests = [
   "crates/cards/tests/rules/halves.rs::incubate",
