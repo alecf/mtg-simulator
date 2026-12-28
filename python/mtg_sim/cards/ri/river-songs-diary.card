@@ -1,0 +1,46 @@
+// River Song's Diary | 75466716
+// untested: with three of them it only is not asked whether to cast one
+// despite: what is cast free is only offered
+(name: "River Song's Diary", mana_cost: "{3}", types: [Artifact], subtypes: ["Book"], abilities: [Triggered(when: Casts(who: Players, what: [OneOf([Type(Instant), Type(Sorcery)]), CastFrom(Hand)]), body: (effects: [Rules(rules: [Replace(would: Move(what: [Among(Triggering)], to: Graveyard, resolving: true), does: [To(zone: Exile), Also([Note(what: Now(Triggering), slot: "exiled"), Link("exiled")])])], until: Forever)])), Triggered(when: Step(step: Upkeep, whose: You), only_if: Compare(Count(Those(Linked("exiled"), [In(Exile)])), Ge, N(4)), body: (effects: [Choose(from: [In(Exile), Among(Linked("exiled"))], random: true, slot: "it"), CastFree(what: Slot("it"))]))])
+
+- four of them
+me: River Song's Diary
+me hand: 3 Shock
+opp hand: Shock
+cast Shock -> opp
+cast Shock -> opp
+cast Shock -> opp
+opp cast Shock -> me
+= me exile 3 Shock
+= opp exile Shock
+= opp life 14
+to opp main
+to my main -> Shock; opp
+= opp life 12
+
+- three of them
+me: River Song's Diary
+me hand: 3 Shock
+me exile: Shock
+cast Shock -> opp
+cast Shock -> opp
+cast Shock -> opp
+to opp main
+to my main
+= opp life 14
+
+- countered
+me: River Song's Diary
+me hand: Shock
+opp hand: Counterspell
+cast Shock -> opp ...
+opp cast Counterspell -> Shock
+= me graveyard Shock
+= opp exile Counterspell
+
+- not from a graveyard
+me: River Song's Diary
+me graveyard: Think Twice
+me hand: Memnite
+cast Think Twice
+= me exile Think Twice
