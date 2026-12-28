@@ -3,9 +3,9 @@
 What is expected here was written from the texts and the rules, not from the definitions.
 """
 
+from test_rules_by_three_directions import Trio
 from test_rules_engine4_1 import on
 from test_rules_engine4_2 import attack, block
-from test_rules_tail_three_players import Trio
 
 
 def test_jaws() -> None:

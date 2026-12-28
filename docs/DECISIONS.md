@@ -737,7 +737,7 @@ Known, and left as it is, because it is rare or would cost much:
 - **Some cards ask who did it**, whoever controls it then (rulings on Nature's Wrath, Thelon's Chant, Land Equilibrium and
   Arboria). `Move::putter` says so: whoever plays the land (305.1), controls the permanent spell that
   resolves (608.3), creates the token (701.7a), or is told to by an effect. That is "you", unless the text names somebody else:
-  "that player puts it onto the battlefield" is `put_by`, which the parser adds (`rules/putters.py`).
+  "that player puts it onto the battlefield" is `put_by`, which the parser adds (`rules/who_puts_it_there.py`).
 - **"Return" counts as "put"**, since it is the same instruction about a card that was there before.
 - **What was exiled "until" something happens** is put back by nobody: 610.3 has an effect return it, which tells no player to.
 - No rule or ruling says the last two outright; they are the plainest readings.

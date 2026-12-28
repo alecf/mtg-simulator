@@ -2,7 +2,7 @@
 
 import pytest
 
-from mtg_cards.rules.putters import by_others, putter
+from mtg_cards.rules.who_puts_it_there import by_others, putter
 
 
 @pytest.mark.parametrize(

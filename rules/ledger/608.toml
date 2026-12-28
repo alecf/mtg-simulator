@@ -271,8 +271,8 @@ tests = [
   "crates/cards/tests/rules/wanted_more.rs::what_was_destroyed_this_way",
   "python/tests/test_audit_read5.py::test_as_much_life_as_cards",
   "python/tests/test_audit_read8.py::test_the_exiled_card_is_not_what_the_second_ability_targets",
-  "python/tests/test_rules_statics_late.py::test_what_others_have_is_found_out_once",
-  "python/tests/test_rules_tail.py::test_a_permanent_becomes_another",
+  "python/tests/test_rules_instructions_in_play.py::test_a_permanent_becomes_another",
+  "python/tests/test_rules_statics_same_is_true.py::test_what_others_have_is_found_out_once",
 ]
 
 ["608.2i"]
