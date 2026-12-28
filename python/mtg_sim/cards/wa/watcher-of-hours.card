@@ -1,0 +1,13 @@
+// Watcher of Hours | 9e4d23b3
+(name: "Watcher of Hours", mana_cost: "{5}{U}", types: [Creature], subtypes: ["Sphinx"], power: 6, toughness: 6, abilities: [Keyword(Flying), Named(word: Ward, cost: [Mana("{3}")]), Triggered(when: CountersRemoved(kind: "time", what: [This], by: You), zone: Exile, body: (effects: [Act(act: Surveil, count: N(1))])), Named(word: Suspend, n: N(6), cost: [Mana("{1}{U}")])])
+
+- one in each upkeep
+me hand: Watcher of Hours
+me library: Wastes; Shock; Hill Giant
+activate Watcher of Hours
+= me exile Watcher of Hours
+to my upkeep -> Wastes
+= me unseen Shock
+= me graveyard Wastes
+to my draw
+= me hand Shock

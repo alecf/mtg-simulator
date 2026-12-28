@@ -1,0 +1,49 @@
+// Abandoned Sarcophagus | 8d6855ff
+(name: "Abandoned Sarcophagus", mana_cost: "{3}", types: [Artifact], abilities: [MayPlayFrom(from: Graveyard, what: [Has(Cycling), Not(Type(Land))]), Replace(would: Move(what: [Has(Cycling), OwnedBy(You), Not(Token)], to: Graveyard), only_if: Not(Announcing(word: Cycling, what: [Among(Triggering)])), does: [To(zone: Exile)])])
+
+- cycled, and cast then
+me: Abandoned Sarcophagus
+me hand: Censor
+opp hand: Memnite
+start: opp main
+activate Censor
+= me graveyard Censor
+opp cast Memnite ...
+cast Censor -> Memnite; no
+= me exile Censor
+= opp graveyard Memnite
+
+- typecycling
+me: Abandoned Sarcophagus
+me hand: Eternal Dragon
+activate Eternal Dragon
+= me graveyard Eternal Dragon
+cast Eternal Dragon
+= me board Abandoned Sarcophagus; Eternal Dragon
+
+- discarded
+me: Abandoned Sarcophagus
+me hand: Censor; Shock
+opp hand: Mind Rot
+start: opp main
+opp cast Mind Rot -> me
+= me exile Censor
+= me graveyard Shock
+
+- not a land, nor theirs
+me: Abandoned Sarcophagus
+me graveyard: Drifting Meadow
+opp hand: Censor; Mind Rot
+start: opp main
+opp cast Mind Rot -> opp
+= opp graveyard Censor; Mind Rot
+= me cant play Drifting Meadow
+
+- landcycling is cycling
+me: Abandoned Sarcophagus
+me hand: Absorb Vis
+me library: Swamp
+activate Absorb Vis -> Swamp
+= me hand Swamp
+= me graveyard Absorb Vis
+= me can cast Absorb Vis
