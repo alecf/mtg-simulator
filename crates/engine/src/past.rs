@@ -11,7 +11,7 @@ use crate::{
     eval::Scope,
     event::Event,
     state::{Attacker, Cause, Game, Object, Step},
-    types::{Entity, ObjId},
+    types::{Entity, ObjId, PlayerId},
 };
 
 /// Events that happened at the same time.
@@ -196,6 +196,26 @@ impl Game {
         }
         g.turn.attackers = past.attackers.clone();
         g
+    }
+
+    /// Whether this player attacked one of these during their own last turn. [CR 508.6]
+    pub(crate) fn attacked_last_turn(&self, p: PlayerId, whom: &[PlayerId]) -> bool {
+        // [CR 805.2, 805.4]
+        let turn = self.turn.past_of.iter().rfind(|(q, _)| *q == self.primary(p));
+        turn.is_some_and(|(_, past)| {
+            past.iter().any(|then| {
+                let by = |id: ObjId| {
+                    let as_it_was = then.objects.iter().find(|o| o.id == id).map(|o| &**o);
+                    as_it_was.or_else(|| self.object(id)).and_then(|o| o.controller)
+                };
+                then.events.iter().any(|e| match e {
+                    Event::Attack { attackers, .. } => attackers.iter().any(|(id, at)| {
+                        at.player().is_some_and(|q| whom.contains(&q)) && by(*id) == Some(p)
+                    }),
+                    _ => false,
+                })
+            })
+        })
     }
 
     /// Each time that this happened, as it would have been for an ability that triggers on it.
