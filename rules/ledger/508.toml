@@ -78,6 +78,8 @@ code = [
   "crates/engine/src/card.rs::def",
   "crates/engine/src/card.rs::zero",
   "crates/engine/src/combat.rs::attacks",
+  "crates/engine/src/combat.rs::starts",
+  "crates/engine/src/pairing.rs::enough",
 ]
 tests = [
   "crates/cards/tests/rules/bonding_keywords.rs::the_token_has_to_attack",
@@ -89,8 +91,12 @@ tests = [
   "crates/cards/tests/rules/declaring.rs::staying_home_is_illegal",
   "crates/cards/tests/rules/declaring.rs::the_only_legal_attack",
   "crates/cards/tests/rules/declaring.rs::unable_to_attack",
+  "crates/cards/tests/rules/last_cards.rs::all_or_none",
+  "crates/cards/tests/rules/last_cards.rs::joining_for_a_price",
+  "crates/cards/tests/rules/last_cards.rs::one_that_joins_and_one_that_leads",
   "crates/cards/tests/rules/more_ways.rs::only_in_their_next_turn",
   "crates/engine/src/pairing.rs::agrees_with_trying_everything",
+  "crates/engine/src/pairing.rs::conditions_agree_with_trying_everything",
   "crates/engine/src/pairing.rs::costs_are_not_required",
 ]
 examples = [

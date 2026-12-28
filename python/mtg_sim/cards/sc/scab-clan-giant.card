@@ -1,0 +1,18 @@
+// Scab-Clan Giant | 911eda62
+// untested: that chance decides can be seen only in many games
+(name: "Scab-Clan Giant", mana_cost: "{4}{R}{G}", types: [Creature], subtypes: ["Giant", "Warrior"], power: 4, toughness: 5, abilities: [Triggered(when: Moves(what: [This], to: Battlefield), body: (targets: [(what: [Type(Creature), ControlledBy(Opponents)], random: true)], effects: [Fight(This, Target(0))]))])
+
+- the only one
+me: Memnite
+me hand: Scab-Clan Giant
+opp: Hill Giant
+cast Scab-Clan Giant
+= opp board none
+= Scab-Clan Giant damage 3
+= me board Memnite; Scab-Clan Giant
+
+- none
+me: Memnite
+me hand: Scab-Clan Giant
+cast Scab-Clan Giant
+= Scab-Clan Giant damage 0

@@ -1428,7 +1428,14 @@ impl Game {
                 Instead::CopyOf { of, except, then, until } => {
                     used = 1;
                     let of = self.refs(of, &scope).into_iter().find_map(Entity::object);
-                    if let Some(of) = of {
+                    let turned = match &item.event {
+                        Event::TurnFaceUp { obj, .. } => Some(*obj),
+                        _ => None,
+                    };
+                    if let (Some(of), Some(id)) = (of, turned) {
+                        let begin = self.turn_up_as(id, of, except, until, &scope);
+                        more.extend(begin.into_iter().map(open));
+                    } else if let Some(of) = of {
                         let lasts = self.how_long(until, &scope);
                         self.enter_as(&mut item.event, of, (except, then), lasts, &scope);
                     }
@@ -1476,6 +1483,33 @@ impl Game {
         }
         f.items.splice(i..i, more);
         used
+    }
+    /// Something becomes a copy as it is turned face up, so that what triggers then is what it has
+    /// copied. "Until it is turned face down" isn't over already because it is face down now.
+    /// [CR 614.1e, 708.8, 707.2]
+    fn turn_up_as(
+        &mut self,
+        id: ObjId,
+        of: ObjId,
+        except: &[Except],
+        until: &Until,
+        s: &Scope,
+    ) -> Vec<Event> {
+        let of_source = self.chars(s.source);
+        let this = s.this.and_then(|a| of_source.position(a)).map(|i| &of_source.abilities[i]);
+        let copy = Arc::new(self.copy_of(of, except, s, (Some(id), this)));
+        let (lasts, until) = match until {
+            Until::While(c) => (Some(Lasts::While(Box::new(c.clone()))), &Until::Forever),
+            other => (None, other),
+        };
+        let mut out = self.begin_lasting(vec![id], &[], until, s);
+        for e in &mut out {
+            if let Event::Lasting(e) = e {
+                e.becomes = Some(copy.clone());
+                e.lasts = lasts.clone().unwrap_or_else(|| e.lasts.clone());
+            }
+        }
+        out
     }
     /// Something enters as a copy. Its abilities are new ones, even if it copies something
     /// with the same, and what an earlier copy effect did besides copying is gone.

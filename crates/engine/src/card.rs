@@ -986,8 +986,8 @@ pub enum Instead {
     },
     /// It enters under the control of this player.
     Under(Ref),
-    /// It enters as a copy of this. If there is nothing to copy, nothing changes.
-    /// [CR 707.5]
+    /// It enters, or is turned face up, as a copy of this. If there is nothing to copy, nothing
+    /// changes. [CR 707.5, 614.1e]
     CopyOf {
         of: Ref,
         #[serde(default)]
@@ -2923,8 +2923,13 @@ pub enum Ballot {
     Objects { what: Vec<Filter>, slot: Slot },
     /// "For another player", "for a creature you don't control": players or objects that can be
     /// others for each voter, who is `Slot("voter")`. Whatever has got a vote is in `slot`, and
-    /// `Value::AmountFor` says how many.
-    Each { what: Vec<Filter>, slot: Slot },
+    /// `Value::AmountFor` says how many. `up_to`: "votes for up to one".
+    Each {
+        what: Vec<Filter>,
+        slot: Slot,
+        #[serde(default, skip_serializing_if = "is_false")]
+        up_to: bool,
+    },
     /// "Each player secretly votes for": the votes are revealed together, so there is no order to
     /// speak of. [CR 101.4]
     Secret(Box<Ballot>),
@@ -4433,6 +4438,9 @@ pub enum Ref {
     /// What created the token, which is what `Giver` is in the abilities of a token. Only the
     /// engine writes this. [CR 607.1d]
     Maker(crate::types::ObjId),
+    /// This player, whom an effect knew when it gave an ability to something. Only the engine writes
+    /// this. [CR 702.16k]
+    Known(crate::types::PlayerId),
     /// What the source's other ability put aside. [CR 607.2a, 607.2c, 607.2k]
     Linked(Slot),
     Slot(Slot),

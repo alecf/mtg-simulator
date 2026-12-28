@@ -1296,6 +1296,14 @@ impl Game {
             Modify::Gain(v) if self.has_chosen(s) => {
                 Modify::Gain(v.iter().map(|a| self.bound(a, s)).collect())
             }
+            Modify::Gain(v) if v.iter().any(|a| about_player(a).is_some()) => {
+                let known = |a: &Ability| {
+                    let slot = about_player(a)?;
+                    let who = s.slots.get(slot)?.iter().find_map(|e| e.player())?;
+                    Some(words::knowing(a, slot, who))
+                };
+                Modify::Gain(v.iter().map(|a| known(a).unwrap_or_else(|| a.clone())).collect())
+            }
             // [CR 702.1c]
             Modify::GainLike { words, from } => {
                 let from: Vec<_> =
@@ -1539,6 +1547,14 @@ fn could_depend(e: &Active, layer: Layer, types: bool) -> bool {
     s.only_if.is_some()
         || !e.parts(layer).all(plain)
         || e.on.is_none() && !s.what.iter().all(|f| same(f) || is_settled(f, layer))
+}
+/// The slot with the player that "protection from the chosen player" is about.
+fn about_player(a: &Ability) -> Option<&Slot> {
+    let Ability::Named(a) = a else { return None };
+    a.what.iter().find_map(|f| match f {
+        Filter::BelongsTo(Ref::Slot(slot)) => Some(slot),
+        _ => None,
+    })
 }
 /// Whether its numbers can't depend on which object it changes. If in doubt, they do.
 fn is_same_for_all(m: &Modify) -> bool {

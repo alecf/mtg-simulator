@@ -13,7 +13,7 @@ use crate::{
     decision::{Choice, Kind, Reason},
     dungeons::Ahead,
     ending::Ending,
-    eval::{Scope, own_choice, amount_for},
+    eval::{Scope, amount_for, own_choice},
     event::{DestroyedBy, Event, Joins, Move, MoveCause, simple_move},
     faces::Offer,
     frame::Frame,
@@ -1906,9 +1906,7 @@ impl Game {
                     }
                     // [CR 801.5a, 801.5b]
                     let mut near: Vec<_> = (0..n).collect();
-                    near.retain(|i| {
-                        on.get(*i).is_none_or(|o| self.reaches(p, s.source, *o))
-                    });
+                    near.retain(|i| on.get(*i).is_none_or(|o| self.reaches(p, s.source, *o)));
                     if let Ballot::Each { what, .. } = ballot {
                         let own = for_voter(self, what, p);
                         near.retain(|i| own.contains(&on[*i]));
@@ -1923,7 +1921,8 @@ impl Game {
                         Some(Entity::Player(p)) => Choice::Player(p),
                     };
                     let mut options: Vec<_> = near.iter().map(|i| vote(*i)).collect();
-                    if cast > must.len() {
+                    let up_to = matches!(ballot, Ballot::Each { up_to: true, .. });
+                    if up_to || cast > must.len() {
                         options.push(Choice::Done);
                     }
                     match self.take_choice() {
@@ -1962,7 +1961,10 @@ impl Game {
                     Ballot::Secret(_) => {}
                 }
                 let votes: Vec<_> = votes.iter().map(|(p, i)| (*p, *i as u32)).collect();
-                let events = if votes.is_empty() { vec![] } else { vec![Event::Voted { votes }] };
+                // Voting for nothing is voting too, if that is one of the choices.
+                let up_to = matches!(ballot, Ballot::Each { up_to: true, .. }) && n > 0;
+                let done = up_to || !votes.is_empty();
+                let events = if done { vec![Event::Voted { votes }] } else { vec![] };
                 self.go_on(f, events);
             }
             // One player after another. [CR 701.55a, 701.55b, 701.55d]
@@ -3162,7 +3164,12 @@ impl Game {
                 let doubled = |obj| {
                     let mut announced = (**self.obj(obj).announced.as_ref()?).clone();
                     announced.x = Some(announced.x?.saturating_mul(2));
-                    Some(Event::Announce { obj, announced: Arc::new(announced), targets: vec![] })
+                    Some(Event::Announce {
+                        obj,
+                        announced: Arc::new(announced),
+                        targets: vec![],
+                        changed: true,
+                    })
                 };
                 let events = self.ref_objects(what, s).into_iter().filter_map(doubled).collect();
                 self.go_on(f, events);

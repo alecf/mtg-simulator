@@ -1,0 +1,16 @@
+// Imperiosaur | 3a1dcd46
+(name: "Imperiosaur", mana_cost: "{2}{G}{G}", types: [Creature], subtypes: ["Dinosaur"], power: 5, toughness: 5, abilities: [OnlyManaFrom([Type(Land), Supertype(Basic)])])
+
+- from basic lands
+me lands: 4 Forest
+me hand: Imperiosaur
+cast Imperiosaur
+= Imperiosaur 5/5
+= me untapped 0
+
+- not from a creature or another land
+me: Llanowar Elves; Mox Ruby
+me lands: 3 Forest; Ancient Tomb
+me hand: Imperiosaur; Runeclaw Bear
+= me cant cast Imperiosaur
+= me can cast Runeclaw Bear

@@ -43,6 +43,8 @@ tests = [
 hash = "cddd38bc3248"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/event.rs::simple_move",
   "crates/engine/src/faces.rs::whole",
   "crates/engine/src/state.rs::before_status",
   "crates/engine/src/state.rs::cast_with",
@@ -52,6 +54,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/halves.rs::a_flip_card",
   "crates/cards/tests/rules/halves.rs::copies_of_flip_cards",
+  "crates/cards/tests/rules/last_words.rs::returned_flipped",
   "crates/cards/tests/rules/layout_examples.rs::akki_lavarunner",
 ]
 examples = [
