@@ -42,7 +42,8 @@ impl Game {
     pub(crate) fn turning_specially(&self) -> Vec<Event> {
         let mut all = self.due_to_the_time();
         all.retain(|e| self.says_how_it_turns(e));
-        let on_its_way = |e: &Event| self.frames.iter().any(|f| matches!(f, Frame::Events(f) if f.has(e)));
+        let on_its_way =
+            |e: &Event| self.frames.iter().any(|f| matches!(f, Frame::Events(f) if f.has(e)));
         all.retain(|e| !on_its_way(e));
         all
     }

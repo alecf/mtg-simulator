@@ -271,7 +271,7 @@ LINES |= {
     "reveal them, put them into your hand, then shuffle.": [
         triggered(
             ENTERS,
-            'Search(what: [Subtype("Dragon"), Not(NameOf(This))], max: N(5), together: [DifferentNames], reveal: true, '
+            'Search(what: [Subtype("Dragon"), Not(Named("Tiamat"))], max: N(5), together: [DifferentNames], reveal: true, '
             'slot: "it")',
             f"Move(what: {IT}, to: Hand)",
             "Shuffle()",

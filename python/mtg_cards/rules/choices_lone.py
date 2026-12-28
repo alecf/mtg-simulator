@@ -533,7 +533,7 @@ LONE: Table = {
             when(
                 'Compare(Count(Slot("all")), Ge, N(1))',
                 [
-                    f'Choose(from: [{CREATURE}], slot: "host")',
+                    f'Choose(from: [{CREATURE}, HostForAll(Slot("all"))], slot: "host")',
                     'Attach(what: Slot("all"), to: Slot("host"))',
                 ],
             ),

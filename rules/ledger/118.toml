@@ -153,11 +153,13 @@ code = [
   "crates/engine/src/announce.rs::activation_cost",
   "crates/engine/src/announce.rs::casting_costs",
   "crates/engine/src/announce.rs::concrete",
+  "crates/engine/src/announce.rs::optional_costs",
   "crates/engine/src/announce.rs::with_early",
   "crates/engine/src/card.rs",
   "crates/engine/src/singular.rs::is_paid_by_x",
 ]
 tests = [
+  "crates/cards/tests/rules/given_spells.rs::replicate_without_a_mana_cost",
   "crates/cards/tests/rules/hidden_keywords.rs::varolz",
   "crates/cards/tests/rules/library_costs.rs::its_mana_cost",
   "crates/cards/tests/rules/permissions.rs::a_card_without_a_mana_cost",
@@ -393,6 +395,7 @@ tests = [
   "crates/cards/tests/rules/each_of_them.rs::crewed_with_loyalty",
   "crates/cards/tests/rules/each_of_them.rs::cycling_for_nothing",
   "crates/cards/tests/rules/each_of_them.rs::the_first_equip_ability_for_nothing",
+  "crates/cards/tests/rules/given_spells.rs::a_land_among_cards_for_another_cost",
   "crates/cards/tests/rules/last_words.rs::flash_that_comes_with_a_cost",
   "crates/cards/tests/rules/library_words.rs::paying_the_suspend_cost",
   "crates/cards/tests/rules/mana.rs::casting_a_spell_with_x_for_free",

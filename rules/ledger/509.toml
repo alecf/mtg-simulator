@@ -20,6 +20,7 @@ hash = "66ce9109114e"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::def",
+  "crates/engine/src/card.rs::holds",
   "crates/engine/src/combat.rs::blocks",
   "crates/engine/src/combat.rs::is_up_to_block",
   "crates/engine/src/combat.rs::most_blocks",

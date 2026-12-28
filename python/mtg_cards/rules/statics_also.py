@@ -299,7 +299,7 @@ def cost_to_block(p: Parser, m: re.Match[str]) -> list[str]:
 
 @clause(r"except for creatures named ~ and (.+?), (creatures you control) can't attack")
 def all_but_these(p: Parser, m: re.Match[str]) -> list[str]:
-    spared_ = f"OneOf([NameOf(This), {all_of(creatures(p, m[1]))}])"
+    spared_ = f'OneOf([Named("{p.name}"), {all_of(creatures(p, m[1]))}])'
     what = [*creatures(p, m[2]), f"Not({spared_})"]
     return [f"Cant(what: Attack(what: {listing(what)}))"]
 

@@ -691,7 +691,7 @@ def token_that_has(t: Text, m: re.Match[str]) -> list[str]:
 def aligned(t: Text, m: re.Match[str]) -> list[str]:
     zones = ("Exile", "Hand", "Graveyard", "Battlefield")
     # A token isn't a card.
-    each = [f"Exists([In({z}), OwnedBy(You), NameOf(This), Not(Token)])" for z in zones]
+    each = [f'Exists([In({z}), OwnedBy(You), Named("{t.cards.name}"), Not(Token)])' for z in zones]
     win = f"If(cond: AllOf({listing(each)}), then: [WinGame(You)])"
     return [f"May(then: [Reveal(what: {HAND.format('You')}), {win}])"]
 
