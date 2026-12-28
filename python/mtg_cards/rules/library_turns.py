@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 
 from ..parse import NUM, Refused, Text, listing, more, rule
+from ..tucking import tuck
 from .library import (
     WHO,
     Cards,
@@ -32,7 +33,7 @@ def new_hand(t: Text, m: re.Match[str]) -> list[str]:
     draw = f"Draw(who: {one}, count: {f'Sum([{count}, N(1)])' if m[2] else count})"
     remember(t, pile=None, one=None, taken=())
     return [
-        f"Move(what: All([In(Hand), OwnedBy({who})]), to: Library)",
+        tuck(f"All([In(Hand), OwnedBy({who})])", "into your library"),
         f'ThisWay("{n}")',
         f"Shuffle(who: {who})",
         f"ForEach(what: {who}, slot: {one[5:-1]}, do: [{draw}])" if several(who) else draw,

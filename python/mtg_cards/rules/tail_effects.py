@@ -6,6 +6,7 @@ import re
 
 from mtg_cards.parse import NUM, Parser, Refused, Text, line_rule, listing, more, number, rule
 
+from ..tucking import shuffled_in, tuck
 from ..words import PERMANENT_TYPES
 from .statics_more import noted
 
@@ -101,8 +102,7 @@ def warped(t: Text, m: re.Match[str]) -> list[str]:
     slot = t.new_slot()
     kinds = ", ".join(f"Type({k})" for k in PERMANENT_TYPES)
     return [
-        f"Move(what: {what}, to: Library)",
-        f"Shuffle(who: Owner({what}))",
+        *shuffled_in(what, f"Owner({what})"),
         f'Note(what: Top(of: Owner({what})), slot: "{slot}")',
         f'Reveal(what: Slot("{slot}"))',
         f'If(cond: Is(Slot("{slot}"), [OneOf([{kinds}])]), '
@@ -116,7 +116,7 @@ def third_from_top(t: Text, m: re.Match[str]) -> list[str]:
     return [
         f'Search(slot: "{slot}")',
         f'Shuffle(except: Slot("{slot}"))',
-        f'Move(what: Slot("{slot}"), to: Library, nth: 3)',
+        tuck(f'Slot("{slot}")', "into your library third from the top"),
     ]
 
 
@@ -130,8 +130,7 @@ def spiral(t: Text, m: re.Match[str]) -> list[str]:
     mine = "All([In(Graveyard), OwnedBy(You)])"
     return [
         f'Remember(slot: "{slot}", value: Count({mine}))',
-        f"Move(what: {mine}, to: Library)",
-        "Shuffle()",
+        *shuffled_in(mine),
         f'Mill(who: {t.player(m[1].lower())}, count: Stored("{slot}"))',
     ]
 

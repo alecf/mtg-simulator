@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 
 from ..parse import MILLED_TO, Parser, Text, more, rule
+from ..tucking import tuck
 from .choices_lone import Table, any_of, as_said, when
 from .choices_single import look
 from .choices_solo import token
@@ -169,7 +170,7 @@ SUNDRY: Table = {
             "Choose(from: [In(Exile), OwnedBy(You), Not(FaceDown)], min: N(0), max: N(7), ordered: true, "
             'slot: "one")',
             "Move(what: All([In(Library), OwnedBy(You)]), to: Exile)",
-            f"Move(what: {ONE}, to: Library)",
+            tuck(ONE, "on top of your library"),
         ],
     ),
     "reveal the top four cards of your library. You may put a creature card from among them onto the battlefield. It gains "
@@ -184,7 +185,7 @@ SUNDRY: Table = {
             f"Lasting(what: {IT}, does: [Gain([Triggered(when: Step(step: End, whose: You), body: "
             "(effects: [Move(what: This, to: Hand)]))])], until: Forever)",
             f'Choose(from: [In(Library), Among({TOP})], min: N(1000), max: N(1000), ordered: true, slot: "all")',
-            f"Move(what: {ALL}, to: Library, bottom: true)",
+            tuck(ALL, "on the bottom of your library in any order"),
         ],
     ),
     "each player reveals the top card of their library, then draws a card. ~ deals X damage to a random opponent, where X is the "

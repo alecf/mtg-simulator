@@ -14,6 +14,7 @@ from mtg_cards.rules.tail_lines import (
 )
 from mtg_cards.rules.tail_lines_two import ANY_END, ATTACKS, END, IT, YOURS, later, token
 
+from ..tucking import tuck
 from ..words import HITS
 
 NOT_THIRDS = "Type(Creature), Not(Token), ControlledBy(Opponents)"
@@ -23,7 +24,6 @@ OUTLAWS = ", ".join(
 #: "[These] can be played for as long as they remain exiled, and mana of any type can be spent to cast them."
 KEPT = 'Rules(until: Forever, rules: [MayPlay(what: Slot("those"), any_mana: true)])'
 MANIFEST = "Move(what: Top(), to: Battlefield, face_down: (manifest: true))"
-REST_BELOW = "to: Library, bottom: true, random: true"
 
 
 def dressed(kind: str) -> str:
@@ -145,7 +145,7 @@ LINES |= {
             'Choose(from: [In(Library), Among(Slot("nine"))], min: N(2), max: N(2), slot: "two")',
             'Note(what: Those(Slot("nine"), [Not(Among(Slot("two")))]), slot: "rest")',
             'Move(what: Slot("two"), to: Exile, face_down: (), slot: "those")',
-            f'Move(what: Slot("rest"), {REST_BELOW})',
+            tuck('Slot("rest")', "on the bottom of your library in a random order"),
             KEPT,
             targets=aim("Opponent"),
         )

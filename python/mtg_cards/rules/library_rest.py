@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 
 from ..parse import Refused, Text, listing, more
+from ..tucking import tuck
 from .library import (
     ANY_NUMBER,
     chooses,
@@ -12,8 +13,6 @@ from .library import (
     forget,
     seen,
 )
-
-BOTTOM = "to: Library, bottom: true, random: true"
 
 
 def hand_of(who: str, *like: str) -> str:
@@ -191,7 +190,7 @@ def advice(t: Text, m: re.Match[str]) -> list[str]:
         f"If(cond: {most}, then: [{two}], or_else: [{one}])",
         f'Move(what: Slot("{taken}"), to: Hand)',
         chooses("You", f, ANY_NUMBER, ANY_NUMBER, low, False, True),
-        f'Move(what: Slot("{low}"), to: Library, bottom: true)',
+        tuck(f'Slot("{low}")', "on the bottom of your library in any order"),
     ]
 
 
@@ -240,7 +239,7 @@ def ground(t: Text, m: re.Match[str]) -> list[str]:
         f"Reveal(what: {all_})",
         f"Mill(who: {who}, count: ManaSymbols([{m[2].title()}], {all_}))",
         chooses("You", ["In(Library)", f"Among({all_})"], ANY_NUMBER, ANY_NUMBER, low, False, True),
-        f'Move(what: Slot("{low}"), to: Library, bottom: true)',
+        tuck(f'Slot("{low}")', "on the bottom of your library in any order"),
     ]
 
 
@@ -281,7 +280,7 @@ def every_copy(t: Text, m: re.Match[str]) -> list[str]:
 def dug_up(t: Text, m: re.Match[str]) -> list[str]:
     forget(t)
     return [
-        "Move(what: All([In(Graveyard), OwnedBy(You), Topmost([])]), to: Library, bottom: true)"
+        tuck("All([In(Graveyard), OwnedBy(You), Topmost([])])", "on the bottom of your library")
     ]
 
 
@@ -450,8 +449,10 @@ def clash_of_elements(t: Text, m: re.Match[str]) -> list[str]:
     owner = f'Slot("{who}")'
     return [
         f'Note(what: Owner({ref}), slot: "{who}")',
-        f"May(who: {owner}, then: [Move(what: {ref}, to: Library), Damage(to: {owner}, amount: N({m[2]}))], "
-        f"or_else: [Move(what: {ref}, to: Library, bottom: true)])",
+        f"May(who: {owner}, then: ["
+        + tuck(ref, "on top of their library")
+        + f", Damage(to: {owner}, amount: N({m[2]}))], "
+        "or_else: [" + tuck(ref, "on the bottom of your library") + "])",
     ]
 
 

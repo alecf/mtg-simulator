@@ -5,7 +5,7 @@
 #: what was noted in a draft: a number or a word, for cards with a certain name.
 _List = list[tuple[str, int]]
 _Leader = tuple[str, str | None]
-_Note = tuple[str, int | None, str | None]
+_Note = tuple[str, int | None, str | None, int | None]
 _Deck = tuple[_List, _List, _List, _List, _List, str | None, list[str], list[_Leader], list[_Note]]
 
 class Game:
