@@ -5,10 +5,8 @@ from __future__ import annotations
 import re
 
 from ..parse import Parser, Refused, Text, line_rule, listing, more
+from ..tucking import shuffled_in, tuck
 from .library import ANY_NUMBER, chooses, first_rule, forget, kind_of, seen
-
-BOTTOM = "to: Library, bottom: true, random: true"
-
 
 # ---- Hands ----
 
@@ -92,7 +90,10 @@ def out_or_to_the_hand(t: Text, m: re.Match[str]) -> list[str]:
         f"Reveal(what: {card})",
         f"If(cond: Is({card}, [ManaValue(Le, N({m[2]}))]), then: [{enter}])",
         f"Move(what: Those({card}, [In(Library)]), to: Hand)",
-        f'Move(what: Those(Slot("{pile}"), [In(Library)]), {BOTTOM})',
+        tuck(
+            f'Those(Slot("{pile}"), [In(Library)])',
+            "on the bottom of your library in a random order",
+        ),
     ]
 
 
@@ -125,7 +126,7 @@ def lost(t: Text, m: re.Match[str]) -> list[str]:
         f'Note(what: Top(), slot: "{slot}")',
         f'Reveal(what: Slot("{slot}"))',
         f'If(cond: Is(Slot("{slot}"), [{t.subtype(m[1])}]), then: [RemoveFromCombat(Triggering)])',
-        f'Move(what: Slot("{slot}"), to: Library, bottom: true)',
+        tuck(f'Slot("{slot}")', "on the bottom of your library"),
     ]
 
 
@@ -220,7 +221,7 @@ def buried_no_more(t: Text, m: re.Match[str]) -> list[str]:
     f = listing(["In(Graveyard)", f"OwnedBy({who})", *kind_of(t, m[1])])
     forget(t)
     # It is shuffled even if there is no such card. [CR 701.24d]
-    return [f"Move(what: All({f}), to: Library)", f"Shuffle(who: {who})"]
+    return [tuck(f"All({f})", "into that player's library"), f"Shuffle(who: {who})"]
 
 
 @first_rule(
@@ -230,8 +231,7 @@ def kin_in_the_library(t: Text, m: re.Match[str]) -> list[str]:
     forget(t)
     return [
         'ChooseWord(from: Any(CreatureType), slot: "type")',
-        'Move(what: All([In(Graveyard), OwnedBy(You), Type(Creature), Chosen("type")]), to: Library)',
-        "Shuffle()",
+        *shuffled_in('All([In(Graveyard), OwnedBy(You), Type(Creature), Chosen("type")])'),
     ]
 
 
@@ -313,7 +313,7 @@ def out_of_time(t: Text, m: re.Match[str]) -> list[str]:
     forget(t)
     t.subject = None
     # Without a target the ability isn't there any more, and nothing keeps it from being put there.
-    return ["Move(what: Target(0), to: Library, bottom: true)", *t.effects(m[1] + ".")]
+    return [tuck("Target(0)", "on the bottom of their library"), *t.effects(m[1] + ".")]
 
 
 # ---- What depends on graveyards, exile and hands ----

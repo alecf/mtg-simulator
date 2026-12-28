@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 
 from ..parse import Parser, Refused, Text, destroyed, line_rule, rule
+from ..tucking import shuffled_in, tuck
 from .choices_lines import (
     ALL,
     AT_END,
@@ -156,8 +157,7 @@ LINES: dict[str, list[str]] = {
             "Damage(source: [], to: [Opponent], combat_only: true)",
             "Draw(who: You, count: N(2))",
             when("Compare(CardsIn(Library, You), Eq, N(0))", ["WinGame(You)"]),
-            "Move(what: This, to: Library)",
-            "Shuffle(who: Owner(This))",
+            *shuffled_in("This", "Owner(This)"),
             more="together: true, to_all: true, provided: TurnOf(You), ",
         )
     ],
@@ -588,7 +588,7 @@ LINES: dict[str, list[str]] = {
             "Delayed(this_turn: true, next: true, ability: (when: Casts(who: You), body: (effects: ["
             f'ExileUntil(until: [{CARDS}, ManaValue(Lt, ManaValue(Triggering))], slot: "it", all: "all"), '
             + rules(f"MayPlay(what: Those({IT}, [Not(Type(Land))]), {FREELY})")
-            + f", Move(what: Those({ALL}, [In(Exile), Not(Among({IT}))]), to: Library, bottom: true, random: true)])))",
+            + (", " + tuck(f"Those({ALL}, [In(Exile), Not(Among({IT}))])", "on the bottom of your library in a random order") + "])))"),
         )
     ],
     # Edgar's Awakening
@@ -696,7 +696,7 @@ LINES: dict[str, list[str]] = {
         triggered(
             f"Damage(source: [], to: [OneOf([AllOf([Player, Among(You)]), AllOf([Type(Planeswalker), {MINE}])])], combat_only: true)",
             "Destroy(Target(0))",
-            "Move(what: Those(This, [In(Graveyard)]), to: Library)",
+            tuck("Those(This, [In(Graveyard)])", "on top of your library"),
             targets=f"(what: [{CREATURE}, Attacking])",
             more="zone: Graveyard, together: true, only_if: Is(This, [In(Graveyard)]), ",
         )
@@ -760,7 +760,7 @@ LINES: dict[str, list[str]] = {
             'Type(Planeswalker)])])], min: N(0), slot: "one")',
             'Reveal(what: Slot("one"))',
             'Move(what: Slot("one"), to: Hand)',
-            'Move(what: Those(Slot("top"), [In(Library), Not(Among(Slot("one")))]), to: Library, bottom: true, random: true)',
+            tuck('Those(Slot("top"), [In(Library), Not(Among(Slot("one")))])', "on the bottom of your library in a random order"),
         )
     ],
     # Dire Blunderbuss
@@ -963,7 +963,7 @@ PARTS: Table = {
             look("N(5)"),
             'Choose(from: [In(Library), Among(Slot("top"))], min: N(2), max: N(2), slot: "it")',
             f"Move(what: {IT}, to: Battlefield, face_down: (cloak: true))",
-            f'Move(what: Those(Slot("top"), [In(Library), Not(Among({IT}))]), to: Library, bottom: true, random: true)',
+            tuck(f'Those(Slot("top"), [In(Library), Not(Among({IT}))])', "on the bottom of your library in a random order"),
         ],
     ),
     # Bioshift
@@ -1233,7 +1233,7 @@ PARTS: Table = {
                 'Is(Slot("new"), [In(Battlefield), DoubleFaced])',
                 ['May(then: [Transform(Slot("new"))])'],
             ),
-            'Move(what: Those(Slot("top"), [In(Library)]), to: Library, bottom: true, random: true)',
+            tuck('Those(Slot("top"), [In(Library)])', "on the bottom of your library in a random order"),
         ],
     ),
     # Ms. Marvel, Kamala Khan
@@ -1314,7 +1314,7 @@ PARTS: Table = {
             f"Reveal(what: {ALL})",
             f'Note(what: Those({ALL}, [{WANTED}]), slot: "it")',
             f"Move(what: {IT}, to: Hand)",
-            f"Move(what: Those({ALL}, [In(Library), Not(Among({IT}))]), to: Library, bottom: true, random: true)",
+            tuck(f"Those({ALL}, [In(Library), Not(Among({IT}))])", "on the bottom of your library in a random order"),
         ],
     ),
     # Verdant Mastery

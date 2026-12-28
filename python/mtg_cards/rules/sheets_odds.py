@@ -19,6 +19,7 @@ from mtg_cards.parse import (
     rule,
 )
 
+from ..tucking import tuck
 from ..words import COLOR_NAMES
 from .costs_attached import is_giver
 from .if_done import reflexive
@@ -224,7 +225,7 @@ def some_back(t: Text, m: re.Match[str]) -> list[str]:
         f'Choose(from: [Among({WITH_THIS}), In(Exile)], min: {n}, max: {n}, slot: "{slot}")',
         f'Note(what: Those({WITH_THIS}, [Not(Among(Slot("{slot}")))]), slot: "{slot} rest")',
         f'Move(what: Slot("{slot}"), to: Battlefield, under: Owner)',
-        f'Move(what: Slot("{slot} rest"), to: Library, bottom: true)',
+        tuck(f'Slot("{slot} rest")', "on the bottom of their owners' libraries"),
     ]
 
 
@@ -773,7 +774,7 @@ def one_hidden(t: Text, m: re.Match[str]) -> list[str]:
         f'Choose(from: [In(Library), Among({cards.ref})], slot: "{slot}")',
         f'Move(what: Slot("{slot}"), to: Exile, face_down: (), slot: "{slot}")',
         f'PutCounters(kind: "{m[1]}", on: Slot("{slot}"))',
-        f"Move(what: Those({cards.ref}, [In(Library)]), to: Library, bottom: true)",
+        tuck(f"Those({cards.ref}, [In(Library)])", "on the bottom of your library"),
     ]
 
 
@@ -784,16 +785,13 @@ def bottom_then(t: Text, m: re.Match[str]) -> list[str]:
     [out] = t.effects(
         "At the beginning of the next end step, put it on the bottom of your library."
     )
-    moved = re.search(r"Move\(what: [^()]*\([^()]*\), to: Library, bottom: true\)", out)
-    if not moved:
+    below = "on the bottom of your library"
+    moved = re.search(r"Move\(what: ([^()]*\([^()]*\)), ", out)
+    if not moved or tuck(moved[1], below) not in out:
         raise Refused(m[0])
     then = f"Reflexive(body: (effects: {listing(t.effects(m[1] + '.'))}))"
-    return [
-        out.replace(
-            moved[0],
-            f'{moved[0][:-1]}, slot: "put"), If(cond: Compare(Count(Slot("put")), Ge, N(1)), then: [{then}])',
-        )
-    ]
+    done = f'If(cond: Compare(Count(Slot("put")), Ge, N(1)), then: [{then}])'
+    return [out.replace(tuck(moved[1], below), f"{tuck(moved[1], below, slot='put')}, {done}")]
 
 
 @first_rule(

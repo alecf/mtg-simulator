@@ -7,10 +7,10 @@ import re
 from itertools import combinations
 
 from ..parse import NUM, Refused, Text, as_a_whole, listing, more, rule
+from ..words import POSS
 from .library import (
     ANY_NUMBER,
     DID_SEARCH,
-    POSS,
     SEARCHED,
     WHO,
     Cards,

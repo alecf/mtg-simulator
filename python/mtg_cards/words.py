@@ -14,3 +14,10 @@ HITS = "Damage(source: [This], to: [Player], combat: true)"
 
 #: What an Aura or Equipment is attached to.
 WORN = r"(?:enchanted|equipped) (?:creature|permanent|land|artifact)"
+
+#: Whose library, hand, or graveyard.
+POSS = (
+    r"(?:your|their|his or her|its owner's|their owner's|their owners'|that card's owner's|that player's|"
+    r"its controller's|that library's owner's|target player's|target opponent's|an opponent's|"
+    r"each player's|each opponent's|defending player's|the player's|the owner's)"
+)
