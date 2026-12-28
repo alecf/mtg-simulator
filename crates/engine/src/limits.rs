@@ -128,9 +128,6 @@ pub(crate) fn all_of(c: &Condition) -> &[Condition] {
 }
 
 impl Game {
-    /// Abilities that work all the time, on the battlefield or as emblems, and what
-    /// effects have changed about the rules for a time.
-    /// [CR 113.6, 113.6p, 611.2c, 613.11]
     /// Whether they reveal each card they draw. [CR 121.9]
     pub(crate) fn reveals_drawn(&self, p: PlayerId) -> bool {
         self.working(&[Has::RevealsDrawn]).any(|w| match w.ability {
@@ -138,6 +135,9 @@ impl Game {
             _ => false,
         })
     }
+    /// Abilities that work all the time, on the battlefield or as emblems, and what
+    /// effects have changed about the rules for a time.
+    /// [CR 113.6, 113.6p, 611.2c, 613.11]
     pub(crate) fn working(&self, kinds: &[Has]) -> impl Iterator<Item = Working<'_>> {
         self.working_among(Some(Kinds::these(kinds)))
     }
@@ -800,8 +800,6 @@ impl Game {
         }
         Cow::Borrowed(self)
     }
-    /// Whether `p` can play cards of other players there as though they were their own.
-    /// [CR 609.4a]
     /// Whether this card is one of those that `p` may play from where they are. "Your graveyard" is
     /// also what is as though it were. [CR 609.4a]
     fn is_one_of(&self, p: PlayerId, card: &crate::state::Object, whose: &Ref, s: &Scope) -> bool {
@@ -812,6 +810,8 @@ impl Game {
             _ => self.ref_players(whose, s).contains(&card.owner),
         }
     }
+    /// Whether `p` can play cards of other players there as though they were their own.
+    /// [CR 609.4a]
     fn borrows(&self, p: PlayerId, zone: Zone) -> bool {
         self.working(&[Has::AsThoughOwn])
             .any(|w| w.you == p && matches!(w.ability, Ability::AsThoughOwn(z) if *z == zone))
@@ -1331,7 +1331,7 @@ impl Game {
                     }
             })
     }
-    /// The same for this kind of counter. [CR 614.17d]
+    /// Whether counters of this kind can be put on it. [CR 614.17d]
     fn can_get_kind(&self, on: Entity, kind: &CounterKind) -> bool {
         self.can_get(on)
             && !self.cants().into_iter().any(|(s, c)| {
@@ -1359,7 +1359,6 @@ impl Game {
         let mut own = own.filter_map(|(o, _, a)| self.cant(a, || self.own_scope(o)));
         !own.any(is) && !self.cants().into_iter().any(is)
     }
-    /// Whether an effect says that this can't happen. [CR 101.2, 614.17]
     /// Whether something says that it can't become this. [CR 701.60a]
     pub(crate) fn can_become(&self, e: Entity, d: Designation) -> bool {
         let says = |(s, c): (Scope, &Cant)| matches!(c, Cant::Become(what, x) if *x == d && self.has_qualities(e, what, &s));
@@ -1384,6 +1383,7 @@ impl Game {
                         && self.has_qualities(of.into(), what, &s))
             })
     }
+    /// Whether an effect says that this can't happen. [CR 101.2, 614.17]
     pub(crate) fn cant_happen(&self, e: &Event) -> bool {
         if self.concerns_nobody(e) || self.is_out_of_reach(e) {
             return true;

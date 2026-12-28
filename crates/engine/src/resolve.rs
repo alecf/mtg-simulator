@@ -3309,7 +3309,6 @@ impl Game {
                 f.doing = Doing::Store(slot.clone());
                 self.go_on(f, done);
             }
-            // [CR 115.7]
             Effect::DoubleX(what) => {
                 let doubled = |obj| {
                     let mut announced = (**self.obj(obj).announced.as_ref()?).clone();
@@ -3324,6 +3323,7 @@ impl Game {
                 let events = self.ref_objects(what, s).into_iter().filter_map(doubled).collect();
                 self.go_on(f, events);
             }
+            // [CR 115.7]
             Effect::ChangeTargets { what, how, to, by } => {
                 let by = by.as_ref().and_then(|r| self.ref_players(r, s).first().copied());
                 let chooser = by.unwrap_or(you);
@@ -3584,7 +3584,6 @@ impl Game {
                 });
                 self.go_on(f, event.into_iter().collect());
             }
-            // [CR 603.7a, 603.7c, 603.7d, 603.7e, 603.7f, 107.3n]
             Effect::Divide { who, total, among, slot } => {
                 let among = self.refs(among, s);
                 let total = self.count(total, s) as u32;
@@ -3611,6 +3610,7 @@ impl Game {
                 f.scope.numbers.extend(each);
                 self.frames.push(Frame::Run(f));
             }
+            // [CR 603.7a, 603.7c, 603.7d, 603.7e, 603.7f, 107.3n]
             Effect::Delayed { ability, this_turn, next, always, until, unless } => {
                 let lasts = until.as_ref().map(|until| self.how_long(until, s));
                 if lasts == Some(None) {
@@ -4319,7 +4319,6 @@ impl Game {
         }
         self.go_on(f, events);
     }
-    /// The counters an instruction talks about, of one player or object.
     /// The kind itself, or the one chosen for this slot, if one could be. See `Words::CountersOn`.
     fn chosen_kind(&self, kind: &CounterKind, s: &Scope) -> Option<CounterKind> {
         let Some(slot) = kind.name().strip_prefix('=') else { return Some(kind.clone()) };
@@ -4333,6 +4332,7 @@ impl Game {
         let now = self.resolving.and_then(|o| self.present(o)?.announced.as_ref());
         now.map_or(&[], |a| &a.spent)
     }
+    /// The counters an instruction talks about, of one player or object.
     fn taken(
         &self,
         from: Entity,
@@ -4451,12 +4451,12 @@ fn stored(slots: &[Slot], s: &Scope) -> Slots {
     slots.iter().map(one).collect()
 }
 
-/// Where it is kept what has been chosen so far, one after the other.
 /// Without what the engine itself notes while something resolves.
 fn own<T: Clone>(all: &BTreeMap<Slot, T>) -> BTreeMap<Slot, T> {
     let mine = all.iter().filter(|(slot, _)| !slot.starts_with('#'));
     mine.map(|(slot, v)| (slot.clone(), v.clone())).collect()
 }
+/// Where it is kept what has been chosen so far, one after the other.
 const SO_FAR: &str = "#so far";
 
 /// How often a process has been repeated without anybody being asked anything, and how many
