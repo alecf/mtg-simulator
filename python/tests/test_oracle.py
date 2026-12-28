@@ -70,6 +70,21 @@ def test_texts_are_kept_and_survive_being_offline(tmp_path: Path) -> None:
     assert (broken.state, broken.of("Shock")) == ("failed", None)
 
 
+def test_texts_are_shown_also_if_they_cant_be_kept(tmp_path: Path) -> None:
+    bulk = tmp_path / "bulk.jsonl.gz"
+    bulk.write_bytes(gzip.compress(b"\n".join(lines())))
+    index = tmp_path / "index.json"
+    index.write_text(
+        json.dumps({"data": [{"type": "oracle_cards", "jsonl_download_uri": bulk.as_uri()}]})
+    )
+    kept = tmp_path / "oracle.json"
+    kept.mkdir()  # So it can't be replaced.
+    texts = Texts(kept, index.as_uri())
+    texts.update()
+    assert (texts.state, texts.of("Shock")) == ("ready", SHOCK)
+    assert not list(tmp_path.glob("oracle.*[0-9]"))
+
+
 def test_what_an_older_version_kept_is_fetched_again_once(tmp_path: Path) -> None:
     kept = tmp_path / "oracle.json"
     old = read_bulk(lines())
