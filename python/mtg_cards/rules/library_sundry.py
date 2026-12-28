@@ -157,7 +157,7 @@ SUNDRY: Table = {
                 [f'CastFree(what: {TOP}, only: [ManaValue(Le, {LANDS})], slot: "one")'],
                 [f'May(then: [Move(what: {TOP}, to: Battlefield, tapped: true, slot: "one")])'],
             ),
-            when(is_(cards(TOP, "In(Library)")), ["Draw(who: You)"]),
+            when(f"AllOf([{is_(TOP)}, Compare(Count({ONE}), Eq, N(0))])", ["Draw(who: You)"]),
         ],
     ),
     "choose up to seven face-up exiled cards you own. Exile all the cards from your library, then put the chosen cards on top of "

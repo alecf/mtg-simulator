@@ -83,7 +83,11 @@ class Several(script.Table):
 
     def answer(self, picks: list[str]) -> None:
         # What a test asks for isn't what pays for it.
-        paying = self.decision()["reason"] in ("ManaAbilities", "SpendMana")
+        d = self.decision()
+        paying = d["reason"] in ("ManaAbilities", "SpendMana")
+        # Words are compared as they are, not with `fits`.
+        if "Name" in d["kind"] and picks and picks[0].startswith(f"{d['decider']}:"):
+            picks[0] = picks[0][2:]
         super().answer([] if paying else picks)
 
     def note(self, d: Any, options: list[str]) -> None:

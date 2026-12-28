@@ -265,13 +265,24 @@ def test_a_token_is_no_land_card() -> None:
 
 
 def test_nothing_on_top_of_the_library() -> None:
-    text = meaning(
-        "Whenever ~ enters or attacks, reveal the top card of your library. You may cast that card without paying its "
-        "mana cost if that spell's mana value is equal to or less than the number of differently named lands you "
-        "control. If it's a land card, you may put it onto the battlefield tapped. If that card is still on top of "
-        "your library, draw a card."
+    new(
+        "First Officer",
+        "Whenever ~ attacks, reveal the top card of your library. You may cast that card without paying its mana cost "
+        "if that spell's mana value is equal to or less than the number of differently named lands you control. If "
+        "it's a land card, you may put it onto the battlefield tapped. If that card is still on top of your library, "
+        "draw a card.",
+        "Creature — Bear",
     )
-    assert 'If(cond: Is(Those(Slot("top"), [In(Library)]), []), then: [Draw(who: You)])' in text
+
+    def hand(library: str, *picks: str) -> int:
+        t = Several(side("First Officer", library=library), side())
+        t.attacks({"First Officer": "p1"}, *picks)
+        return t.sizes("hand")[0]
+
+    assert hand("Shock; Squire", "Shock", "p1") == 0
+    assert hand("Shock; Squire") == 1
+    assert hand("Forest; Squire", "yes") == 0
+    assert hand("Forest; Squire", "no") == 1
 
 
 # ---- In which order ----
@@ -287,7 +298,7 @@ def test_an_opponent_who_sees_the_piles() -> None:
     t = Several(
         side(hand="Dark Riddles", library="Shock; Island; Squire; Hill Giant"), side(), side()
     )
-    t.cast("Dark Riddles", "0:Shock", "0:Squire", "0:p2", "2:mode 2")
+    t.cast("Dark Riddles", "0:Shock", "0:Squire", "0:p2", "2:face-down pile")
     assert t.names("hand") == ["Hill Giant"]
     assert t.names("graveyard") == ["Dark Riddles", "Shock", "Squire"]
 
