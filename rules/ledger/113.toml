@@ -350,6 +350,7 @@ tests = [
   "crates/cards/tests/rules/abilities.rs::activating_an_ability",
   "crates/cards/tests/rules/details.rs::the_source_of_an_ability_on_the_stack",
   "crates/cards/tests/rules/found_reading.rs::an_ability_of_a_spell_is_no_spell",
+  "crates/cards/tests/rules/most_played_rest.rs::whose_ability_was_countered",
   "crates/cards/tests/rules/wanted_costs.rs::abilities_by_their_source",
 ]
 
