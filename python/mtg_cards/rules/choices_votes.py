@@ -110,12 +110,11 @@ def two_piles(t: Text, m: re.Match[str]) -> list[str]:
     if theirs == chosen or (m[1] != "reveal"):
         raise Refused(m[0])
     n = "Sum([X, N(1)])" if m[2] == "X plus one" and t.x() else t.amount(m[2])
-    who = "by: Opponents" if theirs else 'chooser: Slot("whose pile")'
+    who = "by: Opponents" if theirs else "chooser: Opponents"
     return [
         f'Note(what: Top(count: {n}), slot: "cards")',
         'Reveal(what: Slot("cards"))',
         # You say which opponent.
-        *([] if theirs else ['Choose(from: [Opponent], slot: "whose pile")']),
         f'Piles(what: Slot("cards"), {who}, slot: "one", other: "two")',
         'Move(what: Slot("one"), to: Hand)',
         'Move(what: Slot("two"), to: Graveyard)',

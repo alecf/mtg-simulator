@@ -27,7 +27,7 @@ SO_MANY = {"Mill", "Create", "PutCounters"}
 THEM = Node("Slot", [("", Node('"them"'))])
 
 
-def theirs_of_all(v: Tree) -> bool:
+def in_handof_all(v: Tree) -> bool:
     """Everything of some kind that this player has: with several players, that is one big group."""
     if not (isinstance(v, Node) and v.name == "All" and v.fields):
         return False
@@ -44,7 +44,7 @@ def they_and_theirs(v: Tree | None) -> bool:
         return False
     those = v.fields[0][1]
     assert isinstance(those, list)
-    return THEY in those and all(x == THEY or theirs_of_all(x) for x in those)
+    return THEY in those and all(x == THEY or in_handof_all(x) for x in those)
 
 
 def at_once(effects: list[Tree]) -> bool:
@@ -52,12 +52,12 @@ def at_once(effects: list[Tree]) -> bool:
         assert isinstance(e, Node)
         if e.name not in TOGETHER | TO_THEIRS or e.get("bottom") or e.get("nth"):
             return False
-        if e.name in TO_THEIRS and not any(theirs_of_all(v) for _, v in e.fields or []):
+        if e.name in TO_THEIRS and not any(in_handof_all(v) for _, v in e.fields or []):
             return False
         for k, v in e.fields or []:
             if k == "slot":
                 return False
-            if k in ("who", "on") and v == THEY or theirs_of_all(v):
+            if k in ("who", "on") and v == THEY or in_handof_all(v):
                 continue
             if e.name == "Damage" and k == "to" and (v == THEY or they_and_theirs(v)):
                 continue
@@ -73,7 +73,7 @@ def at_once(effects: list[Tree]) -> bool:
             if any(n in (THEY, Node("TriggeringAmount")) for n in nodes(v)):
                 return False
         whose = e.get({"PutCounters": "on", "Damage": "to"}.get(e.name, "who"))
-        if e.name in ("Damage", "PutCounters") and theirs_of_all(whose or []):
+        if e.name in ("Damage", "PutCounters") and in_handof_all(whose or []):
             continue
         if e.name == "Damage" and they_and_theirs(whose):
             continue
@@ -542,10 +542,10 @@ def everybody(t: Text, who: str, found: list[Tree]) -> list[Tree]:
 
 #: A loop in which each player does one thing, with a number of their own.
 ONE_THING = re.compile(
-    r'ForEach\(what: (?:Players|Opponents|Target\(0\)|Those\((?:Players|Opponents), )[^"]*slot: "([^"]+)", '
+    r'ForEach\(what: (?:(?!do: \[).)*?slot: "([^"]+)", '
     r'do: \[(?:(?:LoseLife|GainLife|SetLife|Discard|Sacrifice|Mill|Create)\(who|Damage\(to): Slot\("\1"\)'
 )
-GROUPS = ("Players", "Opponents", "Those", "Target")
+GROUPS = ("Players", "Opponents", "Those", "Target", "Slot", "Owner", "Controller", "All", "Team")
 
 
 def together(loop: Node) -> list[Tree]:
@@ -573,6 +573,17 @@ def together(loop: Node) -> list[Tree]:
             return [loop]
         own = {"who": who, "count": swapped(act.get("count") or read("N(1)"), one)}
         return [Node(act.name, [(k, own.get(k, v)) for k, v in act.fields or []])]
+    these, in_hand = act.get("these"), Node("OwnedBy", [("", one)])
+    if act.name == "Discard" and keys == {"who", "these"} and isinstance(these, Node):
+        # "Their hand", or some of it that nobody chooses.
+        [(_, those)] = these.fields or [("", [])]
+        if these.name != "All" or not isinstance(those, list) or in_hand not in those:
+            return [loop]
+        others = [f for f in those if f != in_hand]
+        if any(one in nodes(f) for f in others):
+            return [loop]
+        all_theirs = Node("All", [("", [*others, Node("OwnedBy", [("", who)])])])
+        return [Node("Discard", [("who", who), ("these", all_theirs)])]
     what = act.get("what") or []
     if act.name not in ("Discard", "Sacrifice") or keys - {"who", "count", "slot", "what"}:
         return [loop]
@@ -580,7 +591,7 @@ def together(loop: Node) -> list[Tree]:
         return [loop]
     n = act.get("count") or read("N(1)")
     if act.name == "Discard":
-        those = [read("In(Hand)"), Node("OwnedBy", [("", one)])]
+        those = [read("In(Hand)"), in_hand]
         theirs, all_ = '"to discard"', "all to discard"
     else:
         those = [*what, Node("ControlledBy", [("", one)])]
@@ -605,6 +616,45 @@ def together(loop: Node) -> list[Tree]:
             ],
         ),
     ]
+
+
+#: A loop over players, for each of whom you create tokens that attack them.
+AT_EACH = re.compile(r'combat: Attacking\(whom: Slot\("[^"]+"\)\)')
+
+
+def attacking_at_once(loop: Node) -> list[Tree]:
+    """One for each of them, all created at the same time. [CR 508.4, 608.2f]"""
+    who, does, name = loop.get("what"), loop.get("do"), loop.get("slot")
+    if not (who and isinstance(does, list) and does and isinstance(name, Node)):
+        return [loop]
+    act, one = does[0], Node("Slot", [("", name)])
+    if not isinstance(act, Node) or act.name != "Create" or act.get("count") or act.get("who"):
+        return [loop]
+    if act.get("combat") != Node("Attacking", [("whom", one)]) or loop.get("after_you"):
+        return [loop]
+    all_ = collected(act.get("slot"), does[1:])
+    rest = [(k, v) for k, v in act.fields or [] if k not in ("combat", "slot")]
+    if all_ is None or any(one in nodes(v) for _, v in rest):
+        return [loop]
+    combat = Node("AttackingPlayers", [("", who)])
+    slots: list[tuple[str, Tree]] = [("slot", x) for x in all_]
+    return [Node("Create", [*rest, ("combat", combat), *slots])]
+
+
+def collected(made: Tree | None, after: list[Tree]) -> list[Node] | None:
+    """The slot in which all of those are put one by one that are created in a loop, if any, or
+    nothing if something else is done with them."""
+    if not after:
+        return None if made else []
+    note = after[0]
+    if len(after) > 1 or not (isinstance(note, Node) and note.name == "Note" and made):
+        return None
+    all_ = note.get("slot")
+    if not isinstance(all_, Node):
+        return None
+    both: list[Tree] = [Node("Slot", [("", all_)]), Node("Slot", [("", made)])]
+    same = Node("Note", [("what", Node("Each", [("", both)])), ("slot", all_)])
+    return [all_] if note == same else None
 
 
 #: A loop over things, for each of which its controller creates a token.
@@ -679,18 +729,8 @@ def copied_at_once(loop: Node, those: Node, one: Node, does: list[Tree]) -> list
     act = does[0]
     if not isinstance(act, Node) or act.name != "Create" or loop.get("after_you"):
         return []
-    token, made, all_ = act.get("token"), act.get("slot"), None
-    if len(does) == 2 and isinstance(made, Node):
-        note = does[1]
-        if not (isinstance(note, Node) and note.name == "Note"):
-            return []
-        all_ = note.get("slot")
-        if not isinstance(all_, Node):
-            return []
-        both: list[Tree] = [Node("Slot", [("", all_)]), Node("Slot", [("", made)])]
-        if note != Node("Note", [("what", Node("Each", [("", both)])), ("slot", all_)]):
-            return []
-    elif len(does) != 1 or made:
+    token, all_ = act.get("token"), collected(act.get("slot"), does[1:])
+    if all_ is None:
         return []
     if not isinstance(token, Node) or token.name != "CopyOf" or token.get("of") != one:
         return []
@@ -710,7 +750,7 @@ def copied_at_once(loop: Node, those: Node, one: Node, does: list[Tree]) -> list
                 *([("who", who)] if who else []),
                 ("token", Node("CopyOf", [("of", those), *but])),
                 *rest,
-                *([("slot", all_)] if all_ else []),
+                *[("slot", x) for x in all_],
             ],
         )
     ]
@@ -736,6 +776,10 @@ def all_together(v: Tree) -> Tree:
             y = all_together(x)
             if isinstance(y, Node) and y.name == "ForEach":
                 at_once = together(y)
+                if at_once == [y]:
+                    at_once = attacking_at_once(y)
+                if at_once == [y]:
+                    at_once = clues_at_once(y)
                 found += created_at_once(y) if at_once == [y] else at_once
             else:
                 found.append(y)
@@ -743,8 +787,24 @@ def all_together(v: Tree) -> Tree:
     return Node(v.name, v.fields and [(k, all_together(x)) for k, x in v.fields])
 
 
+CLUES = re.compile(r'slot: "([^"]+)", do: \[Act\(act: Investigate, who: Slot\("\1"\)')
+
+
+def clues_at_once(loop: Node) -> list[Tree]:
+    """Several players who investigate do it at the same time. [CR 608.2f, 701.16a]"""
+    does, one = loop.get("do"), Node("Slot", [("", loop.get("slot") or [])])
+    if not (isinstance(does, list) and len(does) == 1 and isinstance(act := does[0], Node)):
+        return [loop]
+    if act.name != "Act" or act.get("act") != Node("Investigate") or act.get("who") != one:
+        return [loop]
+    rest = [(k, v) for k, v in act.fields or [] if k != "who"]
+    if loop.get("after_you") or any(one in nodes(v) for _, v in rest):
+        return [loop]
+    return [Node("Act", [*rest, ("who", loop.get("what") or [])])]
+
+
 def not_in_turn(p: Parser, abilities: list[str]) -> list[str]:
-    loops = (ONE_THING, CREATES)
+    loops = (ONE_THING, AT_EACH, CREATES, CLUES)
     return [
         write(all_together(read(a))) if any(x.search(a) for x in loops) else a for a in abilities
     ]
