@@ -397,11 +397,3 @@ EVENTS.insert(
 @more("condition", r"you control (\w+) or more differently named lands")
 def many_lands(t: Text, m: re.Match[str]) -> str:
     return f"Compare({LANDS}, Ge, {t.amount(m[1])})"
-
-
-@first_rule(r"~'s base power and toughness become (\d+)/(\d+)")
-def another_size(t: Text, m: re.Match[str]) -> list[str]:
-    """For good, as no time is given. [CR 611.2a]"""
-    forget(t)
-    size = f"Base(power: N({m[1]}), toughness: N({m[2]}))"
-    return [f"Lasting(what: This, does: [{size}], until: Forever)"]

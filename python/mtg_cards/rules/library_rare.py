@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from copy import deepcopy
 
-from ..parse import COUNTERS, NUM, Refused, Text, listing, more, rule
+from ..parse import NUM, Refused, Text, listing, more, rule
 from ..ron import Node, Tree, nodes, read, write
 from ..several import at_once, for_all
 from .library import (
@@ -20,17 +20,6 @@ from .library_casting import INSTEAD
 from .library_more import EXILED
 
 # ---- For each opponent like that ----
-
-
-@more("each", r"opponent who has more cards in (?:their )?hand than you")
-def fuller_hands(t: Text, m: re.Match[str]) -> str:
-    return "Count(All([Opponent, HasCards(Hand, Gt, HandSize(You))]))"
-
-
-@more("each", rf"opponent who has ({NUM}) or (more|fewer) cards in (?:their )?(hand|graveyard)")
-def such_hands(t: Text, m: re.Match[str]) -> str:
-    cmp = "Ge" if m[2] == "more" else "Le"
-    return f"Count(All([Opponent, HasCards({m[3].title()}, {cmp}, {t.amount(m[1])})]))"
 
 
 @rule(
@@ -81,19 +70,6 @@ def most_of_all(t: Text, m: re.Match[str]) -> str:
     return f"Not(Exists([Player, Not(Among({who})), {as_much}]))"
 
 
-@first_rule(
-    r"((?:you )?(?:draw|gain|create) [^.,]+?) if (that player (?:has|controls) more [^.,]+? than each other player)"
-)
-def if_most_of_all(t: Text, m: re.Match[str]) -> list[str]:
-    does = listing(t.clause(m[1].removeprefix("you ")))
-    return [f"If(cond: {t.condition(m[2])}, then: {does})"]
-
-
-@more("condition", r"your life total is greater than your starting life total")
-def above_the_start(t: Text, m: re.Match[str]) -> str:
-    return "Compare(Life(You), Gt, StartingLife)"
-
-
 @more("condition", rf"the player is your opponent and has ({NUM}) or more cards in hand")
 def opponent_with(t: Text, m: re.Match[str]) -> str:
     if "whose: Players" not in t.when:
@@ -101,50 +77,7 @@ def opponent_with(t: Text, m: re.Match[str]) -> str:
     return f"Is(TriggeringPlayer, [Opponent, HasCards(Hand, Ge, {t.amount(m[1])})])"
 
 
-# ---- Counters on this ----
-
-
-@more("each", rf"({COUNTERS}) counter on it")
-@more("value", rf"the number of ({COUNTERS}) counters on it")
-def counters_on_this(t: Text, m: re.Match[str]) -> str:
-    """ "Put a charge counter on this artifact, then draw a card for each charge counter on it"."""
-    word = re.escape(m[1])
-    if t.targets or not re.search(
-        rf"[Pp]ut (?:an?|two|three) {word} counters? on ~, then [^.]*{re.escape(m[0])}",
-        t.cards.about,
-    ):
-        raise Refused(m[0])
-    return f'Counters("{m[1]}", This)'
-
-
 # ---- What each player gave up ----
-
-
-@more("condition", r"you sacrificed an? (creature|permanent|land|artifact|enchantment) this way")
-def you_gave_one(t: Text, m: re.Match[str]) -> str:
-    before = re.split(rf"(?i)if (?:you|that player|they) {m[0][4:]}", t.cards.about)[0]
-    if not re.search(r"(?i)sacrifices? [^.]*(?:\.[^.]*)?$", before) or "discard" in before:
-        raise Refused(m[0])
-    kind = [] if m[1] == "permanent" else t.filters(m[1])
-    return f'Is(Those(Slot("fallen"), {listing([*kind, "ControlledBy(You)"])}), [])'
-
-
-@first_rule(
-    r"if you sacrificed (an? \w+) this way, you may return another ([^.,]*?card) from your graveyard to "
-    r"(your hand|the battlefield)"
-)
-def another_for_it(t: Text, m: re.Match[str]) -> list[str]:
-    """Not the one that you sacrificed."""
-    cond = t.condition(f"you sacrificed {m[1]} this way")
-    slot = t.new_slot()
-    mine = 'Not(Among(Now(Those(Slot("fallen"), [ControlledBy(You)]))))'
-    f = listing(["In(Graveyard)", "OwnedBy(You)", *kind_of(t, m[2]), mine])
-    to = "Hand" if m[3] == "your hand" else "Battlefield"
-    remember(t, pile=None, one=None, taken=())
-    return [
-        f'If(cond: {cond}, then: [Choose(from: {f}, min: N(0), slot: "{slot}"), '
-        f'Move(what: Slot("{slot}"), to: {to})])'
-    ]
 
 
 @more("thing", r"all ([^.,]*?cards) from their graveyard that weren't put there this way")
@@ -348,45 +281,11 @@ def no_hand_size_while(t: Text, m: re.Match[str]) -> list[str]:
 # ---- Compared with what the event was about ----
 
 
-@first_rule(r"return another (target [^.]*?card with lesser mana value [^.]+)")
-def another_lesser_one(t: Text, m: re.Match[str]) -> list[str]:
-    """Another than the one that died, which `lesser_than_that` sees to."""
-    if t.targets or not t.when.startswith("Moves("):
-        raise Refused(m[0])
-    return t.clause(f"return {m[1]}")
-
-
-@more("filters", r"(.+? cards?) with lesser mana value( from your graveyard)?")
-@more("filters", r"(.+?)(?: you don't control| an opponent controls)? with (greater|lesser) power")
-def lesser_than_that(t: Text, m: re.Match[str]) -> list[str]:
-    about = re.match(r"(?:Moves|Sacrifices)\(", t.when or "")
-    if not about or "AnyOf(" in t.when or t.targets:
-        raise Refused(m[0])
-    p = m[0][: m[0].rindex(" with ")]
-    if " mana value" in m[0]:
-        p += m[2] or ""
-        # The other card is meant, whatever its mana value is by now.
-        same = [] if "what: [This]" in t.when else ["Not(Among(Now(Triggering)))"]
-        return [*t.filters(p), "ManaValue(Lt, ManaValue(Triggering))", *same]
-    return [*t.filters(p), f"Power({'Gt' if m[2] == 'greater' else 'Lt'}, Power(Triggering))"]
-
-
 @first_rule(r"if (that creature|it)(?: is|'s) an? ((?:[A-Z]\w+, )+or [A-Z]\w+), ([^.]+)")
 def one_of_those_types(t: Text, m: re.Match[str]) -> list[str]:
     types = [t.subtype(x) for x in re.findall(r"[A-Z]\w+", m[2])]
     cond = f"Is({t.thing(m[1])}, [OneOf({listing(types)})])"
     return [f"If(cond: {cond}, then: {listing(t.clause(m[3]))})"]
-
-
-@more(
-    "filters",
-    r"(.+? cards?(?: (?:from|in) (?:a|your|an opponent's) graveyard)?) that (?:was|were) (?:put there (from (?:their|your) library )?(?:from anywhere )?|(milled) )this turn",
-)
-def put_there_now(t: Text, m: re.Match[str]) -> list[str]:
-    if m[3]:
-        return [*t.filters(m[1]), "Happened(when: Mills(who: Players), during: Turn)"]
-    came = "from: Library, " if m[2] else ""
-    return [*t.filters(m[1]), f"Happened(when: Moves({came}to: Graveyard), during: Turn)"]
 
 
 # ---- Others ----
@@ -520,21 +419,6 @@ def draw_or_burn(t: Text, m: re.Match[str]) -> list[str]:
     return [
         f'May(who: {who}, then: [Draw(who: You)], or_else: [Mill(who: You, count: {n}, slot: "{slot}"), '
         f'LoseLife(who: {who}, amount: ManaValue(Slot("{slot}")))])'
-    ]
-
-
-@more("value", r"the damage dealt to target opponent this turn")
-def hurt_already(t: Text, m: re.Match[str]) -> str:
-    return f"DamageTaken({t.target('target opponent')})"
-
-
-@rule(r"look at a card at random in target player's hand")
-def peek_at_one(t: Text, m: re.Match[str]) -> list[str]:
-    who, slot = t.target("target player"), t.new_slot()
-    remember(t, pile=None, one=None, taken=())
-    return [
-        f'Choose(from: [In(Hand), OwnedBy({who})], random: true, slot: "{slot}")',
-        f'Reveal(what: Slot("{slot}"), to: You)',
     ]
 
 

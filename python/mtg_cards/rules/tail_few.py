@@ -45,19 +45,6 @@ def some_of_the_hand(t: Text, m: re.Match[str]) -> list[str]:
     ]
 
 
-@rule(rf"reveal {SOME} at random from your hand")
-def shown_at_random(t: Text, m: re.Match[str]) -> list[str]:
-    n, slot = how_many(t, m[1], None), t.new_slot()
-    if n == "N(1)":
-        t.it, t.group, t.same = f'Slot("{slot}")', None, None
-    else:
-        t.group = f'Slot("{slot}")'
-    return [
-        f'Choose(from: [In(Hand), OwnedBy(You)], min: {n}, max: {n}, random: true, slot: "{slot}")',
-        f'Reveal(what: Slot("{slot}"))',
-    ]
-
-
 # ---- This and something else ----
 
 FIGHTING = {

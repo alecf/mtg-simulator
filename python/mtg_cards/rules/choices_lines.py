@@ -273,20 +273,6 @@ PARTS: Table = {
         ],
     ),
     # Krothuss, Lord of the Deep
-    "create a tapped and attacking token that's a copy of another target attacking creature. If that creature is a Kraken, Leviathan, "
-    "Octopus, or Serpent, create two of those tokens instead": (
-        "",
-        [f"(what: [{CREATURE}, Attacking, Other])"],
-        [
-            when(
-                'Is(Target(0), [OneOf([Subtype("Kraken"), Subtype("Leviathan"), Subtype("Octopus"), Subtype("Serpent")])])',
-                [
-                    "Create(count: N(2), token: CopyOf(of: Target(0)), tapped: true, combat: Attacking())"
-                ],
-                ["Create(token: CopyOf(of: Target(0)), tapped: true, combat: Attacking())"],
-            )
-        ],
-    ),
     # Experimental Lab // Staff Room
     "manifest dread, then put two +1/+1 counters and a trample counter on that creature": (
         "",
@@ -574,16 +560,6 @@ PARTS: Table = {
         ],
     ),
     # Mirror-Style Master
-    "for each attacking modified creature you control, create a tapped and attacking token that's a copy of that creature. Exile those "
-    "tokens at end of combat": (
-        "",
-        [],
-        [
-            f"Create(token: CopyOf(of: All([{CREATURE}, Attacking, Modified, {MINE}])), tapped: true, "
-            'combat: Attacking(), slot: "it")',
-            f"Delayed(ability: (when: Step(step: EndCombat, whose: Players), body: (effects: [Move(what: {IT}, to: Exile)])))",
-        ],
-    ),
     # March from Velis Vel
     "choose a nonbasic land type. Each land you control of that type becomes a copy of target creature you control until end of turn "
     "and gains haste until end of turn": (

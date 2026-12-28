@@ -6,34 +6,12 @@ from __future__ import annotations
 import re
 
 from ..parse import Refused, Text, listing, more, rule
-from .effects_popular import THEY, sentence
+from .effects_popular import THEY
 
 END = "when: Step(step: End, whose: {})"
 
 
 # ---- More than each other player ----
-
-
-@more(
-    "condition",
-    r"(?:that player|they) (?:has|have|controls?) more (cards in hand|life|[a-z ]+?) than each other player",
-)
-def ahead_of_all(t: Text, m: re.Match[str]) -> str:
-    who = t.that_player
-    if not who or who.startswith("Target("):
-        raise Refused(m[0])
-    each = 'Slot("it")'
-    if m[1] == "cards in hand":
-        number = "HandSize({})"
-    elif m[1] == "life":
-        number = "Life({})"
-    elif "controls" in m[0] or "control " in m[0]:
-        what = t.filters(m[1])
-        number = f"Count(All({listing([*what, 'ControlledBy({})'])}))"
-    else:
-        raise Refused(m[0])
-    others = f"Those(Players, [Player, Not(Among({who}))])"
-    return f"Compare({number.replace('{}', who)}, Gt, Most(of: {others}, each: {number.replace('{}', each)}))"
 
 
 @more("condition", r"you're the defending player")
@@ -47,16 +25,6 @@ def attacks_you(t: Text, m: re.Match[str]) -> str:
         "All([Type(Battle), ProtectedBy(You)])",
     ]
     return f"Is(Triggering, [OneOf({listing(f'AttackingWhom({w})' for w in ways)})])"
-
-
-@rule(r"(create [^.\"]+?) unless that creature's controller pays ((?:\{\w\})+)")
-def make_unless(t: Text, m: re.Match[str]) -> list[str]:
-    """ "That creature" is what attacks, not what would be made."""
-    if t.it != "Triggering" or t.together or t.targets:
-        raise Refused(m[0])
-    return [
-        f'MayPay(who: Controller(Triggering), cost: [Mana("{m[2]}")], or_else: {listing(t.clause(m[1]))})'
-    ]
 
 
 # ---- Returned later ----
@@ -214,27 +182,6 @@ def fame_or_fortune(t: Text, m: re.Match[str]) -> list[str]:
     ]
 
 
-# ---- Halves of libraries ----
-
-
-@rule(
-    r"(target opponent|target player|any number of target players) (?:(exiles) the top half of their library|"
-    r"each (mill) half their library), rounded (up|down)"
-)
-def half_a_library(t: Text, m: re.Match[str]) -> list[str]:
-    if m[1].startswith("any"):
-        t.targets.append("(what: [Player], min: N(0), max: Count(Players))")
-        t.players.append(True)
-        who = f"Target({len(t.targets) - 1})"
-    else:
-        who = t.target(m[1])
-    half = f"Half(of: CardsIn(Library, {THEY}){', up: true' if m[4] == 'up' else ''})"
-    does = f"Mill(who: {THEY}, count: {half})"
-    if m[2]:
-        does = f"Move(what: Top(of: {THEY}, count: {half}), to: Exile)"
-    return [f'ForEach(what: {who}, slot: "they", do: [{does}])']
-
-
 # ---- What was sacrificed or discarded by them ----
 
 
@@ -279,20 +226,3 @@ def better_with(t: Text, m: re.Match[str]) -> list[str]:
     hand = f"May(then: [Move(what: {card}, to: Hand)])"
     field = f"May(then: [Move(what: {card}, to: Battlefield)], or_else: [{hand}])"
     return [f'If(cond: Is(Triggering, [Subtype("{m[2]}")]), then: [{field}], or_else: [{hand}])']
-
-
-@rule(
-    r"return a land you control to its owner's hand\. If another (\w+) was returned this way, ([^.\"]+)"
-)
-def another_went(t: Text, m: re.Match[str]) -> list[str]:
-    kind = t.filters(m[1])
-    state = t.copy()
-    then = state.effects(sentence(m[2]), new=False)
-    if len(state.targets) != len(t.targets):
-        raise Refused(m[0])
-    was = f'Is(Slot("land"), {listing([*kind, "Other"])})'
-    return [
-        'Choose(from: [Type(Land), ControlledBy(You)], slot: "land")',
-        'Move(what: Slot("land"), to: Hand)',
-        f"If(cond: {was}, then: {listing(then)})",
-    ]

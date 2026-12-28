@@ -582,14 +582,6 @@ SINGLE: dict[str, tuple[list[str], list[str]]] = {
             f"Move(what: Those({ONE}, [Type(Creature), In(Library)]), to: Hand)",
         ],
     ),
-    "choose target creature. Exile the top card of your library. You may have ~ deal damage to that creature equal to the exiled "
-    "card's mana value. If you don't, you may play that card until end of turn": (
-        ["(what: [Type(Creature)])"],
-        [
-            'Move(what: Top(), to: Exile, slot: "it")',
-            f"May(then: [Damage(to: Target(0), amount: ManaValue({IT}))], or_else: [Rules(rules: [MayPlay(what: {IT})])])",
-        ],
-    ),
     "discard all the cards in your hand, then draw that many cards. You may choose an artifact or creature card with mana value 1 "
     "you discarded this way, then do the same for artifact or creature cards with mana values 2 and 3. Return those cards to the "
     "battlefield": (
@@ -659,15 +651,6 @@ SINGLE: dict[str, tuple[list[str], list[str]]] = {
         [
             "Mill(who: You, count: N(2))",
             "If(cond: Is(Target(0), [ManaValue(Le, CardsIn(Graveyard, You))]), then: [Destroy(Target(0))])",
-        ],
-    ),
-    "choose up to four target cards in your graveyard. If you control a Bolas planeswalker, return those cards to your hand. "
-    "Otherwise, an opponent chooses two of them. Leave the chosen cards in your graveyard and put the rest into your hand": (
-        [f"(what: [In(Graveyard), {MINE}], min: N(0), max: N(4))"],
-        [
-            'If(cond: Exists([Type(Planeswalker), Subtype("Bolas"), ControlledBy(You)]), then: [Move(what: Target(0), to: Hand)], '
-            f"or_else: [{OPPONENT}, Choose(who: {PLAYER}, from: [In(Graveyard), Among(Target(0))], min: N(2), max: N(2), "
-            f'slot: "one"), Move(what: Those(Target(0), [Not(Among({ONE}))]), to: Hand)])',
         ],
     ),
     "the owner of target nonenchantment permanent shuffles it into their library, then exiles the top card of their library. If "
@@ -964,12 +947,6 @@ SINGLE: dict[str, tuple[list[str], list[str]]] = {
             f'Move(what: Top(of: Target(0), count: X), to: Exile, slot: "it"), CastFree(what: {IT}, any_number: true, play: true)'
         ],
     ),
-    "its controller may pay 1 life. If they do, they draw a card": (
-        ["when Damage(source: "],
-        [
-            "MayPay(who: Controller(Triggering), cost: [Life(N(1))], then: [Draw(who: Controller(Triggering))])"
-        ],
-    ),
     "put a creature card from any graveyard onto the battlefield under your control. When that creature dies, its owner loses the "
     "game": (
         [],
@@ -1010,21 +987,6 @@ SINGLE: dict[str, tuple[list[str], list[str]]] = {
             f'Note(what: Controller({ONE}), slot: "player"), '
             f'Note(what: TopUntil(of: {PLAYER}, what: [Type(Creature)]), slot: "top"), Reveal(what: {TOP}), '
             f"Move(what: Those({TOP}, [Type(Creature)]), to: Battlefield, under: Player({PLAYER})), Shuffle(who: {PLAYER})])",
-        ],
-    ),
-    "target attacking creature can't be blocked this turn. It connives. Then choose another attacking creature with lesser power. "
-    "That creature gains double strike until end of turn": (
-        ["(what: [Type(Creature), Attacking])"],
-        [
-            "Rules(rules: [Cant(what: Block(whom: [Among(Target(0))]))]), Act(act: Connive, what: Target(0))",
-            "Choose(from: [Type(Creature), Attacking, Not(Among(Target(0))), Power(Lt, Power(Target(0)))], "
-            f'slot: "one"), Lasting(what: {ONE}, does: [Gain([Keyword(DoubleStrike)])])',
-        ],
-    ),
-    "choose target creature you don't control. Each creature you control deals damage equal to its power to that creature": (
-        ["(what: [Type(Creature), Not(ControlledBy(You))])"],
-        [
-            'Damage(source: All([Type(Creature), ControlledBy(You)]), to: Target(0), amount: Power(Slot("source")))'
         ],
     ),
     "starting with the next opponent in turn order, each opponent chooses a creature card in your graveyard that hasn't been "
@@ -1154,16 +1116,6 @@ SINGLE: dict[str, tuple[list[str], list[str]]] = {
             "Cant(what: Block(what: [This], whom: [Not(Has(Flying))]))]))",
         ],
     ),
-    "draw a card, then exile a card from your hand. If cards with five or more different mana values are exiled with ~, you gain "
-    "5 life, untap ~, and transform it": (
-        [],
-        [
-            f'Draw(who: You), Choose(from: [In(Hand), {MINE}], slot: "one"), Move(what: {ONE}, to: Exile, slot: "exiled"), '
-            'Link("exiled")',
-            'If(cond: Compare(Different(ManaValue, Those(Linked("exiled"), [In(Exile)])), Ge, N(5)), '
-            "then: [GainLife(who: You, amount: N(5)), Untap(This), Transform(This)])",
-        ],
-    ),
     "search your library for up to four creature cards with different powers and reveal them. An opponent chooses two of those "
     "cards. Shuffle the chosen cards into your library and put the rest into your hand": (
         [],
@@ -1171,13 +1123,6 @@ SINGLE: dict[str, tuple[list[str], list[str]]] = {
             'Search(what: [Type(Creature)], max: N(4), reveal: true, together: [Different(Power)], slot: "all")',
             f"{OPPONENT}, Choose(who: {PLAYER}, from: [In(Library), Among({ALL})], min: N(2), max: N(2), "
             f'slot: "one"), Move(what: Those({ALL}, [Not(Among({ONE}))]), to: Hand), Shuffle()',
-        ],
-    ),
-    "choose any number of creatures with different powers. Those creatures gain double strike until end of turn": (
-        [],
-        [
-            f'Choose(from: [Type(Creature)], min: N(0), max: {MANY}, together: [Different(Power)], slot: "one"), '
-            f"Lasting(what: {ONE}, does: [Gain([Keyword(DoubleStrike)])])",
         ],
     ),
     "roll two d10 and choose one result. Return a creature card from your graveyard to the battlefield with a number of +1/+1 "

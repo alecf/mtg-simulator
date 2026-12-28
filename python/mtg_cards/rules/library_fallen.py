@@ -10,17 +10,8 @@ from __future__ import annotations
 import re
 from copy import deepcopy
 
-from ..parse import NAMED_LATER, NUM, Refused, Text, listing, more
-from .library import (
-    FALLEN,
-    Cards,
-    closing,
-    fallen_from,
-    first_rule,
-    innermost,
-    kind_of,
-    remember,
-)
+from ..parse import NAMED_LATER, Refused, Text, listing, more
+from .library import FALLEN, closing, fallen_from, first_rule, innermost, kind_of
 
 THIS_WAY = r"(?:that (?:was|were) )?put into (a|your|their|its owner's|their owners?'s?) graveyards? this way"
 MADE = 'slot: "fallen"'
@@ -71,7 +62,6 @@ def fallen(t: Text, kind: str, whose_: str) -> str:
     return f"Those({FALLEN}, {listing([*fallen_from(t, whose_), *f])})"
 
 
-@more("value", rf"(?:the number of )?(.+?s) {THIS_WAY}")
 @more("each", rf"(.+?) {THIS_WAY}")
 def how_many_fell(t: Text, m: re.Match[str]) -> str:
     return f"Count({fallen(t, m[1], m[2])})"
@@ -82,29 +72,6 @@ def how_big_they_are(t: Text, m: re.Match[str]) -> str:
     stat = {"power": "Power", "mana value": "ManaValue", "toughness": "Toughness"}[m[2]]
     those = fallen(t, m[3], m[4])
     return f"Highest({stat}, {those})" if m[1] == "greatest" else f"{stat}({those})"
-
-
-@more(
-    "condition",
-    rf"(an?|{NUM} or more|no|that) ([^.,]+?) (?:is|are|was|were) put into (a|your|their|that) graveyards? this way",
-)
-def did_fall(t: Text, m: re.Match[str]) -> str:
-    n, kind = m[1], m[2]
-    if n == "that":
-        # The one that this was done to.
-        if len(t.targets) != 1 or any(t.players) or "max" in t.targets[0]:
-            raise Refused(m[0])
-        return f"Is(Those(Now(Target(0)), [In(Graveyard)]), {listing([] if kind != 'creature card' else ['Not(Token)', 'Type(Creature)'])})"
-    those = fallen(t, kind, m[3])
-    last = len(t.targets) - 1
-    objects = [i for i, x in enumerate(t.players) if not x]
-    if n in ("a", "an") and objects == [last] and "max" not in t.targets[last]:
-        card = Cards(f"Now(Target({last}))", False, "Graveyard", "", "moved")
-        remember(t, pile=None, taken=(), one=card, fresh=True)
-    if n in ("a", "an", "no"):
-        return f"Not(Is({those}, []))" if n == "no" else f"Is({those}, [])"
-    cmp, value = t.how_many(n)
-    return f"Compare(Count({those}), {cmp}, {value})"
 
 
 @first_rule(rf"for each ([^,]+?) {THIS_WAY}, (?:its|that \w+'s) (controller|owner) ([^.]+)")
@@ -128,8 +95,3 @@ def each_that_fell(t: Text, m: re.Match[str]) -> list[str]:
         f'ForEach(what: Slot("fallen"), slot: "{slot}", do: '
         f"[If(cond: Is(Now({one}), {listing(f)}), then: {listing(done)})])"
     ]
-
-
-@more("thing", rf"(?:each|all|the) (.+?) {THIS_WAY}")
-def all_that_fell(t: Text, m: re.Match[str]) -> str:
-    return fallen(t, m[1], m[2])

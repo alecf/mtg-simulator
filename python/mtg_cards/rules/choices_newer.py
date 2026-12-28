@@ -927,16 +927,6 @@ PARTS: Table = {
         ],
     ),
     # Capital Punishment
-    "starting with you, each player votes for death or taxes. Each opponent sacrifices a creature of their choice for each death vote "
-    "and discards a card for each taxes vote": (
-        "",
-        [],
-        [
-            'Vote(Words(["death", "taxes"]))',
-            f'Sacrifice(who: Opponents, what: [{CREATURE}], count: Stored("death"))',
-            'Discard(who: Opponents, count: Stored("taxes"))',
-        ],
-    ),
     # Fire Lord Ozai, in two parts
     "you may sacrifice another creature. If you do, add an amount of {R} equal to the sacrificed creature's power. Until end of combat, "
     "you don't lose this mana as steps end": (
@@ -1026,15 +1016,6 @@ PARTS: Table = {
         ["Create(token: CopyOf(of: Target(0)), count: N(3))"],
     ),
     # Indulge, and Excess
-    "whenever a creature you control attacks this turn, create a 1/1 green and white Citizen creature token that's tapped and "
-    "attacking": (
-        "",
-        [],
-        [
-            f"Delayed(this_turn: true, ability: (when: Attacks(what: [{CREATURE}, {MINE}]), body: (effects: [Create(token: "
-            f"{token(1, 1, 'Green, White', 'Citizen')}, tapped: true, combat: Attacking())])))"
-        ],
-    ),
     "create a Treasure token for each creature you controlled that dealt combat damage to a player this turn": (
         "",
         [],
@@ -1060,15 +1041,6 @@ PARTS: Table = {
         ],
     ),
     # Estrid, the Masked, in two parts
-    "create a white Aura enchantment token named Mask attached to another target permanent. The token has enchant permanent and umbra "
-    "armor": (
-        "",
-        ["(what: [Other])"],
-        [
-            'Create(token: New(name: Some("Mask"), colors: [White], types: [Enchantment], subtypes: ["Aura"], abilities: [Enchant([]), '
-            "Keyword(UmbraArmor)]), attached: Some(Target(0)))"
-        ],
-    ),
     "return all non-Aura enchantment cards from your graveyard to the battlefield, then do the same for Aura cards": (
         "",
         [],
@@ -1095,14 +1067,6 @@ PARTS: Table = {
         [rules(f"LoyaltyMore(what: [Type(Planeswalker), {MINE}], n: 1)")],
     ),
     # Braids's Frightful Return
-    "target opponent may sacrifice a nonland, nontoken permanent of their choice. If they don't, they lose 2 life and you draw a card": (
-        "",
-        ["(what: [Opponent])"],
-        [
-            f"MayPay(who: Target(0), cost: [Sacrifice(what: [Not({LAND}), Not(Token)])], or_else: [LoseLife(who: Target(0), amount: "
-            "N(2)), Draw(who: You)])"
-        ],
-    ),
     # Fiery Annihilation
     "~ deals 5 damage to target creature. Exile up to one target Equipment attached to that creature. If that creature would die this "
     "turn, exile it instead": (
@@ -1210,19 +1174,6 @@ PARTS: Table = {
             )
         ],
     ),
-    "if ~ is a Detective, it becomes a 3/2 Human Faerie Rogue and gains double strike": (
-        "",
-        [],
-        [
-            when(
-                'Is(This, [Subtype("Detective")])',
-                [
-                    'Lasting(what: This, does: [Subtypes(types: ["Human", "Faerie", "Rogue"]), Base(power: N(3), toughness: N(2)), '
-                    "Gain([Keyword(DoubleStrike)])], until: Forever)"
-                ],
-            )
-        ],
-    ),
     # Will Kenrith
     "target player draws two cards. Until your next turn, instant, sorcery, and planeswalker spells that player casts cost {2} less to "
     "cast": (
@@ -1268,12 +1219,6 @@ PARTS: Table = {
         ],
     ),
     # Too Evil to Stay Dead
-    "choose target creature card in your graveyard with mana value 4 or less. If this spell was cast using teamwork, instead choose "
-    "target creature card in your graveyard. Return the chosen card to the battlefield": (
-        "",
-        [f'(what: [{YARD}, {CREATURE}, ManaValue(Le, If(Paid("Teamwork"), N(1000), N(4)))])'],
-        ["Move(what: Target(0), to: Battlefield)"],
-    ),
     # Nick Fury, Agent of S.H.I.E.L.D.
     "look at the top seven cards of your library. You may put a Hero, Equipment, or Vehicle card from among them onto the battlefield. "
     "If it's a double-faced card, you may transform it. Put the rest on the bottom of your library in a random order": (
@@ -1298,11 +1243,6 @@ PARTS: Table = {
         ["Lasting(what: This, does: [Gain([Static(what: [This], does: [Base(power: HandSize(You))])])])"],
     ),
     # Unexpectedly Absent
-    "put target nonland permanent into its owner's library just beneath the top X cards of that library": (
-        "",
-        [f"(what: [Not({LAND})])"],
-        ["Move(what: Target(0), to: Library, beneath: {X})"],
-    ),
     # Rowan Kenrith
     'target player gets an emblem with "Whenever you activate an ability that isn\'t a mana ability, copy it. You may choose new targets '
     'for the copy."': (
@@ -1407,29 +1347,6 @@ PARTS: Table = {
             'Move(what: Top(count: N(2)), to: Exile, slot: "all")',
             f'Choose(from: [In(Exile), Among({ALL})], slot: "it")',
             rules(f"MayPlay(what: {IT})"),
-        ],
-    ),
-    "choose target creature an opponent controls. Whenever you attack this turn, ~ deals damage equal to the number of attacking "
-    "creatures to that creature": (
-        "",
-        [f"(what: [{CREATURE}, ControlledBy(Opponents)])"],
-        [
-            'Note(what: Target(0), slot: "it")',
-            f"Delayed(this_turn: true, ability: (when: {ATTACKED}, body: (effects: [Damage(to: {IT}, amount: Count(All([{CREATURE}, "
-            "Attacking])))])))",
-        ],
-    ),
-    'you get an emblem with "Whenever you cast a red instant or sorcery spell, copy it twice. You may choose new targets for the '
-    'copies."': (
-        "",
-        [],
-        [
-            "Emblem(abilities: ["
-            + triggered(
-                f"Casts(who: You, what: [Color(Red), {CARDS}])",
-                "Copy(what: Triggering, count: N(2), new_targets: true)",
-            )
-            + "])"
         ],
     ),
 }  # fmt: skip

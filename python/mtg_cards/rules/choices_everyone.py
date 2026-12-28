@@ -125,9 +125,6 @@ def power_of_theirs(t: Text, m: re.Match[str]) -> list[str]:
     return [f"Damage(to: Opponents, amount: Power({was}))"]
 
 
-# ---- One thing or the other ----
-
-
 # ---- Around the table until nobody wants to ----
 
 

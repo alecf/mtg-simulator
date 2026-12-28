@@ -66,19 +66,6 @@ def most_drawn(t: Text, m: re.Match[str]) -> str:
     return f'Most(of: {who}, each: HowOften(when: Draws(who: Slot("it"))))'
 
 
-@more("value", r"the greatest number of creatures you control that have a creature type in common")
-def most_of_a_type(t: Text, m: re.Match[str]) -> str:
-    return "MostOfOneType(All([Type(Creature), ControlledBy(You)]))"
-
-
-@more(
-    "value",
-    r"the total (?:amount of )?life (?:lost by your opponents|your opponents (?:have )?lost) this turn",
-)
-def their_losses(t: Text, m: re.Match[str]) -> str:
-    return "LifeLost(Opponents)"
-
-
 @more("value", r"the (?:total )?(?:amount of )?damage dealt to your opponents this turn")
 def their_damage(t: Text, m: re.Match[str]) -> str:
     return "DamageTaken(Opponents)"

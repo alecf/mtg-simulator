@@ -25,11 +25,6 @@ def permanent_or_suspended(t: Text, m: re.Match[str]) -> list[str]:
     return [f"OneOf([AllOf({listing(['In(Battlefield)', *one])}), AllOf({listing(other)})])"]
 
 
-@more("thing", r"each (permanent.*?) and each (suspended card.*)")
-def each_of_both(t: Text, m: re.Match[str]) -> str:
-    return f"All({listing(t.filters(f'{m[1]} or {m[2]}'))})"
-
-
 @more("each", r"([^,.]+?) and each ((?:other )?[^,.]+)")
 def of_both(t: Text, m: re.Match[str]) -> str:
     return f"Sum([{t.copy().each(m[1])}, {t.copy().each(m[2])}])"
@@ -40,7 +35,6 @@ def remove_and_exile(t: Text, m: re.Match[str]) -> Costs:
     return [f'RemoveCounters(kinds: ["time"]{count(m[1])})', "Exile(what: [This])"], HERE
 
 
-@rule(rf"(you may )?exile (.+?) and put ({NUM} time counters) on (?:it|that card)({GAINS})")
 @rule(rf"(you may )?exile (~|it) with ({NUM} time counters) on it({GAINS})")
 def exile_and_suspend(t: Text, m: re.Match[str]) -> list[str]:
     gains = ". If it doesn't have suspend, it gains suspend"

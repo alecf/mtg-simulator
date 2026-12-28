@@ -99,20 +99,6 @@ def others_become(t: Text, m: re.Match[str]) -> list[str]:
     return [found.replace("BecomeCopy(", f"BecomeCopy(what: All({what}), ", 1)]
 
 
-@rule(
-    r"(it|that creature|target [^.,]+?) deals damage equal to its power to each other creature"
-    r"( and each (player|opponent))?"
-)
-def hits_the_others(t: Text, m: re.Match[str]) -> list[str]:
-    one = t.thing(m[1])
-    if not one.startswith("Target("):
-        raise Refused(m[0])
-    to = f"All([Type(Creature), Not(Among({one}))])"
-    if m[2]:
-        to = f"Each([{to}, {m[3].title()}s])"
-    return [f"Damage(source: {one}, to: {to}, amount: Power({one}))"]
-
-
 # ---- Kinds ----
 
 PERMANENTS = ["artifact", "battle", "creature", "enchantment", "land", "planeswalker"]
@@ -276,23 +262,6 @@ def as_much_as_rolled(t: Text, m: re.Match[str]) -> list[str]:
     if m[3]:
         return ['Damage(to: You, amount: Stored("roll"))']
     return ['LoseLife(who: You, amount: Stored("roll"))']
-
-
-@more("condition", rf"you've rolled (an?|{NUM} or more dice)(?: (\d+))? this turn")
-def rolled_now(t: Text, m: re.Match[str]) -> str:
-    if (m[1] in ("a", "an")) != bool(m[2]):
-        raise Refused(m[0])
-    if m[2]:
-        return f"Happened(when: Rolls(who: You, result: {m[2]}))"
-    return f"Compare(HowOften(when: Rolls(who: You)), Ge, {number(m[1].split()[0])})"
-
-
-@more("event", r"you roll an? (\d+) or higher")
-def rolls_high(t: Text, m: re.Match[str]) -> str:
-    high = f"Compare(TriggeringAmount, Ge, N({m[1]}))"
-    if high not in t.provided:
-        t.provided.append(high)
-    return "Rolls(who: You)"
 
 
 @more("condition", r"the roll was (\d+) or higher")
