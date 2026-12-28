@@ -479,6 +479,12 @@ impl Game {
                 };
                 objects.filter_map(source).collect()
             }
+            Ref::Past { when, during } => self.happened_to(when, *during, s),
+            Ref::ControllerThen { of, when } => {
+                let objects = self.refs(of, s).into_iter().filter_map(Entity::object);
+                let who = objects.filter_map(|o| self.controller_then(o, when, s));
+                who.map(Entity::Player).collect()
+            }
             Ref::AttachedTo(r) => {
                 let objects = self.refs(r, s).into_iter().filter_map(Entity::object);
                 objects.flat_map(|o| self.attached_to(o)).map(Entity::Object).collect()
@@ -652,6 +658,10 @@ impl Game {
                 let owners = self.ref_players(r, s);
                 owners.into_iter().map(|p| self.zone(*zone, p).len() as i32).sum()
             }
+            Value::GreatestNoted => self
+                .object(s.source)
+                .and_then(|o| o.noted.filter(|(turn, _)| *turn == self.turn.number))
+                .map_or(0, |(_, n)| n),
             Value::Targets => self.object(s.source).map_or(0, |o| targets_of(o).count() as i32),
             Value::XOf(r) => objects(r, &|o| self.x_of(o)),
             // Whatever has become of them. [CR 608.2i]
