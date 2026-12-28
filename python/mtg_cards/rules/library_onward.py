@@ -147,6 +147,20 @@ LINES: dict[str, list[str]] = {
             'Move(what: Slot("old"), to: Exile), Attach(what: This, to: Slot("new"))])',
         )
     ],
+    # Mavinda, Students' Advocate
+    "{0}: You may cast target instant or sorcery card from your graveyard this turn. If that spell doesn't target a creature you control, it costs {8} "
+    "more to cast this way. If that spell would be put into your graveyard, exile it instead. Activate only once each turn.": [
+        activated(
+            'Mana("{0}")',
+            f'Note(what: Target(0), slot: "it"), Rules(rules: [MayPlay(what: {IT}, from: Graveyard, name: "mavinda"), '
+            f"CostChange(of: Spells(cast_by: You, what: [Among(Now({IT})), Not(Targets([In(Battlefield), {CREATURE}, ControlledBy(You)]))], "
+            'paid: "mavinda"), by: More([Mana("{8}")])), '
+            f'Replace(would: Move(what: [Among(Now({IT})), PaidFor("mavinda")], from: Stack, to: Graveyard), '
+            "does: [To(zone: Exile)])])",
+            targets=f"(what: [{INSTANT}, {YARD}])",
+            more="per_turn: 1, ",
+        )
+    ],
     # Hierophant Bio-Titan
     "As an additional cost to cast this spell, you may remove any number of +1/+1 counters from among creatures you control. This spell costs {2} less to cast for each "
     "counter removed this way.": [

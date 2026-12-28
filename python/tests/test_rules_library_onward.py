@@ -187,6 +187,30 @@ GAMES: dict[str, tuple[str, str]] = {
         = me hand Shock
     """,
     ),
+    "for eight more": (
+        "Mavinda, Students' Advocate",
+        """
+        me: Mavinda, Students' Advocate
+        me graveyard: Shock
+        = me cant cast Shock
+        activate Mavinda, Students' Advocate
+        cast Shock -> opp
+        = me untapped 11
+        = me exile Shock
+        = opp life 18
+    """,
+    ),
+    "for a friend": (
+        "Mavinda, Students' Advocate",
+        """
+        me: Mavinda, Students' Advocate
+        me graveyard: Giant Growth
+        activate Mavinda, Students' Advocate
+        cast Giant Growth -> Mavinda, Students' Advocate
+        = me untapped 19
+        = Mavinda, Students' Advocate 5/6
+    """,
+    ),
     "any number of counters": (
         "Hierophant Bio-Titan",
         """
