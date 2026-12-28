@@ -1,0 +1,12 @@
+// Sengir, the Dark Baron | 81339e59
+// untested: that needs a third player: test_rules_engine4_1
+(name: "Sengir, the Dark Baron", mana_cost: "{4}{B}{B}", supertypes: [Legendary], types: [Creature], subtypes: ["Vampire", "Noble"], power: 4, toughness: 4, abilities: [Keyword(Flying), Triggered(when: Moves(what: [Type(Creature), Other], from: Battlefield, to: Graveyard), body: (effects: [PutCounters(kind: "+1/+1", count: N(2), on: This)])), Triggered(when: Loses(who: [Player, Not(Among(You))]), body: (effects: [GainLife(who: You, amount: AsTurnBegan(Life(TriggeringPlayer)))])), Keyword(Partner)])
+
+- another creature dies
+me: Sengir, the Dark Baron
+me hand: Shock; Shock
+opp: Memnite
+me lands: 2 Mountain
+cast Shock -> Memnite
+= Sengir, the Dark Baron +1/+1 2
+= Sengir, the Dark Baron 6/6

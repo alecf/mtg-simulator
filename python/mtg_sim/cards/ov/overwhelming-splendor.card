@@ -1,0 +1,13 @@
+// Overwhelming Splendor | 47b4b9c8
+(name: "Overwhelming Splendor", mana_cost: "{6}{W}{W}", types: [Enchantment], subtypes: ["Aura", "Curse"], abilities: [Enchant([Player]), Static(what: [Type(Creature), ControlledBy(Host(This))], does: [LoseAbilities, Base(power: N(1), toughness: N(1))]), Cant(what: Use(Abilities(activated_by: Host(This), mana: false, but_loyalty: true)))])
+
+- no abilities but for mana and loyalty
+me hand: Overwhelming Splendor
+opp: Serra Angel; Rod of Ruin; Mind Stone; Ajani Goldmane (loyalty 4)
+cast Overwhelming Splendor -> opp
+= Serra Angel 1/1
+= Serra Angel lacks flying
+to opp main
+= opp cant activate Rod of Ruin
+opp activate Ajani Goldmane #1
+= opp life 22

@@ -1,0 +1,30 @@
+// Heart of Bogardan | fd51d04a
+(name: "Heart of Bogardan", mana_cost: "{2}{R}{R}", types: [Enchantment], abilities: [Named(word: CumulativeUpkeep, cost: [Mana("{2}")]), Triggered(when: UpkeepPaid(what: [This], paid: false), body: (targets: [(what: [OneOf([Player, Type(Planeswalker)])])], effects: [Damage(to: Each([Target(0), All([Type(Creature), ControlledBy(Each([Target(0), Controller(Target(0))]))])]), amount: Sum([Times(2, Counters("age", This)), N(-2)]))]))])
+
+- not paid with three age counters
+me: Heart of Bogardan (age 2)
+opp: Hill Giant; Craw Wurm; Mahamoti Djinn
+me life: 20
+start: opp end
+to my main -> no; opp
+= opp life 16
+= opp graveyard Hill Giant; Craw Wurm
+= Mahamoti Djinn damage 4
+= me board none
+
+- a planeswalker, and its controller's creatures
+me: Heart of Bogardan (age 1); Grizzly Bears
+opp: Jace Beleren (loyalty 5); Memnite
+start: opp end
+to my main -> no; Jace Beleren
+= Jace Beleren loyalty 3
+= opp board Jace Beleren
+= opp life 20
+= me board Grizzly Bears
+
+- paid
+me: Heart of Bogardan
+start: opp end
+to my main -> yes
+= opp life 20
+= me board Heart of Bogardan

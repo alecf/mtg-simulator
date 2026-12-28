@@ -2663,7 +2663,8 @@ impl Game {
         // While something is being cast or activated, nobody sees a card that is drawn.
         // [CR 121.8]
         let unseen = cause == MoveCause::Draw && self.is_announcing();
-        let known_by = if is_shown(0) { PlayerSet::ALL } else { known_by };
+        let shown = is_shown(0) || cause == MoveCause::Draw && self.reveals_drawn(owner);
+        let known_by = if shown { PlayerSet::ALL } else { known_by };
         let (known_by, face_down) = if unseen {
             self.unseen.push(new);
             let chars = Arc::new(Chars::none());
@@ -2945,7 +2946,7 @@ impl Game {
     pub(crate) fn can_take(&self, obj: ObjId, deathtouch: bool) -> Option<u32> {
         let c = self.chars(obj);
         let of = |t, n: Option<i32>| c.is(t).then_some(n.unwrap_or(0).max(0) as u32);
-        let toughness = of(CardType::Creature, c.toughness).map(|n| {
+        let toughness = c.is(CardType::Creature).then(|| self.lethal_to(obj)).map(|n| {
             let left = n.saturating_sub(self.obj(obj).damage);
             if deathtouch { left.min(1) } else { left }
         });

@@ -6,6 +6,10 @@ What is expected here was written from the texts and the rules, not from the def
 
 import json
 
+import mtg_sim
+from mtg_playtest import script
+from mtg_playtest.decks import Imported
+from mtg_playtest.session import Session
 from mtg_sim import _native
 from test_rules_tail_three_players import WHO, Trio
 
@@ -60,7 +64,7 @@ def test_territorial_hellkite() -> None:
 def test_keen_eared_sentry() -> None:
     """An opponent ventures once each turn; its controller as often as they like."""
     for board, room in (("Keen-Eared Sentry", 1), ("", 2)):
-        t = Trio("", board, "", hand="2 Veteran Dungeoneer")
+        t = Trio("", board, "", hand="2 Veteran Dungeoneer", lands="6 Plains")
         for _ in range(2):
             t.act("me", "cast", "Veteran Dungeoneer")
         entered = [a for a in t.asked if a in ("me Dungeon", "me Room")]
@@ -124,3 +128,37 @@ def test_avenge() -> None:
         on(t, "right", "Upkeep")
         on(t, "me", "PrecombatMain")
         assert bool(t.options(0, "cast", "Avenge")) == (whom == "me")
+
+
+class WithLosers(Trio):
+    """A game of four in which so many of the last players lose at once."""
+
+    def __init__(self, mine: str, left: str, hand: str, lost: int) -> None:
+        self.asked, self.lines = [], []
+        sides = [
+            mtg_sim.Side(
+                [*(["Mountain"] * 4 if p == 0 else []), *script.permanents(board, {})],
+                hand=script.listed(hand) if p == 0 else [],
+                library={"Wastes": 30},
+                life=0 if p >= 4 - lost else 20,
+            )
+            for p, board in enumerate((mine, left, "", ""))
+        ]
+        position = mtg_sim.Position(sides, step="PrecombatMain", ordered=True)
+        self.session = Session(
+            Imported(), ("human",) * 4, seed=1, position=position, stop_always=True, ask_all=True
+        )
+
+
+def test_hot_pursuit() -> None:
+    """Only once two have lost: what is goaded or suspected, untapped and with haste."""
+    for lost in (1, 2):
+        t = WithLosers("", "Hill Giant (tapped); Memnite", "Hot Pursuit", lost)
+        t.act("me", "cast", "Hot Pursuit", "Hill Giant")
+        on(t, "me", "BeginCombat")
+        assert ("Hill Giant" in t.board("me")) == (lost == 2)
+        assert "Memnite" in t.board("left")
+        if lost == 2:
+            assert not t.the("Hill Giant")["tapped"]
+            t.attack_with(("Hill Giant", "left"))
+            assert t.life()[1] == 17

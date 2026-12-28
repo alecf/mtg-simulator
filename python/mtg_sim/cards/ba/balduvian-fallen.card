@@ -1,0 +1,12 @@
+// Balduvian Fallen | a0a0c9e4
+// despite: the colors are named
+(name: "Balduvian Fallen", mana_cost: "{3}{B}", types: [Creature], subtypes: ["Zombie"], power: 3, toughness: 5, abilities: [Named(word: CumulativeUpkeep, cost: [Mana("{1}")]), Triggered(when: UpkeepPaid(what: [This], paid: true), body: (effects: [Lasting(what: This, does: [Boost(power: TriggeringMana([Black, Red]))])]))])
+
+- black and red mana count
+me: Balduvian Fallen (age 2)
+me lands: Swamp; Mountain; Island
+start: opp end
+to my main -> yes
+= Balduvian Fallen 5/5
+to opp main
+= Balduvian Fallen 3/5
