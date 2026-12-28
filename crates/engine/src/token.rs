@@ -221,6 +221,7 @@ impl Predefined {
                 to_all: false,
                 least: None,
                 per_turn: None,
+                once: false,
                 do_once: false,
                 provided: None,
             }))
@@ -386,6 +387,7 @@ impl Predefined {
             Predefined::Junk => {
                 let exile = Effect::Move {
                     remembers: vec![],
+                    flipped: false,
                     tied_to: None,
                     still: false,
                     combat: None,
@@ -441,6 +443,7 @@ impl Predefined {
                 };
                 let put = Effect::Move {
                     remembers: vec![],
+                    flipped: false,
                     tied_to: None,
                     still: false,
                     combat: None,

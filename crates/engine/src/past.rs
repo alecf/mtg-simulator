@@ -46,6 +46,7 @@ impl Event {
                 | Event::Link { .. }
                 | Event::Arrange { .. }
                 | Event::Cease { .. }
+                | Event::Voted { .. }
                 | Event::Used { .. }
                 | Event::CreateDelayed(_)
                 | Event::CreateReturn(_)
@@ -143,6 +144,9 @@ impl When {
             | When::State(_)
             | When::Triggers(_)
             | When::TriggersOwn(_)
+            | When::FinalChapterTriggers { .. }
+            | When::Resolves { .. }
+            | When::Voted
             | When::Room { .. }
             | When::UnlocksThis { .. } => false,
             _ => true,

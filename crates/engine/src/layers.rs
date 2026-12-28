@@ -9,7 +9,7 @@ use crate::{
     calm::Looks,
     card::{
         Ability, Affected, Cant, Chosen, Condition, Cost, Except, Filter, HandSize, Keyword,
-        Modify, Ref, Slot, Stat, Static, Until, Value,
+        Modify, Ref, Slot, Stat, Static, Until, Value, When,
     },
     eval::{Paying, Scope},
     event::Event,
@@ -148,6 +148,8 @@ pub enum Lasts {
     /// Until a player planeswalks, or does so away from a plane. [CR 901.11]
     UntilPlaneswalk,
     OnPlane,
+    /// Until this happens.
+    UntilEvent(Box<When>),
     Forever,
 }
 
@@ -175,6 +177,9 @@ pub struct Lasting {
     /// What its controller may pay to end it. [CR 116.2c]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub end: Option<Vec<Cost>>,
+    /// Who may, if that is somebody else.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub end_by: Option<Ref>,
 }
 impl Lasting {
     /// Whether what it is on can enchant something because of it. [CR 303.4f]
@@ -972,10 +977,40 @@ impl Game {
                 let is = |o: &ObjId| self.obj(*o).zone == Zone::Exile;
                 self.ref_objects(r, s).into_iter().find(is).map(Lasts::UntilCast)
             }
+            Until::Event(when) => Some(Lasts::UntilEvent(when.clone())),
             Until::Planeswalk => Some(Lasts::UntilPlaneswalk),
             Until::LeavesPlane => Some(Lasts::OnPlane),
             Until::Forever => Some(Lasts::Forever),
         }
+    }
+    /// End what lasts until one of these events. Whether there was any.
+    pub(crate) fn end_until(&mut self, events: &[Event]) -> bool {
+        let over = |e: &Lasting| match &e.lasts {
+            Lasts::UntilEvent(when) => when
+                .parts()
+                .iter()
+                .any(|w| events.iter().any(|x| !self.causes(w, x, events, &e.scope).is_empty())),
+            _ => false,
+        };
+        let over: Vec<bool> = self.lasting.iter().map(over).collect();
+        let mut each = over.iter();
+        self.lasting.retain(|_| !each.next().copied().unwrap_or(false));
+        over.contains(&true)
+    }
+    /// What has goaded it doesn't do so any more. What else those effects do goes on.
+    pub(crate) fn end_goading(&mut self, obj: ObjId) {
+        let goads = |e: &Lasting| e.does.contains(&Modify::Goaded) && e.on.contains(&obj);
+        let mut rest = vec![];
+        for e in self.lasting.iter_mut().filter(|e| goads(e)) {
+            if e.does.len() > 1 {
+                let does = e.does.iter().filter(|m| **m != Modify::Goaded).cloned().collect();
+                rest.push(Lasting { on: vec![obj], does, ..e.clone() });
+            }
+            e.on.retain(|o| *o != obj);
+        }
+        self.lasting.retain(|e| !e.on.is_empty() || !e.does.contains(&Modify::Goaded));
+        self.lasting.extend(rest);
+        self.lasting.sort_by_key(|e| e.timestamp);
     }
     /// What something is for as long as a condition holds that is about to begin to.
     pub(crate) fn lasting_while(
@@ -1054,6 +1089,7 @@ impl Game {
             lasts,
             marker: 0,
             end: None,
+            end_by: None,
         }))]
     }
     /// Effects about the next spell of a player begin with this one if it is like that.
@@ -1089,6 +1125,7 @@ impl Game {
                 lasts: Lasts::Forever,
                 marker: 0,
                 end: None,
+                end_by: None,
             })
         });
         gains.collect()
@@ -1170,6 +1207,7 @@ impl Game {
                     lasts: lasts.clone(),
                     marker: 0,
                     end: None,
+                    end_by: None,
                 }),
             }
         }

@@ -6,7 +6,7 @@ use crate::{
     eval::{Paying, Scope},
     kinds::Has,
     state::{Game, Zone, is_paid_as, paid_as},
-    types::{ColorSet, Entity, EnumSet, ManaCost, ManaSymbol, ManaType, ObjId, PlayerId},
+    types::{ColorSet, Entity, EnumSet, Flag, ManaCost, ManaSymbol, ManaType, ObjId, PlayerId},
     words::Word,
 };
 use serde::{Deserialize, Serialize};
@@ -319,17 +319,47 @@ impl Game {
                 }
             }
         }
+        let mut rest_colorless = None;
         for w in self.working(&[Has::AnyMana]) {
-            let Ability::AnyMana { of, colors_only } = w.ability else { continue };
+            let Ability::AnyMana { of, colors_only, spent, like, others_colorless } = w.ability
+            else {
+                continue;
+            };
             let applies = w.you == s.you
                 && of.as_ref().is_none_or(|of| self.affects(of, &w.scope(), s, false).is_some());
             for need in mana.iter_mut().filter(|_| applies) {
-                let color = |t: &ManaType| *t != ManaType::Colorless || !colors_only;
-                if let Need::Type(t) = need
-                    && color(t)
-                {
-                    *need = Need::Like(*t);
+                let color = |t: ManaType| t != ManaType::Colorless || !colors_only;
+                let meant = |t: ManaType| color(t) && (like.is_empty() || like.contains(&t));
+                match *need {
+                    Need::Type(t) | Need::Of(t, _) if meant(t) && spent.is_empty() => {
+                        *need = Need::Like(t);
+                    }
+                    Need::Type(t) if meant(t) => {
+                        *need = Need::Of(t, EnumSet::of(spent).union(EnumSet::of(&[t])));
+                    }
+                    Need::Of(t, any) if meant(t) => {
+                        *need = Need::Of(t, any.union(EnumSet::of(spent)));
+                    }
+                    _ => {}
                 }
+            }
+            if applies && *others_colorless {
+                rest_colorless.get_or_insert(EnumSet::of(spent));
+            }
+        }
+        // "Only" is stronger than whatever says "may". [CR 101.2, 609.4b]
+        let Some(spent) = rest_colorless else { return };
+        let others = <ManaType as Flag>::ALL.iter().copied().filter(|t| !spent.contains(*t));
+        let others: EnumSet<ManaType> = others.collect();
+        for need in mana.iter_mut() {
+            match *need {
+                Need::Type(ManaType::Colorless) => {
+                    *need = Need::Of(ManaType::Colorless, others);
+                }
+                Need::Type(t) | Need::Of(t, _) | Need::Like(t) if t != ManaType::Colorless => {
+                    *need = Need::Of(t, spent);
+                }
+                _ => {}
             }
         }
     }

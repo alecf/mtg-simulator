@@ -1,0 +1,12 @@
+// Viashino Bey | aaa48f07
+(name: "Viashino Bey", mana_cost: "{2}{R}{R}", types: [Creature], subtypes: ["Lizard"], power: 4, toughness: 3, abilities: [Must(what: Attack(what: [Type(Creature), ControlledBy(You)], if_attacks: [This]))])
+
+- all come along
+me: Viashino Bey; Furor of the Bitten (on Viashino Bey); Memnite; Gray Ogre
+to main2
+= opp life 11
+
+- another one takes nobody along
+me: Viashino Bey; Juggernaut; Memnite
+to main2
+= opp life 15
