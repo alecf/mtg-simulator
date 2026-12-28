@@ -3,15 +3,14 @@ something is so."""
 
 import re
 
-from ..parse import NUM, Refused, Text, rule
-from .combat import QUANTITY, deal, dealer, whom
+from ..parse import Refused, Text, rule
+from .combat import deal, dealer
 from .combat_life_each import ONE, SEVERAL, THEIRS, for_one, which
 
 WHOSE = rf"(?:{SEVERAL}|each player)(?: who [^,\"]+?)?"
 
 
 @rule(rf"(~|it) deals damage to ({WHOSE}) equal to ([^\"]+)")
-@rule(rf"(~|it) deals X damage to ({WHOSE}), where X is ([^\"]+)")
 def each_their_own(t: Text, m: re.Match[str]) -> list[str]:
     """ "Damage to each player equal to the number of lands they control". The numbers are of what is
     there now: what is dealt to one of them changes nobody else's."""
@@ -46,36 +45,6 @@ def each_deals(t: Text, m: re.Match[str]) -> list[str]:
     return deal(t, source, f"damage equal to their {m[2]} to {m[3]}")
 
 
-@rule(
-    r"(target creature an opponent controls) deals damage equal to its power to (another target|each other) "
-    r"creature that player controls"
-)
-def one_of_theirs(t: Text, m: re.Match[str]) -> list[str]:
-    if t.targets or t.that_player:
-        raise Refused(m[0])
-    source = dealer(t, m[1])
-    theirs = f"ControlledBy(Controller({source}))"
-    if m[2] == "each other":
-        to = f"All([Type(Creature), Not(Among({source})), {theirs}])"
-    else:
-        to = whom(t, "another target creature", source)
-        t.targets[-1] = t.targets[-1].replace("])", f", {theirs}])", 1)
-        if theirs not in t.targets[-1]:
-            t.targets[-1] = f"(what: [Type(Creature), Not(Among({source})), {theirs}])"
-    return [f"Damage(source: {source}, to: {to}, amount: Power({source}))"]
-
-
-@rule(r"[Tt]his spell deals ([^\"]+)")
-def this_spell(t: Text, m: re.Match[str]) -> list[str]:
-    if not t.spell:
-        raise Refused(m[0])
-    return t.clause(f"~ deals {m[1]}")
-
-
-@rule(
-    rf"(~ deals ({NUM}) damage to [^.\"]+)\. (?:~|It) deals ({QUANTITY}|X plus \d+) damage"
-    r"(?: to (?:that \w+|it|that creature or planeswalker))? instead if ([^.\"]+)"
-)
 def more_if(t: Text, m: re.Match[str]) -> list[str]:
     """ "It deals 5 damage instead if you control a Spacecraft"."""
     if "target" not in m[1]:

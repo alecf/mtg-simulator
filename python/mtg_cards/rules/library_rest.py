@@ -27,18 +27,6 @@ def hand_of(who: str, *like: str) -> str:
 # ---- Hands ----
 
 
-@first_rule(
-    r"(target (?:player|opponent)) discards (\w+) cards\. If fewer than \2 cards were discarded this way, you draw cards equal to the difference"
-)
-def the_difference(t: Text, m: re.Match[str]) -> list[str]:
-    who, n, slot = t.player(m[1]), t.amount(m[2]), t.new_slot()
-    forget(t)
-    return [
-        f'Discard(who: {who}, count: {n}, slot: "{slot}")',
-        f'Draw(who: You, count: Sum([{n}, Times(-1, Count(Slot("{slot}")))]))',
-    ]
-
-
 @first_rule(r"(target player) chooses a card in their hand and discards the rest")
 def all_but_one(t: Text, m: re.Match[str]) -> list[str]:
     who, slot = t.player(m[1]), t.new_slot()
@@ -423,15 +411,6 @@ def worlds(t: Text, m: re.Match[str]) -> list[str]:
         *between,
         f'Move(what: Those(Slot("{out}"), [In(Exile)]), to: Hand)',
     ]
-
-
-@first_rule(r"put target exiled card with warp on the bottom of its owner's library")
-def warped_away(t: Text, m: re.Match[str]) -> list[str]:
-    ref = f"Target({len(t.targets)})"
-    t.targets.append("(what: [In(Exile), Has(Warp)])")
-    t.players.append(False)
-    forget(t)
-    return [f"Move(what: {ref}, to: Library, bottom: true)"]
 
 
 @first_rule(

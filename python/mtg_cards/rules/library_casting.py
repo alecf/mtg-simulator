@@ -10,7 +10,6 @@ import re
 
 from ..parse import NUM, Refused, Text, listing, more, number
 from .library import compared, first_rule, free_plays, kind_of, remember, seen, source_of, whose
-from .library_known import played
 from .library_more import EXILED
 
 FREE = r"(?P<free> without paying (?:its|their) mana costs?)?"
@@ -187,28 +186,6 @@ BURIED = (
     r"(?P<buried>(?:\. If|, and if) a card would be put into your graveyard from anywhere this turn, "
     r"(?:instead )?exile (?:that card|it) instead)?"
 )
-ALL_EXILED = (
-    "Replace(would: Move(what: [OwnedBy(You), Not(Token)], to: Graveyard), does: [To(zone: Exile)])"
-)
-
-
-@first_rule(
-    rf"(?P<first>until end of turn, )?you may (?P<verb>play|cast) (?P<what>[^.]*?) from (?P<where>your graveyard)(?P<then> this turn)?{BURIED}"
-)
-def for_a_turn(t: Text, m: re.Match[str]) -> list[str]:
-    """Any number of cards like these. [CR 601.3]"""
-    kind = m["what"]
-    if bool(m["first"]) == bool(m["then"]) or not re.search(r"(?:lands|cards|spells)$", kind):
-        raise Refused(m[0])
-    if re.match(r"(?:an?|one|target|up to|any number) ", kind) or t.targets:
-        raise Refused(m[0])
-    if (m["verb"] == "play") != kind.startswith(("lands", "cards")):
-        raise Refused(m[0])
-    rules = [f"MayPlayFrom(from: Graveyard, what: {listing(played(t, kind))})"]
-    if m["buried"]:
-        rules.append(ALL_EXILED)
-    remember(t, pile=None, one=None, taken=())
-    return [f"Rules(rules: {listing(rules)})"]
 
 
 @first_rule(

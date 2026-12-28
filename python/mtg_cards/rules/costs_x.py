@@ -57,16 +57,6 @@ def done_x_times(t: Text, m: re.Match[str]) -> list[str]:
     return so_often(t, t.amount(m[2]), t.clause(m[1]))
 
 
-@rule(r"repeat the following process X times\. (.+)")
-def process_x_times(t: Text, m: re.Match[str]) -> list[str]:
-    if t.begun or t.targets:
-        raise Refused(m[0])
-    x, does = t.x(), t.effects(m[1] + ".")
-    if t.targets:
-        raise Refused("targets are chosen once")
-    return so_often(t, x, does)
-
-
 @rule(r"([^\"]*?)\balso ([^\"]+)")
 def also(t: Text, m: re.Match[str]) -> list[str]:
     """ "If you control an Equipment, ~ also deals 2 damage": besides what was said before."""

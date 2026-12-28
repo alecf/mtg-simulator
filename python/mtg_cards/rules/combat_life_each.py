@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import re
 
-from ..parse import NUM, Refused, Text, last_rule, listing, more, rule
+from ..parse import Refused, Text, listing, more, rule
 from .effects_counts import players
 
 SEVERAL = r"(?:each (?:other )?(?:player|opponent)|each of your opponents|your opponents)"
@@ -50,39 +50,6 @@ def for_one(t: Text, said: str) -> Text:
     return one
 
 
-@last_rule(rf"({SEVERAL}(?: who [^,]+?)?) (gain|lose)s? (life equal to [^\"]+|[^\"]+? life for each [^\"]+|half their life, rounded (?:up|down)|"
-      r"life for each [^\"]+)")  # fmt: skip
-def each_their_own(t: Text, m: re.Match[str]) -> list[str]:
-    """The numbers are of what is there now: nobody's life changes what another one has."""
-    if not THEIRS.search(m[3]) or "this way" in m[3] or ". " in m[3]:
-        raise Refused(m[0])
-    who = which(t.copy(), m[1])
-    one = for_one(t, m[3])
-    does = one.clause(f"that player {m[2]}s {m[3]}")
-    if (
-        len(does) != 1
-        or not does[0].startswith(f"{m[2].title()}Life(who: {ONE}, amount: ")
-        or ONE not in does[0][30:]
-    ):
-        raise Refused(m[0])
-    t.unclear = True
-    return [f'ForEach(what: {who}, slot: "each", do: {listing(does)})']
-
-
-@rule(rf"({SEVERAL}|each player)'s life total becomes ([^\"]+)")
-def each_total(t: Text, m: re.Match[str]) -> list[str]:
-    """[CR 119.5]"""
-    if not THEIRS.search(m[2]) or ". " in m[2]:
-        raise Refused(m[0])
-    who = which(t.copy(), m[1])
-    n = for_one(t, m[2]).value(m[2].removeprefix("equal to "))
-    if ONE not in n:
-        raise Refused(m[0])
-    t.unclear = True
-    return [f'ForEach(what: {who}, slot: "each", do: [SetLife(who: {ONE}, to: {n})])']
-
-
-@last_rule(r"([^\"]+?) (gains?|loses?) (\w+) life, where X is ([^\"]+)")
 def some_x(t: Text, m: re.Match[str]) -> list[str]:
     if m[3] != "X" or not THEIRS.search(m[4]):
         raise Refused(m[0])
@@ -90,14 +57,6 @@ def some_x(t: Text, m: re.Match[str]) -> list[str]:
 
 
 WHICH = r"each (?:other )?(?:player|opponent) (?:who|with|whose) [^\"]+?"
-
-
-@rule(rf"({WHICH}) (gain|lose)s ({NUM}|that much) life")
-def some_of_them(t: Text, m: re.Match[str]) -> list[str]:
-    if THEIRS.search(m[1]):
-        raise Refused(m[0])
-    n = t.amount(m[3])
-    return [f"{m[2].title()}Life(who: {which(t, m[1])}, amount: {n})"]
 
 
 @rule(rf"({WHICH}) loses the game")

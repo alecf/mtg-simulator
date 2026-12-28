@@ -130,15 +130,6 @@ def hand_size(p: Parser, m: re.Match[str]) -> list[str]:
     return [f"HandSize(who: {WHOSE_HAND[m[1]]}, to: {to})"]
 
 
-@more(
-    "static",
-    r"(Players|Each player|Your opponents|Each opponent) ha(?:ve|s) no maximum hand size\.",
-)
-def no_hand_size(p: Parser, m: re.Match[str]) -> list[str]:
-    who = "Opponents" if "opponent" in m[1] else "Players"
-    return [f"HandSize(who: {who}, to: Unlimited)"]
-
-
 @rule(r"you have no maximum hand size for the rest of the game")
 def no_hand_size_from_now(t: Text, m: re.Match[str]) -> list[str]:
     return ["Rules(rules: [HandSize(who: You, to: Unlimited)], until: Forever)"]

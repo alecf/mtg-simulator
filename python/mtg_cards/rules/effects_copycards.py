@@ -6,9 +6,8 @@ from __future__ import annotations
 
 import re
 
-from ..parse import MADE, Parser, Refused, Text, line_rule, listing, more, rule
+from ..parse import MADE, Refused, Text, listing, rule
 from .effects_tokens import copied
-from .effects_values import ONES, STATS, one
 
 # ---- Copies of cards ----
 
@@ -53,20 +52,6 @@ MANY = r"two|three|four|five"
 
 
 @rule(
-    rf"(create an? ([^.\"]+? token)([^.\"]*))\. If ([^,.]+), (?:instead )?create ({MANY}) of those tokens(?: instead)?"
-)
-def more_of_them(t: Text, m: re.Match[str]) -> list[str]:
-    if "instead" not in m[0]:
-        raise Refused(m[0])
-    cond = t.condition(m[4])
-    if t.targets:
-        raise Refused(m[0])
-    one = t.clause(m[1])
-    many = t.clause(f"create {m[5]} {m[2]}s{m[3]}")
-    return [f"If(cond: {cond}, then: [{', '.join(many)}], or_else: [{', '.join(one)}])"]
-
-
-@rule(
     r"create a (tapped )?token that's a copy of ([^,.\"]+)\. If that (?:token|\w+) (?:is|has) ([^,.]+), "
     r"(?:instead )?create (two|three) (?:of those tokens|tokens that are copies of it)(?: instead)?"
 )
@@ -87,20 +72,9 @@ def more_copies(t: Text, m: re.Match[str]) -> list[str]:
     ]
 
 
-@more(
-    "condition",
-    rf"({ONES})(?:'s)? (power|toughness|mana value) (?:is|was) (\d+)(?: or (less|greater))?",
-)
-def its_number(t: Text, m: re.Match[str]) -> str:
-    who = "it" if m[1] == "its" else m[1]
-    how = {"less": "Le", "greater": "Ge", None: "Eq"}[m[4]]
-    return f"Is({one(t, who)}, [{STATS[m[2]]}({how}, N({m[3]}))])"
-
-
 # ---- Tokens for several, or attacking somebody ----
 
 
-@rule(r"for each opponent, (create [^\".]+? that's tapped and attacking) that player")
 def one_for_each(t: Text, m: re.Match[str]) -> list[str]:
     """[CR 508.4]"""
     found = t.clause(m[1])
@@ -126,20 +100,6 @@ def populated(t: Text, m: re.Match[str]) -> list[str]:
     if not made:
         out.append('Lasting(what: Slot("made"), does: [Gain([Keyword(Haste)])], until: Forever)')
     return out
-
-
-@line_rule(
-    r"Whenever a player attacks one of your opponents, that attacking player (creates an? tapped [^\".]+?) "
-    r"that's attacking that opponent\."
-)
-def attacker_creates(p: Parser, m: re.Match[str]) -> list[str]:
-    when = "AttacksWith(who: Players, whom: [Opponent])"
-    found = Text(p, when=when).clause("you " + m[1].replace("creates", "create"))
-    if len(found) != 1 or not found[0].startswith("Create("):
-        raise Refused(m[0])
-    made = f"{found[0][:-1]}, combat: Attacking(whom: TriggeringOther))"
-    made = made.replace("Create(", "Create(who: TriggeringPlayer, ", 1)
-    return [f"Triggered(when: {when}, body: (effects: [{made}]))"]
 
 
 # ---- Of all of one name ----

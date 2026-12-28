@@ -336,18 +336,6 @@ REST: Table = {
             ),
         ],
     ),
-    "put a +1/+1 counter on target creature that crewed it this turn. Then if that creature is a Mutant, Ninja, or Turtle, double the "
-    "number of +1/+1 counters on it": (
-        "",
-        [f"(what: [{CREATURE}, TappedFor(Crew, This)])"],
-        [
-            'PutCounters(kind: "+1/+1", on: Target(0))',
-            when(
-                'Is(Target(0), [OneOf([Subtype("Mutant"), Subtype("Ninja"), Subtype("Turtle")])])',
-                ['DoubleCounters(on: Target(0), kind: "+1/+1")'],
-            ),
-        ],
-    ),
     # ---- Others ----
     'if you control an Eldrazi Spawn, create three 0/1 colorless Eldrazi Spawn creature tokens. They have "Sacrifice this token: Add '
     '{C}." Otherwise, create one of those tokens': (
@@ -420,18 +408,6 @@ REST: Table = {
             "May(who: Target(0), then: [Draw(who: You)], or_else: ["
             f'Choose(from: [In(Hand), OwnedBy(You), {CREATURE}, Toughness(Le, Toughness(Triggering))], min: N(0), slot: "it"), '
             f"Move(what: {IT}, to: Battlefield)])"
-        ],
-    ),
-    "target creature you control fights target creature the opponent to your left controls. Then that player may copy this spell and "
-    "may choose new targets for the copy": (
-        "",
-        [
-            f"(what: [{CREATURE}, ControlledBy(You)])",
-            f"(what: [{CREATURE}, ControlledBy(LeftOf(You))])",
-        ],
-        [
-            "Fight(Target(0), Target(1))",
-            "May(who: LeftOf(You), then: [Copy(who: LeftOf(You), what: This, new_targets: true)])",
         ],
     ),
 }
