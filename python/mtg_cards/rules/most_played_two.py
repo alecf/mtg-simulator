@@ -78,9 +78,7 @@ def reflection(t: Text, m: re.Match[str]) -> list[str]:
     """[CR 614.1c, 707.5]"""
     aim(t, f"(what: [{CREATURE}, Not(Supertype(Legendary))])")
     enter = "Enter(what: [OneOf([Type(Creature), Type(Planeswalker)])])"
-    return [
-        f"Rules(rules: [Replace(would: {enter}, next: Time, does: [CopyOf(of: Target(0))])])"
-    ]
+    return [f"Rules(rules: [Replace(would: {enter}, next: Time, does: [CopyOf(of: Target(0))])])"]
 
 
 # ---- Mana ----
@@ -254,7 +252,9 @@ def anomaly(p: Parser, m: re.Match[str]) -> list[str]:
         f'Choose(from: [Among({those})], slot: "one")',
         f'Create(token: CopyOf(of: Slot("one"), except: [Is({listing(like)})]))',
     ]
-    return [f"Triggered(when: Casts(who: You, what: [This]), zone: Stack, body: (effects: {listing(does)}))"]
+    return [
+        f"Triggered(when: Casts(who: You, what: [This]), zone: Stack, body: (effects: {listing(does)}))"
+    ]
 
 
 # ---- Combat ----

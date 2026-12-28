@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from ..parse import Refused, Text, listing, more, rule
+from ..parse import Refused, Text, found_for_each, listing, more, rule
 from .choices_single import announce
 
 CREATURE = "Type(Creature)"
@@ -64,11 +64,12 @@ APART: dict[str, tuple[str, list[str], list[str]]] = {
         [
             "Sacrifice(who: Players, what: [OneOf([Type(Artifact), Type(Enchantment), "
             'AllOf([Type(Land), Not(Supertype(Basic))])])], count: N(1000), slot: "gone")',
-            'ForEach(what: Those(Slot("gone"), [Type(Land)]), slot: "one", do: [May(who: Controller(Slot("one")), then: ['
-            'Note(what: Each([Slot("searched"), Controller(Slot("one"))]), slot: "searched"), '
-            'Search(who: Controller(Slot("one")), what: [Type(Land), Supertype(Basic)], slot: "it"), '
-            'Move(what: Slot("it"), to: Battlefield, tapped: true, under: Owner)])])',
-            'Shuffle(who: Slot("searched"))',
+            *found_for_each(
+                'Those(Slot("gone"), [Type(Land)])',
+                "[Type(Land), Supertype(Basic)]",
+                may=True,
+                tapped=True,
+            ),
         ],
     ),
     "choose target creature card in your graveyard. Return that card and the sacrificed card to the battlefield under your "

@@ -1420,6 +1420,8 @@ def out_of_graveyards(parser: Parser, abilities: list[str]) -> list[str]:
                 if depth < 0 or depth == 0 and text[end] == ",":
                     break
             what = text[m.end() : end]
+            if text[end:].startswith(", milled: true"):
+                continue
             if not (said := is_buried(what, text[: m.start()])):
                 continue
             by = re.search(r"\bRules\((who: )?(?:(?!\bRules\().)*$", text[: m.start()], re.S)
