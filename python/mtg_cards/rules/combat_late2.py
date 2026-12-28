@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 
 from ..parse import Refused, Text, last_rule, listing, more, rule
+from ..tucking import tuck
 from .combat import aim
 from .combat_singles import only_target
 
@@ -149,7 +150,7 @@ def one_for_each_hit(t: Text, m: re.Match[str]) -> list[str]:
 
 @rule(r"~'s owner shuffles (?:~|it|him|her|them) into their library( and draws (?:a|\w+) cards?)?")
 def back_into_the_library(t: Text, m: re.Match[str]) -> list[str]:
-    does = ["Move(what: This, to: Library)", "Shuffle(who: Owner(This))"]
+    does = [tuck("This", "into their library"), "Shuffle(who: Owner(This))"]
     if not m[1]:
         return does
     # It's the owner who draws.

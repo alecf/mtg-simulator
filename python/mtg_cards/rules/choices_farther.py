@@ -6,6 +6,7 @@ from __future__ import annotations
 import re
 
 from ..parse import OF_FACE, Parser, Refused, Text, line_rule, rule
+from ..tucking import tuck
 from ..words import COLOR_NAMES, HITS
 from .choices_far import (
     ANY_NUMBER,
@@ -61,8 +62,8 @@ def look(n: str) -> str:
 
 def rest_down(random: bool) -> str:
     """What is left of the cards looked at goes under the library."""
-    how = ", random: true" if random else ""
-    return f"Move(what: Those({ALL}, [In(Library)]), to: Library, bottom: true{how})"
+    order = "a random" if random else "any"
+    return tuck(f"Those({ALL}, [In(Library)])", f"on the bottom of your library in {order} order")
 
 
 def until_found(what: str, of: str = "You") -> str:

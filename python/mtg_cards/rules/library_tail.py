@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 
 from ..parse import NUM, Refused, Text, listing, more, rule
+from ..tucking import shuffled_in
 from .library import Cards, first_rule, free_plays, kind_of, known, name_chosen, remember, seen
 
 # ---- What is asked about cards ----
@@ -45,8 +46,7 @@ def everything_shuffled(t: Text, m: re.Match[str]) -> list[str]:
         raise Refused(m[0])
     remember(t, pile=None, one=None, taken=())
     return [
-        "Move(what: All([OneOf([In(Hand), In(Graveyard), In(Battlefield)])]), to: Library)",
-        "Shuffle(who: Players)",
+        *shuffled_in("All([OneOf([In(Hand), In(Graveyard), In(Battlefield)])])", "Players"),
         f"Draw(who: Players, count: {n})",
     ]
 
@@ -62,8 +62,10 @@ def some_shuffle(t: Text, m: re.Match[str]) -> list[str]:
     return [
         f'ForEach(what: Players, slot: "each", do: [May(who: {who}, then: ['
         'Note(what: Each([Slot("those who do"), Slot("each")]), slot: "those who do")])])',
-        'Move(what: All([OneOf([In(Hand), In(Graveyard)]), OwnedBy(Slot("those who do"))]), to: Library)',
-        'Shuffle(who: Slot("those who do"))',
+        *shuffled_in(
+            'All([OneOf([In(Hand), In(Graveyard)]), OwnedBy(Slot("those who do"))])',
+            'Slot("those who do")',
+        ),
         f'Draw(who: Slot("those who do"), count: {n})',
     ]
 
@@ -79,8 +81,7 @@ def shuffle_host(t: Text, m: re.Match[str]) -> list[str]:
     slot = t.new_slot()
     return [
         f'Note(what: Owner({ref}), slot: "{slot}")',
-        f"Move(what: {ref}, to: Library)",
-        f'Shuffle(who: Slot("{slot}"))',
+        *shuffled_in(ref, f'Slot("{slot}")'),
     ]
 
 

@@ -5,10 +5,10 @@ from __future__ import annotations
 import re
 
 from ..parse import NUM, Parser, Refused, Text, line_rule, listing, more, rule
+from ..tucking import Place
 from .library import (
     ANY_NUMBER,
     Cards,
-    Place,
     chooses,
     first_rule,
     kind_of,
@@ -265,18 +265,6 @@ def up_to_the_most(t: Text, m: re.Match[str]) -> list[str]:
     return [
         f'Remember(slot: "{most}", value: Most(of: Players, each: HandSize(Slot("it"))))',
         f'ForEach(what: Players, slot: "{one}", do: [Draw(who: Slot("{one}"), count: {n})])',
-    ]
-
-
-@first_rule(
-    r"counter (target .*?spell[^.]*)\. If that spell is countered this way, put that card on your choice of the top or "
-    r"bottom of its owner's library instead of into that player's graveyard"
-)
-def countered_to_either(t: Text, m: re.Match[str]) -> list[str]:
-    ref = t.target(m[1])
-    return [
-        f"May(then: [CounterTo(what: {ref}, to: Library)], "
-        f"or_else: [CounterTo(what: {ref}, to: Library, bottom: true)])"
     ]
 
 

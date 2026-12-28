@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 
 from ..parse import Parser, Text, line_rule, rule
+from ..tucking import tuck
 from .choices_lone import Table, any_of, as_said, when
 from .library import first_rule, forget
 from .library_extra import HERS, IMPRINTED, SPELL
@@ -161,7 +162,7 @@ RESIDUE: Table = {
             when(
                 "Compare(ManaSpent(Green), Ge, N(3))",
                 ["Move(what: Each([Target(0), Target(1)]), to: Hand)"],
-                ["Move(what: Target(0), to: Hand)", "Move(what: Target(1), to: Library)"],
+                ["Move(what: Target(0), to: Hand)", tuck("Target(1)", "on top of your library")],
             ),
             "Move(what: This, to: Exile)",
         ],

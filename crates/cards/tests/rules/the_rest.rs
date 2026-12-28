@@ -275,7 +275,11 @@ fn choosing_the_votes_of_others() {
     let s = scene().hand(A, "Gavel; Poll").hand(B, "Gavel").battlefield(B, "Broker");
     let mut s = s.start(A, PrecombatMain);
     s.cast(A, "Gavel").resolve().cast(A, "Poll").pass().pass();
-    s.expects(A, Reason::Vote).mode(0).expects(A, Reason::Vote).mode(0);
+    let voter = |s: &Play, p| s.game.abilities_behind(p).voter;
+    assert_eq!([voter(&s, A), voter(&s, B)], [Some(A), None]);
+    s.expects(A, Reason::Vote).mode(0);
+    assert_eq!(voter(&s, A), Some(B), "whoever chooses knows whose vote it is");
+    s.expects(A, Reason::Vote).mode(0);
     s.yes_no(B, Reason::Vote, true).expects(A, Reason::Vote).mode(0);
     assert_eq!(s.life(A), 23);
     let s = scene().hand(A, "Gavel; Poll").hand(B, "Gavel").battlefield(B, "Broker");
