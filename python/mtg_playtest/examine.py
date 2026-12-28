@@ -219,6 +219,8 @@ def dangling(ron: str) -> list[str]:
                     and "Targets" not in body
                     and "AllTargets" not in body
                     and COMPARED not in body
+                    # "Choose target opponent who has more life than you do. You gain 3 life."
+                    and "as_chosen: [" not in body
                 ):
                     out.append(f"nothing happens to Target({n})")
     if (

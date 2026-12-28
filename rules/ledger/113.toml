@@ -4,6 +4,9 @@
 hash = "5ac92fbe6dc9"
 status = "definitional"
 note = "Meanings of the word \"ability\", in 113.1a-113.1c."
+tests = [
+  "crates/cards/tests/rules/most_played.rs::no_additional_copy_of_an_ability",
+]
 
 ["113.1a"]
 hash = "28ae605e947a"
