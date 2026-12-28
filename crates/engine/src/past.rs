@@ -7,7 +7,7 @@ use std::{collections::BTreeMap, sync::Arc};
 use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::{
-    card::{During, Party, When},
+    card::{During, Filter, Party, When},
     eval::Scope,
     event::Event,
     state::{Attacker, Cause, Game, Object, Step},
@@ -194,6 +194,26 @@ impl Game {
         g
     }
 
+    /// Whether this player has activated an ability this turn that targeted something like this, as
+    /// it was then. [CR 602.2b]
+    pub(crate) fn has_aimed_at(&self, p: PlayerId, what: &[Filter], s: &Scope) -> bool {
+        let all =
+            || self.turn.past.iter().flat_map(|past| past.events.iter().map(move |e| (past, e)));
+        // Not the one that is being activated.
+        let done: Vec<_> = all()
+            .filter_map(|(_, e)| match e {
+                Event::Activated { player, on_stack, .. } if *player == p => *on_stack,
+                _ => None,
+            })
+            .collect();
+        all().any(|(past, e)| match e {
+            Event::Announce { obj, targets, .. } if !targets.is_empty() && done.contains(obj) => {
+                let then = self.back_then(past);
+                targets.iter().any(|t| then.has_qualities(*t, what, s))
+            }
+            _ => false,
+        })
+    }
     /// Whether this player attacked one of these during their own last turn. [CR 508.6]
     pub(crate) fn attacked_last_turn(&self, p: PlayerId, whom: &[PlayerId]) -> bool {
         // [CR 805.2, 805.4]

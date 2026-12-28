@@ -48,6 +48,7 @@ tests = [
   "crates/cards/tests/rules/declaring.rs::too_late_to_stop_them",
   "crates/cards/tests/rules/declaring.rs::unblockable_on_a_condition",
   "crates/cards/tests/rules/declaring.rs::void_winnower",
+  "crates/cards/tests/rules/most_played_two.rs::all_that_the_defender_has",
   "crates/engine/src/pairing.rs::agrees_with_trying_everything",
   "crates/engine/src/pairing.rs::menace_agrees_with_trying_everything",
 ]
