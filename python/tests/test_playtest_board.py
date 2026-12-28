@@ -495,8 +495,9 @@ def test_the_list_has_both_of_two_that_differ_in_what_is_on_them(browser: Any) -
     shown = Shown(browser)
     shown.show(s)
     shown.page.locator("#hand .card").first.click()
-    shown.page.wait_for_selector("#mine .can")
-    assert shown.page.locator("#options button", has_text="Choose Grizzly Bears").count() == 2
+    bears = shown.page.locator("#options button", has_text="Choose Grizzly Bears")
+    bears.first.wait_for()
+    assert bears.count() == 2
 
 
 def test_changing_the_deck_while_pictures_are_fetched(browser: Any) -> None:
