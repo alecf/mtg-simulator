@@ -154,6 +154,7 @@ def borrowed(t: Text, m: re.Match[str]) -> list[str]:
     forget(t)
     # It is another object as soon as it is anywhere else. [CR 400.7]
     there = f'Those(Slot("{out}"), [In(Exile)])'
+    cast = f'Those(Slot("{out}"), [In(Exile), Not(Type(Land))])'
     back = (
         f"(when: Step(step: End, whose: Players), body: (effects: [Move(what: {there}, to: Hand)]))"
     )
@@ -162,7 +163,7 @@ def borrowed(t: Text, m: re.Match[str]) -> list[str]:
         f'Reveal(what: Slot("{one}"))',
         f'If(cond: Is(Slot("{one}"), [OneOf([Type(Instant), Type(Sorcery)])]), then: ['
         f'Move(what: Slot("{one}"), to: Exile, slot: "{out}"), '
-        f"Rules(rules: [MayPlay(what: {there}, paying: Some([]))], until: Forever), "
+        f"Rules(rules: [MayPlay(what: {cast}, paying: Some([]))], until: Forever), "
         f"Delayed(ability: {back})])",
     ]
 
@@ -375,9 +376,10 @@ def travels(t: Text, m: re.Match[str]) -> list[str]:
     if not t.when.startswith("Moves(what: [Among(Host(This))]") or t.together:
         raise Refused(m[0])
     forget(t)
-    # Under their control, and so they choose what it enchants. [CR 303.4f]
+    # Under their control, and so they choose what it enchants. [CR 303.4f] Only out of the graveyard: it
+    # may have been exiled instead.
     return [
-        "Move(what: Now(This), to: Battlefield, under: Player(Controller(Triggering)))",
+        "Move(what: Those(Now(This), [In(Graveyard)]), to: Battlefield, under: Player(Controller(Triggering)))",
     ]
 
 

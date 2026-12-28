@@ -1153,13 +1153,12 @@ MORE_LINES: dict[str, tuple[str, list[str]]] = {
             triggered(
                 "Step(step: Upkeep, whose: Players)",
                 [
-                    'ForEach(what: Players, slot: "each", do: [Create(who: Slot("each"), '
-                    f'count: Count(All([{CREATURE}, In(Graveyard), OwnedBy(Slot("each"))])), token: '
+                    f'Create(who: Players, count: Count(All([{CREATURE}, In(Graveyard), OwnedBy(Slot("them"))])), token: '
                     + token(2, 2, "Black", "Zombie", "Keyword(Haste)").replace(
                         "New(", 'New(name: "Tombspawn", '
                     )
-                    + ', slot: "new"), Note(what: Each([Linked("made"), Slot("new")]), slot: "made"), '
-                    'Link("made")])'
+                    + ', slot: "made")',
+                    'Link("made")',
                 ],
                 more_="only_if: Is(This, [In(Battlefield)]), ",
             )

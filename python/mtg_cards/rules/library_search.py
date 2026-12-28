@@ -69,6 +69,12 @@ def found_like(t: Text, p: str) -> list[tuple[str, list[str], bool, list[str]]]:
     return [(n, f, n != "N(1)", whole)]
 
 
+def may_find_fewer(p: str) -> bool:
+    """ "Any number of" and "up to four": also in a graveyard, where everybody sees what there is and
+    a card that is asked for has to be found otherwise. [CR 701.23b]"""
+    return p.startswith(("any number of ", "up to "))
+
+
 @rule(rf"(?:({WHO}) )?(may )?search(?:es)? ({POSS}) ({ZONES}) for (.+)")
 def search(t: Text, m: re.Match[str]) -> list[str]:
     who = by_whom(t, m[1], m[0])
@@ -101,6 +107,8 @@ def search(t: Text, m: re.Match[str]) -> list[str]:
             bits.append(f"what: {listing(what)}")
         if most != "N(1)":
             bits.append(f"max: {most}")
+        if "Graveyard" in zones and may_find_fewer(m[5]):
+            bits.append("up_to: true")
         if whole:
             bits.append(f"together: {listing(whole)}")
         if i:
@@ -140,6 +148,7 @@ def search_some(t: Text, m: re.Match[str], who: str, of: str, zones: list[str]) 
         bits = [] if these == ("Library",) else [f"zones: {listing(these)}"]
         bits += [f"what: {listing(f)}"] if f else []
         bits += [f"max: {most}"] if most != "N(1)" else []
+        bits += ["up_to: true"] if "Graveyard" in these and may_find_fewer(m[5]) else []
         bits += [f"together: {listing(whole)}"] if whole else []
         does = [f"Search({', '.join([*bits, f'slot: {json.dumps(slot)}'])})"]
         if "Library" in these:

@@ -1422,7 +1422,9 @@ def out_of_graveyards(parser: Parser, abilities: list[str]) -> list[str]:
             if text[end:].startswith(", from: Graveyard"):
                 continue
             what = text[m.end() : end]
-            if not (said := is_buried(what, text[: m.start()])):
+            if text[end:].startswith(", from: ") or not (
+                said := is_buried(what, text[: m.start()])
+            ):
                 continue
             by = re.search(r"\bRules\((who: )?(?:(?!\bRules\().)*$", text[: m.start()], re.S)
             how = re.match(r"(?:, paying: Some\(\[\]\)|, any_mana: true)*\)", text[end:])
@@ -1431,7 +1433,11 @@ def out_of_graveyards(parser: Parser, abilities: list[str]) -> list[str]:
             like = f"Among({what})"
             if those := re.fullmatch(r'Those\((Slot\("[^"]+"\)), \[(.+)\]\)', what):
                 like = f"{those[2]}, Among({those[1]})"
-            text = f"{text[: m.start()]}MayPlayFrom(from: Graveyard, what: [{like}]{text[end:]}"
+            rule = f"MayPlayFrom(from: Graveyard, what: [{like}]{how[0]}"
+            if said == "OwnedBy(You)" and what != "This":
+                # What was milled is found in exile as well, if it went there instead. [CR 701.17c]
+                rule += f", MayPlay(what: {what}{how[0]}"
+            text = f"{text[: m.start()]}{rule}{text[end + how.end() :]}"
         out.append(text)
     return out
 
