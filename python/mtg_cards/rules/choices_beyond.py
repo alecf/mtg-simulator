@@ -667,7 +667,7 @@ LINES: dict[str, list[str]] = {
         triggered(
             f"Attached(what: [This], to: [{CREATURE}])",
             f'Choose(from: [In(Exile), {CREATURE}, Among(Linked("exiled"))], slot: "it")',
-            f"BecomeCopy(what: TriggeringOther, of: {IT}, until: While(Is(This, [AttachedTo([Among(TriggeringOther)])])))",
+            f"BecomeCopy(what: TriggeringOther, of: {IT}, until: While(Exists([This, AttachedTo([Among(TriggeringOther)])])))",
         )
     ],
     # Blade of Shared Souls
@@ -675,7 +675,7 @@ LINES: dict[str, list[str]] = {
     "another target creature you control.": [
         triggered(
             f"Attached(what: [This], to: [{CREATURE}])",
-            "May(then: [BecomeCopy(what: TriggeringOther, of: Target(0), until: While(Is(This, [AttachedTo([Among(TriggeringOther)])])))])",
+            "May(then: [BecomeCopy(what: TriggeringOther, of: Target(0), until: While(Exists([This, AttachedTo([Among(TriggeringOther)])])))])",
             targets=f"(what: [{CREATURE}, {MINE}, Not(Among(TriggeringOther))])",
         )
     ],

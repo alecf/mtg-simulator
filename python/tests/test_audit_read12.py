@@ -12,6 +12,7 @@ from several_players import Asks, Several, side
 
 from mtg_playtest import script
 from mtg_playtest.script import Wrong
+from mtg_playtest.session import variant
 
 PLAYER = r"p(\d)"
 
@@ -130,6 +131,20 @@ class Play(Several):
             self.player(int(m[1]), m[2], m[3] or "")
         else:
             self.permanent(line)
+
+    def targets(self, player: int, verb: str, name: str, nth: int, wanted: str) -> None:
+        if len(self.players) == 2:
+            return super().targets(player, verb, name, nth, wanted)
+        t = self.copy()
+        t.turn_to(player)
+        t.submit({"Choose": t.options(player, verb, name)[nth]})
+        while (d := t.decision())["reason"] != "Targets":
+            t.answer([])
+        cards = t.cards(player)
+        found = [variant(e) for e in d["kind"]["Select"]["from"]]
+        got = [f"p{v}" if k == "Player" else script.name_of(cards[v]) for k, v in found]
+        script.compare(got, script.listed(wanted))
+        return None
 
     def can(self, player: int, yes: bool, verb: str, name: str) -> None:
         if verb != "attack":
@@ -1713,26 +1728,6 @@ ALONE = {
         = p0 graveyard Voodoo Doll
         = life 17 20
     """,
-    "Lwaxana Troi, Charming Guest": """
-        p0: Lwaxana Troi, Charming Guest; Soul Warden; Essence Warden
-        p0 hand: 2 Hill Giant
-        p0 activate Lwaxana Troi, Charming Guest -> Soul Warden
-        p0 cast Hill Giant
-        = life 23 20
-        to p0 upkeep -> Lwaxana Troi, Charming Guest
-        = Lwaxana Troi, Charming Guest tapped
-        to p0 main
-        p0 cast Hill Giant
-        = life 26 20
-        --- once untapped
-        p0: Lwaxana Troi, Charming Guest; Soul Warden
-        p0 hand: Hill Giant
-        p0 activate Lwaxana Troi, Charming Guest -> Soul Warden
-        to p0 upkeep -> none
-        to p0 main
-        p0 cast Hill Giant
-        = life 21 20
-    """,
     "Blaster Hulk": """
         p0: Blaster Hulk
         p0 lands: 14 Island; 6 Mountain
@@ -2098,16 +2093,6 @@ ALONE = {
         p0 cast Courser of Kruphix
         = Courser of Kruphix +1/+1 2
     """,
-    "Spike Cannibal": """
-        p0: Runeclaw Bear (+1/+1 1)
-        p0 hand: Spike Cannibal
-        p1: Hill Giant (+1/+1 2); Craw Wurm (-1/-1 1)
-        p0 cast Spike Cannibal
-        = Spike Cannibal 4/4
-        = Runeclaw Bear 2/2
-        = Hill Giant 3/3
-        = Craw Wurm 5/3
-    """,
     "Cover of Winter": """
         start: p1 main
         p0: Cover of Winter (age 2); Runeclaw Bear; Wall of Stone
@@ -2275,21 +2260,6 @@ ALONE = {
         = p1 board Old-Growth Troll
         = p0 board none
     """,
-    "Halfdane": """
-        start: p1 end
-        p0: Halfdane
-        p1: Craw Wurm
-        p1 hand: Murder
-        to p0 upkeep -> Craw Wurm
-        = Halfdane 6/4
-        to p1 main
-        = Halfdane 6/4
-        p1 cast Murder -> Craw Wurm
-        to p0 upkeep
-        = Halfdane 6/4
-        to p0 main
-        = Halfdane 3/3
-    """,
     "Goblin Artisans": """
         p0: 2 Goblin Artisans
         p0 hand: 2 Ornithopter; Shock
@@ -2300,6 +2270,35 @@ ALONE = {
         p0 activate Goblin Artisans ...
         = p0 cant activate Goblin Artisans
     """,
+    "Lwaxana Troi, Charming Guest": """
+        p0: Lwaxana Troi, Charming Guest; Soul Warden; Essence Warden
+        p0 hand: 2 Hill Giant
+        p0 activate Lwaxana Troi, Charming Guest -> Soul Warden
+        p0 cast Hill Giant
+        = life 23 20
+        to p0 upkeep -> Lwaxana Troi, Charming Guest
+        = Lwaxana Troi, Charming Guest tapped
+        to p0 main
+        p0 cast Hill Giant
+        = life 26 20
+        --- once untapped
+        p0: Lwaxana Troi, Charming Guest; Soul Warden
+        p0 hand: Hill Giant
+        p0 activate Lwaxana Troi, Charming Guest -> Soul Warden
+        to p0 upkeep -> none
+        to p0 main
+        p0 cast Hill Giant
+        = life 21 20
+        --- once she is gone
+        p0: Lwaxana Troi, Charming Guest; Soul Warden
+        p0 hand: Hill Giant
+        p1 hand: Murder
+        p0 activate Lwaxana Troi, Charming Guest -> Soul Warden
+        p1 cast Murder -> Lwaxana Troi, Charming Guest
+        p0 cast Hill Giant
+        = life 21 20
+    """,
+    # MORE2
 }
 
 
@@ -3575,6 +3574,1706 @@ MANY = {
         = Vazi, Keen Negotiator +1/+1 1
         = p0 hand Wastes
     """,
+    "Winds of Change": """
+        p0: Underworld Dreams
+        p0 hand: Winds of Change; Shock
+        p1 hand: 3 Shock
+        p2:
+        p0 cast Winds of Change
+        = life 20 17 20
+        = p1 library 20
+        = p2 hand none
+    """,
+    "Whirlpool Warrior": """
+        p0: Whirlpool Warrior; Underworld Dreams
+        p0 hand: Whirlpool Warrior
+        p1 hand: 2 Shock
+        p2 hand: Shock
+        p0 activate Whirlpool Warrior
+        = life 20 18 19
+        = p0 graveyard Whirlpool Warrior
+        --- entering is only for its controller
+        p0: Underworld Dreams
+        p0 hand: Whirlpool Warrior; Shock
+        p1 hand: 2 Shock
+        p2:
+        p0 cast Whirlpool Warrior
+        = life 20 20 20
+        = p0 library 20
+    """,
+    "Molten Psyche": """
+        p0: 3 Ornithopter
+        p0 hand: Molten Psyche; 2 Shock
+        p1 hand: 3 Shock
+        p2 hand: Shock
+        p0 cast Molten Psyche
+        = life 20 17 19
+        --- two artifacts
+        p0: 2 Ornithopter
+        p0 hand: Molten Psyche
+        p1 hand: 3 Shock
+        p2:
+        p0 cast Molten Psyche
+        = life 20 20 20
+    """,
+    "Aboleth Spawn": """
+        start: p1 main
+        p0: Aboleth Spawn
+        p1 hand: Flametongue Kavu; Hill Giant
+        p1: Soul Warden
+        p2: Serra Angel; Air Elemental
+        p1 cast Flametongue Kavu -> 1:Serra Angel; 0:yes; 0:Air Elemental
+        = p2 board none
+        p1 cast Hill Giant
+        = life 20 22 20
+    """,
+    "Auditore Ambush": """
+        p0 hand: Auditore Ambush
+        p1: Hill Giant
+        p2 graveyard: Ezio, Blade of Vengeance; Shock
+        p0 cast Auditore Ambush -> mode 1; mode 2; Hill Giant; p2; 2:mode 2
+        = p1 hand Hill Giant
+        = p2 hand Ezio, Blade of Vengeance
+        = p2 graveyard Shock
+    """,
+    "Guerrilla Tactics": """
+        start: p1 main
+        p0 hand: Guerrilla Tactics; Shock
+        p1 hand: Mind Rot
+        p2:
+        p1 cast Mind Rot -> p0; p2
+        = life 20 20 16
+        --- by one's own spell
+        p0 hand: Guerrilla Tactics; Shock; Mind Rot
+        p1:
+        p2:
+        p0 cast Mind Rot -> p0
+        = life 20 20 20
+        = p0 graveyard Guerrilla Tactics; Shock; Mind Rot
+    """,
+    "Ferropede": """
+        p0: Ferropede
+        p1:
+        p2: Hill Giant (+1/+1 2)
+        attack Ferropede at p1 -> Hill Giant; yes
+        = Hill Giant 4/4
+        = life 20 19 20
+    """,
+    "Lord of the Forsaken": """
+        p0: Lord of the Forsaken; Hill Giant
+        p0 lands: Swamp
+        p0 graveyard: Shock; Faithless Looting
+        p1:
+        p2:
+        p0 activate Lord of the Forsaken -> p2
+        = p2 library 17
+        = p1 library 20
+        = p0 graveyard Hill Giant; Shock; Faithless Looting
+        = p0 cant cast Shock
+    """,
+    "Ark of Hunger": """
+        p0: Ark of Hunger
+        p0 library: Shock; Hill Giant
+        p1 graveyard: Shock
+        p1: Tormod's Crypt
+        p2:
+        p0 activate Ark of Hunger
+        p0 cast Shock -> p1
+        = life 21 17 19
+        = p0 graveyard Shock
+        p1 activate Tormod's Crypt -> p1
+        = life 21 17 19
+    """,
+    "Hallar, the Firefletcher": """
+        p0: Hallar, the Firefletcher
+        p0 hand: Burst Lightning; Shock
+        p1:
+        p2:
+        p0 cast Shock -> p1
+        = life 20 18 20
+        p0 cast Burst Lightning -> kicked; p1
+        = life 20 13 19
+        = Hallar, the Firefletcher 4/4
+    """,
+    "Drana and Linvala": """
+        p0: Drana and Linvala; Prodigal Sorcerer
+        p0 lands: Forest
+        p1: Royal Assassin
+        p2: Wild Mongrel (tapped); Hill Giant (tapped)
+        p1 hand: Shock
+        = p1 cant activate Royal Assassin
+        = p2 cant activate Wild Mongrel
+        = p0 can activate Prodigal Sorcerer
+        p0 activate Drana and Linvala -> Hill Giant
+        = p2 board Wild Mongrel
+    """,
+    "Thought Hemorrhage": """
+        p0 hand: Thought Hemorrhage
+        p1 hand: 2 Shock; Hill Giant
+        p1 graveyard: Shock
+        p1 library: Island; Shock
+        p2 hand: Shock
+        p0 cast Thought Hemorrhage -> p1; Shock; Shock; Shock; Shock
+        = life 20 14 20
+        = p1 exile 4 Shock
+        = p1 hand Hill Giant
+        = p1 library 21
+        = p2 hand Shock
+    """,
+    "Academic Probation": """
+        p0 hand: Academic Probation; Shock
+        p1 hand: Shock; Opt
+        p2 hand: Shock
+        p0 cast Academic Probation -> Shock
+        = p0 can cast Shock
+        = p1 cant cast Shock
+        = p1 can cast Opt
+        to p2 main
+        = p2 cant cast Shock
+        to p0 main
+        = p2 can cast Shock
+        --- a permanent
+        p0 hand: Academic Probation
+        p1:
+        p2: Royal Assassin; Hill Giant
+        p0 cast Academic Probation -> mode 2; Royal Assassin
+        = p2 cant activate Royal Assassin
+        to p2 main
+        = p2 cant attack Royal Assassin
+        = p2 can attack Hill Giant
+    """,
+    "Aku Djinn": """
+        start: p2 end
+        p0: Aku Djinn; Hill Giant
+        p1: Runeclaw Bear
+        p2: Serra Angel; Memnite
+        to p0 upkeep
+        = Runeclaw Bear 3/3
+        = Serra Angel 5/5
+        = Memnite 2/2
+        = Hill Giant 3/3
+        = Aku Djinn 5/6
+    """,
+    "Floral Spuzzem": """
+        p0: Floral Spuzzem
+        p1: Bonesplitter
+        p2: Mind Stone
+        attack Floral Spuzzem at p1 -> yes
+        = p1 board none
+        = p2 board Mind Stone
+        = life 20 20 20
+        --- not wanted
+        p0: Floral Spuzzem
+        p1: Bonesplitter
+        p2:
+        attack Floral Spuzzem at p1 -> no
+        = p1 board Bonesplitter
+        = life 20 18 20
+    """,
+    "Sands of Time": """
+        p0: Sands of Time; Hill Giant (tapped)
+        p1: Serra Angel (tapped); Bonesplitter; Honor of the Pure
+        p2: Craw Wurm (tapped)
+        to p1 upkeep
+        = Serra Angel untapped
+        = Bonesplitter tapped
+        = Honor of the Pure untapped
+        = p1 untapped 0
+        = Hill Giant tapped
+        = Craw Wurm tapped
+        = p0 untapped 20
+    """,
+    "Winter's Chill": """
+        start: p1 main
+        p0 lands: 3 Snow-Covered Island
+        p0 hand: Winter's Chill
+        p1: Hill Giant; Craw Wurm; Runeclaw Bear
+        p2:
+        attack Hill Giant at p0; Craw Wurm at p2; Runeclaw Bear at p2 ...
+        p0 cast Winter's Chill -> 2; Hill Giant; Craw Wurm; 1:no; 1:yes; 1:yes
+        to p1 main2
+        = life 20 20 12
+        = p1 board Hill Giant; Craw Wurm; Runeclaw Bear
+    """,
+    "Infernal Denizen": """
+        start: p2 end
+        p0: Infernal Denizen; Hill Giant
+        p0 lands: Swamp; Island
+        p1:
+        p2:
+        to p0 upkeep -> p2; 2:Hill Giant
+        = Infernal Denizen tapped
+        = p2 board Hill Giant
+        = p1 board none
+        --- with two Swamps
+        start: p2 end
+        p0: Infernal Denizen; Hill Giant
+        p0 lands: 2 Swamp; Island
+        p1: Serra Angel
+        p2:
+        to p0 upkeep
+        = p0 untapped 1
+        = Infernal Denizen untapped
+        p0 activate Infernal Denizen -> Serra Angel
+        = p0 board Infernal Denizen; Hill Giant; Serra Angel
+        --- over when it is gone
+        start: p2 end
+        p0: Infernal Denizen; Hill Giant
+        p0 lands: Swamp; Island
+        p1 hand: Murder
+        p2:
+        to p0 upkeep -> p2; 2:Hill Giant
+        p1 cast Murder -> Infernal Denizen
+        = p0 board Hill Giant
+    """,
+    "Ellie, Vengeful Hunter": """
+        p0: Ellie, Vengeful Hunter; Hill Giant
+        p1:
+        p2:
+        p0 activate Ellie, Vengeful Hunter -> p2
+        = life 18 20 18
+        = Ellie, Vengeful Hunter has Indestructible
+        = p0 graveyard Hill Giant
+        = p0 cant activate Ellie, Vengeful Hunter
+    """,
+    "Errant Minion": """
+        p0: Hill Giant
+        p1: Serra Angel; Errant Minion (on Serra Angel)
+        p2:
+        to p1 upkeep -> 1:1
+        = life 20 19 20
+        to p2 upkeep
+        = life 20 19 20
+        to p0 upkeep
+        = life 20 19 20
+    """,
+    "False Cure": """
+        p0 hand: False Cure; Healing Salve
+        p1 hand: Healing Salve
+        p2: Soul Warden
+        p2 hand: Memnite
+        p0 cast False Cure
+        p1 cast Healing Salve -> mode 1; p1
+        = life 20 17 20
+        p0 cast Healing Salve -> mode 1; p2
+        = life 20 17 17
+        to p2 main
+        p2 cast Memnite
+        = life 20 17 18
+    """,
+    "Keldon Twilight": """
+        p0: Keldon Twilight; Runeclaw Bear; Memnite
+        p1: Hill Giant
+        p1 hand: Ornithopter
+        p2: Craw Wurm; Memnite
+        to p1 main -> 0:Memnite
+        p1 cast Ornithopter
+        to p1 end
+        = p1 board Ornithopter
+        = p0 board Keldon Twilight; Runeclaw Bear
+        to p2 main
+        attack Memnite at p1
+        to p2 end
+        = p2 board Craw Wurm; Memnite
+    """,
+    "Land Equilibrium": """
+        p0: Land Equilibrium
+        p0 lands: 3 Island
+        p1 lands: 3 Forest
+        p1 hand: Mountain
+        p2 lands: 2 Forest
+        p2 hand: Mountain
+        to p1 main
+        p1 play Mountain -> Forest
+        = p1 count land 3
+        = p1 count Mountain 1
+        to p2 main
+        p2 play Mountain
+        = p2 count land 3
+    """,
+    "Power Leak": """
+        p0: Honor of the Pure
+        p1: Glorious Anthem; Power Leak (on Glorious Anthem)
+        p2:
+        to p1 upkeep -> 1:0
+        = life 20 18 20
+        to p2 upkeep
+        to p0 upkeep
+        = life 20 18 20
+    """,
+    "Sizzling Soloist": """
+        p0: Sizzling Soloist; Serra Angel
+        p0 hand: 2 Ornithopter
+        p1: Hill Giant
+        p2: Craw Wurm; Wall of Stone
+        p0 cast Ornithopter -> Hill Giant
+        p0 cast Ornithopter -> Craw Wurm
+        attack Sizzling Soloist at p1 | Hill Giant blocks Sizzling Soloist
+        = life 20 17 20
+        to p2 main2
+        = Craw Wurm tapped
+    """,
+    "Keeper of the Mind": """
+        p0: Keeper of the Mind
+        p1 hand: Shock
+        p2 hand: 2 Shock
+        p0 activate Keeper of the Mind
+        = p0 hand Wastes
+        --- one more is too few
+        p0: Keeper of the Mind
+        p0 hand: Shock
+        p1 hand: 2 Shock
+        p2:
+        = p0 cant activate Keeper of the Mind
+    """,
+    "Keeper of the Flame": """
+        p0: Keeper of the Flame
+        p1 life: 21
+        p2 life: 20
+        p0 activate Keeper of the Flame
+        = life 20 19 20
+        to p0 upkeep
+        = p0 cant activate Keeper of the Flame
+    """,
+    "Keeper of the Light": """
+        p0: Keeper of the Light
+        p0 life: 19
+        p1 life: 19
+        p2 life: 20
+        p0 activate Keeper of the Light
+        = life 22 19 20
+        to p0 upkeep
+        = p0 cant activate Keeper of the Light
+    """,
+    "Keeper of the Beasts": """
+        p0: Keeper of the Beasts
+        p1: Hill Giant
+        p2: Hill Giant; Memnite
+        p0 activate Keeper of the Beasts
+        = p0 count Beast 1
+        to p0 upkeep
+        = p0 cant activate Keeper of the Beasts
+    """,
+    "Demonic Hordes": """
+        start: p2 end
+        p0: Demonic Hordes
+        p0 lands: Swamp; Island; Tundra
+        p1: Taiga
+        p2: Savannah
+        to p0 upkeep -> p2; 2:Tundra
+        = Demonic Hordes tapped
+        = p0 graveyard Tundra
+        = p1 count Taiga 1
+        --- paid
+        start: p2 end
+        p0: Demonic Hordes
+        p1: Taiga
+        p2:
+        to p0 upkeep -> yes
+        = Demonic Hordes untapped
+        = p0 untapped 17
+        p0 activate Demonic Hordes -> Taiga
+        = p1 graveyard Taiga
+    """,
+    "Worms of the Earth": """
+        p0: Worms of the Earth
+        p1 hand: Mountain; Rampant Growth
+        p2:
+        to p1 main -> 1:no; 1:no; 2:no; 2:no; 0:no; 0:no
+        = p1 cant play Mountain
+        p1 cast Rampant Growth
+        = p1 count land 20
+        to p2 upkeep -> 2:no; 2:no; 0:no; 0:no; 1:no; 1:yes
+        = life 20 15 20
+        = p0 graveyard Worms of the Earth
+    """,
+    "Call to Arms": """
+        p0 hand: Call to Arms
+        p1: Hill Giant; Goblin Piker; Serra Angel
+        p1 lands: 8 Swamp
+        p2: White Knight; Runeclaw Bear
+        p2 hand: Shock
+        p0 cast Call to Arms -> Red; p1
+        = White Knight 3/3
+        = Serra Angel 5/5
+        = Hill Giant 3/3
+        = Runeclaw Bear 2/2
+        p2 cast Shock -> Goblin Piker
+        = p0 graveyard Call to Arms
+        = White Knight 2/2
+    """,
+    "Autumn Willow": """
+        p0: Autumn Willow
+        p1 hand: Murder
+        p2 hand: Murder
+        = p1 cant cast Murder
+        p0 activate Autumn Willow -> p1
+        = p1 can cast Murder
+        = p2 cant cast Murder
+        to p1 upkeep
+        = p1 cant cast Murder
+    """,
+    "Chaos Lord": """
+        start: p2 end
+        p0: Chaos Lord; Hill Giant
+        p1:
+        p2:
+        to p0 upkeep -> p2
+        = p2 board Chaos Lord
+        --- an odd number
+        start: p2 end
+        p0: Chaos Lord
+        p1:
+        p2:
+        to p0 upkeep -> p2
+        = p0 board Chaos Lord
+    """,
+    "Corrosion": """
+        start: p2 end
+        p0: Corrosion; Ornithopter
+        p1: Bonesplitter; Mind Stone
+        p2: Memnite; Lotus Petal; Bonesplitter
+        to p0 upkeep -> p1; yes
+        = p1 board Mind Stone
+        = Mind Stone rust 1
+        = p2 board Bonesplitter
+        = p0 board Corrosion
+    """,
+    "Cyclone": """
+        start: p2 end
+        p0: Cyclone (wind 1); Hill Giant
+        p1: Runeclaw Bear
+        p2: Memnite; Craw Wurm
+        to p0 upkeep -> yes
+        = life 18 18 18
+        = p1 board none
+        = p2 board Craw Wurm
+        = Hill Giant damage 2
+        --- not paid
+        start: p2 end
+        p0: Cyclone (wind 1)
+        p1:
+        p2:
+        to p0 upkeep -> no
+        = life 20 20 20
+        = p0 graveyard Cyclone
+    """,
+    "Gaea's Liege": """
+        p0: Gaea's Liege
+        p0 lands: 3 Forest; 4 Island
+        p1 lands: 5 Forest
+        p2 lands: 1 Forest; Island
+        = Gaea's Liege 3/3
+        attack Gaea's Liege at p1 ...
+        = Gaea's Liege 5/5
+        to p0 main2
+        = life 20 15 20
+        = Gaea's Liege 3/3
+        --- a land, until it is gone
+        p0: Gaea's Liege
+        p1 hand: Murder
+        p2: Tundra
+        p0 activate Gaea's Liege -> Tundra
+        = Tundra is Forest
+        = Tundra isnt Island
+        p1 cast Murder -> Gaea's Liege
+        = Tundra is Island
+        = Tundra isnt Forest
+    """,
+    "Graceful Antelope": """
+        p0: Graceful Antelope
+        p1 hand: Murder
+        p2: Tundra; Taiga
+        attack Graceful Antelope at p1 -> Taiga; yes
+        = Taiga is Plains
+        = Taiga isnt Mountain
+        = Tundra is Island
+        p1 cast Murder -> Graceful Antelope
+        = Taiga is Mountain
+        = Taiga isnt Plains
+    """,
+    "Ley Line": """
+        p0: Ley Line; Runeclaw Bear
+        p1: Hill Giant
+        p2: Memnite
+        to p1 upkeep -> 1:Memnite; 1:yes
+        = Memnite 2/2
+        to p2 upkeep -> 2:Runeclaw Bear; 2:no
+        = Runeclaw Bear 2/2
+    """,
+    "Marsh Casualties": """
+        p0: Memnite
+        p0 hand: 2 Marsh Casualties
+        p1: Hill Giant; Runeclaw Bear
+        p2: Runeclaw Bear
+        p0 cast Marsh Casualties -> p1
+        = Hill Giant 2/2
+        = p1 Runeclaw Bear 1/1
+        = p2 Runeclaw Bear 2/2
+        = Memnite 1/1
+        --- kicked
+        p0 hand: Marsh Casualties
+        p1: Hill Giant; Runeclaw Bear
+        p2: Runeclaw Bear
+        p0 cast Marsh Casualties -> kicked; p1
+        = Hill Giant 1/1
+        = p1 board Hill Giant
+        = p2 board Runeclaw Bear
+    """,
+    "Mind Whip": """
+        p0: Serra Angel
+        p1: Hill Giant; Mind Whip (on Hill Giant)
+        p2:
+        to p1 upkeep -> 1:no
+        = life 20 18 20
+        = Hill Giant tapped
+        to p2 upkeep
+        = life 20 18 20
+    """,
+    "Monsoon": """
+        p0: Monsoon
+        p0 lands: Forest
+        p1: Tundra
+        p1 lands: 3 Island; Swamp
+        p2 lands: Forest
+        to p1 end
+        = life 20 16 20
+        = p1 untapped 1
+        to p2 end
+        = life 20 16 20
+    """,
+    "Pygmy Hippo": """
+        p0: Pygmy Hippo
+        p0 lands: none
+        p0 hand: Wurmcoil Engine
+        p1 lands: 6 Forest
+        p2 lands: 6 Forest
+        attack Pygmy Hippo at p1 -> yes
+        = life 20 20 20
+        = p1 untapped 0
+        = p2 untapped 6
+        p0 cast Wurmcoil Engine
+        = p0 board Pygmy Hippo; Wurmcoil Engine
+    """,
+    "Rhystic Circle": """
+        p0: Rhystic Circle
+        p1 hand: Shock
+        p2 hand: Shock
+        p1 cast Shock -> p0 ...
+        p0 activate Rhystic Circle -> 0:no; 1:no; 2:no; Shock
+        = life 20 20 20
+        p2 cast Shock -> p0 ...
+        p0 activate Rhystic Circle -> 0:no; 1:yes
+        = life 18 20 20
+    """,
+    "Rhystic Lightning": """
+        p0 hand: 2 Rhystic Lightning
+        p1: Hill Giant
+        p2:
+        p0 cast Rhystic Lightning -> Hill Giant; 1:yes
+        = Hill Giant damage 2
+        = p1 untapped 18
+        p0 cast Rhystic Lightning -> p2; 2:no
+        = life 20 20 16
+    """,
+    "Rogue Skycaptain": """
+        start: p2 end
+        p0: Rogue Skycaptain (wage 1)
+        p1:
+        p2:
+        to p0 upkeep -> yes
+        = Rogue Skycaptain wage 2
+        = p0 untapped 16
+        to p2 end
+        to p0 upkeep -> no; p2
+        = p2 board Rogue Skycaptain
+        = Rogue Skycaptain wage 0
+    """,
+    "Rumbling Ruin": """
+        p0: Serra Angel; Hill Giant (+1/+1 3); Goblin Piker
+        p0 hand: Rumbling Ruin
+        p1: Hill Giant; Craw Wurm
+        p2: Runeclaw Bear; Craw Wurm
+        p0 cast Rumbling Ruin
+        attack Goblin Piker at p2 | Runeclaw Bear blocks Goblin Piker
+        = life 20 20 18
+        --- more power than counters
+        p0: Hill Giant (+1/+1 3); Goblin Piker
+        p0 hand: Rumbling Ruin
+        p1:
+        p2: Craw Wurm
+        p0 cast Rumbling Ruin
+        attack Goblin Piker at p2 | Craw Wurm blocks Goblin Piker
+        = life 20 20 20
+    """,
+    "Steam Vines": """
+        p0: Mountain
+        p1: Tundra; Steam Vines (on Tundra)
+        p1 lands: none
+        p1 hand: Opt
+        p2: Taiga; Hill Giant
+        to p1 main
+        p1 cast Opt -> 1:Taiga
+        = life 20 19 20
+        = p1 graveyard Tundra; Opt
+        = p1 board Steam Vines
+        to p2 main
+    """,
+    "Taunt": """
+        p0 hand: Taunt
+        p1: Hill Giant
+        p2: Craw Wurm
+        p0 cast Taunt -> p1
+        to p1 main2
+        = life 17 20 20
+        to p2 main2
+        = life 17 20 20
+    """,
+    "Prophecy": """
+        p0 hand: 2 Prophecy
+        p1 library: Shock
+        p2 library: Island
+        p0 cast Prophecy -> p2
+        = life 21 20 20
+        p0 cast Prophecy -> p1
+        = life 21 20 20
+        = p0 hand none
+        to p1 upkeep
+        = p0 hand 2 Wastes
+        to p2 upkeep
+        = p0 hand 2 Wastes
+    """,
+    "Admiral Beckett Brass": """
+        p0: Admiral Beckett Brass; Rigging Runner; Kitesail Freebooter; Storm Fleet Spy
+        p1: Serra Angel
+        p2: Craw Wurm
+        attack Rigging Runner at p1; Kitesail Freebooter at p1; Storm Fleet Spy at p1
+        to p0 end
+        = p0 board has Serra Angel
+        = p2 board Craw Wurm
+        --- two at one, one at another
+        p0: Admiral Beckett Brass; Rigging Runner; Kitesail Freebooter; Storm Fleet Spy
+        p1: Serra Angel
+        p2: Craw Wurm
+        attack Rigging Runner at p1; Kitesail Freebooter at p1; Storm Fleet Spy at p2
+        to p0 end
+        = p1 board Serra Angel
+        = p2 board Craw Wurm
+    """,
+    "Concussive Bolt": """
+        p0: 3 Ornithopter; Hill Giant; Runeclaw Bear
+        p0 hand: Concussive Bolt
+        p1: Wall of Stone
+        p2: Wall of Stone
+        p0 cast Concussive Bolt -> p1
+        = life 20 16 20
+        attack Hill Giant at p1; Runeclaw Bear at p2 | p1 Wall of Stone blocks Hill Giant
+        = life 20 13 18
+        --- two artifacts
+        p0: 2 Ornithopter; Hill Giant
+        p0 hand: Concussive Bolt
+        p1: Wall of Stone
+        p2:
+        p0 cast Concussive Bolt -> p1
+        attack Hill Giant at p1 | Wall of Stone blocks Hill Giant
+        = life 20 16 20
+    """,
+    "Withering Wisps": """
+        p0: Withering Wisps; Snow-Covered Swamp; Hill Giant
+        p1: Memnite
+        p2: Runeclaw Bear
+        p0 activate Withering Wisps
+        = life 19 19 19
+        = p1 board none
+        = Runeclaw Bear damage 1
+        = p0 cant activate Withering Wisps
+        to p0 end
+        = p0 board has Withering Wisps
+        --- no creatures
+        p0: Withering Wisps
+        p1:
+        p2:
+        to p0 end
+        = p0 graveyard Withering Wisps
+    """,
+    "Lim-Dûl the Necromancer": """
+        p0: Lim-Dûl the Necromancer; Runeclaw Bear
+        p0 hand: 3 Shock
+        p1: Goblin Piker
+        p2: Memnite
+        p0 cast Shock -> Goblin Piker; yes
+        = Goblin Piker is Zombie
+        = Goblin Piker is Goblin
+        = p0 board has Goblin Piker
+        p0 cast Shock -> Memnite; no
+        = p2 graveyard Memnite
+        p0 cast Shock -> Runeclaw Bear
+        = p0 graveyard Runeclaw Bear; 3 Shock
+    """,
+    "Angry Mob": """
+        p0: Angry Mob
+        p1 lands: 2 Swamp
+        p2 lands: 3 Swamp; Island
+        = Angry Mob 7/7
+        to p1 upkeep
+        = Angry Mob 2/2
+    """,
+    "Chaos Moon": """
+        p0: Chaos Moon; Hill Giant; Runeclaw Bear
+        p1 lands: 2 Mountain
+        p1 hand: Shock
+        p2 lands: 2 Mountain
+        to p1 upkeep
+        = Hill Giant 4/4
+        = Runeclaw Bear 2/2
+        p1 cast Shock -> p2
+        = p1 untapped 1
+        --- even
+        p0: Chaos Moon; Hill Giant
+        p1 lands: 2 Mountain
+        p1 hand: Warping Wail
+        p2 lands: 2 Mountain
+        to p1 upkeep
+        = Hill Giant 2/2
+        p1 cast Warping Wail
+        = p1 count Eldrazi 1
+    """,
+    "Eliminate the Impossible": """
+        p0: Hill Giant
+        p0 hand: Eliminate the Impossible
+        p1: Craw Wurm
+        p2: Serra Angel
+        p0 cast Eliminate the Impossible
+        = Craw Wurm 4/4
+        = Serra Angel 2/4
+        = Hill Giant 3/3
+        = p0 count Clue 1
+    """,
+    "Gideon's Triumph": """
+        start: p1 main
+        p0: Runeclaw Bear
+        p0 hand: Gideon's Triumph
+        p1: Hill Giant; Craw Wurm; Memnite
+        p2: Serra Angel
+        attack Craw Wurm at p2; Memnite at p0 ...
+        p0 cast Gideon's Triumph -> p1; Memnite
+        = p1 board Hill Giant; Craw Wurm
+        = p2 board Serra Angel
+    """,
+    "Glittering Lion": """
+        p0: Glittering Lion
+        p1 hand: 2 Shock
+        p2:
+        p1 cast Shock -> Glittering Lion
+        = p0 board Glittering Lion
+        p2 activate Glittering Lion
+        = p2 untapped 17
+        p1 cast Shock -> Glittering Lion
+        = p0 board none
+    """,
+    "Glittering Lynx": """
+        p0: Glittering Lynx
+        p1 hand: 2 Shock
+        p2:
+        p1 cast Shock -> Glittering Lynx
+        = p0 board Glittering Lynx
+        p2 activate Glittering Lynx
+        p1 cast Shock -> Glittering Lynx
+        = p0 board none
+    """,
+    "Zygon Infiltrator": """
+        p0: Zygon Infiltrator
+        p1: Mogg Fanatic
+        p2:
+        p0 activate Zygon Infiltrator
+        = p0 board Mogg Fanatic
+        p1 activate Mogg Fanatic -> p2
+        = p1 board none
+        = p0 board Zygon Infiltrator
+    """,
+    "Assimilation Aegis": """
+        p0: Hill Giant; Memnite
+        p0 hand: Assimilation Aegis
+        p1: Serra Angel
+        p2 hand: Disperse
+        p0 cast Assimilation Aegis -> Serra Angel
+        = p1 exile Serra Angel
+        p0 activate Assimilation Aegis -> Hill Giant
+        = p0 board Serra Angel; Memnite; Assimilation Aegis
+        p2 cast Disperse -> Assimilation Aegis
+        = p0 board Hill Giant; Memnite
+        = p1 board Serra Angel
+    """,
+    "Blade of Shared Souls": """
+        p0: Hill Giant; Serra Angel; Memnite; Blade of Shared Souls
+        p1 hand: Disperse
+        p2: Craw Wurm
+        p0 activate Blade of Shared Souls -> Hill Giant; Serra Angel; yes
+        = p0 count Serra Angel 2
+        p0 activate Blade of Shared Souls -> Memnite; Serra Angel; yes
+        = p0 board Hill Giant; 2 Serra Angel; Blade of Shared Souls
+        p1 cast Disperse -> Blade of Shared Souls
+        = p0 board Hill Giant; Serra Angel; Memnite
+    """,
+    "Tombstone Stairwell": """
+        start: p2 end
+        p0: Tombstone Stairwell
+        p0 graveyard: 2 Hill Giant; Shock
+        p1 graveyard: Memnite
+        p1 hand: Disenchant
+        p2:
+        to p0 upkeep -> yes
+        = p0 count Zombie 2
+        = p1 count Zombie 1
+        = p2 count Zombie 0
+        to p0 end
+        = p0 count Zombie 0
+        = p1 count Zombie 0
+    """,
+    "Maddening Imp": """
+        start: p1 upkeep
+        p0: Maddening Imp; Runeclaw Bear
+        p1: Hill Giant; Wall of Stone; Serra Angel (tapped)
+        p2: Craw Wurm
+        p0 activate Maddening Imp
+        attack Hill Giant at p2
+        = life 20 20 17
+        to p1 end
+        = p1 board Hill Giant; Wall of Stone
+        = p0 board Maddening Imp; Runeclaw Bear
+        = p2 board Craw Wurm
+        --- only on an opponent's turn
+        p0: Maddening Imp
+        p1:
+        p2:
+        = p0 cant activate Maddening Imp
+    """,
+    "Farrel's Mantle": """
+        start: p1 main
+        p1: Hill Giant; Farrel's Mantle (on Hill Giant)
+        p0: Craw Wurm
+        p2: Serra Angel
+        attack Hill Giant at p2 -> 1:Serra Angel; 1:yes
+        = p2 graveyard Serra Angel
+        = life 20 20 20
+        --- not wanted
+        start: p1 main
+        p1: Hill Giant; Farrel's Mantle (on Hill Giant)
+        p0: Craw Wurm
+        p2: Serra Angel
+        attack Hill Giant at p2 -> 1:Serra Angel; 1:no
+        = p2 board Serra Angel
+        = life 20 20 17
+    """,
+    "Skulking Killer": """
+        p0 hand: Skulking Killer
+        p1: Hill Giant
+        p2: Craw Wurm; Memnite
+        p0 cast Skulking Killer -> Hill Giant
+        = Hill Giant 1/1
+        --- one that isn't alone
+        p0 hand: Skulking Killer
+        p1: Hill Giant
+        p2: Craw Wurm; Memnite
+        p0 cast Skulking Killer -> Craw Wurm
+        = Craw Wurm 6/4
+    """,
+    "Imaginary Threats": """
+        start: p1 main
+        p0 hand: Imaginary Threats
+        p1: Hill Giant; Serra Angel (tapped)
+        p2: Craw Wurm
+        p0 cast Imaginary Threats -> p1
+        to p1 main2
+        = Hill Giant tapped
+        to p1 upkeep
+        = Hill Giant tapped
+        = Serra Angel tapped
+        to p1 end
+        to p1 upkeep
+        = Hill Giant untapped
+    """,
+    "Mindsparker": """
+        start: p1 main
+        p0: Mindsparker
+        p0 hand: Opt
+        p1 hand: Opt; Shock
+        p2 hand: Healing Salve
+        p0 cast Opt
+        = life 20 20 20
+        p1 cast Opt
+        = life 20 18 20
+        p1 cast Shock -> p2
+        = life 20 18 18
+        p2 cast Healing Salve -> mode 1; p1
+        = life 20 21 16
+    """,
+    "Moonhold": """
+        start: p1 main
+        p0 lands: 3 Mountain
+        p0 hand: Moonhold
+        p1 hand: Mountain; Memnite
+        p2:
+        p0 cast Moonhold -> p1
+        = p1 cant play Mountain
+        = p1 can cast Memnite
+        --- with white
+        start: p1 main
+        p0 lands: 3 Plains
+        p0 hand: Moonhold
+        p1 hand: Mountain; Memnite
+        p2:
+        p0 cast Moonhold -> p1
+        = p1 can play Mountain
+        = p1 cant cast Memnite
+        --- with both
+        start: p1 main
+        p0 lands: Plains; 2 Mountain
+        p0 hand: Moonhold
+        p1 hand: Mountain; Memnite
+        p2:
+        p0 cast Moonhold -> p1
+        = p1 cant play Mountain
+        = p1 cant cast Memnite
+    """,
+    "Ogre Marauder": """
+        p0: Ogre Marauder
+        p1: Wall of Stone; Memnite
+        p2: Hill Giant
+        attack Ogre Marauder at p1 | Wall of Stone blocks Ogre Marauder -> 1:no
+        = life 20 17 20
+        --- with a sacrifice
+        p0: Ogre Marauder
+        p1: Wall of Stone; Memnite
+        p2: Hill Giant
+        attack Ogre Marauder at p1 | Wall of Stone blocks Ogre Marauder -> 1:yes; 1:Memnite
+        = life 20 20 20
+        = p1 board Wall of Stone
+    """,
+    "Preacher": """
+        p0: Preacher
+        p1: Serra Angel
+        p2: Hill Giant; Memnite
+        p0 activate Preacher -> p2; 2:Memnite
+        = p0 board Preacher; Memnite
+        = p2 board Hill Giant
+        to p0 main -> Preacher
+        = p0 board Preacher; Memnite
+        to p0 end
+        to p0 main -> none
+        = p2 board Hill Giant; Memnite
+        --- also when it is gone
+        p0: Preacher
+        p1 hand: Murder
+        p2: Memnite
+        p0 activate Preacher
+        = p0 board Preacher; Memnite
+        p1 cast Murder -> Preacher
+        = p2 board Memnite
+    """,
+    "Sky Swallower": """
+        p0: Hill Giant; Bonesplitter
+        p0 hand: Sky Swallower
+        p1:
+        p2: Memnite
+        p0 cast Sky Swallower -> p2
+        = p0 board Sky Swallower
+        = p0 count land 0
+        = p2 board Memnite; Hill Giant; Bonesplitter
+        = p2 count land 40
+        = p1 count land 20
+    """,
+    "Turf War": """
+        p0: Tundra
+        p0 lands: 5 Mountain
+        p0 hand: Turf War
+        p1: Taiga; Hill Giant
+        p2: Savannah
+        p0 cast Turf War -> Tundra; Taiga; Savannah
+        = Tundra contested 1
+        = Taiga contested 1
+        = Savannah contested 1
+        to p1 main
+        attack Hill Giant at p2
+        = p1 count Savannah 1
+        = p1 count Taiga 1
+        = Savannah untapped
+        to p1 end
+        to p1 main
+        attack Hill Giant at p2
+        = p1 count land 22
+    """,
+    "Waiting in the Weeds": """
+        p0 hand: Waiting in the Weeds
+        p0 lands: 6 Forest
+        p1 lands: 2 Forest; Island
+        p2 lands: Island
+        p0 cast Waiting in the Weeds
+        = p0 count Cat 3
+        = p1 count Cat 2
+        = p2 count Cat 0
+    """,
+    "Devouring Greed": """
+        p0: 2 Kami of Ancient Law; Hill Giant
+        p0 hand: Devouring Greed
+        p1:
+        p2:
+        p0 cast Devouring Greed -> kicked; p2; Kami of Ancient Law; Kami of Ancient Law
+        = life 26 20 14
+        = p0 board Hill Giant
+    """,
+    "Inniaz, the Gale Force": """
+        p0: Inniaz, the Gale Force; Serra Angel; Air Elemental; Bonesplitter
+        p1: Hill Giant; Memnite
+        p2: Craw Wurm; Mind Stone
+        attack Inniaz, the Gale Force at p1; Serra Angel at p1; Air Elemental at p1 -> Mind Stone; Bonesplitter; Memnite
+        = p0 board Inniaz, the Gale Force; Serra Angel; Air Elemental; Mind Stone
+        = p1 board Hill Giant; Bonesplitter
+        = p2 board Craw Wurm; Memnite
+        --- two of them
+        p0: Inniaz, the Gale Force; Serra Angel; Hill Giant
+        p1: Memnite
+        p2: Mind Stone
+        attack Inniaz, the Gale Force at p1; Serra Angel at p1; Hill Giant at p1
+        = p1 board Memnite
+        = p2 board Mind Stone
+    """,
+    "Beckoning Will-o'-Wisp": """
+        p0: Beckoning Will-o'-Wisp; Hill Giant; Runeclaw Bear
+        p1:
+        p2:
+        attack Hill Giant at p1; Runeclaw Bear at p2 -> p1
+        = life 20 16 18
+    """,
+    "Berg Strider": """
+        p0 lands: 5 Snow-Covered Island
+        p0 hand: Berg Strider
+        p1: Hill Giant
+        p2:
+        p0 cast Berg Strider
+        = Hill Giant tapped
+        to p1 upkeep
+        = Hill Giant tapped
+        to p1 end
+        to p1 upkeep
+        = Hill Giant untapped
+        --- without snow
+        p0 hand: Berg Strider
+        p1: Hill Giant
+        p2:
+        p0 cast Berg Strider
+        = Hill Giant tapped
+        to p1 upkeep
+        = Hill Giant untapped
+    """,
+    "Desolation": """
+        p0: Desolation
+        p0 lands: Plains; Mountain
+        p0 hand: Shock
+        p1 lands: Mountain; Plains
+        p1 hand: Shock
+        p2 lands: Mountain; Plains
+        p0 cast Shock -> p2
+        p1 cast Shock -> p2
+        to p0 end -> 0:Mountain; 1:Plains
+        = life 20 18 16
+        = p0 count land 1
+        = p1 count land 1
+        = p2 count land 2
+    """,
+    "Diaochan, Artful Beauty": """
+        p0: Diaochan, Artful Beauty; Hill Giant
+        p1: Serra Angel; Memnite
+        p2: Craw Wurm
+        p0 activate Diaochan, Artful Beauty -> p2; Serra Angel; 2:Hill Giant
+        = p0 board Diaochan, Artful Beauty
+        = p1 board Memnite
+        = p2 board Craw Wurm
+        to p1 main
+        = p0 cant activate Diaochan, Artful Beauty
+    """,
+    "Empty City Ruse": """
+        p0 hand: Empty City Ruse
+        p1: Hill Giant
+        p2: Craw Wurm
+        p0 cast Empty City Ruse -> p1
+        to p1 main
+        = p1 cant attack Hill Giant
+        to p2 main
+        = p2 can attack Craw Wurm
+        to p2 end
+        to p1 main
+        = p1 can attack Hill Giant
+    """,
+    "Eriette, the Beguiler": """
+        p0: Eriette, the Beguiler
+        p0 hand: Pacifism; 2 Holy Strength; Demystify
+        p1: Runeclaw Bear
+        p2: Memnite; Hill Giant
+        p0 cast Pacifism -> Runeclaw Bear
+        = p0 board Eriette, the Beguiler; Pacifism; Runeclaw Bear
+        p0 cast Holy Strength -> Hill Giant
+        = p2 board Memnite; Hill Giant
+        p0 cast Demystify -> Pacifism
+        = p1 board Runeclaw Bear
+    """,
+    "Fear of Immobility": """
+        p0: Memnite
+        p0 hand: 2 Fear of Immobility
+        p1:
+        p2: Hill Giant
+        p0 cast Fear of Immobility -> Hill Giant
+        = Hill Giant tapped
+        = Hill Giant stun 1
+        p0 cast Fear of Immobility -> Memnite
+        = Memnite tapped
+        = Memnite stun 0
+    """,
+    "Gauntlets of Chaos": """
+        p0: Gauntlets of Chaos; Memnite; Holy Strength (on Memnite)
+        p1: Hill Giant
+        p2: Serra Angel; Pacifism (on Serra Angel); Honor of the Pure
+        p0 activate Gauntlets of Chaos -> Memnite; Serra Angel
+        = p0 board Serra Angel
+        = p2 board Memnite; Honor of the Pure
+        = p1 board Hill Giant
+        = p2 graveyard Pacifism
+    """,
+    "Glen Elendra's Answer": """
+        start: p1 main
+        p0 hand: Glen Elendra's Answer; Opt
+        p1 hand: Shock
+        p2 hand: Shock
+        p2: Prodigal Sorcerer
+        p0 cast Opt ...
+        p1 cast Shock -> p0 ...
+        p2 cast Shock -> p0 ...
+        p2 activate Prodigal Sorcerer -> p0 ...
+        p0 cast Glen Elendra's Answer
+        = life 20 20 20
+        = p0 count Faerie 3
+        = Faerie 1/1
+        = p0 graveyard Glen Elendra's Answer; Opt
+        = p0 hand Wastes
+    """,
+    "Keldon Firebombers": """
+        p0 hand: Keldon Firebombers
+        p1 lands: 5 Forest
+        p2 lands: 2 Forest
+        p0 cast Keldon Firebombers
+        = p0 count land 3
+        = p1 count land 3
+        = p2 count land 2
+    """,
+    "Triarch Stalker": """
+        p0: Triarch Stalker; Hill Giant; Craw Wurm
+        p1: Wall of Stone
+        p2: Wall of Stone
+        attack Hill Giant at p1; Craw Wurm at p2 | p1 Wall of Stone blocks Hill Giant -> p2
+        = life 20 20 14
+        --- the one who was chosen can't block with one creature
+        p0: Triarch Stalker; Craw Wurm
+        p1:
+        p2: Wall of Stone
+        attack Craw Wurm at p2 | Wall of Stone blocks Craw Wurm -> p2
+        = life 20 20 14
+    """,
+    "Void Mirror": """
+        p0: Void Mirror
+        p0 hand: Memnite
+        p1 hand: Hill Giant; Ornithopter
+        p2 lands: 3 Wastes
+        p2 hand: Mind Stone
+        p0 cast Memnite
+        = p0 graveyard Memnite
+        to p1 main
+        p1 cast Hill Giant
+        p1 cast Ornithopter
+        = p1 board Hill Giant
+        to p2 main
+        p2 cast Mind Stone
+        = p2 board 3 Wastes
+    """,
+    "Demonic Covenant": """
+        p0: Demonic Covenant; Grinning Demon
+        p0 library: Island; Shock; Hill Giant; Forest; Mountain
+        p1:
+        p2:
+        attack Grinning Demon at p2
+        = life 19 20 14
+        = p0 hand Island
+        to p0 end
+        = p0 count Demon 3
+        = p0 graveyard Shock; Hill Giant
+        --- two of the same types
+        p0: Demonic Covenant
+        p0 library: Shock; Lightning Bolt
+        p1:
+        p2:
+        to p0 end
+        = p0 graveyard Demonic Covenant; Shock; Lightning Bolt
+        = p0 count Demon 1
+    """,
+    "Avalanche of Sector 7": """
+        p0: Avalanche of Sector 7; Mind Stone
+        p1: Mind Stone
+        p2: Bonesplitter; Memnite
+        = Avalanche of Sector 7 3/3
+        p1 activate Mind Stone #1
+        = life 20 19 20
+        p0 activate Mind Stone #1
+        = life 20 19 20
+    """,
+    "Ripples of Potential": """
+        p0: Hill Giant (+1/+1 1); Mind Stone (charge 1); Memnite
+        p0 hand: Ripples of Potential
+        p1: Craw Wurm (+1/+1 1)
+        p2: Serra Angel (+1/+1 1)
+        p0 cast Ripples of Potential -> Hill Giant; Craw Wurm; none; Hill Giant; none
+        = p0 board Mind Stone; Memnite
+        = Craw Wurm +1/+1 2
+        = Serra Angel +1/+1 1
+        = Mind Stone charge 1
+        to p0 upkeep
+        = Hill Giant +1/+1 2
+    """,
+    "Remove": """
+        start: p1 main
+        p0 hand: Remove
+        p1: Hill Giant; Craw Wurm
+        p2 hand: Remove
+        = p0 cant cast Remove
+        attack Hill Giant at p0 ...
+        = p2 cant cast Remove
+        p0 cast Remove -> Hill Giant
+        = p1 hand Hill Giant
+    """,
+    "Glamer Spinners": """
+        p0 hand: Glamer Spinners
+        p1: Hill Giant; Memnite; Pacifism (on Hill Giant); Holy Strength (on Hill Giant)
+        p2: Craw Wurm
+        p0 cast Glamer Spinners -> Hill Giant; Memnite
+        = Memnite 2/3
+        = Hill Giant 3/3
+        = Craw Wurm 6/4
+    """,
+    "Freyalise's Winds": """
+        p0: Freyalise's Winds
+        p1: Hill Giant
+        p2: Memnite
+        start: p1 main
+        attack Hill Giant at p2
+        = Hill Giant wind 1
+        to p1 upkeep
+        = Hill Giant tapped
+        = Hill Giant wind 0
+        = Memnite untapped
+        to p1 end
+        to p1 upkeep
+        = Hill Giant untapped
+    """,
+    "Basalt Golem": """
+        p0: Basalt Golem
+        p1: Hill Giant; Memnite
+        p2:
+        attack Basalt Golem at p1 | Hill Giant blocks Basalt Golem
+        = p1 board Memnite; Wall
+        = Wall 0/2
+        = p2 board none
+        --- an artifact creature can't
+        p0: Basalt Golem
+        p1: Memnite
+        p2:
+        attack Basalt Golem at p1 | Memnite blocks Basalt Golem
+        = life 20 18 20
+    """,
+    "Cinder Cloud": """
+        p0 hand: 2 Cinder Cloud
+        p1: Hill Giant
+        p2: Serra Angel
+        p0 cast Cinder Cloud -> Hill Giant
+        = life 20 20 20
+        p0 cast Cinder Cloud -> Serra Angel
+        = life 20 20 16
+    """,
+    "Giant Albatross": """
+        p0: Giant Albatross
+        p1: Air Elemental; Goblin Piker
+        p2:
+        start: p1 main
+        attack Air Elemental at p0 | Giant Albatross blocks Air Elemental -> 0:yes; 1:no
+        = p1 board Goblin Piker
+        = life 20 20 20
+        --- for 2 life
+        p0: Giant Albatross
+        p1: Air Elemental
+        p2:
+        start: p1 main
+        attack Air Elemental at p0 | Giant Albatross blocks Air Elemental -> 0:yes; 1:yes
+        = p1 board Air Elemental
+        = life 20 18 20
+    """,
+    "Kudzu": """
+        start: p1 main
+        p0: Taiga
+        p1: Tundra; Kudzu (on Tundra)
+        p1 lands: none
+        p1 hand: Opt
+        p2: Savannah; Hill Giant
+        p1 cast Opt -> 1:Savannah
+        = p1 graveyard Tundra; Opt
+        = p1 board Kudzu
+        --- not wanted
+        start: p1 main
+        p1: Tundra; Kudzu (on Tundra)
+        p1 lands: none
+        p1 hand: Opt
+        p2: Savannah
+        p1 cast Opt -> none
+        = p1 graveyard Tundra; Opt; Kudzu
+    """,
+    "Orcish Farmer": """
+        p0: Orcish Farmer
+        p1: Tundra
+        p2: Taiga
+        p0 activate Orcish Farmer -> Taiga
+        = Taiga is Swamp
+        = Taiga isnt Forest
+        to p1 main
+        = Taiga is Swamp
+        to p2 upkeep
+        = Taiga is Forest
+        = Taiga isnt Swamp
+    """,
+    "Thrull Wizard": """
+        start: p1 main
+        p0: Thrull Wizard
+        p1 hand: Murder; Shock
+        p2: Hill Giant; Craw Wurm
+        p1 cast Shock -> p2 ...
+        = p0 cant activate Thrull Wizard
+        resolve
+        p1 cast Murder -> Hill Giant ...
+        p0 activate Thrull Wizard -> 1:no
+        = p2 board Hill Giant; Craw Wurm
+    """,
+    "Simic Guildmage": """
+        p0: Simic Guildmage
+        p1: Hill Giant (+1/+1 1); Memnite; Holy Strength (on Hill Giant)
+        p2: Craw Wurm
+        p0 activate Simic Guildmage #1 -> Hill Giant; Memnite
+        = Memnite +1/+1 1
+        = Hill Giant +1/+1 0
+        p0 activate Simic Guildmage #2 -> Holy Strength
+        = Memnite 3/4
+        = Craw Wurm 6/4
+    """,
+    "Magnanimous Magistrate": """
+        p0: Magnanimous Magistrate (reprieve 5)
+        p0 hand: 2 Murder; Act of Treason
+        p1: Hill Giant
+        p2:
+        p0 cast Act of Treason -> Hill Giant
+        p0 cast Murder -> Hill Giant; yes
+        = p1 board Hill Giant
+        = Magnanimous Magistrate reprieve 1
+        p0 cast Murder -> Hill Giant
+        = p1 graveyard Hill Giant
+    """,
+    "Death Match": """
+        p0: Death Match; Craw Wurm
+        p1: Runeclaw Bear
+        p1 hand: Memnite
+        p2: Hill Giant
+        to p1 main
+        p1 cast Memnite -> 1:Hill Giant; 1:yes
+        = p2 graveyard Hill Giant
+        to p2 main
+    """,
+    "Hellcat, Undying Vigilante": """
+        p0 hand: Act of Treason; 2 Murder
+        p1: Hellcat, Undying Vigilante
+        p2:
+        p0 cast Act of Treason -> Hellcat, Undying Vigilante
+        p0 cast Murder -> Hellcat, Undying Vigilante
+        = p1 board Hellcat, Undying Vigilante
+        = Hellcat, Undying Vigilante 3/3
+        = Hellcat, Undying Vigilante has Haste
+        p0 cast Murder -> Hellcat, Undying Vigilante
+        = p1 graveyard Hellcat, Undying Vigilante
+    """,
+    "Shuriken": """
+        p0: Hill Giant; Shuriken (on Hill Giant)
+        p1: Craw Wurm
+        p2: Runeclaw Bear
+        p0 activate Hill Giant -> Runeclaw Bear
+        = p2 board Shuriken
+        --- from a Ninja
+        p0: Ninja of the Deep Hours; Shuriken (on Ninja of the Deep Hours)
+        p1: Craw Wurm
+        p2:
+        p0 activate Ninja of the Deep Hours -> Craw Wurm
+        = Craw Wurm damage 2
+        = p0 board Ninja of the Deep Hours; Shuriken
+    """,
+    "Touch of Moonglove": """
+        p0: Runeclaw Bear
+        p0 hand: Touch of Moonglove; Murder
+        p1: Craw Wurm
+        p2: Hill Giant
+        p0 cast Touch of Moonglove -> Runeclaw Bear
+        = Runeclaw Bear 3/2
+        attack Runeclaw Bear at p1 | Craw Wurm blocks Runeclaw Bear
+        = life 20 18 20
+        p0 cast Murder -> Hill Giant
+        = life 20 18 20
+    """,
+    "Tsabo's Web": """
+        p0: Mutavault (tapped)
+        p0 hand: Tsabo's Web
+        p1: Rishadan Port (tapped); Tundra (tapped)
+        p2:
+        p0 cast Tsabo's Web
+        = p0 hand Wastes
+        to p1 upkeep
+        = Rishadan Port tapped
+        = Tundra untapped
+        to p0 upkeep
+        = Mutavault tapped
+    """,
+    "War Tax": """
+        start: p1 upkeep
+        p0: War Tax
+        p1: Hill Giant; Memnite
+        p1 lands: 4 Forest
+        p2:
+        p0 activate War Tax -> 2
+        attack Hill Giant at p0; Memnite at p2
+        = p1 untapped 0
+        = life 17 20 19
+        to p2 main
+        --- too much
+        start: p1 upkeep
+        p0: War Tax
+        p1: Hill Giant
+        p1 lands: 2 Forest
+        p2:
+        p0 activate War Tax -> 3
+        to p1 main
+        = p1 cant attack Hill Giant
+    """,
+    "Contested Game Ball": """
+        p0: Contested Game Ball (point 3)
+        p1: Hill Giant
+        p2: Memnite
+        p0 activate Contested Game Ball
+        = Contested Game Ball point 4
+        = p0 hand Wastes
+        to p1 main
+        attack Hill Giant at p2
+        = p0 board Contested Game Ball
+        to p2 main
+        attack Memnite at p0
+        = p2 board Contested Game Ball; Memnite
+        = Contested Game Ball untapped
+        p2 activate Contested Game Ball
+        = p2 board Memnite; Treasure
+    """,
+    "Stangg": """
+        p0: Hill Giant
+        p0 hand: Stangg; Murder
+        p1:
+        p2:
+        p0 cast Stangg
+        = p0 board Hill Giant; Stangg; Stangg Twin
+        = Stangg Twin 3/4
+        p0 cast Murder -> Stangg Twin
+        = p0 board Hill Giant
+        = p0 graveyard Stangg; Murder
+        --- the other way round
+        p0 hand: Stangg; Unsummon
+        p1:
+        p2:
+        p0 cast Stangg
+        p0 cast Unsummon -> Stangg
+        = p0 board none
+        = p0 hand Stangg
+    """,
+    "Stangg, Echo Warrior": """
+        p0: Stangg, Echo Warrior; Bonesplitter (on Stangg, Echo Warrior); Holy Strength (on Stangg, Echo Warrior)
+        p1:
+        p2:
+        attack Stangg, Echo Warrior at p1 -> p2
+        = Stangg Twin 6/6
+        = Stangg Twin tapped
+        = p0 count Bonesplitter 2
+        = life 20 14 14
+        to p0 end
+        = p0 board Stangg, Echo Warrior; Bonesplitter; Holy Strength
+        = Stangg, Echo Warrior 6/6
+    """,
+    "Spark Rupture": """
+        p0: Spark Rupture; Honor of the Pure
+        p1: Jace Beleren (loyalty 3)
+        p2: Hill Giant
+        = Jace Beleren 3/3
+        = Jace Beleren isnt planeswalker
+        to p1 main
+        = p1 cant activate Jace Beleren
+        = p1 cant attack Hill Giant
+    """,
+    "Dancing Sword": """
+        p0: Hill Giant; Memnite; Dancing Sword (on Hill Giant)
+        p0 hand: 2 Murder
+        p1:
+        p2:
+        = Hill Giant 5/4
+        p0 cast Murder -> Hill Giant; yes
+        = Dancing Sword 2/1
+        = Dancing Sword has Flying
+        = Dancing Sword has Ward
+        = Dancing Sword is Construct
+        = Dancing Sword is artifact
+        = Dancing Sword isnt Equipment
+        p0 activate Dancing Sword -> Memnite
+        = Memnite 1/1
+        --- not wanted
+        p0: Hill Giant; Memnite; Dancing Sword (on Hill Giant)
+        p0 hand: Murder
+        p1:
+        p2:
+        p0 cast Murder -> Hill Giant; no
+        = Dancing Sword is Equipment
+        = Dancing Sword isnt creature
+        = p0 can activate Dancing Sword
+    """,
+    "Drain Life": """
+        p0 lands: 12 Swamp
+        p0 hand: 2 Drain Life
+        p1:
+        p2 life: 3
+        p2: Hill Giant (damage 1)
+        p0 cast Drain Life -> 4; Hill Giant
+        = life 23 20 3
+        = p2 board none
+        p0 cast Drain Life -> 4; p2
+        = life 26 20 -1
+    """,
+    "Halfdane": """
+        start: p2 end
+        p0: Halfdane
+        p0 hand: Eon Hub; Demystify
+        p1: Craw Wurm; Hill Giant
+        p2: Serra Angel
+        to p0 upkeep -> Craw Wurm
+        = Halfdane 6/4
+        to p2 end
+        to p0 upkeep -> Serra Angel
+        = Halfdane 4/4
+        to p0 main
+        = Halfdane 4/4
+        p0 cast Eon Hub
+        to p1 main
+        = Halfdane 4/4
+        to p0 main
+        = Halfdane 4/4
+    """,
+    "Spike Cannibal": """
+        p0: Hardened Scales; Runeclaw Bear (+1/+1 1)
+        p0 hand: Spike Cannibal
+        p1: Hill Giant (+1/+1 2)
+        p2: Craw Wurm (+1/+1 1)
+        p0 cast Spike Cannibal
+        = Spike Cannibal 7/7
+        = Runeclaw Bear 2/2
+        = Hill Giant 3/3
+        = Craw Wurm 6/4
+    """,
+    "Consuming Ferocity": """
+        start: p1 end
+        p0: Honor of the Pure
+        p1: Hill Giant
+        p2: Memnite; Consuming Ferocity (on Memnite)
+        to p2 upkeep
+        = Memnite 3/1
+        to p0 upkeep
+        = Memnite 3/1
+        to p2 upkeep
+        = Memnite 4/1
+        to p2 end
+        to p2 upkeep
+        = life 20 20 15
+        = p2 graveyard Memnite; Consuming Ferocity
+    """,
+    "Triton Tactics": """
+        start: p1 main
+        p0: Hill Giant (tapped); Wall of Stone
+        p0 hand: Triton Tactics
+        p1: Craw Wurm; Memnite
+        p2:
+        p0 cast Triton Tactics -> Hill Giant; Wall of Stone
+        = Hill Giant 3/6
+        = Hill Giant untapped
+        attack Craw Wurm at p0; Memnite at p0 | Wall of Stone blocks Craw Wurm
+        = Craw Wurm tapped
+        to p1 upkeep
+        = Craw Wurm tapped
+        = Memnite untapped
+        to p1 end
+        to p1 upkeep
+        = Craw Wurm untapped
+    """,
+    "Whipgrass Entangler": """
+        start: p1 upkeep
+        p0: Whipgrass Entangler; Preacher
+        p1: Hill Giant; Memnite
+        p1 lands: 2 Forest
+        p2:
+        p0 activate Whipgrass Entangler -> Hill Giant
+        attack Hill Giant at p2; Memnite at p2
+        = p1 untapped 0
+        = life 20 20 16
+        --- not enough
+        start: p1 upkeep
+        p0: Whipgrass Entangler; Preacher
+        p1: Hill Giant; Memnite
+        p1 lands: 1 Forest
+        p2:
+        p0 activate Whipgrass Entangler -> Hill Giant
+        to p1 main
+        = p1 cant attack Hill Giant
+        = p1 can attack Memnite
+    """,
+    "Kosei, Penitent Warlord": """
+        p0: Kosei, Penitent Warlord (+1/+1 1); Bonesplitter (on Kosei, Penitent Warlord); Holy Strength (on Kosei, Penitent Warlord)
+        p1:
+        p2:
+        p3:
+        attack Kosei, Penitent Warlord at p1
+        = p0 hand 4 Wastes
+        = life 20 16 16 16
+        --- without a counter
+        p0: Kosei, Penitent Warlord; Bonesplitter (on Kosei, Penitent Warlord); Holy Strength (on Kosei, Penitent Warlord)
+        p1:
+        p2:
+        attack Kosei, Penitent Warlord at p1
+        = p0 hand none
+        = life 20 17 20
+    """,
+    "Noctis, Heir Apparent": """
+        p0: Noctis, Heir Apparent; Bonesplitter
+        p1:
+        p2: Hill Giant
+        to p2 upkeep
+        p0 activate Noctis, Heir Apparent
+        = p0 exile Noctis, Heir Apparent
+        to p0 main
+        = p0 exile Noctis, Heir Apparent
+        to p0 main2 -> p2; Bonesplitter; Noctis, Heir Apparent; yes
+        = life 20 20 16
+        = Noctis, Heir Apparent tapped
+    """,
+    # MORE3
 }
 
 
@@ -3624,3 +5323,59 @@ def test_mutalith_vortex_beast() -> None:
     cards = len(t.zone(0, "hand"))
     assert hits[0] == 0 and sum(hits) + cards == 9 and 0 < cards < 9
     assert t.life() == [20 - 3 * n for n in hits]
+
+
+def on_the_stack(t: Play) -> None:
+    while not t.view()["stack"]:
+        t.passes()
+        t.announce([])
+
+
+def test_tombstone_stairwell_gone_before_its_ability_resolves() -> None:
+    t = Play("""
+        start: p2 end
+        p0: Tombstone Stairwell
+        p1 graveyard: 2 Memnite
+        p1 hand: Disenchant
+        p2:
+    """)
+    on_the_stack(t)
+    t.do("p1 cast Disenchant -> Tombstone Stairwell")
+    t.check("p0 graveyard Tombstone Stairwell")
+    t.check("p1 count Zombie 0")
+
+
+def test_whims_of_the_fates_takes_one_pile_of_each() -> None:
+    three = "Hill Giant; Memnite; Bonesplitter"
+    t = Play(f"p0 hand: Whims of the Fates\np0: {three}\np1: {three}\np2: {three}\np3: {three}")
+    piles = [f"{p}:{name}" for p in range(4) for name in ("Hill Giant", "Memnite")]
+    t.do(f"p0 cast Whims of the Fates -> {'; '.join(piles)}")
+    lost = [sorted(set(three.split("; ")) - set(t.names("board", p))) for p in range(4)]
+    # Two in the first pile, nothing in the second, and all others in the third.
+    assert all(gone in (["Hill Giant", "Memnite"], [], ["Bonesplitter"]) for gone in lost), lost
+    assert len({len(gone) for gone in lost}) > 1
+    for p in range(4):
+        t.check(f"p{p} count land {0 if lost[p] == ['Bonesplitter'] else 20}")
+
+
+@pytest.mark.parametrize("pays", [True, False])
+def test_tidal_flats(pays: bool) -> None:
+    t = Play("""
+        start: p1 main
+        p0: Tidal Flats; Hill Giant; Craw Wurm
+        p1: Hill Giant; Serra Angel
+        p2:
+    """)
+    t.do("attack p1 Hill Giant at p0; Serra Angel at p0 ...")
+    while (d := t.decision())["reason"] != "Blockers":
+        t.passes()
+    assert d["decider"] == 0
+    block = [t.the("p0 Hill Giant")["id"], t.the("p1 Hill Giant")["id"]]
+    t.answer_exactly({"Block": [block]}, "block like that")
+    t.do(f"p0 activate Tidal Flats -> 1:{'yes' if pays else 'no'}")
+    t.check("p0 board has Hill Giant")
+    t.do("to p1 main2")
+    t.check(
+        f"p0 board {'Tidal Flats; Craw Wurm' if pays else 'Tidal Flats; Craw Wurm; Hill Giant'}"
+    )
+    t.check("p1 board Serra Angel")
