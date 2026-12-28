@@ -6,7 +6,9 @@
 //! means, which is where everything else finds them. They come and go together.
 
 use crate::{
-    card::{Ability, Activated, Cant, Cmp, Condition, Cost, Filter, Ref, Slot, Together, Value, When},
+    card::{
+        Ability, Activated, Cant, Cmp, Condition, Cost, Filter, Ref, Slot, Together, Value, When,
+    },
     state::Zone,
     types::{CardType, Color, CounterKind, ManaCost, ManaSymbol},
     words,
@@ -895,6 +897,7 @@ mod tests {
             cost,
             n: None,
             what: vec![],
+            together: vec![],
             spares: vec![],
             ability: None,
             below: vec![],

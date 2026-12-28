@@ -163,12 +163,13 @@ def test_only_in_the_main_phase() -> None:
 
 
 def test_two_that_share_a_type() -> None:
-    """A creature and an artifact creature: only one type is shared. [CR 702.167a]"""
+    """A creature and an artifact creature: only one type is shared, and
+    Memnite is the only other one with it. [CR 702.167a]"""
     play("Eye of Ojer Taq", """
     me: Eye of Ojer Taq
     me graveyard: Hill Giant; Memnite; Shock
     me hand: Shivan Dragon; Serra Angel; Opt
-    activate Eye of Ojer Taq #2 -> Hill Giant; Memnite
+    activate Eye of Ojer Taq #1 -> Hill Giant
     = me graveyard Shock
     = Apex Observatory tapped
     to my main
@@ -182,11 +183,15 @@ def test_two_that_share_a_type() -> None:
     """)  # fmt: skip
 
 
-def test_nothing_shares_a_type() -> None:
+def test_two_lands_share_a_type() -> None:
+    """And nothing else does. A land is no spell, so nothing will be cast for it."""
     play("Eye of Ojer Taq", """
     me: Eye of Ojer Taq
-    me graveyard: Hill Giant; Shock; Divination
-    = me cant activate Eye of Ojer Taq #2
+    me graveyard: Hill Giant; Shock
+    activate Eye of Ojer Taq #1 -> Forest; Island
+    = Apex Observatory tapped
+    = me graveyard Hill Giant; Shock
+    = me exile Forest; Island
     """)  # fmt: skip
 
 
@@ -261,7 +266,7 @@ def test_two_piles_that_nobody_shows() -> None:
     play("Phyrexian Portal", """
     me: Phyrexian Portal
     me library: Shock; Opt; Hill Giant; Serra Angel; Memnite; Divination; Ornithopter; Murder; Disenchant; Pacifism
-    activate Phyrexian Portal -> Shock; Opt; Hill Giant; none; mode 1; Murder
+    activate Phyrexian Portal -> Shock; Opt; Hill Giant; none; Pile 1; Murder
     = me exile Hill Giant; Opt; Shock
     = me hand Murder
     = me library 36
@@ -362,7 +367,7 @@ def test_nothing_was_spliced() -> None:
 def test_in_a_coffin() -> None:
     """It comes back tapped with its counters, and its Aura with it. [CR 122.6, 303.4i]"""
     play("Tawnos's Coffin", """
-    me: Tawnos's Coffin; Holy Strength
+    me: Tawnos's Coffin
     opp: Hill Giant (+1/+1 2) (charge 1); Unholy Strength (on Hill Giant)
     opp hand: Disenchant
     activate Tawnos's Coffin -> Hill Giant
@@ -393,7 +398,8 @@ def test_mire_that_drains_away() -> None:
     """A land each upkeep once the tomb is gone. [CR 305.7, 603.7a]"""
     play("Cyclopean Tomb", """
     start: my upkeep
-    me: Cyclopean Tomb; Wastes; Voltaic Key
+    me: Cyclopean Tomb; Voltaic Key
+    me lands: 12 Plains
     me hand: Disenchant
     opp: Tranquil Cove; Blossoming Sands
     activate Cyclopean Tomb -> Tranquil Cove
@@ -412,4 +418,33 @@ def test_mire_that_drains_away() -> None:
     to my main
     to my upkeep
     = Blossoming Sands isnt Swamp
+    """)  # fmt: skip
+
+
+# ---- Two that one object gives ----
+
+
+def test_a_fish_a_shark_and_an_octopus() -> None:
+    """What the second level gives applies, and then what the third gives. [CR 113.2c, 616.1]"""
+    play("Fisher's Talent", """
+    me: Fisher's Talent
+    me library: Forest; Shock
+    activate Fisher's Talent
+    activate Fisher's Talent
+    to my draw -> yes
+    = me count Fish 0
+    = me count Shark 0
+    = me count Octopus 1
+    """)  # fmt: skip
+
+
+def test_power_up_twice() -> None:
+    """[CR 602.5b]"""
+    play("Wonder Man, Hollywood Hero", """
+    me: Wonder Man, Hollywood Hero
+    me lands: 40 Mountain
+    activate Wonder Man, Hollywood Hero
+    activate Wonder Man, Hollywood Hero
+    = Wonder Man, Hollywood Hero +1/+1 4
+    = me cant activate Wonder Man, Hollywood Hero
     """)  # fmt: skip

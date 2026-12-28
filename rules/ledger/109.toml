@@ -159,8 +159,10 @@ code = [
   "crates/engine/src/layers.rs::scope",
   "crates/engine/src/limits.rs::own_scope",
   "crates/engine/src/replace.rs::is_caused_by",
+  "crates/engine/src/trigger.rs::moved_by",
 ]
 tests = [
+  "crates/cards/tests/rules/by_whom.rs::what_a_spell_of_yours_exiles",
   "crates/cards/tests/rules/casting.rs::a_new_object_in_every_zone",
   "crates/cards/tests/rules/corners.rs::spells_an_opponent_cast_last_turn",
   "crates/cards/tests/rules/gaps.rs::whose_creatures_count_for_the_cost",

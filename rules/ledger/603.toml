@@ -96,6 +96,7 @@ code = [
   "crates/engine/src/trigger.rs::causes",
 ]
 tests = [
+  "crates/cards/tests/rules/by_whom.rs::what_a_spell_of_yours_exiles",
   "crates/cards/tests/rules/corners.rs::the_same_target_twice",
   "crates/cards/tests/rules/counters.rs::counters_being_put",
   "crates/cards/tests/rules/details.rs::one_or_more",
@@ -300,6 +301,7 @@ code = [
   "crates/engine/src/trigger.rs::all_causes",
 ]
 tests = [
+  "crates/cards/tests/rules/as_it_began.rs::untapped_as_the_turn_began",
   "crates/cards/tests/rules/bonding_keywords.rs::soulbond_alone",
   "crates/cards/tests/rules/costs.rs::an_optional_cost",
   "crates/cards/tests/rules/details.rs::what_is_so_only_as_it_triggers",
