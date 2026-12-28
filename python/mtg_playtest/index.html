@@ -264,7 +264,7 @@ async function call(action, data = {}) {
     const pile = game && piles().find(p => p.id === viewing);
     if (!pile || !game.question?.started || !canPick(pile)) viewing = null;
     // What is taken back or starts anew is simply there.
-    draw(["state", "new", "restart", "undo"].includes(action)); awaitMore();
+    draw(["state", "new", "restart", "undo"].includes(action) || game?.failed); awaitMore();
   } catch { $("problem").textContent = $("question").textContent = "The server isn't answering. Is mtg-playtest still running?"; }
   finally { busy = false; }
 }
