@@ -168,7 +168,7 @@ def state(o: Json) -> list[str]:
         open_ones = [h["name"] for i, h in enumerate(halves) if o["doors"] >> i & 1]
         notes.append(f"unlocked: {' and '.join(open_ones)}" if open_ones else "both doors locked")
     # Whoever knows what it is sees its name and picture all the same.
-    notes += ["face down"] if o["face_down"] and o["face"] else []
+    notes += ["face down"] if o.get("face") else []
     notes += ["prepared"] if o["prepared"] else []
     notes += [words(d).lower() for d in c.get("designations", [])]
     notes += [f"{o['sector'].lower()} sector"] if o.get("sector") else []
