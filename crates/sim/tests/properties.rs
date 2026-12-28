@@ -749,6 +749,8 @@ const WAGERS: &[(usize, &str)] = &[
     (2, "Rebirth"),
     (3, "Bronze Tablet"),
     (3, "Tempest Efreet"),
+    (2, "Timmerian Fiends"),
+    (2, "Amulet of Quoz"),
     (2, "Arcane Savant"),
     (2, "Caller of the Untamed"),
     (2, "Volatile Chimera"),
