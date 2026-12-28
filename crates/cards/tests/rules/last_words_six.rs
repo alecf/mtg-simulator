@@ -59,7 +59,7 @@ const CARDS: &str = r#"[
     Triggered(when: Damage(source: [Color(Red)]), body: (effects: [GainLife(who: You, amount: N(1))])),
     Triggered(when: Damage(source: [Color(Red), Spell]), body: (effects: [GainLife(who: You, amount: N(10))]))]),
   (name: "Kinds", mana_cost: "{0}", types: [Sorcery], abilities: [
-    Spell(effects: [ForEachKind(on: All([Type(Creature)]), slot: "kind", do: [
+    Spell(effects: [ForEachKind(of: All([Type(Creature)]), slot: "kind", do: [
       Choose(from: [Type(Artifact)], slot: "it"), PutCounters(kind: "=kind", on: Slot("it"))])])]),
   (name: "Mother", types: [Enchantment], abilities: [
     Replace(would: Enter(what: [Subtype("Elf")]), does: [CountersLike(This)])]),
@@ -72,7 +72,7 @@ const CARDS: &str = r#"[
     Activated(cost: [Tap], body: (effects: [GainLife(who: You, amount: N(1))])),
     Activated(cost: [], body: (effects: [GainLife(who: You, amount: N(2))]))]),
   (name: "Heed", types: [Enchantment], abilities: [
-    Triggered(when: Activates(mana: true, without_tap: true), body: (effects: [LoseLife(who: You, amount: N(1))]))]),
+    Triggered(when: Activates(mana: true, tap: false), body: (effects: [LoseLife(who: You, amount: N(1))]))]),
   (name: "Shy", types: [Creature], power: 1, toughness: 1, abilities: [
     Cant(what: BeTargeted(what: [This], from: [CanTargetOnly([Type(Creature)])]))]),
   (name: "Either", mana_cost: "{0}", types: [Instant], abilities: [Spell(modes: (options: [
@@ -84,7 +84,9 @@ const CARDS: &str = r#"[
   (name: "Echo", mana_cost: "{0}", types: [Instant], abilities: [
     Spell(targets: [(what: [In(Stack), Spell])], effects: [Copy(what: Target(0), new_targets: true)])]),
   (name: "Gem", types: [Enchantment], abilities: [
-    Replace(would: Mana(from: [Type(Land)], who: Players), does: [ManaOf(of: These([Green]), colored: true)])]),
+    Replace(would: Mana(from: [Type(Land)], who: Players), does: [ManaOf(of: These([Green]), rather_than: [White, Blue, Black, Red, Green])])]),
+  (name: "Drain", types: [Enchantment], abilities: [
+    Replace(would: Mana(from: [Type(Land)], who: Players), does: [ManaOf(of: These([Colorless]), rather_than: [Blue])])]),
   (name: "Isle", types: [Land], abilities: [Activated(cost: [Tap], body: (effects: [AddMana([Blue])]))]),
   (name: "Waste", types: [Land], abilities: [Activated(cost: [Tap], body: (effects: [AddMana([Colorless, Blue])]))]),
   (name: "Pool", types: [Land], abilities: [Activated(cost: [Tap], body: (effects: [
@@ -435,6 +437,15 @@ fn another_color_instead_of_any_other() {
     assert_eq!(types.len(), 2);
     s.choose(Choice::Mana(ManaType::Colorless));
     assert_eq!(s.mana(A).iter().filter(|m| **m == ManaType::Colorless).count(), 2);
+}
+
+// Blue becomes green, or it becomes colorless first and then stays so. [CR 106.7, 616.1]
+#[test]
+fn colors_replaced_in_either_order() {
+    let s = scene().battlefield(A, "Isle; Pool").battlefield(B, "Gem; Drain");
+    let mut s = s.start(A, PrecombatMain);
+    s.activate("Pool");
+    assert_eq!(s.options().len(), 2);
 }
 
 // Chosen as it is cast, and remembered while it is on the battlefield. [CR 601.2b, 601.2h, 604.3]

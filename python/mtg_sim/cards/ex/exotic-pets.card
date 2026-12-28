@@ -1,5 +1,5 @@
 // Exotic Pets | 001e4944
-(name: "Exotic Pets", mana_cost: "{1}{W}{U}", types: [Instant], abilities: [Spell(effects: [Create(count: N(2), token: New(colors: [Blue], types: [Creature], subtypes: ["Fish"], power: N(1), toughness: N(1), abilities: [Cant(what: Block(whom: [This]))]), slot: "fish"), ForEachKind(on: All([Type(Creature), ControlledBy(You)]), slot: "kind", do: [Choose(from: [Among(Slot("fish"))], slot: "it"), PutCounters(kind: "=kind", on: Slot("it"))])])])
+(name: "Exotic Pets", mana_cost: "{1}{W}{U}", types: [Instant], abilities: [Spell(effects: [Create(count: N(2), token: New(colors: [Blue], types: [Creature], subtypes: ["Fish"], power: N(1), toughness: N(1), abilities: [Cant(what: Block(whom: [This]))]), slot: "fish"), ForEachKind(of: All([Type(Creature), ControlledBy(You)]), slot: "kind", do: [Choose(from: [Among(Slot("fish"))], slot: "it"), PutCounters(kind: "=kind", on: Slot("it"))])])])
 
 - each on either
 me: Memnite (+1/+1 3) (flying 1); Mind Stone (charge 1)

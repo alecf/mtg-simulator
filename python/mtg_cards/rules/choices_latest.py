@@ -351,7 +351,7 @@ LINES: dict[str, list[str]] = {
     "{T}: You may cast target Zombie creature card from your graveyard this turn.": [
         activated(
             "Tap",
-            rules("MayPlayFrom(from: Graveyard, what: [Among(Target(0))])"),
+            rules("MayPlayFrom(from: Graveyard, what: [Among(Target(0)), Not(Type(Land))])"),
             targets=f'(what: [{YARD}, {CREATURE}, Subtype("Zombie")])',
         )
     ],
@@ -360,7 +360,7 @@ LINES: dict[str, list[str]] = {
     "graveyard, exile it instead. Activate only as a sorcery.": [
         activated(
             'Mana("{2}"), Sacrifice(what: [This])',
-            rules(f"MayPlayFrom(from: Graveyard, what: [Among(Target(0))], {EXILES})"),
+            rules(f"MayPlayFrom(from: Graveyard, what: [Among(Target(0)), Not(Type(Land))], {EXILES})"),
             targets=f"(what: [{YARD}, {CARDS}])",
             more="sorcery_speed: true, ",
         )
@@ -511,7 +511,7 @@ PARTS: Table = {
         [
             "Act(act: Surveil, count: N(2))",
             f'Choose(from: [{YARD}, {CARDS}], slot: "it")',
-            rules(f"MayPlayFrom(from: Graveyard, what: [Among({IT})], {EXILES})"),
+            rules(f"MayPlayFrom(from: Graveyard, what: [Among({IT}), Not(Type(Land))], {EXILES})"),
         ],
     ),
     # Awaken the Maelstrom; its colors are in LINES

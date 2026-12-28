@@ -1,2 +1,49 @@
 // Soul Burn | 97fd5826
-needs: the amount of black mana that was spent on X alone
+// parts: 2
+// despite: SpentOnX(Black) is what was spent of {B}
+(name: "Soul Burn", mana_cost: "{X}{2}{B}", types: [Sorcery], abilities: [XOnlyAmong([Black, Red]), Spell(targets: [(what: [AnyTarget])], effects: [Remember(slot: "most", value: SpentOnX(Black)), If(cond: Is(Target(0), [Player]), then: [Remember(slot: "most", value: Min([Stored("most"), Life(Target(0))]))]), If(cond: Is(Target(0), [Type(Planeswalker)]), then: [Remember(slot: "most", value: Min([Stored("most"), Counters("loyalty", Target(0))]))]), Damage(to: Target(0), amount: X, total: "dealt"), If(cond: Is(Target(0), [Type(Creature)]), then: [Remember(slot: "most", value: Min([Stored("most"), Toughness(Target(0))]))]), GainLife(who: You, amount: Min([Stored("dealt"), Stored("most")]))])])
+
+- only the black mana spent on X counts
+me hand: Soul Burn
+me lands: 2 Wastes; 3 Swamp; 3 Mountain
+cast Soul Burn -> 5; opp
+= opp life 15
+= me life 22
+
+- no other mana for X
+me hand: Soul Burn
+me lands: 5 Wastes; 2 Swamp; Mountain
+cast Soul Burn -> 2; opp
+= opp life 18
+= me life 21
+
+- no more than the life there was
+me hand: Soul Burn
+me lands: 12 Swamp
+opp life: 3
+cast Soul Burn -> 5; opp
+= me life 23
+
+- no more than the toughness
+me hand: Soul Burn
+me lands: 12 Swamp
+opp: Craw Wurm
+cast Soul Burn -> 6; Craw Wurm
+= me life 24
+= opp graveyard Craw Wurm
+
+- no more than the loyalty
+me hand: Soul Burn
+me lands: 12 Swamp
+opp: Jace Beleren (loyalty 3)
+cast Soul Burn -> 6; Jace Beleren
+= me life 23
+
+- no more than the damage
+me hand: Soul Burn
+me lands: 12 Swamp
+opp hand: Safe Passage
+cast Soul Burn -> 2; opp ...
+opp cast Safe Passage
+resolve
+= me life 20

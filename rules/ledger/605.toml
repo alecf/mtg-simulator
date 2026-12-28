@@ -106,6 +106,7 @@ code = [
   "crates/engine/src/announce.rs::is_characteristic",
   "crates/engine/src/announce.rs::mana_abilities",
   "crates/engine/src/announce/autotap.rs::autotap",
+  "crates/engine/src/card.rs::any",
   "crates/engine/src/means.rs",
 ]
 tests = [
@@ -122,6 +123,7 @@ tests = [
   "crates/cards/tests/rules/mana.rs::drain_power",
   "crates/cards/tests/rules/more_ways.rs::only_what_can_be_paid_for_is_offered",
   "crates/cards/tests/rules/more_ways.rs::what_lands_that_count_can_pay_for",
+  "crates/cards/tests/rules/the_rest.rs::life_for_mana_this_turn",
   "crates/cards/tests/rules/turns.rs::both_mana_pools_empty",
   "crates/sim/tests/properties.rs::games_with_mana_for_mana_keep_every_promise",
 ]
@@ -141,6 +143,7 @@ tests = [
   "crates/cards/tests/rules/casting.rs::basic_lands_tap_for_mana",
   "crates/cards/tests/rules/corners.rs::mana_and_the_top_card",
   "crates/cards/tests/rules/more_ways.rs::a_mana_ability_is_an_ability",
+  "crates/cards/tests/rules/the_rest.rs::abilities_without_the_tap_symbol",
   "crates/cards/tests/rules/wanted.rs::x_in_a_mana_ability",
 ]
 

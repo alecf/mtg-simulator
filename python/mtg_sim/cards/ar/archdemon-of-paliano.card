@@ -1,2 +1,8 @@
 // Archdemon of Paliano | a0f5b5b9
-needs: a draft: it does something while cards are drafted, or with cards that were drafted
+(name: "Archdemon of Paliano", mana_cost: "{2}{B}{B}", types: [Creature], subtypes: ["Demon"], power: 5, toughness: 4, abilities: [Keyword(Flying)])
+
+- as it is
+me hand: Archdemon of Paliano
+cast Archdemon of Paliano
+= Archdemon of Paliano 5/4
+= Archdemon of Paliano has flying

@@ -1,11 +1,12 @@
 //! Flipping coins and rolling dice. CR 705, 706.
 
 use crate::{
-    card::{Ability, Cost, Effect},
+    card::{Ability, Cost, Effect, Modify, Until, Value},
     decision::{Choice, Kind, Reason},
     eval::Scope,
     event::Event,
     kinds::Has,
+    planes::PlanarFace,
     state::Game,
     types::{Entity, ObjId, PlayerId},
 };
@@ -24,6 +25,11 @@ pub(crate) enum Chance {
     Dice(Box<Dice>),
     /// The results are in the batch just committed.
     Count,
+    /// Planar dice have been rolled, one more for each roll that a player has to ignore.
+    /// [CR 706.6, 901.3a]
+    Faces(Vec<(PlayerId, Vec<PlanarFace>)>),
+    /// Dice have been rolled, and somebody chooses which rolls to ignore. [CR 706.6]
+    Ignore(Vec<Rolls>),
     /// They have been stored.
     Stored,
     /// Stored results are being picked, by position, to be rolled again.
@@ -49,6 +55,14 @@ struct Change {
     by: i32,
     paid: bool,
     once: Option<Event>,
+}
+/// What a player has rolled with dice of one kind, and who still has to have one of the rolls ignored.
+#[derive(Clone, Hash, Debug, Serialize, Deserialize)]
+pub(crate) struct Rolls {
+    player: PlayerId,
+    sides: u32,
+    rolls: Vec<u32>,
+    by: Vec<PlayerId>,
 }
 #[derive(Clone, Hash, Debug, Serialize, Deserialize)]
 struct Die {
@@ -93,7 +107,8 @@ impl Game {
                     if let Effect::RollDice { sides, .. } = effect {
                         let (sides, ignored) = (*sides, 0);
                         let count = self.so_often(count as usize) as u32;
-                        events.push(Event::RollDice { player, sides, count, ignored });
+                        let ignored_by = vec![];
+                        events.push(Event::RollDice { player, sides, count, ignored, ignored_by });
                     } else {
                         let coin = Event::FlipCoin { player, coins: 1, heads: false };
                         events.extend(std::iter::repeat_n(coin, self.so_often(count as usize)));
@@ -106,8 +121,20 @@ impl Game {
             (Effect::RollPlanarDie { who, special }, None) => {
                 let who = self.ref_players(who, s);
                 let who: Vec<_> = self.apnap().filter(|p| who.contains(p)).collect();
-                let rolls = who.into_iter().map(|p| self.planar_roll(p, *special)).collect();
-                propose(rolls, Chance::Count)
+                let mut rolled = vec![];
+                for p in who {
+                    let extra = self.working(&[Has::ExtraPlanarDie]).filter(|w| w.you == p).count();
+                    rolled.push((p, (0..=extra).map(|_| self.planar_face()).collect()));
+                }
+                self.ignore_faces(rolled, *special)
+            }
+            (Effect::RollPlanarDie { special, .. }, Some(Chance::Faces(mut rolled))) => {
+                if let Some(i) = self.take_choice()
+                    && let Some((_, faces)) = rolled.iter_mut().find(|(_, faces)| faces.len() > 1)
+                {
+                    faces.remove(i);
+                }
+                self.ignore_faces(rolled, *special)
             }
             (Effect::RollPlanarDie { .. }, Some(Chance::Count)) => {
                 propose(self.after_planar_roll(), Chance::Stored)
@@ -166,32 +193,31 @@ impl Game {
             }
             // Which of several equal rolls is ignored makes no difference. [CR 706.2, 706.6]
             (_, Some(Chance::Throw)) => {
-                let plus = match effect {
-                    Effect::RollDice { plus: Some(v), .. } => self.value(v, s, None),
-                    _ => 0,
-                };
-                let mut dice = vec![];
+                let mut rolled = vec![];
                 for e in &self.committed {
-                    let Event::RollDice { player, sides, count, ignored } = *e else { continue };
+                    let Event::RollDice { player, sides, count, ignored, ignored_by } = e else {
+                        continue;
+                    };
+                    let (player, sides, by) = (*player, *sides, ignored_by.clone());
                     let mut rolls: Vec<_> =
-                        (0..count).map(|_| self.rng.below(sides as usize) as u32 + 1).collect();
-                    for _ in 0..ignored {
+                        (0..*count).map(|_| self.rng.below(sides as usize) as u32 + 1).collect();
+                    for _ in 0..*ignored {
                         let lowest = rolls.iter().enumerate().min_by_key(|(_, n)| **n);
                         let Some((i, _)) = lowest else { break };
                         rolls.remove(i);
                     }
-                    dice.extend(rolls.into_iter().map(|natural| Die {
-                        player,
-                        sides,
-                        natural,
-                        result: natural as i32 + plus,
-                        plus,
-                    }));
+                    rolled.push(Rolls { player, sides, rolls, by });
                 }
-                let mut left: Vec<_> = dice.iter().map(|d| d.player).collect();
-                left.dedup();
-                let (used, rerolled, change, before) = (vec![], false, None, None);
-                self.after_roll(Box::new(Dice { dice, used, left, rerolled, change, before }))
+                self.ignore_rolls(effect, rolled, s)
+            }
+            (_, Some(Chance::Ignore(mut rolled))) => {
+                if let Some(i) = self.take_choice()
+                    && let Some(r) = rolled.iter_mut().find(|r| !r.by.is_empty())
+                {
+                    r.by.remove(0);
+                    r.rolls.remove(i);
+                }
+                self.ignore_rolls(effect, rolled, s)
             }
             (_, Some(Chance::Dice(dice))) => self.change_roll(dice),
             (_, Some(Chance::Count)) => {
@@ -225,6 +251,46 @@ impl Game {
             (_, Some(Chance::Stored)) => Next::Done,
             _ => unreachable!("only for coins and dice"),
         }
+    }
+    /// Ask for the next planar die to be ignored, or say what the others show. [CR 706.6, 901.9]
+    fn ignore_faces(&self, rolled: Vec<(PlayerId, Vec<PlanarFace>)>, special: bool) -> Next {
+        if let Some((p, faces)) = rolled.iter().find(|(_, faces)| faces.len() > 1) {
+            let one = |(die, face): (usize, &PlanarFace)| Choice::IgnoreFace { die, face: *face };
+            let options = faces.iter().enumerate().map(one).collect();
+            let kind = Kind::Choose { options, reverses: None };
+            return Next::Ask(*p, Reason::IgnoreRoll, kind, Chance::Faces(rolled));
+        }
+        let all = rolled.into_iter().flat_map(|(p, faces)| faces.into_iter().map(move |f| (p, f)));
+        let all = all.map(|(player, face)| Event::PlanarDie { player, face, special });
+        propose(all.collect(), Chance::Count)
+    }
+    /// Ask for the next roll to be ignored, or let players change the results of the others.
+    /// [CR 706.2, 706.6]
+    fn ignore_rolls(&mut self, effect: &Effect, rolled: Vec<Rolls>, s: &Scope) -> Next {
+        if let Some(r) = rolled.iter().find(|r| !r.by.is_empty()) {
+            let one = |(die, n): (usize, &u32)| Choice::IgnoreRoll { die, result: *n as i32 };
+            let options = r.rolls.iter().enumerate().map(one).collect();
+            let (by, kind) = (r.by[0], Kind::Choose { options, reverses: None });
+            return Next::Ask(by, Reason::IgnoreRoll, kind, Chance::Ignore(rolled));
+        }
+        let plus = match effect {
+            Effect::RollDice { plus: Some(v), .. } => self.value(v, s, None),
+            _ => 0,
+        };
+        let mut dice = vec![];
+        for Rolls { player, sides, rolls, .. } in rolled {
+            dice.extend(rolls.into_iter().map(|natural| Die {
+                player,
+                sides,
+                natural,
+                result: natural as i32 + plus,
+                plus,
+            }));
+        }
+        let mut left: Vec<_> = dice.iter().map(|d| d.player).collect();
+        left.dedup();
+        let (used, rerolled, change, before) = (vec![], false, None, None);
+        self.after_roll(Box::new(Dice { dice, used, left, rerolled, change, before }))
     }
     fn keep_coins(
         &mut self,
@@ -273,6 +339,26 @@ impl Game {
                 }));
             }
         }
+        // It is a part of rolling them, for one die at most and only for those of this kind.
+        for w in self.working(&[Has::ExchangesRoll]).filter(|w| w.you == p && f.rerolled) {
+            let Ability::ExchangesRoll { sides } = w.ability else { continue };
+            let (obj, ability) = (w.source, w.index);
+            if f.used.iter().any(|u| (u.0, u.1) == (obj, ability)) {
+                continue;
+            }
+            let (power, toughness) = self.chars(obj).base_power_toughness();
+            for (die, d) in f.dice.iter().enumerate() {
+                if d.player != p || d.sides != *sides {
+                    continue;
+                }
+                for (power, number) in [(true, power), (false, toughness)] {
+                    let Some(number) = number else { continue };
+                    let result = d.result;
+                    let choice = Choice::ExchangeRoll { obj, ability, die, result, power, number };
+                    out.push((choice, vec![], w.scope(), None));
+                }
+            }
+        }
         out
     }
     /// Let players change the results, or announce them.
@@ -303,6 +389,19 @@ impl Game {
                 f.next_kind();
                 return self.after_roll(f);
             };
+            // [CR 701.12g]
+            if let Choice::ExchangeRoll { obj, ability, die, result, power, number } = choice {
+                f.used.push((obj, ability, die));
+                f.dice[die].result = number;
+                let to = Some(Value::N(result));
+                let does = match power {
+                    true => Modify::Base { power: to, toughness: None },
+                    false => Modify::Base { power: None, toughness: to },
+                };
+                let events = self.begin_lasting(vec![obj], &[does], &Until::Forever, &scope);
+                f.change = Some(Change { dice: vec![], by: 0, paid: true, once: None });
+                return Next::Propose(events, Chance::Dice(f));
+            }
             let Choice::AfterRoll { obj, ability, die, change, .. } = choice else {
                 unreachable!("nothing else is offered")
             };
@@ -322,6 +421,10 @@ impl Game {
                 f.change = Some(change);
                 return Next::Propose(vec![e], Chance::Dice(f));
             }
+        }
+        // An exchange, which has been made.
+        if change.dice.is_empty() {
+            return self.after_roll(f);
         }
         if change.by != 0 {
             f.dice[change.dice[0]].result += change.by;
@@ -382,6 +485,7 @@ impl Game {
                 sides: k[0],
                 count: k.len() as u32,
                 ignored: 0,
+                ignored_by: vec![],
             })
             .collect();
         if !events.is_empty() {

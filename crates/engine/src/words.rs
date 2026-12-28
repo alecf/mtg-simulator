@@ -4,9 +4,9 @@
 //! be written out with serde, so that is how all of them are gone through at once: as a
 //! `Node`, in which each word is recognizable, and back.
 
-use crate::types::{CardType, Color, Flag, ObjId, PlayerId, Subtype, SubtypeKind};
+use crate::types::{CardType, Color, CounterKind, Flag, ObjId, PlayerId, Subtype, SubtypeKind};
 use crate::{
-    card::{Ability, Body, Cost, Filter, Modify, Ref, Slot},
+    card::{Ability, Body, Cost, Effects, Filter, Modify, Ref, Slot},
     keywords::Written,
 };
 use serde::{
@@ -72,6 +72,11 @@ fn swap<T: Serialize + DeserializeOwned>(t: &T, from: &Ref, to: &Ref) -> T {
     let node = |r: &Ref| r.serialize(Writer).expect("a reference can be written");
     put_for(t, &node(from), &node(to))
 }
+/// The same with one kind of counter changed to another. See `Effect::ForEachKind`.
+pub(crate) fn swap_kind(all: &Effects, from: &CounterKind, to: &CounterKind) -> Effects {
+    let node = |k: &CounterKind| k.serialize(Writer).expect("a kind can be written");
+    put_for(all, &node(from), &node(to))
+}
 fn put_for<T: Serialize + DeserializeOwned>(t: &T, from: &Node, to: &Node) -> T {
     let mut all = t.serialize(Writer).expect("everything in an ability can be written");
     all.replace(from, to);
@@ -114,8 +119,11 @@ pub(crate) fn bind(a: &Ability, chosen: &impl Fn(&str) -> Filter) -> Ability {
 /// An ability that is about "the chosen player", given by an effect that knows who that is: what gets
 /// it doesn't. [CR 607.2d, 702.16k]
 pub(crate) fn knowing(a: &Ability, slot: &Slot, who: PlayerId) -> Ability {
-    let node = |r| Filter::BelongsTo(r).serialize(Writer).expect("a filter can be written");
-    put_for(a, &node(Ref::Slot(slot.clone())), &node(Ref::Known(who)))
+    let node = |f: Filter| f.serialize(Writer).expect("a filter can be written");
+    let (slot, known) = (Ref::Slot(slot.clone()), Ref::Known(who));
+    let a =
+        put_for(a, &node(Filter::BelongsTo(slot.clone())), &node(Filter::BelongsTo(known.clone())));
+    put_for(&a, &node(Filter::Among(slot)), &node(Filter::Among(known)))
 }
 
 /// `t`, from the definition of a keyword, with what a card says in the place of each `Given`.

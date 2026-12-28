@@ -1,0 +1,34 @@
+// North Star | 9b994dd5
+(name: "North Star", mana_cost: "{4}", types: [Artifact], abilities: [Activated(cost: [Mana("{4}"), Tap], body: (effects: [Rules(rules: [MayPayFor(who: You, cost: [ManaCostOf(of: This, any_type: true)], once: true, any_turn: true)])]))])
+
+- one spell
+me: North Star
+me hand: 2 Counterspell; Shock
+me lands: 12 Forest
+activate North Star
+= me untapped 8
+= me can cast Shock
+cast Shock -> opp
+= opp life 18
+= me untapped 7
+= me cant cast Shock
+
+- it isn't used by what is paid for as always
+me: North Star
+me hand: Llanowar Elves; Shock
+me lands: 12 Forest
+activate North Star
+cast Llanowar Elves
+cast Shock -> opp
+= opp life 18
+
+- only this turn, and only me
+me: North Star
+me hand: Shock
+opp hand: Shock
+opp lands: 4 Forest
+me lands: 12 Forest
+activate North Star
+= opp cant cast Shock
+to opp main
+= me cant cast Shock

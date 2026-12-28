@@ -122,7 +122,14 @@ pub enum Setup {
     Shuffle,
     /// [CR 407.2]
     Ante,
+    /// The nth ability that does something before opening hands are drawn.
+    BeforeHand(usize),
     Draw,
+    /// The nth player draws the other hands that they get, chooses one of all, and shuffles the
+    /// rest into their library.
+    ExtraHand(usize),
+    KeepHand(usize),
+    ShuffleIn(PlayerId),
     Mulligan,
     Opening,
     /// The nth of the players who begin with a plane turns up the top card of their planar deck, and
@@ -550,17 +557,69 @@ impl Game {
             }
             Setup::Shuffle => {
                 self.turn.starting = self.turn.active;
+                for i in 0..self.players.len() {
+                    let p = PlayerId(i as u8);
+                    let theirs = |o: &ObjId| self.obj(*o).in_main.is_none();
+                    let elsewhere = self.player(p).outside.iter().any(theirs)
+                        || self.exile.iter().any(|o| self.obj(*o).owner == p);
+                    self.players[i].whole_pool = !elsewhere;
+                }
                 next(self, Setup::Ante);
                 self.propose(self.shuffle_all());
             }
             Setup::Ante => {
-                next(self, Setup::Draw);
+                next(self, Setup::BeforeHand(0));
                 let events = self.play_for_ante();
                 self.propose(events);
             }
+            // [CR 103.5]
+            Setup::BeforeHand(i) => {
+                let body = |a: &Ability| {
+                    if let Ability::BeforeHand(b) = a { Some(b.clone()) } else { None }
+                };
+                let Some((p, obj, body)) = self.conspired(body).into_iter().nth(i) else {
+                    return next(self, Setup::Draw);
+                };
+                next(self, Setup::BeforeHand(i + 1));
+                self.frames.push(Frame::Run(Box::new(Run::unstacked(Scope::new(obj, p), body))));
+            }
             Setup::Draw => {
-                next(self, Setup::Mulligan);
+                next(self, Setup::ExtraHand(0));
                 self.draw_opening_hands(self.apnap().collect());
+            }
+            Setup::ExtraHand(i) => {
+                let Some(player) = self.setup_seat(i) else { return next(self, Setup::Mulligan) };
+                let says =
+                    |a: &Ability| if let Ability::ExtraHand(n) = a { Some(*n) } else { None };
+                let left = self.conspired(says).iter().filter(|x| x.0 == player).map(|x| x.2).sum();
+                if left == 0 {
+                    return next(self, Setup::ExtraHand(i + 1));
+                }
+                next(self, Setup::KeepHand(i));
+                self.frames.push(Frame::Draws { player, left });
+            }
+            Setup::KeepHand(i) => {
+                let Some(p) = self.setup_seat(i) else { return next(self, Setup::Mulligan) };
+                let hands = self.drawn_hands(p);
+                let Some(n) = self.take_choice() else {
+                    next(self, Setup::KeepHand(i));
+                    let one = |&(from, to): &(usize, usize)| Choice::Hand { from, to };
+                    let options = hands.iter().map(one).collect();
+                    let kind = Kind::Choose { options, reverses: None };
+                    return self.ask(p, Reason::KeepHand, kind);
+                };
+                let kept = hands[n].0..hands[n].1;
+                let back = self.player(p).hand.iter().enumerate();
+                let back = back.filter(|(i, _)| !kept.contains(i));
+                let back = back.map(|(_, o)| simple_move(*o, Zone::Library, MoveCause::Effect));
+                let back = back.collect();
+                next(self, Setup::ExtraHand(i + 1));
+                next(self, Setup::ShuffleIn(p));
+                self.propose(back);
+            }
+            Setup::ShuffleIn(player) => {
+                let shuffle = Event::Shuffle { player, except: vec![], under: vec![], by: None };
+                self.propose(vec![shuffle]);
             }
             // Each team in turn order. [CR 103.5d, 805.3a]
             Setup::Mulligan => {
@@ -1540,6 +1599,15 @@ impl Game {
         self.announce(t.controller, What::Trigger(Box::new(t)), None);
     }
 
+    /// Whether lethal damage that is marked on it destroys it, for something that only dies of what a
+    /// single source has dealt. [CR 704.5g, 101.2]
+    fn is_lethal(&self, obj: ObjId, least: u32) -> bool {
+        let endures = self.cants().into_iter().any(|(s, c)| {
+            matches!(c, Cant::DieOfManySources(what) if self.has_qualities(obj.into(), what, &s))
+        });
+        !endures || self.obj(obj).marked.iter().any(|m| m.1 >= least)
+    }
+
     /// Whether a player with priority could cast a sorcery. [CR 307.1, 307.5]
     // [CR 505.6a, 505.6b]
     pub(crate) fn is_sorcery_time(&self, p: PlayerId) -> bool {
@@ -1737,7 +1805,8 @@ impl Game {
             let Object { damage, touched, .. } = *self.obj(obj);
             if toughness <= 0 {
                 out.push(to_graveyard(MoveCause::ZeroToughness));
-            } else if (touched || damage >= self.lethal_to(obj))
+            } else if (touched
+                || damage >= self.lethal_to(obj) && self.is_lethal(obj, self.lethal_to(obj)))
                 && !self.cant_happen(&Event::Destroy { obj, by: DestroyedBy::Damage })
             {
                 // [CR 702.2b, 702.12b, 704.5g, 704.5h]

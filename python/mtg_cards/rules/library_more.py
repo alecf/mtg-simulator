@@ -233,7 +233,9 @@ def may_show_and(t: Text, m: re.Match[str]) -> list[str]:
     t.subject = None
     found = t.effects(f"{m[1]}.")
     if one := seen(t).one:
-        remember(t, one=one, chosen=True)
+        # What was looked at in any case doesn't show that it was done: only that it was moved does.
+        shows = f"slot: {one.ref[5:-1]}" in str(found)
+        remember(t, one=one, chosen=True, did="" if shows else KEPT)
     return [f"May(then: {listing(found)})"]
 
 
