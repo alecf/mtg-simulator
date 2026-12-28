@@ -107,6 +107,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/battles.rs::burning_a_battle",
+  "crates/cards/tests/rules/last_words_six.rs::spells_that_can_target_only_some",
   "crates/cards/tests/rules/more_ways.rs::abilities_cant_target_it_but_spells_can",
   "crates/cards/tests/rules/spells.rs::any_target",
   "crates/cards/tests/rules/wanted_last.rs::not_the_target_of_abilities_only",

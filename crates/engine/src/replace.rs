@@ -19,7 +19,9 @@ use crate::{
     resolve::Run,
     state::*,
     token::Token,
-    types::{CardType, CounterKind, Counters, Entity, FINALITY, ManaType, ObjId, PlayerId, SHIELD, STUN},
+    types::{
+        CardType, CounterKind, Counters, Entity, FINALITY, ManaType, ObjId, PlayerId, SHIELD, STUN,
+    },
     view::{AbilityId, Chars},
 };
 use serde::{Deserialize, Serialize};
@@ -178,7 +180,8 @@ static COUNTERS: LazyLock<Vec<(CounterKind, Arc<Replace>)>> = LazyLock::new(|| {
         [Effect::RemoveCounters { kind, count, from: Ref::This, up_to: false }].into()
     };
     let destroyed = Would::Destroy { what: itself(), by_effect: true };
-    let damaged = Would::Damage { by: vec![], to: itself(), combat: None, whole: true, caused_by: vec![] };
+    let damaged =
+        Would::Damage { by: vec![], to: itself(), combat: None, whole: true, caused_by: vec![] };
     let died = Would::Move {
         what: itself(),
         from: Some(Zone::Battlefield),
@@ -583,8 +586,8 @@ impl Game {
             ) => {
                 let fits = *amount > 0 && combat.is_none_or(|c| c == *now);
                 let cause = || self.at_work().and_then(|(o, _)| o);
-                let fits = fits
-                    && (caused_by.is_empty() || cause().is_some_and(|o| is(o, caused_by)));
+                let fits =
+                    fits && (caused_by.is_empty() || cause().is_some_and(|o| is(o, caused_by)));
                 // Without a word about either, both have to be within range. [CR 801.13b]
                 let near = |e| self.reaches(s.you, s.source, e);
                 let any = by.is_empty() && to.is_empty();
@@ -896,7 +899,8 @@ impl Game {
             matches!(w.ability, Ability::ColorlessSources(these)
                 if self.has_qualities(source.into(), these, &w.scope()))
         });
-        let about_it = |f: &Filter| matches!(f, Filter::Type(_) | Filter::Subtype(_) | Filter::Spell);
+        let about_it =
+            |f: &Filter| matches!(f, Filter::Type(_) | Filter::Subtype(_) | Filter::Spell);
         if !colorless || what.iter().any(about_it) {
             return self.has_qualities(source.into(), what, s);
         }

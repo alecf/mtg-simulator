@@ -288,7 +288,8 @@ impl Game {
             let Printed::Name(words) = &s.what else { return false };
             let words = words.to_lowercase();
             let mut letters = words.chars().filter(|c| c.is_alphabetic());
-            let begins = |a: &str| words.trim_start_matches(|c: char| !c.is_alphabetic()).starts_with(a);
+            let begins =
+                |a: &str| words.trim_start_matches(|c: char| !c.is_alphabetic()).starts_with(a);
             first.is_none_or(|a| !a.is_empty() && begins(a))
                 && (least == 0 || letters.nth(least - 1).is_some())
         };

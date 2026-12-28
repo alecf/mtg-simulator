@@ -2027,9 +2027,7 @@ pub(crate) fn all_say(targets: &[&[Filter]], those: &[Filter]) -> bool {
     fn says(what: &[Filter], f: &Filter) -> bool {
         what.iter().any(|x| match x {
             Filter::AllOf(v) => says(v, f),
-            Filter::OneOf(v) => {
-                !v.is_empty() && v.iter().all(|x| says(std::slice::from_ref(x), f))
-            }
+            Filter::OneOf(v) => !v.is_empty() && v.iter().all(|x| says(std::slice::from_ref(x), f)),
             x => x == f,
         })
     }

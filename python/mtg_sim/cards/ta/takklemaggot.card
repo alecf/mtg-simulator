@@ -1,0 +1,24 @@
+// Takklemaggot | cbd726f8
+// despite: "non-Aura" is LoseSubtypes(Enchantment)
+(name: "Takklemaggot", mana_cost: "{2}{B}{B}", types: [Enchantment], subtypes: ["Aura"], abilities: [Enchant([Type(Creature)]), Triggered(when: Step(step: Upkeep, whose: Controller(Host(This))), body: (effects: [PutCounters(kind: "-0/-1", on: Host(This))])), Triggered(when: Moves(what: [Among(Host(This))], from: Battlefield, to: Graveyard), body: (effects: [Note(what: Controller(Triggering), slot: "they"), Choose(who: Slot("they"), from: [In(Battlefield), Type(Creature), HostFor(Now(This))], slot: "it"), If(cond: Exists([Among(Slot("it"))]), then: [Move(what: Now(This), to: Battlefield, under: You, attached: Some(Slot("it")))], or_else: [Move(what: Now(This), to: Battlefield, under: You, remembers: ["they"], being: [CardTypes(types: [Enchantment]), LoseSubtypes(Enchantment), LoseThese([Enchant([Type(Creature)])]), Gain([Triggered(when: Step(step: Upkeep, whose: Linked("they")), body: (effects: [Damage(to: Linked("they"), amount: N(1))]))])])])]))])
+
+- the one whose creature it was chooses the next one
+me hand: Takklemaggot; Shock
+opp: Memnite; Hill Giant
+cast Takklemaggot -> Memnite
+cast Shock -> Memnite
+= me board Takklemaggot
+to opp main
+= Hill Giant 3/2
+
+- without a creature it hurts them
+me hand: Takklemaggot; Shock
+opp: Memnite
+cast Takklemaggot -> Memnite
+cast Shock -> Memnite
+= me board Takklemaggot
+= Takklemaggot isnt Aura
+to opp main
+= opp life 19
+to my main
+= me life 20

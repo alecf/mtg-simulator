@@ -740,7 +740,8 @@ impl Game {
                 let costs = self.refs(of, s).into_iter().filter_map(Entity::object);
                 let costs = costs.filter_map(|o| self.chars(o).mana_cost.clone());
                 let mut symbols: Vec<_> = costs.flat_map(|m| m.0).collect();
-                let is_color = |c: &Choice| matches!(c, Choice::PayMana(k) if *k != ManaType::Colorless);
+                let is_color =
+                    |c: &Choice| matches!(c, Choice::PayMana(k) if *k != ManaType::Colorless);
                 if *colored {
                     symbols.retain(|s| {
                         matches!(s, ManaSymbol::Colored(_)) || ways(*s).iter().any(is_color)
@@ -876,7 +877,11 @@ impl Game {
                     _ => None,
                 });
                 if let Some(p) = paid {
-                    p.found(found, words);
+                    let known = p.known();
+                    let new = |(slot, _): &(&Slot, _)| !known.contains_key(*slot);
+                    let slots = f.scope.slots.iter().filter(new);
+                    let slots = slots.map(|(k, v)| (k.clone(), v.clone())).collect();
+                    p.found(slots, found, words);
                 }
                 self.frames.push(Frame::Run(f));
             }
@@ -3097,7 +3102,8 @@ impl Game {
                     all.extend(Sector::ALL.map(|x| (Choice::Sector(x), Chosen::Sector(x))));
                 }
                 if let Words::CountersOn(on) = from {
-                    let named = self.counter_kinds(on, s).into_iter().map(Chosen::Named).enumerate();
+                    let named =
+                        self.counter_kinds(on, s).into_iter().map(Chosen::Named).enumerate();
                     all.extend(named.map(|(i, w)| (Choice::Mode(i), w)));
                 }
                 if let Words::SharedCardTypes(of) = from {

@@ -131,10 +131,13 @@ hash = "7a91b5827cb1"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::def",
+  "crates/engine/src/replace.rs::is_source_like",
   "crates/engine/src/replace.rs::would",
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
+  "crates/cards/tests/rules/last_words_six.rs::colorless_sources_of_damage",
+  "crates/cards/tests/rules/last_words_six.rs::damage_that_a_spell_would_cause",
   "crates/cards/tests/rules/preventing.rs::a_source_of_your_choice",
   "crates/cards/tests/rules/preventing.rs::damage_from_some_sources",
 ]

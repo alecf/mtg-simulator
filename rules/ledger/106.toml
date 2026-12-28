@@ -119,6 +119,7 @@ examples = [
 hash = "f2a8121abaee"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::tapped_for",
   "crates/engine/src/announce.rs::trigger_on_spending",
   "crates/engine/src/announce.rs::usable",
   "crates/engine/src/card.rs::any",
@@ -137,6 +138,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/found_reading.rs::whatever_kicks_it",
   "crates/cards/tests/rules/last_words.rs::only_mana_from_creatures",
+  "crates/cards/tests/rules/last_words_six.rs::tapping_the_lands_of_others_for_mana",
   "crates/cards/tests/rules/making.rs::boseiju",
   "crates/cards/tests/rules/making.rs::cavern_of_souls",
   "crates/cards/tests/rules/making.rs::cavern_of_souls_is_only_for_the_chosen_type",
@@ -189,6 +191,7 @@ code = [
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
+  "crates/cards/tests/rules/last_words_six.rs::another_color_instead_of_any_other",
   "crates/cards/tests/rules/mana.rs::what_a_land_could_produce",
   "crates/cards/tests/rules/more_ways.rs::lands_that_could_produce_colorless",
   "crates/cards/tests/rules/second_look.rs::replacing_what_a_land_could_produce",
@@ -246,11 +249,13 @@ tests = [
 hash = "1fc814165a04"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/resolve.rs",
   "crates/engine/src/resolve.rs::activated",
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::a_triggered_mana_ability",
+  "crates/cards/tests/rules/last_words_six.rs::tapping_the_lands_of_others_for_mana",
   "crates/cards/tests/rules/making.rs::only_tapping_for_mana",
 ]
 
@@ -279,8 +284,8 @@ tests = [
 hash = "d72eb21d0ba3"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::made_instead",
   "crates/engine/src/announce.rs::means_among",
-  "crates/engine/src/announce.rs::times_as_much",
   "crates/engine/src/card.rs::def",
   "crates/engine/src/eval.rs::replace_what_is_produced",
   "crates/engine/src/event.rs",
@@ -288,6 +293,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/fine_points.rs::what_a_replacement_effect_is_about",
+  "crates/cards/tests/rules/last_words_six.rs::another_color_instead_of_any_other",
   "crates/cards/tests/rules/making.rs::a_specific_amount",
   "crates/cards/tests/rules/making.rs::casting_with_more_mana",
   "crates/cards/tests/rules/making.rs::contamination",

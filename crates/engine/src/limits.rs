@@ -4,8 +4,9 @@
 use crate::{
     announce::{Means, OwnPermit, Permit},
     card::{
-        Ability, Affected, AsThoughFlash, Body, Cant, Caused, Condition, Cost, Effect, Filter, HandSize,
-        Keyword, MayPlay, Modify, Ref, Slot, Special, SpecialCost, SpecialTime, Until, Value, When,
+        Ability, Affected, AsThoughFlash, Body, Cant, Caused, Condition, Cost, Effect, Filter,
+        HandSize, Keyword, MayPlay, Modify, Ref, Slot, Special, SpecialCost, SpecialTime, Until,
+        Value, When,
     },
     decision::{Choice, Form},
     eval::{Paying, Scope},

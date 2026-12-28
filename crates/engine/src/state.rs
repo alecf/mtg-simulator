@@ -283,9 +283,6 @@ pub struct Receipt {
     pub helped: u32,
     /// Objects used, by the name the cost gives them. [CR 608.2k]
     pub slots: Slots,
-    /// Words chosen as a part of the cost.
-    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
-    pub words: std::collections::BTreeMap<Slot, Chosen>,
     /// What was found out while paying, and how much of what else was paid.
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub numbers: std::collections::BTreeMap<Slot, i32>,

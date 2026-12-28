@@ -66,6 +66,7 @@ tests = [
   "crates/cards/tests/rules/keeping.rs::a_licid_loses_its_creature",
   "crates/cards/tests/rules/keeping.rs::gliding_licid",
   "crates/cards/tests/rules/last_words.rs::unless_they_pay_before",
+  "crates/cards/tests/rules/last_words_six.rs::something_to_pay_for_at_any_time",
 ]
 
 ["116.2d"]

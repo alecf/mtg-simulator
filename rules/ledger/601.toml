@@ -76,6 +76,7 @@ code = [
   "crates/engine/src/card.rs::is_none_given",
   "crates/engine/src/choosing.rs::how_many_modes",
   "crates/engine/src/decision.rs",
+  "crates/engine/src/eval.rs::chosen",
   "crates/engine/src/eval.rs::paid",
   "crates/engine/src/event.rs",
   "crates/engine/src/observe.rs",
@@ -88,6 +89,7 @@ tests = [
   "crates/cards/tests/rules/costs.rs::an_optional_cost",
   "crates/cards/tests/rules/costs.rs::hybrid_mana",
   "crates/cards/tests/rules/gaps.rs::affordable_only_if_bargained",
+  "crates/cards/tests/rules/last_words_six.rs::a_creature_type_chosen_as_a_cost",
   "crates/cards/tests/rules/leftovers.rs::modes_of_a_kicked_spell",
   "crates/cards/tests/rules/library_costs.rs::choosing_as_a_cost",
   "crates/cards/tests/rules/library_costs.rs::its_mana_cost",
@@ -152,6 +154,7 @@ tests = [
   "crates/cards/tests/rules/last_words.rs::a_target_at_random",
   "crates/cards/tests/rules/last_words.rs::whenever_targets_are_chosen",
   "crates/cards/tests/rules/last_words_more.rs::what_can_be_chosen_as_it_is_cast",
+  "crates/cards/tests/rules/last_words_six.rs::a_target_of_an_opponents_choice",
   "crates/cards/tests/rules/library_costs.rs::a_target_for_what_is_paid",
   "crates/cards/tests/rules/mode_keywords.rs::entwine_needs_targets_for_every_mode",
   "crates/cards/tests/rules/mode_keywords.rs::overload_without_any_target",
@@ -353,6 +356,7 @@ tests = [
   "crates/cards/tests/rules/counters.rs::removing_a_counter_as_a_cost",
   "crates/cards/tests/rules/examples.rs::the_total_cost_is_locked_in",
   "crates/cards/tests/rules/last_words.rs::only_mana_from_creatures",
+  "crates/cards/tests/rules/last_words_six.rs::a_creature_type_chosen_as_a_cost",
   "crates/cards/tests/rules/library_costs.rs::choosing_as_a_cost",
   "crates/cards/tests/rules/library_costs.rs::not_paid_with_itself",
   "crates/cards/tests/rules/library_costs.rs::three_card_types_among_them",
@@ -621,6 +625,7 @@ code = [
   "crates/engine/src/announce.rs::who_chooses",
 ]
 tests = [
+  "crates/cards/tests/rules/last_words_six.rs::a_target_of_an_opponents_choice",
   "crates/cards/tests/rules/multiplayer.rs::cuombajj_witches",
 ]
 
