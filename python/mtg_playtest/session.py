@@ -86,6 +86,7 @@ QUESTIONS = {
     "CouldMulligan": "Use this before you decide whether to keep your hand?",
     "HowOften": "How many times do you pay?",
     "AsUnblocked": "Assign its combat damage as though it weren't blocked?",
+    "Elsewhere": "Assign its combat damage to creatures that the defending player controls?",
     "AttackWhat": "Choose what it attacks",
     "Band": "Which creature attacks in a band with it?",
     "BlockWhat": "Choose what it blocks",
