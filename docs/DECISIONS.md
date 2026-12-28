@@ -699,6 +699,24 @@ Known, and left as it is, because it is rare or would cost much:
   Random ones about 15%. It was chosen over recording only what a deck asks about, which would leave
   cards added or created later without a past. "This game" isn't covered.
 
+## Who puts something onto the battlefield (110.2a)
+- **Some cards ask who did it**, whoever controls it then (rulings on Nature's Wrath, Thelon's Chant, Land Equilibrium and
+  Arboria). `Move::putter` says so: whoever plays the land (305.1), controls the permanent spell that
+  resolves (608.3), creates the token (701.7a), or is told to by an effect. That is "you", unless the text names somebody else:
+  "that player puts it onto the battlefield" is `put_by`, which the parser adds (`rules/putters.py`).
+- **"Return" counts as "put"**, since it is the same instruction about a card that was there before.
+- **What was exiled "until" something happens** is put back by nobody: 610.3 has an effect return it, which tells no player to.
+- No rule or ruling says the last two outright; they are the plainest readings.
+
+## Snowblind (613.4c, 613.7, 613.8)
+"Enchanted creature gets -X/-Y", where Y is at most its toughness minus 1.
+- **It waits for all else that changes its toughness in layer 7c**, whenever that began: what those effects do changes what this one does,
+  so it depends on them (613.8a). Without an answer for counters in 613.8a, which speaks of effects, they are treated the same: 613.4c
+  applies "effects and counters" together, and 613.7c orders them as if they were effects. So a +1/+1 counter that comes later is
+  part of the toughness that Y is compared with, as the text says: "enchanted creature's toughness", not what it was (611.3a).
+  There is no ruling. The other reading, by timestamps, would make the result depend on which of them was there first.
+- **Y is never less than 0** (107.1b), so it doesn't save a creature whose toughness is 0 already.
+
 ## Testing only what changed
 - **`./verify` skips a test only if nothing it depends on has changed since it passed**, not by which
   rules a change seems to be about: in the engine nearly everything touches everything.
