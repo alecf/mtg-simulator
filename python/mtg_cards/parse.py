@@ -6515,17 +6515,25 @@ def framed(p: Parser, c: Json, names: list[str], text: str, has_x: bool) -> list
         for m, inside in parts[1:]:
             assert m
             out.append(f'Named(word: ClassLevel, n: N({m[2]}), cost: [Mana("{m[1]}")])')
-            has = []
+            has: list[str] = []
             for line in inside:
                 if e := re.fullmatch(rf"When ~ becomes level {m[2]}, (.+)", line, re.S):
-                    level = f"BecomesLevel(what: [This], n: {m[2]})"
-                    has += p.attempt(line, lambda e=e, level=level: [when(p, level, e[1])])  # type: ignore[misc]
+                    now = f"BecomesLevel(what: [This], n: {m[2]})"
+                    has += p.attempt(line, lambda e=e, now=now: [when(p, now, e[1])])  # type: ignore[misc]
                 else:
                     has += p.abilities(line, False, False)
-            out.append(
-                f"Static(what: [This], only_if: Compare(Level(This), Ge, N({m[2]})),"
-                f" does: [Gain({listing(has)})])"
-            )
+            level = f"only_if: Compare(Level(This), Ge, N({m[2]}))"
+            # The engine takes static abilities that an object gives itself at two levels for the
+            # same one, so only the first of these levels is written as giving them.
+            given = "Gain([Static(" in str(out)
+            itself = [given and a.startswith("Static(") and "only_if: " not in a for a in has]
+            out += [
+                a.replace("Static(", f"Static({level}, ", 1)
+                for a, x in zip(has, itself, strict=True)
+                if x
+            ]
+            if left := [a for a, x in zip(has, itself, strict=True) if not x]:
+                out.append(f"Static(what: [This], {level}, does: [Gain({listing(left)})])")
         return out
     if "Case" in names:
         for line in lines:
