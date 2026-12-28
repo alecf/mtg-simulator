@@ -34,7 +34,8 @@ which are kept in `~/.cache/mtg-playtest`; without a connection, cards show less
 
 A click on a card plays it, space takes the yellow button, Z undoes, and R starts again. "Automations" says what is
 done without asking: paying mana, attacking with everything, ordering triggered abilities, and passing where
-there is nothing to do.
+there is nothing to do. Cards move to where they go, but never keep you waiting; if your system is set to reduce motion,
+they don't move.
 
 If the engine doesn't have a card, such as one from a new set, the playtester tries to make it from its Oracle text.
 It does so only if it understands all of it, and otherwise says what it didn't understand. The cards it makes are kept
