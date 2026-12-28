@@ -182,6 +182,8 @@
     </div>
   </div>
   <aside id="side">
+    <p class="hint" id="failed" role="status" hidden>That couldn't be done after all: a cost wasn't
+      paid, or it wasn't legal. Everything is as it was before.</p>
     <div id="question" role="status"></div>
     <div id="options"></div>
     <div id="zones"></div>
@@ -919,6 +921,7 @@ function draw() {
   $("pictures").textContent = game.images === "loading" ? "Fetching card images…"
     : `${game.images === "failed" ? "Some images could not be fetched" : "There are no images"} for: ${game.without_image.join(", ")}`;
   $("undo").disabled = !game.can_undo;
+  $("failed").hidden = !game.failed;
   for (const box of boxes) box.checked = game.automations[box.name];
 }
 

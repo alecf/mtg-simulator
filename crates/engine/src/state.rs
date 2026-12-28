@@ -1733,6 +1733,10 @@ pub struct Game {
     pub(crate) stand_in: Option<crate::leaving::StandIn>,
     pub(crate) result: Option<GameResult>,
     pub(crate) decisions: u64,
+    /// How many spells and abilities turned out to be illegal while they were cast or activated.
+    /// [CR 734.1]
+    #[serde(default, skip_serializing_if = "crate::card::is_zero")]
+    pub(crate) undone: u32,
     /// Since the last decision.
     #[serde(default)]
     pub(crate) steps: u64,
@@ -1797,6 +1801,7 @@ impl Hash for Game {
             crowned,
             result,
             decisions: _,
+            undone: _,
             steps: _,
             too_much: _,
             log: _,
@@ -1879,6 +1884,11 @@ impl Game {
     /// The same, and it is empty afterwards. A copy of this game keeps its own.
     pub fn take_log(&mut self) -> crate::Shared<LogEntry> {
         std::mem::take(&mut self.log)
+    }
+    /// How often something was undone because it turned out to be illegal, or wasn't paid for.
+    /// [CR 734.1]
+    pub fn undone(&self) -> u32 {
+        self.undone
     }
     /// Decisions made so far, automatic ones included.
     pub fn decisions(&self) -> u64 {

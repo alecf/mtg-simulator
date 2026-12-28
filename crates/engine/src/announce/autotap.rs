@@ -289,7 +289,7 @@ impl Game {
             Reason::ManaAbilities => {
                 let base = base?;
                 let found = if self.frames.len() == base { self.next_source() } else { Err(true) };
-                match found {
+                let answer = match found {
                     Ok(i) => Some(Answer::Choose(i)),
                     Err(unclear) => {
                         let ahead = unclear.then(|| self.look_ahead(base)).flatten();
@@ -299,7 +299,8 @@ impl Game {
                             ahead.or_else(|| if self.frames.len() > base { own() } else { None });
                         ahead.or_else(|| self.as_advised(d))
                     }
-                }
+                };
+                answer.filter(|a| !self.goes_in_circles(d, a))
             }
             // Life is only paid by those who say so.
             Reason::HowToPay if offers_life(d) => None,
@@ -312,8 +313,9 @@ impl Game {
                     let scores = after.into_iter().filter_map(|mut g| {
                         g.run();
                         let harm = self.harm(&g, d.player);
-                        let (_, score) = g.purse()?.0.plan(&mut g.no_means())?;
-                        Some((harm, score))
+                        // Mana that has to be turned into other mana again is worse than any other.
+                        let (plan, score) = g.purse()?.0.plan(&mut g.no_means())?;
+                        Some((harm, plan.len(), score))
                     });
                     Some((scores.min()?, i))
                 };
@@ -330,12 +332,60 @@ impl Game {
                 // Mana that is spent on making mana may be what the rest needs.
                 let other = self.pays_for_mana() && !self.is_in_sight(coin);
                 let other = other.then(|| (0..options.len()).find(|i| self.is_in_sight(*i)));
-                Some(Answer::Choose(other.flatten().unwrap_or(coin)))
+                let coin = other.flatten().unwrap_or(coin);
+                let spare = |i: &usize| self.leaves_more(options, *i, coin) && self.is_in_sight(*i);
+                let spare = (0..options.len()).find(spare);
+                Some(Answer::Choose(spare.unwrap_or(coin)))
             }
             _ => None,
         }
     }
 
+    /// Whether spending the `i`th of these on making mana leaves more of what the rest needs than
+    /// spending that `other` one.
+    fn leaves_more(&self, options: &[Choice], i: usize, other: usize) -> bool {
+        if i == other || !self.pays_for_mana() {
+            return false;
+        }
+        let Some((needs, p)) = self.frames.iter().find_map(|f| match f {
+            Frame::Pay(f) => Some((&f.mana, f.player)),
+            _ => None,
+        }) else {
+            return false;
+        };
+        let met = |i: usize| {
+            let mut pool = self.player(p).mana.clone();
+            if let Choice::Spend { .. } = options[i] {
+                pool.iter().position(|m| spending(m) == options[i]).map(|at| pool.remove(at));
+            }
+            let mut met = 0;
+            for need in needs.iter().filter(|n| **n != Need::Any) {
+                if let Some(at) = pool.iter().position(|m| need.met_by(m)) {
+                    pool.remove(at);
+                    met += 1;
+                }
+            }
+            met
+        };
+        met(i) > met(other)
+    }
+    /// Whether this would only turn mana into other mana again and again: the same source has done it
+    /// more often than there is mana to pay.
+    fn goes_in_circles(&self, d: &Decision, a: &Answer) -> bool {
+        let (Kind::Choose { options, .. }, Answer::Choose(i)) = (&d.kind, a) else { return false };
+        let Some(Choice::Activate { obj, .. }) = options.get(*i) else { return false };
+        let journals = self.frames.iter().filter_map(|f| match f {
+            Frame::Announce(f) => Some(&f.journal),
+            _ => None,
+        });
+        let used: BTreeSet<u64> =
+            journals.flatten().filter(|e| e.source == *obj).map(|e| e.serial).collect();
+        let needs = self.frames.iter().map(|f| match f {
+            Frame::Pay(f) => f.mana.len(),
+            _ => 0,
+        });
+        used.len() > needs.sum::<usize>() + 1
+    }
     /// Whether this pays for an ability that makes as much mana as there is then: "double the amount
     /// of each type of unspent mana you have". [CR 701.10f]
     fn counts_what_is_left(&self) -> bool {
