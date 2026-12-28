@@ -40,6 +40,7 @@ code = [
   "crates/engine/src/combat.rs::attacks_as_though",
   "crates/engine/src/combat.rs::cant_block",
   "crates/engine/src/combat.rs::is_held_back",
+  "crates/engine/src/combat.rs::is_up_to_block",
   "crates/engine/src/combat.rs::strength",
   "crates/engine/src/eval.rs",
   "crates/engine/src/limits.rs::damages_as_though",
@@ -50,6 +51,9 @@ tests = [
   "crates/cards/tests/rules/declaring.rs::as_though_the_attacker_had_no_shadow",
   "crates/cards/tests/rules/declaring.rs::as_though_without_defender",
   "crates/cards/tests/rules/declaring.rs::shadow",
+  "crates/cards/tests/rules/last_words.rs::as_though_with_infect",
+  "crates/cards/tests/rules/last_words_five.rs::tapped_creatures_that_block",
+  "crates/cards/tests/rules/last_words_four.rs::as_though_it_had_haste_against_some",
   "crates/cards/tests/rules/most_played_more.rs::nothing_protects_them",
   "crates/cards/tests/rules/most_played_rest.rs::who_attacked_last_turn",
   "crates/cards/tests/rules/permissions.rs::mana_of_any_color",
@@ -66,6 +70,7 @@ hash = "660c27836920"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::def",
+  "crates/engine/src/limits.rs::borrows",
   "crates/engine/src/limits.rs::is_one_of",
 ]
 tests = [
@@ -81,20 +86,35 @@ examples = [
 hash = "38a7e8738a98"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::is_characteristic",
+  "crates/engine/src/announce.rs::of_any_type",
+  "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/card.rs::def",
   "crates/engine/src/card.rs::hand",
+  "crates/engine/src/event.rs::paid_with",
   "crates/engine/src/limits.rs::allows_any_mana",
+  "crates/engine/src/limits.rs::allows_colorless",
+  "crates/engine/src/limits.rs::allows_snow",
   "crates/engine/src/state.rs::cast_with",
   "crates/engine/src/total.rs::loosen",
   "crates/engine/src/total.rs::spends_any_mana",
+  "crates/engine/src/types.rs::power_toughness",
 ]
 tests = [
+  "crates/cards/tests/rules/by_whom.rs::colorless_as_though_it_were_colored",
+  "crates/cards/tests/rules/conspiracies.rs::a_number_before_the_first_hand",
   "crates/cards/tests/rules/each_of_them.rs::any_mana_for_what_is_cast_like_this",
+  "crates/cards/tests/rules/last_words.rs::any_color_for_what_was_given",
+  "crates/cards/tests/rules/last_words.rs::one_type_as_another",
+  "crates/cards/tests/rules/last_words.rs::other_mana_only_as_colorless",
+  "crates/cards/tests/rules/library_words.rs::everybody_plays_them",
   "crates/cards/tests/rules/most_played.rs::any_color_for_the_given_abilities",
   "crates/cards/tests/rules/most_played.rs::only_mana_of_the_chosen_color",
   "crates/cards/tests/rules/permissions.rs::mana_of_any_color",
   "crates/cards/tests/rules/permissions.rs::mana_of_any_color_is_not_colorless",
   "crates/cards/tests/rules/permissions.rs::mana_of_any_type_for_creature_spells",
+  "crates/cards/tests/rules/settled_doubts.rs::the_only_way_to_pay_for_it",
+  "crates/cards/tests/rules/the_rest.rs::any_mana_for_one_spell",
   "crates/cards/tests/rules/wanted_costs.rs::mana_of_any_type_for_the_card_that_was_exiled",
   "crates/cards/tests/rules/wanted_ways.rs::any_mana_for_those",
   "python/tests/test_audit_read5.py::test_mana_of_any_type_as_something_resolves",
@@ -120,10 +140,13 @@ hash = "7a91b5827cb1"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::def",
+  "crates/engine/src/replace.rs::is_source_like",
   "crates/engine/src/replace.rs::would",
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
+  "crates/cards/tests/rules/last_words_six.rs::colorless_sources_of_damage",
+  "crates/cards/tests/rules/last_words_six.rs::damage_that_a_spell_would_cause",
   "crates/cards/tests/rules/preventing.rs::a_source_of_your_choice",
   "crates/cards/tests/rules/preventing.rs::damage_from_some_sources",
 ]

@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import re
 
-from ..parse import Parser, Refused, line_rule
+from ..parse import Parser, Refused, Text, line_rule, rule
 from .choices_far import ANY_NUMBER, ONE, THEM
 from .choices_lines import CREATURE, IT, MINE, activated, one_more, rules, triggered
-from .choices_lone import when
+from .choices_lone import Table, any_of, as_said, when
+from .choices_more import pile_of, piles_of_all
 
 NONTOKEN = f"{CREATURE}, Not(Token)"
+TWO = 'Slot("two")'
 COPIES = 'Linked("copies")'
 FLIES = "Has(Flying)"
 
@@ -76,6 +78,7 @@ LINES: dict[str, list[str]] = {
             f"ForEach(what: All([Defending]), slot: \"them\", do: [Choose(who: {THEM}, from: [{CREATURE}, Not({FLIES}), "
             f'ControlledBy({THEM})], {ANY_NUMBER}, slot: "one"), {one_more("left", ONE)}])',
             f'Note(what: All([{CREATURE}, Not({FLIES}), ControlledBy(All([Defending])), Not(Among(Slot("left")))]), slot: "right")',
+            'Did(act: Pile, who: You)',
             f'ForEach(what: All([{CREATURE}, Attacking, {MINE}]), slot: "it", do: [ChooseWord(from: Named(["left", "right"]), slot: "side"), '
             f"{of_the_pile('left')}, {of_the_pile('right')}])",
             more="together: true, ",
@@ -109,3 +112,28 @@ def whole_line(p: Parser, m: re.Match[str]) -> list[str]:
     if not (does := LINES.get(m[1])):
         raise Refused(m[1])
     return does
+
+
+PARTS: Table = {
+    # Bend or Break
+    "each player separates all nontoken lands they control into two piles. For each player, one of their piles is chosen by one of their opponents "
+    "of their choice. Destroy all lands in the chosen piles. Tap all lands in the other piles": (
+        "",
+        [],
+        [
+            *piles_of_all("Players", "[Type(Land), Not(Token)"),
+            f'ForEach(what: Players, slot: "them", do: [Choose(who: {THEM}, from: [Player, Among(OpponentsOf({THEM}))], slot: "they"), '
+            f'{pile_of("them", 'chooser: Slot("they"), ')}, '
+            f'{one_more("gone", ONE)}, {one_more("rest", TWO)}])',
+            'Destroy(Slot("gone"))',
+            'Tap(Slot("rest"))',
+        ],
+    ),
+}  # fmt: skip
+
+
+@rule(any_of(PARTS))
+def part(t: Text, m: re.Match[str]) -> list[str]:
+    if re.search(r"\bX\b", m[1]):
+        t.cards.x_said = True
+    return as_said(PARTS, t, m)

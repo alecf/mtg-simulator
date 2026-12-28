@@ -15,7 +15,7 @@ use crate::{
 use std::collections::BTreeMap;
 
 /// How many arrangements of the sources are tried before it is taken to be possible.
-const TRIES: u32 = 300;
+const TRIES: u32 = 2000;
 /// A cost with more mana than this is only counted.
 const LONG: usize = 40;
 /// When the cost itself is paid: after everything that mana was made with.
@@ -337,7 +337,8 @@ impl<'a> Search<'a> {
                 if way.needs.is_empty() || self.times[i] >= way.times {
                     continue;
                 }
-                if tried.iter().any(|t| t.is_like(way)) {
+                let any = self.game.makers_of(self.scope).is_none();
+                if tried.iter().any(|t| t.is_like(way) && (any || t.maker == way.maker)) {
                     continue;
                 }
                 tried.push(way);

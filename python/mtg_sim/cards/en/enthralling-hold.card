@@ -1,0 +1,14 @@
+// Enthralling Hold | bab5ab51
+// despite: it is about choosing the target
+(name: "Enthralling Hold", mana_cost: "{3}{U}{U}", types: [Enchantment], subtypes: ["Aura"], abilities: [Enchant([Type(Creature)]), EnchantAsCast([Not(Untapped)]), Static(what: [Among(Host(This))], does: [Control(You)])])
+
+- it untaps in response
+opp: Hill Giant (tapped); Craw Wurm; Rod of Ruin (tapped)
+me hand: Enthralling Hold
+opp hand: Twiddle
+= cast Enthralling Hold targets Hill Giant
+cast Enthralling Hold -> Hill Giant ...
+opp cast Twiddle -> Hill Giant; untap
+resolve
+= me board Enthralling Hold; Hill Giant
+= Hill Giant untapped

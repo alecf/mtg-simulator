@@ -1,0 +1,18 @@
+// Cunning Giant | bf6bf090
+// despite: the creature is part of what AssignsElsewhere says
+(name: "Cunning Giant", mana_cost: "{5}{R}", types: [Creature], subtypes: ["Giant"], power: 4, toughness: 4, abilities: [AssignsElsewhere(what: [This])])
+
+- a creature instead
+me: Cunning Giant
+opp: Hill Giant; Memnite
+attack Cunning Giant -> Hill Giant
+to my main2
+= opp life 20
+= opp graveyard Hill Giant
+
+- or the player
+me: Cunning Giant
+opp: Hill Giant
+attack Cunning Giant
+to my main2
+= opp life 16

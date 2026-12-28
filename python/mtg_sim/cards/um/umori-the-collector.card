@@ -1,0 +1,18 @@
+// Umori, the Collector | 3512f81d
+(name: "Umori, the Collector", mana_cost: "{2}{B/G}{B/G}", supertypes: [Legendary], types: [Creature], subtypes: ["Ooze"], power: 4, toughness: 5, abilities: [Companion(each: [Not(Type(Land))], together: [ShareCardType]), Replace(would: Enter(), does: [First([ChooseWord(from: Any(CardType), slot: "type"), Link("type")])]), CostChange(of: Spells(cast_by: You, what: [Chosen("type")]), by: Less(mana: "{1}"))])
+
+- mine
+me hand: Umori, the Collector; Mind Stone; Divination
+cast Umori, the Collector -> artifact
+cast Mind Stone
+= me untapped 15
+cast Divination
+= me untapped 12
+
+- only mine
+me hand: Umori, the Collector
+opp hand: Hill Giant
+cast Umori, the Collector -> creature
+to opp main
+opp cast Hill Giant
+= opp untapped 16

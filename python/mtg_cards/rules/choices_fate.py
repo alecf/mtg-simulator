@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 
 from ..parse import COLORS, Refused, Text, listing, more, rule, slotted
+from ..tucking import tuck
 from .choices_players import PAYS_IN, from_you
 from .combat_moves import postponed
 from .library import known
@@ -176,7 +177,7 @@ def split_decision(t: Text, m: re.Match[str]) -> list[str]:
 
 @rule(r"the owner of each card exiled with ~ puts that card on the bottom of their library")
 def exiled_to_bottom(t: Text, m: re.Match[str]) -> list[str]:
-    return ['Move(what: Those(Linked("exiled"), [In(Exile)]), to: Library, bottom: true)']
+    return [tuck('Those(Linked("exiled"), [In(Exile)])', "on the bottom of their library")]
 
 
 @rule(r"each player starting with you may pay any amount of mana\. (.+)")
@@ -217,15 +218,6 @@ def that_players_creatures(t: Text, m: re.Match[str]) -> list[str]:
     who = t.player("that player")
     what = f"Among(All([Type(Creature), ControlledBy({who})]))"
     return [f"Rules(rules: [Cant(what: UntapInStep([{what}]))], until: AfterUntap({who}))"]
-
-
-@rule(r"(?:you )?mill a card for each ([A-Za-z ]+ vote)")
-def mill_for_votes(t: Text, m: re.Match[str]) -> list[str]:
-    n = t.value(f"the number of {m[1]}s")
-    found = t.clause("mill two cards")
-    if str(found).count("count: N(2)") != 1:
-        raise Refused(m[0])
-    return [f.replace("count: N(2)", f"count: {n}") for f in found]
 
 
 @more("value", r"the total mana value of (?:cards milled this way|the milled cards)")

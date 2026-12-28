@@ -1,0 +1,26 @@
+// Aven Courier | 9b84f0b2
+(name: "Aven Courier", mana_cost: "{1}{U}", types: [Creature], subtypes: ["Bird", "Advisor"], power: 1, toughness: 1, abilities: [Keyword(Flying), Triggered(when: Attacks(what: [This]), body: (targets: [(what: [ControlledBy(You)])], effects: [Choose(from: [ControlledBy(You), HasCounter(None)], slot: "c"), ChooseWord(from: CountersOn(Slot("c")), slot: "kind"), If(cond: Compare(Counters("=kind", Target(0)), Eq, N(0)), then: [PutCounters(kind: "=kind", on: Target(0))])]))])
+
+- a counter of another permanent
+me: Aven Courier; Hill Giant (+1/+1 2)
+attack Aven Courier -> Aven Courier
+= Aven Courier +1/+1 1
+= Hill Giant +1/+1 2
+
+- it has one of that kind
+me: Aven Courier; Hill Giant (+1/+1 2) (flying 1)
+attack Aven Courier -> Hill Giant; flying
+= Hill Giant flying 1
+= Hill Giant +1/+1 2
+
+- only what I control
+me: Aven Courier; Hill Giant
+opp: Grizzly Bears (+1/+1 1)
+attack Aven Courier -> Hill Giant
+= Hill Giant +1/+1 0
+
+- chosen as it resolves
+me: Aven Courier; Hill Giant (+1/+1 1) (charge 1)
+attack Aven Courier -> Aven Courier; charge
+= Aven Courier charge 1
+= Aven Courier +1/+1 0

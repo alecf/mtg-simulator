@@ -1,0 +1,13 @@
+// Mirror-Shield Hoplite | e9686c6a
+// despite: "you may choose new targets" is `new_targets`
+(name: "Mirror-Shield Hoplite", mana_cost: "{R}{W}", types: [Creature], subtypes: ["Human", "Soldier"], power: 2, toughness: 2, abilities: [Keyword(Vigilance), Triggered(when: Targeted(what: [Type(Creature), ControlledBy(You)], by: [OfWord(Backup)]), per_turn: 1, body: (effects: [Copy(what: TriggeringOther, new_targets: true)]))])
+
+- the first of two abilities in a turn
+me: Mirror-Shield Hoplite; Memnite; Ornithopter
+me hand: Streetwise Negotiator; Streetwise Negotiator
+me lands: 6 Forest
+cast Streetwise Negotiator -> Memnite; Ornithopter
+= Memnite 2/2
+= Ornithopter 1/3
+cast Streetwise Negotiator -> Memnite
+= Memnite 3/3

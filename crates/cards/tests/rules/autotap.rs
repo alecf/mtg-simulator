@@ -179,3 +179,58 @@ fn many_mana_abilities_at_once() {
         assert_eq!(s.names(A, Zone::Hand), ["One"]);
     }
 }
+
+// What pays for "double the amount of each type of unspent mana you have" is what that isn't about,
+// so with mana in the pool the player says which. [CR 601.2g, 602.2b, 701.10f]
+#[test]
+fn paying_for_the_doubling_of_mana() {
+    let double = |c: &str| format!("AddManaOf(choices: These([{c}]), count: Unspent({c}, You))");
+    let cube = format!(
+        r#"[(name: "Cube", types: [Artifact], abilities: [
+             Activated(cost: [Mana("{{1}}"), Tap], body: (effects: [{}, {}]))])]"#,
+        double("Red"),
+        double("Green")
+    );
+    let s =
+        || scene().define(&cube).battlefield(A, "Cube; Mountain; Forest").start(A, PrecombatMain);
+    // With nothing in the pool, there is nothing to choose yet.
+    let mut one = s();
+    one.activate("Cube");
+    assert!(one.game.autotap().is_some());
+
+    let mut s = s();
+    s.activate("Mountain").activate("Cube").expects(A, Reason::ManaAbilities);
+    assert_eq!(s.game.autotap(), None);
+    s.activate("Forest");
+    if s.decision().reason == Reason::ManaAbilities {
+        s.choose(Choice::Pay);
+    }
+    s.expects(A, Reason::SpendMana);
+    assert_eq!(s.game.autotap(), None);
+    let green = |c: &&Choice| matches!(c, Choice::Spend { kind: ManaType::Green, .. });
+    let green = *s.options().iter().find(green).unwrap();
+    s.choose(green);
+    assert_eq!(s.mana(A), [ManaType::Red, ManaType::Red]);
+}
+
+// Whoever pays by itself doesn't turn red mana into red mana for ever. [CR 601.2g, 605.3a]
+#[test]
+fn no_going_in_circles() {
+    let filter = r#"[
+      (name: "Filter Elf", types: [Creature], power: 1, toughness: 1, abilities: [
+        Activated(cost: [Mana("{1}")], body: (effects: [AddManaOf(choices: These([Red, White]))]))]),
+      (name: "Three Red", mana_cost: "{R}{R}{R}", types: [Sorcery], abilities: [
+        Spell(effects: [])])]"#;
+    let field = "Filter Elf; Mountain; 2 Plains";
+    let s = scene().define(filter).battlefield(A, field).hand(A, "Three Red");
+    let mut s = s.start(A, PrecombatMain);
+    s.begin_cast(A, "Three Red");
+    let mut answers = 0;
+    while let Some(a) = s.game.autotap() {
+        s.answer(a);
+        answers += 1;
+        assert!(answers < 30, "{:?}", s.game.decision());
+    }
+    assert_eq!(s.stack(), ["Three Red"]);
+    assert_eq!(s.expects(A, Reason::Priority).mana(A), []);
+}

@@ -12,7 +12,7 @@ tests = [
 hash = "594b044a0287"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::slot",
   "crates/engine/src/state.rs::cast_with",
 ]
 tests = [
@@ -25,6 +25,10 @@ hash = "24c7fca62893"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/card.rs::slot",
+  "crates/engine/src/event.rs::paid_with",
+  "crates/engine/src/event.rs::putter",
   "crates/engine/src/replace.rs::apply_to",
   "crates/engine/src/resolve.rs::carry_out",
   "crates/engine/src/resolve.rs::goes_under",
@@ -33,6 +37,7 @@ tests = [
   "crates/cards/tests/rules/casting.rs::a_new_object_in_every_zone",
   "crates/cards/tests/rules/face_down.rs::reality_shift",
   "crates/cards/tests/rules/libraries.rs::searching_an_opponents_library",
+  "crates/cards/tests/rules/the_rest.rs::who_puts_it_onto_the_battlefield",
   "crates/cards/tests/rules/wanted_too.rs::under_the_control_of_another",
 ]
 
@@ -130,11 +135,13 @@ tests = [
 hash = "32aafc08b0d0"
 status = "implemented"
 code = [
-  "crates/engine/src/event.rs::simple_move",
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/event.rs::paid_with",
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::an_ability_in_the_graveyard",
   "crates/cards/tests/rules/halves.rs::a_flip_card",
+  "crates/cards/tests/rules/last_words.rs::returned_flipped",
   "crates/cards/tests/rules/tokens.rs::heartwood_tokens_enter_tapped",
 ]
 

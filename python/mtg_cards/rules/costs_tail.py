@@ -40,22 +40,10 @@ def those_have(t: Text, what: str) -> str:
     return listing(abilities_in(t, what))
 
 
-@rule(rf"(?:[Yy]ou) gain ({FROM}) ({LASTS})")
 @rule(rf"({LASTS}), (?:you) gain ({FROM})")
 def you_have(t: Text, m: re.Match[str]) -> list[str]:
     what, until = (m[1], m[3]) if re.match(r"hexproof|shroud|protection", m[1]) else (m[2], m[1])
     return [f"Rules(rules: [PlayersHave(have: {those_have(t, what)})]{forever(until)})"]
-
-
-@rule(rf"[Yy]ou and (permanents|creatures|planeswalkers) you control gain ({FROM}) ({LASTS})")
-def you_and_yours_have(t: Text, m: re.Match[str]) -> list[str]:
-    """Those that are there now, and you."""
-    has, until = those_have(t, m[2]), forever(m[4])
-    kind = "" if m[1] == "permanents" else f"Type({m[1][:-1].title()}), "
-    return [
-        f"Rules(rules: [PlayersHave(have: {has})]{until})",
-        f"Lasting(what: All([{kind}ControlledBy(You)]), does: [Gain({has})]{until})",
-    ]
 
 
 # ---- What was paid with ----
@@ -87,15 +75,6 @@ def of_cost(t: Text, m: re.Match[str], zone: str | None) -> list[str]:
 @more("cost", r"Pay life equal to the number of colors in your commanders?'s? color identity")
 def life_for_colors(t: Text, m: re.Match[str]) -> Costs:
     return ["Life(CommanderColors)"], HERE
-
-
-@line_rule(
-    r"(Dash|Blitz|Flashback|Evoke|Warp|Escape|Spectacle) costs you pay cost ((?:\{\w+\})+) (less|more)(?: for each (.+))?\."
-)
-def costs_you_pay(p: Parser, m: re.Match[str]) -> list[str]:
-    by = f'Less(mana: "{m[2]}")' if m[3] == "less" else f'More([Mana("{m[2]}")])'
-    times = f", times: {Text(p, it='This').each(m[4])}" if m[4] else ""
-    return [f'CostChange(of: Spells(cast_by: You, paid: "{m[1]}"), by: {by}{times})']
 
 
 @line_rule(
@@ -146,13 +125,6 @@ def they_drew(t: Text, m: re.Match[str]) -> str:
     return of_one('Draws(who: Slot("it"))', m[1])
 
 
-@more("condition", r"an opponent (?:has )?cast an? (.+?) spell this turn")
-def they_cast(t: Text, m: re.Match[str]) -> str:
-    from .costs_change import spell_kind
-
-    return f"Happened(when: Casts(who: Opponents, what: {listing(spell_kind(t, m[1]))}))"
-
-
 # ---- Something else for the mana cost ----
 
 
@@ -169,15 +141,6 @@ def other_cost(p: Parser, how: str) -> list[str]:
     if how == "discarding a card":
         return ["Discard(what: [])"]
     raise Refused(f"by {how!r}")
-
-
-@line_rule(
-    r"You may play lands and cast spells from the top of your library\. If you cast a spell this way, "
-    r"(pay life equal to its mana value) rather than pay(?:ing)? its mana cost\."
-)
-def from_the_top_for(p: Parser, m: re.Match[str]) -> list[str]:
-    paid = listing(other_cost(p, m[1]))
-    return [f"MayPlayFrom(from: Library, what: [], paying: Some({paid}))"]
 
 
 @rule(
@@ -202,17 +165,6 @@ def anybody_any_color(p: Parser, m: re.Match[str]) -> list[str]:
 @more("player", r"~'s controller")
 def its_controller(t: Text, m: re.Match[str]) -> str:
     return "Controller(This)"
-
-
-# ---- With a number that the text gives ----
-
-
-@rule(r"destroy all other creatures")
-def but_those_made(t: Text, m: re.Match[str]) -> list[str]:
-    """Other than the tokens that were just made."""
-    if t.made != 'Slot("made")':
-        raise Refused(m[0])
-    return ['Destroy(All([Type(Creature), Not(Among(Slot("made")))]))']
 
 
 # ---- What protection can be from ----

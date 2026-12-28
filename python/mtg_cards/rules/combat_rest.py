@@ -7,7 +7,6 @@ import re
 
 from ..parse import Parser, Refused, Text, describes, listing, more, objects, one_of, rule
 from .combat import aim
-from .combat_life import SEVERAL
 
 # ---- Which ones ----
 
@@ -38,34 +37,7 @@ def met_one(t: Text, m: re.Match[str]) -> list[str]:
     return [*t.filters(m[1]), met(t, m[2], m[3])]
 
 
-@more("player", r"each (player|opponent) who (controls|doesn't control) an? ([^.,\"]+)")
-def who_has(t: Text, m: re.Match[str]) -> str:
-    has = (
-        f"Controls({listing(t.filters(m[3]))}, {'Ge, N(1)' if m[2] == 'controls' else 'Eq, N(0)'})"
-    )
-    return f"All([{m[1].title()}, {has}])"
-
-
-@more(
-    "value",
-    r"(?:the number of )?opponents? whose life total is less than half (?:their|your) starting life total",
-)
-def nearly_beaten(t: Text, m: re.Match[str]) -> str:
-    """Less than 12.5 is less than 13."""
-    return "Count(All([Opponent, Life(Lt, Half(of: StartingLife, up: true))]))"
-
-
 # ---- Life ----
-
-
-@rule(r"(you may )?gain life equal to the (power|toughness|mana value) of (target [^.,\"]+)")
-def gain_its(t: Text, m: re.Match[str]) -> list[str]:
-    ref = aim(t, m[3])
-    if t.players[-1]:
-        raise Refused(m[0])
-    size = {"power": "Power", "toughness": "Toughness", "mana value": "ManaValue"}[m[2]]
-    gain = f"GainLife(who: You, amount: {size}({ref}))"
-    return [f"May(then: [{gain}])" if m[1] else gain]
 
 
 @rule(r"it becomes equal to your starting life total")
@@ -73,12 +45,6 @@ def as_at_first(t: Text, m: re.Match[str]) -> list[str]:
     if not re.search(r"\bif your life total is [^.,]+, it becomes equal to", t.cards.about):
         raise Refused(m[0])
     return ["SetLife(who: You, to: StartingLife)"]
-
-
-@rule(r"you may have your life total become (the [^.\"]+)")
-def if_you_like(t: Text, m: re.Match[str]) -> list[str]:
-    """[CR 119.5]"""
-    return [f"May(then: [SetLife(who: You, to: {t.value(m[1])})])"]
 
 
 @rule(r"(you may have )?two target players exchange life totals")
@@ -105,19 +71,6 @@ def all_kinds(t: Text, m: re.Match[str]) -> str:
     return f"AllOf([{', '.join([lands, *each])}])"
 
 
-# ---- Turns ----
-
-
-@more(
-    "static",
-    r"If (an opponent|a player) would begin an extra turn, that player skips that turn instead\.",
-)
-def no_more_turns(p: Parser, m: re.Match[str]) -> list[str]:
-    """[CR 500.7, 614.10]"""
-    who = "Opponents" if "opponent" in m[1] else "Players"
-    return [f"Replace(would: Turn(who: {who}, extra: true), does: [Do([])])"]
-
-
 # ---- Combat ----
 
 
@@ -131,18 +84,6 @@ def all_blocked(t: Text, m: re.Match[str]) -> list[str]:
 def the_active_ones(t: Text, m: re.Match[str]) -> list[str]:
     what = "[Type(Creature), ControlledBy(All([Player, ActivePlayer]))]"
     return [f"Rules(rules: [Must(what: {m[1].title()}(what: {what}))])"]
-
-
-@rule(r"other creatures (?:that player|they) controls? can't block this turn")
-def not_the_others(t: Text, m: re.Match[str]) -> list[str]:
-    """Other than the target whose controller this is about."""
-    if len(t.targets) != 1 or t.gone:
-        raise Refused(m[0])
-    who = "Target(0)" if t.players[0] else "Controller(Target(0))"
-    if t.players[0] or SEVERAL.match(who) or "max" in t.targets[0]:
-        raise Refused(m[0])
-    what = f"[Type(Creature), ControlledBy({who}), Not(Among(Target(0)))]"
-    return [f"Rules(rules: [Cant(what: Block(what: {what}))])"]
 
 
 @rule(
@@ -169,23 +110,6 @@ def tough_today(t: Text, m: re.Match[str]) -> list[str]:
 
 @more(
     "static",
-    r"[Ee]ach (creature you control with defender) assigns combat damage equal to its toughness rather than its power "
-    r"and can attack as though it didn't have defender\.",
-)
-def walls_fight(p: Parser, m: re.Match[str]) -> list[str]:
-    out = []
-    for said in (
-        f"Each {m[1]} assigns combat damage equal to its toughness rather than its power.",
-        "Creatures you control with defender can attack as though they didn't have defender.",
-    ):
-        if not (one := p.static(said)):
-            raise Refused(said)
-        out += one
-    return out
-
-
-@more(
-    "static",
     r"As long as (enchanted|equipped) creature has ([a-z ]+), it assigns combat damage equal to its toughness rather "
     r"than its power\.",
 )
@@ -202,36 +126,15 @@ def spares_them(t: Text, m: re.Match[str]) -> list[str]:
     return [f"May(then: [Rules(rules: [{found}])])"]
 
 
-@rule(
-    r"(~|it|that creature) can't be blocked by creatures with (greater|lesser) power (this turn|this combat)"
-)
-def only_by_equals(t: Text, m: re.Match[str]) -> list[str]:
-    ref = "This" if m[1] == "~" else t.thing(m[1])
-    if t.moved or ref.startswith(("All(", "Each(")):
-        raise Refused(m[0])
-    than = "Gt" if m[2] == "greater" else "Lt"
-    end = "" if m[3] == "this turn" else ", until: EndOfCombat"
-    return [
-        f"Rules(rules: [Cant(what: Block(what: [Power({than}, Power({ref}))], whom: {describes(ref)}))]{end})"
-    ]
-
-
 # ---- Who was attacked ----
 
 BY_YOU = "Happened(when: AttacksWith(who: You, whom: [Opponent]), to: Other)"
 
 
-@more("value", r"the number of opponents you attacked this turn")
 @more("each", r"opponent you attacked this turn")
 def fronts(t: Text, m: re.Match[str]) -> str:
     """Attacking a planeswalker of theirs isn't attacking them. [CR 508.6]"""
     return f"Count(All([Opponent, {BY_YOU}]))"
-
-
-@more("each", r"opponent whose life total is less than half (?:their|your) starting life total")
-def each_nearly_beaten(t: Text, m: re.Match[str]) -> str:
-    found: str = nearly_beaten(t, m)
-    return found
 
 
 @more("player", r"each (player|opponent) (~|you) attacked this turn")

@@ -1,0 +1,24 @@
+// Heirloom Epic | c94660bb
+// despite: each creature is only offered
+(name: "Heirloom Epic", mana_cost: "{1}", types: [Artifact], subtypes: ["Book"], abilities: [Activated(cost: [Mana("{4}"), Tap], instead: [Type(Creature), Untapped, ControlledBy(You)], sorcery_speed: true, body: (effects: [Draw(who: You)]))])
+
+- creatures instead of mana, even new ones
+me: Heirloom Epic; Memnite (sick); Hill Giant; Grizzly Bears (tapped)
+me lands: 2 Forest
+me library: Shock
+activate Heirloom Epic
+= me hand Shock
+= Memnite tapped
+= Hill Giant tapped
+= me untapped 0
+
+- one short
+me: Heirloom Epic; Memnite; Grizzly Bears (tapped)
+opp: Hill Giant
+me lands: 2 Forest
+= me cant activate Heirloom Epic
+
+- only as a sorcery
+me: Heirloom Epic
+start: my combat
+= me cant activate Heirloom Epic

@@ -6,6 +6,7 @@ from __future__ import annotations
 import re
 
 from ..parse import COUNTERS, Refused, Text, abilities_in, listing, more, number, rule
+from ..tucking import tuck
 from .effects_popular import THEY
 
 ONE = 'Slot("one")'
@@ -236,44 +237,6 @@ def reins(t: Text, m: re.Match[str]) -> list[str]:
 
 
 @rule(
-    r"each opponent sacrifices a creature of their choice\. If you have the city's blessing, instead each opponent sacrifices half "
-    r"the creatures they control of their choice, rounded up"
-)
-def hunger(t: Text, m: re.Match[str]) -> list[str]:
-    """All choose before anything is sacrificed. [CR 101.4]"""
-    theirs = f"[Type(Creature), ControlledBy({THEY})]"
-    half = f"Half(of: Count(All({theirs})), up: true)"
-    pick = f'Choose(who: {THEY}, from: {theirs}, min: {half}, max: {half}, slot: "one")'
-    note = f'Note(what: Each([Slot("those"), {ONE}]), slot: "those")'
-    usual = t.clause("each opponent sacrifices a creature of their choice")
-    more_ = [
-        f'ForEach(what: Opponents, slot: "they", do: [{pick}, {note}])',
-        f'Sacrifice(who: Opponents, what: [Among(Slot("those"))], {EVERY})',
-    ]
-    cond = t.condition("you have the city's blessing")
-    return [f"If(cond: {cond}, then: {listing(more_)}, or_else: {listing(usual)})"]
-
-
-@rule(
-    r"each opponent who lost life this turn sacrifices a creature with the greatest power among creatures they control"
-)
-def strongest_of_theirs(t: Text, m: re.Match[str]) -> list[str]:
-    (plain,) = t.clause(
-        "each opponent who lost life this turn sacrifices a creature of their choice"
-    )
-    n = re.fullmatch(r"Sacrifice\(who: (.+), what: \[Type\(Creature\)\]\)", plain)
-    if not n:
-        raise Refused(m[0])
-    theirs = f"Type(Creature), ControlledBy({THEY})"
-    pick = f'Choose(who: {THEY}, from: [{theirs}, Power(Ge, Highest(Power, All([{theirs}])))], slot: "one")'
-    note = f'Note(what: Each([Slot("those"), {ONE}]), slot: "those")'
-    return [
-        f'ForEach(what: {n[1]}, slot: "they", do: [{pick}, {note}])',
-        f'Sacrifice(who: Opponents, what: [Among(Slot("those"))], {EVERY})',
-    ]
-
-
-@rule(
     r"target opponent chooses a permanent they control and returns it to its owner's hand\. Then they shuffle each nonland "
     r"permanent they control into its owner's library"
 )
@@ -284,8 +247,10 @@ def all_but_one(t: Text, m: re.Match[str]) -> list[str]:
         f"Move(what: {ONE}, to: Hand)",
         f'Note(what: All([Not(Type(Land)), ControlledBy({who})]), slot: "all")',
         'Note(what: Owner(Slot("all")), slot: "whose")',
-        'Move(what: Slot("all"), to: Library)',
-        f'Shuffle(who: Each([{who}, Slot("whose")]))',
+        tuck('Slot("all")', "into their owners' libraries"),
+        # With no such permanents, it's their own library. [CR 701.24d]
+        'Shuffle(who: Slot("whose"))',
+        f'If(cond: Compare(Count(Slot("all")), Eq, N(0)), then: [Shuffle(who: {who})])',
     ]
 
 
@@ -309,22 +274,6 @@ def brewed(t: Text, m: re.Match[str]) -> list[str]:
 # ---- Numbers ----
 
 
-@rule(
-    r"target opponent loses life equal to the difference between that creature's power and its toughness"
-)
-def lopsided(t: Text, m: re.Match[str]) -> list[str]:
-    """The greater less the smaller. [CR 107.1b]"""
-    if t.it != "Triggering" or t.together or t.targets:
-        raise Refused(m[0])
-    who = t.target("target opponent")
-    p, n = "Power(Triggering)", "Toughness(Triggering)"
-
-    def loses(a: str, b: str) -> str:
-        return f"LoseLife(who: {who}, amount: Sum([{a}, Times(-1, {b})]))"
-
-    return [f"If(cond: Compare({p}, Gt, {n}), then: [{loses(p, n)}], or_else: [{loses(n, p)}])"]
-
-
 @rule(r"up to one hundred (target creatures each get [^.\"]+)")
 def a_hundred(t: Text, m: re.Match[str]) -> list[str]:
     found = t.clause(f"up to ten {m[1]}")
@@ -332,15 +281,6 @@ def a_hundred(t: Text, m: re.Match[str]) -> list[str]:
         raise Refused(m[0])
     t.targets[0] = t.targets[0].replace("max: N(10)", "max: N(100)")
     return found
-
-
-@rule(r"sacrifice (X|\w+) lands\. For each land sacrificed this way, draw a card")
-def lands_for_cards(t: Text, m: re.Match[str]) -> list[str]:
-    n = t.amount(m[1])
-    return [
-        f'Sacrifice(who: You, what: [Type(Land)], count: {n}, slot: "given")',
-        'Draw(who: You, count: Count(Slot("given")))',
-    ]
 
 
 @more("condition", r"at least (\w+) colorless mana was spent to cast (?:this spell|it|~)")

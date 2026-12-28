@@ -1,0 +1,10 @@
+// Dream Leash | a0b7fc81
+// despite: it is about choosing the target
+(name: "Dream Leash", mana_cost: "{3}{U}{U}", types: [Enchantment], subtypes: ["Aura"], abilities: [Enchant([]), EnchantAsCast([Not(Untapped)]), Static(what: [Among(Host(This))], does: [Control(You)])])
+
+- only what is tapped
+opp: Hill Giant (tapped); Craw Wurm
+me hand: Dream Leash
+= cast Dream Leash targets Hill Giant
+cast Dream Leash -> Hill Giant
+= me board Dream Leash; Hill Giant

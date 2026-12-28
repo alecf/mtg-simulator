@@ -6,18 +6,19 @@ from __future__ import annotations
 import re
 
 from ..parse import MILLED_TO, Refused, Text, found_for_each, listing, rule
+from ..tucking import tuck
+from ..words import COLOR_NAMES
 from .choices_players import from_you
 
 ONE, IT, TOP, ALL = 'Slot("one")', 'Slot("it")', 'Slot("top")', 'Slot("all")'
 MANY, REST = "N(1000)", 'Slot("rest")'
-AWAY = f"Move(what: Those({TOP}, [In(Library)]), to: Library, bottom: true, random: true)"
+AWAY = tuck(f"Those({TOP}, [In(Library)])", "on the bottom of your library in a random order")
 ALL_AWAY = AWAY.replace(TOP, ALL)
 MINE = "OwnedBy(You)"
 OPPONENT = 'Choose(from: [Opponent], slot: "player")'
 PLAYER = 'Slot("player")'
 #: The six types of permanents, and the others.
 TYPES = ("Artifact", "Battle", "Creature", "Enchantment", "Instant", "Land", "Planeswalker", "Sorcery")  # fmt: skip
-COLORS = ("White", "Blue", "Black", "Red", "Green")
 
 
 def look(n: str, who: str = "You", shown: str = ", to: You") -> str:
@@ -35,9 +36,9 @@ def pick(*what: str, slot: str = "one", least: int = 0, most: str = "", who: str
 def pairs() -> str:
     """A card that's exactly these two colors, for each pair."""
     out = []
-    for i, a in enumerate(COLORS):
-        for b in COLORS[i + 1 :]:
-            others = ", ".join(f"Not(Color({c}))" for c in COLORS if c not in (a, b))
+    for i, a in enumerate(COLOR_NAMES):
+        for b in COLOR_NAMES[i + 1 :]:
+            others = ", ".join(f"Not(Color({c}))" for c in COLOR_NAMES if c not in (a, b))
             out.append(pick(f"Color({a}), Color({b}), {others}"))
             out.append(f'Note(what: Each([Slot("chosen"), {ONE}]), slot: "chosen")')
     return ", ".join(out)
@@ -105,7 +106,9 @@ SINGLE: dict[str, tuple[list[str], list[str]]] = {
             + f", {pick('Type(Land)', who='Slot("p")')}, {pick(SPELLS, slot='it', who='Slot("p")')}, "
             f'Note(what: Each([{ALL}, {ONE}, {IT}]), slot: "all"), Note(what: Each([{REST}, {TOP}]), slot: "rest")])',
             f"Reveal(what: {ALL}), Move(what: {ALL}, to: Hand)",
-            f"Move(what: Those({REST}, [In(Library)]), to: Library, bottom: true, random: true)",
+            tuck(
+                f"Those({REST}, [In(Library)])", "on the bottom of your library in a random order"
+            ),
             "GainLife(who: Players, amount: N(3))",
         ],
     ),
@@ -128,7 +131,8 @@ SINGLE: dict[str, tuple[list[str], list[str]]] = {
         [
             look("N(5)"),
             'Process(does: [Remember(slot: "again", value: N(0)), MayPay(cost: [Life(N(1))], then: ['
-            f"Move(what: {TOP}, to: Library, bottom: true), {look('N(5)')}, "
+            + tuck(TOP, "on the bottom of your library in any order")
+            + f", {look('N(5)')}, "
             'Remember(slot: "again", value: N(1))])], again: Compare(Stored("again"), Gt, N(0)))',
             f"Shuffle(except: {TOP})",
             pick(slot="it", most=f"Count({TOP})")
@@ -143,7 +147,8 @@ SINGLE: dict[str, tuple[list[str], list[str]]] = {
         [
             'Search(zones: [Library, Graveyard], max: N(5), slot: "it")',
             f"Move(what: All([OneOf([In(Library), In(Graveyard)]), {MINE}, Not(Among({IT}))]), to: Exile)",
-            f'Move(what: Those({IT}, [In(Graveyard)]), to: Library, slot: "one"), '
+            tuck(f"Those({IT}, [In(Graveyard)])", "on top of your library in any order", slot="one")
+            + ", "
             f'Note(what: Each([Those({IT}, [In(Library)]), {ONE}]), slot: "top")',
             pick(slot="all", most=f"Count({TOP})")
             .replace("min: N(0)", f"min: Count({TOP})")
@@ -225,7 +230,9 @@ SINGLE: dict[str, tuple[list[str], list[str]]] = {
     "choose target face-up exiled card. Its owner shuffles it into their library": (
         ["(what: [In(Exile), Not(FaceDown)])"],
         [
-            'Note(what: Owner(Target(0)), slot: "player"), Move(what: Target(0), to: Library), Shuffle(who: Slot("player"))'
+            'Note(what: Owner(Target(0)), slot: "player"), '
+            + tuck("Target(0)", "into their library")
+            + ', Shuffle(who: Slot("player"))'
         ],
     ),
     "choose a creature card at random from target opponent's graveyard. Put that card onto the battlefield under your "
@@ -243,7 +250,7 @@ SINGLE: dict[str, tuple[list[str], list[str]]] = {
             'Choose(from: [In(Graveyard), Among(Target(0))], min: N(2), max: N(2), random: true, slot: "one")',
             f'Note(what: Those(Target(0), [Not(Among({ONE}))]), slot: "it")',
             f"Move(what: {ONE}, to: Battlefield)",
-            f"Move(what: {IT}, to: Library, bottom: true)",
+            tuck(IT, "on the bottom of your library"),
         ],
     ),
     "target opponent chooses X cards from their hand. Look at those cards. You may cast a spell from among them without "
@@ -288,7 +295,7 @@ SINGLE: dict[str, tuple[list[str], list[str]]] = {
         ["(what: [OneOf([Type(Artifact), Type(Creature)]), ManaValue(Ge, N(1))])"],
         [
             'Note(what: Owner(Target(0)), slot: "player"), Remember(slot: "much", value: ManaValue(Target(0)))',
-            f"Move(what: Target(0), to: Library), Shuffle(who: {PLAYER})",
+            tuck("Target(0)", "into their library") + f", Shuffle(who: {PLAYER})",
             f'Act(act: Discover, who: {PLAYER}, count: Stored("much"))',
         ],
     ),
@@ -445,7 +452,7 @@ SINGLE: dict[str, tuple[list[str], list[str]]] = {
         [
             f'Choose(from: [In(Hand), {MINE}], slot: "it")',
             f"If(cond: Is({IT}, []), then: ["
-            'ChooseWord(who: TriggeringPlayer, from: Named(["greater than 4", "not greater than 4"]), slot: "guess"), '
+            'ChooseWord(who: TriggeringPlayer, from: Named(["greater than 4", "not greater than 4"]), slot: "guess"), Did(act: Guess, who: You), '
             f'If(cond: AnyOf([AllOf([Chose("guess", "greater than 4"), Is({IT}, [ManaValue(Le, N(4))])]), '
             f'AllOf([Chose("guess", "not greater than 4"), Is({IT}, [ManaValue(Gt, N(4))])])]), '
             f"then: [CastFree(what: {IT})])])",
@@ -545,7 +552,9 @@ SINGLE: dict[str, tuple[list[str], list[str]]] = {
             'together: [DifferentNames], slot: "all")',
             f"If(cond: Compare(Count({ALL}), Eq, N(4)), then: [Reveal(what: {ALL}), {OPPONENT}, "
             f"Choose(who: {PLAYER}, from: [OneOf([In(Library), In(Outside)]), Among({ALL})], min: N(2), max: N(2), "
-            f'slot: "one"), Move(what: {ONE}, to: Hand), Move(what: Those({ALL}, [In(Outside)]), to: Library)])',
+            f'slot: "one"), Move(what: {ONE}, to: Hand), '
+            + tuck(f"Those({ALL}, [In(Outside)])", "into your library")
+            + "])",
             "Shuffle()",
         ],
     ),
@@ -582,14 +591,6 @@ SINGLE: dict[str, tuple[list[str], list[str]]] = {
             f"Move(what: Those({ONE}, [Type(Creature), In(Library)]), to: Hand)",
         ],
     ),
-    "choose target creature. Exile the top card of your library. You may have ~ deal damage to that creature equal to the exiled "
-    "card's mana value. If you don't, you may play that card until end of turn": (
-        ["(what: [Type(Creature)])"],
-        [
-            'Move(what: Top(), to: Exile, slot: "it")',
-            f"May(then: [Damage(to: Target(0), amount: ManaValue({IT}))], or_else: [Rules(rules: [MayPlay(what: {IT})])])",
-        ],
-    ),
     "discard all the cards in your hand, then draw that many cards. You may choose an artifact or creature card with mana value 1 "
     "you discarded this way, then do the same for artifact or creature cards with mana values 2 and 3. Return those cards to the "
     "battlefield": (
@@ -621,7 +622,7 @@ SINGLE: dict[str, tuple[list[str], list[str]]] = {
         [
             f'Choose(from: [In(Hand), {MINE}], slot: "it"), Remember(slot: "much", value: {ARTIFACTS})',
             f"If(cond: Is({IT}, []), then: ["
-            'ChooseWord(who: Defender, from: Named(["greater", "not greater"]), slot: "guess"), '
+            'ChooseWord(who: Defender, from: Named(["greater", "not greater"]), slot: "guess"), Did(act: Guess, who: You), '
             f'If(cond: AnyOf([AllOf([Chose("guess", "greater"), Is({IT}, [ManaValue(Le, Stored("much"))])]), '
             f'AllOf([Chose("guess", "not greater"), Is({IT}, [ManaValue(Gt, Stored("much"))])])]), '
             f"then: [CastFree(what: {IT})])])",
@@ -637,7 +638,7 @@ SINGLE: dict[str, tuple[list[str], list[str]]] = {
             f"Choose(from: [In(Library), Among({TOP})], min: Count({TOP}), max: Count({TOP}), ordered: true, "
             f'slot: "all"), Arrange({ALL})',
             f'ChooseWord(from: Named(["land", "nonland"]), slot: "kind"), {OPPONENT}, '
-            f'ChooseWord(who: {PLAYER}, from: Named(["it is", "it is not"]), slot: "guess")',
+            f'ChooseWord(who: {PLAYER}, from: Named(["it is", "it is not"]), slot: "guess"), Did(act: Guess, who: You)',
             f'Note(what: Top(), slot: "it"), Reveal(what: {IT})',
             "If(cond: AnyOf(["
             + ", ".join(
@@ -661,20 +662,13 @@ SINGLE: dict[str, tuple[list[str], list[str]]] = {
             "If(cond: Is(Target(0), [ManaValue(Le, CardsIn(Graveyard, You))]), then: [Destroy(Target(0))])",
         ],
     ),
-    "choose up to four target cards in your graveyard. If you control a Bolas planeswalker, return those cards to your hand. "
-    "Otherwise, an opponent chooses two of them. Leave the chosen cards in your graveyard and put the rest into your hand": (
-        [f"(what: [In(Graveyard), {MINE}], min: N(0), max: N(4))"],
-        [
-            'If(cond: Exists([Type(Planeswalker), Subtype("Bolas"), ControlledBy(You)]), then: [Move(what: Target(0), to: Hand)], '
-            f"or_else: [{OPPONENT}, Choose(who: {PLAYER}, from: [In(Graveyard), Among(Target(0))], min: N(2), max: N(2), "
-            f'slot: "one"), Move(what: Those(Target(0), [Not(Among({ONE}))]), to: Hand)])',
-        ],
-    ),
     "the owner of target nonenchantment permanent shuffles it into their library, then exiles the top card of their library. If "
     "it's a land card, they put it onto the battlefield. Otherwise, they may cast it without paying its mana cost": (
         ["(what: [Not(Type(Enchantment))])"],
         [
-            f'Note(what: Owner(Target(0)), slot: "player"), Move(what: Target(0), to: Library), Shuffle(who: {PLAYER})',
+            'Note(what: Owner(Target(0)), slot: "player"), '
+            + tuck("Target(0)", "into their library")
+            + f", Shuffle(who: {PLAYER})",
             f'Move(what: Top(of: {PLAYER}), to: Exile, slot: "it")',
             f"If(cond: Is({IT}, [Type(Land)]), then: [Move(what: {IT}, to: Battlefield, under: Player({PLAYER}))], "
             f"or_else: [CastFree(who: {PLAYER}, what: {IT})])",
@@ -711,7 +705,9 @@ SINGLE: dict[str, tuple[list[str], list[str]]] = {
         [],
         [
             # Tokens are shuffled in as well, and cease to exist there. [CR 111.7]
-            f'Remember(slot: "much", value: Count(All([{MINE}]))), Move(what: All([{MINE}]), to: Library), Shuffle()',
+            f'Remember(slot: "much", value: Count(All([{MINE}]))), '
+            + tuck(f"All([{MINE}])", "into your library")
+            + ", Shuffle()",
             look('Stored("much")', shown=""),
             f'Move(what: Those({TOP}, [Not({SPELLS}), Not(Subtype("Aura"))]), to: Battlefield)',
             f'Move(what: Those({TOP}, [In(Library), Subtype("Aura")]), to: Battlefield)',
@@ -747,10 +743,13 @@ SINGLE: dict[str, tuple[list[str], list[str]]] = {
         ["(what: [Not(Type(Enchantment)), Not(Type(Land))], each: Players)"],
         [
             'Note(what: Controller(Target(0)), slot: "player"), Note(what: Owner(Target(0)), slot: "owner")',
-            'Move(what: Target(0), to: Library), Shuffle(who: Slot("owner"))',
+            tuck("Target(0)", "into their libraries") + ', Shuffle(who: Slot("owner"))',
             f'ForEach(what: {PLAYER}, slot: "p", do: [ExileUntil(who: Slot("p"), until: [Not(Type(Land))], slot: "it", '
             f'all: "top"), Note(what: Each([{ALL}, {IT}]), slot: "all"), Note(what: Each([{REST}, {TOP}]), slot: "rest")])',
-            f"Move(what: Those({REST}, [In(Exile), Not(Among({ALL}))]), to: Library, bottom: true, random: true)",
+            tuck(
+                f"Those({REST}, [In(Exile), Not(Among({ALL}))])",
+                "on the bottom of their library in a random order",
+            ),
             f'ForEach(what: {PLAYER}, slot: "p", do: [CastFree(who: Slot("p"), what: Those({ALL}, [OwnedBy(Slot("p"))]))])',
         ],
     ),
@@ -881,7 +880,7 @@ SINGLE: dict[str, tuple[list[str], list[str]]] = {
             'Search(what: [Not(Multicolored), Not(Colorless)], max: N(3), together: [DifferentNames], slot: "one"), '
             f'Move(what: {ONE}, to: Exile, slot: "all")',
             f"{OPPONENT}, Choose(who: {PLAYER}, from: [In(Exile), Among({ALL})], slot: "
-            f'"it"), Move(what: {IT}, to: Library), Shuffle()',
+            '"it"), ' + tuck(IT, "into your library") + ", Shuffle()",
             f"CastFree(what: Those({ALL}, [In(Exile)]), any_number: true)",
         ],
     ),
@@ -947,7 +946,8 @@ SINGLE: dict[str, tuple[list[str], list[str]]] = {
         [
             f'ForEach(what: Opponents, slot: "p", do: [ExileUntil(who: Slot("p"), until: [{SPELLS}], slot: "it", all: "top"), '
             f'Note(what: Each([{ALL}, {IT}]), slot: "all"), Note(what: Each([{REST}, {TOP}]), slot: "rest")])',
-            f"Move(what: Those({REST}, [In(Exile), Not(Among({ALL}))]), to: Library), Shuffle(who: Opponents)",
+            tuck(f"Those({REST}, [In(Exile), Not(Among({ALL}))])", "into their library")
+            + ", Shuffle(who: Opponents)",
         ],
     ),
     "each of X target creatures you control connive. You may have any number of them phase out": (
@@ -962,12 +962,6 @@ SINGLE: dict[str, tuple[list[str], list[str]]] = {
         ["(what: [Opponent])"],
         [
             f'Move(what: Top(of: Target(0), count: X), to: Exile, slot: "it"), CastFree(what: {IT}, any_number: true, play: true)'
-        ],
-    ),
-    "its controller may pay 1 life. If they do, they draw a card": (
-        ["when Damage(source: "],
-        [
-            "MayPay(who: Controller(Triggering), cost: [Life(N(1))], then: [Draw(who: Controller(Triggering))])"
         ],
     ),
     "put a creature card from any graveyard onto the battlefield under your control. When that creature dies, its owner loses the "
@@ -1010,21 +1004,6 @@ SINGLE: dict[str, tuple[list[str], list[str]]] = {
             f'Note(what: Controller({ONE}), slot: "player"), '
             f'Note(what: TopUntil(of: {PLAYER}, what: [Type(Creature)]), slot: "top"), Reveal(what: {TOP}), '
             f"Move(what: Those({TOP}, [Type(Creature)]), to: Battlefield, under: Player({PLAYER})), Shuffle(who: {PLAYER})])",
-        ],
-    ),
-    "target attacking creature can't be blocked this turn. It connives. Then choose another attacking creature with lesser power. "
-    "That creature gains double strike until end of turn": (
-        ["(what: [Type(Creature), Attacking])"],
-        [
-            "Rules(rules: [Cant(what: Block(whom: [Among(Target(0))]))]), Act(act: Connive, what: Target(0))",
-            "Choose(from: [Type(Creature), Attacking, Not(Among(Target(0))), Power(Lt, Power(Target(0)))], "
-            f'slot: "one"), Lasting(what: {ONE}, does: [Gain([Keyword(DoubleStrike)])])',
-        ],
-    ),
-    "choose target creature you don't control. Each creature you control deals damage equal to its power to that creature": (
-        ["(what: [Type(Creature), Not(ControlledBy(You))])"],
-        [
-            'Damage(source: All([Type(Creature), ControlledBy(You)]), to: Target(0), amount: Power(Slot("source")))'
         ],
     ),
     "starting with the next opponent in turn order, each opponent chooses a creature card in your graveyard that hasn't been "
@@ -1114,7 +1093,8 @@ SINGLE: dict[str, tuple[list[str], list[str]]] = {
         [
             # Only while it's still on the stack can they do that.
             "If(cond: Exists([In(Stack), Among(Triggering)]), then: [May(then: ["
-            "Move(what: Triggering, to: Library, bottom: true), "
+            + tuck("Triggering", "on the bottom of its owner's library")
+            + ", "
             f'Note(what: TopUntil(what: [Not(Type(Land))]), slot: "top"), Reveal(what: {TOP}), '
             f"CastFree(what: Those({TOP}, [Not(Type(Land))])), {AWAY}])])",
         ],
@@ -1154,16 +1134,6 @@ SINGLE: dict[str, tuple[list[str], list[str]]] = {
             "Cant(what: Block(what: [This], whom: [Not(Has(Flying))]))]))",
         ],
     ),
-    "draw a card, then exile a card from your hand. If cards with five or more different mana values are exiled with ~, you gain "
-    "5 life, untap ~, and transform it": (
-        [],
-        [
-            f'Draw(who: You), Choose(from: [In(Hand), {MINE}], slot: "one"), Move(what: {ONE}, to: Exile, slot: "exiled"), '
-            'Link("exiled")',
-            'If(cond: Compare(Different(ManaValue, Those(Linked("exiled"), [In(Exile)])), Ge, N(5)), '
-            "then: [GainLife(who: You, amount: N(5)), Untap(This), Transform(This)])",
-        ],
-    ),
     "search your library for up to four creature cards with different powers and reveal them. An opponent chooses two of those "
     "cards. Shuffle the chosen cards into your library and put the rest into your hand": (
         [],
@@ -1171,13 +1141,6 @@ SINGLE: dict[str, tuple[list[str], list[str]]] = {
             'Search(what: [Type(Creature)], max: N(4), reveal: true, together: [Different(Power)], slot: "all")',
             f"{OPPONENT}, Choose(who: {PLAYER}, from: [In(Library), Among({ALL})], min: N(2), max: N(2), "
             f'slot: "one"), Move(what: Those({ALL}, [Not(Among({ONE}))]), to: Hand), Shuffle()',
-        ],
-    ),
-    "choose any number of creatures with different powers. Those creatures gain double strike until end of turn": (
-        [],
-        [
-            f'Choose(from: [Type(Creature)], min: N(0), max: {MANY}, together: [Different(Power)], slot: "one"), '
-            f"Lasting(what: {ONE}, does: [Gain([Keyword(DoubleStrike)])])",
         ],
     ),
     "roll two d10 and choose one result. Return a creature card from your graveyard to the battlefield with a number of +1/+1 "
@@ -1285,10 +1248,10 @@ SINGLE: dict[str, tuple[list[str], list[str]]] = {
             'Remember(slot: "much", value: N(0))',
             *(
                 f"If(cond: Exists([Color({a}), Color({b}), "
-                + ", ".join(f"Not(Color({c}))" for c in COLORS if c not in (a, b))
+                + ", ".join(f"Not(Color({c}))" for c in COLOR_NAMES if c not in (a, b))
                 + ', ControlledBy(You)]), then: [Remember(slot: "much", value: Sum([Stored("much"), N(1)]))])'
-                for i, a in enumerate(COLORS)
-                for b in COLORS[i + 1 :]
+                for i, a in enumerate(COLOR_NAMES)
+                for b in COLOR_NAMES[i + 1 :]
             ),
             'Damage(to: Target(0), amount: Stored("much")), Draw(who: Target(1), count: Stored("much")), '
             'GainLife(who: You, amount: Stored("much"))',
@@ -1382,7 +1345,7 @@ SINGLE: dict[str, tuple[list[str], list[str]]] = {
             'Move(what: Top(count: N(6)), to: Exile, slot: "top")',
             f'Choose(from: [In(Exile), Among({TOP}), OneOf([Subtype("Vehicle"), AllOf([Type(Artifact), Type(Creature)])])], '
             f'min: N(0), slot: "one"), CastPaying(what: {ONE})',
-            f"Move(what: Those({TOP}, [In(Exile)]), to: Library, bottom: true, random: true)",
+            tuck(f"Those({TOP}, [In(Exile)])", "on the bottom of your library in a random order"),
         ],
     ),
     "each other player may copy that spell and may choose new targets for the copy they control": (

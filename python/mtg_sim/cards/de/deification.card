@@ -1,0 +1,30 @@
+// Deification | 6a1b3cbb
+(name: "Deification", mana_cost: "{1}{W}", types: [Enchantment], abilities: [Replace(would: Enter(), does: [First([ChooseWord(from: Any(PlaneswalkerType), slot: "type"), Link("type")])]), Static(what: [Type(Planeswalker), ControlledBy(You), Chosen("type")], does: [Gain([Keyword(Hexproof)])]), KeepsLoyalty(what: [Type(Planeswalker), ControlledBy(You), Chosen("type")], only_if: Exists([Type(Creature), ControlledBy(You)]))])
+
+- hexproof for that type
+me: Jace Beleren (loyalty 3); Ob Nixilis Reignited (loyalty 5)
+me hand: Deification
+opp: Jace, Architect of Thought (loyalty 4)
+cast Deification -> Jace
+= Jace Beleren has hexproof
+= Ob Nixilis Reignited lacks hexproof
+= Jace, Architect of Thought lacks hexproof
+
+- one counter stays
+me: Jace Beleren (loyalty 3); Ob Nixilis Reignited (loyalty 3); Memnite
+me hand: Deification; Lightning Bolt; Lightning Bolt; Lightning Bolt
+cast Deification -> Jace
+cast Lightning Bolt -> Jace Beleren
+= Jace Beleren loyalty 1
+cast Lightning Bolt -> Jace Beleren
+= Jace Beleren loyalty 1
+cast Lightning Bolt -> Ob Nixilis Reignited
+= me board Deification; Memnite; Jace Beleren
+
+- not without a creature
+me: Jace Beleren (loyalty 3)
+me hand: Deification; Lightning Bolt
+opp: Memnite
+cast Deification -> Jace
+cast Lightning Bolt -> Jace Beleren
+= me board Deification

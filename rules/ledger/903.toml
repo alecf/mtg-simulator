@@ -14,7 +14,7 @@ tests = [
 hash = "44aa4cd008c1"
 status = "implemented"
 code = [
-  "crates/engine/src/state.rs::before",
+  "crates/engine/src/state.rs::is_never",
 ]
 tests = [
   "crates/cards/tests/rules/commander.rs::starting_a_game",
@@ -308,6 +308,7 @@ tests = [
 hash = "bc854052d85e"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/card.rs::you",
   "crates/engine/src/commanders.rs::castable_leaders",
   "crates/engine/src/commanders.rs::led_so_far",
@@ -323,6 +324,7 @@ tests = [
   "crates/cards/tests/rules/commander.rs::commanders_insignia",
   "crates/cards/tests/rules/commander.rs::only_its_owner_can_cast_it",
   "crates/cards/tests/rules/commander.rs::the_commander_tax",
+  "crates/cards/tests/rules/paid_with.rs::life_rather_than_the_commander_tax",
   "crates/cards/tests/rules/variant_corners.rs::commanders_of_an_archenemy",
   "crates/cards/tests/rules/variant_corners.rs::taxes_of_commanders",
 ]
@@ -378,7 +380,7 @@ tests = [
 hash = "e995bec35991"
 status = "implemented"
 code = [
-  "crates/engine/src/event.rs::simple_move",
+  "crates/engine/src/event.rs::paid_with",
   "crates/engine/src/replace.rs::apply_to",
 ]
 tests = [

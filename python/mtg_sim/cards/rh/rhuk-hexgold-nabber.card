@@ -1,0 +1,13 @@
+// Rhuk, Hexgold Nabber | a8ee98c6
+(name: "Rhuk, Hexgold Nabber", mana_cost: "{2}{R}", supertypes: [Legendary], types: [Creature], subtypes: ["Goblin", "Rebel"], power: 2, toughness: 2, abilities: [Keyword(Trample), Keyword(Haste), Triggered(when: AnyOf([Attacks(what: [Type(Creature), ControlledBy(You), Not(This), Where(Exists([Subtype("Equipment"), Among(AttachedTo(Slot("candidate")))]))]), Moves(what: [Type(Creature), ControlledBy(You), Not(This), Where(Exists([Subtype("Equipment"), Among(AttachedTo(Slot("candidate")))]))], from: Battlefield, to: Graveyard)]), body: (effects: [May(then: [Attach(what: Those(AttachedTo(Triggering), [Subtype("Equipment")]), to: This)])]))])
+
+- it attacks
+me: Rhuk, Hexgold Nabber; Hill Giant; Bonesplitter (on Hill Giant); Leather Armor (on Hill Giant)
+attack Hill Giant
+= Rhuk, Hexgold Nabber 4/3
+
+- it dies
+me: Rhuk, Hexgold Nabber; Memnite; Bonesplitter (on Memnite); Memnite
+me hand: Shock
+cast Shock -> Memnite
+= Rhuk, Hexgold Nabber 4/2

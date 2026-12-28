@@ -8,7 +8,7 @@ from copy import deepcopy
 
 from ..parse import LASTS, NUM, Refused, Text, describes, listing, more, number, rule
 from ..ron import Node, read, write
-from .effects_values import STATS
+from ..words import STATS
 
 # ---- Destroyed this way ----
 
@@ -102,7 +102,6 @@ def what_kind(t: Text, kind: str) -> list[str]:
 
 
 @more("value", rf"the number of (.+?) (?:that were )?{BURIED}")
-@more("each", rf"(.+?) (?:that was )?{BURIED}")
 def how_many_buried(t: Text, m: re.Match[str]) -> str:
     return f"Count({buried(t, m[1])})"
 
@@ -120,31 +119,6 @@ def return_buried(t: Text, m: re.Match[str]) -> list[str]:
         f'Choose(from: [In(Graveyard), {describes(those)[1:]}{least}, slot: "{slot}")',
         f'Move(what: Slot("{slot}"), to: Battlefield, under: You, slot: "{slot}")',
     ]
-
-
-@rule(rf"for each (.+?) {BURIED}, its controller (.+)")
-def each_buried(t: Text, m: re.Match[str]) -> list[str]:
-    """ "Its controller creates a 3/3 green Elephant creature token"."""
-    if "buried" not in t.notes:
-        raise Refused(m[0])
-    one = Text(t.cards, that_player='Controller(Slot("one"))', slots=t.slots)
-    found = one.effects(f"That player {m[2].removesuffix('.')}.")
-    if one.targets or 'Controller(Slot("one"))' not in str(found):
-        raise Refused(m[0])
-    t.slots, t.unclear, t.made = one.slots, True, None
-    was = f'Is(Now(Slot("one")), {listing(["In(Graveyard)", *what_kind(t, m[1])])})'
-    return [f'ForEach(what: {GONE}, slot: "one", do: [If(cond: {was}, then: {listing(found)})])']
-
-
-# ---- All others ----
-
-
-@rule(r"destroy all other ([^.\"]+)")
-def but_those(t: Text, m: re.Match[str]) -> list[str]:
-    """Other than the tokens that were just created."""
-    if not t.made or t.targets:
-        raise Refused(m[0])
-    return [f"Destroy(All({listing([*t.filters(m[1]), 'Not(Among(Slot("made")))'])}))"]
 
 
 # ---- You and yours ----
@@ -187,15 +161,6 @@ def you_and_yours(t: Text, m: re.Match[str]) -> list[str]:
 
 
 # ---- Of the same as before ----
-
-
-@rule(r"attacks? (this turn|this combat) if able")
-def attacks_too(t: Text, m: re.Match[str]) -> list[str]:
-    """ "That token gains haste until end of turn and attacks this combat if able"."""
-    if not t.same or t.same.startswith("All("):
-        raise Refused(m[0])
-    end = ", until: EndOfCombat" if m[1] == "this combat" else ""
-    return [f"Rules(rules: [Must(what: Attack(what: {describes(t.same)}))]{end})"]
 
 
 @rule(r"(~ [^.\"]+?) and doesn't untap during your next untap step")
@@ -281,9 +246,6 @@ def monstrous_x(t: Text, m: re.Match[str]) -> list[str]:
 # ---- Little words ----
 
 
-@rule(
-    r"((?:each opponent|each player|that player|you|target player|~|it|that creature) )?also (.+)"
-)
 def also(t: Text, m: re.Match[str]) -> list[str]:
     """What is done besides, as if it were said by itself."""
     if re.search(r"\. |\binstead\b", m[2]) or not t.begun and not m[1]:
@@ -335,24 +297,3 @@ def sacrifice_targets(t: Text, m: re.Match[str]) -> list[str]:
         "Delayed(ability: (when: Step(step: End, whose: Players), body: (effects: "
         '[Sacrifice(who: You, what: [Among(Slot("later"))], count: N(1000))])))',
     ]
-
-
-@rule(r"if (it's|that \w+ (?:is|was)) an? ((?:\w+, ){2,}or \w+), ([^.\"]+)")
-def one_of_these(t: Text, m: re.Match[str]) -> list[str]:
-    """ "If it's a Bird, Frog, Otter, or Rat, draw a card"."""
-    first, *others = re.split(r", (?:or )?", m[2])
-    conds = [
-        t.condition(f"{m[1]} {'an' if w[0] in 'AEIOUaeiou' else 'a'} {w}") for w in (first, *others)
-    ]
-    one = re.fullmatch(r"Is\((.+), \[([^\[\]]+)\]\)", conds[0])
-    if not one or not all(c.startswith(f"Is({one[1]}, [") for c in conds):
-        raise Refused(m[0])
-    kinds = [c[len(f"Is({one[1]}, [") : -2] for c in conds]
-    then = t.effects(m[3] + ".")
-    return [f"If(cond: Is({one[1]}, [OneOf({listing(kinds)})]), then: {listing(then)})"]
-
-
-@rule(r"([^.,\"]+?) enter tapped this turn")
-def enter_tapped_now(t: Text, m: re.Match[str]) -> list[str]:
-    what = Text(t.cards).filters(m[1][:1].lower() + m[1][1:])
-    return [f"Rules(rules: [Replace(would: Enter(what: {listing(what)}), does: [Tapped])])"]

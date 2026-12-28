@@ -1,0 +1,11 @@
+// Plague of Vermin | 444d8a3f
+(name: "Plague of Vermin", mana_cost: "{6}{B}", types: [Sorcery], abilities: [Spell(effects: [Process(does: [Remember(slot: "round", value: N(0)), ForEach(what: Players, slot: "they", do: [ChooseNumber(who: Slot("they"), max: Life(Slot("they")), slot: "n"), If(cond: Compare(Stored("n"), Ge, N(1)), then: [MayPay(must: true, who: Slot("they"), cost: [Life(Stored("n"))], then: [Remember(slot: "round", value: N(1)), Remember(slot: "paid", by: Slot("they"), value: Sum([NumberOf("paid", Slot("they")), Stored("n")]))])])])], again: Compare(Stored("round"), Eq, N(1))), Create(who: Players, count: NumberOf("paid", Slot("them")), token: New(colors: [Black], types: [Creature], subtypes: ["Rat"], power: N(1), toughness: N(1)))])])
+
+- until nobody pays
+me hand: Plague of Vermin
+cast Plague of Vermin -> 3; 2; 1; 0; 0; 0
+= me life 16
+= opp life 18
+= me count Rat 4
+= opp count Rat 2
+= Rat 1/1

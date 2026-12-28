@@ -1,0 +1,24 @@
+// Grifter's Blade | 41d93bd6
+(name: "Grifter's Blade", mana_cost: "{3}", types: [Artifact], subtypes: ["Equipment"], abilities: [Keyword(Flash), Replace(would: Enter(), does: [First([Choose(from: [Type(Creature), ControlledBy(You), HostFor(This)], slot: "host"), Change([AttachedTo(Slot("host"))])])]), Static(what: [Among(Host(This))], does: [Boost(power: N(1), toughness: N(1))]), Named(word: Equip, cost: [Mana("{1}")])])
+
+- one of mine
+me hand: Grifter's Blade
+me: Hill Giant; Memnite
+opp: Gray Ogre
+cast Grifter's Blade -> Memnite
+= Memnite 2/2
+= Hill Giant 3/3
+
+- there is none
+me hand: Grifter's Blade
+opp: Gray Ogre
+cast Grifter's Blade
+= Gray Ogre 2/2
+= me board Grifter's Blade
+
+- a creature with protection from it
+me hand: Grifter's Blade
+me: Cartographer's Companion; Tel-Jilad Outrider
+cast Grifter's Blade
+= Tel-Jilad Outrider 3/1
+= Cartographer's Companion 3/2

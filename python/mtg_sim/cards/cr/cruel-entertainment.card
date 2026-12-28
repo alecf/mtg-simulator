@@ -1,0 +1,8 @@
+// Cruel Entertainment | c50c79d3
+// untested: who decides needs the game itself: test_rules_engine4_2
+(name: "Cruel Entertainment", mana_cost: "{6}{B}", types: [Sorcery], abilities: [Spell(targets: [(what: [Player]), (what: [Player, Not(Among(Target(0)))])], effects: [ControlNextTurn(who: Target(1), by: Target(0)), ControlNextTurn(who: Target(0), by: Target(1))])])
+
+- both must be there
+me hand: Cruel Entertainment
+cast Cruel Entertainment -> me; opp
+= me graveyard Cruel Entertainment

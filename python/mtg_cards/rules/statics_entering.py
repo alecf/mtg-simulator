@@ -193,11 +193,6 @@ def life_or_tapped(n: str) -> list[str]:
     return [f"MayPay(cost: [Life(N({n}))], or_else: [Change([Tapped])])"]
 
 
-@line_rule(rf"As ~ enters, {PAYS_LIFE}\.")
-def pays_life(p: Parser, m: re.Match[str]) -> list[str]:
-    return [ENTERS.format("", listing([first(*life_or_tapped(m[1]))]))]
-
-
 @line_rule(
     r"As ~ enters, you may (reveal|behold) an? (.+?)( card from your hand)?\. "
     r"(?:If you don't, ~ enters tapped"
@@ -306,20 +301,9 @@ def constant(n: str) -> str:
     return m[1]
 
 
-@more("each", r"color of mana spent to cast (?:it|~|this spell)")
-def colors_spent(t: Text, m: re.Match[str]) -> str:
-    return "ColorsSpent"
-
-
 @more("each", r"mana spent to cast (?:it|~)")
-@more("value", r"the amount of mana spent to cast (?:it|~)")
 def mana_spent(t: Text, m: re.Match[str]) -> str:
     return "SpentOn(This)"
-
-
-@more("each", r"time you've cast (?:a|your) commander from the command zone this game")
-def commander_casts(t: Text, m: re.Match[str]) -> str:
-    return "CommanderCasts"
 
 
 @more("each", r"(\+1/\+1) counter among (.+)")
@@ -438,30 +422,6 @@ def excepted(t: Text, text: str) -> str:
         if cond:
             raise Refused(f"except {p!r}")
     return listing([*([f"Is({listing(is_)})"] if is_ else []), *out])
-
-
-@line_rule(
-    r"(?:If ([^\",]+), )?[Yy]ou may have ~ enter( tapped)? as a copy of (?:any|an?) ([^\",]+?)"
-    r"(?:, except (.+?))?(\.|(?<=\"))"
-)
-def as_a_copy(p: Parser, m: re.Match[str]) -> list[str]:
-    t = Text(p, it="This", has_x=p.card_x)
-    only = f"only_if: {t.condition(m[1])}, " if m[1] else ""
-    if m[4] and re.search(r"\. (?=[A-Z])", hide(m[4])[0]):
-        raise Refused(m[0])
-    what = Text(p).filters(m[3])
-    extra = f", except: {excepted(t, m[4])}" if m[4] else ""
-    p.x_said |= t.used_x
-    change = [*(["Tapped"] if m[2] else []), f'CopyOf(of: Slot("it"){extra})']
-    chosen = f'Choose(from: {listing(what)}, min: N(0), slot: "it")'
-    if m[2]:
-        # Without a copy it doesn't enter tapped, either.
-        effects = [chosen, f'If(cond: Exists([Among(Slot("it"))]), then: [Change({listing(change)})])']  # fmt: skip
-        if "In(" in str(what):
-            effects[1] = f'If(cond: Compare(Count(Slot("it")), Ge, N(1)), then: [Change({listing(change)})])'  # fmt: skip
-    else:
-        effects = [chosen, f"Change({listing(change)})"]
-    return [ENTERS.format(only, listing([first(*effects)]))]
 
 
 @line_rule(

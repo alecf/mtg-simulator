@@ -3,7 +3,8 @@ creature"), what they did this turn, and the strongest among some."""
 
 import re
 
-from ..parse import COLORS, Refused, Text, all_of, listing, more, one_of, words
+from ..parse import Refused, Text, all_of, listing, more, one_of, words
+from ..words import STATS
 
 CONTROL = (
     r"you control|you don't control|an opponent controls|your opponents control|"
@@ -58,18 +59,6 @@ def one_of_these_words(t: Text, m: re.Match[str]) -> list[str]:
     return [*t.filters(m[4] + (m["rest"] or "")), one_of([str(f) for f in said])]
 
 
-@more("filters", rf"({'|'.join(COLORS)}) or ({'|'.join(COLORS)}) creature or planeswalker")
-def two_colors(t: Text, m: re.Match[str]) -> list[str]:
-    colors = [f"Color({COLORS[m[i]]})" for i in (1, 2)]
-    return [*t.filters("creature or planeswalker"), one_of(colors)]
-
-
-@more("filters", r"creature with (power|toughness) (\d+) or (greater|less), ([a-z]+), or ([a-z]+)")
-def creature_first(t: Text, m: re.Match[str]) -> list[str]:
-    creature = all_of(t.filters(f"creature with {m[1]} {m[2]} or {m[3]}"))
-    return [one_of([creature, *(all_of(t.filters(m[i])) for i in (4, 5))])]
-
-
 @more("filters", rf"(.+?) that's either (.+?)( (?:{CONTROL}))?")
 def either(t: Text, m: re.Match[str]) -> list[str]:
     return t.filters(f"{m[1]}{m[3] or ''} that's {m[2]}")
@@ -110,7 +99,6 @@ def was_hurt(t: Text, m: re.Match[str]) -> list[str]:
 
 # ---- The strongest and the weakest ----
 
-SIZE = {"power": "Power", "toughness": "Toughness", "mana value": "ManaValue"}
 MOST = {"greatest": ("Ge", "Highest"), "highest": ("Ge", "Highest"),
         "least": ("Le", "Lowest"), "lowest": ("Le", "Lowest")}  # fmt: skip
 
@@ -129,7 +117,7 @@ def most(t: Text, m: re.Match[str]) -> list[str]:
     if not m[4] and "ControlledBy(Opponents)" in what:
         raise Refused(f"among whose: {m[0]!r}")
     how, which = MOST[m[2]]
-    size = SIZE[m[3]]
+    size = STATS[m[3]]
     # It is one of those that it is compared with.
     what += [f for f in among if f not in what]
     return [*what, f"{size}({how}, {which}({size}, All({listing(among)})))"]

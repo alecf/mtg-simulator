@@ -1,0 +1,29 @@
+// Bruna, Light of Alabaster | 5b57e268
+(name: "Bruna, Light of Alabaster", mana_cost: "{3}{W}{W}{U}", supertypes: [Legendary], types: [Creature], subtypes: ["Angel"], power: 5, toughness: 5, abilities: [Keyword(Flying), Keyword(Vigilance), Triggered(when: AnyOf([Attacks(what: [This]), Blocks(what: [This])]), body: (effects: [Choose(from: [Subtype("Aura"), CouldEnchant(This)], min: N(0), max: Count(All([Subtype("Aura")])), slot: "there"), Choose(from: [OneOf([In(Graveyard), In(Hand)]), OwnedBy(You), CouldEnchant(This)], min: N(0), max: Count(All([OneOf([In(Graveyard), In(Hand)]), OwnedBy(You), Subtype("Aura")])), slot: "cards"), Attach(what: Slot("there"), to: This), Move(what: Slot("cards"), to: Battlefield, attached: This)]))])
+
+- from everywhere
+me: Bruna, Light of Alabaster; Memnite
+opp: Hill Giant; Unholy Strength (on Hill Giant)
+me hand: Holy Strength; Wild Growth; Shock
+me graveyard: Rancor
+opp graveyard: Rancor
+attack Bruna, Light of Alabaster -> Unholy Strength; Holy Strength; Rancor
+= Bruna, Light of Alabaster 10/8
+= Hill Giant 3/3
+= me hand Shock; Wild Growth
+= opp graveyard Rancor
+
+- none of them
+me: Bruna, Light of Alabaster
+opp: Hill Giant; Unholy Strength (on Hill Giant)
+me hand: Holy Strength
+attack Bruna, Light of Alabaster
+= Bruna, Light of Alabaster 5/5
+= me hand Holy Strength
+
+- it blocks
+opp: Bruna, Light of Alabaster
+me: Memnite
+opp hand: Holy Strength
+attack Memnite | Bruna, Light of Alabaster blocks Memnite -> Holy Strength
+= Bruna, Light of Alabaster 6/7

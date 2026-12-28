@@ -16,6 +16,7 @@ status = "implemented"
 code = [
   "crates/engine/src/announce.rs::step_announce",
   "crates/engine/src/card.rs::is_none_given",
+  "crates/engine/src/card.rs::you",
   "crates/engine/src/card.rs::zero",
   "crates/engine/src/choosing.rs::how_many_modes",
   "crates/engine/src/choosing.rs::is_used_mode",
@@ -23,6 +24,8 @@ code = [
   "crates/engine/src/state.rs::cast_with",
 ]
 tests = [
+  "crates/cards/tests/rules/last_words_five.rs::how_many_modes_were_chosen",
+  "crates/cards/tests/rules/last_words_six.rs::spells_that_can_target_only_some",
   "crates/cards/tests/rules/spells.rs::choosing_a_mode",
   "crates/cards/tests/rules/spells.rs::choosing_two_modes",
   "crates/cards/tests/rules/spells.rs::one_or_both_modes",
@@ -79,8 +82,10 @@ status = "implemented"
 code = [
   "crates/engine/src/announce.rs::step_announce",
   "crates/engine/src/card.rs::is_none_given",
+  "crates/engine/src/card.rs::you",
 ]
 tests = [
+  "crates/cards/tests/rules/last_words_five.rs::how_many_modes_were_chosen",
   "crates/cards/tests/rules/leftovers.rs::modes_of_a_kicked_spell",
   "crates/cards/tests/rules/mode_keywords.rs::pawprints",
   "crates/cards/tests/rules/more_ways.rs::as_many_modes_as_x",
@@ -153,16 +158,21 @@ tests = [
 hash = "e6abd96a39b7"
 status = "implemented"
 code = [
+  "crates/engine/src/actions.rs",
   "crates/engine/src/card.rs::any",
   "crates/engine/src/decision.rs",
   "crates/engine/src/observe.rs",
   "crates/engine/src/resolve.rs",
   "crates/engine/src/resolve.rs::piles",
+  "crates/engine/src/singular.rs::grouped",
 ]
 tests = [
   "crates/cards/tests/rules/multiplayer.rs::fact_or_fiction",
+  "crates/cards/tests/rules/single_cards.rs::spells_that_made_piles_or_had_somebody_guess",
+  "crates/cards/tests/rules/terms.rs::an_opponent_chooses_a_pile",
   "crates/cards/tests/rules/terms.rs::fact_or_fiction",
   "crates/cards/tests/rules/terms.rs::make_an_example",
+  "crates/cards/tests/rules/terms.rs::piles_of_several_players",
   "crates/cards/tests/rules/wanted_ways.rs::a_pile_that_is_face_down",
 ]
 
@@ -208,6 +218,7 @@ hash = "619daec7190f"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/resolve.rs::ask_to_separate",
 ]
 tests = [
   "crates/cards/tests/rules/terms.rs::an_empty_pile",

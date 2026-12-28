@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 
 from ..parse import Parser, Refused, Text, destroyed, line_rule, rule
+from ..tucking import shuffled_in, tuck
 from .choices_lines import (
     ALL,
     AT_END,
@@ -156,8 +157,7 @@ LINES: dict[str, list[str]] = {
             "Damage(source: [], to: [Opponent], combat_only: true)",
             "Draw(who: You, count: N(2))",
             when("Compare(CardsIn(Library, You), Eq, N(0))", ["WinGame(You)"]),
-            "Move(what: This, to: Library)",
-            "Shuffle(who: Owner(This))",
+            *shuffled_in("This", "Owner(This)"),
             more="together: true, to_all: true, provided: TurnOf(You), ",
         )
     ],
@@ -419,7 +419,7 @@ LINES: dict[str, list[str]] = {
     "Whenever you and/or at least one permanent you control becomes the target of a spell or ability an opponent controls, ~ deals 2 "
     "damage to that player.": [
         triggered(
-            f"Targeted(what: [OneOf([AllOf([Player, Among(You)]), {MINE}])], by: [ControlledBy(Opponents)])",
+            f"Targeted(what: [OneOf([AllOf([Player, Among(You)]), AllOf([In(Battlefield), {MINE}])])], by: [ControlledBy(Opponents)])",
             "Damage(to: Controller(TriggeringOther), amount: N(2))",
             more="together: true, ",
         )
@@ -588,7 +588,7 @@ LINES: dict[str, list[str]] = {
             "Delayed(this_turn: true, next: true, ability: (when: Casts(who: You), body: (effects: ["
             f'ExileUntil(until: [{CARDS}, ManaValue(Lt, ManaValue(Triggering))], slot: "it", all: "all"), '
             + rules(f"MayPlay(what: Those({IT}, [Not(Type(Land))]), {FREELY})")
-            + f", Move(what: Those({ALL}, [In(Exile), Not(Among({IT}))]), to: Library, bottom: true, random: true)])))",
+            + (", " + tuck(f"Those({ALL}, [In(Exile), Not(Among({IT}))])", "on the bottom of your library in a random order") + "])))"),
         )
     ],
     # Edgar's Awakening
@@ -606,8 +606,8 @@ LINES: dict[str, list[str]] = {
         triggered(
             ATTACKED,
             'MayPay(cost: [Mana("{2}"), Sacrifice(what: [Subtype("Aura"), AttachedTo([This])], slot: "gone")], then: ['
-            f'Reflexive(body: (effects: [ForEach(what: All([{CREATURE}, Attacking, Other, {MINE}]), slot: "one", do: ['
-            f'Create(token: CopyOf(of: {GONE}), attached: Some(Slot("one")))])]))])',
+            'Reflexive(body: (effects: [Create('
+            f"token: CopyOf(of: {GONE}), attached: All([{CREATURE}, Attacking, Other, {MINE}]))]))])",
         )
     ],
     # Icewrought Sentry
@@ -696,7 +696,7 @@ LINES: dict[str, list[str]] = {
         triggered(
             f"Damage(source: [], to: [OneOf([AllOf([Player, Among(You)]), AllOf([Type(Planeswalker), {MINE}])])], combat_only: true)",
             "Destroy(Target(0))",
-            "Move(what: Those(This, [In(Graveyard)]), to: Library)",
+            tuck("Those(This, [In(Graveyard)])", "on top of your library"),
             targets=f"(what: [{CREATURE}, Attacking])",
             more="zone: Graveyard, together: true, only_if: Is(This, [In(Graveyard)]), ",
         )
@@ -760,7 +760,7 @@ LINES: dict[str, list[str]] = {
             'Type(Planeswalker)])])], min: N(0), slot: "one")',
             'Reveal(what: Slot("one"))',
             'Move(what: Slot("one"), to: Hand)',
-            'Move(what: Those(Slot("top"), [In(Library), Not(Among(Slot("one")))]), to: Library, bottom: true, random: true)',
+            tuck('Those(Slot("top"), [In(Library), Not(Among(Slot("one")))])', "on the bottom of your library in a random order"),
         )
     ],
     # Dire Blunderbuss
@@ -927,16 +927,6 @@ PARTS: Table = {
         ],
     ),
     # Capital Punishment
-    "starting with you, each player votes for death or taxes. Each opponent sacrifices a creature of their choice for each death vote "
-    "and discards a card for each taxes vote": (
-        "",
-        [],
-        [
-            'Vote(Words(["death", "taxes"]))',
-            f'Sacrifice(who: Opponents, what: [{CREATURE}], count: Stored("death"))',
-            'Discard(who: Opponents, count: Stored("taxes"))',
-        ],
-    ),
     # Fire Lord Ozai, in two parts
     "you may sacrifice another creature. If you do, add an amount of {R} equal to the sacrificed creature's power. Until end of combat, "
     "you don't lose this mana as steps end": (
@@ -952,7 +942,7 @@ PARTS: Table = {
         [],
         [
             'Move(what: Top(of: Opponents), to: Exile, slot: "it")',
-            rules(f"MayPlay(what: {IT}, once: true, {FREELY})"),
+            rules(f"MayPlay(what: {IT}, most: 1, {FREELY})"),
         ],
     ),
     # Illuna, Apex of Wishes
@@ -973,7 +963,7 @@ PARTS: Table = {
             look("N(5)"),
             'Choose(from: [In(Library), Among(Slot("top"))], min: N(2), max: N(2), slot: "it")',
             f"Move(what: {IT}, to: Battlefield, face_down: (cloak: true))",
-            f'Move(what: Those(Slot("top"), [In(Library), Not(Among({IT}))]), to: Library, bottom: true, random: true)',
+            tuck(f'Those(Slot("top"), [In(Library), Not(Among({IT}))])', "on the bottom of your library in a random order"),
         ],
     ),
     # Bioshift
@@ -1026,15 +1016,6 @@ PARTS: Table = {
         ["Create(token: CopyOf(of: Target(0)), count: N(3))"],
     ),
     # Indulge, and Excess
-    "whenever a creature you control attacks this turn, create a 1/1 green and white Citizen creature token that's tapped and "
-    "attacking": (
-        "",
-        [],
-        [
-            f"Delayed(this_turn: true, ability: (when: Attacks(what: [{CREATURE}, {MINE}]), body: (effects: [Create(token: "
-            f"{token(1, 1, 'Green, White', 'Citizen')}, tapped: true, combat: Attacking())])))"
-        ],
-    ),
     "create a Treasure token for each creature you controlled that dealt combat damage to a player this turn": (
         "",
         [],
@@ -1060,15 +1041,6 @@ PARTS: Table = {
         ],
     ),
     # Estrid, the Masked, in two parts
-    "create a white Aura enchantment token named Mask attached to another target permanent. The token has enchant permanent and umbra "
-    "armor": (
-        "",
-        ["(what: [Other])"],
-        [
-            'Create(token: New(name: Some("Mask"), colors: [White], types: [Enchantment], subtypes: ["Aura"], abilities: [Enchant([]), '
-            "Keyword(UmbraArmor)]), attached: Some(Target(0)))"
-        ],
-    ),
     "return all non-Aura enchantment cards from your graveyard to the battlefield, then do the same for Aura cards": (
         "",
         [],
@@ -1095,14 +1067,6 @@ PARTS: Table = {
         [rules(f"LoyaltyMore(what: [Type(Planeswalker), {MINE}], n: 1)")],
     ),
     # Braids's Frightful Return
-    "target opponent may sacrifice a nonland, nontoken permanent of their choice. If they don't, they lose 2 life and you draw a card": (
-        "",
-        ["(what: [Opponent])"],
-        [
-            f"MayPay(who: Target(0), cost: [Sacrifice(what: [Not({LAND}), Not(Token)])], or_else: [LoseLife(who: Target(0), amount: "
-            "N(2)), Draw(who: You)])"
-        ],
-    ),
     # Fiery Annihilation
     "~ deals 5 damage to target creature. Exile up to one target Equipment attached to that creature. If that creature would die this "
     "turn, exile it instead": (
@@ -1210,19 +1174,6 @@ PARTS: Table = {
             )
         ],
     ),
-    "if ~ is a Detective, it becomes a 3/2 Human Faerie Rogue and gains double strike": (
-        "",
-        [],
-        [
-            when(
-                'Is(This, [Subtype("Detective")])',
-                [
-                    'Lasting(what: This, does: [Subtypes(types: ["Human", "Faerie", "Rogue"]), Base(power: N(3), toughness: N(2)), '
-                    "Gain([Keyword(DoubleStrike)])], until: Forever)"
-                ],
-            )
-        ],
-    ),
     # Will Kenrith
     "target player draws two cards. Until your next turn, instant, sorcery, and planeswalker spells that player casts cost {2} less to "
     "cast": (
@@ -1262,15 +1213,12 @@ PARTS: Table = {
     "~ deals 7 damage to target creature you don't control and 7 damage to target creature of an opponent's choice you don't control": (
         "also",
         [f"(what: [{CREATURE}, Not({MINE})])", f"(what: [{CREATURE}, Not({MINE})], by: Opponents)"],
-        ["Damage(to: Each([Target(2), Target(3)]), amount: N(7))"],
+        [  # Both can be the same creature.
+            'Damage(to: Each([Target(2), Target(3)]), amount: Sum([If(Is(Slot("them"), [Among(Target(2))]), N(7), N(0)), '
+            'If(Is(Slot("them"), [Among(Target(3))]), N(7), N(0))]))'
+        ],
     ),
     # Too Evil to Stay Dead
-    "choose target creature card in your graveyard with mana value 4 or less. If this spell was cast using teamwork, instead choose "
-    "target creature card in your graveyard. Return the chosen card to the battlefield": (
-        "",
-        [f'(what: [{YARD}, {CREATURE}, ManaValue(Le, If(Paid("Teamwork"), N(1000), N(4)))])'],
-        ["Move(what: Target(0), to: Battlefield)"],
-    ),
     # Nick Fury, Agent of S.H.I.E.L.D.
     "look at the top seven cards of your library. You may put a Hero, Equipment, or Vehicle card from among them onto the battlefield. "
     "If it's a double-faced card, you may transform it. Put the rest on the bottom of your library in a random order": (
@@ -1285,7 +1233,7 @@ PARTS: Table = {
                 'Is(Slot("new"), [In(Battlefield), DoubleFaced])',
                 ['May(then: [Transform(Slot("new"))])'],
             ),
-            'Move(what: Those(Slot("top"), [In(Library)]), to: Library, bottom: true, random: true)',
+            tuck('Those(Slot("top"), [In(Library)])', "on the bottom of your library in a random order"),
         ],
     ),
     # Ms. Marvel, Kamala Khan
@@ -1295,11 +1243,6 @@ PARTS: Table = {
         ["Lasting(what: This, does: [Gain([Static(what: [This], does: [Base(power: HandSize(You))])])])"],
     ),
     # Unexpectedly Absent
-    "put target nonland permanent into its owner's library just beneath the top X cards of that library": (
-        "",
-        [f"(what: [Not({LAND})])"],
-        ["Move(what: Target(0), to: Library, beneath: {X})"],
-    ),
     # Rowan Kenrith
     'target player gets an emblem with "Whenever you activate an ability that isn\'t a mana ability, copy it. You may choose new targets '
     'for the copy."': (
@@ -1371,7 +1314,7 @@ PARTS: Table = {
             f"Reveal(what: {ALL})",
             f'Note(what: Those({ALL}, [{WANTED}]), slot: "it")',
             f"Move(what: {IT}, to: Hand)",
-            f"Move(what: Those({ALL}, [In(Library), Not(Among({IT}))]), to: Library, bottom: true, random: true)",
+            tuck(f"Those({ALL}, [In(Library), Not(Among({IT}))])", "on the bottom of your library in a random order"),
         ],
     ),
     # Verdant Mastery
@@ -1404,29 +1347,6 @@ PARTS: Table = {
             'Move(what: Top(count: N(2)), to: Exile, slot: "all")',
             f'Choose(from: [In(Exile), Among({ALL})], slot: "it")',
             rules(f"MayPlay(what: {IT})"),
-        ],
-    ),
-    "choose target creature an opponent controls. Whenever you attack this turn, ~ deals damage equal to the number of attacking "
-    "creatures to that creature": (
-        "",
-        [f"(what: [{CREATURE}, ControlledBy(Opponents)])"],
-        [
-            'Note(what: Target(0), slot: "it")',
-            f"Delayed(this_turn: true, ability: (when: {ATTACKED}, body: (effects: [Damage(to: {IT}, amount: Count(All([{CREATURE}, "
-            "Attacking])))])))",
-        ],
-    ),
-    'you get an emblem with "Whenever you cast a red instant or sorcery spell, copy it twice. You may choose new targets for the '
-    'copies."': (
-        "",
-        [],
-        [
-            "Emblem(abilities: ["
-            + triggered(
-                f"Casts(who: You, what: [Color(Red), {CARDS}])",
-                "Copy(what: Triggering, count: N(2), new_targets: true)",
-            )
-            + "])"
         ],
     ),
 }  # fmt: skip

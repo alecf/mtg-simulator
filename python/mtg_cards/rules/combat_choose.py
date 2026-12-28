@@ -52,17 +52,6 @@ def better_of_two(t: Text, m: re.Match[str]) -> list[str]:
     ]
 
 
-@rule(
-    r"whenever a creature attacks and isn't blocked this combat, untap it and remove it from combat"
-)
-def let_go(t: Text, m: re.Match[str]) -> list[str]:
-    does = "Untap(Triggering), RemoveFromCombat(Triggering)"
-    when = "when: Unblocked(what: [Type(Creature)])"
-    return [
-        f"Delayed(ability: ({when}, body: (effects: [{does}])), until: EndOfCombat)",
-    ]
-
-
 # ---- A third ----
 
 
@@ -169,27 +158,6 @@ def sirens(t: Text, m: re.Match[str]) -> list[str]:
 
 
 NOT_ATTACKED = r"it didn't attack this turn"
-
-
-@rule(
-    rf"destroy it at the beginning of the next end step if {NOT_ATTACKED}|"
-    rf"at the beginning of the next end step, destroy it if {NOT_ATTACKED}"
-)
-def destroyed_if_idle(t: Text, m: re.Match[str]) -> list[str]:
-    """That is asked as the turn ends."""
-    ref, slot = t.thing("it"), t.new_slot()
-    does = f'If(cond: Is(Slot("{slot}"), [Not(Attacked)]), then: [Destroy(Slot("{slot}"))])'
-    return [
-        f'Note(what: {ref}, slot: "{slot}")',
-        f"Delayed(ability: (when: {END_STEP}, body: (effects: [{does}])))",
-    ]
-
-
-@rule(
-    r"(sacrifice|exile|destroy) it at the beginning of the next end step if (it (?:has|is) [^,.\"]+)"
-)
-def then_if_so(t: Text, m: re.Match[str]) -> list[str]:
-    return t.clause(f"at the beginning of the next end step, if {m[2]}, {m[1]} it")
 
 
 @rule(

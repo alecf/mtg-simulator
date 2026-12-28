@@ -1,0 +1,33 @@
+// False Dawn | 632a8aab
+// despite: AnyMana is what they may do
+(name: "False Dawn", mana_cost: "{1}{W}", types: [Sorcery], abilities: [Spell(effects: [Rules(rules: [Replace(would: AddsMana(who: You), does: [ManaOf(of: These([White]), rather_than: [White, Blue, Black, Red, Green])]), AnyMana(colors_only: true, spent: [White])]), Draw(who: You)])])
+
+- white mana for everything
+me hand: False Dawn; Shock; Opt
+me library: Duress
+me lands: Plains; Swamp; Mountain; Island
+cast False Dawn
+= me hand Shock; Opt; Duress
+cast Shock -> opp
+= opp life 18
+cast Opt
+= me untapped 0
+
+- colorless mana stays what it is
+me hand: False Dawn; Shock
+me: Mind Stone
+me lands: 2 Plains
+cast False Dawn
+= me cant cast Shock
+
+- not theirs, and not later
+me hand: False Dawn; Shock
+opp hand: Shock
+opp lands: Forest
+me lands: 2 Plains; Forest
+cast False Dawn
+= me can cast Shock
+= opp cant cast Shock
+to opp main
+to my main
+= me cant cast Shock

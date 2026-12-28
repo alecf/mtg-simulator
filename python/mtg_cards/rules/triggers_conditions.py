@@ -22,15 +22,14 @@ from ..parse import (
     number,
     one_of,
 )
+from ..words import STATS
 from .triggers import NOT_PAST, spells
 
-CREATURES = "[Type(Creature), ControlledBy(You)]"
 #: One object that has been mentioned.
 ONE = (
     r"(?:~|it|that (?:creature|permanent|spell|land)|(?:enchanted|equipped) (?:creature|permanent|"
     r"artifact|land|Equipment))"
 )
-STAT = {"power": "Power", "toughness": "Toughness", "mana value": "ManaValue"}
 
 
 def settled(t: Text, what: str) -> str:
@@ -112,22 +111,6 @@ def in_other_words(t: Text, m: re.Match[str]) -> str:
 # ---- What there is ----
 
 
-@more("condition", r"you control three or more creatures with different powers")
-def coven(t: Text, m: re.Match[str]) -> str:
-    # There are three different numbers if one is between the least and the greatest.
-    mine = f"All({CREATURES})"
-    return (
-        f"Exists([Type(Creature), ControlledBy(You), Power(Gt, Lowest(Power, {mine})), "
-        f"Power(Lt, Highest(Power, {mine}))])"
-    )
-
-
-@more("condition", rf"you control (?:at least ({NUM})|({NUM}) or more) other (.+)")
-def so_many_others(t: Text, m: re.Match[str]) -> str:
-    what = [*yours(t, m[3]), others_too(t)]
-    return f"Compare(Count(All({listing(what)})), Ge, {number(m[1] or m[2])})"
-
-
 KINDS = {
     "transformed permanent": ["Transformed"],
     "stickered permanent": ["Stickered(None)"],
@@ -150,49 +133,7 @@ def one_of_these(t: Text, m: re.Match[str]) -> str:
     return not_(found) if m[1] == "control no" or "don't" in m[1] else found
 
 
-@more("condition", r"~ is your Ring-bearer")
-def is_bearer(t: Text, m: re.Match[str]) -> str:
-    return "Is(This, [Designated(RingBearer), ControlledBy(You)])"
-
-
-@more("condition", rf"you control ({NUM}) or more permanents you don't own")
-def not_yours(t: Text, m: re.Match[str]) -> str:
-    what = "[ControlledBy(You), Not(OwnedBy(You))]"
-    return f"Compare(Count(All({what})), Ge, {number(m[1])})"
-
-
-@more("condition", rf"you control ({NUM}) or more (tapped )?([A-Z]\w+)s and/or ([A-Z]\w+)s")
-def either_kind(t: Text, m: re.Match[str]) -> str:
-    kinds = one_of([t.subtype(m[3]), t.subtype(m[4])])
-    what = [*(["Tapped"] if m[2] else []), kinds, "ControlledBy(You)"]
-    return f"Compare(Count(All({listing(what)})), Ge, {number(m[1])})"
-
-
-@more(
-    "condition",
-    rf"you control ({NUM}) or more creatures that each have toughness greater than their power",
-)
-def tougher(t: Text, m: re.Match[str]) -> str:
-    what = "[Type(Creature), TougherThanStrong, ControlledBy(You)]"
-    return f"Compare(Count(All({what})), Ge, {number(m[1])})"
-
-
-@more("condition", r"you control a permanent of each color")
-def of_each_color(t: Text, m: re.Match[str]) -> str:
-    return f"AllOf({listing(there([f'Color({c})', 'ControlledBy(You)']) for c in COLORS.values())})"
-
-
-@more("condition", r"you control enchanted creature")
-def your_host(t: Text, m: re.Match[str]) -> str:
-    return "Is(Host(This), [ControlledBy(You)])"
-
-
-@more("condition", r"another player controls enchanted creature")
-def their_host(t: Text, m: re.Match[str]) -> str:
-    return "Is(Host(This), [Not(ControlledBy(You))])"
-
-
-GREATEST = rf"the greatest ({'|'.join(STAT)})"
+GREATEST = rf"the greatest ({'|'.join(STATS)})"
 
 
 @more(
@@ -204,34 +145,8 @@ def the_greatest(t: Text, m: re.Match[str]) -> str:
     if m[3] and m[3] != m[1]:
         raise Refused(m[0])
     kind = t.filters(m[1])
-    most = f"{STAT[m[2]]}(Ge, Highest({STAT[m[2]]}, All({listing(kind)})))"
+    most = f"{STATS[m[2]]}(Ge, Highest({STATS[m[2]]}, All({listing(kind)})))"
     return there([*kind, "ControlledBy(You)", most])
-
-
-@more("condition", r"all (.+? you control) are (.+)")
-def all_are(t: Text, m: re.Match[str]) -> str:
-    if m[2] not in COLORS:
-        raise Refused(m[0])
-    return not_(there([*t.filters(m[1]), f"Not(Color({COLORS[m[2]]}))"]))
-
-
-@more("condition", r"an? (.+?) has an? (.+? counter) on it")
-def one_has_counters(t: Text, m: re.Match[str]) -> str:
-    kind = re.fullmatch(rf"({COUNTERS}) counter", m[2])
-    if not kind:
-        raise Refused(m[0])
-    return there([*t.filters(m[1]), f'HasCounter("{kind[1]}")'])
-
-
-@more(
-    "condition",
-    rf"there are ({MANY}) (?:({COUNTERS}) )?counters among (.+? you control)",
-)
-def counters_among(t: Text, m: re.Match[str]) -> str:
-    cmp, n = t.how_many(m[1])
-    those = f"All({listing(t.filters(m[3]))})"
-    value = f'Counters("{m[2]}", {those})' if m[2] else f"AllCounters({those})"
-    return f"Compare({value}, {cmp}, {n})"
 
 
 @more("condition", rf"there are ({MANY}) other (.+) on the battlefield")
@@ -266,80 +181,11 @@ def of_the_team(t: Text, m: re.Match[str]) -> str:
     return there([*t.filters(m[2]), "ControlledBy(Team)", *other])
 
 
-@more("condition", rf"({NUM}) or more (Auras|Equipment) are attached to (~|it)")
-def so_many_attached(t: Text, m: re.Match[str]) -> str:
-    kind = m[2].removesuffix("s")
-    what = f'[Subtype("{kind}"), AttachedTo([Among({t.the(m[3])})])]'
-    return f"Compare(Count(All({what})), Ge, {number(m[1])})"
-
-
-@more("condition", rf"(~|it) is enchanted by (exactly {NUM}|{NUM} or more) Auras?")
-def enchanted_by(t: Text, m: re.Match[str]) -> str:
-    cmp, n = t.how_many(m[2])
-    what = f'[Subtype("Aura"), AttachedTo([Among({t.the(m[1])})])]'
-    return f"Compare(Count(All({what})), {cmp}, {n})"
-
-
-@more("condition", r"another Aura is attached to enchanted creature")
-def another_aura(t: Text, m: re.Match[str]) -> str:
-    return 'Exists([Subtype("Aura"), Other, AttachedTo([Among(Host(This))])])'
-
-
-@more("condition", r"an Equipment named ([^,]+) is attached to a creature you control")
-def named_attached(t: Text, m: re.Match[str]) -> str:
-    return f'Exists([Subtype("Equipment"), Named("{m[1]}"), AttachedTo({CREATURES})])'
-
-
-@more("condition", rf"({ONE})(?:'s| is) enchanted or equipped")
-def with_either(t: Text, m: re.Match[str]) -> str:
-    if t.moved:
-        raise Refused(m[0])
-    kinds = one_of(['Subtype("Aura")', 'Subtype("Equipment")'])
-    return f"Exists([{kinds}, AttachedTo([Among({t.the(m[1])})])])"
-
-
 # ---- Players ----
 
 
 def that_player(t: Text) -> str:
     return t.player("that player")
-
-
-@more("condition", r"no opponent has more life than that player")
-def most_life_there(t: Text, m: re.Match[str]) -> str:
-    return f"Is({that_player(t)}, [Life(Ge, Highest(Life, Opponents))])"
-
-
-@more("condition", r"a player has more life than each other player")
-def one_has_most_life(t: Text, m: re.Match[str]) -> str:
-    return "Compare(Count(All([Player, Life(Ge, Highest(Life, Players))])), Eq, N(1))"
-
-
-@more("condition", rf"each player has ({NUM}) or (less|more) life")
-def each_has_life(t: Text, m: re.Match[str]) -> str:
-    how = "Gt" if m[2] == "less" else "Lt"
-    return f"Not(Exists([Player, Life({how}, {number(m[1])})]))"
-
-
-@more(
-    "condition",
-    r"your life total is (greater than or equal to|less than or equal to|greater than|less than) "
-    r"your starting life total",
-)
-def starting_life(t: Text, m: re.Match[str]) -> str:
-    how = {"greater than or equal to": "Ge", "less than or equal to": "Le",
-           "greater than": "Gt", "less than": "Lt"}[m[1]]  # fmt: skip
-    return f"Compare(Life(You), {how}, StartingLife)"
-
-
-@more("condition", r"that player controls more (.+?) than (you|each other player)")
-def they_control_more(t: Text, m: re.Match[str]) -> str:
-    kind, who = t.filters(m[1]), that_player(t)
-    if m[2] == "you":
-        mine = f"Count(All({listing([*kind, 'ControlledBy(You)'])}))"
-        return f"Is({who}, [Controls({listing(kind)}, Gt, {mine})])"
-    theirs = f"Count(All({listing([*kind, f'ControlledBy({who})'])}))"
-    return f"Not(Exists([Player, Not(Among({who})), Controls({listing(kind)}, Ge, {theirs})]))"
 
 
 @more("condition", rf"an opponent controls at least ({NUM}) more (.+) than you")
@@ -349,40 +195,9 @@ def an_opponent_has_more(t: Text, m: re.Match[str]) -> str:
     return f"Exists([Opponent, Controls({listing(kind)}, Ge, Sum([{mine}, {number(m[1])}]))])"
 
 
-@more("condition", r"an opponent is poisoned")
-def poisoned(t: Text, m: re.Match[str]) -> str:
-    return 'Exists([Opponent, CounterCount("poison", Ge, N(1))])'
-
-
-@more("condition", r"defending player is poisoned")
-def defender_poisoned(t: Text, m: re.Match[str]) -> str:
-    if not t.when.startswith("Attacks("):
-        raise Refused(m[0])  # Before it attacks there is no defending player.
-    return 'Is(Defender, [CounterCount("poison", Ge, N(1))])'
-
-
-@more("condition", r"it's an opponent's turn")
-def their_turn(t: Text, m: re.Match[str]) -> str:
-    return "TurnOf(Opponents)"
-
-
 @more("condition", r"you haven't completed (?!a )([A-Z].+)")
 def not_completed(t: Text, m: re.Match[str]) -> str:
     return f'Not(Completed(You, "{m[1]}"))'
-
-
-@more("condition", r"you cast (~|it) from anywhere other than your hand")
-def cast_elsewhere(t: Text, m: re.Match[str]) -> str:
-    if t.the(m[1]) != "This":
-        raise Refused(m[0])
-    return "AllOf([WasCast(You), Not(WasCastFrom(Hand))])"
-
-
-@more("condition", r"you didn't cast (~|it) from your hand")
-def not_cast_from_hand(t: Text, m: re.Match[str]) -> str:
-    if t.the(m[1]) != "This":
-        raise Refused(m[0])
-    return "Not(AllOf([WasCast(You), WasCastFrom(Hand)]))"
 
 
 # ---- One object ----
@@ -408,21 +223,6 @@ def not_entered(t: Text, m: re.Match[str]) -> str:
     return f"Not(Is({t.the(m[1])}, [EnteredNow]))"
 
 
-@more("condition", rf"({ONE}) attacked this turn")
-def attacked_now(t: Text, m: re.Match[str]) -> str:
-    if t.moved:
-        raise Refused(m[0])
-    return f"Is({t.the(m[1])}, [Attacked])"
-
-
-@more("condition", rf"({ONE})(?:'s| is) attacking alone")
-def attacking_alone(t: Text, m: re.Match[str]) -> str:
-    # [CR 506.5]
-    one = t.the(m[1])
-    rest = "Other" if one == "This" else f"Not(Among({one}))"
-    return f"AllOf([Is({one}, [Attacking]), Not(Exists([Attacking, {rest}]))])"
-
-
 @more("condition", r"no other creatures are attacking that player")
 def nobody_else(t: Text, m: re.Match[str]) -> str:
     one, who = t.the("it"), that_player(t)
@@ -434,11 +234,6 @@ def so_many_counters(t: Text, m: re.Match[str]) -> str:
     if (m[2] == "had") != t.moved:
         raise Refused(m[0])
     return f"Compare(AllCounters({t.the(m[1])}), Ge, {number(m[3])})"
-
-
-@more("condition", rf"({ONE}) has ({COUNTERS}) counters on it")
-def some_counters(t: Text, m: re.Match[str]) -> str:
-    return f'Is({t.the(m[1])}, [HasCounter("{m[2]}")])'
 
 
 @more("condition", rf"({ONE}) has (madness|toxic)")
@@ -481,11 +276,10 @@ def stat_greater(t: Text, m: re.Match[str]) -> str:
     one = t.the("that creature" if m[0].startswith("that") else "it")
     if one == "This":
         raise Refused(m[0])
-    each = [f"Compare({STAT[s]}({one}), Gt, {STAT[s]}(This))" for s in (m[1], m[2]) if s]
+    each = [f"Compare({STATS[s]}({one}), Gt, {STATS[s]}(This))" for s in (m[1], m[2]) if s]
     return each[0] if len(each) == 1 else f"AnyOf({listing(each)})"
 
 
-@more("condition", r"(it|~|that spell) (?:targets|has) (?:a single target|only ~)")
 def one_target(t: Text, m: re.Match[str]) -> str:
     what = "TargetsOnly([This])" if m[0].endswith("only ~") else "TargetCount(Eq, 1)"
     if m[1] == "~":
@@ -500,23 +294,9 @@ def targets_spell(t: Text, m: re.Match[str]) -> str:
     )
 
 
-@more("condition", r"it targets one or more other permanents you control")
-def targets_yours(t: Text, m: re.Match[str]) -> str:
-    if t.it != "Triggering":
-        raise Refused(m[0])
-    return f"Is({t.it}, [Targets([In(Battlefield), ControlledBy(You), Other])])"
-
-
 STATES = {"attacking": "Attacking", "blocking": "Blocking", "tapped": "Tapped"}
 
 
-@more("condition", rf"it targets an? ({'|'.join(STATES)}) or ({'|'.join(STATES)}) creature")
-def targets_state(t: Text, m: re.Match[str]) -> str:
-    states = one_of([STATES[m[1]], STATES[m[2]]])
-    return f"Is({t.the('it')}, [Targets([In(Battlefield), Type(Creature), {states}])])"
-
-
-@more("condition", rf"(at least ({NUM})|no) mana was spent to cast (it|that spell)")
 def spent(t: Text, m: re.Match[str]) -> str:
     if t.it not in (None, "Triggering") or not t.when.startswith("Casts("):
         raise Refused(m[0])
@@ -571,22 +351,6 @@ def pack_tactics(t: Text, m: re.Match[str]) -> str:
     return settled(t, f"Compare(Power(All([Attacking, ControlledBy(You)])), Ge, N({m[1]}))")
 
 
-@more("condition", rf"you attacked with exactly ({NUM}) other creatures? this combat")
-def so_many_attacked(t: Text, m: re.Match[str]) -> str:
-    if not t.when.startswith("Attacks(what: [This]"):
-        raise Refused(m[0])
-    others = "Count(All([Attacking, ControlledBy(You), Other]))"
-    return settled(t, f"Compare({others}, Eq, {number(m[1])})")
-
-
-@more("condition", r"you chose a creature other than ~ as your Ring-bearer")
-def chose_another(t: Text, m: re.Match[str]) -> str:
-    # Whoever controls a creature chooses one each time. [CR 701.54a]
-    if t.when != "Does(act: Tempt, who: You)":
-        raise Refused(m[0])
-    return settled(t, "Exists([Designated(RingBearer), ControlledBy(You), Other])")
-
-
 FIRST = (
     r"it's the first time (?:(\+1/\+1 )?counters have been put on|that creature has become tapped)"
     r"(?: that (?:creature|permanent))? this turn"
@@ -616,11 +380,7 @@ def nth_this_turn(t: Text, m: re.Match[str]) -> str:
     f = f", what: {listing(what)}" if what else ""
     n = 2 if m[1] == "second" else 3
     nth = f"Compare(HowOften(when: Casts(who: You{f})), Eq, N({n}))"
-    return settled(t, all_conditions([f"Is(Triggering, {listing(what)})", nth] if what else [nth]))
-
-
-def all_conditions(each: list[str]) -> str:
-    return each[0] if len(each) == 1 else f"AllOf({listing(each)})"
+    return settled(t, all_of([f"Is(Triggering, {listing(what)})", nth] if what else [nth]))
 
 
 @more("condition", r"they attacked you and/or a planeswalker you control|they aren't attacking you")
@@ -762,7 +522,6 @@ def it_dealt(t: Text, m: re.Match[str]) -> str:
 
 
 @more("condition", r"you put (?:a|one or more) (?:(.+?) )?counters? on (.+) this turn")
-@more("condition", r"you've put (?:a|one or more) (?:(.+?) )?counters? on (.+) this turn")
 def you_put_counters(t: Text, m: re.Match[str]) -> str:
     if m[1] and not re.fullmatch(COUNTERS, m[1]):
         raise Refused(m[0])
@@ -787,9 +546,3 @@ def counter_was_put(t: Text, m: re.Match[str]) -> str:
     creature = ["Type(Creature)"] if "creature" in m[2] else []
     what = ["This"] if m[2] == "~" else [*creature, "ControlledBy(You)"]
     return f"Happened(when: CountersPut({kind}what: {listing(what)}))"
-
-
-@more("condition", r"three or more (.+?) cards were put into graveyards from anywhere this turn")
-def many_buried(t: Text, m: re.Match[str]) -> str:
-    what = all_of([*t.noun(m[1], card=True), "Not(Token)", "Not(SpellCopy)"])
-    return f"Compare(HowOften(when: Moves(what: [{what}], to: Graveyard)), Ge, N(3))"

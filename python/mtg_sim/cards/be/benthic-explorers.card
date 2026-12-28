@@ -1,0 +1,19 @@
+// Benthic Explorers | e910812e
+(name: "Benthic Explorers", mana_cost: "{3}{U}", types: [Creature], subtypes: ["Merfolk", "Scout"], power: 2, toughness: 4, abilities: [Activated(cost: [Tap, UntapTapped(what: [Type(Land), ControlledBy(Opponents)], slot: "it")], body: (effects: [AddManaOf(choices: CouldProduce(what: PaidWith("it")))]))])
+
+- mana of a type that this land could produce
+me: Benthic Explorers
+me lands: none
+me hand: Shock; Unsummon
+opp: Mountain (tapped)
+opp lands: Forest
+= me cant cast Unsummon
+cast Shock -> opp
+= opp life 18
+= Mountain untapped
+
+- none of them is tapped
+me: Benthic Explorers; Island (tapped)
+me lands: none
+opp lands: 2 Mountain
+= me cant activate Benthic Explorers

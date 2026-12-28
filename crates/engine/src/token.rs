@@ -66,6 +66,9 @@ pub struct TokenDef {
     pub chosen_type: Option<Slot>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub abilities: Vec<Ability>,
+    /// "With all triggered abilities of [those]", which are its own from then on. [CR 111.4]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub triggered_of: Option<Ref>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub power: Option<Value>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -171,6 +174,7 @@ impl Predefined {
             types: CardTypes::of(&[CardType::Artifact]),
             loyalty: None,
             chosen_type: None,
+            triggered_of: None,
             subtypes: vec![subtype.parse().expect("the CR lists it")],
             abilities: vec![ability],
             power: None,
@@ -221,6 +225,7 @@ impl Predefined {
                 to_all: false,
                 least: None,
                 per_turn: None,
+                once: false,
                 do_once: false,
                 provided: None,
             }))
@@ -246,6 +251,7 @@ impl Predefined {
                 types: CardTypes::of(&[CardType::Enchantment]),
                 loyalty: None,
                 chosen_type: None,
+                triggered_of: None,
                 subtypes: ["Aura", "Role"].map(|s| s.parse().expect("the CR lists it")).to_vec(),
                 abilities: own.into_iter().chain(more).collect(),
                 power: None,
@@ -268,6 +274,7 @@ impl Predefined {
                 types: CardTypes::of(&[CardType::Creature]),
                 loyalty: None,
                 chosen_type: None,
+                triggered_of: None,
                 subtypes: vec!["Zombie".parse().expect("the CR lists it")],
                 abilities: vec![],
                 power: Some(Value::N(2)),
@@ -357,6 +364,8 @@ impl Predefined {
                     what: vec![Filter::This],
                     from: Some(Zone::Battlefield),
                     to: Some(Zone::Graveyard),
+                    by: None,
+                    put_by: None,
                 };
                 let lose = Effect::LoseLife {
                     who: Ref::Opponents,
@@ -387,7 +396,9 @@ impl Predefined {
             Predefined::Junk => {
                 let exile = Effect::Move {
                     onto: None,
+                    as_spell: None,
                     remembers: vec![],
+                    flipped: false,
                     tied_to: None,
                     still: false,
                     combat: None,
@@ -395,6 +406,7 @@ impl Predefined {
                     face_down: None,
                     transformed: false,
                     counters: vec![],
+                    counters_of: None,
                     random: false,
                     attached: None,
                     what: Ref::Top { of: Box::new(Ref::You), count: Box::new(Value::N(1)) },
@@ -403,6 +415,7 @@ impl Predefined {
                     nth: 0,
                     beneath: None,
                     under: Under::You,
+                    put_by: None,
                     tapped: false,
                     slot: Some("it".into()),
                 };
@@ -420,6 +433,8 @@ impl Predefined {
                         paying: None,
                         word: None,
                         any_mana: false,
+                        colorless_as_any: false,
+                        most: None,
                         name: None,
                     }))],
                     until: Until::EndOfTurn,
@@ -444,7 +459,9 @@ impl Predefined {
                 };
                 let put = Effect::Move {
                     onto: None,
+                    as_spell: None,
                     remembers: vec![],
+                    flipped: false,
                     tied_to: None,
                     still: false,
                     combat: None,
@@ -452,6 +469,7 @@ impl Predefined {
                     face_down: None,
                     transformed: false,
                     counters: vec![],
+                    counters_of: None,
                     random: false,
                     attached: None,
                     what: Ref::Slot("it".into()),
@@ -460,6 +478,7 @@ impl Predefined {
                     nth: 0,
                     beneath: None,
                     under: Under::You,
+                    put_by: None,
                     tapped: true,
                     slot: None,
                 };

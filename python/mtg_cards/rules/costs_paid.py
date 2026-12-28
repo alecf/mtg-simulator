@@ -7,10 +7,10 @@ like, which `with_slots` in `parse.py` adds to the cost once the text is read.
 import re
 
 from ..parse import MANY, Refused, Text, listing, more
+from ..words import STATS
 
 DONE = r"(sacrificed|discarded|exiled|revealed|tapped|returned)"
 NOUN = r"(?:nontoken )?(?:creature|card|permanent|artifact|land|enchantment|planeswalker|[A-Z]\w+)"
-STATS = {"power": "Power", "toughness": "Toughness", "mana value": "ManaValue"}
 
 
 def those(t: Text, done: str, noun: str) -> str:
@@ -42,11 +42,6 @@ def the_one(t: Text, done: str, noun: str) -> str:
 @more("thing", rf"the {DONE} ({NOUN})")
 def the_paid(t: Text, m: re.Match[str]) -> str:
     return the_one(t, m[1], m[2])
-
-
-@more("thing", rf"the {DONE} ((?:creature|card|permanent|artifact|land)s)")
-def the_paid_ones(t: Text, m: re.Match[str]) -> str:
-    return those(t, m[1], m[2])
 
 
 @more("value", rf"the {DONE} ({NOUN})'s (power|toughness|mana value)")

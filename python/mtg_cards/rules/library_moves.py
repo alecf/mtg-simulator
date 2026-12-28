@@ -6,12 +6,12 @@ import re
 from dataclasses import replace
 
 from ..parse import NUM, Refused, Text, listing, rule
+from ..tucking import Place, shuffled_in
+from ..words import POSS
 from .library import (
     PLACE,
-    POSS,
     WHO,
     Cards,
-    Place,
     by_whom,
     first_rule,
     kind_of,
@@ -198,8 +198,7 @@ def shuffles_in(t: Text, m: re.Match[str]) -> list[str]:
     what = refs[0] if len(refs) == 1 else f"Each({listing(refs)})"
     owners = [*dict.fromkeys(owners)]
     owner = owners[0] if len(owners) == 1 else f"Each({listing(owners)})"
-    shuffle = "Shuffle()" if owner == "You" else f"Shuffle(who: {owner})"
-    out = [f"Move(what: {what}, to: Library)", shuffle]
+    out = shuffled_in(what, owner)
     if len(refs) == 1 and what.startswith("All([In(") and owner == "You" and not m[2]:
         # "Draw that many cards": as many as were shuffled in.
         t.notes["shuffled in"] = what
@@ -396,16 +395,6 @@ def exile_top(t: Text, m: re.Match[str]) -> list[str]:
     return [out]
 
 
-@rule(rf"(?:({WHO}) )?(?:puts?) {TOP} into {POSS} (hand|graveyard)s?")
-def top_into(t: Text, m: re.Match[str]) -> list[str]:
-    who = by_whom(t, m[1], m[0])
-    top, several, of = top_cards(t, m, 2, who)
-    slot = t.new_slot()
-    cards = Cards(f'Slot("{slot}")', several, m[9].title(), of, "moved")
-    remember(t, pile=cards, taken=(), one=cards, chosen=False)
-    return [f'Move(what: {top}, to: {m[9].title()}, slot: "{slot}")']
-
-
 @rule(rf"(?:({WHO}) )?(may )?reveals? (.+)")
 def reveals(t: Text, m: re.Match[str]) -> list[str]:
     """ "Reveal it", "you may reveal a creature card from among them"."""
@@ -460,11 +449,10 @@ def chooses_card(t: Text, m: re.Match[str]) -> list[str]:
     return found
 
 
-@rule(rf"the owner of (target [^.]+?) (shuffles it into their library|puts it {PLACE})")
-def its_owner_does(t: Text, m: re.Match[str]) -> list[str]:
-    cards = Cards(t.target(m[1]))
-    owner = f"Owner({cards.ref})"
-    t.subject = owner
-    if m[2].startswith("shuffles"):
-        return [f"Move(what: {cards.ref}, to: Library)", f"Shuffle(who: {owner})"]
-    return put(t, cards, place(t, m[2].removeprefix("puts it "), owner), owner)
+@rule(rf"put (?:enchanted|equipped) (?:creature|permanent|artifact|land) ({PLACE})")
+def host_goes(t: Text, m: re.Match[str]) -> list[str]:
+    """Anywhere in its owner's library."""
+    to = place(t, m[1], "You")
+    if to.zone != "Library" or "owner's library" not in m[1]:
+        raise Refused(m[0])
+    return put(t, Cards("Host(This)"), to)

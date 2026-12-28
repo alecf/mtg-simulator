@@ -1,0 +1,18 @@
+// Caller of the Hunt | 909cf560
+(name: "Caller of the Hunt", mana_cost: "{2}{G}", types: [Creature], subtypes: ["Human"], power: 0, toughness: 0, abilities: [AdditionalCost([Do(does: [ChooseWord(from: Any(CreatureType), slot: "type")])]), Defines([Base(power: Some(Count(All([Type(Creature), Chosen("type")]))), toughness: Some(Count(All([Type(Creature), Chosen("type")]))))])])
+
+- of the chosen type
+me: Llanowar Elves; Elvish Mystic
+opp: Fyndhorn Elves
+me hand: Caller of the Hunt
+cast Caller of the Hunt -> Elf
+= Caller of the Hunt 3/3
+
+- itself
+me hand: Caller of the Hunt
+cast Caller of the Hunt -> Human
+= Caller of the Hunt 1/1
+
+- put onto the battlefield, nothing was chosen
+me: Caller of the Hunt; Memnite
+= me graveyard Caller of the Hunt

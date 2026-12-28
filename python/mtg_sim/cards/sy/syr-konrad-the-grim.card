@@ -1,5 +1,5 @@
 // Syr Konrad, the Grim | 8eda5695
-(name: "Syr Konrad, the Grim", mana_cost: "{3}{B}{B}", supertypes: [Legendary], types: [Creature], subtypes: ["Human", "Knight"], power: 5, toughness: 4, abilities: [Triggered(when: AnyOf([Moves(what: [Type(Creature), Other], from: Battlefield, to: Graveyard), Moves(what: [Type(Creature), Not(Token)], from: Library, to: Graveyard), Moves(what: [Type(Creature), Not(Token)], from: Hand, to: Graveyard), Moves(what: [Type(Creature), Not(Token)], from: Stack, to: Graveyard), Moves(what: [Type(Creature), Not(Token)], from: Exile, to: Graveyard), Moves(what: [Type(Creature), Not(Token)], from: Command, to: Graveyard), Moves(what: [Type(Creature), OwnedBy(You)], from: Graveyard)]), body: (effects: [Damage(to: Opponents, amount: N(1))])), Activated(cost: [Mana("{1}{B}")], body: (effects: [Mill(who: Players)]))])
+(name: "Syr Konrad, the Grim", mana_cost: "{3}{B}{B}", supertypes: [Legendary], types: [Creature], subtypes: ["Human", "Knight"], power: 5, toughness: 4, abilities: [Triggered(when: AnyOf([Moves(what: [Type(Creature), Other], from: Battlefield, to: Graveyard), Moves(what: [Type(Creature), Not(Token), Not(SpellCopy)], from: Library, to: Graveyard), Moves(what: [Type(Creature), Not(Token), Not(SpellCopy)], from: Hand, to: Graveyard), Moves(what: [Type(Creature), Not(Token), Not(SpellCopy)], from: Stack, to: Graveyard), Moves(what: [Type(Creature), Not(Token), Not(SpellCopy)], from: Exile, to: Graveyard), Moves(what: [Type(Creature), Not(Token), Not(SpellCopy)], from: Command, to: Graveyard), Moves(what: [Type(Creature), OwnedBy(You)], from: Graveyard)]), body: (effects: [Damage(to: Opponents, amount: N(1))])), Activated(cost: [Mana("{1}{B}")], body: (effects: [Mill(who: Players)]))])
 
 - creatures die
 me: Syr Konrad, the Grim; Memnite
@@ -51,3 +51,11 @@ cast Reanimate -> Memnite
 = opp life 19
 cast Reanimate
 = opp life 19
+
+- each player mills a card
+me: Syr Konrad, the Grim
+me library: Shock
+opp library: Shock
+activate Syr Konrad, the Grim
+= me graveyard Shock
+= opp graveyard Shock

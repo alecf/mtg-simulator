@@ -1,5 +1,5 @@
 // Plaguecrafter | a733d933
-(name: "Plaguecrafter", mana_cost: "{2}{B}", types: [Creature], subtypes: ["Human", "Shaman"], power: 3, toughness: 2, abilities: [Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [Note(what: Those(Players, [Controls([OneOf([Type(Creature), Type(Planeswalker)])], Eq, N(0))]), slot: "cant"), Sacrifice(who: Players, what: [OneOf([Type(Creature), Type(Planeswalker)])]), Discard(who: Slot("cant"))]))])
+(name: "Plaguecrafter", mana_cost: "{2}{B}", types: [Creature], subtypes: ["Human", "Shaman"], power: 3, toughness: 2, abilities: [Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [Sacrifice(who: Players, what: [OneOf([Type(Creature), Type(Planeswalker)])], slot: "it"), Discard(who: All([Player, Not(Among(Controller(Slot("it"))))]))]))])
 
 - they can
 me: Memnite; Mind Stone
@@ -21,3 +21,12 @@ cast Plaguecrafter -> Shock
 = me hand Shock
 = opp hand Memnite
 = opp graveyard Shock
+
+- they can't be made to
+me: Memnite
+me hand: Plaguecrafter
+opp: Sigarda, Host of Herons
+opp hand: Shock
+cast Plaguecrafter -> Memnite
+= opp board Sigarda, Host of Herons
+= opp hand none

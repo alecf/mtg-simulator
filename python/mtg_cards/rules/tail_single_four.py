@@ -5,13 +5,13 @@ from __future__ import annotations
 import re
 
 from ..parse import TOGETHER, Parser, Refused, Text, line_rule, more, rule
+from ..words import BASIC_LANDS, COLOR_NAMES, DIES
 from .choices_lone import when
-from .library_leftovers import COLORS, next_end, triggered
+from .library_leftovers import next_end, triggered
 from .tail_single import (
     ALL,
     ARTIFACT,
     CREATURE,
-    DIES,
     ENTERS,
     HERS,
     HOST,
@@ -39,7 +39,6 @@ NO_COMBAT_DAMAGE = "Rules(rules: [Cant(what: AssignCombatDamage([Among(@who)]))]
 SELF = "All([In(Stack), Topmost([])])"
 FROM_TREASURE = f'Compare(SpentFrom(of: {SELF}, from: [Subtype("Treasure")]), Ge, N(1))'
 WHILE_HERE = "While(Exists([This]))"
-LAND_TYPES = ("Plains", "Island", "Swamp", "Mountain", "Forest")
 OPAL = "only_if: Is(This, [Type(Enchantment)]), "
 COMMON_THERE = 'Not(Token), ControlledBy(Linked("player"))'
 #: The chosen color is on more of those permanents than any other.
@@ -48,7 +47,7 @@ MOST_COMMON = (
     + ", ".join(
         f'AnyOf([Chose("color", "{c}"), Compare(Count(All([Chosen("color"), {COMMON_THERE}])), Gt, '
         f"Count(All([Color({c}), {COMMON_THERE}])))])"
-        for c in COLORS
+        for c in COLOR_NAMES
     )
     + "])"
 )
@@ -105,7 +104,7 @@ LINES: dict[str, list[str]] = {
                     f'Is(Slot("gone"), [Subtype("{kind}")])',
                     [lasting("Target(0)", f'Gain([Landwalk([Subtype("{kind}")])])')],
                 )
-                for kind in LAND_TYPES
+                for kind in BASIC_LANDS
             ],
             f"(what: [{CREATURE}])",
         )
@@ -184,9 +183,6 @@ LINES: dict[str, list[str]] = {
             ],
         )
     ],
-    "When ~ enters, gain control of enchanted land until end of turn.": [
-        triggered(ENTERS, [lasting("Host(This)", "Control(You)")])
-    ],
     "At the beginning of your upkeep, untap enchanted land. You gain control of that land until end of turn.": [
         triggered(UPKEEP, ["Untap(Host(This))", lasting("Host(This)", "Control(You)")])
     ],
@@ -253,12 +249,6 @@ LINES: dict[str, list[str]] = {
             "(what: [Opponent])",
         )
     ],
-    "When ~ leaves the battlefield, remove all rust counters from all permanents.": [
-        triggered(
-            "Moves(what: [This], from: Battlefield)",
-            ['RemoveCounters(kind: "rust", from: All([]))'],
-        )
-    ],
     "At the beginning of your upkeep, put a wind counter on ~, then sacrifice ~ unless you pay {G} for each wind counter on it. If "
     "you pay, ~ deals damage equal to the number of wind counters on it to each creature and each player.": [
         triggered(
@@ -293,16 +283,6 @@ LINES: dict[str, list[str]] = {
                 )
                 + "], or_else: [Sacrifice(who: You, what: [This]), Damage(to: You, amount: N(7))])"
             ],
-        )
-    ],
-    "{T}: ~ deals damage equal to its power to another target creature. That creature deals damage equal to its power to ~.": [
-        activated(
-            "Tap",
-            [
-                "Damage(to: Target(0), amount: Power(This))",
-                "Damage(source: Target(0), to: This, amount: Power(Target(0)))",
-            ],
-            f"(what: [{CREATURE}, Other])",
         )
     ],
     "At the beginning of your upkeep, put a +1/+1 counter on ~. Then you may pay {X}, where X is the number of +1/+1 counters on it. "
@@ -441,7 +421,7 @@ LINES: dict[str, list[str]] = {
             [
                 f"May(then: [ActivateMana(who: {HERS}, what: [{LAND}]), "
                 'Remember(slot: "many", value: Sum(['
-                + ", ".join(f"Unspent({c}, {HERS})" for c in (*COLORS, "Colorless"))
+                + ", ".join(f"Unspent({c}, {HERS})" for c in (*COLOR_NAMES, "Colorless"))
                 + f"])), TakeMana(from: {HERS}), {NO_COMBAT_DAMAGE.replace('@who', 'This')}, "
                 "Delayed(this_turn: true, next: true, ability: (when: AnyOf(["
                 "Step(step: PrecombatMain, whose: You), Step(step: PostcombatMain, whose: You)]), "
@@ -733,7 +713,7 @@ LINES: dict[str, list[str]] = {
                     "AllOf(["
                     + ", ".join(
                         f"Not(Compare(Count(Those(TargetsOf(This), [Color({c})])), Eq, N(1)))"
-                        for c in COLORS
+                        for c in COLOR_NAMES
                     )
                     + "])",
                     ["DestroyForGood(Target(0))"],
@@ -877,7 +857,7 @@ LINES: dict[str, list[str]] = {
             f"Static(what: [This], only_if: Exists([{CREATURE}, {THEIRS}, "
             f'Not(Named("Escaped Shapeshifter")), HasExactly({shield})]), '
             f"does: [Gain([{shield}])])"
-            for shield in (f"Named(word: Protection, what: [Color({c})])" for c in COLORS)
+            for shield in (f"Named(word: Protection, what: [Color({c})])" for c in COLOR_NAMES)
         ),
     ],
     # ---- Text ----
@@ -943,23 +923,6 @@ LINES: dict[str, list[str]] = {
             ],
             f"(what: [{CREATURE}])",
         )
-    ],
-    "{G}, {T}: Choose target opponent who controls more creatures than you do as you activate this ability. Create a 2/2 green Beast "
-    "creature token.": [
-        keeper(
-            "{G}",
-            f"Controls([{CREATURE}], Gt, Count(All([{CREATURE}, {MINE}])))",
-            f"Create(token: {token(2, 2, 'Green', 'Beast')})",
-        )
-    ],
-    "{R}, {T}: Choose target opponent who has more life than you do as you activate this ability. ~ deals 2 damage to that player.": [
-        keeper("{R}", "Life(Gt, Life(You))", "Damage(to: Target(0), amount: N(2))")
-    ],
-    "{W}, {T}: Choose target opponent who has more life than you do as you activate this ability. You gain 3 life.": [
-        keeper("{W}", "Life(Gt, Life(You))", "GainLife(who: You, amount: N(3))")
-    ],
-    "{U}, {T}: Choose target opponent who has at least two more cards in hand than you do as you activate this ability. Draw a card.": [
-        keeper("{U}", "HasCards(Hand, Ge, Sum([HandSize(You), N(2)]))", "Draw(who: You)")
     ],
     "As ~ enters, choose a color and an opponent.": [
         'Replace(would: Enter(), does: [First([ChooseWord(from: Any(Color), slot: "color"), '
@@ -1028,12 +991,6 @@ def unattach_it(t: Text, m: re.Match[str]) -> list[str]:
 def enchanted(t: Text, m: re.Match[str]) -> str:
     t.it = "Triggering"
     return 'Attached(what: [Subtype("Aura")], to: [This])'
-
-
-@more("event", r"you cast a spell using teamwork")
-def as_a_team(t: Text, m: re.Match[str]) -> str:
-    t.it = "Triggering"
-    return 'Casts(who: You, what: [PaidFor("Teamwork")])'
 
 
 @rule(r"tap that creature and it doesn't untap during its controller's next untap step")

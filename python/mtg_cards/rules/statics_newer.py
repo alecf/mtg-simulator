@@ -16,13 +16,12 @@ from mtg_cards.parse import (
     number,
 )
 
+from ..words import WORN
 from .statics import clause
 from .statics_combat import creatures
 from .statics_replace import WAYS, Event, event
 from .statics_spells import WHO, Spells, player, some_abilities
 from .statics_values import chosen_kind
-
-WORN = r"(?:enchanted|equipped) (?:creature|permanent|land|artifact)"
 
 
 def those(p: Parser, phrase: str) -> list[str]:
@@ -38,23 +37,6 @@ def those(p: Parser, phrase: str) -> list[str]:
 
 
 # ---- As though ----
-
-
-@clause(r"untap (~|(?:all|each) .+|enchanted \w+) during each other player's untap step")
-def untaps_with_others(p: Parser, m: re.Match[str]) -> list[str]:
-    """[CR 502.3]"""
-    return [f"AlsoUntaps({listing(those(p, m[1]))})"]
-
-
-@clause(r"you may activate abilities of (.+?) as though (?:those creatures|they|it) had haste")
-def used_at_once(p: Parser, m: re.Match[str]) -> list[str]:
-    """[CR 302.6]"""
-    return [f"AsThoughHaste(what: {listing(creatures(p, m[1]))}, to: [Activate])"]
-
-
-@clause(r"(.+?) can attack as though (?:it|they) had haste")
-def attacks_at_once(p: Parser, m: re.Match[str]) -> list[str]:
-    return [f"AsThoughHaste(what: {listing(creatures(p, m[1]))}, to: [Attack])"]
 
 
 @clause(
@@ -117,7 +99,6 @@ def extra_turn(p: Parser, m: re.Match[str]) -> Event:
 EARLY = "Compare(TurnsTaken(You), Le, N(3))"
 
 
-@more("condition", r"it's your first, second, or third turn of the game")
 def early(t: Text, m: re.Match[str]) -> str:
     return f"AllOf([TurnOf(You), {EARLY}])"
 
@@ -188,70 +169,9 @@ def aimed_abilities(p: Parser, m: re.Match[str]) -> list[str]:
     return [change(Text(p), f"Abilities({inner}, targets: {at})", m[3])]
 
 
-# ---- What is paid ----
-
-
-@clause(
-    r"((?:during your turn, )?(?:once during each of your turns, )?you may .+? from (?:the top of your library|"
-    r"your graveyard))\. If you cast a spell this way, (?:you )?pay life equal to its mana value rather than pay(?:ing)?"
-    r" its mana cost"
-)
-def for_life(p: Parser, m: re.Match[str]) -> list[str]:
-    """[CR 118.9]"""
-    from .statics import sentence
-
-    found = sentence(p, m[1][:1].upper() + m[1][1:])
-    if len(found) != 1 or not re.fullmatch(r"MayPlayFrom\(.*\)", found[0]):
-        raise Refused(m[0])
-    return [f"{found[0][:-1]}, paying: [Life(ManaValue(This))])"]
-
-
 # ---- Card types ----
 
 
 @more("quality", r"the chosen card type")
 def from_chosen_type(p: Parser, m: re.Match[str]) -> list[str]:
     return [f'Chosen("{chosen_kind(p)}")']
-
-
-@clause(r"you and (creatures you control) have protection from the chosen card type")
-def all_are_safe(p: Parser, m: re.Match[str]) -> list[str]:
-    safe = f'Named(word: Protection, what: [Chosen("{chosen_kind(p)}")])'
-    what = listing(Text(p).filters(m[1]))
-    return [f"PlayersHave(have: [{safe}])", f"Static(what: {what}, does: [Gain([{safe}])])"]
-
-
-# ---- Numbers ----
-
-
-@more("value", r"the greatest number of ([^,.]+?) (an opponent|a player) controls?")
-def most_of_one(t: Text, m: re.Match[str]) -> str:
-    who = "Opponents" if "opponent" in m[2] else "Players"
-    what = [*t.filters(m[1]), 'ControlledBy(Slot("it"))']
-    return f"Most(of: {who}, each: Count(All({listing(what)})))"
-
-
-@more(
-    "value",
-    r"the greatest number of cards in (an opponent|a player|an opponent's|a player's)(?:'s)? hand",
-)
-def fullest_hand(t: Text, m: re.Match[str]) -> str:
-    who = "Opponents" if "opponent" in m[1] else "Players"
-    return f'Most(of: {who}, each: HandSize(Slot("it")))'
-
-
-@more("value", r"the greatest number of (.+?) that have a creature type in common")
-def of_one_type(t: Text, m: re.Match[str]) -> str:
-    return f"MostOfOneType(All({listing(t.filters(m[1]))}))"
-
-
-@more("filters", r"(.+?) with power greater than (?:its|their) base power")
-def pumped(t: Text, m: re.Match[str], zone: str | None) -> list[str]:
-    """[CR 208.4b]"""
-    return [*t.filters(m[1], zone), "Pumped"]
-
-
-@more("filters", r"(.+?) with base power (\d+)(?: or (less|greater))?")
-def base_power(t: Text, m: re.Match[str], zone: str | None) -> list[str]:
-    how = {"less": "Le", "greater": "Ge", None: "Eq"}[m[3]]
-    return [*t.filters(m[1], zone), f"BasePower({how}, N({m[2]}))"]

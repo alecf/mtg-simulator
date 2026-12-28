@@ -1,0 +1,33 @@
+// Yavimaya Bloomsage | 8f6919d1
+// despite: having a mana ability is what lets them, and the emblem that is for this turn only ends it
+(name: "Yavimaya Bloomsage", mana_cost: "{2}{G}", types: [Creature], subtypes: ["Dryad", "Druid"], power: 2, toughness: 2, abilities: [Triggered(when: Step(step: End, whose: You), body: (targets: [(what: [Type(Creature), ControlledBy(You)])], effects: [PutCounters(kind: "+1/+1", on: Target(0)), If(cond: Compare(Power(Target(0)), Ge, N(7)), then: [Prepare(This)])]))], other: Prepare(name: "Channel", mana_cost: "{G}{G}", types: [Sorcery], abilities: [Spell(effects: [Emblem(name: "Channel", this_turn: true, abilities: [Activated(cost: [Life(N(1))], body: (effects: [AddMana([Colorless])]))])])]))
+
+- strong enough
+me: Yavimaya Bloomsage; Craw Wurm (+1/+1 1); Hill Giant
+to end -> Craw Wurm
+to opp main
+to my main
+cast Channel
+activate Channel
+= me life 19
+= Craw Wurm +1/+1 2
+
+- colorless mana
+me: Yavimaya Bloomsage; Craw Wurm (+1/+1 1)
+me hand: Mind Stone
+me lands: 2 Forest
+to end -> Craw Wurm
+to opp main
+to my main
+cast Channel
+activate Channel
+activate Channel
+cast Mind Stone
+= me board has Mind Stone
+
+- too weak
+me: Yavimaya Bloomsage; Hill Giant (+1/+1 2)
+to end -> Hill Giant
+to opp main
+to my main
+= me cant cast Channel

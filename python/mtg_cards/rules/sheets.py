@@ -102,29 +102,6 @@ def may_turn_over(t: Text, m: re.Match[str]) -> list[str]:
 
 
 @rule(
-    rf"if there are ({NUM}) or more ({COUNTERS}) counters on (?:~|it), remove "
-    r"(?:those counters|all of them)(?:,| and) (.+)"
-)
-def counters_for(t: Text, m: re.Match[str]) -> list[str]:
-    if t.moved or t.targets:
-        raise Refused(m[0])
-    t.it = "This"
-    t.last = {"This"}
-    then = t.effects(re.sub(r"^and ", "", m[3]) + ".")
-    enough = f'Compare(Counters("{m[2]}", This), Ge, {number(m[1])})'
-    gone = f'RemoveCounters(kind: "{m[2]}", from: This)'
-    return [f"If(cond: {enough}, then: {listing([gone, *then])})"]
-
-
-@rule(r"transform ~ at the beginning of the next upkeep")
-def transform_later(t: Text, m: re.Match[str]) -> list[str]:
-    return [
-        "Delayed(ability: (when: Step(step: Upkeep, whose: Players), "
-        "body: (effects: [Transform(This)])))"
-    ]
-
-
-@rule(
     r"return (~|it) to the battlefield tapped and transformed under its owner's control"
     rf"(?: with ({NUM}) ({COUNTERS}) counters? on it)?"
 )

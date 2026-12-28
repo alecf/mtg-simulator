@@ -5,9 +5,9 @@ from __future__ import annotations
 import re
 
 from ..parse import Parser, Refused, Text, line_rule, listing, more, rule
-from .library import chooses, first_rule, kind_of
-from .library_left import forget, slots
-from .library_single import BURIED, INSTANT, aim
+from .library import chooses, first_rule, forget, kind_of
+from .library_left import slots
+from .library_single import INSTANT, aim
 
 FREE_COLORS = ", any_mana: true"
 PERMANENT = "Not(OneOf([Type(Instant), Type(Sorcery)]))"
@@ -75,21 +75,6 @@ def seen_and_played(slot: str, which: str) -> list[str]:
     return [f"Rules(rules: {rules}, until: Forever)"]
 
 
-@first_rule(
-    r"exile the top two cards of your library\. If this spell's additional cost was paid, exile the top three cards instead\. "
-    r"Until the end of your next turn, you may play those cards"
-)
-def more_if_it_was_paid(t: Text, m: re.Match[str]) -> list[str]:
-    if not t.spell or "you may blight" not in t.cards.about:
-        raise Refused(m[0])
-    [slot] = slots(t, 1)
-    forget(t)
-    return [
-        f'Move(what: Top(count: If(Paid("extra"), N(3), N(2))), to: Exile, slot: "{slot}")',
-        f'Rules(rules: [MayPlay(what: Slot("{slot}"))], until: EndOfNextTurn(You))',
-    ]
-
-
 # ---- What was put into the graveyard as you surveiled ----
 
 
@@ -117,53 +102,6 @@ def surveiled(t: Text, m: re.Match[str]) -> list[str]:
 # ---- One after the other ----
 
 
-@first_rule(
-    r"for each creature card you own in exile with a memory counter on it, create a tapped and attacking token that's a copy of it\. "
-    r"Exile those tokens at end of combat"
-)
-def remembered_ones(t: Text, m: re.Match[str]) -> list[str]:
-    one, made, all_ = slots(t, 3)
-    forget(t)
-    f = 'All([Type(Creature), In(Exile), OwnedBy(You), HasCounter("memory")])'
-    return [
-        f'Note(what: Each([]), slot: "{all_}")',
-        f'ForEach(what: {f}, slot: "{one}", do: [Create(token: CopyOf(of: Slot("{one}")), tapped: true, combat: Attacking(), slot: "{made}"), '
-        f'Note(what: Each([Slot("{all_}"), Slot("{made}")]), slot: "{all_}")])',
-        "Delayed(ability: (when: Step(step: EndCombat, whose: Players), body: "
-        f'(effects: [Move(what: Slot("{all_}"), to: Exile)])))',
-    ]
-
-
-@line_rule(
-    r"When you cycle this card, shuffle it into your library from your graveyard\. If you've cycled a card named ~ (\w+) or more times this game, put it "
-    r"onto the battlefield from your graveyard instead\."
-)
-def wandering(p: Parser, m: re.Match[str]) -> list[str]:
-    """[CR 702.29c]"""
-    n = Text(p).amount(m[1])
-    there = "Those(Now(This), [In(Graveyard)])"
-    back = f"If(cond: Is({there}, []), then: [Move(what: Now(This), to: Library), Shuffle(who: Owner(This))])"
-    often = f'Compare(SoFar(You, Cycled("{p.name}")), Ge, {n})'
-    return [
-        "Triggered(when: Does(act: Cycle, what: [This]), body: (effects: "
-        f"[If(cond: {often}, then: [Move(what: {there}, to: Battlefield)], or_else: [{back}])]))"
-    ]
-
-
-@first_rule(
-    r"exile the top card of your library\. Target opponent loses life equal to its mana value\. If it's an instant or sorcery card, you may cast it "
-    r"without paying its mana cost"
-)
-def hurt_and_cast(t: Text, m: re.Match[str]) -> list[str]:
-    who, [slot] = t.target("target opponent"), slots(t, 1)
-    forget(t)
-    return [
-        f'Move(what: Top(), to: Exile, slot: "{slot}")',
-        f'LoseLife(who: {who}, amount: ManaValue(Slot("{slot}")))',
-        f'If(cond: Is(Slot("{slot}"), [{INSTANT}]), then: [CastFree(what: Slot("{slot}"), only: [{INSTANT}])])',
-    ]
-
-
 @line_rule(
     r"You may reveal this card from your opening hand\. If you do, at the beginning of your first upkeep, look at the top (\w+) cards of your library\. "
     r"You may put one of those cards back on top of your library\. Exile the rest\."
@@ -180,55 +118,6 @@ def devoured_at_first(p: Parser, m: re.Match[str]) -> list[str]:
     return [
         "OpeningHand(effects: [Reveal(what: This), "
         f"Delayed(ability: (when: Step(step: Upkeep, whose: You), body: {body}))])"
-    ]
-
-
-@first_rule(
-    r"you may return target creature card with power less than ~'s from your graveyard to the battlefield with a (\w+) counter on it"
-)
-def lesser_one(t: Text, m: re.Match[str]) -> list[str]:
-    ref = aim(t, f"Type(Creature), {BURIED}, Power(Lt, Power(This))")
-    forget(t)
-    return [
-        f'May(then: [Move(what: {ref}, to: Battlefield, counters: [("{m[1]}", N(1))])])',
-    ]
-
-
-@first_rule(
-    r"you may remove a \+1/\+1 counter from each of two creatures you control\. If you do, ([^.]+)"
-)
-def one_from_each_of_two(t: Text, m: re.Match[str]) -> list[str]:
-    [slot] = slots(t, 1)
-    f = '[Type(Creature), ControlledBy(You), HasCounter("+1/+1")]'
-    then = t.effects(m[1][:1].upper() + m[1][1:] + ".")
-    if t.targets:
-        raise Refused(m[0])
-    return [
-        f"If(cond: Compare(Count(All({f})), Ge, N(2)), then: [May(then: [Choose(from: {f}, min: N(2), max: N(2), "
-        f'slot: "{slot}"), RemoveCounters(kind: "+1/+1", count: N(1), from: Slot("{slot}")), {listing(then)[1:-1]}])])'
-    ]
-
-
-@first_rule(
-    r"choose target creature you own\. If this spell was kicked, instead choose any number of target creatures you own\. Return each chosen creature to "
-    r"your hand\. At the beginning of the next upkeep, create a 4/4 white Bird Soldier creature token with flying for each creature returned to your hand "
-    r"this way"
-)
-def eagles(t: Text, m: re.Match[str]) -> list[str]:
-    """[CR 702.33g]"""
-    how = ', min: If(Paid("Kicker"), N(0), N(1)), max: If(Paid("Kicker"), N(999), N(1))'
-    ref = aim(t, "Type(Creature), OwnedBy(You)", how)
-    there, many = slots(t, 2)
-    forget(t)
-    bird = (
-        'New(colors: [White], types: [Creature], subtypes: ["Bird", "Soldier"], power: N(4), toughness: N(4), '
-        "abilities: [Keyword(Flying)])"
-    )
-    return [
-        f'Move(what: {ref}, to: Hand, slot: "{there}")',
-        f'Remember(slot: "{many}", value: Count(Those(Slot("{there}"), [In(Hand)])))',
-        "Delayed(ability: (when: Step(step: Upkeep, whose: Players), "
-        f'body: (effects: [Create(count: Stored("{many}"), token: {bird})])))',
     ]
 
 

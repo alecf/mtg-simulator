@@ -281,6 +281,30 @@ impl Game {
         });
         all.map(|w| w.chars().filter(|c| letters.contains(*c)).count() as i32).sum()
     }
+    /// How many name stickers on it have at least so many letters and begin with this one. Spaces
+    /// and punctuation don't matter.
+    pub(crate) fn names_like(&self, id: ObjId, least: usize, first: Option<&str>) -> i32 {
+        let fits = |s: &&Arc<Sticker>| {
+            let Printed::Name(words) = &s.what else { return false };
+            let words = words.to_lowercase();
+            let mut letters = words.chars().filter(|c| c.is_alphabetic());
+            let begins =
+                |a: &str| words.trim_start_matches(|c: char| !c.is_alphabetic()).starts_with(a);
+            first.is_none_or(|a| !a.is_empty() && begins(a))
+                && (least == 0 || letters.nth(least - 1).is_some())
+        };
+        self.stickers_on(id).filter(fits).count() as i32
+    }
+    /// How many name stickers on it have so many letters or fewer. [CR 123.6]
+    pub(crate) fn short_names(&self, id: ObjId, most: u32) -> i32 {
+        let short = |s: &&Arc<Sticker>| match &s.what {
+            Printed::Name(word) => {
+                word.chars().filter(|c| c.is_alphabetic()).count() <= most as usize
+            }
+            _ => false,
+        };
+        self.stickers_on(id).filter(short).count() as i32
+    }
     /// The number of different vowels on this one, if it is a name sticker. [CR 123.6e]
     pub(crate) fn unique_vowels(&self, of: PlayerId, sticker: usize) -> i32 {
         let Some(Printed::Name(word)) = self.player(of).stickers.get(sticker).map(|s| &s.what)

@@ -5,18 +5,7 @@ from __future__ import annotations
 import re
 from copy import deepcopy
 
-from ..parse import (
-    LASTS,
-    Refused,
-    Text,
-    all_of,
-    listing,
-    more,
-    negative,
-    objects,
-    one_of,
-    rule,
-)
+from ..parse import Refused, Text, all_of, listing, more, negative, objects, one_of, rule
 from .effects_values import ONES, one
 
 #: The colors in the order that players know.
@@ -42,20 +31,6 @@ def per(t: Text, phrase: str, on: str) -> str:
     if on.startswith(("All(", "Each(")) or on.startswith("Target(") and not t.spell:
         raise Refused("other than which")  # Than the target, or than this?
     return but(value, on)
-
-
-@rule(rf"(.+?) gets? {BOOST} until end of turn for each (.*\bother\b.+)")
-def pump_for_others(t: Text, m: re.Match[str]) -> list[str]:
-    what = t.thing(m[1])
-    n = per(t, m[6], what)
-    parts = []
-    for name, sign, size in (("power", m[2], m[3]), ("toughness", m[4], m[5])):
-        if size == "X":
-            raise Refused(m[0])
-        if size != "0":
-            v = n if size == "1" else f"Times({size}, {n})"
-            parts.append(f"{name}: {v if sign == '+' else negative(v)}")
-    return [f"Lasting(what: {what}, does: [Boost({', '.join(parts)})])"]
 
 
 @rule(
@@ -103,13 +78,6 @@ def multiply(t: Text, m: re.Match[str]) -> list[str]:
     return [f"Lasting(what: {what}, does: [Multiply({', '.join(f'{s}: {n}' for s in stats)})])"]
 
 
-@rule(r"until end of turn, ((?:double|triple|switch) .+?) and (it|they|that creature) (gains? .+)")
-def and_gains(t: Text, m: re.Match[str]) -> list[str]:
-    """How long is said once, for both."""
-    first = t.clause(f"until end of turn, {m[1]}")
-    return [*first, *t.clause(f"{m[2]} {m[3]} until end of turn")]
-
-
 @rule(r"(double|triple) (its) (power|toughness|power and toughness) until end of turn")
 def multiply_its(t: Text, m: re.Match[str]) -> list[str]:
     n = TIMES[m[1]]
@@ -118,8 +86,6 @@ def multiply_its(t: Text, m: re.Match[str]) -> list[str]:
 
 
 @rule(r"switch (?:(its)|(.+?)(?:'s|')) power and toughness until end of turn")
-@rule(r"switch the (power) and toughness of (.+?) until end of turn")
-@rule(r"until end of turn, switch (?:(its)|(.+?)(?:'s|')) power and toughness")
 def switch(t: Text, m: re.Match[str]) -> list[str]:
     what = t.thing(m[2] or "it")
     return [f"Lasting(what: {what}, does: [Switch])"]
@@ -167,20 +133,6 @@ def of_target_player(t: Text, m: re.Match[str]) -> str:
     return f"All({listing(found)})"
 
 
-@more("thing", r"(?:one or two|one, two, or three|two or three) target .+")
-def one_or_two(t: Text, m: re.Match[str]) -> str:
-    least, most = {"one or": (1, 2), "one, ": (1, 3), "two or": (2, 3)}[
-        next(k for k in ("one or", "one, ", "two or") if m[0].startswith(k))
-    ]
-    p = re.sub(r"^.*? target ", "", m[0]).removesuffix(" each")
-    filters, player = t.target_filters(p, True)
-    if player:
-        raise Refused(m[0])
-    t.targets.append(f"(what: {listing(filters)}, min: N({least}), max: N({most}))")
-    t.players.append(False)
-    return f"Target({len(t.targets) - 1})"
-
-
 @more("thing", r"([^,]+), ([^,]+), and ([^,]+ you control)")
 @more("thing", r"(?!.*\b(?:target|except)\b)([^,]+) and ()((?:other )?[^,]+ you control)")
 def several_kinds(t: Text, m: re.Match[str]) -> str:
@@ -213,13 +165,6 @@ def several_kinds(t: Text, m: re.Match[str]) -> str:
             raise Refused(m[0])
         kinds.append(all_of(f))
     return f"All([{one_of(kinds)}, ControlledBy(You)])"
-
-
-@rule(
-    rf"you and (permanents|creatures) you control gain (hexproof|protection from everything|shroud) ({LASTS})"
-)
-def you_and_yours(t: Text, m: re.Match[str]) -> list[str]:
-    raise Refused(m[0])
 
 
 # ---- The same ones later ----

@@ -6,6 +6,7 @@ from __future__ import annotations
 import re
 
 from ..parse import Refused, Text, listing, rule
+from ..tucking import top_or_bottom, tuck
 from .choices_apart import later
 from .choices_single import EVERY, announce, look
 
@@ -67,15 +68,6 @@ LONE: Table = {
             ),
             'Move(what: Each([Slot("one"), Slot("two")]), to: Hand)',
             "Shuffle()",
-        ],
-    ),
-    "sacrifice it. If you do, exile the top four cards of your library. You may cast any number of spells from among them "
-    "without paying their mana costs. Put the rest into your hand": (
-        "",
-        [],
-        [
-            'MayPay(must: true, cost: [Sacrifice(what: [This])], then: [Move(what: Top(count: N(4)), to: Exile, slot: "it"), '
-            f"CastFree(what: {IT}, any_number: true), Move(what: Those({IT}, [In(Exile)]), to: Hand)])"
         ],
     ),
     "exile the top card of your library. You may get {E}{E}. If you don't, you may play that card this turn": (
@@ -157,7 +149,7 @@ LONE: Table = {
                     f"May(then: [BecomeCopy(what: All([{CREATURE}, ControlledBy(You), Other]), of: {IT}, until: EndOfTurn)])"
                 ],
             ),
-            f"May(then: [Move(what: {IT}, to: Library, bottom: true)])",
+            "May(then: [" + tuck(IT, "on the bottom of your library") + "])",
         ],
     ),
     "reveal the top X cards of your library. For each card type, you may exile a card of that type from among them. Put the rest "
@@ -191,7 +183,7 @@ LONE: Table = {
                 ['Damage(to: Target(0), amount: Times(2, Stored("much")))'],
                 ['Damage(to: Target(0), amount: Stored("much"))'],
             ),
-            f"Move(what: {TOP}, to: Library, bottom: true)",
+            tuck(TOP, "on the bottom of your library in any order"),
         ],
     ),
     "if an opponent has more cards in hand than you, draw two cards. Draw three cards instead if an opponent has at least four "
@@ -377,15 +369,6 @@ LONE: Table = {
             f"effects: [Damage(source: Target(0), to: {IT}, amount: N(3))])))",
         ],
     ),
-    "draw cards equal to the mana value of target artifact or creature you control. An opponent gains control of that permanent": (
-        "",
-        [f"(what: [OneOf([Type(Artifact), {CREATURE}]), ControlledBy(You)])"],
-        [
-            "Draw(who: You, count: ManaValue(Target(0)))",
-            OPPONENT,
-            f'Lasting(what: Target(0), does: [Control(Slot("player"))], {STAYS})',
-        ],
-    ),
     "until end of turn, creatures you control have base power and toughness X/X, where X is the number of cards you own in exile and "
     "in your graveyard that are instant cards, are sorcery cards, and/or have an Adventure": (
         "",
@@ -507,19 +490,8 @@ LONE: Table = {
         [
             when(
                 "Is(Target(0), [])",
-                [
-                    "May(who: Owner(Target(0)), then: [Move(what: Target(0), to: Library)], "
-                    "or_else: [Move(what: Target(0), to: Library, bottom: true)])"
-                ],
+                [top_or_bottom("Target(0)", "Owner(Target(0))")],
             )
-        ],
-    ),
-    "the next time you would lose the game this turn, instead draw seven cards and your life total becomes 1": (
-        "",
-        [],
-        [
-            "Rules(rules: [Replace(would: LoseGame(who: You), next: Time, "
-            "does: [Do([Draw(who: You, count: N(7)), SetLife(who: You, to: N(1))])])])"
         ],
     ),
     "put a +1/+1 counter on each other creature you control. You gain 1 life for each of those creatures": (

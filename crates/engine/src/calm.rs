@@ -25,7 +25,7 @@ impl Looks {
     pub const PLAYERS: Looks = Looks(2);
     /// What is tapped.
     pub const TAPPED: Looks = Looks(4);
-    /// Who attacks and blocks now.
+    /// Who attacks and blocks now, and whom.
     pub const COMBAT: Looks = Looks(8);
     /// What isn't on the battlefield.
     pub const ELSEWHERE: Looks = Looks(16);
@@ -63,6 +63,7 @@ impl Looks {
             | Modify::CardTypes { .. }
             | Modify::LoseCardTypes(_)
             | Modify::Subtypes { .. }
+            | Modify::ChosenName(_)
             | Modify::ChosenType { .. }
             | Modify::CreatureTypesOf(_)
             | Modify::CommanderColor
@@ -73,6 +74,8 @@ impl Looks {
             | Modify::Colors { .. }
             | Modify::Gain(_)
             | Modify::LoseAbilities
+            | Modify::GainNonmana(_)
+            | Modify::LoseButMana
             | Modify::LoseThis
             | Modify::LoseAbility(_)
             | Modify::Multiply { .. }
@@ -128,6 +131,8 @@ impl Looks {
     fn of_ref(r: &Ref) -> Looks {
         match r {
             Ref::This | Ref::You | Ref::Opponents | Ref::Team | Ref::Players => Looks::NOTHING,
+            // The one it attacks, or the only one there is during combat.
+            Ref::Defender => Looks::COMBAT.and(Looks::TURN),
             Ref::Host(r) | Ref::PairedWith(r) | Ref::Controller(r) | Ref::Owner(r) => {
                 Looks::of_ref(r)
             }
@@ -140,6 +145,9 @@ impl Looks {
     fn of_value(v: &Value) -> Looks {
         match v {
             Value::N(_) => Looks::NOTHING,
+            Value::If(c, a, b) => {
+                Looks::of_condition(c).and(Looks::of_value(a)).and(Looks::of_value(b))
+            }
             Value::Half { of: v, .. } | Value::Times(_, v) => Looks::of_value(v),
             Value::Sum(v) | Value::Product(v) => Looks::all(v.iter().map(Looks::of_value)),
             Value::Count(r)
@@ -204,7 +212,7 @@ impl Game {
     /// Stands for all that effects which look at this depend on besides objects.
     pub(crate) fn seen(&self, looks: Looks) -> u64 {
         let mut mark = Mark::default();
-        for e in self.lasting.iter().filter(|e| !e.does.is_empty() || e.becomes.is_some()) {
+        for e in self.lasting.iter().filter(|e| e.has_layers()) {
             (e.timestamp, e.does.len(), &e.on).hash(&mut mark);
         }
         for (i, _) in self.players.iter().enumerate() {
@@ -229,8 +237,9 @@ impl Game {
             }
         }
         if looks.at(Looks::COMBAT) {
-            self.turn.attackers.iter().for_each(|a| a.obj.hash(&mut mark));
-            self.turn.blockers.hash(&mut mark);
+            let t = &self.turn;
+            (&t.attackers, &t.fell_attacking, &t.blockers).hash(&mut mark);
+            (&t.defenders, t.defending).hash(&mut mark);
         }
         mark.finish()
     }

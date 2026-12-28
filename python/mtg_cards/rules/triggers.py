@@ -26,6 +26,7 @@ from ..parse import (
     number,
     one_of,
 )
+from ..words import STATS
 
 NTH = {"first": 1, "second": 2, "third": 3, "fourth": 4, "fifth": 5, "sixth": 6, "seventh": 7,
        "eighth": 8, "ninth": 9, "tenth": 10, "eleventh": 11, "twelfth": 12}  # fmt: skip
@@ -706,9 +707,6 @@ def of_x(t: Text, m: re.Match[str]) -> list[str]:
     return ["HasX"]
 
 
-STATS = {"power": "Power", "toughness": "Toughness", "mana value": "ManaValue"}
-
-
 @of_spell(rf"with ({'|'.join(STATS)}) (\d+)(?: or (less|greater))?")
 def of_stat(t: Text, m: re.Match[str]) -> list[str]:
     how = {"less": "Le", "greater": "Ge", None: "Eq"}[m[4]]
@@ -880,14 +878,6 @@ def plays(t: Text, who: str, m: re.Match[str]) -> str:
     if " from " in p or not re.search(r"\bland$|^(?:Plains|Island|Swamp|Mountain|Forest)$", p):
         raise Refused(m[0])
     return f"PlaysLand(who: {who}{with_what([f for f in t.filters(p) if f != 'Type(Land)'])})"
-
-
-@does(r"play an? (.*?)land or cast an? (.*?)spell")
-def plays_or_casts(t: Text, who: str, m: re.Match[str]) -> str:
-    t.it = "Triggering"
-    land, spell = (t.noun(x.strip(), card=True) if x else [] for x in (m[1], m[2]))
-    whens = [f"PlaysLand(who: {who}{with_what(land)})", f"Casts(who: {who}{with_what(spell)})"]
-    return any_of(whens)
 
 
 @does(r"draw (?:your|their) (\w+)(?: or (\w+))? card (?:each turn|in a turn)")

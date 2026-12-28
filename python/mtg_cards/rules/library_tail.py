@@ -5,26 +5,10 @@ from __future__ import annotations
 import re
 
 from ..parse import NUM, Refused, Text, listing, more, rule
-from .library import (
-    WHO,
-    Cards,
-    by_whom,
-    first_rule,
-    free_plays,
-    kind_of,
-    known,
-    name_chosen,
-    remember,
-    seen,
-    several,
-)
+from ..tucking import shuffled_in
+from .library import Cards, first_rule, free_plays, kind_of, known, name_chosen, remember, seen
 
 # ---- What is asked about cards ----
-
-
-@more("condition", rf"there are ({NUM}) or more (?:different )?mana values among (cards .+)")
-def mana_values(t: Text, m: re.Match[str]) -> str:
-    return f"Compare(Different(ManaValue, All({listing(t.filters(m[2], 'card'))})), Ge, {t.amount(m[1])})"
 
 
 @more("condition", r"(that card|it) has (?:the chosen|that) name")
@@ -33,11 +17,6 @@ def has_that_name(t: Text, m: re.Match[str]) -> str:
     if not cards or cards.many:
         raise Refused(m[0])
     return f"Is({cards.ref}, [{name_chosen(t, True)}])"
-
-
-@more("condition", r"(it|that card|that spell) shares a card type with (the exiled card)")
-def shares_type(t: Text, m: re.Match[str]) -> str:
-    return f"Is({t.thing(m[1])}, [SharesCardType({t.thing(m[2])})])"
 
 
 # ---- What was discarded ----
@@ -55,38 +34,7 @@ def exile_discarded(t: Text, m: re.Match[str]) -> list[str]:
     return [f"May(then: [{move}])"] if m[1] else [move]
 
 
-# ---- Casting one card ----
-
-
 # ---- Whole zones ----
-
-
-@rule(rf"(?:({WHO}) )?exchanges? (?:your|their) hand and (graveyard|library)")
-def exchange_zones(t: Text, m: re.Match[str]) -> list[str]:
-    who = by_whom(t, m[1], m[0])
-    if several(who):
-        raise Refused(m[0])
-    zone = m[2].title()
-    hand, other = t.new_slot(), t.new_slot()
-    remember(t, pile=None, one=None, taken=())
-    return [
-        f'Note(what: All([In(Hand), OwnedBy({who})]), slot: "{hand}")',
-        f'Note(what: All([In({zone}), OwnedBy({who})]), slot: "{other}")',
-        f'Move(what: Slot("{hand}"), to: {zone})',
-        f'Move(what: Slot("{other}"), to: Hand)',
-    ]
-
-
-@rule(r"exile any number of target players' graveyards")
-def exile_graveyards(t: Text, m: re.Match[str]) -> list[str]:
-    ref = t.target("any number of target players")
-    return [f"Move(what: All([In(Graveyard), OwnedBy({ref})]), to: Exile)"]
-
-
-@rule(r"each player returns to the battlefield all cards they own (exiled with (?:it|~))")
-def all_come_back(t: Text, m: re.Match[str]) -> list[str]:
-    cards = t.thing("cards exiled with ~")
-    return [f"Move(what: {cards}, to: Battlefield, under: Owner)"]
 
 
 @rule(
@@ -98,8 +46,7 @@ def everything_shuffled(t: Text, m: re.Match[str]) -> list[str]:
         raise Refused(m[0])
     remember(t, pile=None, one=None, taken=())
     return [
-        "Move(what: All([OneOf([In(Hand), In(Graveyard), In(Battlefield)])]), to: Library)",
-        "Shuffle(who: Players)",
+        *shuffled_in("All([OneOf([In(Hand), In(Graveyard), In(Battlefield)])])", "Players"),
         f"Draw(who: Players, count: {n})",
     ]
 
@@ -115,8 +62,10 @@ def some_shuffle(t: Text, m: re.Match[str]) -> list[str]:
     return [
         f'ForEach(what: Players, slot: "each", do: [May(who: {who}, then: ['
         'Note(what: Each([Slot("those who do"), Slot("each")]), slot: "those who do")])])',
-        'Move(what: All([OneOf([In(Hand), In(Graveyard)]), OwnedBy(Slot("those who do"))]), to: Library)',
-        'Shuffle(who: Slot("those who do"))',
+        *shuffled_in(
+            'All([OneOf([In(Hand), In(Graveyard)]), OwnedBy(Slot("those who do"))])',
+            'Slot("those who do")',
+        ),
         f'Draw(who: Slot("those who do"), count: {n})',
     ]
 
@@ -132,21 +81,7 @@ def shuffle_host(t: Text, m: re.Match[str]) -> list[str]:
     slot = t.new_slot()
     return [
         f'Note(what: Owner({ref}), slot: "{slot}")',
-        f"Move(what: {ref}, to: Library)",
-        f'Shuffle(who: Slot("{slot}"))',
-    ]
-
-
-@rule(
-    r"the owner of (target [^.]+?) puts it into their library (second|third) from the top or on the bottom"
-)
-def near_top_or_bottom(t: Text, m: re.Match[str]) -> list[str]:
-    ref = t.target(m[1])
-    nth = {"second": 2, "third": 3}[m[2]]
-    t.subject = f"Owner({ref})"
-    return [
-        f"May(who: Owner({ref}), then: [Move(what: {ref}, to: Library, nth: {nth})], "
-        f"or_else: [Move(what: {ref}, to: Library, bottom: true)])"
+        *shuffled_in(ref, f'Slot("{slot}")'),
     ]
 
 
@@ -157,30 +92,7 @@ def of_that_library(t: Text, m: re.Match[str]) -> list[str]:
     return t.effects(f"{m[1]} of your library{m[2]}.")
 
 
-# ---- Would die ----
-
-
-@rule(
-    r"if (a creature|a creature you control|a creature an opponent controls|another creature) would die this turn, exile it instead"
-)
-def all_exiled(t: Text, m: re.Match[str]) -> list[str]:
-    f = t.filters(re.sub(r"^an? ", "", m[1]))
-    return [
-        f"Rules(rules: [Replace(would: Move(what: {listing(f)}, from: Battlefield, to: Graveyard), "
-        "does: [To(zone: Exile)])])"
-    ]
-
-
 # ---- Several of a kind from a graveyard ----
-
-
-@rule(
-    r"return ((?:up to one target [^,]+?cards?(?: with [a-z ]+)?, )+)and (up to one target [^,]+? cards?(?: with [a-z ]+)?) from your graveyard to your hand"
-)
-def one_of_each(t: Text, m: re.Match[str]) -> list[str]:
-    each = [x for x in m[1].split(", ") if x] + [m[2]]
-    refs = [t.target(f"{x} from your graveyard") for x in each]
-    return [f"Move(what: Each({listing(refs)}), to: Hand)"]
 
 
 @rule(rf"return ({NUM}) target cards from an opponent's graveyard to their hand")
@@ -207,19 +119,6 @@ def top_of_graveyard(t: Text, m: re.Match[str]) -> list[str]:
 
 
 # ---- What was put somewhere ----
-
-
-@more(
-    "thing",
-    r"(.+? cards?) (?:that (?:was|were) )?put (into your graveyard|into your hand|onto the battlefield) this way",
-)
-def put_there(t: Text, m: re.Match[str]) -> str:
-    zone = {"into your graveyard": "Graveyard", "into your hand": "Hand"}.get(m[2], "Battlefield")
-    ref = t.notes.get(f"put into {zone}")
-    if not ref:
-        raise Refused(m[0])
-    f = kind_of(t, m[1])
-    return f"Those({ref}, {listing(f)})" if f else ref
 
 
 @more("player", r"that player")
@@ -260,18 +159,6 @@ def held_and_cast(t: Text, m: re.Match[str]) -> list[str]:
     ]
 
 
-@rule(r"you may play (that card|those cards) for as long as you control ~")
-def while_yours(t: Text, m: re.Match[str]) -> list[str]:
-    cards = known(t, m[1])
-    if not cards or cards.zone != "Exile":
-        raise Refused(m[0])
-    remember(t)
-    # Losing control of it once ends this for good. [CR 611.2b]
-    return [
-        f"Rules(rules: [MayPlay(what: {cards.ref})], until: While(Exists([This, ControlledBy(You)])))"
-    ]
-
-
 @rule(
     r"for as long as (?:that card|it) remains exiled, its owner may (play|cast) it( without paying its mana cost)?"
 )
@@ -301,30 +188,9 @@ def dearer(t: Text, m: re.Match[str]) -> list[str]:
     ]
 
 
-# ---- Lands that stay tapped ----
-
-
-@rule(
-    r"(lands|creatures|permanents|nonland permanents) you control don't untap during your next untap step"
-)
-def stay_tapped(t: Text, m: re.Match[str]) -> list[str]:
-    """Those that are yours by then. [CR 611.2c]"""
-    f = t.filters(f"{m[1]} you control")
-    return [f"Rules(rules: [Cant(what: UntapInStep({listing(f)}))], until: AfterUntap(You))"]
-
-
 # ---- Discards and other costs ----
 
 
 @more("cost", r"Discard an? (.*?card with mana value (?:X|\d+))")
 def discards_like(t: Text, m: re.Match[str]) -> tuple[list[str], str]:
     return [f"Discard(what: {listing(kind_of(t, m[1]))})"], "Battlefield"
-
-
-@more(
-    "event",
-    r"(an opponent|a player) draws a card except the first one they draw in each of their draw steps",
-)
-def draws_more(t: Text, m: re.Match[str]) -> str:
-    t.that_player = "TriggeringPlayer"
-    return f"Draws(who: {'Opponents' if 'opponent' in m[1] else 'Players'}, but_first: true)"

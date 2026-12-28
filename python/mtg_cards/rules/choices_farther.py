@@ -6,11 +6,11 @@ from __future__ import annotations
 import re
 
 from ..parse import OF_FACE, Parser, Refused, Text, line_rule, rule
+from ..tucking import tuck
+from ..words import COLOR_NAMES, HITS
 from .choices_far import (
     ANY_NUMBER,
     BASIC,
-    COLORS,
-    HITS,
     KEEP,
     KEPT,
     LAND,
@@ -24,12 +24,11 @@ from .choices_far import (
     modes,
     one_of,
     searched,
-)  # fmt: skip
+)
 from .choices_lines import (
     CARDS,
     CREATURE,
     ENTERS,
-    HAND,
     IT,
     MINE,
     YARD,
@@ -63,8 +62,8 @@ def look(n: str) -> str:
 
 def rest_down(random: bool) -> str:
     """What is left of the cards looked at goes under the library."""
-    how = ", random: true" if random else ""
-    return f"Move(what: Those({ALL}, [In(Library)]), to: Library, bottom: true{how})"
+    order = "a random" if random else "any"
+    return tuck(f"Those({ALL}, [In(Library)])", f"on the bottom of your library in {order} order")
 
 
 def until_found(what: str, of: str = "You") -> str:
@@ -132,7 +131,7 @@ LINES: dict[str, list[str]] = {
     "Whenever ~ attacks, you may discard your hand. If you do, draw a card for each player being attacked.": [
         triggered(
             "Attacks(what: [This])",
-            f"May(then: [Discard(who: You, these: All([{HAND}])), Draw(who: You, count: Count(Those(WhomAttacked(All([Attacking])), [Player])))])",
+            "May(then: [Discard(who: You, count: HandSize(You)), Draw(who: You, count: Count(Those(WhomAttacked(All([Attacking])), [Player])))])",
         )
     ],
     # Absorbing Man
@@ -151,6 +150,7 @@ LINES: dict[str, list[str]] = {
     "those cards.": [
         triggered(
             HITS,
+            'Did(act: Pile, who: You)',
             'Move(what: Each([This, Top()]), to: Exile, random: true, face_down: (), slot: "it")',
             f"Move(what: {IT}, to: Battlefield, under: You, face_down: (manifest: true))",
         )
@@ -420,6 +420,7 @@ PARTS: Table = {
         [],
         [
             f'Choose(from: [{CREATURE}, {MINE}, Not(FaceDown), Has(Disguise)], {ANY_NUMBER}, slot: "all")',
+            'Did(act: Pile, who: You)',
             f'Move(what: {ALL}, to: Exile, random: true, face_down: (), slot: "it")',
             f"Move(what: {IT}, to: Battlefield, under: You, face_down: (cloak: true))",
         ],
@@ -714,7 +715,7 @@ PARTS: Table = {
             NONE_KEPT,
             'ForEach(what: Players, slot: "them", do: ['
             + ", ".join(
-                f'Choose(who: {THEM}, from: [In(Hand), OwnedBy({THEM}), Color({c})], slot: "one"), {KEEP}' for c in COLORS
+                f'Choose(who: {THEM}, from: [In(Hand), OwnedBy({THEM}), Color({c})], slot: "one"), {KEEP}' for c in COLOR_NAMES
             )
             + "])",
             f"Discard(who: Players, these: All([In(Hand), Not({LAND}), Not(Among({KEPT}))]))",
@@ -737,12 +738,6 @@ PARTS: Table = {
         ],
     ),
     # Heretic's Punishment
-    "choose any target, then mill three cards. ~ deals damage to that permanent or player equal to the greatest mana value among the milled "
-    "cards": (
-        "",
-        ["(what: [AnyTarget])"],
-        ['Mill(who: You, count: N(3), slot: "gone")', 'Damage(to: Target(0), amount: Highest(ManaValue, Slot("gone")))'],
-    ),
     # Deadly Complication
     "put a +1/+1 counter on target suspected creature you control. You may have it become no longer suspected": (
         "",
@@ -838,12 +833,6 @@ PARTS: Table = {
         ],
     ),
     # Aether Burst
-    "return up to X target creatures to their owners' hands, where X is one plus the number of cards named ~ in all graveyards as you cast this "
-    "spell": (
-        "",
-        [f'(what: [{CREATURE}], min: N(0), max: Sum([N(1), Count(All([In(Graveyard), Named("Aether Burst")]))]))'],
-        ["Move(what: Target(0), to: Hand)"],
-    ),
     # Sewers of Estark
     "choose target creature. If it's attacking, it can't be blocked this turn. If it's blocking, prevent all combat damage that would be dealt this "
     "combat by it and each creature it's blocking": (

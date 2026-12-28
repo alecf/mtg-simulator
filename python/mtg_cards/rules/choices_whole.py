@@ -6,6 +6,7 @@ from __future__ import annotations
 import re
 
 from ..parse import Refused, Text, more, number, rule
+from ..tucking import tuck
 from .choices_players import CHOSEN, EACH
 
 CREATURE = "Type(Creature)"
@@ -20,15 +21,6 @@ def first(t: Text, said: str) -> None:
 def aim(t: Text, *what: str, more_: str = "") -> None:
     t.targets.append(f"(what: [{', '.join(what)}]{more_})")
     t.players.append(False)
-
-
-# ---- Cards in a hand ----
-
-
-@rule(r"(target opponent|target player) discards half the cards in their hand, rounded up")
-def half_a_hand(t: Text, m: re.Match[str]) -> list[str]:
-    who = t.player(m[1])
-    return [f"Discard(who: {who}, count: Half(of: HandSize({who}), up: true))"]
 
 
 # ---- Spells and abilities ----
@@ -57,9 +49,6 @@ def exchanged_for_spell(t: Text, m: re.Match[str]) -> list[str]:
         'May(then: [ExchangeControl(what: Each([This, Triggering]), slot: "exchanged"), '
         'If(cond: Is(Slot("exchanged"), []), then: [ChangeTargets(what: Triggering, how: New)])])'
     ]
-
-
-# ---- Tokens and copies ----
 
 
 # ---- What each player's library or permanents give ----
@@ -169,7 +158,9 @@ def abundance(t: object, m: re.Match[str]) -> list[str]:
         return (
             f'Note(what: TopUntil(what: [{what}]), slot: "it"), Reveal(what: Slot("it")), '
             f'Move(what: Those(Slot("it"), [{what}]), to: Hand), '
-            f'Move(what: Those(Slot("it"), [Not({what})]), to: Library, bottom: true)'
+            + tuck(
+                f'Those(Slot("it"), [Not({what})])', "on the bottom of your library in any order"
+            )
         )
 
     does = (

@@ -1,0 +1,19 @@
+// Bribe Taker | 5e9473bd
+(name: "Bribe Taker", mana_cost: "{5}{G}", types: [Creature], subtypes: ["Rhino", "Warrior"], power: 6, toughness: 6, abilities: [Keyword(Trample), Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [ForEachKind(of: All([ControlledBy(You)]), slot: "kind", do: [May(then: [ChooseWord(from: Named(["+1/+1", "that kind"]), slot: "way"), If(cond: Chose("way", "+1/+1"), then: [PutCounters(kind: "+1/+1", on: This)], or_else: [PutCounters(kind: "=kind", on: This)])])])]))])
+
+- one for each kind
+me: Memnite (+1/+1 3); Ornithopter (flying 2); Mind Stone (charge 1) (+1/+1 1)
+opp: Hill Giant (stun 1)
+me hand: Bribe Taker
+cast Bribe Taker -> yes; that kind; yes; +1/+1; yes; that kind
+= Bribe Taker +1/+1 2
+= Bribe Taker charge 0
+= Bribe Taker has flying
+= Bribe Taker stun 0
+
+- or none
+me: Ornithopter (flying 2)
+me hand: Bribe Taker
+cast Bribe Taker -> no
+= Bribe Taker 6/6
+= Bribe Taker lacks flying

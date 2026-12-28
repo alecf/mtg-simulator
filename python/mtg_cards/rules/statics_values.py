@@ -6,7 +6,6 @@ from __future__ import annotations
 import re
 
 from mtg_cards.parse import (
-    COLORS,
     COUNTERS,
     NUM,
     Parser,
@@ -82,7 +81,6 @@ def the_chosen_player(t: Text, m: re.Match[str]) -> str:
 # ---- Descriptions ----
 
 
-@more("filters", r"(.+?) of the chosen (color|type)((?: .+)?)")
 def of_the_chosen(t: Text, m: re.Match[str], zone: str | None) -> list[str]:
     kinds = {
         "color": ("a color",),
@@ -118,13 +116,6 @@ def in_exile(t: Text, m: re.Match[str], zone: str | None) -> list[str]:
     return [*t.filters(m[1], "card"), "In(Exile)", "OwnedBy(You)"]
 
 
-@more("filters", r"(.+?) defending player controls")
-def defending_controls(t: Text, m: re.Match[str], zone: str | None) -> list[str]:
-    if t.spell:
-        raise Refused("which one is defending")
-    return [*t.filters(m[1], zone), f"ControlledBy({t.player('defending player')})"]
-
-
 @more("filters", r"(.+?) on the battlefield(?: (with .+))?")
 def on_the_battlefield(t: Text, m: re.Match[str], zone: str | None) -> list[str]:
     """Where permanents are anyway. [CR 109.2]"""
@@ -158,14 +149,6 @@ def that_are(t: Text, m: re.Match[str], zone: str | None) -> list[str]:
     return [*t.filters(m[1], zone), one_of(kinds)]
 
 
-@more("filters", r"creatures? named (~|[A-Z][\w', -]+?)((?: you control)?)")
-def creature_named(t: Text, m: re.Match[str], zone: str | None) -> list[str]:
-    name = t.cards.name if m[1] == "~" else m[1]
-    if re.search(r", (?!the )[a-z]", m[1]):
-        raise Refused(m[0])  # The sentence goes on: "named Kobolds of Kher Keep, then ...".
-    return ["Type(Creature)", f'Named("{name}")', *(["ControlledBy(You)"] if m[2] else [])]
-
-
 # ---- Numbers ----
 
 
@@ -178,7 +161,6 @@ def total_number(t: Text, m: re.Match[str]) -> str:
     return t.value(f"the number of {m[1]}")
 
 
-@more("value", r"(\d+|one|two|three) plus (.+)")
 def plus(t: Text, m: re.Match[str]) -> str:
     return f"Sum([{number(m[1])}, {t.value(m[2])}])"
 
@@ -189,32 +171,15 @@ def plus_after(t: Text, m: re.Match[str]) -> str:
     return f"Sum([{t.value(m[1])}, {rest}])"
 
 
-@more("value", r"your life total")
-def your_life(t: Text, m: re.Match[str]) -> str:
-    return "Life(You)"
-
-
 @more("value", r"the highest life total among (your opponents|players)|the life total of an opponent with the most life")  # fmt: skip
 def highest_life(t: Text, m: re.Match[str]) -> str:
     return f"Highest(Life, {'Players' if m[1] == 'players' else 'Opponents'})"
 
 
-@more("value", rf"your devotion to ({'|'.join(COLORS)})(?: and ({'|'.join(COLORS)}))?")
-def devotion(t: Text, m: re.Match[str]) -> str:
-    return f"Devotion(to: {listing(COLORS[c] for c in m.groups() if c)})"
-
-
-@more("value", r"the number of creatures in your party")
 def party(t: Text, m: re.Match[str]) -> str:
     return "Party(You)"
 
 
-@more("each", r"creature in your party")
-def party_each(t: Text, m: re.Match[str]) -> str:
-    return "Party(You)"
-
-
-@more("value", r"the number of cards in (all|your opponents'|the chosen player's) (graveyards?)")
 @more(
     "value", r"the number of cards in (all players'|your opponents'|the chosen player's) (hands?)"
 )
@@ -231,20 +196,9 @@ def cards_in_each(t: Text, m: re.Match[str]) -> str:
     return t.value(f"the number of cards in {m[1]}")
 
 
-@more("value", rf"the number of ({COUNTERS}) counters on (it|.+)")
-def counters_on(t: Text, m: re.Match[str]) -> str:
-    what = t.thing(m[2]) if m[2] == "it" else f"All({listing(t.filters(m[2]))})"
-    return f'Counters("{m[1]}", {what})'
-
-
 @more("each", rf"({COUNTERS}) counter on (it|.+)")
 def each_counter_on(t: Text, m: re.Match[str]) -> str:
     return t.value(f"the number of {m[1]} counters on {m[2]}")
-
-
-@more("value", r"the number of differently named (.+)")
-def different_names(t: Text, m: re.Match[str]) -> str:
-    return f"DifferentNames(All({listing(t.filters(m[1]))}))"
 
 
 @more("each", r"differently named (.+)")
@@ -264,16 +218,6 @@ def these(t: Text, p: str) -> str:
         if not both or not re.search(r"control$|graveyard$|exile$", one):
             raise
         return f"Each([{these(t, one)}, {these(t, other)}])"
-
-
-@more("value", r"the number of (card types|colors) among (.+)")
-def kinds_among(t: Text, m: re.Match[str]) -> str:
-    return f"{'TypesAmong' if m[1] == 'card types' else 'ColorsAmong'}({these(t, m[2])})"
-
-
-@more("each", r"(card type|color) among (.+)")
-def each_kind_among(t: Text, m: re.Match[str]) -> str:
-    return t.value(f"the number of {m[1]}s among {m[2]}")
 
 
 @more("value", r"the (greatest|least|total) (power|toughness|mana value) (among|of) (.+)")

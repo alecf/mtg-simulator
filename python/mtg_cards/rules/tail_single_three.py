@@ -5,13 +5,13 @@ from __future__ import annotations
 import re
 
 from ..parse import Parser, Refused, Text, line_rule, rule
+from ..words import COLOR_NAMES, DIES
 from .choices_lone import when
-from .library_leftovers import COLORS, COMMON, next_end, triggered
+from .library_leftovers import COMMON, next_end, triggered
 from .tail_single import (
     ALL,
     ARTIFACT,
     CREATURE,
-    DIES,
     EACH_UPKEEP,
     ENTERS,
     HERS,
@@ -31,7 +31,7 @@ from .tail_single import (
     put,
     spell,
 )
-from .tail_single_two import ATTACKS, SPELLS, TREASURE
+from .tail_single_two import ATTACKS, TREASURE
 
 COMBAT_DAMAGE = "Damage(source: [Type(Creature)], to: [Player], combat: true)"
 CONTESTED = f'{LAND}, HasCounter("contested"), ControlledBy({HERS})'
@@ -51,7 +51,9 @@ FOUND = (
     "Has(Trample)",
     "Has(Vigilance)",
 )
-LAND_COLORS = tuple(zip(COLORS, ("Plains", "Island", "Swamp", "Mountain", "Forest"), strict=True))
+LAND_COLORS = tuple(
+    zip(COLOR_NAMES, ("Plains", "Island", "Swamp", "Mountain", "Forest"), strict=True)
+)
 #: The only shield that both cats have.
 SHIELD = "Replace(would: Damage(to: [This]), does: [Prevent(None)])"
 #: A Musician's song, which a creature has only once.
@@ -82,9 +84,6 @@ LOSES = 'Until end of turn, ~ loses "Prevent all damage that would be dealt to ~
 
 LINES: dict[str, list[str]] = {
     # ---- Mana and lands ----
-    "Each land with an activated ability that isn't a mana ability doesn't untap during its controller's untap step.": [
-        f"Cant(what: UntapInStep([{LAND}, HasActivatedAbility(but_mana: true)]))"
-    ],
     "At the beginning of each upkeep, count the number of permanents. If the number is odd, until end of turn, red creatures "
     "get +1/+1 and whenever a player taps a Mountain for mana, that player adds an additional {R}. If the number is even, "
     "until end of turn, red creatures get -1/-1 and if a player taps a Mountain for mana, that Mountain produces colorless "
@@ -108,39 +107,6 @@ LINES: dict[str, list[str]] = {
                 ),
             ],
         )
-    ],
-    "~ deals 4 damage to target creature or planeswalker. Add {C} for each {S} spent to cast this spell. Until end of turn, "
-    "you don't lose this mana as steps and phases end.": [
-        spell(
-            [
-                "Damage(to: Target(0), amount: N(4))",
-                "AddManaOf(choices: These([Colorless]), "
-                "count: SpentFrom(of: This, from: [Supertype(Snow)]), keep: EndOfTurn)",
-            ],
-            f"(what: [OneOf([{CREATURE}, Type(Planeswalker)])])",
-        )
-    ],
-    "Target player can't play lands this turn if {R} was spent to cast this spell and can't cast creature spells this turn "
-    "if {W} was spent to cast this spell.": [
-        spell(
-            [
-                when(
-                    "Compare(ManaSpent(Red), Ge, N(1))",
-                    ["Rules(rules: [Cant(what: PlayLands(Target(0)))])"],
-                ),
-                when(
-                    "Compare(ManaSpent(White), Ge, N(1))",
-                    [
-                        "Rules(rules: [Cant(what: Use(Spells(cast_by: Target(0), "
-                        f"what: [{CREATURE}])))])"
-                    ],
-                ),
-            ],
-            "(what: [Player])",
-        )
-    ],
-    "When ~ enters, for each player, put a contested counter on target land that player controls.": [
-        triggered(ENTERS, [put("contested", "Target(0)")], f"(what: [{LAND}], each: Players)")
     ],
     "Whenever a creature deals combat damage to a player, if that player controls one or more lands with contested counters on "
     "them, that creature's controller gains control of one of those lands of their choice and untaps it.": [
@@ -197,14 +163,6 @@ LINES: dict[str, list[str]] = {
                 "then: [Move(what: Now(Triggering), to: Battlefield, under: Owner)])"
             ],
             more_="only_if: Is(Triggering, [ManaValue(Ge, N(1))]), ",
-        )
-    ],
-    "{1}{G}: Move a +1/+1 counter from target creature onto another target creature with the same controller.": [
-        activated(
-            mana("{1}{G}"),
-            ['MoveCounters(kind: "+1/+1", count: N(1), from: Target(0), onto: Target(1))'],
-            f"(what: [{CREATURE}]), "
-            f"(what: [{CREATURE}, Not(Among(Target(0))), ControlledBy(Controller(Target(0)))])",
         )
     ],
     "Whenever ~ blocks a creature, put four fungus counters on that creature. The creature gains \"~ doesn't untap during your "
@@ -342,12 +300,6 @@ LINES: dict[str, list[str]] = {
         )
     ],
     # ---- The stack ----
-    "Whenever an opponent casts a white or blue instant or sorcery spell, ~ deals 2 damage to that player.": [
-        triggered(
-            f"Casts(who: Opponents, what: [{SPELLS}, OneOf([Color(White), Color(Blue)])])",
-            [f"Damage(to: {HERS}, amount: N(2))"],
-        )
-    ],
     "If target spell has only one target and that target is a creature, change that spell's target to another creature.": [
         spell(
             [when(f"Is(Target(0), [TargetCount(Eq, 1), Targets([{CREATURE}])])", [MEDDLE])],
@@ -540,16 +492,6 @@ LINES: dict[str, list[str]] = {
             ],
             more_='only_if: Exists([OneOf([Subtype("Employee"), Subtype("Performer"), '
             f'Subtype("Robot")]), {MINE}]), ',
-        )
-    ],
-    "Each player creates a 1/1 green Cat creature token for each untapped Forest they control.": [
-        spell(
-            [
-                'ForEach(what: Players, slot: "p", do: [Create(who: Slot("p"), '
-                'count: Count(All([Subtype("Forest"), Untapped, ControlledBy(Slot("p"))])), '
-                'token: New(colors: [Green], types: [Creature], subtypes: ["Cat"], power: N(1), '
-                "toughness: N(1)))])"
-            ]
         )
     ],
     "Target opponent sacrifices a creature of their choice that attacked or blocked this turn. If you control a Gideon "

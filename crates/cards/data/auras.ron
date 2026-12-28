@@ -39,6 +39,7 @@
         Enchant([Type(Creature), ControlledBy(You)]),
         Triggered(
             when: Damage(source: [Among(Host(This))]),
+            together: true,
             body: (effects: [GainLife(who: You, amount: TriggeringAmount)]),
         ),
         Triggered(
@@ -64,10 +65,11 @@
             when: Moves(what: [Among(Host(This))], from: Battlefield, to: Graveyard),
             body: (effects: [
                 Move(what: Now(Triggering), to: Battlefield, under: Owner, slot: "it"),
+                Note(what: Now(This), slot: "aura"),
                 Delayed(ability: (
                     when: Step(step: End, whose: Players),
                     body: (effects: [
-                        Move(what: Now(This), to: Battlefield, attached: Slot("it")),
+                        Move(what: Those(Slot("aura"), [In(Graveyard)]), to: Battlefield, attached: Slot("it")),
                     ]),
                 )),
             ]),
@@ -80,9 +82,9 @@
             when: Step(step: Upkeep, whose: Host(This)),
             body: (effects: [
                 Damage(
-                    to: Host(This),
+                    to: TriggeringPlayer,
                     amount: Count(All([
-                        Subtype("Curse"), AttachedTo([Player, Among(Host(This))]),
+                        Subtype("Curse"), AttachedTo([Player, Among(TriggeringPlayer)]),
                     ])),
                 ),
             ]),
@@ -92,7 +94,7 @@
         Enchant([Player]),
         Triggered(
             when: Step(step: Upkeep, whose: Host(This)),
-            body: (effects: [Mill(who: Host(This), count: N(2))]),
+            body: (effects: [Mill(who: TriggeringPlayer, count: N(2))]),
         ),
     ]),
     // ---- Moving Auras ----
@@ -103,7 +105,7 @@
                 targets: [(what: [Subtype("Aura"), AttachedTo([Type(Creature)])])],
                 effects: [
                     Choose(
-                        from: [Type(Creature), Not(Among(Host(Target(0))))],
+                        from: [Type(Creature), HostFor(Target(0)), Not(Among(Host(Target(0))))],
                         slot: "other",
                     ),
                     Attach(what: Target(0), to: Slot("other")),

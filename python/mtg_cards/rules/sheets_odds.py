@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import re
-from itertools import combinations
 
 from mtg_cards.parse import (
     NUM,
@@ -11,7 +10,6 @@ from mtg_cards.parse import (
     Parser,
     Refused,
     Text,
-    all_of,
     line_rule,
     listing,
     more,
@@ -21,6 +19,8 @@ from mtg_cards.parse import (
     rule,
 )
 
+from ..tucking import tuck
+from ..words import COLOR_NAMES
 from .costs_attached import is_giver
 from .if_done import reflexive
 from .library import EXILED, first_rule, kind_of, known
@@ -32,8 +32,6 @@ FROM_THE_STACK = (
     "Replace(would: Move(what: [Among({})], from: Stack, to: Graveyard), does: [To(zone: Exile)])"
 )
 
-COLORS = ("White", "Blue", "Black", "Red", "Green")
-PERMANENT = ("Artifact", "Battle", "Creature", "Enchantment", "Land", "Planeswalker")
 YOURS = "In(Graveyard), OwnedBy(You)"
 #: What this has exiled, and is in exile still.
 WITH_THIS = f"Those({EXILED}, [In(Exile)])"
@@ -78,46 +76,7 @@ def all_of_those(t: Text, m: re.Match[str]) -> list[str]:
     return [f"Move(what: {found_so(t)[1]}, to: Battlefield)"]
 
 
-@rule(
-    r"you may cast one of those two cards without paying its mana cost\. Put one of them into your hand\. "
-    r"Then put the other cards exiled this way on the bottom of your library in a random order"
-)
-def cast_one_keep_one(t: Text, m: re.Match[str]) -> list[str]:
-    """What was cast is no longer among them."""
-    all_, those = found_so(t)
-    slot = t.new_slot()
-    return [
-        f"CastFree(what: {those})",
-        f'Choose(from: [In(Exile), Among({those})], slot: "{slot}")',
-        f'Move(what: Slot("{slot}"), to: Hand)',
-        f"Move(what: Those({all_}, [In(Exile)]), to: Library, bottom: true, random: true)",
-    ]
-
-
 # ---- Everybody ----
-
-
-@rule(
-    rf"each player looks at the top ({NUM}) cards of their library and may reveal an? (.+? card) and/or an? (.+? "
-    r"card) from among them\. Each player puts the cards they revealed this way into their hand and the "
-    r"rest on the bottom of their library in a random order"
-)
-def each_looks(t: Text, m: re.Match[str]) -> list[str]:
-    kinds = [listing(kind_of(t, x)) for x in (m[2], m[3])]
-    each, top, slot = t.new_slot(), t.new_slot(), t.new_slot()
-    all_, seen = t.new_slot(), t.new_slot()
-    who = f'Slot("{each}")'
-    return [
-        f'ForEach(what: Players, slot: "{each}", do: [Note(what: Top(of: {who}, count: {number(m[1])}), slot: "{top}"), '
-        f'Reveal(what: Slot("{top}"), to: {who}), Choose(who: {who}, from: [In(Library), Among(Slot("{top}"))], '
-        f'min: N(0), max: N(2), together: [OneEach([{", ".join(kinds)}])], slot: "{slot}"), '
-        f'Note(what: Each([Slot("{all_}"), Slot("{slot}")]), slot: "{all_}"), '
-        f'Note(what: Each([Slot("{seen}"), Slot("{top}")]), slot: "{seen}")])',
-        # Nobody shows anything before all have chosen. [CR 101.4]
-        f'Reveal(what: Slot("{all_}"))',
-        f'Move(what: Slot("{all_}"), to: Hand)',
-        f'Move(what: Those(Slot("{seen}"), [In(Library)]), to: Library, bottom: true, random: true)',
-    ]
 
 
 @rule(
@@ -151,20 +110,6 @@ def one_of_every_kind(t: Text, m: re.Match[str]) -> list[str]:
     return [
         f'ForEach(what: Players, slot: "{each}", do: [{picks}])',
         f'Sacrifice(who: Players, what: [Among(Slot("{all_}"))], count: Count(Slot("{all_}")))',
-    ]
-
-
-@rule(
-    r"for each player, choose a (creature.*?) that player controls\. Then destroy all creatures except "
-    r"creatures chosen this way"
-)
-def all_but_one_each(t: Text, m: re.Match[str]) -> list[str]:
-    each, one, all_ = t.new_slot(), t.new_slot(), t.new_slot()
-    like = listing([*t.filters(m[1]), f'ControlledBy(Slot("{each}"))'])
-    return [
-        f'ForEach(what: Players, slot: "{each}", do: [Choose(from: {like}, slot: "{one}"), '
-        f'Note(what: Each([Slot("{all_}"), Slot("{one}")]), slot: "{all_}")])',
-        f'Destroy(All([Type(Creature), Not(Among(Slot("{all_}")))]))',
     ]
 
 
@@ -210,39 +155,11 @@ def share_a_type(t: Text, m: re.Match[str]) -> str:
 
 
 @more(
-    "event",
-    r"you attack with at least (two|three) creatures that have ([a-z ,]+?),? and/or ([a-z ]+)",
-)
-def attack_with_any(t: Text, m: re.Match[str]) -> str:
-    words = [f"Has({w.title().replace(' ', '')})" for w in (*m[2].split(", "), m[3])]
-    n = {"two": 2, "three": 3}[m[2 - 1]]
-    return f"AttacksWith(who: You, what: [Type(Creature), {one_of(words)}], least: {n})"
-
-
-@more("filters", r"(?:(card|spell|permanent|creature)s?) that(?:'s| is| are) exactly two colors")
-def two_colors(t: Text, m: re.Match[str]) -> list[str]:
-    """Of these two, and of none of the others."""
-    ways = [
-        all_of([f"Color({c})" if c in pair else f"Not(Color({c}))" for c in COLORS])
-        for pair in combinations(COLORS, 2)
-    ]
-    return [
-        *({"spell": ["Spell"], "card": []}[m[1]] if m[1] in ("spell", "card") else t.filters(m[1])),
-        one_of(ways),
-    ]
-
-
-@more(
     "filters",
     r"cards in your graveyard that are instant cards, sorcery cards, and/or have an Adventure",
 )
 def spells_or_adventures(t: Text, m: re.Match[str]) -> list[str]:
     return ["OneOf([Type(Instant), Type(Sorcery), HasAdventure])", "In(Graveyard)", "OwnedBy(You)"]
-
-
-@more("each", r"opponent who controls fewer creatures than you")
-def with_fewer(t: Text, m: re.Match[str]) -> str:
-    return "Count(Those(Opponents, [Controls([Type(Creature)], Lt, Count(All([Type(Creature), ControlledBy(You)])))]))"
 
 
 @more("filters", r"([a-z]+) or (Lander|Food|Treasure|Clue)")
@@ -300,19 +217,6 @@ def taken_if_it_is(t: Text, m: re.Match[str]) -> list[str]:
 
 
 @rule(
-    r"choose any number of artifact tokens and/or creature tokens you control with different names\. For each "
-    r"of them, create a token that's a copy of it"
-)
-def copies_of_tokens(t: Text, m: re.Match[str]) -> list[str]:
-    slot, each = t.new_slot(), t.new_slot()
-    return [
-        "Choose(from: [Token, OneOf([Type(Artifact), Type(Creature)]), ControlledBy(You)], min: N(0), max: N(99), "
-        f'together: [DifferentNames], slot: "{slot}")',
-        f'ForEach(what: Slot("{slot}"), slot: "{each}", do: [Create(token: CopyOf(of: Slot("{each}")))])',
-    ]
-
-
-@rule(
     rf"return ({NUM}) cards exiled with ~ to the battlefield under their owners' control and put the rest on the bottom of their owners' libraries"
 )
 def some_back(t: Text, m: re.Match[str]) -> list[str]:
@@ -321,16 +225,7 @@ def some_back(t: Text, m: re.Match[str]) -> list[str]:
         f'Choose(from: [Among({WITH_THIS}), In(Exile)], min: {n}, max: {n}, slot: "{slot}")',
         f'Note(what: Those({WITH_THIS}, [Not(Among(Slot("{slot}")))]), slot: "{slot} rest")',
         f'Move(what: Slot("{slot}"), to: Battlefield, under: Owner)',
-        f'Move(what: Slot("{slot} rest"), to: Library, bottom: true)',
-    ]
-
-
-@rule(r"choose a creature at random that attacked this turn\. Destroy that creature")
-def one_that_attacked(t: Text, m: re.Match[str]) -> list[str]:
-    slot = t.new_slot()
-    return [
-        f'Choose(from: [Type(Creature), Attacked], random: true, slot: "{slot}")',
-        f'Destroy(Slot("{slot}"))',
+        tuck(f'Slot("{slot} rest")', "on the bottom of their owners' libraries"),
     ]
 
 
@@ -346,22 +241,6 @@ def for_its_colors(t: Text, m: re.Match[str]) -> list[str]:
     ]
 
 
-@rule(
-    r"you may put an? Aura or Equipment card from your hand or graveyard onto the battlefield\. If an "
-    r"Equipment is put onto the battlefield this way, you may attach it to a creature you control"
-)
-def gear_from_anywhere(t: Text, m: re.Match[str]) -> list[str]:
-    slot, on = t.new_slot(), t.new_slot()
-    return [
-        'Choose(from: [OneOf([Subtype("Aura"), Subtype("Equipment")]), OneOf([In(Hand), In(Graveyard)]), '
-        f'OwnedBy(You)], min: N(0), slot: "{slot}")',
-        f'Move(what: Slot("{slot}"), to: Battlefield, slot: "{slot}")',
-        f'If(cond: Is(Slot("{slot}"), [Subtype("Equipment"), In(Battlefield)]), then: ['
-        f'Choose(from: [Type(Creature), ControlledBy(You)], min: N(0), slot: "{on}"), '
-        f'Attach(what: Slot("{slot}"), to: Slot("{on}"))])',
-    ]
-
-
 @rule(r"choose a creature card exiled with ~ with mana value X\. ~ becomes a copy of that card")
 def becomes_one_of_them(t: Text, m: re.Match[str]) -> list[str]:
     slot = t.new_slot()
@@ -372,16 +251,6 @@ def becomes_one_of_them(t: Text, m: re.Match[str]) -> list[str]:
 
 
 # ---- What is done only if something else is ----
-
-
-@rule(
-    r"you may sacrifice an? ((?:[a-z]+, )*[a-z]+,? or [a-z]+)\. If you don't, (tap ~|sacrifice ~)"
-)
-def or_else_this(t: Text, m: re.Match[str]) -> list[str]:
-    alone(t)
-    like = listing(t.filters(m[1]))
-    [other] = t.effects(f"{m[2]}.")
-    return [f"MayPay(cost: [Sacrifice(what: {like})], or_else: [{other}])"]
 
 
 @rule(
@@ -409,21 +278,6 @@ def copy_of_the_blighted(t: Text, m: re.Match[str]) -> list[str]:
 
 
 @rule(
-    r"reveal any number of (\w+) cards from your hand\. When you do, ~ deals X plus (\d+) damage to any other target, where X is the number of cards revealed this way"
-)
-def as_many_as_shown(t: Text, m: re.Match[str]) -> list[str]:
-    """None is a number as well. [CR 107.1c]"""
-    slot = t.new_slot()
-    like = listing([*kind_of(t, f"{m[1]} card"), "In(Hand)", "OwnedBy(You)"])
-    return [
-        f'Choose(from: {like}, min: N(0), max: N(99), slot: "{slot}")',
-        f'Reveal(what: Slot("{slot}"))',
-        "Reflexive(body: (targets: [(what: [AnyTarget, Other])], effects: [Damage(to: Target(0), amount: "
-        f'Sum([X, N({m[2]})]))]), x: Count(Slot("{slot}")))',
-    ]
-
-
-@rule(
     r"~ deals (damage equal to [^.]+? to target creature)\. If excess damage would be dealt to that creature "
     r"this way, instead that damage is dealt to that creature's controller and you convert ~"
 )
@@ -439,37 +293,6 @@ def excess_and_convert(t: Text, m: re.Match[str]) -> list[str]:
 
 
 # ---- For a time ----
-
-
-@rule(
-    r"until your next turn, each creature attacks each combat if able and attacks a player other than you if able"
-)
-def all_against_others(t: Text, m: re.Match[str]) -> list[str]:
-    return [
-        "Rules(rules: [Must(what: Attack(what: [Type(Creature)])), Must(what: Attack(what: [Type(Creature)], "
-        "whom: Opponents))], until: NextTurn(You))"
-    ]
-
-
-@rule(
-    r"up to one target creature an opponent controls attacks ~ during its controller's next turn if able"
-)
-def attacks_this_next(t: Text, m: re.Match[str]) -> list[str]:
-    """It is yours now, so there is no attack of that creature before."""
-    it = t.target("up to one target creature an opponent controls")
-    return [
-        f"Rules(rules: [Must(what: Attack(what: [Among({it})], whom: This))], until: EndOfNextTurn(Controller({it})))"
-    ]
-
-
-@rule(
-    r"creature cards in your graveyard gain \"You may cast this card from your graveyard\" until end of turn"
-)
-def all_castable(t: Text, m: re.Match[str]) -> list[str]:
-    """Those that are there now. [CR 611.2c]"""
-    return [
-        f"Lasting(what: All([Type(Creature), {YOURS}]), does: [Gain([MayCastFrom(zones: [Graveyard])])])"
-    ]
 
 
 @rule(
@@ -497,19 +320,6 @@ def hidden_while_you_have(t: Text, m: re.Match[str]) -> list[str]:
         f'Move(what: Slot("{slot}"), to: Exile, face_down: (), slot: "{slot}")',
         f'Rules(rules: [Shows(what: Slot("{slot}"), to: You), MayPlay(what: Slot("{slot}"), only_if: '
         f"Some(Exists({need})))], until: Forever)",
-    ]
-
-
-@rule(r"whenever a creature with the chosen name deals combat damage to a player this turn, (.+)")
-def named_hits(t: Text, m: re.Match[str]) -> list[str]:
-    if not re.search("[Cc]hoose a card name", t.cards.about):
-        raise Refused(m[0])
-    body = Text(t.cards).body(f"{m[1]}.")
-    return [
-        # What waits takes along what was chosen, but not a word.
-        'Link("name")',
-        'Delayed(ability: (when: Damage(source: [Type(Creature), Chosen("name")], to: [Player], combat_only: true), '
-        f"body: {body}), this_turn: true)",
     ]
 
 
@@ -569,67 +379,11 @@ def coward(t: Text, m: re.Match[str]) -> list[str]:
 
 
 @rule(
-    r"create an X/X (\w+) ([A-Z][a-z]+(?: [A-Z][a-z]+)*) creature token, where X is ([^.]+)\. It deals X damage to you"
-)
-def token_and_damage(t: Text, m: re.Match[str]) -> list[str]:
-    """X is found once. [CR 608.2h]"""
-    n, slot = t.new_slot(), t.new_slot()
-    kinds = ", ".join(f'"{k}"' for k in m[2].split())
-    if m[1].title() not in COLORS:
-        raise Refused(m[1])
-    x = f'Stored("{n}")'
-    return [
-        f'Remember(slot: "{n}", value: {t.value(m[3])})',
-        f"Create(token: New(colors: [{m[1].title()}], types: [Creature], subtypes: [{kinds}], power: {x}, toughness: {x}), "
-        f'slot: "{slot}")',
-        f'Damage(source: Slot("{slot}"), to: You, amount: {x})',
-    ]
-
-
-@rule(r"for each color among the exiled cards used to craft ~, add one mana of that color")
-def colors_of_the_material(t: Text, m: re.Match[str]) -> list[str]:
-    return [
-        f"If(cond: Compare(Count(Those(CraftedWith, [Color({c})])), Ge, N(1)), then: [AddMana([{c}])])"
-        for c in COLORS
-    ]
-
-
-@rule(
     r"add an additional one mana of any type that land produced for each other land you control with the same name as it"
 )
 def more_of_the_same(t: Text, m: re.Match[str]) -> list[str]:
     others = "All([Type(Land), ControlledBy(You), NameOf(Triggering), Not(Among(Triggering))])"
     return [f"AddManaOf(choices: Triggering, count: Count({others}))"]
-
-
-@rule(
-    r"for each nonland card exiled this way, put a number of time counters on that card equal to its mana value\. If it doesn't have suspend, it gains suspend"
-)
-def all_suspended(t: Text, m: re.Match[str]) -> list[str]:
-    cards = known(t, "those cards")
-    if not cards or cards.zone != "Exile":
-        raise Refused(m[0])
-    each = t.new_slot()
-    one = f'Slot("{each}")'
-    return [
-        f'ForEach(what: Those({cards.ref}, [{NOT_LAND}]), slot: "{each}", do: [PutCounters(kind: "time", '
-        f"count: ManaValue({one}), on: {one}), If(cond: Not(Is({one}, [Has(Suspend)])), then: ["
-        f"Lasting(what: {one}, does: [Gain([Keyword(SuspendOnly)])], until: Forever)])])"
-    ]
-
-
-@rule(
-    r"tap all creatures target player controls\. You may pay any amount of \{E\}\. If you do, choose up to that many creatures tapped this way\. Put a stun counter on each of them"
-)
-def tapped_and_stunned(t: Text, m: re.Match[str]) -> list[str]:
-    who, gone, slot = t.target("target player"), t.new_slot(), t.new_slot()
-    return [
-        f'Note(what: All([Type(Creature), ControlledBy({who}), Untapped]), slot: "{gone}")',
-        f'Tap(Slot("{gone}"))',
-        "MayPay(cost: [Energy(X)], choose_x: true, then: ["
-        f'Choose(from: [Tapped, Among(Slot("{gone}"))], min: N(0), max: X, slot: "{slot}"), '
-        f'PutCounters(kind: "stun", on: Slot("{slot}"))])',
-    ]
 
 
 # ---- Replacements ----
@@ -640,29 +394,12 @@ def tapped_and_stunned(t: Text, m: re.Match[str]) -> list[str]:
     r"If you would create an? (\w+) token, create an? (\d+)/(\d+) (\w+) (\w+) creature token instead\.",
 )
 def another_token(p: object, m: re.Match[str]) -> list[str]:
-    if m[4].title() not in COLORS:
+    if m[4].title() not in COLOR_NAMES:
         raise Refused(m[4])
     return [
         f'Replace(would: CreateTokens(who: You, subtypes: ["{m[1]}"]), does: [Tokens(colors: [{m[4].title()}], '
         f'types: [Creature], subtypes: ["{m[5]}"], power: N({m[2]}), toughness: N({m[3]}))])'
     ]
-
-
-@more(
-    "static",
-    r"If a creature you control would explore, instead you scry (\d), then that creature explores\.",
-)
-def scry_first(p: object, m: re.Match[str]) -> list[str]:
-    return [
-        "Replace(would: Act(act: Explore, what: [Type(Creature), ControlledBy(You)]), "
-        f"does: [First([Act(act: Scry, count: N({m[1]}))])])"
-    ]
-
-
-@line_rule(r"~ is all colors\.")
-def every_color(p: Parser, m: re.Match[str]) -> list[str]:
-    """In every zone. [CR 604.3]"""
-    return [f"Defines([Colors(colors: [{', '.join(COLORS)}])])"]
 
 
 # ---- Of one card each, but played a lot ----
@@ -732,31 +469,6 @@ def chosen_one_loses(t: Text, m: re.Match[str]) -> str:
     if not re.search("choose an? (?:opponent|player)", t.cards.about):
         raise Refused(m[0])
     return 'Loses(who: [Among(Linked("player"))])'
-
-
-@first_rule(
-    r"(create an? [^.]+? creature token), then mill (\w+) cards\. Put an? (\w+) counter on the token if an? "
-    r"(.+? card) was milled this way"
-)
-def better_if_milled(t: Text, m: re.Match[str]) -> list[str]:
-    [make] = t.effects(f"{m[1]}.")
-    if not make.startswith("Create(") or "slot:" in make:
-        raise Refused(m[1])
-    one, cards = t.new_slot(), t.new_slot()
-    like = listing(kind_of(t, m[4]))
-    return [
-        f'{make[:-1]}, slot: "{one}")',
-        f'Mill(who: You, count: {number(m[2])}, slot: "{cards}")',
-        f'If(cond: Compare(Count(Those(Slot("{cards}"), {like})), Ge, N(1)), then: ['
-        f'PutCounters(kind: "{m[3]}", on: Slot("{one}"))])',
-    ]
-
-
-@rule(r"they can't attack you or planeswalkers you control this turn")
-def not_against_you(t: Text, m: re.Match[str]) -> list[str]:
-    who = t.player("that player")
-    whom = "Each([You, All([Type(Planeswalker), ControlledBy(You)])])"
-    return [f"Rules(rules: [Cant(what: Attack(what: [ControlledBy({who})], whom: {whom}))])"]
 
 
 @more(
@@ -832,19 +544,6 @@ def plays_one_of_them(t: Text, m: re.Match[str]) -> str:
 
 
 @first_rule(
-    r"exile the top card of your library\. If it's a land card, put it into your hand\. Otherwise, put an? "
-    r"(\w+) counter on it"
-)
-def land_or_counter(t: Text, m: re.Match[str]) -> list[str]:
-    slot = t.new_slot()
-    return [
-        f'Move(what: Top(), to: Exile, slot: "{slot}")',
-        f'If(cond: Is(Slot("{slot}"), [Type(Land)]), then: [Move(what: Slot("{slot}"), to: Hand)], '
-        f'or_else: [PutCounters(kind: "{m[1]}", on: Slot("{slot}"))])',
-    ]
-
-
-@first_rule(
     r"exile the top X cards of your library and put an? (\w+) counter on each of them\. Then you may put a "
     r"card you own in exile with an? \1 counter on it into your hand"
 )
@@ -855,38 +554,6 @@ def exile_and_mark(t: Text, m: re.Match[str]) -> list[str]:
         f'PutCounters(kind: "{m[1]}", on: Slot("{slot}"))',
         f'Choose(from: [In(Exile), OwnedBy(You), HasCounter("{m[1]}")], min: N(0), slot: "{one}")',
         f'Move(what: Slot("{one}"), to: Hand)',
-    ]
-
-
-@first_rule(
-    r"exile all cards from your hand, then draw that many cards\. Until the end of your next turn, you may play "
-    r"cards exiled this way"
-)
-def another_hand(t: Text, m: re.Match[str]) -> list[str]:
-    slot = t.new_slot()
-    return [
-        f'Move(what: All([In(Hand), OwnedBy(You)]), to: Exile, slot: "{slot}")',
-        f'Draw(who: You, count: Count(Slot("{slot}")))',
-        f'Rules(rules: [MayPlay(what: Slot("{slot}"))], until: EndOfNextTurn(You))',
-    ]
-
-
-@first_rule(r"manifest dread, then put (.+? counters?) and an? (.+? counter) on that creature")
-def dread_and_two(t: Text, m: re.Match[str]) -> list[str]:
-    out = t.effects(f"Manifest dread, then put {m[1]} on that creature.")
-    on = re.search(r'on: (Slot\("[^"]+"\))\)$', out[-1])
-    if not on:
-        raise Refused(m[0])
-    return [*out, f'PutCounters(kind: "{m[2].removesuffix(" counter")}", on: {on[1]})']
-
-
-@rule(r"turn that creature face up or put an? (\+1/\+1) counter on it")
-def up_or_counter(t: Text, m: re.Match[str]) -> list[str]:
-    """What can't be done can't be chosen. [CR 608.2d]"""
-    it = t.thing("that creature")
-    put = f'PutCounters(kind: "{m[1]}", on: {it})'
-    return [
-        f"If(cond: Is({it}, [FaceDown]), then: [May(then: [TurnFaceUp({it})], or_else: [{put}])], or_else: [{put}])"
     ]
 
 
@@ -902,63 +569,10 @@ def hidden_army(t: Text, m: re.Match[str]) -> list[str]:
     ]
 
 
-@first_rule(
-    r"for each opponent, (create an? [^.]+? creature token) that's tapped and attacking that opponent"
-)
-def one_against_each(t: Text, m: re.Match[str]) -> list[str]:
-    [make] = t.effects(f"{m[1]}.")
-    if not make.startswith("Create(") or "tapped" in make:
-        raise Refused(m[1])
-    each = t.new_slot()
-    return [
-        f'ForEach(what: Opponents, slot: "{each}", do: [{make[:-1]}, tapped: true, '
-        f'combat: Attacking(whom: Slot("{each}")))])'
-    ]
-
-
 @more("condition", r"no opponent has more life than that player")
 def none_has_more(t: Text, m: re.Match[str]) -> str:
     who = t.player("that player")
     return f"Not(Exists([Opponent, Life(Gt, Life({who}))]))"
-
-
-@rule(r"the owner of each card exiled with ~ puts that card on the bottom of their library")
-def all_to_the_bottom(t: Text, m: re.Match[str]) -> list[str]:
-    return [f"Move(what: {WITH_THIS}, to: Library, bottom: true)"]
-
-
-@first_rule(
-    r"you may cast an instant or sorcery spell with mana value (\d) or (\d) from your hand without paying its "
-    r"mana cost"
-)
-def one_or_two(t: Text, m: re.Match[str]) -> list[str]:
-    like = f"OneOf([Type(Instant), Type(Sorcery)]), OneOf([ManaValue(Eq, N({m[1]})), ManaValue(Eq, N({m[2]}))])"
-    return [f"CastFree(what: All([In(Hand), OwnedBy(You)]), only: [{like}])"]
-
-
-@first_rule(
-    r"pay any amount of \{E\}\. If you paid one or more \{E\} this way, shuffle your library, then exile that "
-    r"many cards from the top\. You may play one of those cards without paying its mana cost"
-)
-def paid_and_found(t: Text, m: re.Match[str]) -> list[str]:
-    slot = t.new_slot()
-    return [
-        "MayPay(cost: [Energy(X)], choose_x: true, then: [If(cond: Compare(X, Ge, N(1)), then: [Shuffle(), "
-        f'Move(what: Top(count: X), to: Exile, slot: "{slot}"), CastFree(what: Slot("{slot}"), play: true)])])'
-    ]
-
-
-@first_rule(r"when you cast a spell with the chosen name for the first time this turn, ([^.]+)")
-def first_of_that_name(t: Text, m: re.Match[str]) -> list[str]:
-    """Not if one has been cast before in this turn."""
-    if not re.search("[Cc]hoose a card name", t.cards.about):
-        raise Refused(m[0])
-    when = 'Casts(who: You, what: [Chosen("name")])'
-    body = Text(t.cards).body(f"{m[1]}.")
-    return [
-        f"If(cond: Not(Happened(when: {when}, during: Turn)), then: ["
-        f"Delayed(ability: (when: {when}, body: {body}), this_turn: true, next: true)])"
-    ]
 
 
 @first_rule(rf"you may (play|cast) ({THESE}) for as long as ~ remains on the battlefield")
@@ -989,42 +603,6 @@ def with_the_others(t: Text, m: re.Match[str]) -> list[str]:
     n = f"Count(All([Type(Creature), Attacking, Not(Among({it}))]))"
     gain = f"Keyword({m[2].title().replace(' ', '')})"
     return [f"Lasting(what: {it}, does: [Boost(power: {n}, toughness: {n}), Gain([{gain}])])"]
-
-
-@first_rule(
-    r"until end of turn, (target creature you control gains \"[^\"]+\") Then that creature fights "
-    r"(up to one other target creature)"
-)
-def gains_and_fights(t: Text, m: re.Match[str]) -> list[str]:
-    out = t.effects(f"{m[1][:1].upper()}{m[1][1:]} until end of turn.")
-    it = only_target(t)
-    t.targets.append(f"(what: [Type(Creature), Not(Among({it}))], min: N(0))")
-    t.players.append(False)
-    return [*out, f"Fight({it}, Target(1))"]
-
-
-@first_rule(
-    r"all artifacts and creatures phase out\. Create an? (\d)/(\d) (\w+) (\w+) creature token "
-    r"with \"Permanents can't phase in\.\""
-)
-def gone_until_it_is(t: Text, m: re.Match[str]) -> list[str]:
-    if m[3].title() not in COLORS:
-        raise Refused(m[0])
-    return [
-        "Phase(out: All([OneOf([Type(Artifact), Type(Creature)])]))",
-        f'Create(token: New(colors: [{m[3].title()}], types: [Creature], subtypes: ["{m[4]}"], power: N({m[1]}), '
-        f"toughness: N({m[2]}), abilities: [Cant(what: PhaseIn([]))]))",
-    ]
-
-
-@line_rule(r"Whenever you waterbend, earthbend, firebend, or airbend, (.+)")
-def whichever_bend(p: Parser, m: re.Match[str]) -> list[str]:
-    """Its event has commas of its own."""
-    acts = ("Waterbend", "Earthbend", "Firebend", "Airbend")
-    when = f"AnyOf([{', '.join(f'Does(act: {a}, who: You)' for a in acts)}])"
-    t = Text(p)
-    t.when = when
-    return [f"Triggered(when: {when}, body: {t.body(m[1])})"]
 
 
 # ---- Costs, crews, and what is played ----
@@ -1124,11 +702,9 @@ def it_and_its_kind(t: Text, m: re.Match[str]) -> list[str]:
 
 @more("static", r"As ~ transforms into ~, attach it to a player\.")
 def sent_to_a_player(p: object, m: re.Match[str]) -> list[str]:
-    """[CR 701.27i]"""
-    return [
-        "Replace(would: Transform(what: [This]), does: [First([Choose(from: [Player], "
-        'slot: "player"), Attach(what: This, to: Slot("player"))])])'
-    ]
+    """Curse of Leeches, turned by the time of day, which the engine lets nothing replace. It would
+    be attached to nobody. [CR 701.27i, 702.145f]"""
+    raise Refused("attached as the day turns it")
 
 
 @more("filters", r"(artifact|creature) other than ([A-Z][^,.]+)")
@@ -1142,22 +718,11 @@ def but_the_giver(t: Text, m: re.Match[str]) -> list[str]:
     r"Craft with (two|three|four|five) or more ([a-z]+) instant and/or sorcery cards ((?:\{[^}]+\})+)"
 )
 def crafted_with_spells(p: Parser, m: re.Match[str]) -> list[str]:
-    if m[2].title() not in COLORS:
+    if m[2].title() not in COLOR_NAMES:
         raise Refused(m[2])
     what = f"Color({m[2].title()}), OneOf([Type(Instant), Type(Sorcery)])"
     return [
         f'Named(word: Craft, what: [{what}], n: OrMore({number(m[1])}), cost: [Mana("{m[3]}")])'
-    ]
-
-
-@first_rule(
-    r"choose an exiled card used to craft ~ at random\. You may cast that card without paying its mana cost"
-)
-def one_of_the_material(t: Text, m: re.Match[str]) -> list[str]:
-    slot = t.new_slot()
-    return [
-        f'Choose(from: [In(Exile), Among(CraftedWith)], random: true, slot: "{slot}")',
-        f'CastFree(what: Slot("{slot}"))',
     ]
 
 
@@ -1209,17 +774,7 @@ def one_hidden(t: Text, m: re.Match[str]) -> list[str]:
         f'Choose(from: [In(Library), Among({cards.ref})], slot: "{slot}")',
         f'Move(what: Slot("{slot}"), to: Exile, face_down: (), slot: "{slot}")',
         f'PutCounters(kind: "{m[1]}", on: Slot("{slot}"))',
-        f"Move(what: Those({cards.ref}, [In(Library)]), to: Library, bottom: true)",
-    ]
-
-
-@rule(
-    r"you may cast a creature spell from among cards you own in exile with (\w+) counters on them without paying its "
-    r"mana cost"
-)
-def one_of_the_marked(t: Text, m: re.Match[str]) -> list[str]:
-    return [
-        f'CastFree(what: All([In(Exile), OwnedBy(You), HasCounter("{m[1]}")]), only: [Type(Creature)])'
+        tuck(f"Those({cards.ref}, [In(Library)])", "on the bottom of your library"),
     ]
 
 
@@ -1230,16 +785,13 @@ def bottom_then(t: Text, m: re.Match[str]) -> list[str]:
     [out] = t.effects(
         "At the beginning of the next end step, put it on the bottom of your library."
     )
-    moved = re.search(r"Move\(what: [^()]*\([^()]*\), to: Library, bottom: true\)", out)
-    if not moved:
+    below = "on the bottom of your library"
+    moved = re.search(r"Move\(what: ([^()]*\([^()]*\)), ", out)
+    if not moved or tuck(moved[1], below) not in out:
         raise Refused(m[0])
     then = f"Reflexive(body: (effects: {listing(t.effects(m[1] + '.'))}))"
-    return [
-        out.replace(
-            moved[0],
-            f'{moved[0][:-1]}, slot: "put"), If(cond: Compare(Count(Slot("put")), Ge, N(1)), then: [{then}])',
-        )
-    ]
+    done = f'If(cond: Compare(Count(Slot("put")), Ge, N(1)), then: [{then}])'
+    return [out.replace(tuck(moved[1], below), f"{tuck(moved[1], below, slot='put')}, {done}")]
 
 
 @first_rule(
@@ -1270,11 +822,6 @@ def two_of_each_player(t: Text, m: re.Match[str]) -> list[str]:
     ]
 
 
-@more("event", r"you cast a spell that's exactly two colors")
-def cast_two_colors(t: Text, m: re.Match[str]) -> str:
-    return f"Casts(who: You, what: {listing(t.filters('spell that is exactly two colors'))})"
-
-
 @first_rule(
     r"if cards with five or more different mana values are exiled with ~, (you gain \d+ life), untap ~, and transform it"
 )
@@ -1286,11 +833,6 @@ def five_values(t: Text, m: re.Match[str]) -> list[str]:
 @rule(r"(?:P|p)ut the rest of those exiled cards on the bottom of your library in a random order")
 def the_others_back(t: Text, m: re.Match[str]) -> list[str]:
     return t.effects("Put the rest on the bottom of your library in a random order.")
-
-
-@first_rule(r"(each opponent returns .+? to its owner's hand), then discards a card")
-def back_and_discard(t: Text, m: re.Match[str]) -> list[str]:
-    return [*t.effects(f"{m[1]}."), "Discard(who: Opponents)"]
 
 
 @more(

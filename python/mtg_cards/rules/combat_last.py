@@ -6,9 +6,8 @@ from __future__ import annotations
 import re
 
 from ..parse import Parser, Refused, Text, is_name, last_rule, line_rule, listing, more, rule
+from ..tucking import tuck
 from .combat import aim
-from .combat_life_each import ONE, for_one
-from .costs_paid import STATS
 
 STAT = r"(power|toughness|mana value)"
 KIND = r"(creature|artifact|permanent|enchantment|land|planeswalker)"
@@ -54,21 +53,6 @@ def still_its(t: Text, m: re.Match[str]) -> str:
     return t.value(f"the sacrificed {said[1]}'s {m[1]}")
 
 
-@last_rule(
-    r"(each (?:opponent|player) sacrifices a creature with the greatest power among creatures they control)"
-    r"\. You gain life equal to the greatest power among creatures sacrificed this way"
-)
-def of_the_strongest(t: Text, m: re.Match[str]) -> list[str]:
-    does = t.clause(m[1])
-    if not does[-1].startswith("Sacrifice(") or "slot: " in does[-1]:
-        raise Refused(m[0])
-    return [
-        *does[:-1],
-        f'{does[-1][:-1]}, slot: "sacrificed")',
-        'GainLife(who: You, amount: Highest(Power, Slot("sacrificed")))',
-    ]
-
-
 @rule(r"each opponent who lost life this turn (sacrifices an? [^.\"]+)")
 def those_who_lost(t: Text, m: re.Match[str]) -> list[str]:
     who = "All([Opponent, Happened(when: LosesLife(who: Players), to: Player)])"
@@ -78,92 +62,13 @@ def those_who_lost(t: Text, m: re.Match[str]) -> list[str]:
     return [re.sub(r"\bOpponents\b", who, d) for d in does]
 
 
-# ---- What was destroyed ----
-
-
-@rule(
-    r"each (player|opponent) ((?:gains|loses|draws)\b[^.\"]*? (?:equal to the number of|for each) [^.,\"]+? they controlled that (?:was|were) destroyed this way)"
-)
-def each_for_theirs(t: Text, m: re.Match[str]) -> list[str]:
-    """How many of them somebody controlled is told by how they last were. [CR 608.2h]"""
-    if not t.done or t.done[0] != "destroyed":
-        raise Refused(m[0])
-    does = for_one(t, "").clause(f"that player {m[2]}")
-    if len(does) != 1 or not re.match(
-        rf"\w+\(who: {re.escape(ONE)}, .*ControlledBy\({re.escape(ONE)}\)", does[0]
-    ):
-        raise Refused(m[0])
-    t.unclear = True
-    who = "Players" if m[1] == "player" else "Opponents"
-    return [f'ForEach(what: {who}, slot: "each", do: {listing(does)})']
-
-
-@rule(r"add (\{[WUBRG]\}) or (\{[WUBRG]\}) for each ([^.\"]+)")
-def of_two_colors(t: Text, m: re.Match[str]) -> list[str]:
-    """Each of them may be of another color. [CR 106.1]"""
-    if re.search(r"[Ss]pend|\bit\b", m[3]):
-        raise Refused(m[0])
-    [one] = t.clause(f"add {m[1]} for each {m[3]}")
-    first, second = (COLORS[m[i][1]] for i in (1, 2))
-    if not one.startswith(f"AddManaOf(choices: These([{first}]), count: "):
-        raise Refused(m[0])
-    return [one.replace(f"[{first}]", f"[{first}, {second}]", 1)]
-
-
 # ---- Life ----
-
-
-@last_rule(r"you may pay life equal to ([^.\"]+)\. If you do, ([^\"]+)")
-def by_the_amount(t: Text, m: re.Match[str]) -> list[str]:
-    """[CR 119.4]"""
-    if t.much is not None:
-        raise Refused(m[0])
-    n = t.value(m[1])
-    if "Slot(" in n or re.search(r"\bthis way\b", m[2]):
-        raise Refused(m[0])
-    t.much = n
-    then = t.effects(m[2].rstrip(".") + ".")
-    t.much = None
-    return [f"MayPay(cost: [Life({n})], then: {listing(then)})"]
-
-
-@last_rule(r"you may pay X life, where X is ([^.\"]+)\. If you do, draw X cards")
-def cards_for_x(t: Text, m: re.Match[str]) -> list[str]:
-    n = t.value(m[1])
-    return [
-        f'Remember(slot: "x", value: {n})',
-        'MayPay(cost: [Life(Stored("x"))], then: [Draw(who: You, count: Stored("x"))])',
-    ]
-
-
-@last_rule(r"you may pay any amount of life\. If you do, draw that many cards")
-def as_many_as_paid(t: Text, m: re.Match[str]) -> list[str]:
-    """Nobody can pay more life than they have. [CR 119.4]"""
-    return [
-        'ChooseNumber(min: 0, max: Life(You), slot: "life")',
-        'If(cond: Compare(Stored("life"), Ge, N(1)), then: [MayPay(must: true, cost: [Life(Stored("life"))], '
-        'then: [Draw(who: You, count: Stored("life"))])])',
-    ]
-
-
-@rule(r"(?:you )?gain half X life and draw half X cards\. Round (down|up) each time")
-def half_of_each(t: Text, m: re.Match[str]) -> list[str]:
-    """[CR 107.4]"""
-    n = f"Half(of: {t.x()}{', up: true' if m[1] == 'up' else ''})"
-    return [f"GainLife(who: You, amount: {n})", f"Draw(who: You, count: {n})"]
 
 
 @rule(r"(?:you )?gain life and draw cards equal to ([^.\"]+)")
 def life_and_cards(t: Text, m: re.Match[str]) -> list[str]:
     n = t.value(m[1])
     return [f"GainLife(who: You, amount: {n})", f"Draw(who: You, count: {n})"]
-
-
-@rule(r"~'s controller ((?:loses|gains) \w+ life)")
-def whoever_has_it(t: Text, m: re.Match[str]) -> list[str]:
-    """Any player may activate the ability, so this needn't be "you"."""
-    [does] = t.clause(f"you {m[1].replace('loses', 'lose').replace('gains', 'gain')}")
-    return [does.replace("who: You", "who: Controller(This)", 1)]
 
 
 @last_rule(
@@ -194,15 +99,6 @@ def taken_so_far(t: Text, m: re.Match[str]) -> str:
     return f"DamageTaken({t.player(m[1])})"
 
 
-@more(
-    "condition",
-    r"(?:a|any) player's life total is less than or equal to half their starting life total",
-)
-def halfway(t: Text, m: re.Match[str]) -> str:
-    """Twice as much isn't more than all of it, whichever way a half would be rounded."""
-    return "Exists([Player, Life(Le, Half(of: StartingLife))])"
-
-
 @more("condition", r"that opponent has (more|less) life than another of your opponents")
 def not_the_least(t: Text, m: re.Match[str]) -> str:
     if not re.fullmatch(r"AttacksWith\(who: [^\[]+, whom: \[Opponent\]\)", t.when):
@@ -211,11 +107,6 @@ def not_the_least(t: Text, m: re.Match[str]) -> str:
 
 
 # ---- How many there are ----
-
-
-@more("condition", r"(the number of [^,\"]+?) is (greater|less) than (the number of [^,\"]+)")
-def of_two_numbers(t: Text, m: re.Match[str]) -> str:
-    return f"Compare({t.value(m[1])}, {'Gt' if m[2] == 'greater' else 'Lt'}, {t.value(m[3])})"
 
 
 @more("filters", r"(.+?) you own that (your opponents|an opponent) controls?")
@@ -241,20 +132,6 @@ def left_alone(t: Text, m: re.Match[str]) -> str:
         raise Refused(m[0])
     past = "Attacks(what: [Type(Creature)], whom: [Among(You)])"
     return f"Compare(HowOften(when: {past}, during: Combat), Eq, N(0))"
-
-
-@rule(r"([^.\"]+) for each player being attacked")
-def for_the_attacked(t: Text, m: re.Match[str]) -> list[str]:
-    """[CR 508.6]"""
-    [does] = t.clause(m[1])
-    if not does.startswith("Create(token: ") or "Target(" in does:
-        raise Refused(m[0])
-    hit = 'Exists([Type(Creature), AttackingWhom(Slot("p"))])'
-    noted = 'Note(what: Each([Slot("attacked"), Slot("p")]), slot: "attacked")'
-    return [
-        f'ForEach(what: Players, slot: "p", do: [If(cond: {hit}, then: [{noted}])])',
-        does.replace("Create(", 'Create(count: Count(Slot("attacked")), ', 1),
-    ]
 
 
 @rule(
@@ -289,22 +166,6 @@ def and_destroy_another(t: Text, m: re.Match[str]) -> list[str]:
         raise Refused(m[0])
     t.it = None
     return [*does, f"Destroy({aim(t, f'{m[2] or ""}other target creature')})"]
-
-
-@rule(
-    r"it fights ((?:up to one )?target creature you don't control) with the same (mana value|power|toughness)"
-)
-def its_equal(t: Text, m: re.Match[str]) -> list[str]:
-    if t.it != "Triggering" or t.targets or t.together:
-        raise Refused(m[0])
-    ref = aim(t, m[1])
-    stat = STATS[m[2]]
-    t.targets[-1] = t.targets[-1].replace(
-        "Not(ControlledBy(You))", f"Not(ControlledBy(You)), {stat}(Eq, {stat}(Triggering))", 1
-    )
-    if stat not in t.targets[-1]:
-        raise Refused(m[0])
-    return [f"Fight(Triggering, {ref})"]
 
 
 @more("event", r"~ attacks, blocks, or becomes the target of ([^,\"]+)")
@@ -380,12 +241,6 @@ def of_that_permanent(t: Text, m: re.Match[str]) -> str:
     return t.value("that card's mana value")
 
 
-@rule(r"you (put [^.,\"]+ counters? on an? [^.,\"]+ you control)")
-def you_put(t: Text, m: re.Match[str]) -> list[str]:
-    """After what somebody else does."""
-    return t.clause(m[1])
-
-
 @rule(r"((?:you may )?attach any number of Equipment you control to) it")
 def all_to_it(t: Text, m: re.Match[str]) -> list[str]:
     ref = t.thing("it")
@@ -399,23 +254,13 @@ def all_to_it(t: Text, m: re.Match[str]) -> list[str]:
     return [f"May(then: {listing(does)})"] if may else does
 
 
-@last_rule(
-    r"((?:If [^,\"]+, )?)(you can't [^,\"]+ this turn), (you can't [^,\"]+ this turn), and ([^,\"]+ can't [^,.\"]+ this turn)"
-)
-def three_that_cannot(t: Text, m: re.Match[str]) -> list[str]:
-    does = [f for i in (2, 3, 4) for f in t.clause(m[i])]
-    if not m[1]:
-        return does
-    return [f"If(cond: {t.condition(m[1][3:-2])}, then: {listing(does)})"]
-
-
 @rule(r"shuffle this card into your library from your graveyard")
 def back_from_there(t: Text, m: re.Match[str]) -> list[str]:
     """After "Discard this card" was the cost. If it isn't there, the library is still shuffled.
     [CR 701.24c]"""
     if not t.moved or t.when or t.it is not None:
         raise Refused(m[0])
-    return ["Move(what: Those(Now(This), [In(Graveyard)]), to: Library)", "Shuffle(who: You)"]
+    return [tuck("Those(Now(This), [In(Graveyard)])", "into your library"), "Shuffle(who: You)"]
 
 
 # ---- Names that say nothing ----
@@ -459,20 +304,6 @@ def costs_life(p: Parser, m: re.Match[str]) -> list[str]:
     if len(found) != 1 or not found[0].startswith("MayPlayFrom(") or "paying:" in found[0]:
         raise Refused(m[0])
     return [f"{found[0].rstrip()[:-1].rstrip(', ')}, paying: [Life(ManaValue(This))])"]
-
-
-@line_rule(
-    r"Once during each of your turns, you may cast an? (?:([^.\"]*?) )?spell from your hand by paying life equal to "
-    r"its mana value rather than paying its mana cost\."
-)
-def once_for_life(p: Parser, m: re.Match[str]) -> list[str]:
-    what = [
-        f for f in Text(p).filters(f"{m[1]} card" if m[1] else "card") if not f.startswith("In(")
-    ]
-    return [
-        f"MayPlayFrom(from: Hand, what: {listing([*what, 'Not(Type(Land))'])}, once: true, "
-        "paying: [Life(ManaValue(This))])"
-    ]
 
 
 @line_rule(r"For each (\{[WUBRG]\}) in a cost, you may pay 2 life rather than pay that mana\.")

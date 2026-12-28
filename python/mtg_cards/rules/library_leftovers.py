@@ -5,6 +5,8 @@ from __future__ import annotations
 import re
 
 from ..parse import TOGETHER, Parser, Refused, Text, line_rule, more, rule
+from ..tucking import shuffled_in, tuck
+from ..words import COLOR_NAMES
 from .choices_lone import Table, any_of, as_said, when
 from .choices_solo import token
 from .library_extra import BURIED_THEN, HERS, HOST, SPELL, one_more
@@ -24,7 +26,6 @@ from .library_unique import (
     is_,
 )
 
-COLORS = ("White", "Blue", "Black", "Red", "Green")
 #: What a spell can be. Lands aren't cast.
 SPELL_TYPES = (
     "Artifact",
@@ -75,8 +76,8 @@ def permanents(color: str) -> str:
 COMMON = "AnyOf([{}])".format(
     ", ".join(
         f"AllOf([Is(Target(0), [Color({c})]), Compare({permanents(c)}, Ge, "
-        f"Max([{', '.join(permanents(x) for x in COLORS)}]))])"
-        for c in COLORS
+        f"Max([{', '.join(permanents(x) for x in COLOR_NAMES)}]))])"
+        for c in COLOR_NAMES
     )
 )
 
@@ -134,7 +135,7 @@ LEFT: Table = {
             f'Choose(from: [In(Library), Among({TOP})], slot: "one")',
             f"Move(what: {ONE}, to: Battlefield, face_down: (manifest: true))",
             f'Choose(from: [In(Library), Among({TOP}), Not(Among({ONE}))], min: N(0), slot: "under")',
-            'Move(what: Slot("under"), to: Library, bottom: true)',
+            tuck('Slot("under")', "on the bottom of your library"),
         ],
     ),
     "exile the top three cards of your library face down. You may look at those cards for as long as they remain exiled. Until your "
@@ -165,18 +166,6 @@ LEFT: Table = {
                     next_end(f"Sacrifice(who: You, what: [Among({MADE})])"),
                 ],
                 [f"Move(what: {IT}, to: Graveyard)"],
-            ),
-        ],
-    ),
-    "reveal the top card of your library. If it's a land card, untap ~ and it gets +1/+1 until end of turn": (
-        "",
-        [],
-        [
-            'Note(what: Top(), slot: "it")',
-            f"Reveal(what: {IT})",
-            when(
-                is_(IT, LAND),
-                ["Untap(This)", "Lasting(what: This, does: [Boost(power: N(1), toughness: N(1))])"],
             ),
         ],
     ),
@@ -231,8 +220,7 @@ LEFT: Table = {
         [
             'Note(what: Owner(This), slot: "mine")',
             'Note(what: Owner(Target(0)), slot: "theirs")',
-            "Move(what: Each([This, Target(0)]), to: Library)",
-            'Shuffle(who: Each([Slot("mine"), Slot("theirs")]))',
+            *shuffled_in("Each([This, Target(0)])", 'Each([Slot("mine"), Slot("theirs")])'),
         ],
     ),
     "return up to one target creature card, up to one target Mount card, up to one target Vehicle card, and up to one target "
@@ -407,7 +395,7 @@ LEFT: Table = {
                 [
                     f"AnyOf([Exists([In(Battlefield), Color({c}), ControlledBy(You)]), "
                     f"Happened(when: Casts(who: You, what: [Color({c})]))])"
-                    for c in COLORS
+                    for c in COLOR_NAMES
                 ]
             )
             + ")",
@@ -673,7 +661,7 @@ LEFT: Table = {
             'Move(what: Target(0), to: Exile, slot: "it")',
             f'PutCounters(kind: "discovery", on: {IT})',
             'Note(what: All([In(Exile), HasCounter("discovery")]), slot: "all")',
-            'Rules(rules: [MayPlay(what: Slot("all"), once: true)])',
+            'Rules(rules: [MayPlay(what: Slot("all"), most: 1)])',
         ],
     ),
     "target player exiles all cards from their hand face down. At the beginning of the end step of that player's next turn, that "
@@ -697,7 +685,7 @@ LEFT: Table = {
             'Remember(slot: "turn", value: TurnsTaken(You))',
             "Delayed(ability: (when: Step(step: End, whose: You), "
             'provided: Compare(TurnsTaken(You), Gt, Stored("turn")), '
-            f"body: (effects: [Sacrifice(who: You, what: [Among({MADE})])])))",
+            f"body: (effects: [Sacrifice(who: You, what: [Among({MADE})], count: N(1000))])))",
         ],
     ),
 }
@@ -1132,7 +1120,7 @@ MORE_LINES: dict[str, tuple[str, list[str]]] = {
         [
             'Activated(cost: [Mana("{2}{R}"), Exile(what: [This])], zone: Graveyard, sorcery_speed: true, '
             'body: (effects: [Create(token: CopyOf(of: This), slot: "made"), '
-            + next_end(f"Sacrifice(who: You, what: [Among({MADE})])")
+            + next_end(f"Sacrifice(who: You, what: [Among({MADE})], count: N(1000))")
             + "]))"
         ],
     ),

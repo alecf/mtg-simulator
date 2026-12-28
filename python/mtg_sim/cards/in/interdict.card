@@ -1,0 +1,37 @@
+// Interdict | 3963257f
+(name: "Interdict", mana_cost: "{1}{U}", types: [Instant], abilities: [Spell(targets: [(what: [In(Stack), ActivatedAbility, SourceIs([OneOf([Type(Artifact), Type(Creature), Type(Enchantment), Type(Land)])])])], effects: [Note(what: SourceOf(Target(0)), slot: "it"), Counter(Target(0)), Rules(rules: [Cant(what: Use(Abilities(of: [Among(Slot("it"))], mana: true)))]), Draw(who: You)])])
+
+- countered, and no more this turn
+me hand: Interdict
+me library: Shock
+opp: Triskelion (+1/+1 3); Mind Stone
+start: opp main
+opp activate Triskelion -> me ...
+cast Interdict
+= me life 20
+= me hand Shock
+= Triskelion +1/+1 2
+= opp cant activate Triskelion
+= opp can activate Mind Stone
+to my main
+= opp can activate Triskelion
+
+- mana abilities as well
+me hand: Interdict
+opp: Treetop Village
+start: opp main
+opp activate Treetop Village ...
+cast Interdict
+= opp cant activate Treetop Village
+= Treetop Village isnt Creature
+
+- an ability of a planeswalker, and a spell
+me hand: Interdict
+opp hand: Shock
+opp: Jace Beleren
+start: opp main
+opp cast Shock -> me ...
+= me cant cast Interdict
+resolve
+opp activate Jace Beleren #1 ...
+= me cant cast Interdict

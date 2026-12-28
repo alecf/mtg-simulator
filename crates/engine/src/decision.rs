@@ -3,6 +3,7 @@
 use crate::{
     lethal::Shared,
     pairing::{Pair, Pairing},
+    planes::PlanarFace,
     state::{AbortReason, Game, GameResult, LogEntry, Zone},
     types::{Entity, ManaType, ObjId, PlayerId, Sector},
     words::Word,
@@ -23,6 +24,8 @@ pub enum Reason {
     OpeningHand,
     /// Something they may do instead of saying whether they take a mulligan. [CR 103.5b]
     CouldMulligan,
+    /// Which of several opening hands to keep.
+    KeepHand,
     /// How many times to pay a cost. [CR 603.12a]
     HowOften,
     /// Take an action or pass. [CR 117.1]
@@ -33,6 +36,9 @@ pub enum Reason {
     SpendMana,
     Attackers,
     Blockers,
+    /// Which creatures are put into which pile. An attacking creature stands for each pile, and it is
+    /// chance which of them the pile is for.
+    BlockPiles,
     /// The order in which copies with different targets go on the stack. [CR 707.10d]
     CopyOrder,
     /// Divide combat damage among blockers. [CR 510.1c]
@@ -44,6 +50,8 @@ pub enum Reason {
     BlockWhat,
     /// Whether a blocked creature assigns its damage as though it weren't.
     AsUnblocked,
+    /// Whether a creature assigns its damage to others than it would, or to which one.
+    Elsewhere,
     /// Discard to maximum hand size. [CR 514.1]
     HandSize,
     /// Which mode to choose next, or done. [CR 601.2b, 700.2]
@@ -119,6 +127,8 @@ pub enum Reason {
     AfterRoll,
     /// Which dice to roll again. [CR 706.2b, 706.8b]
     Reroll,
+    /// Which of the rolls never happened. [CR 706.6]
+    IgnoreRoll,
     /// Of coins of which some were won and some lost, or some heads and some tails, one counts:
     /// yes for one that was won, or came up heads. [CR 705.2]
     KeepCoin,
@@ -212,6 +222,8 @@ pub enum Reason {
 pub enum Form {
     /// With its morph or disguise ability. [CR 702.37c, 702.168b]
     FaceDown,
+    /// Face down as a 2/2 creature spell, because an effect says so. [CR 708.2, 708.4]
+    Masked,
     /// As an Aura. [CR 702.103a, 702.103b]
     Bestowed,
     /// As the nth of its other sets of characteristics (`Chars::other`): with its back face up, as
@@ -270,6 +282,12 @@ pub enum Choice {
     },
     /// Pay to end a continuous effect of yours: the nth of those in force. [CR 116.2c]
     EndEffect(usize),
+    /// "You may pay [cost] any time you could cast an instant. If you do, ...": this one of the
+    /// rules of the nth continuous effect in force. [CR 116.2c]
+    Offer {
+        effect: usize,
+        rule: usize,
+    },
     /// Unlock this half of a Room, 0 for the left one, or lock it if it is unlocked. When a player
     /// has priority, it is a special action. [CR 116.2m, 709.5e, 709.5f, 709.5g]
     Door {
@@ -284,6 +302,11 @@ pub enum Choice {
     Special {
         obj: ObjId,
         ability: usize,
+    },
+    /// Keep the cards in their hand from this one, counted from 0, up to but not including that one.
+    Hand {
+        from: usize,
+        to: usize,
     },
     /// Take the action that this ability of a card in the opening hand allows.
     /// [CR 103.6]
@@ -323,6 +346,26 @@ pub enum Choice {
     Reroll {
         die: usize,
         result: i32,
+    },
+    /// Exchange the result of this one of the dice with the base power of this creature, or its base
+    /// toughness, which is `number` now. [CR 701.12g]
+    ExchangeRoll {
+        obj: ObjId,
+        ability: usize,
+        die: usize,
+        result: i32,
+        power: bool,
+        number: i32,
+    },
+    /// Ignore the roll of this one of the dice. [CR 706.6]
+    IgnoreRoll {
+        die: usize,
+        result: i32,
+    },
+    /// Ignore the roll of this one of the planar dice. [CR 706.6, 901.3a]
+    IgnoreFace {
+        die: usize,
+        face: PlanarFace,
     },
     /// Put this one of the player's stickers on something, by position. [CR 123.3]
     Sticker(usize),

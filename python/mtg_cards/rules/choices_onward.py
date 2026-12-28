@@ -6,10 +6,11 @@ from __future__ import annotations
 import re
 
 from ..parse import Parser, Refused, Text, destroyed, line_rule, rule
+from ..tucking import Place, into, shuffled_in, top_or_bottom, tuck
+from ..words import DIES, HITS
 from .choices_lines import (
     CARDS,
     CREATURE,
-    DIES,
     ENTERS,
     HAND,
     IT,
@@ -20,7 +21,7 @@ from .choices_lines import (
     rules,
     some,
     triggered,
-)  # fmt: skip
+)
 from .choices_lone import Table, any_of, as_said, when
 from .choices_solo import token
 
@@ -30,7 +31,6 @@ STEP = "Step(step: {0}, whose: {1})"
 MY_UPKEEP, MY_END, MY_COMBAT = (STEP.format(s, "You") for s in ("Upkeep", "End", "BeginCombat"))
 ANY_END = STEP.format("End", "Players")
 ATTACKS = "Attacks(what: [This])"
-HITS = "Damage(source: [This], to: [Player], combat: true)"
 STAY = ", until: Forever"
 HASTY = "does: [Gain([Keyword(Haste)])]"
 EXILED = 'Linked("exiled")'
@@ -232,7 +232,7 @@ LINES: dict[str, list[str]] = {
         activated(
             'Mana("{5}"), Tap, Exile(what: [This])',
             'RollDice(sides: 10, slot: "roll")',
-            'Move(what: Target(0), to: Library, beneath: Stored("roll"))',
+            into("Target(0)", Place("Library", beneath='Stored("roll")')),
             targets="(what: [OneOf([Type(Artifact), Type(Creature), Type(Planeswalker)])])",
             more="sorcery_speed: true, ",
         )
@@ -484,8 +484,7 @@ LINES: dict[str, list[str]] = {
             'Move(what: Target(0), to: Exile, slot: "it")',
             f'PutCounters(kind: "hit", on: Those({IT}, [In(Exile)]))',
             when(some(f"All([{HIT}])", "N(3)"), ["LoseGame(TriggeringOther)"]),
-            "Move(what: This, to: Library)",
-            "Shuffle(who: Owner(This))",
+            *shuffled_in("This", "Owner(This)"),
             targets=f"(what: [{CREATURE}, ControlledBy(TriggeringOther)])",
         )
     ],
@@ -772,24 +771,6 @@ def whole_line(p: Parser, m: re.Match[str]) -> list[str]:
 
 PARTS: Table = {
     # Empty the Laboratory
-    "sacrifice X Zombies, then reveal cards from the top of your library until you reveal a number of Zombie creature cards equal to "
-    "the number of Zombies sacrificed this way. Put those cards onto the battlefield and the rest on the bottom of your library in a "
-    "random order": (
-        "",
-        [],
-        [
-            'Sacrifice(who: You, what: [Subtype("Zombie")], count: X, slot: "gone")',
-            when(
-                some('Slot("gone")'),
-                [
-                    f'Note(what: TopUntil(of: You, what: [{CREATURE}, Subtype("Zombie")], count: Count(Slot("gone"))), slot: "all")',
-                    'Reveal(what: Slot("all"))',
-                    f'Move(what: Those(Slot("all"), [{CREATURE}, Subtype("Zombie")]), to: Battlefield)',
-                    'Move(what: Those(Slot("all"), [In(Library)]), to: Library, bottom: true, random: true)',
-                ],
-            ),
-        ],
-    ),
     # Sorceress's Schemes
     "return target instant or sorcery card from your graveyard or exiled card with flashback you own to your hand. Add {R}": (
         "",
@@ -803,6 +784,7 @@ PARTS: Table = {
         "",
         [],
         [
+            'Did(act: Pile, who: You)',
             *(
                 f'Move(what: Top(count: N(3)), to: Exile, face_down: (), slot: "{pile}")'
                 for pile in ("one", "two")
@@ -830,8 +812,7 @@ PARTS: Table = {
         [],
         [
             'Note(what: All([In(Battlefield)]), slot: "old")',
-            'Move(what: Slot("old"), to: Library)',
-            "Shuffle(who: Players)",
+            *shuffled_in('Slot("old")', "Players"),
             'Note(what: Each([]), slot: "top")',
             'ForEach(what: Players, slot: "p", do: ['
             + one_more("top", 'Top(of: Slot("p"), count: Count(Those(Slot("old"), [OwnedBy(Slot("p"))])))')
@@ -839,7 +820,7 @@ PARTS: Table = {
             'Reveal(what: Slot("top"))',
             'Move(what: Those(Slot("top"), [OneOf([Type(Artifact), Type(Creature), Type(Land)])]), to: Battlefield, under: Owner)',
             'Move(what: Those(Slot("top"), [In(Library), Type(Enchantment)]), to: Battlefield, under: Owner)',
-            'Move(what: Those(Slot("top"), [In(Library)]), to: Library, bottom: true)',
+            tuck('Those(Slot("top"), [In(Library)])', "on the bottom of their library"),
         ],
     ),
     # Irencrag Feat
@@ -873,7 +854,7 @@ PARTS: Table = {
         "",
         ["(what: [OneOf([AllOf([In(Stack), Spell]), AllOf([In(Battlefield), Not(Type(Land))]), In(Graveyard)])])"],
         [
-            "May(who: Owner(Target(0)), then: [Move(what: Target(0), to: Library)], or_else: [Move(what: Target(0), to: Library, bottom: true)])"
+            top_or_bottom("Target(0)", "Owner(Target(0))")
         ],
     ),
     # Red Sun's Twilight
@@ -937,23 +918,7 @@ PARTS: Table = {
         ],
     ),
     # Dewdrop Cure
-    "return up to two target creature cards each with mana value 2 or less from your graveyard to the battlefield. If the gift was "
-    "promised, instead return up to three target creature cards each with mana value 2 or less from your graveyard to the battlefield": (
-        "",
-        [f'(what: [{YARD}, {CREATURE}, ManaValue(Le, N(2))], min: N(0), max: If(Paid("Gift"), N(3), N(2)))'],
-        ["Move(what: Target(0), to: Battlefield)"],
-    ),
     # Blood for Bones
-    "return a creature card from your graveyard to the battlefield, then return another creature card from your graveyard to your hand": (
-        "",
-        [],
-        [
-            f'Choose(from: [{YARD}, {CREATURE}], slot: "one")',
-            'Move(what: Slot("one"), to: Battlefield)',
-            f'Choose(from: [{YARD}, {CREATURE}, Not(Among(Slot("one")))], slot: "two")',
-            'Move(what: Slot("two"), to: Hand)',
-        ],
-    ),
 }  # fmt: skip
 
 

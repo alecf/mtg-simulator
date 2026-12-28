@@ -43,7 +43,7 @@ impl Game {
         self.frames.push(Frame::Run(f));
         // Abilities aren't represented by cards, so they cease to exist. [CR 725.1b, 725.2b]
         let exiled = self.stack.iter().rev().map(|o| match self.obj(*o).kind {
-            ObjKind::Ability(_) => Event::Cease { obj: *o },
+            ObjKind::Ability(_) => Event::Cease { obj: *o, resolved: false },
             _ => simple_move(*o, Zone::Exile, MoveCause::Effect),
         });
         let exiled = exiled.collect();
@@ -97,7 +97,7 @@ impl Game {
             return None;
         }
         let all = self.working(&[Has::ChoosesCombat]).filter(|w| match w.ability {
-            Ability::ChoosesCombat { attacks, blocks } => {
+            Ability::ChoosesCombat { attacks, blocks, .. } => {
                 if reason == Reason::Attackers {
                     *attacks
                 } else {
@@ -108,7 +108,9 @@ impl Game {
         });
         let since =
             |w: &Working| w.lasting.map_or_else(|| self.obj(w.source).timestamp, |e| e.timestamp);
-        all.map(|w| (since(&w), w.you)).max_by_key(|x| x.0).map(|x| x.1)
+        let last = all.max_by_key(since)?;
+        let Ability::ChoosesCombat { who, .. } = last.ability else { return None };
+        self.ref_players(who, &last.scope()).first().copied()
     }
     /// This player's turn begins. Whoever was to control them does now, until the next turn
     /// begins: the last one, if there are several. [CR 724.1, 724.1a, 724.1b]
@@ -122,7 +124,7 @@ impl Game {
         let (now, later) = self.afterwards.iter().partition(|p| team.contains(p));
         self.afterwards = later;
         for player in now {
-            self.turn.extra.push(ExtraTurn { player, skips: vec![], with: vec![] });
+            self.turn.extra.push(ExtraTurn { player, skips: vec![], with: vec![], rules: vec![] });
         }
     }
     /// Who controls another player sees what that player sees in the game, and then knows it.

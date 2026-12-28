@@ -1,0 +1,17 @@
+// Hollow Warrior | b67c070e
+// parts: 2
+(name: "Hollow Warrior", mana_cost: "{4}", types: [Artifact, Creature], subtypes: ["Golem", "Warrior"], power: 4, toughness: 4, abilities: [AttackCost(what: [This], cost: [TapUntapped(what: [Type(Creature), ControlledBy(You), Not(ChosenToAttack), Not(ChosenToBlock)])]), BlockCost(what: [This], cost: [TapUntapped(what: [Type(Creature), ControlledBy(You), Not(ChosenToAttack), Not(ChosenToBlock)])])])
+
+- another creature is tapped
+me: Hollow Warrior; Memnite
+attack Hollow Warrior
+= opp life 16
+= Memnite tapped
+
+- as it blocks
+opp: Hill Giant
+me: Hollow Warrior; Memnite (sick)
+start: opp main
+opp attack Hill Giant | Hollow Warrior blocks Hill Giant
+= opp graveyard Hill Giant
+= Memnite tapped

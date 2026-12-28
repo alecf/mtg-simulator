@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import re
 
-from ..parse import Refused, Text, count_at_once, listing, rule
+from ..parse import Refused, Text, listing, rule
 from .library import first_rule
 from .triggers_delayed import TIME, done, kept, time
 from .triggers_waiting import waits
@@ -44,47 +44,6 @@ def not_lost(t: Text, m: re.Match[str]) -> list[str]:
     done(t)
     return [
         f"Rules(rules: [Replace(would: LoseGame(who: You), next: Time, does: [Do({listing(does)})])])"
-    ]
-
-
-@first_rule(
-    r"(destroy all [^.\"]+)\. For each creature that died this way, (that player creates [^.\"]+)"
-)
-def for_each_that_died(t: Text, m: re.Match[str]) -> list[str]:
-    """Not for one that went somewhere else than to a graveyard. [CR 700.4]"""
-    found = t.effects(f"{m[1]}. For each creature destroyed this way, {m[2]}.")
-    gone = re.compile(
-        r'Those\((Slot\("[^"]+"\)), \[Type\(Creature\), Not\(Among\(All\(\[Among\(\1\)\]\)\)\)\]\)'
-    )
-    each = re.compile(r'Not\(Exists\(\[In\(Battlefield\), Among\((Slot\("[^"]+"\))\)\]\)\)')
-    if len(gone.findall(listing(found))) + len(each.findall(listing(found))) != 1:
-        raise Refused(m[0])
-    there = r"Those(Now(\1), [In(Graveyard)])"
-    return [each.sub(f"Is({there}, [])", gone.sub(there, e)) for e in found]
-
-
-@first_rule(r"whenever you attack this turn, ([^.\"]+ to) that creature")
-def at_the_target(t: Text, m: re.Match[str]) -> list[str]:
-    """That creature is the one chosen before: attacking isn't about a single one."""
-    one = t.thing("that creature")
-    u = Text(t.cards, slots=t.slots)
-    when = u.event("you attack")
-    u.when = when
-    count_at_once(u, when)
-    if u.provided or u.works_in or u.per_turn:
-        raise Refused(m[0])
-    slot = u.new_slot()
-    body = u.body(f"{m[1]} any target.")
-    aim = "targets: [(what: [AnyTarget])], "
-    if aim not in body or body.count("Target(0)") != 1:
-        raise Refused(f"what it does: {body}")
-    body = body.replace(aim, "").replace("Target(0)", f'Slot("{slot}")')
-    t.slots = u.slots
-    done(t)
-    how = "together: true, " if u.together else ""
-    return [
-        f'Note(what: {one}, slot: "{slot}")',
-        f"Delayed(this_turn: true, ability: (when: {when}, {how}body: {body}))",
     ]
 
 
