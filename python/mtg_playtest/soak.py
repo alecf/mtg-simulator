@@ -115,7 +115,7 @@ def known() -> dict[str, Json]:
 def sides(name: str) -> list[Json]:
     """The card and what else it can be."""
     c = known()[name]
-    return [c, *(c.get("other") or {}).get("each", [])]
+    return [c, *(s for s in (c.get("other") or {}).values() if "abilities" in s)]
 
 
 def mark(name: str) -> str:
@@ -124,11 +124,11 @@ def mark(name: str) -> str:
 
 
 def since(rev: str) -> list[str]:
-    """The cards that are new since then, and those that weren't written by hand and are different."""
+    """The cards that are new or different since then."""
 
-    def show(what: str) -> str:
+    def git(*what: str) -> str:
         how = {"cwd": ROOT, "capture_output": True, "text": True, "check": True}
-        return subprocess.run(["git", "show", f"{rev}:{what}"], **how).stdout  # type: ignore[call-overload, no-any-return]
+        return subprocess.run(["git", *what], **how).stdout  # type: ignore[call-overload, no-any-return]
 
     def rows(text: str) -> dict[str, str]:
         found = {}
@@ -137,15 +137,14 @@ def since(rev: str) -> list[str]:
                 found[json.loads(f'"{m[1]}"')] = line
         return found
 
-    before = rows(show("python/mtg_sim/library.ron"))
+    before = rows(git("show", f"{rev}:python/mtg_sim/library.ron"))
     now = rows((ROOT / "python/mtg_sim/library.ron").read_text(encoding="utf-8"))
-    files = set(show("python/mtg_sim/cards").splitlines())
-    by_hand = {p.name for p in library.files()} & files
+    differ = {Path(f).name for f in git("diff", "--name-only", rev, "--", "python/mtg_sim/cards").splitlines()}  # fmt: skip
     changed = [n for n, line in now.items() if before.get(n) != line]
     written = [
         library.parse_card(p.read_text(encoding="utf-8")).name
         for p in library.files()
-        if p.name not in by_hand
+        if p.name in differ
     ]
     can_play = set(mtg_sim.card_names())
     return [n for n in dict.fromkeys([*changed, *written]) if n in can_play]
@@ -204,6 +203,20 @@ def stays(name: str) -> bool:
     return bool(PERMANENT & set(c["types"])) and "Aura" not in c.get("subtypes", [])
 
 
+def turned(name: str) -> list[Permanent]:
+    """The same with its back up, if that can begin on the battlefield: few games get that far."""
+    back = (known()[name].get("other") or {}).get("Back")
+    if (
+        not back
+        or not stays(name)
+        or not PERMANENT & set(back["types"])
+        or "Aura" in back.get("subtypes", [])
+    ):
+        return []
+    counters = {"loyalty": 20} if "Planeswalker" in back["types"] else {}
+    return [Permanent(name, transformed=True, counters=counters)]
+
+
 def used_for_long(name: str) -> Permanent:
     """The same after many turns: a planeswalker that can do anything, and counters of the kinds that
     the card talks about."""
@@ -238,6 +251,7 @@ def position(names: Sequence[str], scene: int) -> Position:
         leader = ["Isamaru, Hound of Konda"]
     if scene % 3 != 1:  # In the others everything has to be cast.
         mine += map(used_for_long, there) if scene >= 3 else there
+        mine += [p for n in names if scene for p in turned(n)]
     if scene % 3 == 2:
         yours += there
     stock = [
@@ -266,13 +280,19 @@ def position(names: Sequence[str], scene: int) -> Position:
         (20, 20),
     ][scene % 9]
     poor = scene % 9 == 7
+    # Few cards need these, and they make games slower to save.
+    text = json.dumps([known()[n] for n in names])
+    fun = (
+        dict.fromkeys(mtg_sim.attraction_names(), 1) if re.search("Attraction|Visit", text) else {}
+    )
+    sheets = mtg_sim.sticker_sheet_names()[:3] if re.search("[Ss]ticker|ticket", text) else []
     hand = (
         [] if poor else [*SPELLS, *(deeds[:3] if scene else []), *needs[:4], *more[-3:], "Forest"]
     )
     return Position(
         [
             Side(mine, hand=[*names, *names, *hand], life=life[0],
-                 library=mtg_sim.DeckWithSideboard(piles, commanders=leader),
+                 library=mtg_sim.DeckWithSideboard(piles, "", fun, sheets, leader),
                  graveyard=[] if poor else [*GRAVE, *names, *more[:2]],
                  counters={} if poor else {"energy": 6}),
             Side(yours, hand=[*names, *SPELLS, *deeds[3:]], library=piles, graveyard=[*GRAVE, *names], life=life[1]),
