@@ -14,7 +14,6 @@ ENTERS = "Moves(what: [This], to: Battlefield)"
 #: Not the ability that is resolving.
 OTHERS = 'Not(Where(IsResolving(Slot("candidate"))))'
 LOCKED = 'Where(Compare(UnlockedDoors(Slot("candidate")), Lt, N(2)))'
-DIES = "Moves(what: [This], from: Battlefield, to: Graveyard)"
 
 
 def aim(t: Text, target: str) -> None:

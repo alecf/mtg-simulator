@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 
 from ..parse import COUNTERS, MANY, Refused, Text, abilities_in, listing, more, rule
+from ..words import STATS
 
 # ---- What one of several players has done ----
 
@@ -94,7 +95,6 @@ def so_often_activated(t: Text, m: re.Match[str]) -> str:
 
 #: "That spell's mana value", "it has mana value".
 IT = r"(it|that (?:spell|card|permanent|creature|artifact|land))"
-STAT = {"mana value": "ManaValue", "power": "Power", "toughness": "Toughness"}
 
 
 def one(t: Text, p: str, was: bool) -> str:
@@ -110,7 +110,7 @@ def its_number(t: Text, m: re.Match[str]) -> str:
         raise Refused(m[0])
     cmp, n = t.how_many(m[5])
     which = one(t, m[1], "had" in m[0] or "was" in m[0])
-    return f"Compare({STAT[m[3]]}({which}), {cmp}, {n})"
+    return f"Compare({STATS[m[3]]}({which}), {cmp}, {n})"
 
 
 @rule(rf"if ({IT}(?:'s| is| has| was| had).+?), ([^.]+)")

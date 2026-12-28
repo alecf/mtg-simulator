@@ -26,6 +26,7 @@ from ..parse import (
     number,
     one_of,
 )
+from ..words import STATS
 
 NTH = {"first": 1, "second": 2, "third": 3, "fourth": 4, "fifth": 5, "sixth": 6, "seventh": 7,
        "eighth": 8, "ninth": 9, "tenth": 10, "eleventh": 11, "twelfth": 12}  # fmt: skip
@@ -704,9 +705,6 @@ def of_adventure(t: Text, m: re.Match[str]) -> list[str]:
 @of_spell(r"with (?:\{X\} in its mana cost|a mana cost that contains \{X\})")
 def of_x(t: Text, m: re.Match[str]) -> list[str]:
     return ["HasX"]
-
-
-STATS = {"power": "Power", "toughness": "Toughness", "mana value": "ManaValue"}
 
 
 @of_spell(rf"with ({'|'.join(STATS)}) (\d+)(?: or (less|greater))?")

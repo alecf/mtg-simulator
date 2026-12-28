@@ -6,7 +6,8 @@ from __future__ import annotations
 import re
 
 from ..parse import COUNTERS, NUM, PLAIN, Refused, Text, all_of, more, one_of
-from .effects_values import ONES, STAT, STATS, one
+from ..words import STATS
+from .effects_values import ONES, STAT, one
 
 HOW = {
     "less than or equal to": "Le", "greater than or equal to": "Ge", "less than": "Lt",
