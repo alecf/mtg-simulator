@@ -32,8 +32,3 @@ def all_given_away(t: Text, m: re.Match[str]) -> list[str]:
         'Choose(from: [Opponent], slot: "player")',
         f'Lasting(what: {them}, does: [Control(Slot("player"))], until: Forever)',
     ]
-
-
-@rule(r"the player to your (left|right) gains control of ~")
-def goes_around(t: Text, m: re.Match[str]) -> list[str]:
-    return [f"Lasting(what: This, does: [Control({m[1].title()}Of(You))], until: Forever)"]

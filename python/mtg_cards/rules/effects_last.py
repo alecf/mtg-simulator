@@ -24,22 +24,6 @@ def that_very(t: Text, m: re.Match[str]) -> list[str]:
     return t.effects(f"{m[1]}that {m[2]}{m[3]}.")
 
 
-@last_rule(
-    r"you ((?:put|remove|create|return|untap|tap|exile|destroy|attach|copy|double|move|goad) [^\"]+)"
-)
-def you_do(t: Text, m: re.Match[str]) -> list[str]:
-    """ "... loses 1 life and you put a counter on ~": nobody else does it."""
-    if re.search(r"\. |, then ", m[1]):
-        raise Refused(m[0])
-    t.subject = None
-    return t.clause(m[1])
-
-
-@last_rule(r"(that player may [^.\"]+)\. If (?:the|that) player (does|doesn't), ([^\"]+)")
-def the_same_player(t: Text, m: re.Match[str]) -> list[str]:
-    return t.clause(f"{m[1]}. If they {'do' if m[2] == 'does' else "don't"}, {m[3]}")
-
-
 @rule(r"creatures you control can't attack thou this turn")
 def not_me(t: Text, m: re.Match[str]) -> list[str]:
     """ "Creatures they control can't attack you", as it is once what they do is said of "you"."""

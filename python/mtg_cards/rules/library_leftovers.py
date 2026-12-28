@@ -168,18 +168,6 @@ LEFT: Table = {
             ),
         ],
     ),
-    "reveal the top card of your library. If it's a land card, untap ~ and it gets +1/+1 until end of turn": (
-        "",
-        [],
-        [
-            'Note(what: Top(), slot: "it")',
-            f"Reveal(what: {IT})",
-            when(
-                is_(IT, LAND),
-                ["Untap(This)", "Lasting(what: This, does: [Boost(power: N(1), toughness: N(1))])"],
-            ),
-        ],
-    ),
     "tap target creature. Its controller mills two cards. That creature doesn't untap during its controller's next untap step": (
         "",
         [f"(what: [{CREATURE}])"],

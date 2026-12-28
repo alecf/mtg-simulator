@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from ..parse import COUNTERS, NUM, Refused, Text, more, rule
+from ..parse import COUNTERS, Refused, Text, more, rule
 
 #: What counters are taken from or put on: one thing.
 ONE = r"~|it|that creature|that permanent|(?:up to one )?(?:another |a second )?target [^.,\"]+?"
@@ -40,17 +40,6 @@ def one(t: Text, p: str) -> str:
 # ---- Counters of kinds that are chosen ----
 
 
-@rule(rf"(you may )?remove (up to )?(an?|X|{NUM}) counters? from ({ONE})")
-def remove_some(t: Text, m: re.Match[str]) -> list[str]:
-    """Who controls the effect chooses which. [CR 122.1]"""
-    if m[1] and re.search(r"\btarget\b", m[4]) and "up to one" in m[4]:
-        raise Refused(m[0])
-    ref = one(t, m[4])
-    n = "N(1)" if m[3] in ("a", "an") else t.amount(m[3])
-    does = f"RemoveCounters(count: {n}, from: {ref}{', up_to: true' if m[2] else ''})"
-    return [f"May(then: [{does}])" if m[1] else does]
-
-
 @rule(rf"(you may )?move (a|any number of)( {COUNTERS})? counters? from ({ONE}) onto ({ONE})")
 def move_some(t: Text, m: re.Match[str]) -> list[str]:
     """Nothing happens if one of the two is gone. [CR 122.5]"""
@@ -64,19 +53,6 @@ def move_some(t: Text, m: re.Match[str]) -> list[str]:
         all_ = f'Counters("{m[3].strip()}", {here})' if m[3] else f"AllCounters({here})"
         does = f"MoveCounters({kind}count: {all_}, from: {here}, onto: {there}, up_to: true)"
     return [f"May(then: [{does}])" if m[1] else does]
-
-
-# ---- Extra turns ----
-
-
-@rule(
-    r"take an extra turn after this one\. At the beginning of that turn's end step, you lose the game"
-)
-def last_turn(t: Text, m: re.Match[str]) -> list[str]:
-    """It is that turn's, even if others are added before it. [CR 500.7]"""
-    return [
-        "ExtraTurn(with: [(when: Step(step: End, whose: Players), body: (effects: [LoseGame(You)]))])"
-    ]
 
 
 # ---- About each candidate ----
@@ -162,12 +138,3 @@ def all_like_one(t: Text, m: re.Match[str]) -> list[str]:
         'Choose(from: [Type(Creature)], slot: "model")',
         'BecomeCopy(what: Target(0), of: Slot("model"), until: EndOfTurn)',
     ]
-
-
-@rule(r"any number of target players each discard a number of cards equal to (the [^.,]+)")
-def all_discard(t: Text, m: re.Match[str]) -> list[str]:
-    n = t.value(m[1])
-    (draw,) = t.clause("any number of target players each draw a card")
-    if draw != "Draw(who: Target(0))":
-        raise Refused(m[0])
-    return [f"Discard(who: Target(0), count: {n})"]

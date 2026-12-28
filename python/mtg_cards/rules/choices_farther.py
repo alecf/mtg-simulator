@@ -738,12 +738,6 @@ PARTS: Table = {
         ],
     ),
     # Heretic's Punishment
-    "choose any target, then mill three cards. ~ deals damage to that permanent or player equal to the greatest mana value among the milled "
-    "cards": (
-        "",
-        ["(what: [AnyTarget])"],
-        ['Mill(who: You, count: N(3), slot: "gone")', 'Damage(to: Target(0), amount: Highest(ManaValue, Slot("gone")))'],
-    ),
     # Deadly Complication
     "put a +1/+1 counter on target suspected creature you control. You may have it become no longer suspected": (
         "",
@@ -839,12 +833,6 @@ PARTS: Table = {
         ],
     ),
     # Aether Burst
-    "return up to X target creatures to their owners' hands, where X is one plus the number of cards named ~ in all graveyards as you cast this "
-    "spell": (
-        "",
-        [f'(what: [{CREATURE}], min: N(0), max: Sum([N(1), Count(All([In(Graveyard), Named("Aether Burst")]))]))'],
-        ["Move(what: Target(0), to: Hand)"],
-    ),
     # Sewers of Estark
     "choose target creature. If it's attacking, it can't be blocked this turn. If it's blocking, prevent all combat damage that would be dealt this "
     "combat by it and each creature it's blocking": (

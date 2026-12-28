@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from mtg_cards.parse import MADE, NUM, Parser, Refused, Text, line_rule, listing, more, number, rule
+from mtg_cards.parse import NUM, Parser, Refused, Text, line_rule, listing, more, number, rule
 
 from .statics_more import noted
 
@@ -88,20 +88,6 @@ def gives_or_loses(t: Text, m: re.Match[str]) -> list[str]:
     ]
 
 
-@rule(r"for each creature, its controller sacrifices it unless they pay (X|\d+) life")
-def killing_wave(t: Text, m: re.Match[str]) -> list[str]:
-    """What isn't paid for is sacrificed at the same time. [CR 101.4]"""
-    n = t.amount(m[1])
-    unpaid = one_more("unpaid", 'Slot("c")')
-    each = f'MayPay(who: Slot("p"), cost: [Life({n})], or_else: [{unpaid}])'
-    whose = 'All([Type(Creature), ControlledBy(Slot("p"))])'
-    return [
-        nobody("unpaid"),
-        f'ForEach(what: Players, slot: "p", do: [ForEach(what: {whose}, slot: "c", do: [{each}])])',
-        f'Sacrifice(who: Players, what: [Among(Slot("unpaid"))], count: {ALL})',
-    ]
-
-
 # ---- Into libraries ----
 
 
@@ -124,20 +110,6 @@ def warped(t: Text, m: re.Match[str]) -> list[str]:
     ]
 
 
-@rule(
-    r"the owner of (target [^.]+?) shuffles it into their library\. "
-    r"Then that player discovers X, where X is its mana value"
-)
-def shuffled_for_discovery(t: Text, m: re.Match[str]) -> list[str]:
-    alone(t, m)
-    what = t.thing(m[1])
-    return [
-        f"Move(what: {what}, to: Library)",
-        f"Shuffle(who: Owner({what}))",
-        f"Act(act: Discover, who: Owner({what}), count: ManaValue({what}))",
-    ]
-
-
 @rule(r"search your library for a card, then shuffle and put that card third from the top")
 def third_from_top(t: Text, m: re.Match[str]) -> list[str]:
     slot = t.new_slot()
@@ -145,31 +117,6 @@ def third_from_top(t: Text, m: re.Match[str]) -> list[str]:
         f'Search(slot: "{slot}")',
         f'Shuffle(except: Slot("{slot}"))',
         f'Move(what: Slot("{slot}"), to: Library, nth: 3)',
-    ]
-
-
-@rule(r"search your library for up to X cards, put those cards into your hand, then shuffle")
-def up_to_x_cards(t: Text, m: re.Match[str]) -> list[str]:
-    slot = t.new_slot()
-    return [
-        f'Search(max: {t.x()}, slot: "{slot}")',
-        f'Move(what: Slot("{slot}"), to: Hand)',
-        "Shuffle()",
-    ]
-
-
-@rule(
-    r"search your library and graveyard for five cards and exile the rest\. "
-    r"Put the chosen cards on top of your library in any order"
-)
-def the_last_five(t: Text, m: re.Match[str]) -> list[str]:
-    slot = t.new_slot()
-    rest = f'OwnedBy(You), Not(Among(Slot("{slot}")))'
-    return [
-        f'Search(zones: [Library, Graveyard], max: N(5), slot: "{slot}")',
-        f"Move(what: All([OneOf([In(Library), In(Graveyard)]), {rest}]), to: Exile)",
-        f'Move(what: Slot("{slot}"), to: Library, slot: "{slot}")',
-        f'Arrange(Slot("{slot}"))',
     ]
 
 
@@ -192,20 +139,6 @@ def spiral(t: Text, m: re.Match[str]) -> list[str]:
 # ---- From graveyards ----
 
 
-@rule(
-    r"each player exiles all (artifact|creature|enchantment) cards from their graveyard, then sacrifices all "
-    r"(artifact|creature|enchantment)s they control, then puts all cards they exiled this way onto the battlefield"
-)
-def traded_places(t: Text, m: re.Match[str]) -> list[str]:
-    kind = f"Type({m[1].title()})"
-    slot = t.new_slot()
-    return [
-        f'Move(what: All([{kind}, In(Graveyard)]), to: Exile, slot: "{slot}")',
-        f"Sacrifice(who: Players, what: [Type({m[2].title()})], count: {ALL})",
-        f'Move(what: Slot("{slot}"), to: Battlefield, under: Owner)',
-    ]
-
-
 @rule(r"put up to X (.+?) cards from your hand and/or graveyard onto the battlefield( tapped)?")
 def from_both(t: Text, m: re.Match[str]) -> list[str]:
     slot = t.new_slot()
@@ -214,22 +147,6 @@ def from_both(t: Text, m: re.Match[str]) -> list[str]:
     return [
         f'Choose(from: {listing(what)}, min: N(0), max: {t.x()}, slot: "{slot}")',
         f'Move(what: Slot("{slot}"), to: Battlefield{tapped})',
-    ]
-
-
-@rule(
-    r"sacrifice any number of (artifacts, enchantments, and/or tokens)\. "
-    r"Return that many creature cards from your graveyard to the battlefield"
-)
-def conquest(t: Text, m: re.Match[str]) -> list[str]:
-    a, b, c = (t.new_slot() for _ in range(3))
-    what = "[OneOf([Type(Artifact), Type(Enchantment), Token]), ControlledBy(You)]"
-    n = f'Count(Slot("{b}"))'
-    return [
-        f'Choose(from: {what}, min: N(0), max: {ALL}, slot: "{a}")',
-        f'Sacrifice(who: You, what: [Among(Slot("{a}"))], count: {ALL}, slot: "{b}")',
-        f'Choose(from: [Type(Creature), In(Graveyard), OwnedBy(You)], min: {n}, max: {n}, slot: "{c}")',
-        f'Move(what: Slot("{c}"), to: Battlefield)',
     ]
 
 
@@ -247,104 +164,9 @@ def storm(t: Text, m: re.Match[str]) -> list[str]:
     ]
 
 
-@rule(
-    r"put one, two, or three target (creature) cards from graveyards onto the battlefield under your control\. "
-    r"Each of them enters with an additional -1/-1 counter on it"
-)
-def aberrant(t: Text, m: re.Match[str]) -> list[str]:
-    alone(t, m)
-    t.targets.append(f"(what: [Type({m[1].title()}), In(Graveyard)], max: N(3))")
-    t.players.append(False)
-    return ['Move(what: Target(0), to: Battlefield, under: You, counters: [("-1/-1", N(1))])']
-
-
-@rule(
-    r"return (target [^.]+? card from your graveyard) to the battlefield with an? (\w+) counter and an? (\w+) counter on it"
-)
-def with_two_counters(t: Text, m: re.Match[str]) -> list[str]:
-    alone(t, m)
-    [found] = t.clause(f"return {m[1]} to the battlefield")
-    kinds = f'counters: [("{m[2]}", N(1)), ("{m[3]}", N(1))]'
-    if not found.startswith("Move(") or "counters" in found:
-        raise Refused(m[0])
-    return [f"{found[:-1]}, {kinds})"]
-
-
-@rule(
-    r"put onto the battlefield under your control (all creature cards in all graveyards that were put there from the battlefield this turn)"
-)
-def encore(t: Text, m: re.Match[str]) -> list[str]:
-    died = "Happened(when: Moves(from: Battlefield, to: Graveyard))"
-    return [
-        f"Move(what: All([Type(Creature), In(Graveyard), {died}]), to: Battlefield, under: You)"
-    ]
-
-
-@rule(
-    r"each player returns to the battlefield all artifact, creature, enchantment, and land cards in their graveyard "
-    r"that were put there from the battlefield this turn"
-)
-def sunrise(t: Text, m: re.Match[str]) -> list[str]:
-    died = "Happened(when: Moves(from: Battlefield, to: Graveyard))"
-    kinds = "OneOf([Type(Artifact), Type(Creature), Type(Enchantment), Type(Land)])"
-    return [f"Move(what: All([{kinds}, In(Graveyard), {died}]), to: Battlefield, under: Owner)"]
-
-
-@rule(r"put (target) face-up exiled card into its owner's graveyard")
-def pulled(t: Text, m: re.Match[str]) -> list[str]:
-    alone(t, m)
-    t.targets.append("(what: [In(Exile), Not(FaceDown)])")
-    t.players.append(False)
-    return ["Move(what: Target(0), to: Graveyard)"]
-
-
-# ---- Extra turns ----
-
-
-@rule(
-    r"take an extra turn after this one\. At the beginning of that turn's end step, you lose the game"
-)
-def last_chance(t: Text, m: re.Match[str]) -> list[str]:
-    end = "(when: Step(step: End, whose: You), body: (effects: [LoseGame(You)]))"
-    return [f"ExtraTurn(with: [{end}])"]
-
-
 # ---- All or most of them ----
 
 
-@rule(
-    r"each opponent chooses a permanent they control of each permanent type and sacrifices the rest"
-)
-def one_of_each(t: Text, m: re.Match[str]) -> list[str]:
-    who = 'ControlledBy(Slot("p"))'
-    kept = [f"kept {i}" for i in range(len(PERMANENT))]
-    each = [
-        f'Choose(who: Slot("p"), from: [Type({k}), {who}], slot: "{s}")'
-        for k, s in zip(PERMANENT, kept, strict=True)
-    ]
-    slots = ", ".join(f'Slot("{s}")' for s in ("chosen", *kept))
-    each.append(f'Note(what: Each([{slots}]), slot: "chosen")')
-    return [
-        f'ForEach(what: Opponents, slot: "p", do: {listing(each)})',
-        f'Sacrifice(who: Opponents, what: [Not(Among(Slot("chosen")))], count: {ALL})',
-    ]
-
-
-@rule(r"(create X [^.]+? creature tokens)\. If X is (\d+) or more, destroy all other creatures")
-def coup(t: Text, m: re.Match[str]) -> list[str]:
-    [made] = t.clause(m[1])
-    if not made.startswith("Create(") or "slot:" in made:
-        raise Refused(m[0])
-    others = 'Destroy(All([Type(Creature), Not(Among(Slot("made")))]))'
-    return [
-        f'{made[:-1]}, slot: "made")',
-        f"If(cond: Compare({t.x()}, Ge, N({m[2]})), then: [{others}])",
-    ]
-
-
-@rule(
-    r"exile all creatures\. (Incubate|Empower Jace) X, where X is the number of creatures exiled this way"
-)
 def fallen(t: Text, m: re.Match[str]) -> list[str]:
     slot = t.new_slot()
     act = m[1].title().replace(" ", "")
@@ -364,35 +186,9 @@ def dusted(t: Text, m: re.Match[str]) -> list[str]:
     return [f"Move(what: All([{what}]), to: Exile)"]
 
 
-@rule(r"exile all graveyards")
-def no_graveyards(t: Text, m: re.Match[str]) -> list[str]:
-    return ["Move(what: All([In(Graveyard)]), to: Exile)"]
-
-
-@rule(
-    rf"each player shuffles their hand and graveyard into their library, then draws ({NUM}) cards"
-)
-def all_anew(t: Text, m: re.Match[str]) -> list[str]:
-    return [
-        "Move(what: All([OneOf([In(Hand), In(Graveyard)])]), to: Library)",
-        "Shuffle(who: Players)",
-        f"Draw(who: Players, count: {number(m[1])})",
-    ]
-
-
 @rule(r"exile all cards from all hands and graveyards")
 def nothing_left(t: Text, m: re.Match[str]) -> list[str]:
     return ["Move(what: All([OneOf([In(Hand), In(Graveyard)])]), to: Exile)"]
-
-
-@rule(r"exile all other spells and counter all abilities")
-def dismissed(t: Text, m: re.Match[str]) -> list[str]:
-    if not t.spell:
-        raise Refused(m[0])
-    return [
-        "Move(what: All([In(Stack), Spell, Other]), to: Exile)",
-        "Counter(All([In(Stack), OneOf([ActivatedAbility, TriggeredAbility])]))",
-    ]
 
 
 @rule(
@@ -411,17 +207,6 @@ def washed(t: Text, m: re.Match[str]) -> list[str]:
     ]
 
 
-@rule(
-    r"return (target nonland permanent) and each other nonland permanent with the same mana value as that permanent "
-    r"to their owners' hands"
-)
-def misty(t: Text, m: re.Match[str]) -> list[str]:
-    alone(t, m)
-    what = t.thing(m[1])
-    alike = f"All([Not(Type(Land)), ManaValue(Eq, ManaValue({what}))])"
-    return [f"If(cond: Is({what}, []), then: [Move(what: Each([{what}, {alike}]), to: Hand)])"]
-
-
 @rule(r"return all (artifacts|creatures|enchantments) (target player) owns to their hand")
 def recalled(t: Text, m: re.Match[str]) -> list[str]:
     alone(t, m)
@@ -436,21 +221,6 @@ def vacuum(t: Text, m: re.Match[str]) -> list[str]:
     alone(t, m)
     who = t.player(m[1])
     return [f"Move(what: All([Commander, ControlledBy({who})]), to: Command)"]
-
-
-@rule(r"(target opponent) exiles a creature they control and their graveyard")
-def betrayed(t: Text, m: re.Match[str]) -> list[str]:
-    alone(t, m)
-    who, slot = t.player(m[1]), t.new_slot()
-    return [
-        f'Choose(who: {who}, from: [Type(Creature), ControlledBy({who})], slot: "{slot}")',
-        f'Move(what: Each([Slot("{slot}"), All([In(Graveyard), OwnedBy({who})])]), to: Exile)',
-    ]
-
-
-@rule(r"each opponent loses all counters")
-def no_counters(t: Text, m: re.Match[str]) -> list[str]:
-    return ["RemoveCounters(from: Opponents)"]
 
 
 @rule(
@@ -469,13 +239,6 @@ def paradoxical(t: Text, m: re.Match[str]) -> list[str]:
 # ---- Numbers ----
 
 
-@rule(r"(draw) cards equal to the (power|toughness|mana value) of (target .+? you control)")
-def as_many_as(t: Text, m: re.Match[str]) -> list[str]:
-    alone(t, m)
-    stat = m[2].title().replace(" ", "")
-    return [f"Draw(who: You, count: {stat}({t.thing(m[3])}))"]
-
-
 @rule(
     r"you draw X cards and you lose X life, where X is the mana value of a commander you own "
     r"on the battlefield or in the command zone"
@@ -491,16 +254,6 @@ def studied(t: Text, m: re.Match[str]) -> list[str]:
     ]
 
 
-@rule(r"~ deals X damage to each opponent, where X is (the number of [^.]+)\. You gain X life")
-def drained(t: Text, m: re.Match[str]) -> list[str]:
-    slot = t.new_slot()
-    return [
-        f'Remember(slot: "{slot}", value: {t.value(m[1])})',
-        f'Damage(to: Opponents, amount: Stored("{slot}"))',
-        f'GainLife(who: You, amount: Stored("{slot}"))',
-    ]
-
-
 @rule(
     r"until end of turn, (target creature) gains (\w+) and gets \+1/\+0 for each card you've drawn this turn"
 )
@@ -508,16 +261,6 @@ def fists(t: Text, m: re.Match[str]) -> list[str]:
     n = "HowOften(when: Draws(who: You))"
     gains = listing(t.cards.keyword(m[2]))
     return [f"Lasting(what: {t.thing(m[1])}, does: [Gain({gains}), Boost(power: {n})])"]
-
-
-@rule(
-    r"each creature your opponents control gets -1/-1 until end of turn for each poison counter its controller has"
-)
-def outbreak(t: Text, m: re.Match[str]) -> list[str]:
-    n = 'Times(-1, Counters("poison", Slot("p")))'
-    what = 'All([Type(Creature), ControlledBy(Slot("p"))])'
-    does = f"Lasting(what: {what}, does: [Boost(power: {n}, toughness: {n})])"
-    return [f'ForEach(what: Opponents, slot: "p", do: [{does}])']
 
 
 @rule(
@@ -541,76 +284,6 @@ def transfused(t: Text, m: re.Match[str]) -> list[str]:
 
 
 @rule(
-    r"goad all creatures your opponents control\. Until your next turn, those creatures can't block"
-)
-def taunted(t: Text, m: re.Match[str]) -> list[str]:
-    what = "All([Type(Creature), ControlledBy(Opponents)])"
-    return [
-        f'Note(what: {what}, slot: "goaded")',
-        'Lasting(what: Slot("goaded"), does: [Goaded], until: NextTurn(You))',
-        'Rules(rules: [Cant(what: Block(what: [Among(Slot("goaded"))]))], until: NextTurn(You))',
-    ]
-
-
-@rule(
-    r"(target creature) can't be the target of spells or abilities your opponents control this turn"
-)
-def out_of_reach(t: Text, m: re.Match[str]) -> list[str]:
-    what = f"Among({t.thing(m[1])})"
-    return [f"Rules(rules: [Cant(what: BeTargeted(what: [{what}], of: Opponents))])"]
-
-
-@rule(r"each player other than its controller creates a token that's a copy of it")
-def fractured(t: Text, m: re.Match[str]) -> list[str]:
-    if len(t.targets) != 1 or t.players != [False]:
-        raise Refused(m[0])
-    who = "All([Player, Not(Among(Controller(Target(0))))])"
-    return [f"Create(who: {who}, token: CopyOf(of: Target(0)))"]
-
-
-@rule(r"for each of X target permanents, create X tokens that are copies of that permanent")
-def doubles(t: Text, m: re.Match[str]) -> list[str]:
-    alone(t, m)
-    x = t.x()
-    t.targets.append(f"(what: [], min: {x}, max: {x})")
-    t.players.append(False)
-    return [f"Create(count: {x}, token: CopyOf(of: Target(0)))"]
-
-
-@rule(r"for any number of opponents, (destroy target .+? that player controls)")
-def any_number_of_them(t: Text, m: re.Match[str]) -> list[str]:
-    """One or none for each of them. [CR 608.2f]"""
-    said = m[1].replace("destroy target", "destroy up to one target")
-    return t.clause(f"for each opponent, {said}")
-
-
-@rule(
-    r"each other player sacrifices a creature of their choice\. (You create a [^.]+?) for each creature sacrificed this way"
-)
-def syphoned(t: Text, m: re.Match[str]) -> list[str]:
-    slot = t.new_slot()
-    [made] = t.clause(m[1].removeprefix("You "))
-    if not made.startswith("Create(token:"):
-        raise Refused(m[0])
-    others = "All([Player, Not(Among(You))])"
-    return [
-        f'Sacrifice(who: {others}, what: [Type(Creature)], slot: "{slot}")',
-        made.replace("Create(", f'Create(count: Count(Slot("{slot}")), ', 1),
-    ]
-
-
-@rule(r"draw four cards, then choose X cards in your hand and discard the rest")
-def breakthrough(t: Text, m: re.Match[str]) -> list[str]:
-    slot, x = t.new_slot(), t.x()
-    hand = "In(Hand), OwnedBy(You)"
-    return [
-        "Draw(who: You, count: N(4))",
-        f'Choose(from: [{hand}], min: {x}, max: {x}, slot: "{slot}")',
-        f'Discard(who: You, these: All([{hand}, Not(Among(Slot("{slot}")))]))',
-    ]
-
-
-@rule(
     r"exile the top five cards of your library\. Until the end of your next turn, you may cast an instant or sorcery spell "
     r"from among those exiled cards"
 )
@@ -621,11 +294,6 @@ def one_of_five(t: Text, m: re.Match[str]) -> list[str]:
         f'Move(what: Top(count: N(5)), to: Exile, slot: "{slot}")',
         f"Rules(rules: [MayPlay(what: {those}, once: true)], until: EndOfNextTurn(You))",
     ]
-
-
-@rule(r"you (untap up to [^.]+)")
-def you_untap(t: Text, m: re.Match[str]) -> list[str]:
-    return t.clause(m[1])
 
 
 @more("filters", r"(.+?) with total power and toughness (\d+) or less")
@@ -655,14 +323,12 @@ def used_from_elsewhere(p: Parser, m: re.Match[str]) -> list[str]:
     return found
 
 
-@line_rule(r"This spell has flash as long as ([^.\"]+)\.")
 @line_rule(r"~ has flash as long as ([^.\"]+)\.")
 def flash_as_long(p: Parser, m: re.Match[str]) -> list[str]:
     return [f"AsThoughFlash(of: This, only_if: {Text(p, it='This').condition(m[1])})"]
 
 
 @line_rule(r"If ([^.\"]+), this spell can't be countered( and the damage can't be prevented)?\.")
-@line_rule(r"This spell can't be countered if ([^.\"]+)()\.")
 def not_countered_if(p: Parser, m: re.Match[str]) -> list[str]:
     t = Text(p, it="This", spell=True, has_x=p.card_x)
     if n := re.fullmatch(r"X is (\d+) or more", m[1]):
@@ -708,42 +374,6 @@ def one_target(t: Text, said: str) -> None:
         raise Refused(said)
 
 
-@more(
-    "thing",
-    r"(?:each|all) other (creatures?)( you control| that player controls|)|other (creatures)( you control)",
-)
-def the_others(t: Text, m: re.Match[str]) -> str:
-    """Of a spell, those that it doesn't target."""
-    if not t.spell:
-        raise Refused(m[0])
-    one_target(t, m[0])
-    one = MADE if t.made == "one" else "Target(0)"
-    whose = {
-        " you control": ["ControlledBy(You)"],
-        " that player controls": ["ControlledBy(Controller(Target(0)))"],
-    }.get(m[2] or m[4] or "", [])
-    return f"All({listing(['Type(Creature)', *whose, f'Not(Among({one}))'])})"
-
-
-@rule(
-    r"((?:each )?other creatures? (?:you control|that player controls)) gets? ([+-]\d+)/([+-]\d+) until end of turn"
-)
-def the_others_get(t: Text, m: re.Match[str]) -> list[str]:
-    what = t.thing(m[1])
-    by = ", ".join(
-        f"{stat}: N({int(n)})" for stat, n in (("power", m[2]), ("toughness", m[3])) if int(n)
-    )
-    return [f"Lasting(what: {what}, does: [Boost({by})])"]
-
-
-@rule(r"if the creature an opponent controls would die this turn, exile it instead")
-def loser_exiled(t: Text, m: re.Match[str]) -> list[str]:
-    if len(t.targets) != 2 or "Opponents" not in t.targets[1] or "Opponents" in t.targets[0]:
-        raise Refused(m[0])
-    move = "Move(what: [Among(Target(1))], from: Battlefield, to: Graveyard)"
-    return [f"Rules(rules: [Replace(would: {move}, does: [To(zone: Exile)])])"]
-
-
 @more("filters", r"(.+?) you own or control")
 def own_or_control(t: Text, m: re.Match[str]) -> list[str]:
     return [*t.filters(m[1]), "OneOf([OwnedBy(You), ControlledBy(You)])"]
@@ -752,27 +382,7 @@ def own_or_control(t: Text, m: re.Match[str]) -> list[str]:
 # ---- Colors and protection ----
 
 
-@rule(r"~ gets \+(\d)/\+(\d) and becomes the color of your choice until end of turn")
-def recolored(t: Text, m: re.Match[str]) -> list[str]:
-    boost = f"Boost(power: N({m[1]}), toughness: N({m[2]}))"
-    return [
-        'ChooseWord(from: Any(Color), slot: "color")',
-        f'Lasting(what: This, does: [ChosenColor(slot: "color"), {boost}])',
-    ]
-
-
 @rule(r"(target creature) loses protection from (white|blue|black|red|green) until end of turn")
 def unprotected(t: Text, m: re.Match[str]) -> list[str]:
     lost = f"Named(word: Protection, what: [Color({m[2].title()})])"
     return [f"Lasting(what: {t.thing(m[1])}, does: [LoseThese([{lost}])])"]
-
-
-@rule(r"support (\d+)")
-def support(t: Text, m: re.Match[str]) -> list[str]:
-    """[CR 701.41a]"""
-    if t.targets:
-        raise Refused(m[0])
-    other = "" if t.spell else ", Other"
-    t.targets.append(f"(what: [Type(Creature){other}], min: N(0), max: N({m[1]}))")
-    t.players.append(False)
-    return ['PutCounters(kind: "+1/+1", on: Target(0))']
