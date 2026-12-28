@@ -688,7 +688,6 @@ put on the stack (601.2a), and the spell keeps the ability when what gave it has
 | "Tapped to pay for its abilities", "tapped to pay a teamwork cost" | `TapUntapped(.., act: TapFor)` with `Does(act: TapFor, what: [..], to: [This])`; `Does(act: Teamwork, what: [This])` |
 | "Whenever a [white instant] causes you to gain life" | `GainsLife(who: You, by: [Spell, ..])` |
 | "If a spell or ability would cause its controller to gain life" | `Replace(would: GainLife(who: Players, by_own: true), ..)` |
-| "Whenever you turn a permanent face up" | `TurnedFaceUp(what: [], who: You)` |
 | "Whenever a creature has four or more fuse counters on it" | `StateOf([Type(Creature), Where(..)])`, for each of them by itself |
 | "As long as this is on the stack, spells that target it cost {2} more" | `CostChange(of: Spells(what: [Targets([This])]), by: .., on_stack: true)` |
 | "Loses all abilities except mana abilities" | `LoseButMana` |
@@ -698,6 +697,41 @@ put on the stack (601.2a), and the spell keeps the ability when what gave it has
 | "Reveals each card they draw", "when they draw a card with the chosen name" | `RevealsDrawn(REF)`, `Draws(who: REF, what: [Chosen("name")])` |
 | "Except for creatures that couldn't attack" | `CouldAttack` in the description of the others |
 | "If this leaves the battlefield, this effect continues until end of turn" | the same `Static` in `Rules(rules: [..])`, in a `Replace` of leaving with `Also` |
+| "Above [it]" in a graveyard, "directly above it" | `Above(of: This)`, `Above(of: This, next: true)`; the bottom card is `Not(Above(of: All([In(Graveyard), OwnedBy(You)])))` |
+| "That shares a land type with it"; "an Aura card that could enchant it" | `SharesLandType(Target(0))`; `CouldEnchant(Target(0))` |
+| "Cards you exiled", whatever did it | `ExiledBy(You)` |
+| "The number of different mana costs among ..."; "its total toxic value" | `DifferentCosts(All([..]))`; `TotalToxic(Target(0))` |
+| "Each player may play lands and cast spells from among cards exiled with ~"; "when they do" | `MayPlayFrom(from: Exile, what: [Among(Linked("exiled"))], whose: Players, who: Players)`; `Triggered(when: PlaysThisWay(who: Players), ..)` |
+| "Mana as though it were mana of any color" to cast those | `any_mana: true, colors_only: true`; without `colors_only` it is "mana of any type" |
+| "You may play up to two of those cards" | `Rules(rules: [MayPlay(what: Slot("it"), most: Some(2))])` |
+| "Until end of combat on your next turn" | `until: EndOfCombatNextTurn(You)` |
+| "You may cast it by paying {1} more", "by paying its suspend cost", as part of an effect | `CastPaying(what: .., plus: [Mana("{1}")])`, `CastPaying(what: .., word: Some(Suspend))` |
+| "You may reveal the first card you draw each turn"; "draw from the bottom of your library" | `RevealsFirstDrawn(may: true, ..)`; `DrawsFromBottom` |
+| "Whenever you put cards on the bottom of your library while scrying"; "when its echo cost is paid" | `Does(act: ScryAway, who: You)`, how many is `TriggeringAmount`; `Does(act: Echo, what: [This])` |
+| "Whenever you remove a counter from it" | `CountersRemoved(.., by: Some(You))` |
+| "While you're casting a sorcery spell", "while activating a craft ability" | `Announcing(what: [Type(Sorcery)])`, `Announcing(word: Craft)`, mostly as `provided` |
+| "You can't spend mana to cast this spell" | `CastWithoutMana` |
+| "If this card is in a graveyard, effects from spells named Muscle Burst count it as ..." | `CountsAs("Muscle Burst")`: what those spells count with `Named("Muscle Burst")` includes it |
+| "Counters remain on ~ as it moves to any zone other than a player's hand or library" | `KeepsCounters` |
+| "Assigns combat damage as though its power were positive" | `AssignsNegative([This])` |
+| "Planeswalkers you control aren't put into their owners' graveyards for having 0 loyalty" | `Cant(what: DieWithoutLoyalty([Type(Planeswalker), ControlledBy(You)]))` |
+| "If a spell or ability you control would counter a spell, instead ..." | `Replace(would: Counter(what: [Spell], by: You), does: [Do([..])])` |
+| "Has all triggered abilities of ..."; "each of those abilities only once each turn" | `GainTriggered(..)`; `GainActivatedOnce(..)` |
+| "That has another activated ability", said by one of its abilities | `HasActivatedAbility(another: true)` |
+| "Reverse the game's turn order" | `ReverseTurnOrder` |
+| "Exile a creature card from your graveyard and pay its mana cost" | `cost: [Exile(what: [..], early: true, slot: "it"), ManaCostOf(of: PaidWith("it"))]`; targets can be about it too: `ManaValue(Le, ManaValue(PaidWith("it")))` |
+| "Exile any number of other cards from your graveyard with four or more card types among them" | `Exile(what: [In(Graveyard), OwnedBy(You), Other], types: N(4))` |
+| "With fifteen or more black mana symbols among their mana costs" (a cost) | `total: (Symbols(Black), N(15))` |
+| "As an additional cost, choose a creature you control or a warped creature card you own in exile" | `Choose(what: [OneOf([..])], slot: "one")`, then `PaidWith("one")`. Nothing happens to it |
+| "Copy that card X times" | `CopyCard(what: .., times: X, slot: "copies")` |
+| "For each card you put on top of your library", after surveilling | `Act(act: Surveil, count: N(2), slot: "kept")`, then `Stored("kept")` |
+| "Reduce that opponent's speed by 1. This effect can't reduce their speed below 1" | `IncreaseSpeed(who: .., by: N(-1))` |
+| "If you turned a permanent face up"; "whenever a spell or ability causes its controller to shuffle their library" | `TurnedFaceUp(what: [], by: Some(You))`; `Shuffles(who: Players, own: true)` |
+| "The last card you drew this turn" | the filter `LastDrawn` |
+| "If that opponent's speed is greater than each other player's speed" | `Compare(Speed(Slot("them")), Gt, Highest(Speed, Those(Players, [..])))` |
+| "Cards they exiled with this", said by each player | `Note(what: Slot("it"), slot: "it", by: TriggeringPlayer), Link("it")`, then `ChosenBy("it", You)` in the linked ability |
+| "You may foretell cards from your hand on any player's turn" | `AsThoughFlash(of: Special(of: Foretell, by: Some(You), what: [In(Hand)]))` |
+| "Put it onto the battlefield with two +1/+1 counters on it instead of putting it into your graveyard" | `does: [To(zone: Battlefield), Counters(kind: "+1/+1", count: N(2))]`, in this order |
 | "Whenever one or more lands enter without being played" | `Moves(what: [Type(Land)], to: Battlefield, unplayed: true)` |
 | "Choose a counter on target permanent. Give it another counter of that kind", or remove it | `ChooseWord(from: CountersOn(Target(0)), slot: "kind")`, then `PutCounters(kind: "=kind", on: Target(0))` or `RemoveCounters(kind: "=kind", ..)` |
 | "For each Aura you controlled that was attached to it", also after it has left | `Count(Those(AttachedTo(Triggering), [ControlledBy(You), Subtype("Aura")]))` |

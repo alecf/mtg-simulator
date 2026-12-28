@@ -54,6 +54,7 @@ impl Event {
                 | Event::PutOnStack { .. }
                 | Event::Link { .. }
                 | Event::Arrange { .. }
+                | Event::ReverseTurnOrder
                 | Event::Cease { .. }
                 | Event::Used { .. }
                 | Event::CreateDelayed(_)
@@ -154,7 +155,7 @@ impl When {
             | When::State(_)
             | When::StateOf(_)
             | When::GainsLife { by: Some(_), .. }
-            | When::TurnedFaceUp { who: Some(_), .. }
+            | When::PlaysThisWay { .. }
             | When::Triggers(_)
             | When::TriggersOwn(_)
             | When::Room { .. }

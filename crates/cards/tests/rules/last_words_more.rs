@@ -41,7 +41,7 @@ const CARDS: &str = r#"[
     Replace(would: GainLife(who: Players, by_own: true), does: [
       Do([LoseLife(who: TriggeringPlayer, amount: TriggeringAmount)])])]),
   (name: "Dread", types: [Enchantment], abilities: [
-    Triggered(when: TurnedFaceUp(what: [], who: You), body: (effects: [GainLife(who: You, amount: N(1))]))]),
+    Triggered(when: TurnedFaceUp(what: [], by: You), body: (effects: [GainLife(who: You, amount: N(1))]))]),
   (name: "Squad", types: [Enchantment], abilities: [
     Triggered(when: StateOf([Type(Creature), Where(Compare(Counters("fuse", Slot("candidate")), Ge, N(2)))]),
       body: (effects: [RemoveCounters(kind: "fuse", from: Triggering),

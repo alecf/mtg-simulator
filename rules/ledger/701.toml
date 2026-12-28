@@ -148,11 +148,13 @@ hash = "ae1cdb5bfb3a"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/event.rs",
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::countering_an_ability",
+  "crates/cards/tests/rules/library_words.rs::instead_of_countering",
   "crates/cards/tests/rules/most_played_rest.rs::whose_ability_was_countered",
   "crates/cards/tests/rules/spells.rs::countering_a_spell",
   "crates/cards/tests/rules/triggers.rs::a_spell_is_countered",
@@ -947,10 +949,12 @@ hash = "b7115e9dd691"
 status = "implemented"
 code = [
   "crates/engine/src/actions.ron",
+  "crates/engine/src/actions.rs",
 ]
 tests = [
   "crates/cards/tests/rules/actions.rs::crystal_ball",
   "crates/cards/tests/rules/actions.rs::nobody_else_sees_them",
+  "crates/cards/tests/rules/library_words.rs::scried_away",
   "crates/cards/tests/rules/more_ways.rs::fewer_cards_to_scry",
 ]
 
@@ -1157,6 +1161,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/libraries.rs::searching_for_a_basic_land",
   "crates/cards/tests/rules/libraries.rs::timetwister",
+  "crates/cards/tests/rules/library_costs.rs::causing_yourself_to_shuffle",
 ]
 
 ["701.24b"]
@@ -1256,6 +1261,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/actions.rs::notion_rain",
+  "crates/cards/tests/rules/library_costs.rs::surveil_keeps_some",
 ]
 
 ["701.25b"]
@@ -2978,6 +2984,7 @@ code = [
   "crates/engine/src/card.rs::meaning",
 ]
 tests = [
+  "crates/cards/tests/rules/library_costs.rs::not_paid_with_itself",
   "crates/cards/tests/rules/newer.rs::corpseberry_cultivator",
   "crates/cards/tests/rules/newer.rs::feed_the_cycle",
 ]

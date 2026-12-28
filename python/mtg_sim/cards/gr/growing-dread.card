@@ -1,5 +1,5 @@
 // Growing Dread | 2e75b084
-(name: "Growing Dread", mana_cost: "{G}{U}", types: [Enchantment], abilities: [Keyword(Flash), Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [Act(act: ManifestDread)])), Triggered(when: TurnedFaceUp(what: [], who: You), body: (effects: [PutCounters(kind: "+1/+1", on: Triggering)]))])
+(name: "Growing Dread", mana_cost: "{G}{U}", types: [Enchantment], abilities: [Keyword(Flash), Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [Act(act: ManifestDread)])), Triggered(when: TurnedFaceUp(what: [], by: You), body: (effects: [PutCounters(kind: "+1/+1", on: Triggering)]))])
 
 - mine, turned with a special action
 me: Growing Dread

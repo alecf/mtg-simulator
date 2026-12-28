@@ -126,6 +126,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/face_down.rs::morph",
   "crates/cards/tests/rules/face_down.rs::yedora",
+  "crates/cards/tests/rules/library_costs.rs::who_turned_it_up",
 ]
 
 ["708.8"]
