@@ -189,6 +189,9 @@ pub struct Lasting {
     /// Who may, if that is somebody else.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub end_by: Option<Ref>,
+    /// What the abilities that it gives are linked to. [CR 607.2a]
+    #[serde(default, skip_serializing_if = "Slots::is_empty")]
+    pub knows: Slots,
 }
 impl Lasting {
     /// Whether what it is on can enchant something because of it. [CR 303.4f]
@@ -1118,6 +1121,7 @@ impl Game {
             marker: 0,
             end: None,
             end_by: None,
+            knows: Slots::new(),
         }))]
     }
     /// Effects about the next spell of a player begin with this one if it is like that.
@@ -1154,6 +1158,7 @@ impl Game {
                 marker: 0,
                 end: None,
                 end_by: None,
+                knows: Slots::new(),
             })
         });
         gains.collect()
@@ -1242,6 +1247,7 @@ impl Game {
                     marker: 0,
                     end: None,
                     end_by: None,
+                    knows: Slots::new(),
                 }),
             }
         }
@@ -1397,6 +1403,11 @@ impl Game {
             i += 1 + means.len();
         }
         all
+    }
+
+    /// Its triggered abilities, for a token that is created with them.
+    pub(crate) fn triggered_of(&self, o: ObjId) -> Vec<Ability> {
+        self.abilities_to_gain(o, &Modify::GainTriggered(Ref::This))
     }
 
     /// Apply what it does in this layer. Returns objects that now have an ability with a
