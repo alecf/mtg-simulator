@@ -8,7 +8,7 @@ import pytest
 from several_players import Several
 from test_audit_read11 import game
 from test_audit_settle import ANGEL, BEAR, ELF, FOREST, GIANT, Round
-from test_rules_choices import meaning, new, refused
+from test_rules_choices import meaning, new
 
 from mtg_sim import Permanent
 from mtg_sim import types as T
