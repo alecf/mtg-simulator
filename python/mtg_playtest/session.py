@@ -221,6 +221,8 @@ def card(o: Json, texts: Texts | None = None, images: Images | None = None) -> J
         "protector": o["protector"],
         # Its picture has what it is now upside down.
         "flipped": o["flipped"],
+        # Which of its faces is up. It is turned over when that changes.
+        "face": -1 if o["face_down"] else o["side"],
         "token": o["token"],
         "sick": o["summoning_sick"],
         "attached": o["attached"],
@@ -234,9 +236,6 @@ def likeness(o: Json) -> str:
     rest = json.dumps({k: v for k, v in o.items() if k != "id"}, sort_keys=True)
     return hashlib.blake2b(rest.encode(), digest_size=8).hexdigest()
 
-
-#: How long the log of the engine gets, as text, before it starts anew.
-LOG_AT_MOST = 60_000
 
 #: What the page says about a game that the engine has stopped by itself.
 STOPPED = {
@@ -313,19 +312,14 @@ class Session:
         self._advance()
 
     def _follow(self) -> Trail:
-        """Read what the log says since the last time."""
+        """Read what the log says since the last time. The log can't be emptied: to save the game
+        without it and load that again takes hundreds of megabytes for some games."""
         if self._followed is not self._game:  # Somebody has put another game here.
             self._trail, self._read, self._followed = Trail(), 1, self._game
         raw = self._game.log()
         if new := raw[self._read : -1]:
             self._trail = self._trail.after(json.loads(f"[{new.removeprefix(',')}]"))
             self._read = len(raw) - 1
-        if len(raw) > LOG_AT_MOST:
-            # Every game to go back to has a copy of its own, and a long log would fill the memory.
-            saved, whole = self._game.save(), f'"log":{raw}'
-            if saved.count(whole) == 1:
-                self._game = _native.Game.load(saved.replace(whole, '"log":[]'))
-                self._read, self._followed = 1, self._game
         return self._trail
 
     # ---- Decisions ----

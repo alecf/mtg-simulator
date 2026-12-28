@@ -77,7 +77,7 @@
   .row { display: flex; flex-wrap: wrap; gap: 6px; min-height: 0; }
   #bottom { display: flex; gap: 14px; align-items: flex-end; }
   /* Cards overlap when there are too many for the width. */
-  #hand { flex: 1; min-width: 0; min-height: calc(var(--hand) * 1.4); display: flex; gap: 6px; padding: 2px; }
+  #hand { flex: 1; min-width: 0; min-height: calc(var(--hand) * 1.4 + 4px); display: flex; gap: 6px; padding: 2px; }
   .slot { flex: 0 1 var(--hand); min-width: 0; } .slot:last-child { flex-shrink: 0; }
   .slot:hover, .slot:focus-within { z-index: 1; }
   #piles { display: flex; gap: 8px; }
@@ -156,6 +156,7 @@
   :is(.unit, .slot, .ghost).flying::before { content: ""; position: absolute; left: 0; top: 0; width: var(--w, var(--hand)); height: var(--h, 100%); border-radius: 6px; box-shadow: 0 12px 20px #000b; }
   .card.flying { box-shadow: 0 12px 20px #000b; }
   .pile .top .under { position: absolute; inset: 0; }
+  .pile .top.awaits { box-shadow: none; outline: 2px dashed #56626b; outline-offset: -2px; }
   @media (prefers-reduced-motion: no-preference) {
     /* It grows from where it is, so that the mouse stays on it. */
     .slot > .card, .unit > .turn { transition: scale .12s ease-out; } .slot > .card { transform-origin: 50% 100%; }
@@ -630,9 +631,12 @@ function unitsOf(cards, all) {
 
 const rowOf = c => c.types.includes("Creature") ? 0 : c.types.includes("Land") ? 2 : 1;
 
+let room = "";   // The size of the battlefield when it was drawn last.
+const roomNow = () => { const { width, height } = $("board").getBoundingClientRect(); return `${width} ${height}`; };
 function drawFields() {
   const { width, height } = $("board").getBoundingClientRect();
   if (!width || !height) return;
+  room = `${width} ${height}`;
   let sides, places;
   for (const all of [false, true]) {
     const rows = [[[], [], []], [[], [], []]];
@@ -701,7 +705,7 @@ function drawUnit(u, at) {
   }
   e.append(turn);
   const middle = down + at.h / 2;
-  spots.board.push({ kind: "unit", c: u.card, ids: u.cards.map(c => c.id), el: e, probe: e, node: front, turn, turned,
+  spots.board.push({ kind: "unit", theirs: at.theirs, c: u.card, ids: u.cards.map(c => c.id), el: e, probe: e, node: front, turn, turned,
     turning: turned ? `rotate(8deg) scale(${fits})` : "none", fx: at.w / 2 / w, fy: middle / h, part: at.w / w,
     base: at.w, tall: at.h / at.w, origin: `${at.w / 2}px ${middle}px` });
   return e;
@@ -936,7 +940,7 @@ function go(s, from, to, far) {
     { offset: .5, translate: `${dx / 2}px ${dy / 2}px`, scale: (k + 1) / 2 * 1.06 }, end], { duration: FAR, easing: SOFT });
   const high = s.kind === "behind" ? [s.unit, "above"] : [s.el, "flying"];
   high[0].classList.add(high[1]);
-  s.flight.onfinish = () => { high[0].classList.remove(high[1]); s.under?.remove(); s.under = null; };
+  s.flight.onfinish = () => { high[0].classList.remove(high[1]); s.under?.remove(); s.under = null; s.el.parentNode?.classList.remove("awaits"); };
 }
 
 /** Sends a picture of the card from where it was to a place where it isn't seen itself. It is what was
@@ -974,7 +978,8 @@ function settle(before, was) {
   const moves = [];
   for (const [s, to] of places) {
     const first = origin.get(s.ids[0]), p = first?.p;
-    const fresh = first && (first.id !== s.ids[0] || p.flying || p.s.kind !== s.kind);
+    // To the other side it goes above both, as from zone to zone.
+    const fresh = first && (first.id !== s.ids[0] || p.flying || p.s.kind !== s.kind || p.s.theirs !== s.theirs);
     if (s.kind !== "line") {
       if (!first) {
         const from = ["hand", "library"].includes(game.trail[s.c.id]?.from) ? seat[s.c.owner] : null;
@@ -985,14 +990,17 @@ function settle(before, was) {
       if (s.kind === "pile" && (!first || fresh)) {
         // Until it lands, the card below is seen.
         const old = was.rest.find(o => o.pile === s.pile), under = old?.c.id === s.c.id ? old.under : s.ids.includes(old?.c.id) && old.node;
-        if (under) moves.push(() => {
+        moves.push(() => {
           if (!s.flight) return;
+          if (!under) { s.el.parentNode.classList.add("awaits"); return; }
           under.classList.remove("flying"); under.classList.add("under");
           s.el.before(under); s.under = under;
         });
       }
       if (s.turn && p?.s.turn && p.turning !== s.turning)
         moves.push(() => { s.spin = s.turn.animate([{ transform: p.turning }, { transform: s.turning }], { duration: TURN, easing: SOFT }); });
+      if (s.kind === "unit" && first?.id === s.c.id && p.s.c.id === s.c.id && s.c.face !== p.s.c.face)
+        moves.push(() => s.node.animate([{ scale: "0 1" }, { scale: "1 1" }], { duration: FAR, easing: SOFT }));
       // What happens to it: only what is said about it moves.
       if (s.kind === "unit" && first?.id === s.c.id && p.s.c.id === s.c.id
           && (s.c.damage > p.s.c.damage || JSON.stringify(s.c.counters) !== JSON.stringify(p.s.c.counters)))
@@ -1008,11 +1016,11 @@ function settle(before, was) {
         continue;
       }
       const near = o.id === id && !o.p.flying && o.p.s.kind === s.kind;
-      if (near && s.kind !== "unit" || sent.has(o.p.s) || o.p.s.kind === "line") continue;
+      if (near && s.kind !== "unit" || sent.has(o.p.s)) continue;
       // A stack goes there only if all of it does.
       if (o.p.s.kind === "unit" && o.p.s.ids.some(i => next.get(i) !== s)) continue;
       sent.add(o.p.s);
-      const own = o.p.s.c.id === o.id, c = own ? o.p.s.c : s.kind === "line" ? s.c : s.cards?.find(c => c.id === id);
+      const own = o.p.s.c.id === o.id && o.p.s.kind !== "line", c = own ? o.p.s.c : s.kind === "line" ? s.c : s.cards?.find(c => c.id === id);
       if (c) moves.push(() => { drop(o.id); send(id, c, o.p, to, { own, near, vanish: s.kind === "line" }); });
     }
   }
@@ -1166,7 +1174,8 @@ $("close").onclick = closeViewer;
 $("viewer").onclick = e => { if (e.target === $("viewer")) closeViewer(); };
 // With Escape.
 $("viewer").oncancel = e => { e.preventDefault(); closeViewer(); };
-new ResizeObserver(() => { if (game) { drawFields(); fade(); } }).observe($("board"));
+// Not if it was drawn for this size: that would stop what moves.
+new ResizeObserver(() => { if (game && roomNow() !== room) { drawFields(); fade(); } }).observe($("board"));
 $("leave").onclick = () => { game = null; draw(); };
 addEventListener("keydown", e => {
   if (!game || $("viewer").open || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
