@@ -628,6 +628,7 @@ impl Game {
             f.scope.slots.insert("#who".into(), who);
             f.scope.slots.insert("#it".into(), it);
             f.scope.slots.remove("#out");
+            f.scope.numbers.remove("#number");
             if let Some(t) = kind {
                 f.scope.words.insert("#kind".into(), Chosen::Word(Word::Subtype(t)));
             }
@@ -1011,10 +1012,14 @@ impl Game {
                 self.go_on(f, vec![Event::Door { obj, half, by: you, unlock }]);
             }
             Effect::IncreaseSpeed { who, by } => {
-                let by = self.count(by, s) as u32;
-                let to = |p: PlayerId| self.player(p).speed.unwrap_or(0) + by;
-                let who = self.ref_players(who, s).into_iter().filter(|_| by > 0);
-                let events = who.map(|p| Event::Speed { player: p, to: to(p) }).collect();
+                let by = self.value(by, s, None);
+                let to = |p: PlayerId| {
+                    let now = self.player(p).speed.unwrap_or(0);
+                    let to = now.saturating_add_signed(by);
+                    let to = if by < 0 { to.max(1).min(now) } else { to };
+                    (to != now).then_some(Event::Speed { player: p, to })
+                };
+                let events = self.ref_players(who, s).into_iter().filter_map(to).collect();
                 self.go_on(f, events);
             }
             Effect::Given => unreachable!("it has been filled in"),
@@ -1711,7 +1716,7 @@ impl Game {
             }
             Effect::TurnFaceUp(what) => {
                 let v = self.ref_objects(what, s).into_iter();
-                let events = v.filter_map(|o| self.turning_up(o)).collect();
+                let events = v.filter_map(|o| self.turning_up(o, s.you)).collect();
                 self.go_on(f, events);
             }
             Effect::Transform(what) => {
@@ -2221,13 +2226,14 @@ impl Game {
                 }
                 self.go_on(f, events);
             }
-            Effect::CopyCard { what, to, slot } => {
+            Effect::CopyCard { what, to, times, slot } => {
+                let times = self.so_often(self.count(times, s));
                 // If it says where the copy is, the object itself may have left. [CR 702.192a]
                 let cards = match to {
                     Some(_) => self.refs(what, s).into_iter().filter_map(Entity::object).collect(),
                     None => self.ref_objects(what, s),
                 };
-                let cards = cards.into_iter();
+                let cards = cards.into_iter().flat_map(|card| std::iter::repeat_n(card, times));
                 let one = |card| Event::CopyCard { card, by: you, to: *to, became: None };
                 let events = cards.map(one).collect();
                 f.doing = Doing::Store(Some(slot.clone()));
@@ -2424,6 +2430,7 @@ impl Game {
                     player,
                     except: except.clone(),
                     under: under.clone(),
+                    by: Some(s.you),
                 };
                 let events = self.ref_players(who, s).into_iter().map(one).collect();
                 self.go_on(f, events);
@@ -3535,14 +3542,24 @@ impl Game {
                 let also = matches!(effect, Effect::LinkAlso(_));
                 let what = s.slots.get(slot).cloned().unwrap_or_default();
                 let (number, word) = (s.numbers.get(slot).copied(), s.words.get(slot).cloned());
-                let (obj, given, slot) = (s.source, s.given, slot.clone());
-                let e = Event::Link { obj, given, slot, what, number, word, anew, also };
-                self.go_on(f, vec![e]);
+                let (obj, given) = (s.source, s.given);
+                // What each player has chosen is remembered as theirs, too. [CR 607.2a]
+                let own = self.apnap().map(|p| own_choice(slot, p));
+                let own = own.filter_map(|slot| Some((s.slots.get(&slot)?.clone(), slot)));
+                let own = own.map(|(what, slot)| {
+                    let (number, word) = (None, None);
+                    Event::Link { obj, given, slot, what, number, word, anew, also }
+                });
+                let all =
+                    Event::Link { obj, given, slot: slot.clone(), what, number, word, anew, also };
+                let events = std::iter::once(all).chain(own).collect();
+                self.go_on(f, events);
             }
             // [CR 104.2b, 104.3e]
             // [CR 104.4c]
             // [CR 104.4c, 801.15]
             Effect::DrawGame => self.go_on(f, self.drawn_for(&[you])),
+            Effect::ReverseTurnOrder => self.go_on(f, vec![Event::ReverseTurnOrder]),
             Effect::WinGame(who) => {
                 let who = self.ref_players(who, s).into_iter();
                 let events = who.flat_map(|player| self.wins(player)).collect();
@@ -3597,10 +3614,15 @@ impl Game {
                         let how = Offer { permit: None, play: *play, transformed: false, only };
                         (what, Some(permit), how)
                     }
-                    Effect::CastPaying { what, play, only, .. } => {
+                    Effect::CastPaying { what, play, word: Some(word), only, .. } => {
                         let only = (&only[..], s);
                         let how = Offer { permit: None, play: *play, transformed: false, only };
-                        (what, Some(Permit::USUAL), how)
+                        (what, Some(Permit::for_cost_of(*word)), how)
+                    }
+                    Effect::CastPaying { what, play, plus, only, .. } => {
+                        let only = (&only[..], s);
+                        let how = Offer { permit: None, play: *play, transformed: false, only };
+                        (what, Some(Permit::with(plus)), how)
                     }
                     _ => unreachable!(),
                 };
@@ -4011,6 +4033,13 @@ impl Game {
     pub(crate) fn cards_from_top(&self, p: PlayerId) -> impl Iterator<Item = ObjId> + '_ {
         self.player(p).library.iter().rev().copied().filter(|o| self.is_card_there(*o))
     }
+    /// The card that this player would draw. [CR 121.1]
+    pub(crate) fn next_draw(&self, p: PlayerId) -> Option<ObjId> {
+        if self.working(&[Has::DrawsFromBottom]).any(|w| w.you == p) {
+            return self.player(p).library.iter().copied().find(|o| self.is_card_there(*o));
+        }
+        self.cards_from_top(p).next()
+    }
     pub(crate) fn is_card_there(&self, o: ObjId) -> bool {
         !self.obj(o).kind.is_token() && !self.is_moving(o)
     }
@@ -4287,7 +4316,15 @@ impl Game {
         new.collect()
     }
 
-    fn go_on(&mut self, f: Box<Run>, events: Vec<Event>) {
+    fn go_on(&mut self, f: Box<Run>, mut events: Vec<Event>) {
+        for e in &mut events {
+            if let Event::Move(m) = e
+                && m.to == Zone::Exile
+                && m.caused_by.is_none()
+            {
+                m.caused_by = Some(f.scope.you);
+            }
+        }
         self.frames.push(Frame::Run(f));
         if events.is_empty() {
             self.committed.clear(); // Nothing was done "this way".

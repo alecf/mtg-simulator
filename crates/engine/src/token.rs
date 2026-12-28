@@ -425,6 +425,7 @@ impl Predefined {
                         word: None,
                         any_mana: false,
                         colorless_as_any: false,
+                        most: None,
                         name: None,
                     }))],
                     until: Until::EndOfTurn,

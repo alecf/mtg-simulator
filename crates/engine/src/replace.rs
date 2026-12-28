@@ -535,6 +535,7 @@ impl Game {
             }
             Event::Move(m) => of(m.obj),
             Event::Destroy { obj, .. }
+            | Event::Counter { obj, .. }
             | Event::Untap { obj }
             | Event::TurnFaceUp { obj, .. }
             | Event::Transform { obj } => of(*obj),
@@ -698,6 +699,10 @@ impl Game {
                 let n = if fits(token) { *count + more } else { more };
                 if n > 0 { theirs(who, *by, n) } else { None }
             }
+            (Would::Counter { what, by: whose }, Event::Counter { obj, by: Some(by), .. }) => {
+                let fits = self.ref_players(whose, s).contains(by) && is(*obj, what);
+                fits.then(|| object(*obj))
+            }
             (Would::Untap { what }, Event::Untap { obj })
             | (Would::TurnFaceUp { what }, Event::TurnFaceUp { obj, .. })
             | (Would::Transform { what }, Event::Transform { obj }) => {
@@ -833,6 +838,8 @@ impl Game {
             }
             // "It's an Aura enchantment with enchant creature you control". [CR 303.4f, 614.12]
             Event::Move(m) if m.being.as_ref().is_some_and(|l| l.makes_aura()) => true,
+            // "Lands played this way enter tapped." [CR 614.12]
+            Event::Move(m) if m.being.as_ref().is_some_and(|l| gains_entering(&l.does)) => true,
             // Whatever it has lost where it is now.
             Event::Move(m) => {
                 special(self.face_up_chars(self.obj(m.obj))) || special(self.chars(m.obj))
@@ -1444,6 +1451,11 @@ impl Game {
                         more.push(open(event));
                     } else if let Some(x) = entry_of(&mut item.event) {
                         *x.counters.entry(kind.clone()).or_default() += n;
+                    } else if let Event::Move(m) = &mut item.event
+                        && m.to == Zone::Battlefield
+                    {
+                        // "Put it onto the battlefield with [counters] on it instead."
+                        *m.counters.entry(kind.clone()).or_default() += n;
                     }
                 }
                 // [CR 616.1b]
@@ -1743,12 +1755,15 @@ fn about_entering(a: &Ability) -> bool {
     match a {
         Ability::Replace(r) => matches!(r.would, Would::Enter { .. }),
         Ability::Cant { what: Cant::Enter { .. }, .. } => true,
-        Ability::Static(s) => s.does.iter().any(|m| match m {
-            Modify::Gain(v) | Modify::Text(v) => v.iter().any(about_entering),
-            _ => false,
-        }),
+        Ability::Static(s) => gains_entering(&s.does),
         a => a.means().iter().any(about_entering),
     }
+}
+fn gains_entering(does: &[Modify]) -> bool {
+    does.iter().any(|m| match m {
+        Modify::Gain(v) | Modify::Text(v) => v.iter().any(about_entering),
+        _ => false,
+    })
 }
 fn entry_of(e: &mut Event) -> Option<&mut Entry> {
     match e {
