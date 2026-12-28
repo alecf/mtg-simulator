@@ -454,12 +454,6 @@ CARDS = {
         'As long as Torrent of Lava is on the stack, each creature has "{T}: Prevent the next 1 '
         'damage that would be dealt to this creature by Torrent of Lava this turn."',
     ),
-    "Uphill Battle": (
-        "Enchantment",
-        "{2}{R}",
-        "",
-        "Creatures played by your opponents enter tapped.",
-    ),
     "Urgent Necropsy": (
         "Instant",
         "{2}{B}{G}",

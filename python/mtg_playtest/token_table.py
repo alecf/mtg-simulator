@@ -62,6 +62,15 @@ GIVEN = re.compile(
     r"intimidate|flanking|horsemanship|shadow|devoid|\w+walk|toxic|crew|ward|protection|persist|"
     r"undying|wither|exalted|myriad|equip|afterlife|firebending|landfall|cumulative upkeep|training|vanishing|riot|dethrone|haunt|evolve|squad)\b"
 )
+#: What a card needs that its text says, whether Scryfall knows it or not.
+BY_TEXT = {
+    r"\bbecomes? the monarch\b": ("The Monarch",),
+    r"\btakes? the initiative\b": ("The Initiative", "Undercity"),
+    r"\bget the city's blessing\b|^Ascend(?: \(|$)": ("City's Blessing",),
+    r"\bthe Ring tempts you\b": ("The Ring",),
+    r"\bStart your engines!": ("Start Your Engines!", "Max Speed"),
+    r"\bbecomes (?:day|night)\b|\b(?:Day|Night)bound\b": ("Day", "Night"),
+}
 #: Keywords that create tokens, in case the card doesn't explain them.
 BY_KEYWORD = {
     r"\binvestigates?\b": ("Clue", "Artifact Clue", "", ""),
@@ -95,6 +104,14 @@ def wanted_by(text: str, card: str = "") -> list[Look]:
             shape = (size[0], size[-1]) if size else None
             out.append(Look(name, type_words(line), frozenset(colors), shape, frozenset(given)))
     return list(dict.fromkeys(out))
+
+
+def helpers_by(text: str) -> list[str]:
+    """The names of the helper cards, and the dungeon, that a text needs."""
+    plain = text.replace("’", "'")
+    return [
+        n for pattern, names in BY_TEXT.items() if re.search(pattern, plain, re.M) for n in names
+    ]
 
 
 def _look_of(n: re.Match[str], after: str) -> Look | None:
@@ -247,6 +264,8 @@ def text_of(card: Json) -> str:
 
 def is_near(look: Look, kind: Kind) -> bool:
     """The kind can be the token that this card is said to make."""
+    if kind.look.name == "Any" and not look.name:
+        return True  # The type is chosen in the game.
     d = kind.look.distance(look)
     if named(kind.look.name) != named(look.name):
         return kind.look.is_old(look)
@@ -340,6 +359,9 @@ def build() -> Json:
             others = [n for n in by_name[named(w.name)] if is_near(w, every[n])]
             if others:
                 found[min(others, key=lambda n: every[n].look.distance(w))] = None
+        for helper in helpers_by(texts[name]):
+            if not any(every[n].look.name == helper for n in found):
+                found[by_name[named(helper)][0]] = None
         if found:
             cards[name] = list(found)
     for name in list(cards.keys() | melded.keys()):
@@ -395,6 +417,9 @@ def missing(texts: Texts) -> dict[str, list[str]]:
             "Emblem" in k.look.types for k in kinds
         ):
             out.setdefault(name, []).append("emblem")
+        for helper in helpers_by(text_of(texts.cards.get(name, {}))):
+            if not any(helper == k.look.name for k in kinds):
+                out.setdefault(name, []).append(helper)
     return out
 
 
