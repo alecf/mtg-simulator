@@ -109,10 +109,11 @@ def cast_it_or(t: Text, m: re.Match[str]) -> list[str]:
         raise Refused(m[0])
     t.unclear = True
     play = ", play: true" if m[1] == "play" else ""
+    # Without a card there, nothing is cast either.
     return [
         f'Move(what: Top(of: You), to: Exile, slot: "{slot}")',
         f"CastPaying(what: {it}{play})",
-        f"If(cond: Compare(Count(Those({it}, [In(Exile)])), Ge, N(1)), then: {listing(or_else)})",
+        f"If(cond: Compare(Count(Those({it}, [In(Exile)])), Ge, Count({it})), then: {listing(or_else)})",
     ]
 
 

@@ -182,6 +182,7 @@ tests = [
   "crates/cards/tests/rules/last_words_four.rs::a_rule_for_an_extra_turn",
   "crates/cards/tests/rules/preventing.rs::a_shield_that_isnt_reduced",
   "crates/cards/tests/rules/preventing.rs::damage_that_cant_be_prevented",
+  "crates/cards/tests/rules/the_rest.rs::damage_that_stays_on_a_creature",
 ]
 
 ["615.12a"]

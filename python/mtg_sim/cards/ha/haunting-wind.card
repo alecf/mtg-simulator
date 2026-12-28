@@ -1,0 +1,36 @@
+// Haunting Wind | 666c06c6
+(name: "Haunting Wind", mana_cost: "{3}{B}", types: [Enchantment], abilities: [Triggered(when: AnyOf([Tapped(what: [Type(Artifact)]), Activates(who: Players, what: [Type(Artifact)], mana: true, tap: false)]), body: (effects: [Damage(to: Controller(Triggering), amount: N(1))]))])
+
+- tapped for mana
+me: Haunting Wind
+opp: Mind Stone
+start: opp main
+opp activate Mind Stone
+= opp life 19
+= me life 20
+
+- mine too
+me: Haunting Wind; Mind Stone
+activate Mind Stone
+= me life 19
+= opp life 20
+
+- without the symbol
+me: Haunting Wind
+opp: Walking Ballista (+1/+1 2)
+start: opp main
+opp activate Walking Ballista #2 -> me
+= opp life 19
+= me life 19
+
+- with it, only once
+me: Haunting Wind; Rod of Ruin
+activate Rod of Ruin -> opp
+= me life 19
+= opp life 19
+
+- no artifact
+me: Haunting Wind; Drudge Skeletons; Elvish Mystic
+activate Drudge Skeletons
+activate Elvish Mystic
+= me life 20
