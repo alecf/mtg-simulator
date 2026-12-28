@@ -1,0 +1,23 @@
+// Tazri, Stalwart Survivor | a7b4518c
+// despite: "another" is a part of its word
+(name: "Tazri, Stalwart Survivor", mana_cost: "{2}{W}", supertypes: [Legendary], types: [Creature], subtypes: ["Human", "Warrior"], power: 3, toughness: 3, abilities: [Static(what: [Type(Creature), ControlledBy(You)], does: [Gain([Activated(cost: [Tap], only_if: Is(This, [HasActivatedAbility(another: true)]), body: (effects: [AddManaOf(choices: ColorsOf(This), only: [Activate([Type(Creature)])])]))])]), Activated(cost: [Mana("{W}{U}{B}{R}{G}"), Tap], body: (effects: [Mill(who: You, count: N(5), slot: "milled"), Move(what: Those(Slot("milled"), [In(Graveyard), Type(Creature), HasActivatedAbility(but_mana: true)]), to: Hand)]))])
+
+- five cards
+me: Tazri, Stalwart Survivor
+me library: Prodigal Pyromancer; Elvish Mystic; Hill Giant; Mind Stone; Merfolk Looter; Shock
+activate Tazri, Stalwart Survivor
+= me hand Prodigal Pyromancer; Merfolk Looter
+= me graveyard Elvish Mystic; Hill Giant; Mind Stone
+
+- not without an ability
+me: Tazri, Stalwart Survivor; Aetherflame Wall (tapped); Hill Giant
+me lands: none
+= me cant activate Aetherflame Wall
+
+- mana for abilities of creatures
+me: Tazri, Stalwart Survivor; Aetherflame Wall; Prodigal Pyromancer; Hill Giant
+me lands: none
+me hand: Shock
+activate Aetherflame Wall
+= Aetherflame Wall 1/4
+= me cant cast Shock

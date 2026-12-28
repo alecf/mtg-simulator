@@ -1,0 +1,37 @@
+// River Song | cf3ed713
+(name: "River Song", mana_cost: "{1}{U}{R}", supertypes: [Legendary], types: [Creature], subtypes: ["Human", "Time Lord", "Rogue"], power: 2, toughness: 2, abilities: [DrawsFromBottom, Triggered(when: AnyOf([Does(act: Scry, who: Opponents), Does(act: Surveil, who: Opponents), Searches(who: Opponents)]), body: (effects: [PutCounters(kind: "+1/+1", on: This), Damage(source: This, to: TriggeringPlayer, amount: Power(This))]))])
+
+- from the bottom
+me: River Song
+me hand: Divination
+me library: Shock
+cast Divination
+= me top Shock
+= me hand 2 Wastes
+
+- scry
+me: River Song
+opp hand: Opt
+opp cast Opt
+= River Song 3/3
+= opp life 17
+= opp hand Wastes
+
+- surveil
+me: River Song
+opp hand: Consider
+opp cast Consider
+= opp life 17
+
+- a search
+me: River Song
+opp hand: Rampant Growth
+start: opp main
+opp cast Rampant Growth
+= opp life 17
+
+- not yours
+me: River Song
+me hand: Opt
+cast Opt
+= River Song 2/2
