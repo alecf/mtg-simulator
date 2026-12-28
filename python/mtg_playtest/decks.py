@@ -52,6 +52,8 @@ def read(text: str) -> Imported:
     section = "main"
     for raw in text.splitlines():
         line = raw.strip()
+        if not line and section == "commander" and out.commanders:
+            section = "main"  # Not every list says where the deck begins.
         if not line or line.startswith(("#", "//")):
             continue
         header = re.sub(r"\s*\(\d+\)$", "", line).rstrip(":").lower()

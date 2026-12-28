@@ -561,6 +561,10 @@ decklist) until a card has been brought in without being shown.
 - **Yellow is a thin line, red a wide band, orange dashed**, and attackers, blockers and targets have a sign as well,
   so that nobody has to tell the colours apart.
 - **Graveyard order isn't asked** in the playtester.
+- **A face-down card of one's own** has its name and picture, but the size, colors, and types that it has now.
+- **A click counts only for the question that the page shows** (`now` in the server's answers). A page of
+  another tab that is behind gets the game as it is instead.
+- **If the engine breaks while it answers,** the game goes back to the question before, and the page shows the error.
 - **What cards say comes from Scryfall's bulk data**, because the engine knows what a card does but not its
   wording. The whole file (26 MB) is fetched at the first start and every 30 days, in the background, so no
   site learns which deck is played; only names and texts are kept, in `~/.cache/mtg-playtest`. Without it,
