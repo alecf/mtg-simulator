@@ -117,6 +117,7 @@ code = [
   "crates/engine/src/announce.rs::step_announce",
   "crates/engine/src/announce.rs::targets_exist",
   "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/card.rs::is_one",
   "crates/engine/src/card.rs::you",
   "crates/engine/src/card.rs::zero",
@@ -139,6 +140,7 @@ tests = [
   "crates/cards/tests/rules/details.rs::a_player_becomes_the_target",
   "crates/cards/tests/rules/details.rs::the_objects_involved",
   "crates/cards/tests/rules/examples.rs::one_word_target_or_two",
+  "crates/cards/tests/rules/last_words_more.rs::what_can_be_chosen_as_it_is_cast",
   "crates/cards/tests/rules/mode_keywords.rs::entwine_needs_targets_for_every_mode",
   "crates/cards/tests/rules/mode_keywords.rs::overload_without_any_target",
   "crates/cards/tests/rules/newest_keywords.rs::cruel_alliance",
@@ -237,9 +239,11 @@ tests = [
   "crates/cards/tests/rules/for_a_time.rs::kaza",
   "crates/cards/tests/rules/gaps.rs::affordable_only_if_bargained",
   "crates/cards/tests/rules/gaps.rs::whose_creatures_count_for_the_cost",
+  "crates/cards/tests/rules/last_words_more.rs::dearer_while_it_is_on_the_stack",
   "crates/cards/tests/rules/meld_pairs.rs::urza_makes_it_cheaper",
   "crates/cards/tests/rules/more_ways.rs::the_first_ability_of_a_turn",
   "crates/cards/tests/rules/most_played_two.rs::the_first_one_costs_less",
+  "crates/cards/tests/rules/paid_with.rs::more_for_each_symbol_of_an_activation",
   "crates/cards/tests/rules/second_look.rs::casting_what_only_a_bargain_makes_affordable",
   "crates/cards/tests/rules/second_look.rs::symbols_with_several_ways_in_what_makes_a_spell_cost_more",
   "crates/cards/tests/rules/settled_doubts.rs::flashback_costs_less",
@@ -317,7 +321,8 @@ code = [
   "crates/engine/src/card.rs::moves_library_cards",
   "crates/engine/src/card.rs::you",
   "crates/engine/src/decision.rs",
-  "crates/engine/src/state.rs::before",
+  "crates/engine/src/game.rs::at_work",
+  "crates/engine/src/state.rs::is_never",
   "crates/sim/src/check.rs::can_be_finished",
 ]
 tests = [
@@ -371,6 +376,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/casting.rs::casting_a_creature",
+  "crates/cards/tests/rules/last_words.rs::counted_as_it_was_cast",
   "crates/cards/tests/rules/libraries.rs::casting_the_top_card",
   "crates/cards/tests/rules/limits.rs::one_spell_each_turn",
   "crates/cards/tests/rules/most_played_more.rs::a_number_noted_as_it_was_cast",

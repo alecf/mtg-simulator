@@ -148,6 +148,7 @@ tests = [
   "crates/cards/tests/rules/face_down.rs::turning_down",
   "crates/cards/tests/rules/face_down.rs::what_stays",
   "crates/cards/tests/rules/face_down.rs::zoetic_cavern",
+  "crates/cards/tests/rules/last_words_more.rs::whoever_turns_it_face_up",
   "python/tests/test_rules_statics_last.py::test_an_aura_that_was_a_creature",
 ]
 

@@ -11,6 +11,8 @@ code = [
   "crates/engine/src/layers.rs::activated_of",
 ]
 tests = [
+  "crates/cards/tests/rules/last_words.rs::a_loyalty_ability_on_the_stack",
+  "crates/cards/tests/rules/last_words.rs::neither_mana_nor_loyalty",
   "crates/cards/tests/rules/second_look.rs::whenever_an_ability_is_activated",
   "crates/cards/tests/rules/wanted_too.rs::all_loyalty_abilities_of_others",
 ]
@@ -50,6 +52,7 @@ status = "implemented"
 code = [
   "crates/engine/src/announce.rs::step_pay",
   "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/card.rs::covers",
 ]
 tests = [
   "crates/cards/tests/rules/battles.rs::carth_and_a_cost_with_x",
