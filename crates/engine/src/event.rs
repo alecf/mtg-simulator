@@ -1947,9 +1947,15 @@ impl Game {
             }
             Event::Move(m) => {
                 let (allowed, used) = (self.cast_this_way(m), self.uses_up(m));
+                self.forget_unused(m);
                 let by = m.controller.filter(|_| m.cause == MoveCause::Cast);
-                let any = by.and_then(|p| self.allows_any_mana(p, m.obj));
-                let colorless = by.is_some_and(|p| self.allows_colorless(p, m.obj));
+                let (any, colorless) = match (&m.thanks_to, by) {
+                    (Some(t), Some(_)) => (t.any_mana, t.colorless),
+                    (_, Some(p)) => {
+                        (self.allows_any_mana(p, m.obj), self.allows_colorless(p, m.obj))
+                    }
+                    _ => (None, false),
+                };
                 m.became = self.move_object(m);
                 if let Some(new) = m.became {
                     self.find_on_stack(&allowed, m.obj, new);
@@ -3275,6 +3281,16 @@ pub enum Joins {
     },
 }
 
+/// What lets a player play a card, where several effects would.
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub struct ThanksTo {
+    /// The lasting effects, by their timestamps.
+    pub(crate) effects: Vec<u64>,
+    /// See `Game::allows_any_mana` and `Game::allows_colorless`. [CR 609.4b]
+    pub(crate) any_mana: Option<bool>,
+    pub(crate) colorless: bool,
+}
+
 /// See [`Event::Move`].
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub struct Move {
@@ -3287,6 +3303,9 @@ pub struct Move {
     pub nth: u32,
     /// Among others in a random order, so nobody knows which card is which.
     pub random: bool,
+    /// Which effects let the player play it, if it matters: only they are used. [CR 400.7h, 601.3]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub thanks_to: Option<Box<ThanksTo>>,
     /// Who will control it, on the battlefield or the stack.
     pub controller: Option<PlayerId>,
     /// It enters the battlefield tapped. [CR 110.5b]
@@ -3411,6 +3430,7 @@ impl Move {
             random: false,
             joins: None,
             being: None,
+            thanks_to: None,
             leaders_to: None,
             face_down: None,
             side: 0,
