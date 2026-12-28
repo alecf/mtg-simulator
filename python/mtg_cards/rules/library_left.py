@@ -10,6 +10,7 @@ from .library import (
     Cards,
     chooses,
     first_rule,
+    forget,
     kind_of,
     remember,
     seen,
@@ -17,10 +18,6 @@ from .library import (
 
 BOTTOM = "to: Library, bottom: true, random: true"
 HAND = "All([In(Hand), OwnedBy({0})])"
-
-
-def forget(t: Text) -> None:
-    remember(t, pile=None, taken=(), one=None)
 
 
 def slots(t: Text, n: int) -> list[str]:
@@ -500,11 +497,6 @@ def and_this_as_well(t: Text, m: re.Match[str]) -> list[str]:
         f'Move(what: Now(Triggering), to: Hand, slot: "{slot}")',
         f'If(cond: Is(Slot("{slot}"), []), then: [{pay}])',
     ]
-
-
-@rule(r"put enchanted creature into its owner's library (second|third) from the top")
-def deep_down(t: Text, m: re.Match[str]) -> list[str]:
-    return [f"Move(what: Host(This), to: Library, nth: {2 if m[1] == 'second' else 3})"]
 
 
 # ---- Exile ----

@@ -5,10 +5,10 @@ from __future__ import annotations
 import re
 
 from ..parse import OF_FACE, Parser, Refused, Text, line_rule, more, rule
+from ..words import DIES
 from .library_newer import GONE, INSTANT, NO_LAND, OPPONENT, STAY, triggered
 
 ENTERS = "Moves(what: [This], to: Battlefield)"
-DIES = "Moves(what: [This], from: Battlefield, to: Graveyard)"
 CREATURE = "Type(Creature)"
 YARD = "In(Graveyard), OwnedBy(You)"
 IMPRINTED = 'All([In(Exile), Among(Linked("exiled"))])'

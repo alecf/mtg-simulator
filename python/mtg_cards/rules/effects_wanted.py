@@ -7,8 +7,9 @@ from __future__ import annotations
 import re
 
 from ..parse import COUNTERS, NUM, Refused, Text, listing, more, number, rule
+from ..words import STATS
 from .effects_compare import number_of
-from .effects_values import STATS, one
+from .effects_values import one
 
 NEXT = "until: NextTurn(You)"
 

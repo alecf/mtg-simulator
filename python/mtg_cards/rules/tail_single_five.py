@@ -5,8 +5,9 @@ from __future__ import annotations
 import re
 
 from ..parse import Parser, Text, line_rule, more, rule
+from ..words import COLOR_NAMES
 from .choices_lone import when
-from .library_leftovers import COLORS, next_end, triggered
+from .library_leftovers import next_end, triggered
 from .tail_single import (
     ALL,
     ARTIFACT,
@@ -239,7 +240,7 @@ LINES: dict[str, list[str]] = {
     "Enchanted creature has protection from each color among permanents you control. This effect doesn't remove ~.": [
         f"Static(what: [{HOST}], only_if: Exists([Color({c}), {MINE}]), does: [Gain(["
         f"Named(word: Protection, what: [Color({c})], spares: [Among(Giver)])])])"
-        for c in COLORS
+        for c in COLOR_NAMES
     ],
     # ---- Combat ----
     "{T}: Non-Wall creatures the active player controls attack this turn if able. At the beginning of the next end step, destroy each of "
@@ -380,9 +381,9 @@ LINES: dict[str, list[str]] = {
     ],
     "All instances of color words in the text of spells and permanents are changed to the chosen color word.": [
         f'Static(what: [OneOf([In(Stack), In(Battlefield)])], only_if: Chose("color", "{to}"), does: ['
-        + ", ".join(f"Reword(from: Color({c}), to: Color({to}))" for c in COLORS if c != to)
+        + ", ".join(f"Reword(from: Color({c}), to: Color({to}))" for c in COLOR_NAMES if c != to)
         + "])"
-        for to in COLORS
+        for to in COLOR_NAMES
     ],
     "~ deals X damage to target creature or planeswalker and you gain X life. [X is the number of creatures you control.]": [
         spell(
