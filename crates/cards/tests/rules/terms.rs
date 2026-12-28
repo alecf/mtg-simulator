@@ -80,6 +80,10 @@ const CARDS: &str = r#"[
     Spell(effects: [
       Piles(what: All([In(Graveyard), OwnedBy(You)]), slot: "one", other: "two"),
       Move(what: Slot("one"), to: Exile)])]),
+  (name: "Glory", mana_cost: "{0}", types: [Sorcery], abilities: [
+    Spell(effects: [
+      Piles(what: All([In(Graveyard), OwnedBy(You)]), chooser: Opponents, slot: "one", other: "two"),
+      Move(what: Slot("one"), to: Exile)])]),
   (name: "Pump and Dump", mana_cost: "{0}", types: [Instant], abilities: [
     Spell(targets: [(what: [Type(Creature)])], effects: [
       Lasting(what: Target(0), does: [Boost(power: N(2), toughness: N(2))]),
@@ -303,6 +307,33 @@ fn make_an_example() {
     s.select(&["Hill Giant"]).expects(A, Reason::ChoosePile).choose(Choice::Pile(0));
     assert_eq!(s.names(B, Zone::Battlefield), ["Memnite", "Gray Ogre"]);
     assert_eq!(s.names(A, Zone::Battlefield).len(), 5);
+}
+
+// All have separated theirs before the first pile is chosen. [CR 101.4, 608.2c, 700.3]
+#[test]
+fn piles_of_several_players() {
+    let s = Scenario::of(3).battlefield(B, "Hill Giant; Memnite");
+    let s = s.battlefield(C, "Gray Ogre; Darksteel Myr").battlefield(A, "4 Swamp");
+    let mut s = s.hand(A, "Make an Example").start(A, PrecombatMain);
+    s.cast(A, "Make an Example").pass().pass().pass();
+    s.expects(B, Reason::Separate).select(&["Hill Giant"]);
+    s.expects(C, Reason::Separate).select(&["Gray Ogre"]);
+    s.expects(A, Reason::ChoosePile);
+    assert_eq!(s.game.observe(A).piles.iter().map(|p| p.len()).collect::<Vec<_>>(), [1, 1]);
+    s.choose(Choice::Pile(0)).expects(A, Reason::ChoosePile).choose(Choice::Pile(1));
+    assert_eq!(s.names(B, Zone::Battlefield), ["Memnite"]);
+    assert_eq!(s.names(C, Zone::Battlefield), ["Gray Ogre"]);
+}
+// Which opponent chooses is said when there are piles. [CR 608.2c, 608.2d, 700.3]
+#[test]
+fn an_opponent_chooses_a_pile() {
+    let s = Scenario::of(3).define(CARDS).hand(A, "Glory");
+    let mut s = s.graveyard(A, "Memnite; Hill Giant").start(A, PrecombatMain);
+    s.cast(A, "Glory").pass().pass().pass();
+    s.expects(A, Reason::Separate).select(&["Memnite"]).select(&["C"]);
+    s.expects(C, Reason::ChoosePile).choose(Choice::Pile(0));
+    assert_eq!(s.names(A, Zone::Exile), ["Memnite"]);
+    assert_eq!(s.names(A, Zone::Graveyard), ["Hill Giant", "Glory"]);
 }
 
 // ---- Dying and entering ----

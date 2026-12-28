@@ -68,7 +68,7 @@ code = [
   "crates/engine/src/card.rs::def",
   "crates/engine/src/card.rs::holds",
   "crates/engine/src/event.rs",
-  "crates/engine/src/event.rs::simple_move",
+  "crates/engine/src/event.rs::paid_with",
   "crates/engine/src/observe.rs",
   "crates/engine/src/prepare.rs::can_prepare",
   "crates/engine/src/prepare.rs::copy_prepare_spells",

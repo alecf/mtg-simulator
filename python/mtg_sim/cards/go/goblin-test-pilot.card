@@ -1,0 +1,15 @@
+// Goblin Test Pilot | e0a499fd
+// untested: that chance decides can be seen only in many games
+(name: "Goblin Test Pilot", mana_cost: "{1}{U}{R}", types: [Creature], subtypes: ["Goblin", "Pilot", "Wizard"], power: 0, toughness: 2, abilities: [Keyword(Flying), Activated(cost: [Tap], body: (targets: [(what: [AnyTarget], random: true)], effects: [Damage(to: Target(0), amount: N(2))]))])
+
+- the only one it can be
+me: Goblin Test Pilot; Lightning Greaves (on Goblin Test Pilot); Ivory Mask
+activate Goblin Test Pilot
+= opp life 18
+= Goblin Test Pilot tapped
+
+- a creature
+me: Goblin Test Pilot; Lightning Greaves (on Goblin Test Pilot); Ivory Mask
+opp: Hill Giant; Ivory Mask
+activate Goblin Test Pilot
+= Hill Giant damage 2

@@ -1,0 +1,34 @@
+// Adarkar Unicorn | 2017afdb
+// parts: 2
+// untested: whatever {U} pays for, {C}{U} pays for too
+(name: "Adarkar Unicorn", mana_cost: "{1}{W}{W}", types: [Creature], subtypes: ["Unicorn"], power: 2, toughness: 2, abilities: [Activated(cost: [Tap], body: (effects: [AddManaOf(choices: These([Blue]), only: [Word(CumulativeUpkeep)])])), Activated(cost: [Tap], body: (effects: [AddManaOf(choices: These([Colorless]), only: [Word(CumulativeUpkeep)]), AddManaOf(choices: These([Blue]), only: [Word(CumulativeUpkeep)])]))])
+
+- two mana
+start: opp main
+me: Adarkar Unicorn; Mystic Remora (age 1)
+me lands: none
+to my main
+= Mystic Remora age 2
+= Adarkar Unicorn tapped
+
+- three are too much
+start: opp main
+me: Adarkar Unicorn; Mystic Remora (age 2)
+me lands: none
+to my main
+= me board Adarkar Unicorn
+
+- one blue mana
+start: opp main
+me: Adarkar Unicorn; Mystic Remora
+me lands: none
+to my main
+= Mystic Remora age 1
+= Adarkar Unicorn tapped
+
+- for nothing else
+me: Adarkar Unicorn
+me lands: none
+me hand: Opt; Sol Ring
+= me cant cast Opt
+= me cant cast Sol Ring

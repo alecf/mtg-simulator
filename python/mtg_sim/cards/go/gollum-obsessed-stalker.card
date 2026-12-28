@@ -1,0 +1,30 @@
+// Gollum, Obsessed Stalker | 57707a70
+(name: "Gollum, Obsessed Stalker", mana_cost: "{1}{B}", supertypes: [Legendary], types: [Creature], subtypes: ["Halfling", "Horror"], power: 1, toughness: 1, abilities: [Keyword(Skulk), Triggered(when: Step(step: End, whose: You), body: (effects: [LoseLife(who: All([Opponent, HurtByNamed("Gollum, Obsessed Stalker")]), amount: HowMuch(when: GainsLife(who: You)))]))])
+
+- as much as I gained
+me: Gollum, Obsessed Stalker
+me hand: Angel's Mercy
+attack Gollum, Obsessed Stalker
+cast Angel's Mercy
+to end
+= opp life 12
+= me life 27
+
+- in an earlier turn
+me: Gollum, Obsessed Stalker
+me hand: Angel's Mercy
+attack Gollum, Obsessed Stalker
+to opp main
+to my main
+= opp life 19
+cast Angel's Mercy
+to end
+= opp life 12
+
+- not one that wasn't hurt
+me: Gollum, Obsessed Stalker; Memnite
+me hand: Angel's Mercy
+attack Memnite
+cast Angel's Mercy
+to end
+= opp life 19

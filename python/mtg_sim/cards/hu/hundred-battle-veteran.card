@@ -1,0 +1,15 @@
+// Hundred-Battle Veteran | 8587d982
+(name: "Hundred-Battle Veteran", mana_cost: "{3}{B}", types: [Creature], subtypes: ["Zombie", "Warrior"], power: 4, toughness: 2, abilities: [Static(what: [This], only_if: Compare(CounterKinds(All([Type(Creature), ControlledBy(You)])), Ge, N(3)), does: [Boost(power: N(2), toughness: N(4))]), MayCastFrom(zones: [Graveyard], name: "again"), Replace(would: Enter(), only_if: Paid("again"), does: [Counters(kind: "finality")])])
+
+- three kinds
+me: Hundred-Battle Veteran; Memnite (+1/+1 2) (charge 1); Hill Giant (stun 1)
+= Hundred-Battle Veteran 6/6
+
+- more kinds
+me: Hundred-Battle Veteran; Memnite (+1/+1 2) (charge 1); Hill Giant (stun 1) (shield 1)
+= Hundred-Battle Veteran 6/6
+
+- two kinds among creatures
+me: Hundred-Battle Veteran; Memnite (+1/+1 2) (charge 1); Hill Giant (charge 1); Jace Beleren (loyalty 3)
+opp: Hill Giant (stun 1)
+= Hundred-Battle Veteran 4/2

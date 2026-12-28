@@ -1,0 +1,16 @@
+// Grudge Keeper | 1e8cde3d
+(name: "Grudge Keeper", mana_cost: "{1}{B}", types: [Creature], subtypes: ["Zombie", "Wizard"], power: 2, toughness: 1, abilities: [Triggered(when: Voted, body: (effects: [LoseLife(who: All([Opponent, VotedUnlike(You)]), amount: N(2))]))])
+
+- different votes
+me: Grudge Keeper
+me hand: Plea for Power
+cast Plea for Power -> mode 1; mode 2
+= opp life 18
+= me life 20
+
+- the same
+me: Grudge Keeper
+me hand: Plea for Power
+cast Plea for Power -> mode 2; mode 2
+= opp life 20
+= me hand 3 Wastes

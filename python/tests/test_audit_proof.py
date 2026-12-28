@@ -888,11 +888,6 @@ def test_as_much_mana_as_there_are_counters() -> None:
 @pytest.mark.parametrize(
     "text",
     [
-        # The engine doesn't say which card was explored.
-        "Whenever a creature you control explores a land card, draw a card.",
-        "Whenever a creature you control explores a nonland card, draw a card.",
-        # It looks for these only among what the payer controls.
-        "Cumulative upkeep—Put a +1/+1 counter on a creature an opponent controls.",
         # Nothing but an amount can depend on something in the cost of an ability.
         "Pay {B} for each +1/+1 counter on this creature: Draw a card.",
     ],
