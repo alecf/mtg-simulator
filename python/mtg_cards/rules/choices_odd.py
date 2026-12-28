@@ -161,16 +161,29 @@ def army_deals(t: Text, m: re.Match[str]) -> list[str]:
     r"flip a coin for each (opponent)(?: you have)?\. For each flip you win, ([^.]+)\. For each flip you lose, ([^.]*\bthat player\b[^.]*)"
 )
 def coin_for_each(t: Text, m: re.Match[str]) -> list[str]:
-    """One after the other, for the opponent whose coin it is."""
+    """All coins first, and then what comes of them, for the opponents whose coins they are.
+    [CR 608.2c, 705.1]"""
     if t.targets or "flip" in t.notes:
         raise Refused(m[0])
+
+    def also(slot: str) -> str:
+        return f'Note(what: Each([Slot("{slot}"), Slot("p")]), slot: "{slot}")'
+
     they = Text(t.cards, it=t.it, that_player='Slot("p")')
     win, lose = they.effects(m[2] + "."), they.effects(m[3] + ".")
     if they.targets or 'Slot("p")' not in str(lose):
         raise Refused(m[0])
+    # One source deals it to all of them at the same time. [CR 120.3, 608.2c]
+    hit = re.fullmatch(r'Damage\(to: Slot\("p"\), (amount: N\(\d+\))\)', lose[0])
+    if len(lose) == 1 and hit:
+        lost = f'Damage(to: Slot("lost"), {hit[1]})'
+    else:
+        lost = f'ForEach(what: Slot("lost"), slot: "p", do: {listing(lose)})'
     return [
-        f'ForEach(what: Opponents, slot: "p", do: [FlipCoin(slot: "flip"), '
-        f'If(cond: Compare(Stored("flip"), Ge, N(1)), then: {listing(win)}, or_else: {listing(lose)})])'
+        'ForEach(what: Opponents, slot: "p", do: [FlipCoin(slot: "flip"), '
+        f'If(cond: Compare(Stored("flip"), Ge, N(1)), then: [{also("won")}], or_else: [{also("lost")}])])',
+        f'ForEach(what: Slot("won"), slot: "p", do: {listing(win)})',
+        lost,
     ]
 
 

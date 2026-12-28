@@ -9,7 +9,7 @@ use crate::{
     kinds::Has,
     limits::Working,
     resolve::Run,
-    state::{Game, ObjKind, Planned, PlayerSet, Step, Zone},
+    state::{ExtraTurn, Game, ObjKind, Planned, PlayerSet, Step, Zone},
     types::PlayerId,
 };
 
@@ -118,6 +118,12 @@ impl Game {
         let mine = |(who, ..): &&(PlayerId, PlayerId, u64)| team.contains(who);
         self.in_control = self.to_control.iter().rfind(mine).map(|(_, by, at)| (*by, *at));
         self.to_control.retain(|(who, ..)| !team.contains(who));
+        // Whoever controls them then, they take a turn after this one. [CR 500.7]
+        let (now, later) = self.afterwards.iter().partition(|p| team.contains(p));
+        self.afterwards = later;
+        for player in now {
+            self.turn.extra.push(ExtraTurn { player, skips: vec![], with: vec![] });
+        }
     }
     /// Who controls another player sees what that player sees in the game, and then knows it.
     /// [CR 724.4]

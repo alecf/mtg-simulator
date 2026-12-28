@@ -1537,6 +1537,9 @@ pub struct Game {
     /// the player who is controlled. [CR 724.1, 724.1a, 724.1b]
     /// The last number says when the effect was created.
     pub(crate) to_control: Vec<(PlayerId, PlayerId, u64)>,
+    /// Who takes an extra turn after their next turn. [CR 500.7]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) afterwards: Vec<PlayerId>,
     /// The spell or ability that began to resolve last. It has finished once it isn't there.
     pub(crate) resolving: Option<ObjId>,
     /// Who the monarch is and who has the initiative. [CR 726.1, 727.1]
@@ -1614,6 +1617,7 @@ impl Hash for Game {
             main,
             in_control,
             to_control,
+            afterwards,
             resolving,
             cards,
             players,
@@ -1660,7 +1664,7 @@ impl Hash for Game {
         (next_obj, clock, rng, shufflers, frames, pending, answer, committed, paid, result).hash(h);
         (chosen, triggered, delayed, returns, lasting, unseen, first_drawn, quiet, stir).hash(h);
         stand_in.hash(h);
-        (time, titles, in_control, to_control, resolving, main).hash(h);
+        (time, titles, in_control, to_control, afterwards, resolving, main).hash(h);
         (markers, at_marker, owed).hash(h);
     }
 }
