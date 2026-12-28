@@ -1016,10 +1016,10 @@ def what_word(kind: Json) -> str:
     name, v = variant(kind)
     if name == "Name":
         of_a_card = v["names"] and _native.definition_with(v["names"][0])
-        return "Choose a card name" if of_a_card else "Choose one"
+        return "Choose a card name" if of_a_card else "Choose a word"
     options = v.get("options", [])
     sorts = {variant(o["Word"])[0] for o in options if isinstance(o, dict) and "Word" in o}
-    return WORDS.get(sorts.pop(), "Choose one") if len(sorts) == 1 else "Choose one"
+    return WORDS.get(sorts.pop(), "Choose a word") if len(sorts) == 1 else "Choose a word"
 
 
 def ability_of(source: Json | None, ability: Json, texts: Texts | None) -> str:
