@@ -234,7 +234,7 @@
     (name: "Vizier of the Menagerie", mana_cost: "{3}{G}", types: [Creature],
      subtypes: ["Snake", "Cleric"], power: 3, toughness: 4, abilities: [
         Shows(what: Top(), to: You),
-        MayPlayFrom(from: Library, what: [Type(Creature)]),
+        MayPlayFrom(from: Library, what: [Type(Creature), Not(Type(Land))]),
         AnyMana(of: Spells(what: [Type(Creature)])),
     ]),
     (name: "Exploration", mana_cost: "{G}", types: [Enchantment], abilities: [MoreLands(1)]),

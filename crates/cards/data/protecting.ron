@@ -173,7 +173,7 @@
      power: 1, toughness: 2, abilities: [
         Named(word: Toxic, n: N(1)),
         Triggered(
-            when: Targeted(what: [Type(Creature), ControlledBy(You)], by: [Spell]),
+            when: Targeted(what: [In(Battlefield), Type(Creature), ControlledBy(You)], by: [Spell]),
             body: (targets: [(what: [Opponent])], effects: [PutCounters(kind: "poison", on: Target(0))]),
         ),
     ]),

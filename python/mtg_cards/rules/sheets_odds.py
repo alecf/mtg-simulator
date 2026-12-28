@@ -1124,11 +1124,9 @@ def it_and_its_kind(t: Text, m: re.Match[str]) -> list[str]:
 
 @more("static", r"As ~ transforms into ~, attach it to a player\.")
 def sent_to_a_player(p: object, m: re.Match[str]) -> list[str]:
-    """[CR 701.27i]"""
-    return [
-        "Replace(would: Transform(what: [This]), does: [First([Choose(from: [Player], "
-        'slot: "player"), Attach(what: This, to: Slot("player"))])])'
-    ]
+    """Curse of Leeches, turned by the time of day, which the engine lets nothing replace. It would
+    be attached to nobody. [CR 701.27i, 702.145f]"""
+    raise Refused("attached as the day turns it")
 
 
 @more("filters", r"(artifact|creature) other than ([A-Z][^,.]+)")
