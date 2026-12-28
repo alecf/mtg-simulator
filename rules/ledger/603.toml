@@ -6,6 +6,8 @@ status = "definitional"
 note = "The form in which triggered abilities are written. What they do is in 603.2 and following."
 code = [
   "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/card.rs::itself",
+  "crates/engine/src/layers.rs::abilities_to_gain",
 ]
 tests = [
   "crates/cards/tests/rules/triggers.rs::enters_the_battlefield",
@@ -602,6 +604,7 @@ code = [
   "crates/engine/src/eval.rs::all_refs",
   "crates/engine/src/eval.rs::attacks_of",
   "crates/engine/src/event.rs::fall",
+  "crates/engine/src/event.rs::move_object",
   "crates/engine/src/state.rs::plan",
   "crates/engine/src/trigger.rs::additional_times",
   "crates/engine/src/trigger.rs::all_causes",
@@ -738,8 +741,10 @@ hash = "61a11930c1bf"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/decision.rs",
   "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/trigger.rs::causes",
 ]
 tests = [
   "crates/cards/tests/rules/odds.rs::primal_adversary",

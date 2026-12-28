@@ -4,6 +4,7 @@
 hash = "f1af92b9e85c"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::holds",
   "crates/engine/src/state.rs::wears_off",
 ]
 tests = [

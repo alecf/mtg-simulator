@@ -61,6 +61,8 @@ mod layout_examples;
 mod leaving_corners;
 mod leftovers;
 mod libraries;
+mod library_costs;
+mod library_words;
 mod limits;
 mod making;
 mod mana;

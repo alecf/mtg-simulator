@@ -154,16 +154,19 @@ tests = [
 hash = "428e0aeca2cf"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::holds",
   "crates/engine/src/eval.rs",
   "crates/engine/src/layers.rs::could_depend",
   "crates/engine/src/layers.rs::scope",
   "crates/engine/src/limits.rs::own_scope",
   "crates/engine/src/replace.rs::is_caused_by",
+  "crates/engine/src/state.rs::cast_with",
 ]
 tests = [
   "crates/cards/tests/rules/casting.rs::a_new_object_in_every_zone",
   "crates/cards/tests/rules/corners.rs::spells_an_opponent_cast_last_turn",
   "crates/cards/tests/rules/gaps.rs::whose_creatures_count_for_the_cost",
+  "crates/cards/tests/rules/library_words.rs::who_exiled_it",
   "crates/cards/tests/rules/limits.rs::flash_under_a_condition",
   "crates/cards/tests/rules/most_played_two.rs::words_that_changed_places",
   "crates/cards/tests/rules/upheaval.rs::control_magic_under_new_control",
