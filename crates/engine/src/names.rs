@@ -186,6 +186,21 @@ fn names_on(def: &CardDef) -> Vec<Arc<Chars>> {
     }
 }
 
+/// Whether all of this is true of a card with a single face, if its type line is enough to know.
+fn printed_as(def: &CardDef, what: &[Filter]) -> Option<bool> {
+    let mut all = true;
+    for f in what {
+        all &= match f {
+            Filter::Type(t) => def.types.contains(*t),
+            Filter::Supertype(t) => def.supertypes.contains(*t),
+            Filter::Not(f) => !printed_as(def, std::slice::from_ref(&**f))?,
+            Filter::AllOf(v) => printed_as(def, v)?,
+            _ => return None,
+        };
+    }
+    Some(all)
+}
+
 /// Those of what is a creature and not legendary on these cards, also on their other faces.
 /// [CR 612.7]
 fn creature_names<'a>(cards: impl Iterator<Item = &'a Arc<CardDef>>) -> Names {
@@ -252,9 +267,22 @@ impl Game {
                 look.has_qualities(id.into(), what, s)
             }
         };
-        let all = cards.iter().flat_map(|c| names_on(c)).filter(|c| fits(c));
-        let mut all: Vec<_> =
-            all.map(|c| (c.name.clone(), c.same_as.as_ref().unwrap_or(&c.name).clone())).collect();
+        let mut all = Vec::with_capacity(cards.len());
+        for def in cards.iter() {
+            // There are tens of thousands, and most of them don't have to be made to know this.
+            if def.other.is_none()
+                && let Some(fits) = printed_as(def, what)
+            {
+                if fits {
+                    all.push((def.name.clone(), def.same_as.as_ref().unwrap_or(&def.name).clone()));
+                }
+                continue;
+            }
+            let each = names_on(def).into_iter().filter(|c| fits(c));
+            all.extend(
+                each.map(|c| (c.name.clone(), c.same_as.as_ref().unwrap_or(&c.name).clone())),
+            );
+        }
         all.sort();
         all.dedup();
         all
