@@ -1,0 +1,11 @@
+// Blue, Loyal Raptor | 3f5e8065
+(name: "Blue, Loyal Raptor", mana_cost: "{2}{G}{U}", supertypes: [Legendary], types: [Creature], subtypes: ["Dinosaur"], power: 5, toughness: 4, abilities: [Named(word: PartnerWith, what: [Named("Owen Grady, Raptor Trainer")]), Replace(would: Enter(what: [Subtype("Dinosaur"), Other, ControlledBy(You)]), does: [CountersLike(This)])])
+
+- one of each kind
+me: Blue, Loyal Raptor (+1/+1 2) (flying 1)
+me hand: Colossal Dreadmaw; Hill Giant
+cast Colossal Dreadmaw
+= Colossal Dreadmaw +1/+1 1
+= Colossal Dreadmaw has flying
+cast Hill Giant
+= Hill Giant 3/3

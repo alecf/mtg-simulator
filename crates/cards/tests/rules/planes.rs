@@ -52,6 +52,11 @@ const CARDS: &str = r#"[
   (name: "Omen", types: [Phenomenon], abilities: [
     Triggered(when: Does(act: Planeswalk, who: You, what: [This]), body: (effects: [GainLife(who: You, amount: N(40))]))]),
   (name: "Nothing", types: [Phenomenon]),
+  (name: "Guide", types: [Creature], power: 1, toughness: 1, abilities: [
+    Replace(would: Act(act: Planeswalk, who: You), does: [Do([
+      Note(what: TopCards(deck: Planes, of: You, count: N(2)), slot: "two"), Reveal(what: Slot("two"), to: You),
+      Choose(from: [In(Planes), Among(Slot("two"))], slot: "down"), Move(what: Slot("down"), to: Planes, bottom: true),
+      Act(act: Planeswalk, what: This)])])]),
 ]"#;
 /// The faces of the planar die, as `dice` wants them.
 const WALK: u32 = 1;
@@ -449,6 +454,32 @@ fn only_the_planar_controller() {
     let mut s = s.start(A, PrecombatMain);
     s.cast_and_resolve(A, "Walk");
     assert_eq!((s.stack().len(), s.game.command().len()), (0, 0));
+}
+// One of the top two goes to the bottom first, whatever has them planeswalk, but nothing changes for
+// another player. [CR 614.1a, 614.5, 701.31c]
+#[test]
+fn choosing_between_two_planes() {
+    let s = scene(2).command(A, "Void").planes(A, "Farewell; Blank Space; Third Place");
+    let mut s = s.battlefield(A, "Guide").hand(A, "Walk").start(A, PrecombatMain);
+    roll(&mut s, WALK);
+    s.pass().pass().select(&["Farewell"]);
+    assert_eq!(face_up(&s), ["Blank Space"]);
+    assert_eq!(deck(&s, A), ["Third Place", "Farewell", "Void"]);
+    // Only one is left: it goes to the bottom, and is the top one.
+    let s =
+        scene(2).command(A, "Void").planes(A, "Farewell").battlefield(A, "Guide").hand(A, "Walk");
+    let mut s = s.start(A, PrecombatMain);
+    s.cast(A, "Walk").pass().pass();
+    if s.decision().reason != Reason::Priority {
+        s.select(&["Farewell"]);
+    }
+    assert_eq!((face_up(&s), deck(&s, A)), (vec!["Farewell".to_string()], vec!["Void".into()]));
+    // The guide of somebody else.
+    let s = scene(2).command(A, "Void").planes(A, "Farewell; Blank Space").battlefield(B, "Guide");
+    let mut s = s.start(A, PrecombatMain);
+    roll(&mut s, WALK);
+    s.pass().pass();
+    assert_eq!(face_up(&s), ["Farewell"]);
 }
 // An ability of the plane one planeswalks away from looks back in time. [CR 603.10g]
 #[test]
