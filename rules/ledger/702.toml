@@ -17,6 +17,7 @@ status = "implemented"
 code = [
   "crates/engine/src/announce.rs::activation_cost",
   "crates/engine/src/card.rs::def",
+  "crates/engine/src/card.rs::holds",
   "crates/engine/src/keywords.rs",
   "crates/engine/src/keywords.rs::keywords_behind",
 ]
@@ -56,6 +57,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/protecting.rs::concerted_effort",
+  "python/tests/test_rules_statics_same_is_true.py::test_what_an_exiled_card_has",
 ]
 examples = [
   { hash = "205e03b21cb3", tests = ["crates/cards/tests/rules/protecting.rs::concerted_effort"] },
@@ -172,6 +174,7 @@ tests = [
   "crates/cards/tests/rules/conditional_combat.rs::one_defender_can_attack",
   "crates/cards/tests/rules/declaring.rs::as_though_without_defender",
   "crates/cards/tests/rules/keywords.rs::defender_and_haste",
+  "python/tests/test_rules_statics_same_is_true.py::test_a_knight_that_needs_something_to_wear",
 ]
 
 ["702.3c"]
@@ -302,6 +305,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/keyword_costs.rs::equip",
   "crates/cards/tests/rules/keyword_costs.rs::equip_costs",
+  "crates/cards/tests/rules/wanted_costs.rs::an_equip_ability_that_costs_less_for_some_targets",
 ]
 
 ["702.6b"]
@@ -446,6 +450,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/keywords.rs::flying_and_reach",
+  "crates/cards/tests/rules/the_rest.rs::blockers_in_piles",
 ]
 
 ["702.9c"]
@@ -534,6 +539,8 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/protecting.rs::hexproof",
+  "python/tests/test_rules_statics_paid_as_it_enters.py::test_hexproof_that_does_not_help",
+  "python/tests/test_rules_statics_players.py::test_until_it_has_dealt_damage",
 ]
 
 ["702.11c"]
@@ -570,10 +577,11 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::def",
   "crates/engine/src/keywords.rs::variant_of",
-  "crates/engine/src/limits.rs",
   "crates/engine/src/limits.rs::hidden_from",
+  "crates/engine/src/limits.rs::with_spell",
 ]
 tests = [
+  "crates/cards/tests/rules/most_played_more.rs::nothing_protects_them",
   "crates/cards/tests/rules/protecting.rs::detection_tower",
   "crates/cards/tests/rules/protecting.rs::glaring_spotlight",
   "crates/cards/tests/rules/protecting.rs::variants_of_hexproof",
@@ -640,6 +648,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/protecting.rs::indestructible",
+  "crates/cards/tests/rules/wanted_more.rs::what_was_destroyed_this_way",
 ]
 
 ["702.12c"]
@@ -702,9 +711,13 @@ status = "definitional"
 note = "Landwalk has its effect in 702.14c."
 code = [
   "crates/engine/src/card.rs::def",
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/card.rs::itself",
 ]
 tests = [
   "crates/cards/tests/rules/declaring.rs::landwalk",
+  "crates/cards/tests/rules/wanted.rs::one_landwalk_is_lost",
+  "crates/cards/tests/rules/wanted.rs::with_one_landwalk",
 ]
 
 ["702.14b"]
@@ -724,6 +737,8 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/declaring.rs::landwalk",
+  "crates/cards/tests/rules/wanted.rs::one_landwalk_is_lost",
+  "python/tests/test_rules_statics_permissions.py::test_neither_wings_nor_islands",
 ]
 
 ["702.14d"]
@@ -777,6 +792,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/protecting.rs::lifelink",
   "crates/cards/tests/rules/protecting.rs::lifelink_from_a_graveyard",
+  "python/tests/test_rules_statics.py::test_spells_with_lifelink",
 ]
 
 ["702.15c"]
@@ -808,6 +824,7 @@ code = [
   "crates/engine/src/replace.rs::settle_items",
 ]
 tests = [
+  "crates/cards/tests/rules/found_reading.rs::damage_to_both_at_once",
   "crates/cards/tests/rules/protecting.rs::lifelink_events",
 ]
 examples = [
@@ -860,9 +877,15 @@ code = [
   "crates/engine/src/limits.rs::players_have",
 ]
 tests = [
+  "crates/cards/tests/rules/last_words_six.rs::colorless_sources_of_damage",
   "crates/cards/tests/rules/protecting.rs::protection_from_black",
   "crates/cards/tests/rules/protecting.rs::protection_in_response",
   "crates/cards/tests/rules/protecting.rs::the_one_ring",
+  "crates/cards/tests/rules/wanted_too.rs::protection_from_a_card_type",
+  "python/tests/test_rules_statics_permissions.py::test_protection_from_odd_or_even",
+  "python/tests/test_rules_statics_permissions.py::test_protection_from_the_colors_that_you_have",
+  "python/tests/test_rules_statics_permissions.py::test_the_one_number_that_hurts",
+  "python/tests/test_rules_statics_same_is_true.py::test_safe_from_whatever_is_like_the_exiled_card",
 ]
 
 ["702.16c"]
@@ -870,10 +893,13 @@ hash = "d6a3c4f3a459"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::zero",
+  "crates/engine/src/eval.rs::could_host",
   "crates/engine/src/event.rs::shakes_off",
   "crates/engine/src/keywords.ron",
 ]
 tests = [
+  "crates/cards/tests/rules/given_spells.rs::a_host_for_all_of_them",
+  "crates/cards/tests/rules/given_spells.rs::a_player_as_a_host",
   "crates/cards/tests/rules/protecting.rs::mother_of_runes",
   "crates/cards/tests/rules/protecting.rs::protection_from_black",
 ]
@@ -883,6 +909,7 @@ hash = "bac455ecb69e"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::zero",
+  "crates/engine/src/eval.rs::could_host",
   "crates/engine/src/event.rs::shakes_off",
   "crates/engine/src/keywords.ron",
 ]
@@ -897,6 +924,7 @@ code = [
   "crates/engine/src/keywords.ron",
 ]
 tests = [
+  "crates/cards/tests/rules/last_words_six.rs::colorless_sources_of_damage",
   "crates/cards/tests/rules/protecting.rs::protection_from_artifacts",
   "crates/cards/tests/rules/protecting.rs::protection_from_black",
   "crates/cards/tests/rules/protecting.rs::the_one_ring",
@@ -960,10 +988,13 @@ hash = "0de55af0c9ee"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::holds",
+  "crates/engine/src/card.rs::you",
   "crates/engine/src/eval.rs::quality",
   "crates/engine/src/limits.rs::hidden_from",
+  "crates/engine/src/words.rs::knowing",
 ]
 tests = [
+  "crates/cards/tests/rules/last_words.rs::protection_from_who_was_chosen",
   "crates/cards/tests/rules/protecting.rs::protection_from_a_player",
 ]
 
@@ -1162,7 +1193,7 @@ hash = "f5754f888ced"
 status = "implemented"
 code = [
   "crates/engine/src/combat.rs::recipients",
-  "crates/engine/src/state.rs::before",
+  "crates/engine/src/state.rs::is_never",
 ]
 tests = [
   "crates/cards/tests/rules/combat_corners.rs::blocked_without_its_planeswalker",
@@ -1246,6 +1277,8 @@ code = [
 tests = [
   "crates/cards/tests/rules/face_down.rs::ward_of_a_disguised_creature",
   "crates/cards/tests/rules/keyword_costs.rs::ward",
+  "crates/cards/tests/rules/paid_with.rs::ward_for_poison_counters",
+  "python/tests/test_rules_statics_permissions.py::test_ward_for_what_there_is",
 ]
 
 ["702.21b"]
@@ -1322,7 +1355,7 @@ tests = [
 hash = "139440170d41"
 status = "implemented"
 code = [
-  "crates/engine/src/state.rs::before",
+  "crates/engine/src/state.rs::is_never",
 ]
 tests = [
   "crates/cards/tests/rules/banding.rs::how_long_a_band_lasts",
@@ -1332,7 +1365,7 @@ tests = [
 hash = "af3354427e18"
 status = "implemented"
 code = [
-  "crates/engine/src/state.rs::before",
+  "crates/engine/src/state.rs::is_never",
 ]
 tests = [
   "crates/cards/tests/rules/banding.rs::how_long_a_band_lasts",
@@ -1342,7 +1375,7 @@ tests = [
 hash = "52e3f262f2d3"
 status = "implemented"
 code = [
-  "crates/engine/src/state.rs::before",
+  "crates/engine/src/state.rs::is_never",
 ]
 tests = [
   "crates/cards/tests/rules/banding.rs::blocking_one_of_them",
@@ -1468,14 +1501,26 @@ tests = [
 hash = "3c15d8794501"
 status = "implemented"
 code = [
+  "crates/engine/src/actions.rs",
+  "crates/engine/src/announce.rs::concrete",
+  "crates/engine/src/card.rs::any",
   "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/eval.rs::could_be",
+  "crates/engine/src/eval.rs::is_spent_on",
+  "crates/engine/src/event.rs",
   "crates/engine/src/keywords.ron",
+  "crates/engine/src/trigger.rs::causes",
 ]
 tests = [
+  "crates/cards/tests/rules/as_it_began.rs::counters_on_what_an_opponent_controls_as_a_cost",
+  "crates/cards/tests/rules/by_whom.rs::a_cumulative_upkeep_that_is_not_paid",
   "crates/cards/tests/rules/entering_keywords.rs::braid_of_fire",
   "crates/cards/tests/rules/entering_keywords.rs::cumulative_upkeep",
   "crates/cards/tests/rules/entering_keywords.rs::owl_keeper",
   "crates/cards/tests/rules/examples.rs::cumulative_upkeep_of_two_creatures",
+  "crates/cards/tests/rules/paid_with.rs::a_land_for_each_age_counter",
+  "crates/cards/tests/rules/paid_with.rs::cumulative_upkeep_is_paid_or_not",
+  "crates/cards/tests/rules/single_cards.rs::a_cumulative_upkeep_of_cards_from_a_single_graveyard",
 ]
 examples = [
   { hash = "700a9dddd23e", tests = ["crates/cards/tests/rules/entering_keywords.rs::sacrificing_for_each_counter"] },
@@ -1547,6 +1592,7 @@ tests = [
   "crates/cards/tests/rules/phasing.rs::every_other_turn",
   "crates/cards/tests/rules/phasing.rs::shimmer",
   "crates/cards/tests/rules/phasing.rs::stolen_and_phased_out",
+  "crates/cards/tests/rules/wanted_too.rs::it_cannot_phase_in",
 ]
 
 ["702.26b"]
@@ -1582,6 +1628,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/phasing.rs::every_other_turn",
   "crates/cards/tests/rules/phasing.rs::shimmering_efreet",
+  "crates/cards/tests/rules/wanted_too.rs::it_cannot_phase_in",
 ]
 
 ["702.26d"]
@@ -1613,7 +1660,7 @@ tests = [
 hash = "a85dc2e86931"
 status = "implemented"
 code = [
-  "crates/engine/src/event.rs::refresh",
+  "crates/engine/src/event.rs::refresh_once",
 ]
 tests = [
   "crates/cards/tests/rules/phasing.rs::effects_on_what_is_phased_out",
@@ -1683,7 +1730,7 @@ tests = [
 hash = "4b234ae97e3d"
 status = "implemented"
 code = [
-  "crates/engine/src/frame.rs",
+  "crates/engine/src/frame.rs::before",
 ]
 tests = [
   "crates/cards/tests/rules/phasing.rs::skipping_the_untap_step",
@@ -1729,6 +1776,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/casting_keywords.rs::buyback",
   "crates/cards/tests/rules/casting_keywords.rs::no_buyback_without_resolving",
+  "crates/cards/tests/rules/found_reading.rs::buyback_costs_less",
   "crates/cards/tests/rules/reviewed_keywords.rs::flashback_and_buyback",
 ]
 
@@ -1780,10 +1828,16 @@ code = [
 hash = "0661ec92fc6b"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::cycled_now",
+  "crates/engine/src/card.rs::any",
   "crates/engine/src/keywords.ron",
 ]
 tests = [
+  "crates/cards/tests/rules/each_of_them.rs::cycling_for_nothing",
   "crates/cards/tests/rules/keyword_costs.rs::cycling",
+  "crates/cards/tests/rules/single_cards.rs::drawing_because_of_cycling",
+  "crates/cards/tests/rules/wanted_too.rs::how_often_a_card_with_that_name_was_cycled",
+  "python/tests/test_rules_statics.py::test_cards_in_hand_that_have_cycling",
 ]
 
 ["702.29b"]
@@ -1807,16 +1861,20 @@ code = [
 tests = [
   "crates/cards/tests/rules/keyword_costs.rs::decree_of_justice",
   "crates/cards/tests/rules/keyword_costs.rs::when_you_cycle_this_card",
+  "crates/cards/tests/rules/single_cards.rs::drawing_because_of_cycling",
+  "crates/cards/tests/rules/wanted_too.rs::how_often_a_card_with_that_name_was_cycled",
 ]
 
 ["702.29d"]
 hash = "a0cf6db8bc6c"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::step_pay",
   "crates/engine/src/card.rs::battlefield",
 ]
 tests = [
   "crates/cards/tests/rules/keyword_costs.rs::cycles_or_discards",
+  "crates/cards/tests/rules/wanted_more.rs::x_of_cycling",
 ]
 
 ["702.29e"]
@@ -1836,7 +1894,7 @@ tests = [
 hash = "91d3352a0abd"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs::within",
+  "crates/engine/src/card.rs::this_one",
   "crates/engine/src/keywords.rs::variant_of",
   "crates/engine/src/view.rs::keyword_of",
 ]
@@ -1856,6 +1914,10 @@ code = [
 hash = "8a07c622c556"
 status = "implemented"
 code = [
+  "crates/engine/src/actions.rs",
+  "crates/engine/src/announce.rs::concrete",
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/card.rs::holds",
   "crates/engine/src/keywords.ron",
   "crates/engine/src/state.rs::wears_off",
@@ -1863,6 +1925,8 @@ code = [
 tests = [
   "crates/cards/tests/rules/keyword_costs.rs::echo",
   "crates/cards/tests/rules/keyword_costs.rs::echo_after_a_change_of_control",
+  "crates/cards/tests/rules/library_words.rs::echo_paid",
+  "crates/cards/tests/rules/paid_with.rs::another_cost_for_echo",
 ]
 
 ["702.30b"]
@@ -1937,6 +2001,9 @@ note = "The heading of the rules for kicker, 702.33a to 702.33h."
 code = [
   "crates/engine/src/keywords.rs::written",
 ]
+tests = [
+  "python/tests/test_rules_statics_permissions.py::test_cards_milled_as_it_enters",
+]
 
 ["702.33a"]
 hash = "e7b32f4e9f63"
@@ -1946,6 +2013,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/casting_keywords.rs::kicker",
+  "crates/cards/tests/rules/more_ways.rs::mana_for_kicked_spells_alone",
 ]
 
 ["702.33b"]
@@ -1962,24 +2030,32 @@ tests = [
 hash = "3b57f7562a3a"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/card.rs::you",
   "crates/engine/src/keywords.ron",
   "crates/engine/src/keywords.rs::variant_of",
   "crates/engine/src/keywords.rs::written",
+  "crates/engine/src/state.rs::is_paid_as",
 ]
 tests = [
   "crates/cards/tests/rules/casting_keywords.rs::a_target_for_each_kick",
   "crates/cards/tests/rules/casting_keywords.rs::multikicker",
+  "crates/cards/tests/rules/found_reading.rs::whatever_kicks_it",
 ]
 
 ["702.33d"]
 hash = "3ce678692b96"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::holds",
   "crates/engine/src/keywords.ron",
+  "crates/engine/src/state.rs::is_paid_as",
 ]
 tests = [
   "crates/cards/tests/rules/casting_keywords.rs::kicker",
   "crates/cards/tests/rules/casting_keywords.rs::multikicker",
+  "crates/cards/tests/rules/found_reading.rs::whatever_kicks_it",
+  "crates/cards/tests/rules/wanted_ways.rs::kicked_spells",
 ]
 
 ["702.33e"]
@@ -2050,8 +2126,11 @@ tests = [
   "crates/cards/tests/rules/casting_keywords.rs::flashback_only_for_instants_and_sorceries",
   "crates/cards/tests/rules/casting_keywords.rs::flashback_when_countered",
   "crates/cards/tests/rules/casting_keywords.rs::gained_flashback",
+  "crates/cards/tests/rules/copies.rs::a_flashed_back_spell_put_there_again",
   "crates/cards/tests/rules/reviewed_instances.rs::flashback_given_and_printed",
   "crates/cards/tests/rules/reviewed_keywords.rs::flashback_and_buyback",
+  "crates/cards/tests/rules/small_words.rs::from_any_graveyard",
+  "crates/cards/tests/rules/wanted.rs::flashback_costs_change",
 ]
 
 ["702.35"]
@@ -2159,6 +2238,7 @@ tests = [
 hash = "4bab4718df2b"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::any",
   "crates/engine/src/card.rs::def",
   "crates/engine/src/frame.rs::step_priority",
   "crates/engine/src/keywords.rs::variant_of",
@@ -2207,6 +2287,7 @@ tests = [
 hash = "16496e943eb1"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::any",
   "crates/engine/src/face_down.rs::ways_up",
   "crates/engine/src/frame.rs::step_priority",
 ]
@@ -2430,6 +2511,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/entering_keywords.rs::sunburst",
   "crates/cards/tests/rules/entering_keywords.rs::sunburst_for_what_becomes_a_creature",
+  "crates/cards/tests/rules/more_ways.rs::colors_spent_on_another_spell",
   "crates/cards/tests/rules/reviewed_keywords.rs::clone_of_animated_sunburst",
   "crates/cards/tests/rules/reviewed_keywords.rs::sunburst_copy",
 ]
@@ -2494,10 +2576,13 @@ tests = [
 hash = "0f085a49379e"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::you",
+  "crates/engine/src/eval.rs::value",
   "crates/engine/src/keywords.ron",
 ]
 tests = [
   "crates/cards/tests/rules/combat_keywords.rs::having_it_twice",
+  "crates/cards/tests/rules/last_words_one.rs::the_number_of_a_keyword",
 ]
 
 ["702.46"]
@@ -2577,8 +2662,9 @@ hash = "399ef9efd3ff"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::step_announce",
+  "crates/engine/src/card.rs::holds",
   "crates/engine/src/card.rs::itself",
-  "crates/engine/src/layers.rs::layer",
+  "crates/engine/src/layers.rs::has_layers",
   "crates/engine/src/state.rs::cast_as",
   "crates/engine/src/state.rs::is_paid_as",
 ]
@@ -2757,6 +2843,9 @@ code = [
   "crates/engine/src/keywords.ron",
 ]
 tests = [
+  "crates/cards/tests/rules/given_spells.rs::convoke_from_what_is_sacrificed",
+  "crates/cards/tests/rules/library_words.rs::cast_without_mana",
+  "crates/cards/tests/rules/more_ways.rs::nothing_is_tapped_twice_for_one_cost",
   "crates/cards/tests/rules/spell_keywords.rs::convoke_and_colors",
   "crates/cards/tests/rules/spell_keywords.rs::siege_wurm",
 ]
@@ -2781,9 +2870,11 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::def",
   "crates/engine/src/card.rs::you",
+  "crates/engine/src/eval.rs::is_past",
   "crates/engine/src/keywords.ron",
 ]
 tests = [
+  "crates/cards/tests/rules/found_reading.rs::what_convoked_it_is_gone",
   "crates/cards/tests/rules/spell_keywords.rs::venerated_loxodon",
 ]
 
@@ -2910,7 +3001,7 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/card.rs::battlefield",
-  "crates/engine/src/event.rs::simple_move",
+  "crates/engine/src/event.rs::paid_with",
   "crates/engine/src/keywords.ron",
 ]
 tests = [
@@ -2956,9 +3047,14 @@ code = [
 hash = "cb9e937bf677"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::optional_costs",
   "crates/engine/src/keywords.ron",
 ]
 tests = [
+  "crates/cards/tests/rules/given_spells.rs::replicate_for_its_mana_cost",
+  "crates/cards/tests/rules/given_spells.rs::replicate_with_x",
+  "crates/cards/tests/rules/given_spells.rs::replicate_without_a_mana_cost",
+  "crates/cards/tests/rules/given_spells.rs::replicated_permanents",
   "crates/cards/tests/rules/spell_keywords.rs::replicate",
 ]
 
@@ -3145,9 +3241,11 @@ tests = [
   "crates/cards/tests/rules/later_keywords.rs::not_cast_when_the_last_counter_is_removed",
   "crates/cards/tests/rules/later_keywords.rs::suspend",
   "crates/cards/tests/rules/later_keywords.rs::when_a_card_can_be_suspended",
+  "crates/cards/tests/rules/library_words.rs::paying_the_suspend_cost",
   "crates/cards/tests/rules/reviewed_keywords.rs::suspended_land",
   "crates/cards/tests/rules/reviewed_keywords.rs::suspended_land_not_playable",
   "crates/cards/tests/rules/reviewed_keywords.rs::time_travel_the_last_counter",
+  "crates/cards/tests/rules/wanted_too.rs::suspended_for_x",
 ]
 
 ["702.62b"]
@@ -3201,6 +3299,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/entering_keywords.rs::vanishing",
   "crates/cards/tests/rules/reviewed_keywords.rs::vanishing_and_time_travel",
+  "python/tests/test_rules_statics_becoming.py::test_a_copy_that_vanishes",
 ]
 
 ["702.63b"]
@@ -3683,6 +3782,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/combat_keywords.rs::persist",
   "crates/cards/tests/rules/combat_keywords.rs::persist_for_the_owner",
+  "crates/cards/tests/rules/loops.rs::a_creature_that_persists_for_ever",
   "crates/cards/tests/rules/reviewed_keywords.rs::persist_and_undying",
 ]
 
@@ -3703,6 +3803,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/protecting.rs::boon_reflection_wither_and_lifelink",
   "crates/cards/tests/rules/protecting.rs::wither",
+  "python/tests/test_rules_statics_sums_and_attached.py::test_damage_that_withers",
 ]
 
 ["702.80b"]
@@ -3866,9 +3967,12 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/insets.rs::cascade_into_a_split_card",
+  "crates/cards/tests/rules/settled_doubts.rs::a_spell_that_gives_itself_cascade",
   "crates/cards/tests/rules/spell_keywords.rs::cascade",
   "crates/cards/tests/rules/spell_keywords.rs::cascade_without_a_card",
   "crates/cards/tests/rules/spell_keywords.rs::the_first_sliver",
+  "python/tests/test_rules_statics_becoming.py::test_cascade_up_to_what_they_lost",
+  "python/tests/test_rules_statics_sums_and_attached.py::test_the_first_spell_has_cascade",
 ]
 
 ["702.85b"]
@@ -4012,6 +4116,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/crew_keywords.rs::umbra_armor",
   "crates/cards/tests/rules/crew_keywords.rs::umbra_armor_and_damage",
+  "crates/cards/tests/rules/settled_doubts.rs::destroyed_this_way",
 ]
 
 ["702.89b"]
@@ -4250,7 +4355,7 @@ hash = "d89c9541d968"
 status = "implemented"
 code = [
   "crates/engine/src/event.rs::part_pairs",
-  "crates/engine/src/event.rs::refresh",
+  "crates/engine/src/event.rs::refresh_once",
 ]
 tests = [
   "crates/cards/tests/rules/bonding_keywords.rs::a_pair_without_soulbond",
@@ -4354,7 +4459,7 @@ hash = "02098481ed60"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
-  "crates/engine/src/event.rs::simple_move",
+  "crates/engine/src/event.rs::paid_with",
   "crates/engine/src/keywords.ron",
 ]
 tests = [
@@ -4552,9 +4657,9 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::holds",
   "crates/engine/src/decision.rs",
-  "crates/engine/src/event.rs::simple_move",
+  "crates/engine/src/event.rs::paid_with",
   "crates/engine/src/keywords.ron",
-  "crates/engine/src/layers.rs::layer",
+  "crates/engine/src/layers.rs::has_layers",
   "crates/engine/src/state.rs::cast_as",
   "crates/engine/src/state.rs::is_bestowed",
   "crates/engine/src/state.rs::is_paid_as",
@@ -4702,7 +4807,7 @@ code = [
   "crates/engine/src/casual.rs::conspire",
   "crates/engine/src/casual.rs::name_agendas",
   "crates/engine/src/casual.rs::unnamed",
-  "crates/engine/src/frame.rs",
+  "crates/engine/src/frame.rs::before",
   "crates/engine/src/new_games.rs::put_card",
 ]
 tests = [
@@ -4835,7 +4940,9 @@ code = [
 tests = [
   "crates/cards/tests/rules/casting_keywords.rs::dash",
   "crates/cards/tests/rules/casting_keywords.rs::dash_and_dying_or_copying",
+  "crates/cards/tests/rules/more_ways.rs::an_alternative_cost_that_a_card_was_given",
   "crates/cards/tests/rules/reviewed_instances.rs::dash_given_to_a_spell",
+  "crates/cards/tests/rules/wanted_ways.rs::only_by_a_keyword",
 ]
 
 ["702.110"]
@@ -4893,6 +5000,8 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/declaring.rs::menace",
+  "crates/cards/tests/rules/the_rest.rs::piles_and_restrictions",
+  "crates/engine/src/pairing.rs::menace_agrees_with_trying_everything",
 ]
 
 ["702.111c"]
@@ -5213,11 +5322,16 @@ code = [
 hash = "e1a6b82e9807"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::worth",
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/keywords.ron",
 ]
 tests = [
   "crates/cards/tests/rules/crew_keywords.rs::crew",
   "crates/cards/tests/rules/crew_keywords.rs::crew_without_enough",
+  "crates/cards/tests/rules/each_of_them.rs::crewed_with_loyalty",
+  "crates/cards/tests/rules/wanted.rs::stronger_for_crewing",
 ]
 
 ["702.122b"]
@@ -5242,6 +5356,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/crew_keywords.rs::getaway_car",
   "crates/cards/tests/rules/crew_keywords.rs::getaway_car_later",
+  "python/tests/test_audit_read8.py::test_a_creature_that_crewed_and_has_died_counts",
 ]
 
 ["702.122d"]
@@ -5880,6 +5995,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/casting_keywords.rs::escape",
+  "python/tests/test_rules_statics_becoming.py::test_what_happens_as_it_escaped",
 ]
 
 ["702.138d"]
@@ -5909,6 +6025,8 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/gaps.rs::a_companion_in_hand",
+  "crates/cards/tests/rules/later_keywords.rs::a_companion_of_cards_that_go_together",
+  "crates/cards/tests/rules/later_keywords.rs::a_companion_of_large_decks",
   "crates/cards/tests/rules/later_keywords.rs::choosing_a_companion",
   "crates/cards/tests/rules/later_keywords.rs::using_a_companion",
 ]
@@ -5970,6 +6088,7 @@ tests = [
 hash = "69755e5f145b"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::you",
   "crates/engine/src/resolve.rs::begin_resolving",
 ]
 tests = [
@@ -6041,7 +6160,7 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/card.rs::holds",
-  "crates/engine/src/event.rs::simple_move",
+  "crates/engine/src/event.rs::paid_with",
   "crates/engine/src/keywords.ron",
   "crates/engine/src/resolve.rs::carry_out",
 ]
@@ -6068,6 +6187,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/crew_keywords.rs::boast",
+  "crates/cards/tests/rules/more_ways.rs::boasting_twice",
   "crates/cards/tests/rules/second_look.rs::boasting_as_an_artifact",
 ]
 
@@ -6102,6 +6222,7 @@ tests = [
   "crates/cards/tests/rules/later_keywords.rs::dream_devourer",
   "crates/cards/tests/rules/later_keywords.rs::foretell",
   "crates/cards/tests/rules/later_keywords.rs::foretelling_an_instant",
+  "crates/cards/tests/rules/library_costs.rs::foretelling_at_any_time",
 ]
 
 ["702.143b"]
@@ -6215,10 +6336,12 @@ hash = "189d33018a19"
 status = "implemented"
 code = [
   "crates/engine/src/daytime.rs::day_and_night",
+  "crates/engine/src/daytime.rs::turning_specially",
   "crates/engine/src/keywords.rs::written",
   "crates/engine/src/merged.rs::is_back_up",
 ]
 tests = [
+  "crates/cards/tests/rules/given_spells.rs::the_day_attaches_it",
   "crates/cards/tests/rules/reviewed_cards.rs::a_merged_werewolf",
   "crates/cards/tests/rules/turning.rs::copies_stay_as_they_are",
   "crates/cards/tests/rules/turning.rs::day_and_night",
@@ -6252,10 +6375,12 @@ hash = "9d33461ad614"
 status = "implemented"
 code = [
   "crates/engine/src/daytime.rs::day_and_night",
+  "crates/engine/src/daytime.rs::turning_specially",
   "crates/engine/src/keywords.rs::written",
   "crates/engine/src/merged.rs::is_back_up",
 ]
 tests = [
+  "crates/cards/tests/rules/given_spells.rs::the_day_attaches_it",
   "crates/cards/tests/rules/reviewed_cards.rs::a_merged_werewolf",
   "crates/cards/tests/rules/turning.rs::day_and_night",
   "crates/cards/tests/rules/turning.rs::night_becomes_day",
@@ -6465,6 +6590,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/casting_keywords.rs::blitz",
   "crates/cards/tests/rules/reviewed_instances.rs::blitz_given_only_to_spells",
+  "crates/cards/tests/rules/settled_doubts.rs::blitz_costs_less",
 ]
 
 ["702.152b"]
@@ -6747,10 +6873,12 @@ tests = [
 hash = "ab4bb4a48e9d"
 status = "implemented"
 code = [
+  "crates/engine/src/actions.rs",
   "crates/engine/src/keywords.rs::visit",
 ]
 tests = [
   "crates/cards/tests/rules/attractions.rs::claiming_a_prize",
+  "crates/cards/tests/rules/attractions.rs::when_a_prize_is_claimed",
 ]
 
 ["702.160"]
@@ -6847,11 +6975,13 @@ tests = [
 hash = "a95f03b9145f"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::you",
   "crates/engine/src/event.rs::lower",
   "crates/engine/src/event.rs::total_toxic",
 ]
 tests = [
   "crates/cards/tests/rules/examples.rs::toxic_two_and_one",
+  "crates/cards/tests/rules/library_words.rs::total_toxic",
   "crates/cards/tests/rules/protecting.rs::toxic",
 ]
 examples = [
@@ -6988,6 +7118,7 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::you",
   "crates/engine/src/keywords.ron",
+  "crates/engine/src/keywords.rs",
 ]
 tests = [
   "crates/cards/tests/rules/leftovers.rs::crafting_with_one_or_more",
@@ -7156,6 +7287,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/later_keywords.rs::plot",
+  "crates/cards/tests/rules/more_ways.rs::plotting_costs_less",
 ]
 
 ["702.170b"]
@@ -7225,22 +7357,28 @@ code = [
 hash = "d26109d9e5a1"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::worth",
+  "crates/engine/src/card.rs::any",
   "crates/engine/src/keywords.ron",
 ]
 tests = [
   "crates/cards/tests/rules/crew_keywords.rs::saddle",
+  "crates/cards/tests/rules/small_words.rs::it_becomes_saddled",
+  "crates/cards/tests/rules/wanted.rs::stronger_for_crewing",
 ]
 
 ["702.171b"]
 hash = "2ae4aacb48ab"
 status = "implemented"
 code = [
+  "crates/engine/src/actions.rs",
   "crates/engine/src/keywords.ron",
   "crates/engine/src/types.rs::bit",
 ]
 tests = [
   "crates/cards/tests/rules/crew_keywords.rs::attacking_while_saddled",
   "crates/cards/tests/rules/crew_keywords.rs::saddle",
+  "crates/cards/tests/rules/small_words.rs::it_becomes_saddled",
 ]
 
 ["702.171c"]
@@ -7504,7 +7642,7 @@ hash = "25bd4cb50ed4"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::is_spent",
-  "crates/engine/src/card.rs::hand",
+  "crates/engine/src/card.rs::lets_from",
   "crates/engine/src/event.rs",
   "crates/engine/src/keywords.ron",
   "crates/engine/src/state.rs::cast_with",
@@ -7570,6 +7708,7 @@ code = [
 hash = "a2d0283a6e8e"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::you",
   "crates/engine/src/event.rs",
   "crates/engine/src/frame.rs::state_based_actions",
 ]
@@ -7599,6 +7738,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/gaps.rs::increasing_speed_by_nothing",
+  "crates/cards/tests/rules/library_costs.rs::reducing_speed",
   "crates/cards/tests/rules/newest_keywords.rs::increasing_no_speed",
 ]
 
@@ -7772,11 +7912,13 @@ hash = "f5b904303c9e"
 status = "implemented"
 code = [
   "crates/engine/src/actions.ron",
+  "crates/engine/src/announce.rs::casting_costs",
   "crates/engine/src/card.rs::hand",
   "crates/engine/src/keywords.ron",
 ]
 tests = [
   "crates/cards/tests/rules/later_keywords.rs::warp",
+  "crates/cards/tests/rules/more_ways.rs::warp_from_a_graveyard",
   "crates/cards/tests/rules/reviewed_instances.rs::warp_under_other_control",
 ]
 
@@ -8043,6 +8185,7 @@ code = [
 hash = "163982e8d55b"
 status = "implemented"
 code = [
+  "crates/engine/src/actions.rs",
   "crates/engine/src/keywords.ron",
 ]
 tests = [

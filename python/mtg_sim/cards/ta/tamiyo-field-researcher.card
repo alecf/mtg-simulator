@@ -1,0 +1,54 @@
+// Tamiyo, Field Researcher | 96e7c37e
+(name: "Tamiyo, Field Researcher", mana_cost: "{1}{G}{W}{U}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Tamiyo"], loyalty: 4, abilities: [Activated(cost: [Loyalty(N(1))], body: (targets: [(what: [Type(Creature)], min: N(0), max: N(2))], effects: [Note(what: Target(0), slot: "those"), Delayed(ability: (when: Damage(source: [Among(Slot("those"))], combat: true), together: true, body: (effects: [Draw(who: You)])), until: NextTurn(You))])), Activated(cost: [Loyalty(N(-2))], body: (targets: [(what: [Not(Type(Land))], min: N(0), max: N(2))], effects: [Tap(Target(0)), ForEach(what: Target(0), slot: "one", do: [Rules(rules: [Cant(what: UntapInStep([Among(Slot("one"))]))], until: AfterUntap(Controller(Slot("one"))))])])), Activated(cost: [Loyalty(N(-7))], body: (effects: [Draw(who: You, count: N(3)), Emblem(abilities: [AsCast(of: Spells(cast_by: You, from: [Hand]), gain: [Gain([AlternativeCost(cost: [])])])])]))])
+
+- until my next turn
+me: Tamiyo, Field Researcher (loyalty 4); Hill Giant
+opp: Runeclaw Bear; Craw Wurm
+= activate Tamiyo, Field Researcher #1 targets Hill Giant; Runeclaw Bear; Craw Wurm (0 to 2)
+activate Tamiyo, Field Researcher #1 -> Hill Giant; Runeclaw Bear
+= Tamiyo, Field Researcher loyalty 5
+= me hand none
+attack Hill Giant
+= me hand Wastes
+to opp main
+opp attack Runeclaw Bear; Craw Wurm
+= me hand 2 Wastes
+to my main
+= me hand 3 Wastes
+attack Hill Giant
+= me hand 3 Wastes
+
+- they stay tapped
+me: Tamiyo, Field Researcher (loyalty 4); Hill Giant
+opp: Runeclaw Bear; Craw Wurm; Evolving Wilds
+= activate Tamiyo, Field Researcher #2 targets Tamiyo, Field Researcher; Hill Giant; Runeclaw Bear; Craw Wurm (0 to 2)
+activate Tamiyo, Field Researcher #2 -> Hill Giant; Runeclaw Bear
+= Tamiyo, Field Researcher loyalty 2
+= Hill Giant tapped
+to opp main
+= Runeclaw Bear tapped
+to my main
+= Hill Giant tapped
+to opp main
+= Runeclaw Bear untapped
+to my main
+= Hill Giant untapped
+
+- for nothing
+me: Tamiyo, Field Researcher (loyalty 8)
+me lands: 1 Island
+me library: Craw Wurm; Shock; Island; Opt
+activate Tamiyo, Field Researcher #3
+= Tamiyo, Field Researcher loyalty 1
+= me hand Craw Wurm; Shock; Island
+cast Craw Wurm
+= me hand Shock; Island
+= me board has Craw Wurm
+= me untapped 1
+
+- one creature deals damage once, whatever blocks it
+me: Tamiyo, Field Researcher (loyalty 4); Craw Wurm
+opp: Memnite; Ornithopter
+activate Tamiyo, Field Researcher #1 -> Craw Wurm
+attack Craw Wurm | Memnite blocks Craw Wurm; Ornithopter blocks Craw Wurm -> 3 to Memnite
+= me hand Wastes

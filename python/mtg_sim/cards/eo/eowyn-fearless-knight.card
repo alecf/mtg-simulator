@@ -1,0 +1,32 @@
+// Éowyn, Fearless Knight | 59ffe133
+(name: "Éowyn, Fearless Knight", mana_cost: "{2}{R}{W}", supertypes: [Legendary], types: [Creature], subtypes: ["Human", "Knight"], power: 3, toughness: 4, abilities: [Keyword(Haste), Triggered(when: Moves(what: [This], to: Battlefield), body: (targets: [(what: [Type(Creature), ControlledBy(Opponents), Power(Gt, Power(This))])], effects: [Note(what: Target(0), slot: "it"), Move(what: Target(0), to: Exile), Note(what: All([Type(Creature), Supertype(Legendary), ControlledBy(You)]), slot: "they"), If(cond: Is(Slot("it"), [Color(White)]), then: [Lasting(what: Slot("they"), does: [Gain([Named(word: Protection, what: [Color(White)])])])]), If(cond: Is(Slot("it"), [Color(Blue)]), then: [Lasting(what: Slot("they"), does: [Gain([Named(word: Protection, what: [Color(Blue)])])])]), If(cond: Is(Slot("it"), [Color(Black)]), then: [Lasting(what: Slot("they"), does: [Gain([Named(word: Protection, what: [Color(Black)])])])]), If(cond: Is(Slot("it"), [Color(Red)]), then: [Lasting(what: Slot("they"), does: [Gain([Named(word: Protection, what: [Color(Red)])])])]), If(cond: Is(Slot("it"), [Color(Green)]), then: [Lasting(what: Slot("they"), does: [Gain([Named(word: Protection, what: [Color(Green)])])])])]))])
+
+- three colors
+me: Isamaru, Hound of Konda; Memnite
+opp: Hill Giant; Nicol Bolas; Craw Wurm
+me hand: Éowyn, Fearless Knight; Shock; Murder; Unsummon; Swords to Plowshares; Giant Growth
+cast Éowyn, Fearless Knight -> Nicol Bolas
+= opp board Craw Wurm; Hill Giant
+= opp exile Nicol Bolas
+= cast Shock targets Craw Wurm; Hill Giant; Memnite; me; opp
+= cast Murder targets Craw Wurm; Hill Giant; Memnite
+= cast Unsummon targets Craw Wurm; Hill Giant; Memnite
+= cast Swords to Plowshares targets Craw Wurm; Hill Giant; Isamaru, Hound of Konda; Memnite; Éowyn, Fearless Knight
+= cast Giant Growth targets Craw Wurm; Hill Giant; Isamaru, Hound of Konda; Memnite; Éowyn, Fearless Knight
+to my main
+= cast Murder targets Craw Wurm; Hill Giant; Isamaru, Hound of Konda; Memnite; Éowyn, Fearless Knight
+
+- white
+opp: Serra Angel
+me hand: Éowyn, Fearless Knight; Swords to Plowshares; Shock; Memnite
+cast Memnite
+cast Éowyn, Fearless Knight
+= cast Swords to Plowshares targets Memnite
+= cast Shock targets Memnite; me; opp; Éowyn, Fearless Knight
+
+- green
+me: Memnite
+opp: Craw Wurm
+me hand: Éowyn, Fearless Knight; Giant Growth
+cast Éowyn, Fearless Knight
+= cast Giant Growth targets Memnite

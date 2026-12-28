@@ -2,10 +2,12 @@
 
 The printing that the list names is shown, or else the oldest one. The game doesn't wait: a card
 without a picture, or whose picture hasn't arrived, is drawn from what the engine and `oracle.py` know.
+The tokens that a deck can make come with its cards; `tokens.py` says which ones.
 """
 
 from __future__ import annotations
 
+import http.client
 import json
 import re
 import secrets
@@ -16,10 +18,12 @@ import urllib.parse
 import urllib.request
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
 from typing import Any, Literal
 
 from .decks import Printing
 from .oracle import HEADERS
+from .tokens import APART, SAME, Look, Table, named, object_look, printed_look, table
 
 API = "https://api.scryfall.com/cards"
 #: The API allows two requests a second. The pictures themselves have no limit.
@@ -28,6 +32,7 @@ PAUSE = 0.55
 MOST, LONGEST = 75, 1000
 
 Card = dict[str, Any]
+Json = Any
 #: Gets an address, or sends it some JSON.
 Fetch = Callable[[str, Any], bytes]
 
@@ -144,24 +149,141 @@ def look_up(wanted: Mapping[str, Printing | None], get: Fetch) -> dict[str, Card
     return found
 
 
+def melded(cards: Iterable[Card], get: Fetch) -> list[Card]:
+    """What the meld cards among these are together, from the same set. No deck names those."""
+    ids = {
+        part["id"]
+        for card in cards
+        for part in card.get("all_parts", [])
+        if part["component"] == "meld_result" and part["name"] != card["name"]
+    }
+    found: list[Card] = []
+    for start in range(0, len(ids), MOST):
+        some = [{"id": i} for i in sorted(ids)[start : start + MOST]]
+        found += json.loads(get(f"{API}/collection", {"identifiers": some}))["data"]
+    return [c for c in found if pictures(c)]
+
+
+@dataclass(frozen=True)
+class Shown:
+    """A token, emblem or helper card that goes with a card of the deck, and its picture."""
+
+    look: Look
+    #: The names of that card and of its faces.
+    makers: frozenset[str]
+    url: str
+    #: The picture is of another token: this one was never printed.
+    stand_in: bool = False
+
+
 class Images:
     """The pictures for one deck. After `close`, there are none."""
 
-    def __init__(self, wanted: Mapping[str, Printing | None], get: Fetch = fetch) -> None:
-        self.wanted, self._get = wanted, get
-        self.state: Literal["loading", "ready", "failed"] = "loading"
+    def __init__(
+        self,
+        wanted: Mapping[str, Printing | None],
+        get: Fetch = fetch,
+        tokens: Table | None = None,
+    ) -> None:
+        self.wanted, self._get, self._table = wanted, get, tokens
+        self._result: Literal["ready", "failed"] = "ready"
+        #: How many loads are under way: that of the deck, and of tokens that nobody expected.
+        self._busy = 1
         #: Nobody can guess the addresses, and a new deck has others.
         self._secret = secrets.token_urlsafe(16)
         self._addresses: list[str] = []
         self._numbers: dict[str, int] = {}
         self._content: dict[int, bytes] = {}
+        #: By name of a card or face: its printing, and what it looks like.
+        self._cards: dict[str, tuple[Card, Look]] = {}
+        self._tokens: list[Shown] = []
         self._lock = threading.Lock()
         self._closed = False
 
+    @property
+    def state(self) -> Literal["loading", "ready", "failed"]:
+        return "loading" if self._busy else self._result
+
     def path(self, name: str) -> str | None:
         """Where the page gets the picture for a name, if it is here."""
-        n = self._numbers.get(name, self._numbers.get(plain(name)))
+        return self._path(self._numbers.get(name, self._numbers.get(plain(name))))
+
+    def _path(self, n: int | None) -> str | None:
         return f"/images/{self._secret}/{n}" if n in self._content else None
+
+    def token(self, o: Json) -> tuple[str | None, bool]:
+        """The picture of a token, and whether it only stands in for one that was never printed.
+
+        `made` is what it was when it was created, and `maker` the name of what created it. Without
+        them, it is the token that comes nearest to what is there now.
+        """
+        now, made = o["chars"], o.get("made")
+        # With another name it has turned over, or become a copy of something else.
+        look = object_look(made if made and made["name"] == now["name"] else now)
+        if not look.name:
+            return None, False
+        maker = plain(o.get("maker") or "").lower()
+        found = self._nearest(look, maker)
+        card = self._cards.get(look.name.lower())
+        # A copy of a card looks like the card, unless there is a token card for it: "Embalm".
+        if card and (found is None or card[1].distance(look) <= found.look.distance(look)):
+            return self.path(look.name), False
+        if found is None:
+            # Of a type that was chosen, or a copy of something without a picture. That card
+            # doesn't say which.
+            spare = [s for n in ("Any", "Copy") for s in self._tokens if s.look.name == n]
+            return (self._path_of(spare[0].url), True) if spare else (None, False)
+        return self._path_of(found.url), found.stand_in
+
+    def _nearest(self, look: Look, maker: str) -> Shown | None:
+        def far(s: Shown) -> tuple[bool, bool, bool, int]:
+            d = s.look.distance(look)
+            # Only the maker tells tokens apart that look the same.
+            return named(s.look.name) != named(look.name), d > SAME, maker not in s.makers, d
+
+        def possible(s: Shown) -> bool:
+            if s.look.types & {"Emblem", "Dungeon", "Card"}:
+                return False
+            return named(s.look.name) == named(look.name) or s.look.is_old(look)
+
+        found = min(filter(possible, self._tokens), key=far, default=None)
+        if found and found.look.distance(look) <= APART:
+            return found
+        # Not one that the deck makes, as far as anybody knows.
+        kind = self._table.find(look) if self._table else None
+        if (
+            self._table
+            and kind
+            and (found is None or kind.look.distance(look) < found.look.distance(look))
+        ):
+            home = self._cards.get(maker) or next(iter(self._cards.values()), ({}, look))
+            url = self._table.print_for(kind, home[0]).url
+            found = Shown(kind.look, frozenset({maker}), url, bool(kind.stand_in))
+            self._tokens.append(found)
+        return found
+
+    def faces(self, name: str) -> list[str]:
+        """The names of all faces of a card, if it is known."""
+        card, _ = self._cards.get(plain(name).lower(), (None, None))
+        return [name, *names_of(card)] if card else [name]
+
+    def emblem(self, owners: Iterable[str]) -> tuple[str | None, bool]:
+        """The picture of an emblem, if only one of these cards can have made it, and whether it
+        only stands in for one that was never printed."""
+        names = {plain(n).lower() for n in owners}
+        found = {
+            (s.url, s.stand_in)
+            for s in self._tokens
+            if "Emblem" in s.look.types and s.makers & names
+        }
+        if len(found) != 1:
+            return None, False
+        url, stand_in = found.pop()
+        return self._path_of(url), stand_in
+
+    def helper(self, name: str) -> str | None:
+        """The picture of what helps to play, and is no token: "The Monarch", or a dungeon."""
+        return next((self._path_of(s.url) for s in self._tokens if s.look.name == name), None)
 
     def read(self, path: str) -> bytes | None:
         start = f"/images/{self._secret}/"
@@ -180,6 +302,8 @@ class Images:
     def load(self) -> None:
         try:
             cards = look_up(self.wanted, self._get)
+            for card in melded(list(cards.values()), self._get):
+                cards.setdefault(card["name"], card)
             chosen: dict[str, str] = {}
             # What is in the deck comes before the other parts of its cards.
             for card in cards.values():
@@ -188,22 +312,60 @@ class Images:
             for name, card in cards.items():
                 urls = pictures(card)
                 chosen[name] = urls.get(plain(name)) or urls[names_of(card)[0]]
-            self._addresses = list(dict.fromkeys(chosen.values()))
-            self._numbers = {name: self._addresses.index(url) for name, url in chosen.items()}
+            self._tokens = self._tokens_of(cards)
+            for name, url in chosen.items():
+                self._numbers[name] = self._number(url)
+            for s in self._tokens:
+                self._number(s.url)
             with ThreadPoolExecutor(8) as pool:
                 complete = all(list(pool.map(self._load_one, range(len(self._addresses)))))
         # Whatever went wrong, the game goes on without them.
         except Exception as e:
             print(f"Card images could not be fetched: {e}")
             complete = False
-        self.state = "ready" if complete else "failed"
+        self._done(complete)
+
+    def _tokens_of(self, cards: Mapping[str, Card]) -> list[Shown]:
+        """What the cards of the deck can make, each as it goes with the printing of its card."""
+        if self._table is None:
+            self._table = table()
+        out: dict[Shown, None] = {}
+        for card in cards.values():
+            for face in [card, *card.get("card_faces", [])]:
+                self._cards.setdefault(face["name"].lower(), (card, printed_look(face, card)))
+            makers = frozenset(lowered(card))
+            for kind in self._table.of_card(card["name"]):
+                url = self._table.print_for(kind, card).url
+                out[Shown(kind.look, makers, url, bool(kind.stand_in))] = None
+        return list(out)
+
+    def _number(self, url: str) -> int:
+        with self._lock:
+            if url not in self._addresses:
+                self._addresses.append(url)
+            return self._addresses.index(url)
+
+    def _path_of(self, url: str) -> str | None:
+        """Where the page gets this picture. If nobody expected it, it is fetched now."""
+        if url not in self._addresses and not self._closed:
+            n = self._number(url)
+            with self._lock:
+                self._busy += 1
+            threading.Thread(target=lambda: self._done(self._load_one(n)), daemon=True).start()
+        return self._path(self._addresses.index(url)) if url in self._addresses else None
+
+    def _done(self, complete: bool) -> None:
+        with self._lock:
+            self._busy -= 1
+            if not complete:
+                self._result = "failed"
 
     def _load_one(self, number: int) -> bool:
         if self._closed:
             return False
         try:
             content = self._get(self._addresses[number], None)
-        except OSError as e:
+        except (OSError, http.client.HTTPException) as e:
             print(f"A card image could not be fetched: {e}")
             return False
         with self._lock:

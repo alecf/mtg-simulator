@@ -1,0 +1,32 @@
+// Firemane Commando | 611aa1ee
+// despite: AttacksWith is about creatures
+(name: "Firemane Commando", mana_cost: "{3}{W}", types: [Creature], subtypes: ["Angel", "Soldier"], power: 4, toughness: 3, abilities: [Keyword(Flying), Triggered(when: AttacksWith(who: You, least: 2), body: (effects: [Draw(who: You)])), Triggered(when: AttacksWith(who: All([Player, Not(Among(You))]), least: 2), body: (effects: [If(cond: Not(Happened(when: AttacksWith(who: TriggeringPlayer, whom: [Among(You)]), during: Combat)), then: [Draw(who: TriggeringPlayer)])]))])
+
+- me
+me: Firemane Commando
+opp: Hill Giant; Memnite
+start: opp main
+opp attack Hill Giant; Memnite
+= opp hand none
+
+- a planeswalker of mine
+me: Firemane Commando; Jace Beleren (loyalty 9)
+opp: Hill Giant; Memnite
+start: opp main
+opp attack Hill Giant at Jace Beleren; Memnite at Jace Beleren
+= opp hand Wastes
+= me hand none
+
+- one at each
+me: Firemane Commando; Jace Beleren (loyalty 9)
+opp: Hill Giant; Memnite
+start: opp main
+opp attack Hill Giant at Jace Beleren; Memnite
+= opp hand none
+
+- only one
+me: Firemane Commando; Jace Beleren (loyalty 9)
+opp: Hill Giant; Memnite
+start: opp main
+opp attack Hill Giant at Jace Beleren
+= opp hand none

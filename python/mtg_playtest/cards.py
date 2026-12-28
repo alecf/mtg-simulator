@@ -11,6 +11,9 @@ mtg-cards check [NAME... | --changed REF]   every check of new or of these cards
 mtg-cards check --all           only the tests of every card, after a change to the engine
 mtg-cards status                how many there are, and what needs more from the engine
 mtg-cards coverage              try the parser on every card there is
+mtg-cards pool [--save | --diff | --why WORDS | --write]   what a change to the parser does to every card
+mtg-cards soak [--since REV | NAME...]   really play them at random, and say what broke or did nothing
+mtg-cards tokens [CARD [SET]]   the cards with a token that has no picture, or the token cards of one
 mtg-cards import                add every card that the parser understands to `library.ron`
 """
 
@@ -32,7 +35,7 @@ from mtg_cards import Refused
 from mtg_sim import _native, library
 from mtg_sim.library import Written
 
-from . import batch, examine, script
+from . import batch, examine, pool, script, soak, token_table
 from .batch import Book, Draft
 from .decks import read
 from .oracle import Texts
@@ -510,6 +513,12 @@ def main() -> None:
     command, *args = sys.argv[1:] or [""]
     if command == "coverage":
         return coverage()
+    if command == "pool":
+        return pool.main(args)
+    if command == "soak":
+        return soak.main(args)
+    if command == "tokens":
+        return token_table.main(args)
     if command == "check":
         return check(args)
     if command == "submit":

@@ -1,0 +1,39 @@
+// Betor, Kin to All | 1d997d89
+(name: "Betor, Kin to All", mana_cost: "{2}{W}{B}{G}", supertypes: [Legendary], types: [Creature], subtypes: ["Spirit", "Dragon"], power: 5, toughness: 7, abilities: [Keyword(Flying), Triggered(when: Step(step: End, whose: You), only_if: Compare(Toughness(All([Type(Creature), ControlledBy(You)])), Ge, N(10)), body: (effects: [Draw(who: You), If(cond: Compare(Toughness(All([Type(Creature), ControlledBy(You)])), Ge, N(20)), then: [Untap(All([Type(Creature), ControlledBy(You)]))]), If(cond: Compare(Toughness(All([Type(Creature), ControlledBy(You)])), Ge, N(40)), then: [LoseLife(who: Opponents, amount: Half(of: Life(Slot("them")), up: true))])]))])
+
+- ten
+me: Betor, Kin to All (tapped); Hill Giant
+opp: Craw Wurm
+to my end
+= me hand Wastes
+= Betor, Kin to All tapped
+= opp life 20
+
+- nine
+me: Betor, Kin to All; Grizzly Bears
+to my end
+= me hand none
+
+- nineteen
+me: Betor, Kin to All (tapped); Memnite (+1/+1 11)
+to my end
+= me hand Wastes
+= Betor, Kin to All tapped
+
+- twenty
+me: Betor, Kin to All (tapped); Memnite (+1/+1 12)
+to my end
+= Betor, Kin to All untapped
+= opp life 20
+
+- thirty-nine
+me: Betor, Kin to All; Memnite (+1/+1 31)
+to my end
+= opp life 20
+
+- forty
+me: Betor, Kin to All; Memnite (+1/+1 32)
+opp life: 15
+to my end
+= opp life 7
+= me life 20

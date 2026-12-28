@@ -1,0 +1,18 @@
+// The Water Crystal | b7f83af8
+(name: "The Water Crystal", mana_cost: "{2}{U}{U}", supertypes: [Legendary], types: [Artifact], abilities: [CostChange(of: Spells(cast_by: You, what: [Color(Blue)]), by: Less(mana: "{1}")), Replace(would: Mill(who: Opponents), does: [Amount(Sum([TriggeringAmount, N(4)]))]), Activated(cost: [Mana("{4}{U}{U}"), Tap], body: (effects: [Mill(who: Opponents, count: HandSize(You))]))])
+
+- two cards in hand
+me: The Water Crystal
+me hand: Shock; Shock
+activate The Water Crystal
+= opp library 24
+= me library 30
+= me untapped 14
+
+- not mine
+me: The Water Crystal
+me hand: Thought Scour; Thought Scour
+cast Thought Scour -> me
+= me library 27
+cast Thought Scour -> opp
+= opp library 24

@@ -1,0 +1,20 @@
+// Ashnod the Uncaring | 34dfacd3
+(name: "Ashnod the Uncaring", mana_cost: "{2}{U}{B}{R}", supertypes: [Legendary], types: [Creature], subtypes: ["Human", "Artificer"], power: 1, toughness: 4, abilities: [Keyword(Deathtouch), Triggered(when: Activates(who: You, what: [OneOf([Type(Artifact), Type(Creature)])]), only_if: Compare(PaidOn(TriggeringOther, Sacrificed), Ge, N(1)), body: (effects: [May(then: [Copy(what: TriggeringOther, new_targets: true)])]))])
+
+- it sacrificed itself
+me: Ashnod the Uncaring; Frostling
+opp: Memnite; Llanowar Elves
+activate Frostling -> Memnite; yes; Llanowar Elves
+= opp board none
+
+- nothing was sacrificed
+me: Ashnod the Uncaring; Rod of Ruin
+activate Rod of Ruin -> opp
+= opp life 19
+= me life 20
+
+- a Treasure sacrificed for mana doesn't count
+me: Ashnod the Uncaring; Rod of Ruin; Lotus Petal; Lotus Petal; Lotus Petal
+me lands: none
+activate Rod of Ruin -> opp
+= opp life 19

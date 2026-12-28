@@ -3,6 +3,7 @@
 use crate::{
     Shared,
     actions::Act,
+    calm::Looks,
     card::{
         Ability, Body, CardDef, Chosen, Condition, Filter, Keyword, Modify, Phase, Slot, Spending,
         Triggered, Value, WhenSpent,
@@ -13,7 +14,7 @@ use crate::{
     event::Event,
     frame::Frame,
     kinds::Known,
-    layers::Lasting,
+    layers::{Lasting, Lasts},
     markers::TurnMarker,
     new_games::MainGame,
     planes::PlanarDecks,
@@ -176,7 +177,8 @@ pub struct StackAbility {
     pub x: Option<Value>,
     /// See `Scope::given`.
     pub(crate) given: u64,
-    /// The ability itself, as the source had it. [CR 707.9a]
+    /// The ability itself, as the source had it, or the one that this is part of.
+    /// [CR 603.12, 707.9a]
     pub(crate) whole: Option<Ability>,
     pub(crate) chars: Arc<Chars>,
 }
@@ -218,7 +220,14 @@ pub(crate) fn paid_as(name: &Slot, link: u64) -> Slot {
 }
 /// Whether that is one with this name, whichever ability it belongs to.
 pub(crate) fn is_paid_as(paid: &Slot, name: &Slot) -> bool {
-    paid.strip_prefix(&**name).is_some_and(|rest| rest.is_empty() || rest.starts_with('@'))
+    let named = |name: &str| {
+        paid.strip_prefix(name).is_some_and(|rest| rest.is_empty() || rest.starts_with('@'))
+    };
+    // A multikicker cost is a kicker cost, and so is each if there are two. [CR 702.33c, 702.33d]
+    named(name)
+        || **name == *"Kicker"
+            && (named("Multikicker")
+                || paid.split('@').next().is_some_and(|n| n.ends_with(" kicker")))
 }
 
 /// What was announced for a spell or ability on the stack. [CR 601.2b, 601.2c, 601.2d]
@@ -247,14 +256,25 @@ pub struct Announced {
     /// The text that has been spliced onto it. [CR 702.47c]
     #[serde(default)]
     pub spliced: Vec<Ability>,
+    /// The names of the cards that it is from.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub spliced_names: Vec<Arc<str>>,
     /// Phyrexian mana symbols in its cost that life was paid for. [CR 107.4f]
     #[serde(default)]
     pub for_life: u32,
     /// Mana spent on it.
     pub spent: Vec<Mana>,
+    /// What of that was spent on X, if the spell says what can be.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub on_x: Vec<ManaType>,
     /// Information the ability was created with.
     pub cause: Option<Cause>,
     pub slots: Slots,
+    /// Numbers and words that the effect which created it had found out.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub numbers: std::collections::BTreeMap<Slot, i32>,
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub words: std::collections::BTreeMap<Slot, Chosen>,
 }
 
 /// What was used to pay a cost.
@@ -264,8 +284,22 @@ pub struct Receipt {
     /// How much of that another player spent. [CR 702.132a]
     #[serde(default)]
     pub helped: u32,
+    /// The mana spent on X, if it could only be of some types.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub on_x: Vec<ManaType>,
     /// Objects used, by the name the cost gives them. [CR 608.2k]
     pub slots: Slots,
+    /// What was found out while paying, and how much of what else was paid.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub numbers: std::collections::BTreeMap<Slot, i32>,
+    /// What was chosen while paying.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub words: std::collections::BTreeMap<Slot, Chosen>,
+}
+impl Receipt {
+    pub(crate) fn count(&mut self, what: crate::card::Payment, n: u32) {
+        *self.numbers.entry(what.slot()).or_default() += n as i32;
+    }
 }
 
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
@@ -288,9 +322,16 @@ pub struct Links {
     pub numbers: std::collections::BTreeMap<Slot, i32>,
     /// The last chosen. [CR 607.2d]
     pub words: std::collections::BTreeMap<Slot, Chosen>,
+    /// Those chosen before the last, if this says that all of them count. [CR 607.2d]
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub older: std::collections::BTreeMap<Slot, Vec<Chosen>>,
     /// Stored results: how many sides each die had, and its result. [CR 706.8a]
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub dice: Vec<(u32, i32)>,
+    /// Of an emblem: what made it, and which of its links. "Cards exiled with [the planeswalker]"
+    /// are those that are exiled later, too. [CR 607.2b]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub of: Option<(ObjId, u64)>,
 }
 
 /// What made an ability trigger.
@@ -299,12 +340,24 @@ pub struct Cause {
     /// Several for "one or more", otherwise at most one.
     pub objects: Vec<ObjId>,
     pub player: Option<PlayerId>,
+    /// All of them, if there are several at once.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub players: Vec<PlayerId>,
     pub other: Option<Entity>,
     pub amount: i32,
+    /// The greatest of them, if there are several.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub most: Option<i32>,
     /// See `Value::LifeOtherwise`.
     pub life: i32,
     /// The types of mana a permanent was tapped for.
     pub mana: Vec<ManaType>,
+    /// How many counters of which kinds were put on something. [CR 122.6]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub counters: Vec<(CounterKind, u32)>,
+    /// Who voted for what, as positions on the ballot. [CR 701.38d]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub votes: Vec<(PlayerId, u32)>,
 }
 
 /// An ability that has triggered and waits to go on the stack. [CR 603.3]
@@ -322,6 +375,11 @@ pub struct Pending {
     pub or: Vec<Cause>,
     pub slots: Slots,
     pub x: Option<i32>,
+    /// Numbers and words that the effect which created it had found out.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub numbers: std::collections::BTreeMap<Slot, i32>,
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub words: std::collections::BTreeMap<Slot, Chosen>,
 }
 
 impl Pending {
@@ -336,6 +394,8 @@ impl Pending {
             or: vec![],
             slots: Slots::new(),
             x: None,
+            numbers: Default::default(),
+            words: Default::default(),
         }
     }
 }
@@ -359,6 +419,23 @@ pub struct Delayed {
     pub marker: u8,
     /// Only once even so: "when you next".
     pub next: bool,
+    /// For how long it can trigger, every time. [CR 603.7b, 611.2a]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lasts: Option<Lasts>,
+    /// The timestamp of the effect that does nothing but end when this does.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub with: Option<u64>,
+    /// Who can pay what so that it doesn't trigger. [CR 116.2c]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unless: Option<(crate::card::Ref, Vec<crate::card::Cost>)>,
+    /// Only in this phase of the turn, one that an effect has added.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub in_phase: Option<u32>,
+    /// Numbers and words that the effect which created it had found out.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub numbers: std::collections::BTreeMap<Slot, i32>,
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub words: std::collections::BTreeMap<Slot, Chosen>,
 }
 
 /// Objects that were moved "until" something leaves the battlefield. [CR 610.3]
@@ -371,6 +448,9 @@ pub struct Return {
     pub phased: Vec<(ObjId, u64)>,
     /// "Tap it as it phases in this way".
     pub tapped: bool,
+    /// Until one of these players becomes the monarch, whatever becomes of `host`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub crowned: Vec<PlayerId>,
 }
 
 /// [CR 109.1]
@@ -429,10 +509,38 @@ pub struct Object {
     /// A card in exile was set aside before the game for cards with this name. [CR 607.2n]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub set_aside: Option<Arc<str>>,
+    /// Who controlled the spell or ability that put this card into exile. [CR 109.5, 406.2]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) exiled_by: Option<PlayerId>,
     /// The player who protects a battle, whatever else it is now. [CR 310.9, 310.9g]
     pub protector: Option<PlayerId>,
     /// [CR 120.6]
     pub damage: u32,
+    /// How much of that each source dealt. [CR 120.6]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) marked: Vec<(ObjId, u32)>,
+    /// It has dealt damage since it came to where it is.
+    #[serde(default, skip_serializing_if = "crate::card::is_false")]
+    pub(crate) harmed: bool,
+    /// It was combat damage.
+    #[serde(default, skip_serializing_if = "crate::card::is_false")]
+    pub(crate) fought: bool,
+    /// The players and planeswalkers that it has dealt damage to.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) has_hurt: Vec<Entity>,
+    /// Mana of any type can be spent to cast it, or if this is true, of any color, because of what
+    /// lets it be cast. [CR 609.4b]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) any_mana: Option<bool>,
+    /// The same for colorless mana as though it were of any color.
+    #[serde(default, skip_serializing_if = "crate::card::is_false")]
+    pub(crate) colorless_as_any: bool,
+    /// The same for mana from snow sources.
+    #[serde(default, skip_serializing_if = "crate::card::is_false")]
+    pub(crate) snow_as_any: bool,
+    /// It is in the command zone until the end of the turn. See `Effect::Emblem`.
+    #[serde(default, skip_serializing_if = "crate::card::is_false")]
+    pub(crate) this_turn: bool,
     /// A source with deathtouch has dealt damage to it since the last check of
     /// state-based actions. [CR 702.2b]
     pub(crate) touched: bool,
@@ -475,6 +583,27 @@ pub struct Object {
     pub(crate) used: Vec<(AbilityId, u32)>,
     /// Abilities it has used that can be activated only once. [CR 702.177a]
     pub(crate) spent: Vec<AbilityId>,
+    /// The modes chosen for its abilities that ask for one that hasn't been chosen, and in which
+    /// turn that was last. [CR 700.2]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) modes_chosen: Vec<(AbilityId, usize, u32)>,
+    /// Of a token or emblem: the name of the source of the effect that created it, as it was then.
+    /// [CR 111.2, 114.1]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) maker: Option<Arc<str>>,
+    /// The greatest mana value that `Ability::NotesExiled` has noted, and in which turn.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) noted: Option<(u32, i32)>,
+    /// The number of the turn in which it was drawn. A new object hasn't been.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) drawn: Option<u32>,
+    /// When it last attacked, blocked, and became blocked; 0 if it never has.
+    #[serde(default, skip_serializing_if = "is_never")]
+    pub(crate) attacked_at: u64,
+    #[serde(default, skip_serializing_if = "is_never")]
+    pub(crate) blocked_at: u64,
+    #[serde(default, skip_serializing_if = "is_never")]
+    pub(crate) was_blocked_at: u64,
     /// Set while on the stack, and kept by the permanent a spell becomes.
     /// [CR 400.7d, 607.2i, 607.2q]
     pub announced: Option<Arc<Announced>>,
@@ -514,6 +643,7 @@ impl Object {
                 also: vec![],
                 followed: false,
                 modified: false,
+                had: vec![],
             }),
             ..Object::new(Self::RULES, kind, Zone::Command, PlayerId(0), 0)
         }
@@ -555,6 +685,7 @@ impl Object {
             zone,
             owner,
             controller: None,
+            exiled_by: None,
             first_controller: None,
             timestamp: now,
             controlled_since: now,
@@ -568,6 +699,14 @@ impl Object {
             set_aside: None,
             protector: None,
             damage: 0,
+            marked: vec![],
+            harmed: false,
+            fought: false,
+            has_hurt: vec![],
+            any_mana: None,
+            colorless_as_any: false,
+            snow_as_any: false,
+            this_turn: false,
             touched: false,
             counters: Counters::new(),
             stamps: vec![],
@@ -586,6 +725,13 @@ impl Object {
             known_by: PlayerSet::NONE,
             used: vec![],
             spent: vec![],
+            modes_chosen: vec![],
+            maker: None,
+            noted: None,
+            drawn: None,
+            attacked_at: 0,
+            blocked_at: 0,
+            was_blocked_at: 0,
             announced: None,
             linked: Default::default(),
             phased: None,
@@ -595,6 +741,11 @@ impl Object {
 }
 
 impl Object {
+    /// Take away the damage that is marked on it. [CR 120.6, 514.2]
+    pub(crate) fn unmark(&mut self) {
+        self.damage = 0;
+        self.marked.clear();
+    }
     /// Whether abilities that work in `zone` do now. Those of dungeons and of what somebody
     /// controls in the command zone work there: emblems, planes, vanguards, schemes, conspiracies.
     /// [CR 113.6, 113.6p, 114.4, 309.4c, 311.4, 313.4, 314.4, 315.5, 901.7, 902.7, 904.8]
@@ -618,6 +769,9 @@ pub struct Departed {
     /// It was a modified permanent. [CR 700.9]
     #[serde(default)]
     pub modified: bool,
+    /// What was attached to it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub had: Vec<ObjId>,
 }
 
 /// Objects sorted by id. New ids are nearly always the largest.
@@ -635,6 +789,11 @@ pub(crate) struct Objects {
     known: Vec<Known>,
     /// See `Game::kinds_at_work`.
     pub(crate) at_work: Known,
+    /// If none has changed since the layers were applied: what else those looked at, and what stood for
+    /// it then. See `calm.rs`.
+    pub(crate) calm: Option<(Looks, u64)>,
+    /// Those that have changed since then all the same. The layers passed over them.
+    stirred: Vec<ObjId>,
 }
 
 impl PartialEq for Objects {
@@ -666,6 +825,8 @@ impl From<Vec<Arc<Object>>> for Objects {
             list,
             index: vec![],
             at_work: Known::default(),
+            calm: None,
+            stirred: vec![],
         };
         all.reindex(0);
         all
@@ -689,17 +850,50 @@ impl Objects {
     pub fn get(&self, id: ObjId) -> Option<&Object> {
         self.position(id).map(|i| &*self.list[i])
     }
+    /// This one changes. It may have been `settled` until now.
+    fn stir(&mut self, id: ObjId, settled: bool) {
+        if self.calm.is_some() && !self.stirred.contains(&id) {
+            if settled && self.stirred.len() < 100 {
+                self.stirred.push(id);
+            } else {
+                self.calm = None;
+            }
+        }
+    }
+    /// Whether nothing has happened to those that matter to the layers since they were applied, and what
+    /// has changed besides.
+    pub fn stirred(&mut self) -> Option<((Looks, u64), Vec<ObjId>)> {
+        let changed = std::mem::take(&mut self.stirred);
+        Some((self.calm.take()?, changed))
+    }
+    pub fn stay_calm(&mut self, now: (Looks, u64), changed: &[ObjId]) {
+        for id in changed {
+            if let Some(i) = self.position(*id) {
+                self.settled[i] = true;
+            }
+        }
+        self.calm = Some(now);
+    }
     pub fn get_mut(&mut self, id: ObjId) -> &mut Object {
         let i = self.position(id).expect("no such object");
+        self.stir(id, self.settled[i]);
         self.settled[i] = false;
         self.known[i] = Known::default();
         self.at_work = Known::default();
+        Arc::make_mut(&mut self.list[i])
+    }
+    /// The same, to change only what neither its abilities nor its place in the layers depend on: whether it
+    /// is tapped, its damage, what of it has been used, and who knows it.
+    pub fn aside(&mut self, id: ObjId) -> &mut Object {
+        let i = self.position(id).expect("no such object");
         Arc::make_mut(&mut self.list[i])
     }
     pub fn insert(&mut self, mut o: Object) {
         o.first_controller = o.first_controller.or(o.controller);
         self.at_work = Known::default();
         let i = self.list.partition_point(|x| x.id < o.id);
+        let settled = self.list.get(i).is_none_or(|x| x.id != o.id) || self.settled[i];
+        self.stir(o.id, settled);
         if let Some(x) = self.list.get_mut(i).filter(|x| x.id == o.id) {
             debug_assert!(x.departed.is_some());
             *x = Arc::new(o); // Until now it was only expected.
@@ -719,6 +913,8 @@ impl Objects {
     pub fn restore(&mut self, o: Arc<Object>) {
         self.at_work = Known::default();
         let i = self.list.partition_point(|x| x.id < o.id);
+        let settled = self.list.get(i).is_none_or(|x| x.id != o.id) || self.settled[i];
+        self.stir(o.id, settled);
         if let Some(x) = self.list.get_mut(i).filter(|x| x.id == o.id) {
             *x = o;
             self.settled[i] = false;
@@ -729,6 +925,9 @@ impl Objects {
         self.settled.insert(i, false);
         self.known.insert(i, Known::default());
         self.reindex(i);
+    }
+    pub fn len(&self) -> usize {
+        self.list.len()
     }
     pub fn iter(&self) -> impl Iterator<Item = &Object> {
         self.list.iter().map(|o| &**o)
@@ -746,6 +945,7 @@ impl Objects {
         self.settled.fill(false);
         self.known.fill(Known::default());
         self.at_work = Known::default();
+        self.calm = None;
     }
     pub(crate) fn known(&self, id: ObjId) -> Option<&Known> {
         self.position(id).map(|i| &self.known[i])
@@ -753,6 +953,9 @@ impl Objects {
     pub fn retain(&mut self, mut f: impl FnMut(&Object) -> bool) {
         let before = self.list.len();
         let kept: Vec<_> = self.list.iter().map(|o| f(o)).collect();
+        for i in (0..before).filter(|i| !kept[*i]) {
+            self.stir(self.list[i].id, self.settled[i]);
+        }
         let mut keep = kept.iter();
         self.list.retain(|_| *keep.next().expect("one for each"));
         let mut keep = kept.iter();
@@ -782,6 +985,10 @@ pub struct Mana {
     pub keep: Option<crate::card::Keep>,
 }
 impl Mana {
+    /// Whether it can't pay for generic mana. See `Spending::NotGeneric`.
+    pub(crate) fn is_picky(&self) -> bool {
+        self.rider.as_ref().is_some_and(|r| r.only.contains(&Spending::NotGeneric))
+    }
     /// Whether it is lost as this step ends. [CR 106.4, 500.5, 511.3, 514.2]
     pub(crate) fn wears_off(&self, step: Step) -> bool {
         use crate::card::Keep;
@@ -881,6 +1088,17 @@ pub struct Player {
     pub(crate) resolved: std::collections::BTreeMap<Arc<str>, bool>,
     /// Whether they discarded a card this turn.
     pub(crate) discarded: bool,
+    /// How often they have cast spells with each name in this game, and spells without one.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub(crate) cast_names: BTreeMap<Arc<str>, u32>,
+    #[serde(default, skip_serializing_if = "crate::card::is_zero")]
+    pub(crate) cast_nameless: u32,
+    /// How often they have cycled cards with each name in this game.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub(crate) cycled_names: BTreeMap<Arc<str>, u32>,
+    /// How many extra turns they have begun in this game.
+    #[serde(default, skip_serializing_if = "crate::card::is_zero")]
+    pub(crate) extra_turns: u32,
     /// How much mana they have spent this turn to cast spells. [CR 700.14]
     pub(crate) expended: u32,
     /// How many permanent cards have been put into their graveyard this turn. [CR 700.11]
@@ -891,19 +1109,37 @@ pub struct Player {
     pub(crate) flipped: bool,
     /// Cards drawn this turn.
     pub(crate) drawn: u32,
+    /// The last card they drew, and in which turn.
+    pub(crate) last_drawn: Option<(u32, ObjId)>,
     /// How much damage has been dealt to them this turn.
     pub(crate) hurt: u32,
+    /// The names of the creatures that have dealt combat damage to them this game.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeSet::is_empty")]
+    pub(crate) hurt_by: std::collections::BTreeSet<Arc<str>>,
     /// Life they have lost this turn.
     pub(crate) life_lost: u32,
+    /// Set once they would have drawn a card this turn, apart from the first one in their draw
+    /// step: what was applied to it if something else happened instead, or else nothing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) would_draw: Option<Vec<crate::replace::Applied>>,
     /// Cards drawn since the current step began.
     pub(crate) drawn_in_step: u32,
     pub mulligans: u32,
     /// When this player's most recent turn began; 0 before the first. [CR 302.6]
     pub(crate) turn_began: u64,
+    /// How many turns they have taken, this one among them.
+    #[serde(default)]
+    pub(crate) turns: u32,
     /// When their most recent upkeep began, and the one before that; 0 if there was none.
     /// [CR 702.30a]
     pub(crate) upkeep_began: u64,
     pub(crate) last_upkeep_began: u64,
+    /// Which creatures attacked which players in their latest combat phase, and in the one before
+    /// it. [CR 608.2i]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) attacks: Vec<(ObjId, PlayerId)>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) attacks_before: Vec<(ObjId, PlayerId)>,
     /// How often they have cast each commander from the command zone. [CR 903.8]
     pub(crate) casts: BTreeMap<LeaderId, u32>,
     /// How much combat damage each commander has dealt to them. [CR 903.10a]
@@ -911,6 +1147,10 @@ pub struct Player {
     /// What they noted while they drafted, which everybody may look at. [CR 905.2b]
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub notes: Vec<crate::drafts::DraftNote>,
+    /// None of their cards were anywhere but in their library or the command zone as the game
+    /// started. See `Condition::WholePool`.
+    #[serde(default, skip_serializing_if = "crate::card::is_false")]
+    pub(crate) whole_pool: bool,
     /// Tried to draw from an empty library since the last SBA check. [CR 704.5b]
     pub(crate) drew_from_empty: bool,
     pub lost: Option<LossReason>,
@@ -993,6 +1233,8 @@ pub struct Turn {
     pub(crate) defending: Option<PlayerId>,
     /// 1 for the first turn of the game; 0 while the game is being set up.
     pub number: u32,
+    #[serde(default)]
+    pub(crate) rounds: crate::rounds::Rounds,
     /// [CR 102.1]
     pub active: PlayerId,
     /// Who took the first turn of the game.
@@ -1009,6 +1251,12 @@ pub struct Turn {
     pub(crate) active_before: Option<PlayerId>,
     /// Who cast each of the spells of the turn before this one.
     pub(crate) cast_before: Vec<PlayerId>,
+    /// The colors of the spell most recently cast this turn, as it was then.
+    #[serde(default)]
+    pub(crate) last_colors: ColorSet,
+    /// Who was the monarch, and so on, as this turn began.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub(crate) titles_before: BTreeMap<Title, PlayerId>,
     /// Who took the last turn that wasn't an extra one.
     pub(crate) regular: PlayerId,
     /// Extra turns to come, the next one last. [CR 500.7]
@@ -1026,6 +1274,25 @@ pub struct Turn {
     pub attackers: Vec<Attacker>,
     /// Blocking creatures, even if they aren't blocking anything any more. [CR 509.1g]
     pub(crate) blockers: Vec<ObjId>,
+    /// Those that left the battlefield while they attacked or blocked, as they were then.
+    /// [CR 603.10a, 608.2h]
+    #[serde(default)]
+    pub(crate) fell_attacking: Vec<Attacker>,
+    #[serde(default)]
+    pub(crate) fell_blocking: Vec<ObjId>,
+    /// Which of those were the only ones that attacked, or that blocked. [CR 506.5, 608.2h]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) fell_alone: Vec<ObjId>,
+    /// How many attackers and how many blockers have left the battlefield at this time.
+    #[serde(default, skip_serializing_if = "Fallen::is_none")]
+    pub(crate) falling: Fallen,
+    /// What could have been declared as an attacker, if a card asks.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) could_attack: Vec<ObjId>,
+    /// Which attackers and blockers were in combat with each other as one of them left the
+    /// battlefield this turn. [CR 608.2h]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) last_blocks: Vec<(ObjId, ObjId)>,
     /// The attacks declared this turn. [CR 508.6, 608.2i]
     pub(crate) attacked: Vec<Attacked>,
     /// Who is, or last was, the defending player for creatures that attack or attacked
@@ -1055,6 +1322,9 @@ pub struct Turn {
     pub(crate) activated: Vec<(PlayerId, Keyword)>,
     /// The sources of the abilities activated this turn. [CR 700.10]
     pub(crate) sources: Vec<ObjId>,
+    /// The same with who activated them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) activations: Vec<(PlayerId, ObjId)>,
     /// The permissions used this turn that work only once each turn: whose abilities they are.
     pub(crate) used: Vec<(ObjId, AbilityId)>,
     /// Who has done what an ability says to do only once each turn. [CR 603.2h]
@@ -1072,14 +1342,28 @@ pub struct Turn {
     pub(crate) past: Shared<Arc<crate::past::Past>>,
     #[serde(default)]
     pub(crate) past_before: Shared<Arc<crate::past::Past>>,
+    /// The same of all turns since the last one of each player, that one too.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) past_of: Vec<(PlayerId, Shared<Arc<crate::past::Past>>)>,
+    /// What each player had as the turn began, and what was untapped then. [CR 608.2i]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) dawn: Vec<crate::past::Dawn>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) untapped_then: Vec<ObjId>,
     /// Effects of static abilities that players ignore this turn. [CR 116.2d]
     pub(crate) ignored: Vec<(PlayerId, ObjId, AbilityId)>,
 }
 
 impl Turn {
+    /// How much there is in combat: attackers, what they attack, and blockers.
+    pub(crate) fn fighting(&self) -> usize {
+        let each = |a: &Attacker| 1 + a.blockers.len() + usize::from(a.target.is_some());
+        self.attackers.iter().map(each).sum::<usize>() + self.blockers.len()
+    }
     /// Before the first turn, which this player will have.
     pub(crate) fn before(player: PlayerId) -> Turn {
         Turn {
+            last_blocks: vec![],
             made_for: vec![],
             acted: false,
             done_once: vec![],
@@ -1088,11 +1372,13 @@ impl Turn {
             postponed: vec![],
             ignored: vec![],
             number: 0,
+            rounds: Default::default(),
             active: player,
             starting: player,
             step: Step::Untap,
             active_before: None,
             cast_before: vec![],
+            last_colors: ColorSet::default(),
             regular: player,
             extra: vec![],
             queue: VecDeque::new(),
@@ -1101,26 +1387,51 @@ impl Turn {
             phase: 0,
             begun: vec![],
             blockers: vec![],
+            fell_attacking: vec![],
+            fell_blocking: vec![],
+            fell_alone: vec![],
+            falling: Fallen::default(),
+            could_attack: vec![],
             attacked: vec![],
             fought: false,
             struck: None,
             cast: vec![],
             buried: 0,
             sources: vec![],
+            activations: vec![],
             used: vec![],
             left: vec![],
             hits: vec![],
             past: Shared::default(),
             past_before: Shared::default(),
+            past_of: vec![],
+            dawn: vec![],
+            untapped_then: vec![],
             discarded: vec![],
             worked: vec![],
             visited: vec![],
             done: vec![],
             resolutions: vec![],
+            titles_before: BTreeMap::new(),
             activated: vec![],
             cast_for: vec![],
         }
     }
+}
+
+/// See `Turn::falling`.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default, Serialize, Deserialize)]
+pub struct Fallen {
+    pub(crate) attackers: u32,
+    pub(crate) blockers: u32,
+}
+impl Fallen {
+    fn is_none(&self) -> bool {
+        *self == Fallen::default()
+    }
+}
+fn is_never(at: &u64) -> bool {
+    *at == 0
 }
 
 /// An extra turn to come.
@@ -1129,6 +1440,12 @@ pub struct ExtraTurn {
     pub player: PlayerId,
     /// Steps of it that are to be skipped.
     pub skips: Vec<Step>,
+    /// Triggers of that turn.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub with: Vec<Delayed>,
+    /// Rules for that turn.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub rules: Vec<Lasting>,
 }
 
 /// What can be skipped. [CR 614.10]
@@ -1181,6 +1498,12 @@ pub struct Attacker {
     /// `None` until blockers are declared. Stays true if the blockers leave. [CR 509.1h]
     pub blocked: Option<bool>,
     pub blockers: Vec<ObjId>,
+    /// All that have blocked it this combat, also those that have left it. [CR 509.1h]
+    #[serde(default)]
+    pub(crate) blocked_by: Vec<ObjId>,
+    /// Whether an effect said that it becomes blocked.
+    #[serde(default)]
+    pub(crate) blocked_anyway: bool,
     /// Which band it is in. That lasts until it is removed from combat.
     /// They stay creatures of their own. [CR 702.22e, 702.22f, 702.22g]
     pub band: Option<u32>,
@@ -1201,6 +1524,10 @@ pub enum GameResult {
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub enum AbortReason {
     DecisionLimit,
+    /// See `Config::step_limit`.
+    StepLimit,
+    /// See `Config::object_limit`.
+    ObjectLimit,
 }
 
 /// Whom a player can attack in a game with more than two players. [CR 506.2a, 806.2b]
@@ -1281,6 +1608,12 @@ pub struct Config {
     pub ask_payment_order: bool,
     /// End the game as `Aborted` after this many decisions.
     pub decision_limit: u64,
+    /// End the game as `Aborted` after this many steps of work without a decision, such as a
+    /// process that never ends.
+    pub step_limit: u64,
+    /// End the game as `Aborted` before there are more objects than this, or before more things
+    /// than this happen at once.
+    pub object_limit: usize,
     pub record_log: bool,
     /// Keep how things were at the end of each turn, for `Game::turn_ends`.
     pub record_turns: bool,
@@ -1314,6 +1647,8 @@ impl Default for Config {
             ask_timestamp_order: true,
             ask_payment_order: false,
             decision_limit: 50_000,
+            step_limit: 1_000_000,
+            object_limit: 20_000,
             record_log: false,
             record_turns: false,
             record_plays: false,
@@ -1349,6 +1684,9 @@ pub struct Game {
     pub(crate) phased_out: Vec<ObjId>,
     /// [CR 732.1]
     pub(crate) time: Option<TimeOfDay>,
+    /// Turns go to the right. See `Effect::ReverseTurnOrder`.
+    #[serde(default, skip_serializing_if = "crate::card::is_false")]
+    pub(crate) reversed: bool,
     /// The Oracle card reference, if a card of this game has a player choose a card name or
     /// creates a token by the name of a card.
     /// [CR 108.1, 201.4]
@@ -1361,6 +1699,9 @@ pub struct Game {
     /// Those of all nonlegendary creature cards, if something needs them. [CR 612.7]
     #[serde(default)]
     pub(crate) creature_names: Arc<crate::names::Names>,
+    /// Whether a card asks what could have attacked, so that it is written down.
+    #[serde(default, skip_serializing_if = "crate::card::is_false")]
+    pub(crate) notes_attackers: bool,
     /// The main game, if this is a subgame. [CR 730.1a]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) main: Option<Box<MainGame>>,
@@ -1371,6 +1712,9 @@ pub struct Game {
     /// the player who is controlled. [CR 724.1, 724.1a, 724.1b]
     /// The last number says when the effect was created.
     pub(crate) to_control: Vec<(PlayerId, PlayerId, u64)>,
+    /// Who takes an extra turn after their next turn. [CR 500.7]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) afterwards: Vec<PlayerId>,
     /// The spell or ability that began to resolve last. It has finished once it isn't there.
     pub(crate) resolving: Option<ObjId>,
     /// Who the monarch is and who has the initiative. [CR 726.1, 727.1]
@@ -1400,7 +1744,8 @@ pub struct Game {
     pub(crate) frames: Vec<Frame>,
     pub(crate) pending: Option<Decision>,
     pub(crate) answer: Option<Answer>,
-    /// The action the answer stands for, if it is about what to do with priority.
+    /// The action the answer stands for, if it is about what to do with priority, or which mana
+    /// ability to activate.
     pub(crate) chosen: Option<Choice>,
     /// The batch most recently committed, for the frame that proposed it.
     pub(crate) committed: Vec<Event>,
@@ -1411,6 +1756,9 @@ pub struct Game {
     pub(crate) triggered: Vec<Pending>,
     pub(crate) delayed: Vec<Delayed>,
     pub(crate) returns: Vec<Return>,
+    /// When each player last became the monarch.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) crowned: Vec<(PlayerId, u64)>,
     /// Cards drawn while something was being cast, which nobody has seen yet. [CR 121.8]
     pub(crate) unseen: Vec<ObjId>,
     /// Cards that were just drawn as the first of a turn, until it is settled whether they are
@@ -1424,6 +1772,15 @@ pub struct Game {
     pub(crate) stand_in: Option<crate::leaving::StandIn>,
     pub(crate) result: Option<GameResult>,
     pub(crate) decisions: u64,
+    /// How many spells and abilities turned out to be illegal while they were cast or activated.
+    /// [CR 734.1]
+    #[serde(default, skip_serializing_if = "crate::card::is_zero")]
+    pub(crate) undone: u32,
+    /// Since the last decision.
+    #[serde(default)]
+    pub(crate) steps: u64,
+    #[serde(skip)]
+    pub(crate) too_much: crate::bounds::TooMuch,
     pub(crate) log: Shared<LogEntry>,
     #[serde(default)]
     pub(crate) history: Arc<crate::history::History>,
@@ -1439,10 +1796,12 @@ impl Hash for Game {
             dungeons: _,
             synonyms: _,
             creature_names: _,
+            notes_attackers: _,
             titles,
             main,
             in_control,
             to_control,
+            afterwards,
             resolving,
             cards,
             players,
@@ -1450,6 +1809,7 @@ impl Hash for Game {
             battlefield,
             phased_out,
             time,
+            reversed,
             stack,
             exile,
             ante,
@@ -1477,8 +1837,12 @@ impl Hash for Game {
             quiet,
             stir,
             stand_in,
+            crowned,
             result,
             decisions: _,
+            undone: _,
+            steps: _,
+            too_much: _,
             log: _,
             history: _,
         } = self;
@@ -1486,8 +1850,8 @@ impl Hash for Game {
         (players, objects, battlefield, phased_out, stack, exile, ante, command, turn).hash(h);
         (next_obj, clock, rng, shufflers, frames, pending, answer, committed, paid, result).hash(h);
         (chosen, triggered, delayed, returns, lasting, unseen, first_drawn, quiet, stir).hash(h);
-        stand_in.hash(h);
-        (time, titles, in_control, to_control, resolving, main).hash(h);
+        (stand_in, crowned).hash(h);
+        (time, reversed, titles, in_control, to_control, afterwards, resolving, main).hash(h);
         (markers, at_marker, owed).hash(h);
     }
 }
@@ -1556,6 +1920,15 @@ impl Game {
     pub fn log(&self) -> &[LogEntry] {
         &self.log
     }
+    /// The same, and it is empty afterwards. A copy of this game keeps its own.
+    pub fn take_log(&mut self) -> crate::Shared<LogEntry> {
+        std::mem::take(&mut self.log)
+    }
+    /// How often something was undone because it turned out to be illegal, or wasn't paid for.
+    /// [CR 734.1]
+    pub fn undone(&self) -> u32 {
+        self.undone
+    }
     /// Decisions made so far, automatic ones included.
     pub fn decisions(&self) -> u64 {
         self.decisions
@@ -1586,6 +1959,20 @@ impl Game {
     /// [CR 613.2b, 613.2c, 708.2, 708.10]
     pub(crate) fn base_chars<'a>(&'a self, o: &'a Object) -> &'a Arc<Chars> {
         o.face_down.as_ref().map_or_else(|| self.face_up_chars(o), |f| &f.chars)
+    }
+    /// The names of the doors of a Room that are unlocked. [CR 709.5c]
+    pub(crate) fn unlocked_names(&self, id: ObjId) -> Vec<String> {
+        let o = self.obj(id);
+        if o.zone != Zone::Battlefield || o.face_down.is_some() {
+            return vec![];
+        }
+        match self.before_status(o).other.as_deref() {
+            Some(Sides { layout: Layout::Room, each, .. }) => (0..2)
+                .filter(|i| o.doors >> i & 1 == 1)
+                .map(|i: usize| each[i].name.to_string())
+                .collect(),
+            _ => vec![],
+        }
     }
     /// The same if it were face up. [CR 708.8]
     pub(crate) fn face_up_chars<'a>(&'a self, o: &'a Object) -> &'a Arc<Chars> {
@@ -1642,10 +2029,19 @@ impl Game {
 
     /// Players still in the game, in turn order starting with `from`.
     pub fn players_from(&self, from: PlayerId) -> impl Iterator<Item = PlayerId> + use<'_> {
+        self.around(from, self.reversed)
+    }
+    /// Those who are still playing, from this one on: to the left, or to the right.
+    fn around(&self, from: PlayerId, right: bool) -> impl Iterator<Item = PlayerId> + use<'_> {
         let n = self.players.len();
         (0..n)
+            .map(move |i| if right { n - i } else { i })
             .map(move |i| PlayerId(((from.index() + i) % n) as u8))
             .filter(|p| self.is_playing(*p))
+    }
+    /// Who sits to the left of this player, among those who are still playing, or to the right.
+    pub(crate) fn beside(&self, p: PlayerId, right: bool) -> PlayerId {
+        self.around(p, right).find(|q| *q != p).unwrap_or(p)
     }
     /// Everybody, whether or not they are still playing.
     pub(crate) fn each_seat(&self) -> impl Iterator<Item = PlayerId> + use<> {
@@ -1671,12 +2067,15 @@ impl Game {
     /// Whether the "summoning sickness" rule stops it attacking or using {T}.
     /// [CR 302.6, 702.10b, 702.10c]
     pub fn is_summoning_sick(&self, id: ObjId) -> bool {
+        !self.chars(id).has(Keyword::Haste) && self.is_newly_controlled(id)
+    }
+    /// Its controller hasn't controlled it continuously since their most recent turn began.
+    pub(crate) fn is_newly_controlled(&self, id: ObjId) -> bool {
         let o = self.obj(id);
-        !self.chars(id).has(Keyword::Haste)
-            && o.controller.is_none_or(|p| {
-                let began = self.player(p).turn_began;
-                began == 0 || o.controlled_since > began
-            })
+        o.controller.is_none_or(|p| {
+            let began = self.player(p).turn_began;
+            began == 0 || o.controlled_since > began
+        })
     }
 
     /// The same for two games exactly when they will continue identically.
@@ -1809,7 +2208,8 @@ impl Game {
                 return Err(format!("{:?} has status outside the battlefield", o.id));
             }
         }
-        if let Some(id) = self.misremembered() {
+        // That of a main game is used again as soon as the subgame ends.
+        if let Some(id) = self.with_main_games().find_map(Game::misremembered) {
             return Err(format!("the kinds of abilities of {id:?} are out of date"));
         }
         let mut fresh = self.clone();

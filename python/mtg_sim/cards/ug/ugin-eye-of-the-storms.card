@@ -1,0 +1,28 @@
+// Ugin, Eye of the Storms | 82164f2a
+(name: "Ugin, Eye of the Storms", mana_cost: "{7}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Ugin"], loyalty: 7, abilities: [Triggered(when: Casts(who: You, what: [This]), zone: Stack, body: (targets: [(what: [Not(Colorless)], min: N(0))], effects: [Move(what: Target(0), to: Exile)])), Triggered(when: Casts(who: You, what: [Colorless]), body: (targets: [(what: [Not(Colorless)], min: N(0))], effects: [Move(what: Target(0), to: Exile)])), Activated(cost: [Loyalty(N(2))], body: (effects: [GainLife(who: You, amount: N(3)), Draw(who: You)])), Activated(cost: [Loyalty(N(0))], body: (effects: [AddMana([Colorless, Colorless, Colorless])])), Activated(cost: [Loyalty(N(-11))], body: (effects: [Search(what: [Not(Type(Land)), Colorless], max: N(999), slot: "it"), Move(what: Slot("it"), to: Exile, slot: "it"), Shuffle(), Rules(rules: [MayPlay(what: Those(Slot("it"), [Not(Type(Land))]), paying: Some([]))])]))])
+
+- something with a color
+me hand: Ugin, Eye of the Storms
+opp: Hill Giant; Sol Ring
+cast Ugin, Eye of the Storms -> Hill Giant ...
+resolve
+= opp exile Hill Giant
+= opp board Sol Ring
+= me board Ugin, Eye of the Storms
+
+- up to one
+me hand: Ugin, Eye of the Storms
+opp: Hill Giant; Craw Wurm
+cast Ugin, Eye of the Storms -> none
+= opp board Hill Giant; Craw Wurm
+
+- the cards that were found can be cast without paying
+me: Ugin, Eye of the Storms (loyalty 12)
+me library: Mind Stone; Shock; Memnite
+opp: Hill Giant
+activate Ugin, Eye of the Storms #3 -> Mind Stone; Memnite
+= me exile Mind Stone; Memnite
+cast Mind Stone -> Hill Giant
+= me board Ugin, Eye of the Storms; Mind Stone
+= opp exile Hill Giant
+= me untapped 20

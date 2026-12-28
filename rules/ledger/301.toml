@@ -41,6 +41,8 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/layers.rs::equipment_and_what_it_can_equip",
+  "python/tests/test_rules_statics_permissions.py::test_clues_that_can_be_worn",
+  "python/tests/test_rules_statics_sums_and_attached.py::test_an_aura_on_an_equipment",
 ]
 
 ["301.5a"]
@@ -52,10 +54,13 @@ note = "Meaning of \"equipped creature\" and \"equips\"."
 hash = "4f6b16d3e1c6"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/event.rs::settle_host",
+  "crates/engine/src/replace.rs::would",
 ]
 tests = [
   "crates/cards/tests/rules/layers.rs::equipment_and_what_it_can_equip",
+  "python/tests/test_rules_statics_sums_and_attached.py::test_an_equipment_for_the_strong",
 ]
 
 ["301.5c"]
@@ -71,6 +76,8 @@ tests = [
   "crates/cards/tests/rules/doing.rs::grafted_wargear",
   "crates/cards/tests/rules/layers.rs::equipment_and_what_it_can_equip",
   "crates/cards/tests/rules/layers.rs::no_longer_equipment",
+  "crates/cards/tests/rules/wanted_ways.rs::becoming_attached",
+  "python/tests/test_rules_statics_permissions.py::test_clues_that_can_be_worn",
 ]
 
 ["301.5d"]
@@ -121,6 +128,7 @@ status = "definitional"
 note = "What Vehicles are. Their power and toughness are in 301.7a and 301.7b, and crewing in 702.122."
 tests = [
   "crates/cards/tests/rules/crew_keywords.rs::crew",
+  "python/tests/test_rules_statics_paid_as_it_enters.py::test_a_creature_that_needs_a_crew",
 ]
 
 ["301.7a"]

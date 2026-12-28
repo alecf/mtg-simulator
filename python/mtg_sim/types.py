@@ -35,7 +35,7 @@ class Side:
     number: int
 
 
-Form = Literal["FaceDown", "Bestowed"] | Side
+Form = Literal["FaceDown", "Masked", "Bestowed"] | Side
 
 
 def _entity(j: Json) -> Entity:
@@ -162,6 +162,14 @@ class EndEffect:
     """Pay to end this one of the continuous effects in force, which allows it."""
 
     index: int
+
+
+@dataclass(frozen=True, slots=True)
+class PayOffer:
+    """Pay for what this rule of one of the continuous effects in force allows."""
+
+    effect: int
+    rule: int
 
 
 @dataclass(frozen=True, slots=True)
@@ -328,8 +336,8 @@ class AddMana:
 
 @dataclass(frozen=True, slots=True)
 class ChooseWord:
-    """A color, or a land or creature type: the word to replace in a text, or the one to
-    replace it with."""
+    """A color, a card type, or a land or creature type: the word to replace in a text, or the one
+    to replace it with."""
 
     word: str
 
@@ -362,6 +370,44 @@ class ChangeRoll:
     die: int
     result: int
     change: int
+
+
+@dataclass(frozen=True, slots=True)
+class ExchangeRoll:
+    """Exchange the `result` of the `die`th die, from 0, with the base power of `source`, or with its
+    base toughness if `power` is false, which is `number` now."""
+
+    source: int
+    ability: int
+    die: int
+    result: int
+    power: bool
+    number: int
+
+
+@dataclass(frozen=True, slots=True)
+class IgnoreRoll:
+    """Ignore the roll of the `die`th die, from 0."""
+
+    die: int
+    result: int
+
+
+@dataclass(frozen=True, slots=True)
+class IgnoreFace:
+    """Ignore the roll of the `die`th planar die, from 0."""
+
+    die: int
+    face: str
+
+
+@dataclass(frozen=True, slots=True)
+class KeepHand:
+    """Keep the cards of the hand from `start` up to but not including `end`, which are one of several
+    opening hands."""
+
+    start: int
+    end: int
 
 
 @dataclass(frozen=True, slots=True)
@@ -445,6 +491,7 @@ Choice = (
     | CastAs
     | Splice
     | EndEffect
+    | PayOffer
     | TurnFaceUp
     | Door
     | RollPlanarDie
@@ -473,6 +520,10 @@ Choice = (
     | ChangeTarget
     | ChooseLifeTotal
     | ChangeRoll
+    | ExchangeRoll
+    | IgnoreRoll
+    | IgnoreFace
+    | KeepHand
     | RerollDie
     | ChooseSticker
     | ChoosePile
@@ -502,6 +553,23 @@ def _choice(j: Json) -> Choice:
             return ChoosePlayer(p)
         case {"AfterRoll": {"obj": o, "ability": a, "die": d, "result": r, "change": c}}:
             return ChangeRoll(o, a, d, r, c)
+        case {
+            "ExchangeRoll": {
+                "obj": o,
+                "ability": a,
+                "die": d,
+                "result": r,
+                "power": power,
+                "number": n,
+            }
+        }:
+            return ExchangeRoll(o, a, d, r, power, n)
+        case {"IgnoreRoll": {"die": d, "result": r}}:
+            return IgnoreRoll(d, r)
+        case {"IgnoreFace": {"die": d, "face": f}}:
+            return IgnoreFace(d, f)
+        case {"Hand": {"from": a, "to": b}}:
+            return KeepHand(a, b)
         case {"Reroll": {"die": d, "result": r}}:
             return RerollDie(d, r)
         case {"Sticker": i}:
@@ -548,6 +616,8 @@ def _choice(j: Json) -> Choice:
             return SpecialAction(card, i)
         case {"EndEffect": i}:
             return EndEffect(i)
+        case {"Offer": {"effect": i, "rule": rule}}:
+            return PayOffer(i, rule)
         case {"CastAs": {"card": card, "form": form}}:
             return CastAs(card, Side(form["Side"]) if isinstance(form, dict) else form)
         case {"Splice": card}:
@@ -574,7 +644,7 @@ def _choice(j: Json) -> Choice:
             return PutTrigger(s, i)
         case {"Mana": m}:
             return AddMana(m)
-        case {"Word": {"Color": w} | {"Subtype": w}}:
+        case {"Word": {"Color": w} | {"Subtype": w} | {"CardType": w}}:
             return ChooseWord(w)
         case {"LifeTotal": {"player": p, "of": o}}:
             return ChooseLifeTotal(p, o)
@@ -600,8 +670,8 @@ class ChooseOne:
 
 @dataclass(frozen=True, slots=True)
 class ChooseName:
-    """Pick one of these card names. Answer with `Choose(index)`. `Decision.next_picks` shows them
-    as `ChooseMode(index)`."""
+    """Pick one of these card names, or of these words of the card's own. Answer with
+    `Choose(index)`. `Decision.next_picks` shows them as `ChooseMode(index)`."""
 
     names: tuple[str, ...]
 
@@ -639,6 +709,10 @@ class GatherObjects:
     total: int
 
 
+#: Which pairs, how many of them at least, and at most if there is a limit.
+type Want = tuple[tuple[int, ...], int, int | None]
+
+
 @dataclass(frozen=True, slots=True)
 class Pairs:
     """Which creatures attack or block what, and which of that is legal together.
@@ -656,12 +730,18 @@ class Pairs:
     #: If any of the first pairs is chosen, at least `n` creatures have to be in the
     #: second ones: `(if_any, of, n)`.
     least: tuple[tuple[tuple[int, ...], tuple[int, ...], int], ...]
-    #: Requirements ("attacks if able"): each is obeyed if one of its pairs is chosen.
-    wants: tuple[tuple[int, ...], ...]
+    #: Requirements ("attacks if able"): each is obeyed if at least `least`, and at most `most`,
+    #: of its pairs are chosen: `(pairs, least, most)`.
+    wants: tuple[Want, ...]
     #: How many requirements have to be obeyed.
     needed: int
     #: Pairs that something has to be paid for.
     costly: tuple[int, ...]
+    #: Requirements that there are only if one of the first pairs is chosen: `(if_any, wants)`.
+    ifs: tuple[tuple[tuple[int, ...], tuple[Want, ...]], ...]
+    #: For each set of `ifs` that apply, as bits: how many of all requirements have to be obeyed.
+    #: Empty if there are no `ifs`.
+    needed_if: tuple[int, ...]
 
     @property
     def options(self) -> dict[int, tuple[Entity, ...]]:
@@ -720,14 +800,17 @@ Reason = Literal[
     "MulliganBottom",
     "OpeningHand",
     "CouldMulligan",
+    "KeepHand",
     "HowOften",
     "Priority",
     "ManaAbilities",
     "SpendMana",
     "Attackers",
     "Blockers",
+    "BlockPiles",
     "CombatDamage",
     "AsUnblocked",
+    "Elsewhere",
     "AttackWhat",
     "Band",
     "BlockWhat",
@@ -755,6 +838,7 @@ Reason = Literal[
     "Protector",
     "StandIn",
     "Amount",
+    "PickCounter",
     "ReduceBy",
     "ReductionOrder",
     "PaymentOrder",
@@ -769,6 +853,7 @@ Reason = Literal[
     "MergeOver",
     "AfterRoll",
     "Reroll",
+    "IgnoreRoll",
     "KeepCoin",
     "StickerOn",
     "WhichSticker",
@@ -844,15 +929,21 @@ class Decision:
         return _native.allows(self._json, answer_to_json(answer))
 
 
+def _want(j: Json) -> Want:
+    return tuple(j["of"]), j["least"], j.get("most")
+
+
 def _pairs(j: Json) -> Any:
     return (
         tuple((creature, _entity(what)) for creature, what in j["pairs"]),
         dict(j["several"]),
         tuple((tuple(m["pairs"]), m["n"]) for m in j["most"]),
         tuple((tuple(m["if_any"]), tuple(m["of"]), m["n"]) for m in j["least"]),
-        tuple(map(tuple, j["wants"])),
+        tuple(map(_want, j["wants"])),
         j["needed"],
         tuple(j["costly"]),
+        tuple((tuple(x["if_any"]), tuple(map(_want, x["wants"]))) for x in j.get("ifs", ())),
+        tuple(j.get("needed_if", ())),
     )
 
 
@@ -1111,8 +1202,8 @@ class PlayerView:
     planar_rolls: int
     #: The stickers they have access to, which everybody knows.
     stickers: tuple[StickerView, ...]
-    #: What they noted while they drafted: for cards with which name, and a number or a word.
-    notes: tuple[tuple[str, int | str], ...]
+    #: What they noted while they drafted: for cards with which name, and a number, a word, or a player.
+    notes: tuple[tuple[str, int | str | Player], ...]
     #: Cards in hand that the viewer knows: all of them, for their own hand.
     hand: tuple[Card, ...]
     #: Known cards in the library by distance from the top.
@@ -1178,6 +1269,9 @@ class Observation:
 
     viewer: int
     turn: int
+    #: The turn as players count: each of them has their third one in round 3.
+    round: int
+    extra_turn: bool
     #: If a team shares its turns, its first player still in the game.
     active: int
     step: str
@@ -1331,7 +1425,11 @@ def _player(j: Json) -> PlayerView:
         planar_deck_size=j.get("planar_deck_size", 0),
         planar_rolls=j.get("planar_rolls", 0),
         stickers=tuple(map(_sticker, j["stickers"])),
-        notes=tuple((n["card"], *n["noted"].values()) for n in j.get("notes", [])),
+        notes=tuple(
+            (n["card"], Player(v) if kind == "Player" else v)
+            for n in j.get("notes", [])
+            for kind, v in n["noted"].items()
+        ),
         hand=_cards(j["hand"]),
         library={depth: _card(c) for depth, c in j["library"]},
         graveyard=_cards(j["graveyard"]),
@@ -1359,6 +1457,8 @@ def observation_from_json(j: Json) -> Observation:
     return Observation(
         viewer=j["viewer"],
         turn=j["turn"],
+        round=j["round"],
+        extra_turn=j["extra_turn"],
         active=j["active"],
         step=j["step"],
         time=j["time"],

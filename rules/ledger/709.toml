@@ -38,7 +38,7 @@ tests = [
 hash = "6054528599b3"
 status = "implemented"
 code = [
-  "crates/engine/src/event.rs::simple_move",
+  "crates/engine/src/event.rs::paid_with",
   "crates/engine/src/face_down.rs::casts_as",
 ]
 tests = [
@@ -166,7 +166,7 @@ status = "implemented"
 code = [
   "crates/engine/src/event.rs",
   "crates/engine/src/faces.rs::copied_side",
-  "crates/engine/src/layers.rs::copiable",
+  "crates/engine/src/layers.rs::copiable_base",
   "crates/engine/src/state.rs::before_status",
   "crates/engine/src/view.rs::goes_by_status",
   "crates/engine/src/view.rs::of_card",
@@ -179,13 +179,16 @@ tests = [
 hash = "73bccc82697f"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::you",
   "crates/engine/src/event.rs",
   "crates/engine/src/faces.rs::doors",
   "crates/engine/src/observe.rs",
   "crates/engine/src/state.rs::cast_with",
+  "crates/engine/src/state.rs::unlocked_names",
 ]
 tests = [
   "crates/cards/tests/rules/halves.rs::a_room",
+  "crates/cards/tests/rules/more_ways.rs::doors_and_their_names",
 ]
 
 ["709.5d"]
@@ -213,6 +216,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/halves.rs::a_room",
   "crates/cards/tests/rules/halves.rs::when_to_unlock",
+  "crates/cards/tests/rules/more_ways.rs::unlocking_costs_less",
 ]
 
 ["709.5f"]

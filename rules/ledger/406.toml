@@ -16,9 +16,12 @@ tests = [
 hash = "77956b9c8e28"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::holds",
   "crates/engine/src/event.rs",
+  "crates/engine/src/state.rs::cast_with",
 ]
 tests = [
+  "crates/cards/tests/rules/library_words.rs::who_exiled_it",
   "crates/cards/tests/rules/zones.rs::exiling",
 ]
 
@@ -27,10 +30,12 @@ hash = "94555c88907d"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
-  "crates/engine/src/event.rs::simple_move",
+  "crates/engine/src/event.rs::paid_with",
+  "crates/engine/src/face_down.rs::turning_up",
 ]
 tests = [
   "crates/cards/tests/rules/face_down.rs::bane_alley_broker",
+  "crates/cards/tests/rules/more_ways.rs::from_a_pile_that_is_face_down",
 ]
 
 ["406.3a"]
@@ -38,9 +43,12 @@ hash = "18074d7ac113"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::turn_up_to_play",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/face_down.rs::casts_as",
+  "crates/engine/src/face_down.rs::comes_up",
   "crates/engine/src/face_down.rs::put_face_down",
   "crates/engine/src/limits.rs::as_played",
+  "crates/engine/src/singular.rs::note_exiled",
 ]
 tests = [
   "crates/cards/tests/rules/face_down.rs::bane_alley_broker",

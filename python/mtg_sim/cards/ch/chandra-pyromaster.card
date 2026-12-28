@@ -1,0 +1,38 @@
+// Chandra, Pyromaster | 42dac170
+// despite: it is copied three times by three effects, and CastFree is a may
+(name: "Chandra, Pyromaster", mana_cost: "{2}{R}{R}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Chandra"], loyalty: 4, abilities: [Activated(cost: [Loyalty(N(1))], body: (targets: [(what: [OneOf([Player, Type(Planeswalker)])]), (what: [Type(Creature), ControlledBy(Each([Target(0), Controller(Target(0))]))], min: N(0))], effects: [Damage(to: Each([Target(0), Target(1)]), amount: Sum([If(Is(Slot("them"), [Among(Target(0))]), N(1), N(0)), If(Is(Slot("them"), [Among(Target(1))]), N(1), N(0))])), Rules(rules: [Cant(what: Block(what: [Among(Target(1))]))])])), Activated(cost: [Loyalty(N(0))], body: (effects: [Move(what: Top(), to: Exile, slot: "it"), Rules(rules: [MayPlay(what: Slot("it"))])])), Activated(cost: [Loyalty(N(-7))], body: (effects: [Move(what: Top(count: N(10)), to: Exile, slot: "top"), Choose(from: [In(Exile), Among(Slot("top")), OneOf([Type(Instant), Type(Sorcery)])], slot: "it"), CopyCard(what: Slot("it"), slot: "a"), CopyCard(what: Slot("it"), slot: "b"), CopyCard(what: Slot("it"), slot: "c"), CastFree(what: Each([Slot("a"), Slot("b"), Slot("c")]), any_number: true)]))])
+
+- a player and a creature
+me: Chandra, Pyromaster (loyalty 4); Craw Wurm
+opp: Hill Giant; Serra Angel
+activate Chandra, Pyromaster #1 -> opp; Hill Giant
+= opp life 19
+= Hill Giant damage 1
+= Serra Angel damage 0
+attack Craw Wurm | Hill Giant cant block Craw Wurm
+= opp life 13
+
+- a planeswalker's controller
+// and the cost
+me: Chandra, Pyromaster (loyalty 4); Hill Giant
+opp: Koth of the Hammer (loyalty 3); Craw Wurm
+activate Chandra, Pyromaster #1 -> Koth of the Hammer; Craw Wurm
+= Koth of the Hammer loyalty 2
+= Chandra, Pyromaster loyalty 5
+= Craw Wurm damage 1
+= opp life 20
+
+- three copies
+me: Chandra, Pyromaster (loyalty 7)
+me library: Hill Giant; Lava Spike; 8 Wastes; Shock
+activate Chandra, Pyromaster #3 -> Lava Spike; Lava Spike; opp; Lava Spike; opp; Lava Spike; opp
+= opp life 11
+= me exile Hill Giant; Lava Spike; 8 Wastes
+= me top Shock
+
+- a planeswalker that is a creature, as both targets
+me: March of the Machines; Chandra, Pyromaster (loyalty 4)
+opp: The Aetherspark (loyalty 8)
+activate Chandra, Pyromaster #1 -> The Aetherspark; The Aetherspark
+= The Aetherspark loyalty 6
+= The Aetherspark damage 2

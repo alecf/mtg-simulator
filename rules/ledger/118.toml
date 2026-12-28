@@ -5,9 +5,14 @@ hash = "2866097d901f"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/event.rs::paid_with",
+  "crates/engine/src/trigger.rs::moved_by",
 ]
 tests = [
+  "crates/cards/tests/rules/by_whom.rs::a_cost_is_no_ability_that_exiles",
   "crates/cards/tests/rules/counters.rs::a_counter_as_a_cost",
+  "crates/cards/tests/rules/paid_with.rs::a_die_rolled_as_a_cost",
+  "crates/cards/tests/rules/wanted_costs.rs::life_for_black_mana_in_other_costs",
 ]
 
 ["118.2"]
@@ -26,12 +31,18 @@ status = "implemented"
 code = [
   "crates/engine/src/announce.rs::can_pay_one",
   "crates/engine/src/announce.rs::can_pay_together",
+  "crates/engine/src/announce.rs::enough_of_each_player",
   "crates/engine/src/announce.rs::step_pay",
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/card.rs::zero",
   "crates/engine/src/decision.rs",
+  "crates/engine/src/limits.rs::cant_pay_with",
   "crates/engine/src/resolve.rs",
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::exiling_cards_from_the_graveyard",
+  "crates/cards/tests/rules/as_it_began.rs::a_cost_repeated_to_activate",
+  "crates/cards/tests/rules/as_it_began.rs::counters_on_what_an_opponent_controls_as_a_cost",
   "crates/cards/tests/rules/casting.rs::an_unpaid_spell_is_taken_back",
   "crates/cards/tests/rules/casting.rs::cards_that_cannot_be_paid_for_are_not_offered",
   "crates/cards/tests/rules/corners.rs::a_payment_that_is_not_completed",
@@ -48,8 +59,20 @@ tests = [
   "crates/cards/tests/rules/libraries.rs::deranged_assistant",
   "crates/cards/tests/rules/main.rs::counters_of_another_kind_do_not_pay",
   "crates/cards/tests/rules/mode_keywords.rs::escalate_by_discarding",
+  "crates/cards/tests/rules/more_ways.rs::cards_from_one_graveyard",
+  "crates/cards/tests/rules/more_ways.rs::counters_of_several_kinds_from_one_permanent",
+  "crates/cards/tests/rules/most_played_rest.rs::what_triggered_abilities_spare",
+  "crates/cards/tests/rules/paid_with.rs::a_land_for_each_age_counter",
+  "crates/cards/tests/rules/paid_with.rs::costs_paid_with_what_others_control",
   "crates/cards/tests/rules/paying_instead.rs::north_pole_patrol",
   "crates/cards/tests/rules/totals.rs::costing_life",
+  "crates/cards/tests/rules/wanted_extra.rs::what_cant_be_paid_with",
+  "crates/cards/tests/rules/wanted_last.rs::counters_from_among_several",
+  "crates/cards/tests/rules/wanted_last.rs::put_on_the_library_to_pay",
+  "crates/cards/tests/rules/wanted_last.rs::untapped_to_pay",
+  "crates/cards/tests/rules/wanted_more.rs::what_cannot_be_sacrificed",
+  "python/tests/test_rules_statics_players.py::test_counters_from_several",
+  "python/tests/test_rules_statics_players.py::test_nobody_pays_with_life_or_creatures",
 ]
 
 ["118.3a"]
@@ -70,6 +93,7 @@ status = "implemented"
 code = [
   "crates/engine/src/announce.rs::step_pay",
   "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/card.rs::covers",
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::paying_life",
@@ -94,6 +118,9 @@ tests = [
 hash = "0d984dc2a8c3"
 status = "definitional"
 note = "A cross-reference to 107.3."
+tests = [
+  "crates/cards/tests/rules/more_ways.rs::an_ability_that_costs_as_much_as_a_number",
+]
 
 ["118.5"]
 hash = "aa7bdb5f846d"
@@ -126,10 +153,15 @@ code = [
   "crates/engine/src/announce.rs::activation_cost",
   "crates/engine/src/announce.rs::casting_costs",
   "crates/engine/src/announce.rs::concrete",
+  "crates/engine/src/announce.rs::optional_costs",
+  "crates/engine/src/announce.rs::with_early",
   "crates/engine/src/card.rs",
+  "crates/engine/src/singular.rs::is_paid_by_x",
 ]
 tests = [
+  "crates/cards/tests/rules/given_spells.rs::replicate_without_a_mana_cost",
   "crates/cards/tests/rules/hidden_keywords.rs::varolz",
+  "crates/cards/tests/rules/library_costs.rs::its_mana_cost",
   "crates/cards/tests/rules/permissions.rs::a_card_without_a_mana_cost",
   "crates/cards/tests/rules/x.rs::paying_another_objects_mana_cost",
 ]
@@ -149,12 +181,18 @@ tests = [
 hash = "d5406e0ecd93"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::of_any_type",
   "crates/engine/src/announce.rs::step_pay",
+  "crates/engine/src/card.rs::this_one",
   "crates/engine/src/card.rs::within",
   "crates/engine/src/card.rs::zero",
+  "crates/engine/src/eval.rs::is_total",
   "crates/engine/src/total.rs::reductions",
 ]
 tests = [
+  "crates/cards/tests/rules/found_reading.rs::buyback_costs_less",
+  "crates/cards/tests/rules/more_ways.rs::plotting_costs_less",
+  "crates/cards/tests/rules/more_ways.rs::unlocking_costs_less",
   "crates/cards/tests/rules/totals.rs::abilities_costing_more",
   "crates/cards/tests/rules/totals.rs::cheaper_after_two_spells",
   "crates/cards/tests/rules/totals.rs::costing_less",
@@ -168,11 +206,16 @@ status = "implemented"
 code = [
   "crates/engine/src/announce.rs::take_generic",
   "crates/engine/src/card.rs::zero",
+  "crates/engine/src/total.rs::reductions",
 ]
 tests = [
+  "crates/cards/tests/rules/found_reading.rs::buyback_costs_less",
+  "crates/cards/tests/rules/found_reading.rs::buyback_costs_no_less_than_nothing",
   "crates/cards/tests/rules/meld_pairs.rs::urza_makes_it_cheaper",
   "crates/cards/tests/rules/mode_keywords.rs::emerge_leaves_colored_mana",
   "crates/cards/tests/rules/paying_instead.rs::cheaper_waterbending",
+  "crates/cards/tests/rules/settled_doubts.rs::blitz_costs_less",
+  "crates/cards/tests/rules/settled_doubts.rs::flashback_costs_less",
   "crates/cards/tests/rules/totals.rs::costing_less",
   "crates/cards/tests/rules/totals.rs::paying_less_than_x",
   "crates/engine/src/announce.rs::reducing_a_cost",
@@ -199,6 +242,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/mode_keywords.rs::offering_with_other_costs",
   "crates/cards/tests/rules/newest_keywords.rs::colored_mana_reduces_generic",
+  "crates/cards/tests/rules/wanted_costs.rs::an_ability_that_costs_less_for_each",
   "crates/engine/src/announce.rs::reducing_a_cost",
 ]
 
@@ -253,13 +297,20 @@ status = "implemented"
 code = [
   "crates/engine/src/announce.rs::additional_costs",
   "crates/engine/src/announce.rs::step_announce",
+  "crates/engine/src/announce.rs::with",
+  "crates/engine/src/card.rs::any",
   "crates/engine/src/card.rs::def",
 ]
 tests = [
   "crates/cards/tests/rules/costs.rs::discarding_to_cast",
   "crates/cards/tests/rules/costs.rs::nothing_to_sacrifice",
   "crates/cards/tests/rules/costs.rs::sacrificing_a_creature_to_cast",
+  "crates/cards/tests/rules/each_of_them.rs::a_tax_on_what_is_cast_like_this",
+  "crates/cards/tests/rules/library_words.rs::paying_more_for_it",
   "crates/cards/tests/rules/limits.rs::only_at_some_time",
+  "crates/cards/tests/rules/more_ways.rs::a_permission_with_another_cost_is_used_up",
+  "crates/cards/tests/rules/wanted_last.rs::cast_from_the_library_for_more",
+  "python/tests/test_rules_statics_players.py::test_from_the_grave_for_more",
 ]
 
 ["118.8a"]
@@ -321,24 +372,52 @@ tests = [
 hash = "cfa2eac8a3c9"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::activation_costs",
   "crates/engine/src/announce.rs::casting_costs",
+  "crates/engine/src/announce.rs::for_cost_of",
   "crates/engine/src/announce.rs::only",
   "crates/engine/src/announce.rs::pays_for",
   "crates/engine/src/announce.rs::spend_all",
   "crates/engine/src/card.rs::any",
   "crates/engine/src/card.rs::def",
   "crates/engine/src/card.rs::hand",
+  "crates/engine/src/card.rs::lets_from",
+  "crates/engine/src/limits.rs::allowed",
+  "crates/engine/src/limits.rs::paid_permits",
   "crates/engine/src/limits.rs::permit",
   "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/total.rs::with_life_for_mana",
 ]
 tests = [
   "crates/cards/tests/rules/corners.rs::a_cost_of_gaining_life",
   "crates/cards/tests/rules/costs.rs::an_alternative_cost",
   "crates/cards/tests/rules/costs.rs::exiling_a_blue_card",
+  "crates/cards/tests/rules/each_of_them.rs::crewed_with_loyalty",
+  "crates/cards/tests/rules/each_of_them.rs::cycling_for_nothing",
+  "crates/cards/tests/rules/each_of_them.rs::the_first_equip_ability_for_nothing",
+  "crates/cards/tests/rules/given_spells.rs::a_land_among_cards_for_another_cost",
+  "crates/cards/tests/rules/last_words.rs::flash_that_comes_with_a_cost",
+  "crates/cards/tests/rules/library_words.rs::paying_the_suspend_cost",
   "crates/cards/tests/rules/mana.rs::casting_a_spell_with_x_for_free",
+  "crates/cards/tests/rules/more_ways.rs::a_land_that_is_played_for_nothing",
+  "crates/cards/tests/rules/more_ways.rs::an_opponent_gains_life_as_a_cost",
+  "crates/cards/tests/rules/more_ways.rs::as_much_as_its_mana_value",
+  "crates/cards/tests/rules/more_ways.rs::x_says_what_to_exile",
   "crates/cards/tests/rules/newer.rs::whirlwind_technique",
+  "crates/cards/tests/rules/paid_with.rs::another_cost_for_echo",
+  "crates/cards/tests/rules/paid_with.rs::creatures_tapped_rather_than_mana",
   "crates/cards/tests/rules/permissions.rs::casting_several_spells_during_resolution",
   "crates/cards/tests/rules/totals.rs::a_free_spell_costing_more",
+  "crates/cards/tests/rules/wanted_costs.rs::life_for_black_mana",
+  "crates/cards/tests/rules/wanted_costs.rs::life_for_black_mana_in_other_costs",
+  "crates/cards/tests/rules/wanted_last.rs::another_cost_once_each_turn",
+  "crates/cards/tests/rules/wanted_more.rs::another_cost_for_spells",
+  "crates/cards/tests/rules/wanted_too.rs::spells_for_life_from_the_library",
+  "crates/cards/tests/rules/wanted_too.rs::the_first_spell_of_the_game",
+  "python/tests/test_rules_statics_permissions.py::test_life_for_the_top_of_the_library",
+  "python/tests/test_rules_statics_players.py::test_life_for_one_spell_each_turn",
+  "python/tests/test_rules_statics_players.py::test_nothing_for_one_spell_each_turn",
+  "python/tests/test_rules_statics_sums_and_attached.py::test_spells_that_cost_nothing",
 ]
 
 ["118.9a"]
@@ -359,6 +438,7 @@ tests = [
   "crates/cards/tests/rules/mode_keywords.rs::overload_copied_and_free",
   "crates/cards/tests/rules/newer.rs::whirlwind_technique",
   "crates/cards/tests/rules/rare_keywords.rs::bestowing_is_the_only_alternative",
+  "crates/cards/tests/rules/wanted_ways.rs::another_cost_once",
 ]
 
 ["118.9b"]
@@ -395,6 +475,7 @@ tests = [
   "crates/cards/tests/rules/casting_keywords.rs::jump_start_for_an_alternative_cost",
   "crates/cards/tests/rules/mode_keywords.rs::escalate_for_free",
   "crates/cards/tests/rules/rare_keywords.rs::everdream",
+  "crates/cards/tests/rules/settled_doubts.rs::flashback_costs_less",
   "crates/cards/tests/rules/totals.rs::a_free_spell_costing_more",
   "crates/cards/tests/rules/totals.rs::an_alternative_cost_increased",
 ]
@@ -444,9 +525,12 @@ tests = [
   "crates/cards/tests/rules/examples.rs::dermoplasm_and_gather_specimens",
   "crates/cards/tests/rules/permissions.rs::a_hybrid_symbol_during_resolution",
   "crates/cards/tests/rules/spells.rs::counter_unless_they_pay",
+  "crates/cards/tests/rules/the_rest.rs::life_for_mana_this_turn",
   "crates/cards/tests/rules/triggers.rs::a_reflexive_trigger",
   "crates/cards/tests/rules/x.rs::paying_another_objects_mana_cost",
   "crates/cards/tests/rules/x.rs::x_chosen_on_resolution",
+  "python/tests/test_audit_read4.py::test_an_empty_hand_or_graveyard_can_be_exiled",
+  "python/tests/test_rules_statics_permissions.py::test_its_own_mana_cost",
 ]
 examples = [
   { hash = "d802b11d0a90", tests = ["crates/cards/tests/rules/corners.rs::standstill"] },
@@ -526,9 +610,12 @@ tests = [
 hash = "85c09043e230"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/eval.rs::takes_no_mana",
   "crates/engine/src/total.rs::loosen",
 ]
 tests = [
+  "crates/cards/tests/rules/library_words.rs::cast_without_mana",
   "crates/cards/tests/rules/permissions.rs::mana_of_any_color",
   "crates/cards/tests/rules/permissions.rs::mana_of_any_type_for_creature_spells",
 ]

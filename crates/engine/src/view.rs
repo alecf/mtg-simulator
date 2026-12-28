@@ -19,6 +19,10 @@ use crate::{
 use serde::{Deserialize, Serialize};
 use std::sync::{Arc, LazyLock};
 
+fn is_first(number: &u64) -> bool {
+    *number == 0
+}
+
 /// Tells the abilities of an object apart while effects add and remove some.
 /// Each instance is one of its own. [CR 113.2c]
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug, Serialize, Deserialize)]
@@ -28,6 +32,10 @@ pub struct AbilityId {
     pub n: u16,
     /// The source of that effect: several objects can have the same timestamp.
     pub by: ObjId,
+    /// Which of that object's abilities the effect is from: two of them give two. 0 for others.
+    /// [CR 113.2c]
+    #[serde(default, skip_serializing_if = "is_first")]
+    pub of: u64,
     /// Abilities of an object with the same number here were given to it together, and can
     /// be linked. [CR 607.1, 607.1a, 607.5]
     pub link: u64,
@@ -36,16 +44,31 @@ pub struct AbilityId {
 impl AbilityId {
     /// Of an ability that an effect gives. The two numbers make one that no other effect has.
     pub(crate) fn given(at: u64, n: u16, by: ObjId) -> Self {
-        AbilityId { at, n, by, link: at << 32 | u64::from(by.0) }
+        AbilityId { at, n, by, of: 0, link: at << 32 | u64::from(by.0) }
+    }
+    /// A number that stands for this one, for `of`. 0 for an object's own first ability.
+    fn number(self) -> u64 {
+        let parts = [self.at, self.n.into(), self.by.0.into(), self.of];
+        if parts[1..] == [0; 3] {
+            return 0;
+        }
+        // Always the same one, unlike with the hashers of the standard library.
+        parts.iter().fold(0xcbf2_9ce4_8422_2325, |h: u64, x| {
+            (h ^ x).wrapping_mul(0x0100_0000_01b3).rotate_left(29)
+        })
+    }
+    /// Of one that an effect of this ability gives.
+    pub(crate) fn gives(self, given: Self) -> Self {
+        AbilityId { of: self.number(), ..given }
     }
     pub const fn new(at: u64, n: u16) -> Self {
-        AbilityId { at, n, by: ObjId(0), link: at }
+        AbilityId { at, n, by: ObjId(0), of: 0, link: at }
     }
-    /// Where the mana abilities of basic land types begin. [CR 305.6]
     /// Where rules text given by a text-changing effect begins. [CR 612.5]
     pub(crate) const TEXT: u16 = 0x4000;
     /// Where the effects of counters begin.
     pub(crate) const COUNTERS: u16 = 0xc000;
+    /// Where the mana abilities of basic land types begin. [CR 305.6]
     pub(crate) const INTRINSIC: u16 = 0x8000;
 }
 
@@ -84,6 +107,10 @@ pub struct Chars {
     pub(crate) ids: Option<Vec<AbilityId>>,
     /// When it began to be a copy, or 0. Its own abilities are from then. [CR 613.7a]
     pub(crate) since: u64,
+    /// The place of an ability that it has kept while it became a copy, "except it has this
+    /// ability", and what that is linked by. [CR 607.2b, 707.9a]
+    #[serde(default)]
+    pub(crate) kept: Option<(u16, u64)>,
     /// Abilities that nothing can give it. [CR 113.11]
     pub(crate) cant_have: Vec<Keyword>,
     /// Who has goaded it. [CR 701.15b, 701.15c]
@@ -346,6 +373,7 @@ impl Chars {
             abilities: abilities.into(),
             ids: None,
             since: 0,
+            kept: None,
             cant_have: vec![],
             goaded_by: PlayerSet::NONE,
             designations: Designations::EMPTY,
@@ -389,6 +417,7 @@ impl Chars {
             abilities: vec![].into(),
             ids: None,
             since: 0,
+            kept: None,
             cant_have: vec![],
             goaded_by: PlayerSet::NONE,
             designations: Designations::EMPTY,
@@ -427,15 +456,25 @@ impl Chars {
     }
 
     pub(crate) fn ability_id(&self, i: usize) -> AbilityId {
-        self.ids.as_ref().map_or(AbilityId::new(self.since, i as u16), |ids| ids[i])
+        self.ids.as_ref().map_or_else(|| self.own_id(i as u16), |ids| ids[i])
+    }
+    /// Which the `n`th of its own abilities is.
+    fn own_id(&self, n: u16) -> AbilityId {
+        let id = AbilityId::new(self.since, n);
+        match self.kept {
+            Some((kept, link)) if kept == n => AbilityId { link, ..id },
+            _ => id,
+        }
     }
     /// Where the ability is now, if it still has it.
     pub(crate) fn position(&self, id: AbilityId) -> Option<usize> {
         (0..self.abilities.len()).find(|i| self.ability_id(*i) == id)
     }
     fn ids_mut(&mut self) -> &mut Vec<AbilityId> {
-        let (n, at) = (self.abilities.len() as u16, self.since);
-        self.ids.get_or_insert_with(|| (0..n).map(|n| AbilityId::new(at, n)).collect())
+        if self.ids.is_none() {
+            self.ids = Some((0..self.abilities.len() as u16).map(|n| self.own_id(n)).collect());
+        }
+        self.ids.as_mut().expect("they are there now")
     }
     /// Unless it can't have it. [CR 113.11]
     pub(crate) fn gain(&mut self, a: Ability, id: AbilityId) {
@@ -512,7 +551,12 @@ impl Chars {
         written.sort_by_key(|b| !b.first); // [CR 702.174j]
         if self.is_aura() {
             let what = self.enchants();
-            let target = Target::one(what);
+            let as_cast = self.abilities.iter().filter_map(|a| match a {
+                Ability::EnchantAsCast(f) => Some(&f[..]),
+                _ => None,
+            });
+            let as_chosen = as_cast.flatten().cloned().collect();
+            let target = Target { as_chosen, ..Target::one(what) };
             let aura = Arc::new(Body { targets: vec![target], ..Body::default() });
             return std::iter::once(aura).chain(written).collect();
         }

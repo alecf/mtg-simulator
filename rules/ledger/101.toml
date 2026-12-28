@@ -4,12 +4,16 @@
 hash = "575d08c98bef"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::casting_costs",
+  "crates/engine/src/card.rs::zero",
   "crates/engine/src/game.rs::concede",
   "crates/engine/src/limits.rs::cant_happen",
+  "crates/engine/src/resolve.rs::begin_resolving",
 ]
 tests = [
   "crates/cards/tests/rules/ending.rs::conceding",
   "crates/cards/tests/rules/limits.rs::a_player_who_cant_lose",
+  "crates/cards/tests/rules/more_ways.rs::warp_from_a_graveyard",
 ]
 
 ["101.2"]
@@ -17,27 +21,65 @@ hash = "41cab2cf2f7e"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::def",
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/card.rs::zero",
+  "crates/engine/src/frame.rs::is_lethal",
+  "crates/engine/src/layers.rs::begin_lasting",
+  "crates/engine/src/limits.rs::cant_be_caused",
+  "crates/engine/src/limits.rs::cant_be_copied",
+  "crates/engine/src/limits.rs::cant_be_sacrificed",
+  "crates/engine/src/limits.rs::cant_gain_control",
   "crates/engine/src/limits.rs::cant_happen",
+  "crates/engine/src/limits.rs::cant_pay_with",
   "crates/engine/src/limits.rs::cant_play_land",
   "crates/engine/src/limits.rs::cants",
   "crates/engine/src/limits.rs::searchable",
+  "crates/engine/src/limits.rs::triggers_spare",
+  "crates/engine/src/replace.rs::apply_to",
   "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/resolve.rs::zones_to_search",
+  "crates/engine/src/total.rs::loosen",
 ]
 tests = [
+  "crates/cards/tests/rules/as_it_began.rs::whether_a_library_can_be_searched",
   "crates/cards/tests/rules/corners.rs::a_player_who_cant_lose_to_an_effect",
   "crates/cards/tests/rules/examples.rs::an_additional_land_and_none",
   "crates/cards/tests/rules/for_a_time.rs::silence",
   "crates/cards/tests/rules/gaps.rs::no_lands_from_graveyards",
   "crates/cards/tests/rules/interactions.rs::not_countered_this_way",
+  "crates/cards/tests/rules/last_words.rs::other_mana_only_as_colorless",
+  "crates/cards/tests/rules/last_words_one.rs::never_suspected",
+  "crates/cards/tests/rules/last_words_one.rs::never_the_monarch",
+  "crates/cards/tests/rules/last_words_one.rs::nobody_gains_control",
+  "crates/cards/tests/rules/last_words_one.rs::venturing_once",
   "crates/cards/tests/rules/limits.rs::a_life_total_that_cant_change",
   "crates/cards/tests/rules/limits.rs::a_player_who_cant_lose",
   "crates/cards/tests/rules/limits.rs::a_spell_that_cant_be_countered",
   "crates/cards/tests/rules/limits.rs::abilities_that_cant_be_activated",
   "crates/cards/tests/rules/limits.rs::one_card_each_turn",
   "crates/cards/tests/rules/limits.rs::one_spell_each_turn",
+  "crates/cards/tests/rules/more_ways.rs::a_spell_that_cant_be_copied",
+  "crates/cards/tests/rules/more_ways.rs::abilities_cant_target_it_but_spells_can",
+  "crates/cards/tests/rules/more_ways.rs::life_only_for_mana_abilities",
+  "crates/cards/tests/rules/most_played_more.rs::an_ability_that_is_not_copied",
+  "crates/cards/tests/rules/most_played_more.rs::not_countered_by_blue_spells",
+  "crates/cards/tests/rules/most_played_rest.rs::counters_that_stay",
+  "crates/cards/tests/rules/most_played_rest.rs::what_triggered_abilities_spare",
   "crates/cards/tests/rules/permissions.rs::paying_to_ignore_an_effect",
   "crates/cards/tests/rules/schemes.rs::schemes_that_cannot_be_set_in_motion",
   "crates/cards/tests/rules/spell_keywords.rs::split_second_and_casting_for_free",
+  "crates/cards/tests/rules/the_rest.rs::damage_that_stays_on_a_creature",
+  "crates/cards/tests/rules/wanted_extra.rs::what_cant_be_paid_with",
+  "crates/cards/tests/rules/wanted_more.rs::what_cannot_be_sacrificed",
+  "crates/cards/tests/rules/wanted_too.rs::it_cannot_phase_in",
+  "crates/cards/tests/rules/wanted_too.rs::not_caused_by_opponents",
+  "crates/cards/tests/rules/wanted_too.rs::not_during_the_first_turns",
+  "crates/cards/tests/rules/wanted_too.rs::not_searching_ones_own_library",
+  "python/tests/test_rules_instructions_in_play.py::test_not_countered_if_x_is_large",
+  "python/tests/test_rules_statics_permissions.py::test_fighting_or_casting",
+  "python/tests/test_rules_statics_permissions.py::test_what_others_cannot_make_you_do",
+  "python/tests/test_rules_statics_permissions.py::test_who_has_more_than_you",
+  "python/tests/test_rules_statics_rules.py::test_no_spells_this_turn",
 ]
 examples = [
   { hash = "22df2d0ec4ae", tests = ["crates/cards/tests/rules/examples.rs::an_additional_land_and_none"] },
@@ -65,6 +107,7 @@ tests = [
   "crates/cards/tests/rules/permissions.rs::paying_to_ignore_an_effect",
   "crates/cards/tests/rules/spells.rs::discarding",
   "crates/cards/tests/rules/spells.rs::each_player_sacrifices",
+  "crates/cards/tests/rules/wanted_too.rs::not_searching_ones_own_library",
 ]
 
 ["101.4"]
@@ -72,25 +115,33 @@ hash = "3bbf782e80a9"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::is_highest",
   "crates/engine/src/markers.rs::first_with_say",
   "crates/engine/src/replace.rs::replace_all",
   "crates/engine/src/resolve.rs",
   "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/resolve.rs::guess_secrets",
   "crates/engine/src/state.rs::apnap",
   "crates/engine/src/teams.rs::opponents_of",
 ]
 tests = [
   "crates/cards/tests/rules/corners.rs::two_actions_of_each_player",
+  "crates/cards/tests/rules/each_of_them.rs::a_copy_of_what_each_player_chose",
+  "crates/cards/tests/rules/each_of_them.rs::a_counter_from_each_player",
   "crates/cards/tests/rules/fine_points.rs::who_chooses_first_among_replacement_effects",
   "crates/cards/tests/rules/fine_points.rs::who_chooses_first_whatever_is_older",
   "crates/cards/tests/rules/interactions.rs::each_player_chooses",
   "crates/cards/tests/rules/libraries.rs::everybody_searches",
   "crates/cards/tests/rules/multiplayer.rs::blocks_of_several_players",
   "crates/cards/tests/rules/multiplayer.rs::combat_damage_in_turn_order",
+  "crates/cards/tests/rules/reviewed.rs::secrets_that_are_not_in_a_sample",
   "crates/cards/tests/rules/spells.rs::each_player_sacrifices",
+  "crates/cards/tests/rules/terms.rs::piles_of_several_players",
   "crates/cards/tests/rules/triggers.rs::the_order_of_triggers",
   "crates/cards/tests/rules/two_headed.rs::teams_choose_who_goes_first",
   "crates/cards/tests/rules/unnoticed.rs::blocks_in_turn_order_from_anywhere",
+  "crates/cards/tests/rules/wanted_last.rs::starting_with_the_next_opponent",
+  "python/tests/test_audit_read3.py::test_all_have_discarded_before_anybody_draws",
 ]
 examples = [
   { hash = "e23b6a46f36a", tests = ["crates/cards/tests/rules/spells.rs::each_player_sacrifices"] },

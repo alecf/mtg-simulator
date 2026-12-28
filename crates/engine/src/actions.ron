@@ -199,7 +199,7 @@
                 ]),
             ],
         ),
-        Did(act: Explore, who: Slot("#who"), what: Slot("#it")),
+        Did(act: Explore, who: Slot("#who"), what: Slot("#it"), to: Slot("#seen")),
     ])],
 
     // The opponent is `what`. [CR 701.29a]
@@ -224,7 +224,6 @@
         Did(act: Harness, who: Slot("#who"), what: Slot("#it")),
     ])],
 
-    // [CR 701.16a]
     // [CR 701.53a]
     Incubate: [ForEach(what: Slot("#who"), slot: "#p", do: [
         Create(
@@ -233,10 +232,11 @@
         Did(act: Incubate, who: Slot("#p"), count: Stored("#n")),
     ])],
 
-    Investigate: [ForEach(what: Slot("#who"), slot: "#p", do: [
-        Create(who: Slot("#p"), count: Stored("#n"), token: Named(Clue)),
-        Did(act: Investigate, who: Slot("#p")),
-    ])],
+    // Several players do it at the same time. [CR 701.16a, 608.2f]
+    Investigate: [
+        Create(who: Slot("#who"), count: Stored("#n"), token: Named(Clue)),
+        Did(act: Investigate, who: Slot("#who")),
+    ],
 
     // [CR 701.48a, 400.11b]
     Learn: [ForEach(what: Slot("#who"), slot: "#p", do: [
@@ -292,6 +292,7 @@
             min: N(0), max: N(1000000), slot: "#mine",
         ),
         OneMoreOfEach(Slot("#mine")),
+        ThisWay("#out"),
         Did(act: Proliferate, who: Slot("#who")),
     ],
 
@@ -336,7 +337,14 @@
             Arrange(Those(Slot("#rest"), [OwnedBy(Slot("#p"))])),
         ]),
         ForEach(what: Slot("#who"), slot: "#p", do: [
-            Did(act: Scry, who: Slot("#p"), count: Stored("#n")),
+            If(cond: Compare(Count(Those(Slot("#away"), [OwnedBy(Slot("#p"))])), Ge, N(1)), then: [
+                Did(
+                    act: ScryAway, who: Slot("#p"),
+                    count: Count(Those(Slot("#away"), [OwnedBy(Slot("#p"))])),
+                ),
+            ]),
+            // "The number of cards looked at while scrying this way": there may be fewer.
+            Did(act: Scry, who: Slot("#p"), count: Count(Top(of: Slot("#p"), count: Stored("#n")))),
         ]),
     ])],
 
@@ -363,19 +371,27 @@
             ),
             Note(what: Each([Slot("#rest"), Slot("#mine")]), slot: "#rest"),
         ]),
-        Move(what: Slot("#away"), to: Graveyard),
+        Move(what: Slot("#away"), to: Graveyard, slot: "#down"),
+        // "For each card you put on top". Once they are arranged they are other objects.
+        Remember(slot: "#number", value: Count(Slot("#rest"))),
         ForEach(what: Slot("#who"), slot: "#p", do: [
             Arrange(Those(Slot("#rest"), [OwnedBy(Slot("#p"))])),
         ]),
+        // With those that this has put into the graveyard: "you've surveilled this turn".
         ForEach(what: Slot("#who"), slot: "#p", do: [
-            Did(act: Surveil, who: Slot("#p"), count: Stored("#n")),
+            Did(
+                act: Surveil, who: Slot("#p"), count: Stored("#n"),
+                what: Those(Slot("#down"), [In(Graveyard), OwnedBy(Slot("#p"))]),
+            ),
         ]),
+        // "For each card you put on top".
+        Note(what: Slot("#rest"), slot: "#out"),
     ])],
 
     // It has the abilities as long as it is suspected, unless it loses them.
     // [CR 701.60a, 701.60b, 701.60c, 701.60d]
     Suspect: [ForEach(what: Slot("#it"), slot: "#it", do: [
-        If(cond: Exists([Among(Slot("#it")), Not(Designated(Suspected))]), then: [
+        If(cond: Exists([Among(Slot("#it")), Not(Designated(Suspected)), CanBecome(Suspected)]), then: [
             Lasting(what: Slot("#it"), until: Forever, does: [
                 Become(Suspected),
                 Gain([Keyword(Menace), Cant(what: Block(what: [This]))]),

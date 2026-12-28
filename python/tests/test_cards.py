@@ -187,9 +187,8 @@ def test_all_that_happens_instead() -> None:
     [
         "Flying\nWhenever this creature attacks, juggle.",
         # All of a line, not its beginning.
-        "When this creature enters, draw a card. You can't cast spells this turn.",
+        "When this creature enters, draw a card. You can't juggle this turn.",
         # What "it" is.
-        "When this creature enters, put a +1/+1 counter on target creature. It gains haste until end of turn.",
         "Sacrifice a creature: You gain life equal to its toughness.",
         "When this creature enters, exile target creature. Untap it.",
         "When this creature enters, airbend target creature. Untap it.",
@@ -199,8 +198,6 @@ def test_all_that_happens_instead() -> None:
         "When this creature enters, destroy target tapped artifact or creature.",
         "Whenever a creature enters, put X +1/+1 counters on this creature.",
         "Kicker {2}",
-        # Otherwise what?
-        "{T}: If it's night, it becomes day. Otherwise, it becomes night.",
         # That player's last turn, not the turn before this one.
         "At the beginning of each upkeep, if a player attacked you during their last turn, draw a card.",
     ],
@@ -293,9 +290,11 @@ def test_looking_for_cards() -> None:
     found = "You may reveal an artifact card from among them and put it into your hand."
     assert "random" in str(abilities(card(start + found + end)))
     abilities(card(start + "Put up to two land cards from among them onto the battlefield." + end))
-    # It isn't said what happens if there is none.
-    with pytest.raises(Refused):
-        PARSER.card(card(start + "Put a land card from among them onto the battlefield." + end))
+    # If there is none, nothing is put there. [CR 609.3]
+    must = str(
+        abilities(card(start + "Put a land card from among them onto the battlefield." + end))
+    )
+    assert "'min': {'N': 1}" in must
 
 
 def test_drafts_leave_open_only_what_is_not_understood() -> None:

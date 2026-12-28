@@ -90,6 +90,8 @@ pub enum Act {
     ChooseRingBearer,
     /// "Open an Attraction". The object is the Attraction. [CR 701.51]
     OpenAttraction,
+    /// Claim the prize of an Attraction. [CR 702.159b]
+    ClaimPrize,
     /// "Roll to visit your Attractions". As something that triggers, once that has been done; the
     /// number is the result. [CR 701.52]
     RollToVisit,
@@ -133,6 +135,26 @@ pub enum Act {
     /// "Becomes crewed", when the ability resolves. The number is how many creatures crewed it.
     /// [CR 702.122e]
     BecomeCrewed,
+    /// "Becomes saddled", when the ability resolves. The number is how many creatures saddled it.
+    /// [CR 702.171b]
+    BecomeSaddled,
+    /// Tapped to pay a teamwork cost. Only as something that triggers. [CR 702.194a]
+    Teamwork,
+    /// `what` is tapped to pay for an ability of `to`. Only for what asks for that.
+    TapFor,
+    /// "[Its] echo cost is paid". Only as something that triggers. [CR 702.30a]
+    Echo,
+    /// "Puts one or more cards on the bottom of their library while scrying". Only as something
+    /// that triggers. The number is how many. [CR 701.22a]
+    ScryAway,
+    /// "Guesses": whatever spell or ability is resolving has made [who] guess. Only as something
+    /// that triggers or has happened; the spell or ability is `Triggering`.
+    Guess,
+    /// "Groups cards or permanents into a pile" because of a spell or ability, likewise.
+    /// [CR 700.3]
+    Pile,
+    /// "Solves a Case": it becomes solved. Only as something that triggers. [CR 720.3a, 720.3b]
+    Solve,
     /// "Foretells a card": the special action. [CR 702.143c]
     Foretell,
     /// "[That] becomes foretold", of a card in exile. [CR 702.143d]
@@ -151,6 +173,8 @@ pub enum Act {
     Gift,
     /// "Time travel". [CR 701.56]
     TimeTravel,
+    /// "Doesn't pay [this]'s cumulative upkeep." [CR 702.24a]
+    MissUpkeep,
     /// "Saddles": `what` is tapped to saddle `to`. [CR 702.171c]
     Saddle,
     /// "Enlists": `what` is tapped for an enlist ability of `to`. [CR 702.154c]
@@ -159,8 +183,8 @@ pub enum Act {
 
 /// In the instructions, `Slot("#who")` is who does it, in turn order, `Slot("#it")` what does it
 /// or what it is done to, and `Stored("#n")` the number, and
-/// the word "#kind" the subtype if it has one. What they put into `Slot("#out")` is
-/// what other instructions can refer to.
+/// the word "#kind" the subtype if it has one. What they put into `Slot("#out")`, or remember as
+/// "#number", is what other instructions can refer to.
 static MEANINGS: LazyLock<BTreeMap<Act, Effects>> = LazyLock::new(|| {
     let read = ron::Options::default()
         .with_default_extension(ron::extensions::Extensions::IMPLICIT_SOME)
@@ -200,6 +224,10 @@ pub(crate) struct Each {
 impl Block {
     pub fn new(effects: Effects) -> Self {
         Block { effects, next: 0, each: None, group: None }
+    }
+    /// Whether nothing is left to do, neither once nor for anything else.
+    pub fn is_done(&self) -> bool {
+        self.next >= self.effects.len() && self.each.as_ref().is_none_or(|e| e.left.is_empty())
     }
     /// At its end, which is where the first of `left` is taken.
     pub fn for_each(effects: Effects, slot: Slot, left: Vec<Entity>) -> Self {
@@ -289,8 +317,13 @@ impl Game {
                 }
             }
         }
-        let note = |slot| Effect::Note { what: Ref::Slot("#out".into()), slot };
-        let after = Block::new(slot.into_iter().map(note).collect());
+        // Some give a number instead of objects.
+        let note = |slot: Slot| {
+            let number = Value::Stored("#number".into());
+            let number = Effect::Remember { slot: slot.clone(), value: number, by: None };
+            [Effect::Note { what: Ref::Slot("#out".into()), slot, by: None }, number]
+        };
+        let after = Block::new(slot.into_iter().flat_map(note).collect());
         let meaning = |g| Block { group: Some(g), ..Block::new(act.meaning().clone()) };
         // [CR 701.32c]
         let times = |g: Group| {

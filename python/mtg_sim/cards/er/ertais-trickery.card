@@ -1,0 +1,16 @@
+// Ertai's Trickery | b44f691c
+(name: "Ertai's Trickery", mana_cost: "{U}", types: [Instant], abilities: [Spell(targets: [(what: [In(Stack), Spell])], effects: [If(cond: Is(Target(0), [PaidFor("Kicker")]), then: [Counter(Target(0))])])])
+
+- only a kicked spell
+me hand: 2 Ertai's Trickery
+me: Craw Wurm
+opp hand: 2 Burst Lightning
+start: opp main
+opp cast Burst Lightning -> Craw Wurm ...
+cast Ertai's Trickery
+= Craw Wurm damage 2
+to opp main2
+opp cast Burst Lightning -> kicked 2; Craw Wurm ...
+cast Ertai's Trickery
+= Craw Wurm damage 2
+= opp graveyard 2 Burst Lightning

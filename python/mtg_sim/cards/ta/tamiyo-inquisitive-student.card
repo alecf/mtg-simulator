@@ -1,0 +1,57 @@
+// Tamiyo, Inquisitive Student | 98dc3381
+(name: "Tamiyo, Inquisitive Student", mana_cost: "{U}", supertypes: [Legendary], types: [Creature], subtypes: ["Moonfolk", "Wizard"], power: 0, toughness: 3, abilities: [Keyword(Flying), Triggered(when: Attacks(what: [This]), body: (effects: [Act(act: Investigate)])), Triggered(when: Draws(who: You), provided: Compare(HowOften(when: Draws(who: You)), Eq, N(3)), body: (effects: [Move(what: This, to: Exile, slot: "gone"), Move(what: Slot("gone"), to: Battlefield, under: Owner, transformed: true)]))], other: Back(name: "Tamiyo, Seasoned Scholar", color_indicator: [Green, Blue], supertypes: [Legendary], types: [Planeswalker], subtypes: ["Tamiyo"], loyalty: 2, abilities: [Activated(cost: [Loyalty(N(2))], body: (effects: [Delayed(until: NextTurn(You), ability: (when: Attacks(what: [Type(Creature)], whom: [OneOf([Among(You), AllOf([Type(Planeswalker), ControlledBy(You)])])]), body: (effects: [Lasting(what: Triggering, does: [Boost(power: N(-1))])])))])), Activated(cost: [Loyalty(N(-3))], body: (targets: [(what: [In(Graveyard), OwnedBy(You), OneOf([Type(Instant), Type(Sorcery)])])], effects: [Move(what: Target(0), to: Hand, slot: "it"), If(cond: Is(Slot("it"), [Color(Green)]), then: [AddManaOf(choices: AnyColor)])])), Activated(cost: [Loyalty(N(-7))], body: (effects: [Draw(who: You, count: Half(of: CardsIn(Library, You), up: true)), Emblem(abilities: [HandSize(who: You, to: Unlimited)])]))]))
+
+- three cards
+me: Tamiyo, Inquisitive Student
+me hand: Divination; Opt
+cast Divination
+= me board Tamiyo, Inquisitive Student
+cast Opt
+= me board Tamiyo, Seasoned Scholar
+= Tamiyo, Seasoned Scholar loyalty 2
+
+- weaker
+me: Tamiyo, Inquisitive Student (transformed) (loyalty 2); Hill Giant
+opp: Craw Wurm; Serra Angel
+activate Tamiyo, Seasoned Scholar #1
+attack Hill Giant
+= opp life 17
+to opp main
+opp attack Craw Wurm; Serra Angel at Tamiyo, Seasoned Scholar
+= me life 15
+= Tamiyo, Seasoned Scholar loyalty 1
+
+- a green card
+me: Tamiyo, Inquisitive Student (transformed) (loyalty 4)
+me hand: Llanowar Elves
+me lands: 1 Island
+me graveyard: Giant Growth; Shock; Hill Giant
+= activate Tamiyo, Seasoned Scholar #2 targets Giant Growth; Shock
+activate Tamiyo, Seasoned Scholar #2 -> Giant Growth; green
+= me hand has Giant Growth
+cast Llanowar Elves
+= me board has Llanowar Elves
+
+- another
+me: Tamiyo, Inquisitive Student (transformed) (loyalty 4)
+me hand: Llanowar Elves
+me lands: 1 Island
+me graveyard: Shock
+activate Tamiyo, Seasoned Scholar #2 -> Shock
+= me hand Shock; Llanowar Elves
+= me cant cast Llanowar Elves
+
+- a clue
+me: Tamiyo, Inquisitive Student
+opp: Hill Giant
+attack Tamiyo, Inquisitive Student
+= Tamiyo, Inquisitive Student has flying
+= me board Tamiyo, Inquisitive Student; Clue
+
+- half the library
+me: Tamiyo, Inquisitive Student (transformed) (loyalty 7)
+activate Tamiyo, Seasoned Scholar #2
+= me library 15
+to my end
+to opp main
+= me hand 15 Wastes

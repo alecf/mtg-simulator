@@ -5,7 +5,7 @@ hash = "d174fa031c3e"
 status = "implemented"
 code = [
   "crates/engine/src/commanders.rs::life",
-  "crates/engine/src/state.rs::before",
+  "crates/engine/src/state.rs::is_never",
   "crates/engine/src/state.rs::wears_off",
 ]
 tests = [
@@ -76,10 +76,14 @@ tests = [
 hash = "d2808a1f9e74"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::holds",
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
   "crates/cards/tests/rules/combat.rs::unblocked_attackers_damage_the_player",
+  "crates/cards/tests/rules/last_words_four.rs::unspent_mana_burns",
+  "crates/cards/tests/rules/last_words_more.rs::life_from_ones_own_spells",
+  "crates/cards/tests/rules/wanted_more.rs::who_lost_life",
 ]
 
 ["119.4"]
@@ -88,6 +92,7 @@ status = "implemented"
 code = [
   "crates/engine/src/announce.rs::can_pay_one",
   "crates/engine/src/announce.rs::step_pay",
+  "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/card.rs::def",
   "crates/engine/src/event.rs",
   "crates/engine/src/replace.rs::would",
@@ -96,6 +101,11 @@ tests = [
   "crates/cards/tests/rules/abilities.rs::paying_life",
   "crates/cards/tests/rules/costs.rs::phyrexian_mana",
   "crates/cards/tests/rules/limits.rs::only_at_some_time",
+  "crates/cards/tests/rules/wanted_costs.rs::life_for_black_mana_in_other_costs",
+  "crates/cards/tests/rules/wanted_too.rs::spells_for_life_from_the_library",
+  "crates/cards/tests/rules/wanted_ways.rs::paying_life",
+  "python/tests/test_rules_statics_players.py::test_life_for_one_spell_each_turn",
+  "python/tests/test_rules_statics_rules.py::test_any_amount_of_life",
 ]
 
 ["119.4a"]
@@ -131,6 +141,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/limits.rs::setting_a_life_total",
+  "crates/cards/tests/rules/most_played_rest.rs::the_player_it_attacks_is_left_with_one",
 ]
 
 ["119.6"]
@@ -160,8 +171,10 @@ tests = [
   "crates/cards/tests/rules/corners.rs::gaining_no_life",
   "crates/cards/tests/rules/doing.rs::tree_of_perdition",
   "crates/cards/tests/rules/interactions.rs::exchanging_life_one_way",
+  "crates/cards/tests/rules/leaving_corners.rs::leaving_as_life_totals_are_redistributed",
   "crates/cards/tests/rules/limits.rs::exchanging_life_totals",
   "crates/cards/tests/rules/multiplayer.rs::reverse_the_sands",
+  "python/tests/test_rules_statics.py::test_life_that_cannot_change",
 ]
 
 ["119.8"]
@@ -192,6 +205,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/basics.rs::gaining_no_life",
+  "crates/cards/tests/rules/last_words_more.rs::a_spell_causes_life_to_be_gained",
   "crates/cards/tests/rules/protecting.rs::lifelink_events",
   "crates/cards/tests/rules/triggers.rs::gaining_life",
 ]

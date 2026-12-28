@@ -1,0 +1,68 @@
+// Snowblind | 97721299
+(name: "Snowblind", mana_cost: "{3}{G}", types: [Enchantment], subtypes: ["Aura"], abilities: [Enchant([Type(Creature)]), Static(what: [Among(Host(This))], does: [Boost(power: Times(-1, If(Is(Host(This), [Attacking]), Count(All([Type(Land), Supertype(Snow), ControlledBy(Defender)])), Count(All([Type(Land), Supertype(Snow), ControlledBy(Controller(Host(This)))])))), toughness: Times(-1, Max([N(0), Min([If(Is(Host(This), [Attacking]), Count(All([Type(Land), Supertype(Snow), ControlledBy(Defender)])), Count(All([Type(Land), Supertype(Snow), ControlledBy(Controller(Host(This)))]))), Sum([Toughness(Host(This)), N(-1)])])])))])])
+
+- it doesn't attack
+me: Hill Giant; Snow-Covered Forest
+me hand: Snowblind
+opp: 3 Snow-Covered Island
+cast Snowblind -> Hill Giant
+= Hill Giant 2/2
+
+- its toughness stays at 1
+me: Hill Giant; 5 Snow-Covered Forest
+me hand: Snowblind
+cast Snowblind -> Hill Giant
+= Hill Giant -2/1
+
+- attacking
+me: Hill Giant; 5 Snow-Covered Forest
+me hand: Snowblind
+opp: Snow-Covered Island
+cast Snowblind -> Hill Giant
+attack Hill Giant
+= opp life 18
+= Hill Giant -2/1
+
+- a counter that comes later
+me: Hill Giant; 5 Snow-Covered Forest
+me hand: Snowblind; Battlegrowth
+cast Snowblind -> Hill Giant
+cast Battlegrowth -> Hill Giant
+= Hill Giant -1/1
+
+- a counter that was there, and one of -1/-1 later
+me: Hill Giant (+1/+1 1); 2 Snow-Covered Forest
+me hand: Snowblind; Scar
+cast Snowblind -> Hill Giant
+= Hill Giant 2/2
+cast Scar -> Hill Giant
+= Hill Giant 1/1
+
+- more toughness later
+me: Hill Giant; 5 Snow-Covered Forest
+me hand: Snowblind; Giant Growth
+cast Snowblind -> Hill Giant
+cast Giant Growth -> Hill Giant
+= Hill Giant 1/1
+
+- less toughness kills it
+me: Hill Giant; 2 Snow-Covered Forest
+me hand: Snowblind; Dead Weight
+cast Snowblind -> Hill Giant
+cast Dead Weight -> Hill Giant
+= Hill Giant -1/1
+
+- damage does
+me: Hill Giant; 5 Snow-Covered Forest
+me hand: Snowblind; Shock
+cast Snowblind -> Hill Giant
+cast Shock -> Hill Giant
+= me board 5 Snow-Covered Forest
+= me graveyard Hill Giant; Shock; Snowblind
+
+- on theirs
+me hand: Snowblind
+opp: Hill Giant; Snow-Covered Island
+me: 2 Snow-Covered Forest
+cast Snowblind -> Hill Giant
+= Hill Giant 2/2

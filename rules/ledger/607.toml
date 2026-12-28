@@ -10,12 +10,13 @@ code = [
   "crates/engine/src/keywords.rs::told_apart",
   "crates/engine/src/resolve.rs::carry_out",
   "crates/engine/src/state.rs::cast_with",
-  "crates/engine/src/state.rs::is_paid_as",
+  "crates/engine/src/state.rs::count",
   "crates/engine/src/state.rs::paid_as",
-  "crates/engine/src/view.rs",
+  "crates/engine/src/view.rs::is_first",
 ]
 tests = [
   "crates/cards/tests/rules/entering.rs::an_ability_linked_to_itself",
+  "crates/cards/tests/rules/most_played.rs::the_same_object_remembered_by_each",
   "crates/cards/tests/rules/reviewed_instances.rs::impending_twice",
   "crates/cards/tests/rules/triggers.rs::exiled_until_it_leaves",
 ]
@@ -24,8 +25,9 @@ tests = [
 hash = "43ac5fe772fc"
 status = "implemented"
 code = [
+  "crates/engine/src/event.rs::apply",
   "crates/engine/src/layers.rs::apply_effect",
-  "crates/engine/src/view.rs",
+  "crates/engine/src/view.rs::is_first",
 ]
 tests = [
   "crates/cards/tests/rules/characteristics.rs::an_ability_that_an_object_gives_itself",
@@ -39,6 +41,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/leftovers.rs::linked_abilities_on_both_faces",
+  "python/tests/test_audit_read8.py::test_the_back_can_use_what_the_front_exiled",
 ]
 
 ["607.1c"]
@@ -69,25 +72,40 @@ status = "definitional"
 note = "Introduces the kinds of linked abilities listed in 607.2a and following."
 code = [
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/event.rs",
 ]
 tests = [
   "crates/cards/tests/rules/hidden_keywords.rs::spiders_man",
+  "crates/cards/tests/rules/leftovers.rs::linked_again",
+  "crates/cards/tests/rules/single_cards.rs::mana_values_noted_for_a_permanent",
+  "crates/cards/tests/rules/single_cards.rs::noted_mana",
 ]
 
 ["607.2a"]
 hash = "f4fc1e08b7c4"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::any",
   "crates/engine/src/card.rs::you",
+  "crates/engine/src/layers.rs::layer",
+  "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
   "crates/cards/tests/rules/bonding_keywords.rs::hideaway",
   "crates/cards/tests/rules/corners.rs::asking_about_several_linked_cards",
   "crates/cards/tests/rules/gaps.rs::what_a_given_ability_exiled_comes_back",
+  "crates/cards/tests/rules/library_costs.rs::a_kept_ability_stays_linked",
+  "crates/cards/tests/rules/loops.rs::worldgorger_dragon_and_animate_dead",
+  "crates/cards/tests/rules/most_played_rest.rs::as_the_last_one_exiled",
   "crates/cards/tests/rules/new_games.rs::karn_liberated",
   "crates/cards/tests/rules/newer.rs::assimilated_with_this",
+  "crates/cards/tests/rules/tokens_that_know.rs::a_token_knows_the_exiled_card",
+  "crates/cards/tests/rules/tokens_that_know.rs::an_ability_it_gains_knows_the_card",
   "crates/cards/tests/rules/triggers.rs::exiled_until_it_leaves",
   "crates/cards/tests/rules/triggers.rs::leaving_before_the_first_ability_resolves",
+  "python/tests/test_rules_statics_becoming.py::test_as_much_as_was_exiled",
+  "python/tests/test_rules_statics_same_is_true.py::test_no_more_of_that_name",
+  "python/tests/test_rules_statics_same_is_true.py::test_what_an_exiled_card_has",
 ]
 
 ["607.2b"]
@@ -95,10 +113,13 @@ hash = "179e65ef03dc"
 status = "implemented"
 code = [
   "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/state.rs::count",
+  "crates/engine/src/view.rs::tap_for",
 ]
 tests = [
   "crates/cards/tests/rules/entering.rs::sutured_ghoul",
   "crates/cards/tests/rules/entering.rs::void_maw",
+  "crates/cards/tests/rules/more_ways.rs::an_emblem_that_knows_what_is_exiled_later",
 ]
 
 ["607.2c"]
@@ -119,25 +140,45 @@ hash = "017aaed3dd23"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/card.rs::holds",
   "crates/engine/src/card.rs::itself",
+  "crates/engine/src/card.rs::lets_from",
+  "crates/engine/src/card.rs::you",
   "crates/engine/src/decision.rs",
   "crates/engine/src/eval.rs::chosen",
   "crates/engine/src/layers.rs::bound",
   "crates/engine/src/resolve.rs::carry_out",
-  "crates/engine/src/state.rs::is_paid_as",
+  "crates/engine/src/state.rs::count",
   "crates/engine/src/words.rs::bind",
+  "crates/engine/src/words.rs::knowing",
 ]
 tests = [
   "crates/cards/tests/rules/conspiracies.rs::hidden_agenda",
+  "crates/cards/tests/rules/each_of_them.rs::all_names_that_were_chosen",
   "crates/cards/tests/rules/entering.rs::cloned_automaton",
   "crates/cards/tests/rules/entering.rs::hall_of_triumph",
   "crates/cards/tests/rules/entering.rs::metamorphic_alteration",
   "crates/cards/tests/rules/entering.rs::shifting_sky",
   "crates/cards/tests/rules/entering.rs::the_chosen_player",
+  "crates/cards/tests/rules/last_words.rs::protection_from_who_was_chosen",
+  "crates/cards/tests/rules/last_words_five.rs::creature_types_that_were_noted",
   "crates/cards/tests/rules/leftovers.rs::garth_chooses_each_name_once",
   "crates/cards/tests/rules/making.rs::cavern_of_souls",
+  "crates/cards/tests/rules/more_ways.rs::whether_a_color_was_chosen",
   "crates/cards/tests/rules/phasing.rs::shimmer",
+  "crates/cards/tests/rules/small_words.rs::the_last_chosen_player",
+  "crates/cards/tests/rules/the_rest.rs::a_secret_that_is_new_each_time",
+  "crates/cards/tests/rules/wanted_extra.rs::another_color",
+  "crates/cards/tests/rules/wanted_last.rs::an_emblem_knows_the_word",
+  "crates/cards/tests/rules/wanted_too.rs::a_chosen_card_type",
+  "crates/cards/tests/rules/wanted_too.rs::one_type_or_the_chosen_one",
+  "python/tests/test_rules_statics.py::test_an_anchor_word",
+  "python/tests/test_rules_statics.py::test_creatures_of_the_chosen_type",
+  "python/tests/test_rules_statics.py::test_the_chosen_player",
+  "python/tests/test_rules_statics_permissions.py::test_a_creature_that_is_chosen",
+  "python/tests/test_rules_statics_permissions.py::test_a_number_that_is_chosen",
+  "python/tests/test_rules_statics_permissions.py::test_haste_or_tapped_by_parity",
 ]
 
 ["607.2e"]
@@ -249,8 +290,8 @@ code = [
   "crates/engine/src/decision.rs",
   "crates/engine/src/drafts.rs::set_aside",
   "crates/engine/src/drafts.rs::sets_aside",
-  "crates/engine/src/event.rs::simple_move",
-  "crates/engine/src/frame.rs",
+  "crates/engine/src/event.rs::paid_with",
+  "crates/engine/src/frame.rs::before",
   "crates/engine/src/frame.rs::step_setup",
   "crates/engine/src/state.rs::cast_with",
 ]
@@ -319,12 +360,14 @@ code = [
   "crates/engine/src/eval.rs::all_refs",
   "crates/engine/src/eval.rs::links",
   "crates/engine/src/event.rs",
+  "crates/engine/src/event.rs::move_object",
   "crates/engine/src/layers.rs::apply_effect",
+  "crates/engine/src/layers.rs::changed_copy",
   "crates/engine/src/layers.rs::settle",
   "crates/engine/src/resolve.rs::step_run",
   "crates/engine/src/state.rs::paid_as",
-  "crates/engine/src/view.rs",
   "crates/engine/src/view.rs::begun",
+  "crates/engine/src/view.rs::is_first",
 ]
 tests = [
   "crates/cards/tests/rules/copies.rs::linked_abilities_of_a_copy",
@@ -332,12 +375,15 @@ tests = [
   "crates/cards/tests/rules/examples.rs::abilities_gained_together_are_linked",
   "crates/cards/tests/rules/gaps.rs::activated_abilities_of_a_leveler",
   "crates/cards/tests/rules/gaps.rs::what_a_given_ability_exiled_comes_back",
+  "crates/cards/tests/rules/last_words_five.rs::all_activated_abilities_but_mana_abilities",
+  "crates/cards/tests/rules/library_costs.rs::a_kept_ability_stays_linked",
   "crates/cards/tests/rules/reviewed_instances.rs::bargain_given",
   "crates/cards/tests/rules/reviewed_instances.rs::blitz_printed_and_given",
   "crates/cards/tests/rules/reviewed_instances.rs::casualty_given_twice",
   "crates/cards/tests/rules/reviewed_instances.rs::gift_given",
   "crates/cards/tests/rules/reviewed_instances.rs::squad_given_twice",
   "crates/cards/tests/rules/second_look.rs::linked_abilities_of_two_others",
+  "crates/cards/tests/rules/tokens_that_know.rs::a_token_knows_the_exiled_card",
 ]
 examples = [
   { hash = "dcf5e5d32835", tests = ["crates/cards/tests/rules/examples.rs::abilities_gained_together_are_linked"] },

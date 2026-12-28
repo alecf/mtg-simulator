@@ -1,0 +1,33 @@
+// Sanctum of All | e75a2cd2
+(name: "Sanctum of All", mana_cost: "{W}{U}{B}{R}{G}", supertypes: [Legendary], types: [Enchantment], subtypes: ["Shrine"], abilities: [Triggered(when: Step(step: Upkeep, whose: You), body: (effects: [May(then: [If(cond: CanSearchLibrary, then: [ChooseWord(from: Named(["library", "graveyard", "library and graveyard"]), slot: "it 2")], or_else: [ChooseWord(from: Named(["graveyard"]), slot: "it 2")]), If(cond: Chose("it 2", "library"), then: [Remember(slot: "searched", value: N(1)), Search(what: [Subtype("Shrine")], slot: "it")]), If(cond: Chose("it 2", "graveyard"), then: [Search(zones: [Graveyard], what: [Subtype("Shrine")], slot: "it")]), If(cond: Chose("it 2", "library and graveyard"), then: [Remember(slot: "searched", value: N(1)), Search(zones: [Library, Graveyard], what: [Subtype("Shrine")], slot: "it")]), Move(what: Slot("it"), to: Battlefield)]), If(cond: Compare(Stored("searched"), Ge, N(1)), then: [Shuffle()])])), Static(what: [This], only_if: Compare(Count(All([Subtype("Shrine"), ControlledBy(You)])), Ge, N(6)), does: [Gain([TriggersAgain(of: [Subtype("Shrine"), ControlledBy(You), Other])])])])
+
+- six Shrines
+me: Sanctum of All; Sanctum of Stone Fangs; Honden of Cleansing Fire; Honden of Seeing Winds; Honden of Life's Web; Honden of Night's Reach
+start: my draw
+to my main
+= opp life 8
+= me life 32
+
+- five Shrines
+me: Sanctum of All; Sanctum of Stone Fangs; Honden of Cleansing Fire; Honden of Seeing Winds; Honden of Life's Web
+opp: Honden of Night's Reach
+start: my draw
+to my main
+= opp life 15
+
+- not its own ability, nor those of others
+me: Sanctum of All; Sanctum of Stone Fangs; Honden of Cleansing Fire; Honden of Seeing Winds; Honden of Life's Web; Honden of Night's Reach
+me library: 4 Wastes; Sanctum of Calm Waters
+opp: Honden of Cleansing Fire
+start: my end
+to opp main
+= opp life 22
+
+- a library that can't be searched isn't offered
+me: Sanctum of All
+me graveyard: Sanctum of Stone Fangs
+me library: 4 Wastes; Honden of Cleansing Fire
+opp: Leonin Arbiter
+start: opp end
+to my draw -> yes
+= me board Sanctum of All; Sanctum of Stone Fangs

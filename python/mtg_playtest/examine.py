@@ -123,11 +123,12 @@ def lint(name: str, text: str, ron: str) -> list[str]:
         lacks("target", "targets:", "Named(", "Keyword(")
     if re.search(r"\bmay\b", low):
         lacks("may", "May", "min:", "anybody:", "AlternativeCost", "OptionalCost", "MoreLands",
-              "ptional", "AsThough", "Named(", "up_to", "Search")  # fmt: skip
+              "ptional", "AsThough", "Named(", "up_to", "Search", "repeat: true",
+              "CastFree(")  # fmt: skip
     if re.search(r"\bother\b|(?<!or )\banother\b", low):
         lacks("other", "Other", "Not(", "Named(", "ifferent", "Target(1)")
     if re.search(r"\bopponents?\b", low):
-        lacks("opponent", "Opponent", "Defend", "Not(You)", "Named(")
+        lacks("opponent", "Opponent", "Defend", "Not(You)", "Named(", "opponent: ")
     if "at random" in low:
         lacks("at random", "andom")
     if "once each turn" in low:
@@ -165,26 +166,50 @@ def lint(name: str, text: str, ron: str) -> list[str]:
 
 #: What a keyword remembers for the other abilities of its card.
 KEEPS = {"exiled": "Hideaway", "devoured": "Devour"}
+#: What the engine puts there itself: who or what an amount is worked out for, what a lasting
+#: effect is about, the opponent who chooses the mode, and who votes.
+GIVEN = {"them", "candidate", "#those", "chooser", "voter"}
+#: Somebody who is only a target because they have more of something: Oath of Druids.
+COMPARED = "Player, Among(OpponentsOf("
 
 
 def dangling(ron: str) -> list[str]:
     """References to what nothing sets. In a game these are simply empty."""
     out = []
+    # Each card that is put there, for who does it.
+    ron = re.sub(r'\bput_by: (Owner|Controller)\(Slot\("it"\)\)', "put_by: You", ron)
     for used, made in (
-        ("Slot", r'\b(?:slot|other|into|winners|as|called): "{}"'),
-        ("Linked", r'Link\("{}"\)|link: "{}"'),
+        (
+            "Slot",
+            r'\b(?:slot|other|into|winners|as|called|dealt|excess|all|optional|opponent): (?:Some\()?"{}"'
+            r'|(?:ChooseOpponent|ThisWay)\("{}"\)|Vote\((?:Secret\()?Words\([^)]*"{}"',
+        ),
+        ("Linked", r'Link(?:Anew|To)?\("{}"[,)]|link: "{}"|remembers: \[[^\]]*"{}"'),
     ):
         for name in set(re.findall(rf'\b{used}\("([^"]+)"\)', ron)):
             if used == "Linked" and f"word: {KEEPS.get(name)}," in ron:
                 continue
+            if name == "it" and any(
+                x in ron for x in ("Rules(each: ", "NextSpell(", "AttackCost(", "if_attacks: ")
+            ):
+                continue  # Each of them, or that spell, or each attacker, in the rules for it.
+            if name in GIVEN:
+                continue
+            if name == "it" and re.search(r"\b(?:Boost|Base|Most|AttackCost|BlockCost)\(", ron):
+                continue  # Each of those that it changes, compares or is paid for.
+            if name == "source" and "Damage(source: " in ron:
+                continue  # Each of those that deal damage.
             if not re.search(made.replace("{}", re.escape(name)), ron):
                 out.append(f'{used}("{name}") is used, but nothing sets it')
-    for m in re.finditer(r"\btargets: \[", ron):
+    # In the filters for spells and abilities, `targets` says what these target.
+    for m in re.finditer(r"\btargets: \[(?=\()", ron):
         # The effects are in the same brackets as the targets.
         depth, start = 0, m.start()
         while start and depth >= 0:
             start -= 1
             depth += {")": 1, "]": 1, "(": -1, "[": -1}.get(ron[start], 0)
+        if ron[:start].endswith("Abilities"):
+            continue  # What the abilities that something is about have as targets.
         body = ron[start : closing(ron, start) + 1]
         count = len(elements(ron, m.end() - 1))
         for n in sorted({int(n) for n in re.findall(r"\bTarget\((\d+)\)", body)}):
@@ -196,9 +221,17 @@ def dangling(ron: str) -> list[str]:
                     f"Target({n})" not in body
                     and "Targets" not in body
                     and "AllTargets" not in body
+                    and COMPARED not in body
+                    # "Choose target opponent who has more life than you do. You gain 3 life."
+                    and "as_chosen: [" not in body
                 ):
                     out.append(f"nothing happens to Target({n})")
-    if "Target(" in ron and "targets:" not in ron and "Enchant" not in ron and "Named" not in ron:
+    if (
+        re.search(r"\bTarget\(\d", ron)
+        and "targets:" not in ron
+        and "Enchant" not in ron
+        and "Named" not in ron
+    ):
         out.append("Target(..) is used, but there are no targets")
     return out
 

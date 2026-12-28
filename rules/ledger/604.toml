@@ -28,10 +28,16 @@ code = [
   "crates/engine/src/layers.rs::has_effects_elsewhere",
 ]
 tests = [
+  "crates/cards/tests/rules/by_whom.rs::a_number_that_combat_decides",
+  "crates/cards/tests/rules/last_words_six.rs::a_creature_type_chosen_as_a_cost",
+  "crates/cards/tests/rules/layer_corners.rs::many_that_count_mana_symbols",
+  "crates/cards/tests/rules/layer_corners.rs::many_that_count_names",
+  "crates/cards/tests/rules/layer_corners.rs::many_that_look_into_graveyards",
   "crates/cards/tests/rules/layers.rs::abilities_that_define_characteristics",
   "crates/cards/tests/rules/layers.rs::cards_in_graveyards_lose_their_abilities",
   "crates/cards/tests/rules/meld_pairs.rs::titania",
   "crates/cards/tests/rules/outside.rs::characteristics_outside_the_game",
+  "python/tests/test_rules_statics_permissions.py::test_what_it_is_in_every_zone",
 ]
 
 ["604.3a"]
@@ -43,6 +49,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/layers.rs::abilities_that_define_characteristics",
   "crates/cards/tests/rules/layers.rs::svogthos",
+  "python/tests/test_rules_statics_permissions.py::test_what_it_is_in_every_zone",
 ]
 
 ["604.4"]
@@ -78,6 +85,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/corners.rs::castable_from_one_zone_on_a_condition",
   "crates/cards/tests/rules/permissions.rs::casting_a_card_from_the_graveyard_or_exile",
+  "python/tests/test_rules_statics.py::test_a_creature_cast_from_the_graveyard",
 ]
 
 ["604.7"]
@@ -86,7 +94,7 @@ status = "implemented"
 code = [
   "crates/engine/src/eval.rs",
   "crates/engine/src/eval.rs::all_refs",
-  "crates/engine/src/eval.rs::refs",
+  "crates/engine/src/eval.rs::is_past",
 ]
 tests = [
   "crates/cards/tests/rules/characteristics.rs::a_static_ability_about_something_gone",

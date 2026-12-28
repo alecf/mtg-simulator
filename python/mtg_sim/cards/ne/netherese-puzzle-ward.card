@@ -1,0 +1,10 @@
+// Netherese Puzzle-Ward | b63738d1
+// untested: what a die shows is set in the rules tests, last_words_four.rs
+(name: "Netherese Puzzle-Ward", mana_cost: "{3}{U}", types: [Enchantment], abilities: [Triggered(when: Step(step: Upkeep, whose: You), body: (effects: [RollDice(sides: 4, slot: "roll"), Act(act: Scry, count: Stored("roll"))])), Triggered(when: Rolls(who: You, highest: true), body: (effects: [Draw(who: You)]))])
+
+- each upkeep, whatever it shows
+me: Netherese Puzzle-Ward
+me library: Shock; Shock; Shock; Shock; Shock; Shock
+start: opp end
+to my draw -> none
+= me board Netherese Puzzle-Ward

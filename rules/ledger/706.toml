@@ -35,6 +35,7 @@ code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/card.rs::def",
+  "crates/engine/src/chance.rs::ignore_rolls",
   "crates/engine/src/chance.rs::step_chance",
   "crates/engine/src/decision.rs",
   "crates/engine/src/event.rs",
@@ -47,6 +48,10 @@ tests = [
   "crates/cards/tests/rules/chance.rs::increasing_and_decreasing",
   "crates/cards/tests/rules/chance.rs::natural_results_and_modifiers",
   "crates/cards/tests/rules/chance.rs::several_changes",
+  "crates/cards/tests/rules/last_words_four.rs::results_of_several_dice",
+  "crates/cards/tests/rules/more_ways.rs::how_many_dice_show_that",
+  "crates/cards/tests/rules/single_cards.rs::a_natural_twenty",
+  "crates/cards/tests/rules/the_rest.rs::exchanging_a_roll",
 ]
 
 ["706.2a"]
@@ -144,12 +149,18 @@ hash = "c03358b7b689"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::def",
+  "crates/engine/src/chance.rs",
+  "crates/engine/src/chance.rs::ignore_faces",
+  "crates/engine/src/chance.rs::ignore_rolls",
   "crates/engine/src/chance.rs::step_chance",
+  "crates/engine/src/decision.rs",
   "crates/engine/src/event.rs",
 ]
 tests = [
   "crates/cards/tests/rules/chance.rs::the_lowest_roll_is_ignored",
   "crates/cards/tests/rules/chance.rs::two_rolls_are_ignored",
+  "crates/cards/tests/rules/planes.rs::an_extra_planar_die",
+  "crates/cards/tests/rules/the_rest.rs::somebody_else_ignores_a_roll",
 ]
 
 ["706.7"]
@@ -182,7 +193,7 @@ code = [
   "crates/engine/src/chance.rs::stored_dice",
   "crates/engine/src/event.rs",
   "crates/engine/src/observe.rs",
-  "crates/engine/src/state.rs::is_paid_as",
+  "crates/engine/src/state.rs::count",
 ]
 tests = [
   "crates/cards/tests/rules/chance.rs::storing_results",

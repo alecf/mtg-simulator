@@ -4,9 +4,9 @@
 //! be written out with serde, so that is how all of them are gone through at once: as a
 //! `Node`, in which each word is recognizable, and back.
 
-use crate::types::{Color, Flag, ObjId, Subtype, SubtypeKind};
+use crate::types::{CardType, Color, CounterKind, Flag, ObjId, PlayerId, Subtype, SubtypeKind};
 use crate::{
-    card::{Ability, Body, Filter, Modify, Ref},
+    card::{Ability, Body, Cost, Effects, Filter, Modify, Ref, Slot},
     keywords::Written,
 };
 use serde::{
@@ -21,6 +21,8 @@ use std::sync::Arc;
 pub enum Word {
     Color(Color),
     Subtype(Subtype),
+    /// Only for "choose a card type": the text of a card isn't changed like that. [CR 205.2a]
+    CardType(CardType),
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
@@ -30,6 +32,10 @@ pub enum WordKind {
     /// Any land type, basic or not.
     LandType,
     CreatureType,
+    /// "Choose a card type". [CR 205.2a]
+    CardType,
+    /// "Choose a planeswalker type". [CR 205.3j]
+    PlaneswalkerType,
 }
 
 impl Word {
@@ -43,6 +49,10 @@ impl Word {
                 .collect(),
             WordKind::LandType => types(SubtypeKind::Land).map(Word::Subtype).collect(),
             WordKind::CreatureType => types(SubtypeKind::Creature).map(Word::Subtype).collect(),
+            WordKind::PlaneswalkerType => {
+                types(SubtypeKind::Planeswalker).map(Word::Subtype).collect()
+            }
+            WordKind::CardType => CardType::ALL.iter().copied().map(Word::CardType).collect(),
         }
     }
 }
@@ -52,6 +62,7 @@ pub(crate) fn replace<T: Serialize + DeserializeOwned>(t: &T, from: Word, to: Wo
     let node = |w| match w {
         Word::Color(c) => c.serialize(Writer),
         Word::Subtype(s) => s.serialize(Writer),
+        Word::CardType(t) => t.serialize(Writer),
     };
     let written = "everything in an ability can be written";
     let (from, to) = (node(from).expect(written), node(to).expect(written));
@@ -61,10 +72,20 @@ fn swap<T: Serialize + DeserializeOwned>(t: &T, from: &Ref, to: &Ref) -> T {
     let node = |r: &Ref| r.serialize(Writer).expect("a reference can be written");
     put_for(t, &node(from), &node(to))
 }
+/// The same with one kind of counter changed to another. See `Effect::ForEachKind`.
+pub(crate) fn swap_kind(all: &Effects, from: &CounterKind, to: &CounterKind) -> Effects {
+    let node = |k: &CounterKind| k.serialize(Writer).expect("a kind can be written");
+    put_for(all, &node(from), &node(to))
+}
 fn put_for<T: Serialize + DeserializeOwned>(t: &T, from: &Node, to: &Node) -> T {
     let mut all = t.serialize(Writer).expect("everything in an ability can be written");
     all.replace(from, to);
     T::deserialize(all).expect("it was one before")
+}
+
+/// A cost in an ability that `giver` gives, which can refer to it. [CR 201.5a]
+pub(crate) fn given_by(cost: &Vec<Cost>, giver: ObjId) -> Vec<Cost> {
+    swap(cost, &Ref::Giver, &Ref::Maker(giver))
 }
 
 /// The abilities of a token that `maker` creates, which can refer to it. [CR 607.1d]
@@ -73,7 +94,13 @@ pub(crate) fn made_by(all: &[Ability], maker: ObjId) -> Vec<Ability> {
     if all.iter().filter(|a| !plain(a)).count() == 0 {
         return all.to_vec();
     }
-    swap(&all.to_vec(), &Ref::Giver, &Ref::Maker(maker))
+    let node = |r: Ref| r.serialize(Writer).expect("a reference can be written");
+    let written = "everything in an ability can be written";
+    let mut out = all.serialize(Writer).expect(written);
+    // What the token gives to something else has it from the token. [CR 201.5a]
+    let given = |n: &Node| matches!(n, Node::Variant { of: "Modify", name: "Gain", .. });
+    out.replace_unless(&node(Ref::Giver), &node(Ref::Maker(maker)), &given);
+    Vec::deserialize(out).expect("they were some before")
 }
 
 /// An ability with each `Filter::Chosen` in it changed to what was chosen, for giving it to
@@ -87,6 +114,16 @@ pub(crate) fn bind(a: &Ability, chosen: &impl Fn(&str) -> Filter) -> Ability {
     }
     all.bind(chosen);
     Ability::deserialize(all).expect("it was one before")
+}
+
+/// An ability that is about "the chosen player", given by an effect that knows who that is: what gets
+/// it doesn't. [CR 607.2d, 702.16k]
+pub(crate) fn knowing(a: &Ability, slot: &Slot, who: PlayerId) -> Ability {
+    let node = |f: Filter| f.serialize(Writer).expect("a filter can be written");
+    let (slot, known) = (Ref::Slot(slot.clone()), Ref::Known(who));
+    let a =
+        put_for(a, &node(Filter::BelongsTo(slot.clone())), &node(Filter::BelongsTo(known.clone())));
+    put_for(&a, &node(Filter::Among(slot)), &node(Filter::Among(known)))
 }
 
 /// `t`, from the definition of a keyword, with what a card says in the place of each `Given`.
@@ -135,6 +172,19 @@ pub(crate) fn fill(t: &Ability, with: &Written) -> Result<Ability, String> {
 pub(crate) fn is_named(t: &Ability) -> bool {
     let all = t.serialize(Writer).expect("everything in an ability can be written");
     all.any(&|n| matches!(n, Node::Text(s) if s == "#name"))
+}
+/// Whether this word is anywhere in it: no part of the language can be forgotten here.
+fn says<T: Serialize>(t: &T, word: (&str, &str)) -> bool {
+    let all = t.serialize(Writer).expect("everything in an ability can be written");
+    all.any(&|n| matches!(n, Node::Variant { of, name, .. } if (*of, *name) == word))
+}
+/// Whether it depends on what the targets are.
+pub(crate) fn about_targets<T: Serialize>(t: &T) -> bool {
+    says(t, ("Ref", "Target"))
+}
+/// Whether X has to be chosen for it. [CR 107.3a]
+pub(crate) fn has_x<T: Serialize>(t: &T) -> bool {
+    says(t, ("Value", "X"))
 }
 struct Given {
     spares: Vec<Node>,
@@ -241,16 +291,23 @@ impl Node {
         }
     }
     fn replace(&mut self, from: &Node, to: &Node) {
+        self.replace_unless(from, to, &|_| false);
+    }
+    /// But not within what is like this.
+    fn replace_unless(&mut self, from: &Node, to: &Node, skip: &dyn Fn(&Node) -> bool) {
         if self == from {
             *self = to.clone();
             return;
         }
+        if skip(self) {
+            return;
+        }
         match self {
             Node::Some(n) | Node::Newtype(n) | Node::Variant { with: Some(n), .. } => {
-                n.replace(from, to);
+                n.replace_unless(from, to, skip);
             }
-            Node::List(v) => v.iter_mut().for_each(|n| n.replace(from, to)),
-            Node::Fields(v) => v.iter_mut().for_each(|(_, n)| n.replace(from, to)),
+            Node::List(v) => v.iter_mut().for_each(|n| n.replace_unless(from, to, skip)),
+            Node::Fields(v) => v.iter_mut().for_each(|(_, n)| n.replace_unless(from, to, skip)),
             _ => {}
         }
     }

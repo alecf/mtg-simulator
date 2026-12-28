@@ -1,0 +1,40 @@
+// Avatar's Wrath | 5cde516c
+(name: "Avatar's Wrath", mana_cost: "{2}{W}{W}", types: [Sorcery], abilities: [Spell(targets: [(what: [Type(Creature)], min: N(0))], effects: [Act(act: Airbend, what: All([Type(Creature), Not(Among(Target(0)))])), Rules(rules: [Cant(what: Use(Spells(cast_by: Opponents, from: [Library, Graveyard, Exile, Command, Outside])))], until: NextTurn(You)), Move(what: This, to: Exile)])])
+
+- nobody chosen
+me: Memnite
+me hand: Avatar's Wrath
+opp: Craw Wurm
+cast Avatar's Wrath -> none
+= me board none
+= opp board none
+
+- all but one
+me: Memnite; Hill Giant
+me lands: 8 Plains
+me hand: Avatar's Wrath
+opp: Craw Wurm; Mind Stone
+opp hand: Shock
+cast Avatar's Wrath -> Hill Giant
+= me board Hill Giant
+= me exile Avatar's Wrath; Memnite
+= opp exile Craw Wurm
+= opp board Mind Stone
+cast Memnite
+= me board Hill Giant; Memnite
+to opp main
+= opp cant cast Craw Wurm
+= opp can cast Shock
+to my main
+to opp main
+opp cast Craw Wurm
+= opp board Craw Wurm; Mind Stone
+
+- from outside the game
+me hand: Avatar's Wrath
+opp hand: Wish
+opp outside: Shock
+cast Avatar's Wrath
+to opp main
+opp cast Wish
+= opp cant cast Shock

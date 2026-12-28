@@ -1,0 +1,23 @@
+// Equinox | 1bca4513
+(name: "Equinox", mana_cost: "{W}", types: [Enchantment], subtypes: ["Aura"], abilities: [Enchant([Type(Land)]), Static(what: [Among(Host(This))], does: [Gain([Activated(cost: [Tap], body: (targets: [(what: [In(Stack), Spell])], effects: [If(cond: WouldDestroy(spell: Target(0), which: [Type(Land), ControlledBy(You)]), then: [Counter(Target(0))])]))])])])
+
+- a land of yours
+start: opp main
+me: Forest; Equinox (on Forest)
+me lands: none
+opp hand: Stone Rain
+opp cast Stone Rain -> Forest ...
+activate Forest
+= me board Equinox
+= opp graveyard Stone Rain
+
+- a land of somebody else
+start: opp main
+me: Forest; Equinox (on Forest)
+me lands: none
+opp: Temple Garden
+opp hand: Stone Rain
+opp cast Stone Rain -> Temple Garden ...
+activate Forest
+resolve
+= opp graveyard Stone Rain; Temple Garden

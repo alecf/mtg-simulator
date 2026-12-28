@@ -1,0 +1,18 @@
+// Research | 6718f036
+(name: "Research", mana_cost: "{G}{U}", types: [Instant], abilities: [Spell(effects: [Choose(from: [In(Outside), OwnedBy(You)], min: N(0), max: N(4), slot: "it"), Move(what: Slot("it"), to: Library), Shuffle()])], other: Split(name: "Development", mana_cost: "{3}{U}{R}", types: [Instant], abilities: [Spell(effects: [ForEach(what: Opponents, slot: "they", do: [May(who: Slot("they"), then: [Note(what: Each([Slot("paid"), Slot("they")]), slot: "paid"), Draw(who: You, count: If(Is(Slot("they"), [Among(Slot("paid"))]), N(0), N(1)))])]), ForEach(what: Slot("paid"), slot: "p", do: [Draw(who: You)]), If(cond: Compare(Count(Slot("paid")), Eq, N(0)), then: [Create(token: New(colors: [Red], types: [Creature], subtypes: ["Elemental"], power: N(3), toughness: N(1)))]), Note(what: Each([]), slot: "paid"), ForEach(what: Opponents, slot: "they", do: [May(who: Slot("they"), then: [Note(what: Each([Slot("paid"), Slot("they")]), slot: "paid"), Draw(who: You, count: If(Is(Slot("they"), [Among(Slot("paid"))]), N(0), N(1)))])]), ForEach(what: Slot("paid"), slot: "p", do: [Draw(who: You)]), If(cond: Compare(Count(Slot("paid")), Eq, N(0)), then: [Create(token: New(colors: [Red], types: [Creature], subtypes: ["Elemental"], power: N(3), toughness: N(1)))]), Note(what: Each([]), slot: "paid"), ForEach(what: Opponents, slot: "they", do: [May(who: Slot("they"), then: [Note(what: Each([Slot("paid"), Slot("they")]), slot: "paid"), Draw(who: You, count: If(Is(Slot("they"), [Among(Slot("paid"))]), N(0), N(1)))])]), ForEach(what: Slot("paid"), slot: "p", do: [Draw(who: You)]), If(cond: Compare(Count(Slot("paid")), Eq, N(0)), then: [Create(token: New(colors: [Red], types: [Creature], subtypes: ["Elemental"], power: N(3), toughness: N(1)))])])]))
+
+- they choose each time
+me hand: Research
+me library: 5 Memnite
+cast Development -> yes; no; no
+= me hand Memnite
+= me count Elemental 2
+= Elemental 3/1
+= Elemental is red
+
+- always the cards
+me hand: Research
+me library: 5 Memnite
+cast Development -> yes; yes; yes
+= me hand 3 Memnite
+= me count Elemental 0

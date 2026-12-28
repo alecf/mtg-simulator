@@ -90,7 +90,7 @@ class DeckWithSideboard:
 
     `notes` is what was noted during the draft that the cards are from, by the name of the card
     that asked for it: `{"Lurking Automaton": [3], "Regicide": ["Red", "Black", "Green"]}`. Colors,
-    creature types, and names of cards are words."""
+    creature types, and names of cards are words, and a player is `types.Player(1)`."""
 
     main: Mapping[str, int] | str
     sideboard: Mapping[str, int] | str = ""
@@ -100,7 +100,7 @@ class DeckWithSideboard:
     schemes: Mapping[str, int] | str = ""
     vanguard: str | None = None
     planes: Mapping[str, int] | str = ""
-    notes: Mapping[str, Sequence[int | str]] = field(default_factory=dict)
+    notes: Mapping[str, Sequence[int | str | types.Player]] = field(default_factory=dict)
 
 
 #: How many of each card, or lines such as `17 Forest`.
@@ -209,7 +209,7 @@ def parse_decklist(text: str) -> dict[str, int]:
 
 _List = list[tuple[str, int]]
 _Leaders = list[tuple[str, str | None]]
-_Notes = list[tuple[str, int | None, str | None]]
+_Notes = list[tuple[str, int | None, str | None, int | None]]
 _Deck = tuple[_List, _List, _List, _List, _List, str | None, list[str], _Leaders, _Notes]
 
 
@@ -225,7 +225,12 @@ def _decks(decks: Iterable[Deck]) -> list[_Deck]:
             leaders: _Leaders = [(c, None) if isinstance(c, str) else c for c in d.commanders]
             others = cards(d.sideboard), cards(d.attractions), cards(d.schemes), cards(d.planes)
             notes: _Notes = [
-                (name, n, None) if isinstance(n, int) else (name, None, n)
+                (
+                    name,
+                    n if isinstance(n, int) else None,
+                    n if isinstance(n, str) else None,
+                    n.number if isinstance(n, types.Player) else None,
+                )
                 for name, all_of_them in d.notes.items()
                 for n in all_of_them
             ]
@@ -368,6 +373,10 @@ class Game:
         - `ask_payment_order=False`: ask in which order to pay the parts of a
           cost; otherwise mana goes first and the rest as written.
         - `decision_limit=50000`: abort the game after so many decisions
+        - `step_limit=1000000`: abort it after so many steps of the engine without a decision,
+          such as a process that never ends
+        - `object_limit=20000`: abort it before there are more objects than this, or before more
+          things happen at once
         - `record_log=False`: keep every decision and event for `log`
         - `record_turns=False`, `record_plays=False`: keep what `simulate` makes tables of
         - `check_invariants=False`: check the engine's internal consistency

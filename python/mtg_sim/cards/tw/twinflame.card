@@ -1,0 +1,29 @@
+// Twinflame | 84d478ba
+(name: "Twinflame", mana_cost: "{1}{R}", types: [Sorcery], abilities: [CostChange(of: This, by: More([Mana("{2}{R}")]), times: Sum([Targets, N(-1)])), Spell(targets: [(what: [Type(Creature), ControlledBy(You)], min: N(0), max: N(99))], effects: [Create(token: CopyOf(of: Target(0), except: [Is([Gain([Keyword(Haste)])])]), slot: "they"), Delayed(ability: (when: Step(step: End, whose: Players), body: (effects: [Move(what: Slot("they"), to: Exile)])))])])
+
+- one
+me: Hill Giant
+me hand: Twinflame
+cast Twinflame -> Hill Giant
+= me board Hill Giant; Hill Giant
+= me untapped 18
+attack Hill Giant; Hill Giant
+= opp life 14
+to my end
+= me board Hill Giant
+
+- two, for three more
+me: Hill Giant; Memnite
+me hand: Twinflame
+cast Twinflame -> Hill Giant; Memnite
+= me board Hill Giant; Hill Giant; Memnite; Memnite
+= me untapped 15
+to my end
+= me board Hill Giant; Memnite
+
+- none
+me: Hill Giant
+me hand: Twinflame
+cast Twinflame -> none
+= me board Hill Giant
+= me untapped 18

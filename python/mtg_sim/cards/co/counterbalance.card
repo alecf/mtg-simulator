@@ -1,0 +1,23 @@
+// Counterbalance | c0608d2a
+(name: "Counterbalance", mana_cost: "{U}{U}", types: [Enchantment], abilities: [Triggered(when: Casts(who: Opponents), body: (effects: [May(then: [Note(what: Top(), slot: "it"), Reveal(what: Slot("it")), If(cond: AllOf([Exists([In(Library), Among(Slot("it"))]), Compare(ManaValue(Slot("it")), Eq, ManaValue(Triggering))]), then: [Counter(Triggering)])])]))])
+
+- the same
+me: Counterbalance
+me library: Nekrataal
+start: opp main
+opp hand: Gray Ogre; Giant Octopus; Air Elemental; Trained Armodon; Hill Giant
+opp cast Gray Ogre -> yes
+= opp saw Nekrataal
+= me top Nekrataal
+= opp board Gray Ogre
+opp cast Hill Giant -> yes
+= opp board Gray Ogre
+= opp graveyard Hill Giant
+
+- declined
+me: Counterbalance
+me library: Nekrataal
+start: opp main
+opp hand: Hill Giant
+opp cast Hill Giant -> no
+= opp board Hill Giant

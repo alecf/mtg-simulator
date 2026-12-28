@@ -143,7 +143,9 @@ impl Game {
     }
     /// [CR 103.5a, 211.1, 313.6, 902.5, 902.5a]
     pub(crate) fn starting_hand(&self, p: PlayerId) -> u32 {
-        (self.config.hand_size as i32 + self.hand_modifier(p)).max(0) as u32
+        let says = |a: &Ability| if let Ability::StartingHand(n) = a { Some(*n) } else { None };
+        let size = self.conspired(says).into_iter().rfind(|x| x.0 == p).map(|x| x.2);
+        (size.unwrap_or(self.config.hand_size) as i32 + self.hand_modifier(p)).max(0) as u32
     }
 
     // ---- Schemes ----
@@ -196,7 +198,43 @@ impl Game {
     pub(crate) fn conspiracies(&self, p: PlayerId) -> Vec<ObjId> {
         let is =
             |o: &ObjId| self.chars(*o).is(CardType::Conspiracy) && self.obj(*o).in_main.is_none();
-        self.player(p).outside.iter().copied().filter(is).collect()
+        let deck = &self.player(p).library;
+        let fits = |o: &ObjId| {
+            let s = Scope::new(*o, p);
+            !self.chars(*o).abilities.iter().any(|a| {
+                matches!(a, Ability::DeckWithout(what)
+                    if deck.iter().any(|c| self.has_qualities((*c).into(), what, &s)))
+            })
+        };
+        self.player(p).outside.iter().copied().filter(is).filter(fits).collect()
+    }
+    /// What the conspiracies in the command zone say about how the game starts: whose they are, and
+    /// which. In turn order.
+    pub(crate) fn conspired<T>(
+        &self,
+        says: impl Fn(&Ability) -> Option<T>,
+    ) -> Vec<(PlayerId, ObjId, T)> {
+        let mut all = vec![];
+        for p in self.apnap() {
+            for o in self.command.iter().filter(|o| self.obj(**o).controller == Some(p)) {
+                all.extend(self.chars(*o).abilities.iter().filter_map(&says).map(|t| (p, *o, t)));
+            }
+        }
+        all
+    }
+    /// The hands they have drawn, if there are several: where in their hand each of them begins, and
+    /// where it ends.
+    pub(crate) fn drawn_hands(&self, p: PlayerId) -> Vec<(usize, usize)> {
+        let says = |a: &Ability| if let Ability::ExtraHand(n) = a { Some(*n) } else { None };
+        let extra = self.conspired(says).into_iter().filter(|x| x.0 == p).map(|x| x.2);
+        let (have, mut from) = (self.player(p).hand.len(), 0);
+        let mut out = vec![];
+        for n in [self.starting_hand(p)].into_iter().chain(extra) {
+            let to = (from + n as usize).min(have);
+            out.push((from, to));
+            from = to;
+        }
+        out
     }
     /// They are put into the command zone, those with hidden agenda face down.
     /// [CR 315.2, 702.106a, 905.4, 905.4a]
@@ -249,7 +287,16 @@ impl Game {
         };
         let word = Some(Chosen::Named(all.swap_remove(i).1));
         let (given, slot) = (0, slot.into());
-        self.propose(vec![Event::Link { obj, given, slot, what: vec![], number: None, word }]);
+        self.propose(vec![Event::Link {
+            obj,
+            given,
+            slot,
+            what: vec![],
+            number: None,
+            word,
+            anew: false,
+            also: false,
+        }]);
     }
     /// The player whom a conspiracy makes the starting player, if there is one. Of several, one is
     /// chosen at random. [CR 103.1c, 315.5a]

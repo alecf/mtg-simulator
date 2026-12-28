@@ -1,0 +1,22 @@
+// Day of the Moon | 6b26b078
+// parts: 3
+// untested: nothing refers to the last name after the third chapter
+(name: "Day of the Moon", mana_cost: "{2}{R}", types: [Enchantment], subtypes: ["Saga"], abilities: [Named(word: Chapter, n: N(1), ability: Spell(effects: [ChooseWord(from: CardNames([Type(Creature)]), slot: "name"), LinkAlso("name"), Lasting(what: All([Type(Creature), Chosen("name")]), does: [Goaded], until: NextTurn(You))])), Named(word: Chapter, n: N(2), ability: Spell(effects: [ChooseWord(from: CardNames([Type(Creature)]), slot: "name"), LinkAlso("name"), Lasting(what: All([Type(Creature), Chosen("name")]), does: [Goaded], until: NextTurn(You))])), Named(word: Chapter, n: N(3), ability: Spell(effects: [ChooseWord(from: CardNames([Type(Creature)]), slot: "name"), LinkAlso("name"), Lasting(what: All([Type(Creature), Chosen("name")]), does: [Goaded], until: NextTurn(You))]))])
+
+- more names each time
+me hand: Day of the Moon
+opp: Hill Giant; Memnite; Goblin Piker; Ornithopter
+cast Day of the Moon -> Memnite
+= Memnite is goaded
+= Hill Giant isnt goaded
+to opp end
+to my main -> Hill Giant
+= Hill Giant is goaded
+= Memnite is goaded
+= Goblin Piker isnt goaded
+to opp end
+to my main -> Goblin Piker
+= Hill Giant is goaded
+= Memnite is goaded
+= Goblin Piker is goaded
+= Ornithopter isnt goaded

@@ -111,7 +111,7 @@ def new(name: str, text: str, types: str = "Creature — Bear", **more: str) -> 
         (
             "Artifact spells you cast have convoke.",
             "AsCast(of: Spells(cast_by: You, what: [Type(Artifact)]), "
-            "gain: [Gain([Keyword(Convoke)])])",
+            "gain: [Gain([Keyword(Convoke)])], meanwhile: true)",
         ),
         (
             "{1}{U}: This creature gains flying until end of turn. Activate only during your upkeep "
@@ -199,23 +199,10 @@ def test_spells(text: str, expected: str) -> None:
 @pytest.mark.parametrize(
     "text",
     [
-        # Which one is "it"?
-        "When this creature enters, put a +1/+1 counter on target creature. It gains haste until "
-        "end of turn.",
-        # The engine doesn't tell the kinds of landwalk apart.
-        "Creatures with islandwalk can be blocked as though they didn't have islandwalk.",
         "Target creature loses islandwalk until end of turn.",
-        # Not the artifacts that come later. [CR 611.2c]
-        "When this creature enters, tap all other artifacts. They don't untap during their "
-        "controllers' untap steps for as long as this creature remains tapped.",
         # They aren't what they were called any more.
         "When this creature enters, gain control of all artifacts your opponents control until end "
         "of turn. Untap them.",
-        "When this creature enters, tap all untapped creatures. Those creatures gain haste until "
-        "end of turn.",
-        # Which rules there are for "them" would change as others enter.
-        "When this creature enters, goad all creatures your opponents control. Until your next "
-        "turn, those creatures can't block.",
         # What its power counts for isn't something the engine has for Mounts and Vehicles.
         'When this creature enters, create a 1/1 colorless Pilot creature token with "This token '
         'saddles Mounts and crews Vehicles as though its power were 2 greater."',

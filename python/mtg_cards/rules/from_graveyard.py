@@ -1,0 +1,42 @@
+"""What a card does with itself while it is in its owner's graveyard: "return this card from your
+graveyard to the battlefield tapped and attacking". `Text.from_graveyard` in `parse.py` says that the
+ability works there."""
+
+from __future__ import annotations
+
+import re
+
+from ..parse import COUNTERS, NUM, Refused, Text, number, rule
+from ..tucking import IN_LIBRARY
+from .library import Cards, place, put
+
+__all__: list[str] = []
+
+
+def there(t: Text) -> str:
+    if "buried" not in t.notes:
+        raise Refused("where this card is")
+    return t.notes["buried"]
+
+
+@rule(r"(?:return|put) ~ from your graveyard (?:in)?to your hand")
+def to_hand(t: Text, m: re.Match[str]) -> list[str]:
+    return [f"Move(what: {there(t)}, to: Hand)"]
+
+
+@rule(
+    r"(?:return|put) ~ from your graveyard (?:on)?to the battlefield"
+    rf"( tapped and attacking| tapped)?(?: with (an?|{NUM}) ({COUNTERS}) counters? on (?:it|h[ie][mr]))?"
+)
+def to_battlefield(t: Text, m: re.Match[str]) -> list[str]:
+    how = ", tapped: true" if m[1] else ""
+    how += ", combat: Attacking()" if "attacking" in (m[1] or "") else ""
+    if m[3]:
+        n = "N(1)" if m[2] in ("a", "an") else number(m[2])
+        how += f', counters: [("{m[3]}", {n})]'
+    return [f"Move(what: {there(t)}, to: Battlefield{how})"]
+
+
+@rule(rf"put ~ from your graveyard ({IN_LIBRARY})")
+def to_library(t: Text, m: re.Match[str]) -> list[str]:
+    return put(t, Cards(there(t)), place(t, m[1], "You"))

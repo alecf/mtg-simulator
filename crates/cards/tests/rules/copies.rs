@@ -490,3 +490,141 @@ fn aethersnatch() {
     s.to_turn(B, PrecombatMain);
     assert_eq!(s.game.object(giant).unwrap().controller, Some(B));
 }
+
+// ---- A spell that is put on the stack again ----
+
+/// "Target spell's controller exiles it with [two] delay counters on it. At the beginning of each of
+/// that player's upkeeps, if that card is exiled, remove a delay counter from it. If the card has no
+/// delay counters on it, the player puts it onto the stack as a copy of the original spell."
+const DELAYED: &str = r#"[
+    (name: "Meddle", mana_cost: "{0}", types: [Instant], abilities: [
+        Spell(targets: [(what: [In(Stack)])], effects: [
+            Note(what: Controller(Target(0)), slot: "they"),
+            Note(what: Target(0), slot: "spell"),
+            Move(what: Target(0), to: Exile, slot: "card"),
+            PutCounters(kind: "delay", count: N(2), on: Slot("card")),
+            Delayed(always: true, ability: (
+                when: Step(step: Upkeep, whose: Slot("they")),
+                only_if: Exists([In(Exile), Among(Slot("card"))]),
+                body: (effects: [
+                    RemoveCounters(kind: "delay", count: N(1), from: Slot("card")),
+                    If(cond: Is(Slot("card"), [Not(HasCounter("delay"))]), then: [Move(
+                        what: Slot("card"), to: Stack, as_spell: Slot("spell"),
+                        under: Player(Slot("they")),
+                    )]),
+                ]),
+            )),
+        ]),
+    ]),
+    (name: "Bolt", mana_cost: "{0}", types: [Sorcery], abilities: [
+        Spell(targets: [(what: [Type(Creature)])], effects: [Destroy(Target(0))]),
+    ]),
+    (name: "Growth", mana_cost: "{X}", types: [Sorcery], abilities: [
+        OptionalCost(name: "kicked", cost: [Life(N(1))]),
+        Spell(effects: [
+            GainLife(who: You, amount: X),
+            If(cond: Paid("kicked"), then: [GainLife(who: You, amount: N(10))]),
+        ]),
+    ]),
+    (name: "Again", mana_cost: "{G}", types: [Sorcery], abilities: [
+        Named(word: Flashback, cost: [Mana("{0}")]),
+        Spell(effects: [GainLife(who: You, amount: N(1))]),
+    ]),
+    (name: "Lurker", mana_cost: "{G}", types: [Creature], power: 5, toughness: 5, abilities: [
+        Keyword(Flying), Morph(cost: [Mana("{G}")]),
+    ]),
+]"#;
+fn delayed() -> Scenario {
+    Scenario::new()
+        .define(TOOLS)
+        .define(DELAYED)
+        .library(A, "9 Forest")
+        .library(B, "9 Forest")
+        .hand(B, "Meddle; Meddle")
+}
+/// To A's turn after the next one, where the second counter has been removed.
+fn wait(s: &mut Play) {
+    for _ in 0..2 {
+        s.to_turn(B, Upkeep).to_turn(A, Upkeep);
+        assert_eq!(s.stack().len(), 1);
+        s.resolve();
+    }
+}
+
+// It has the targets, the value of X and the costs that were paid, but isn't cast.
+// [CR 707.2, 707.10]
+#[test]
+fn a_spell_goes_onto_the_stack_again() {
+    let s = delayed().hand(A, "Bolt").battlefield(A, "Listener").battlefield(B, "Jar; Quick Newt");
+    let mut s = s.start(A, PrecombatMain);
+    let life = s.life(A) + 1; // Only for casting it the first time.
+    s.cast_at(A, "Bolt", "Quick Newt");
+    s.cast_at(B, "Meddle", "Bolt").resolve();
+    let card = s.find(Zone::Exile, A, "Bolt");
+    assert_eq!(s.game.object(card).unwrap().counters[&CounterKind::new("delay")], 2);
+    wait(&mut s);
+    assert_eq!(s.stack(), ["Bolt"]);
+    assert_eq!(s.life(A), life);
+    s.resolve();
+    assert_eq!(s.names(B, Zone::Graveyard), ["Meddle", "Quick Newt"]);
+    assert_eq!(s.names(A, Zone::Graveyard), ["Bolt"]);
+    // Only once.
+    s.to_turn(B, Upkeep).to_turn(A, Upkeep);
+    assert!(s.stack().is_empty());
+}
+// A target that has left long ago isn't one any more. [CR 400.7, 608.2b]
+#[test]
+fn a_spell_put_there_again_without_its_target() {
+    let s = delayed().hand(A, "Bolt; Farewell").battlefield(B, "Jar; Quick Newt");
+    let mut s = s.start(A, PrecombatMain);
+    s.cast_at(A, "Bolt", "Quick Newt").cast_at(B, "Meddle", "Bolt").resolve();
+    s.cast_at(A, "Farewell", "Quick Newt").resolve();
+    wait(&mut s);
+    assert_eq!(s.stack(), ["Bolt"]);
+    s.resolve();
+    assert_eq!(s.names(A, Zone::Graveyard), ["Farewell", "Bolt"]);
+}
+// [CR 707.2, 707.10]
+#[test]
+fn a_spell_put_there_again_as_it_was_announced() {
+    let s = delayed().hand(A, "Growth").battlefield(A, "3 Forest");
+    let mut s = s.start(A, PrecombatMain);
+    let life = s.life(A);
+    s.begin_cast(A, "Growth").expects(A, Reason::OptionalCosts).choose(Choice::OptionalCost(0));
+    s.x(3).pay();
+    s.cast_at(B, "Meddle", "Growth").resolve();
+    wait(&mut s);
+    // It can be delayed again, and countered.
+    s.cast_at(B, "Meddle", "Growth").resolve();
+    wait(&mut s);
+    s.resolve();
+    assert_eq!(s.life(A), life - 1 + 13);
+}
+// It still knows that its flashback cost was paid. [CR 702.34a]
+#[test]
+fn a_flashed_back_spell_put_there_again() {
+    let mut s = delayed().graveyard(A, "Again").start(A, PrecombatMain);
+    s.cast(A, "Again");
+    s.cast_at(B, "Meddle", "Again").resolve();
+    wait(&mut s);
+    assert_eq!(s.stack(), ["Again"]);
+    s.resolve();
+    assert_eq!(s.names(A, Zone::Exile), ["Again"]);
+    assert_eq!(s.life(A), 21);
+}
+// A copy of a face-down spell is a nameless 2/2, but not face down. [CR 707.2, 708.2]
+#[test]
+fn a_face_down_spell_put_there_again() {
+    let s = delayed().hand(A, "Lurker").battlefield(A, "3 Forest");
+    let mut s = s.start(A, PrecombatMain);
+    s.cast_face_down(A, "Lurker").pay();
+    s.begin_cast(B, "Meddle");
+    let spell = s.game.stack()[0];
+    s.answer(Answer::Select(vec![spell.into()])).pay().resolve();
+    wait(&mut s);
+    s.resolve();
+    let it = *s.game.battlefield().last().expect("it has resolved");
+    assert_eq!(pt(&s, it), (2, 2));
+    assert!(!s.game.object(it).unwrap().is_face_down() && of(&s, it).abilities.is_empty());
+    assert_eq!(&*of(&s, it).name, "");
+}

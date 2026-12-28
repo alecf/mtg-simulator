@@ -223,6 +223,30 @@ const MANA: &[(usize, &str)] = &[
     (2, "Pili-Pala"),
 ];
 
+/// Mana for mana, and for what can be used up only once.
+const FILTERS: &[(usize, &str)] = &[
+    (4, "Plains"),
+    (4, "Island"),
+    (5, "Swamp"),
+    (3, "Mountain"),
+    (3, "Forest"),
+    (3, "Mystic Gate"),
+    (2, "Cabal Coffers"),
+    (4, "Boros Signet"),
+    (4, "Azorius Signet"),
+    (2, "Phyrexian Altar"),
+    (2, "Springleaf Drum"),
+    (2, "Titans' Nest"),
+    (4, "Serra Angel"),
+    (2, "Siege Wurm"),
+    (3, "Hill Giant"),
+    (4, "Memnite"),
+    (3, "Shock"),
+    (2, "Icy Manipulator"),
+    (2, "Omnispell Adept"),
+    (2, "Hearthfire Hobgoblin"),
+];
+
 const LIBRARIES: &[(usize, &str)] = &[
     (7, "Forest"),
     (9, "Island"),
@@ -725,6 +749,8 @@ const WAGERS: &[(usize, &str)] = &[
     (2, "Rebirth"),
     (3, "Bronze Tablet"),
     (3, "Tempest Efreet"),
+    (2, "Timmerian Fiends"),
+    (2, "Amulet of Quoz"),
     (2, "Arcane Savant"),
     (2, "Caller of the Untamed"),
     (2, "Volatile Chimera"),
@@ -734,6 +760,14 @@ const WAGERS: &[(usize, &str)] = &[
     (2, "Noble Banneret"),
     (2, "Paliano Vanguard"),
     (2, "Smuggler Captain"),
+    (2, "Custodi Peacekeeper"),
+    (2, "Pyretic Hunter"),
+    (2, "Cogwork Grinder"),
+    (2, "Spire Phantasm"),
+    (2, "Cogwork Tracker"),
+    (2, "Paliano, the High City"),
+    (2, "Aether Searcher"),
+    (2, "Animus of Predation"),
     (4, "Runeclaw Bear"),
 ];
 const CONSPIRACIES: &[(usize, &str)] = &[
@@ -744,6 +778,18 @@ const CONSPIRACIES: &[(usize, &str)] = &[
     (2, "Immediate Action"),
     (1, "Iterative Analysis"),
     (2, "Summoner's Bond"),
+    (1, "Worldknit"),
+    (1, "Backup Plan"),
+    (1, "Emissary's Ploy"),
+    (1, "Sovereign's Realm"),
+];
+/// Without basic lands, as Sovereign's Realm wants it.
+const LANDLESS: &[(usize, &str)] = &[
+    (12, "Llanowar Elves"),
+    (12, "Runeclaw Bear"),
+    (12, "Hill Giant"),
+    (12, "Lightning Bolt"),
+    (12, "Giant Growth"),
 ];
 const ATTRACTIONS: &[(usize, &str)] = &[
     (1, "Balloon Stand"),
@@ -1323,6 +1369,57 @@ fn random_games_keep_every_promise() {
     assert!(out.iter().any(|o| o.lost.contains(&Some(LossReason::Life))));
 }
 
+/// Creatures that change with one thing each that isn't an object: the layers have to be applied
+/// again when it changes, although nothing else may have (`calm.rs` in the engine).
+const LOOKERS: &str = r#"[
+    (name: "Looks at Turns", mana_cost: "{1}", types: [Creature], power: 1, toughness: 1, abilities: [
+        Static(what: [This], only_if: TurnOf(You), does: [Boost(power: N(1), toughness: N(1))])]),
+    (name: "Looks at Steps", mana_cost: "{1}", types: [Creature], power: 1, toughness: 1, abilities: [
+        Static(what: [This], only_if: During(PrecombatMain), does: [Boost(power: N(1), toughness: N(1))])]),
+    (name: "Looks at Life", mana_cost: "{1}", types: [Creature], power: 1, toughness: 1, abilities: [
+        Static(what: [This], only_if: Compare(Life(You), Lt, N(20)), does: [Boost(power: N(1), toughness: N(1))])]),
+    (name: "Looks at Poison", mana_cost: "{1}", types: [Creature], power: 1, toughness: 1, abilities: [
+        Static(what: [This], does: [Boost(power: Counters("poison", Players), toughness: N(1))])]),
+    (name: "Looks at the Monarch", mana_cost: "{1}", types: [Creature], power: 1, toughness: 1, abilities: [
+        Static(what: [This], only_if: Is(You, [Holds(Monarch)]), does: [Boost(power: N(1), toughness: N(1))]),
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [Take(title: Monarch)]))]),
+    (name: "Looks at Tapping", mana_cost: "{1}", types: [Creature], power: 1, toughness: 1, abilities: [
+        Static(what: [Type(Creature), Tapped], does: [Boost(power: N(0), toughness: N(1))])]),
+    (name: "Looks at Attackers", mana_cost: "{1}", types: [Creature], power: 1, toughness: 1, abilities: [
+        Keyword(Vigilance),
+        Static(what: [Type(Creature), Attacking], does: [Boost(power: N(1), toughness: N(0))])]),
+    (name: "Looks at Blockers", mana_cost: "{1}", types: [Creature], power: 1, toughness: 1, abilities: [
+        Static(what: [Type(Creature), Blocking], does: [Boost(power: N(0), toughness: N(1))])]),
+    (name: "Looks at Hands", mana_cost: "{1}", types: [Creature], toughness: 1, abilities: [
+        Static(what: [This], does: [Boost(power: HandSize(Players), toughness: N(1))])]),
+    (name: "Looks at Graveyards", mana_cost: "{1}", types: [Creature], toughness: 1, abilities: [
+        Static(what: [This], does: [Boost(power: CardsIn(Graveyard, Players), toughness: N(1))])]),
+]"#;
+
+/// Each of them alone among creatures and spells without static abilities, since another one could make the
+/// engine look again anyway.
+#[test]
+fn effects_that_look_at_other_things_keep_every_promise() {
+    let mut own = CardDb::default();
+    own.add_ron(LOOKERS).unwrap();
+    const OTHERS: &[(usize, &str)] = &[
+        (8, "Forest"),
+        (6, "Mountain"),
+        (4, "Llanowar Elves"),
+        (4, "Glistener Elf"),
+        (4, "Lightning Bolt"),
+        (4, "Mons's Goblin Raiders"),
+    ];
+    for (i, card) in own.iter().enumerate() {
+        let mut m = matchup(OTHERS, OTHERS);
+        for deck in &mut m.decks {
+            deck.main.extend(vec![card.clone(); 6]);
+        }
+        check_many(&m, 700 + i as u64, games(20), 15, None)
+            .unwrap_or_else(|e| panic!("{}: {e}", card.name));
+    }
+}
+
 #[test]
 fn games_with_spells_and_abilities_keep_every_promise() {
     let out = check_many(&matchup(BLUE_RED, WHITE_BLACK_GREEN), 5, games(300), 15, None).unwrap();
@@ -1341,6 +1438,11 @@ fn games_with_counters_and_tokens_keep_every_promise() {
 fn games_with_unusual_mana_keep_every_promise() {
     check_many(&matchup(MANA, MANA), 9, games(30), 15, None).unwrap();
     check_many(&matchup(MANA, COUNTERS), 10, games(30), 15, None).unwrap();
+}
+// [CR 601.2g, 601.2h, 605.3a]
+#[test]
+fn games_with_mana_for_mana_keep_every_promise() {
+    check_many(&matchup(FILTERS, FILTERS), 13, games(60), 15, None).unwrap();
 }
 
 #[test]
@@ -2655,6 +2757,7 @@ const DECKS: &[&[(usize, &str)]] = &[
     WHITE_BLACK_GREEN,
     COUNTERS,
     MANA,
+    FILTERS,
     COSTS,
     LIMITS,
     LIBRARIES,
@@ -2992,7 +3095,8 @@ fn games_for_ante_keep_every_promise() {
     [2, 3].into_par_iter().enumerate().for_each(|(i, players)| {
         let mut m = table(&vec![WAGERS; players]);
         m.config.ante = true;
-        for d in &mut m.decks {
+        for (seat, d) in m.decks.iter_mut().enumerate() {
+            let next = PlayerId(((seat + 1) % players) as u8);
             let others = [(2, "Lightning Bolt"), (2, "Divination"), (4, "Hill Giant")];
             d.sideboard.extend(CardDb::fixtures().deck(&others).unwrap());
             d.notes = vec![
@@ -3002,6 +3106,16 @@ fn games_for_ante_keep_every_promise() {
                 note("Noble Banneret", Noted::Word("Runeclaw Bear".into())),
                 note("Paliano Vanguard", Noted::Word("Bear".into())),
                 note("Smuggler Captain", Noted::Word("Jeweled Bird".into())),
+                note("Custodi Peacekeeper", Noted::Number(3)),
+                note("Pyretic Hunter", Noted::Number(4)),
+                note("Cogwork Grinder", Noted::Number(5)),
+                note("Spire Phantasm", Noted::Number(1)),
+                note("Cogwork Tracker", Noted::Player(next)),
+                note("Paliano, the High City", Noted::Word("Red".into())),
+                note("Paliano, the High City", Noted::Word("Green".into())),
+                note("Aether Searcher", Noted::Word("Hill Giant".into())),
+                note("Animus of Predation", Noted::Word("flying".into())),
+                note("Animus of Predation", Noted::Word("haste".into())),
             ];
         }
         check_many(&m, 220 + i as u64, games(60), 15, None).unwrap();
@@ -3017,6 +3131,13 @@ fn games_with_conspiracies_keep_every_promise() {
         }
         check_many(&m, 200 + i as u64, games(25), 12, None).unwrap();
     });
+    let mut m = matchup(LANDLESS, LANDLESS);
+    for d in &mut m.decks {
+        let lands = [(10, "Forest"), (10, "Mountain")];
+        d.sideboard.extend(CardDb::fixtures().deck(CONSPIRACIES).unwrap());
+        d.sideboard.extend(CardDb::fixtures().deck(&lands).unwrap());
+    }
+    check_many(&m, 204, games(25), 12, None).unwrap();
 }
 #[test]
 fn games_with_stickers_keep_every_promise() {

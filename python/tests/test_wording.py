@@ -9,7 +9,7 @@ import pytest
 
 from mtg_playtest.decks import Imported, read
 from mtg_playtest.oracle import Texts
-from mtg_playtest.session import Session, label
+from mtg_playtest.session import Asked, Session, label
 from mtg_playtest.wording import Told, modes
 from mtg_sim import _native
 
@@ -60,16 +60,36 @@ def test_lines_are_those_of_the_ability() -> None:
     assert told("+2 Mace", mace) == ["Equipped creature gets +2/+2.", "Equip {3}"]
 
 
+def test_abilities_that_share_a_sentence() -> None:
+    shard = "{3}, {T} or {R}, {T}: This artifact deals 1 damage to any target."
+    assert told("Granite Shard", shard) == [shard]
+    ranger = (
+        "(Gain the next level as a sorcery to add its ability.)\nWhen this Class enters, create a 2/2 "
+        "green Wolf creature token.\n{1}{G}: Level 2\nWhenever you attack, put a +1/+1 counter on "
+        "target attacking creature.\n{3}{G}: Level 3\nYou may look at the top card of your library "
+        "any time.\nYou may cast creature spells from the top of your library."
+    )
+    assert told("Ranger Class", ranger) == ranger.split("\n")[1:6]
+    solved = (
+        "Solved — You may look at the top card of your library any time, and you may play lands."
+    )
+    hothouse = (
+        "You may play an additional land on each of your turns.\nTo solve — You control seven or "
+        f"more lands. (If unsolved, solve at the beginning of your end step.)\n{solved}"
+    )
+    assert told("Case of the Locked Hothouse", hothouse)[-2:] == [solved, solved]
+
+
 def test_a_gained_ability_never_gets_a_printed_line() -> None:
     printed = CARDS["Basking Rootwalla"]["abilities"]
     text = "{1}{G}: It gets +2/+2.\nMadness {0}"
     gained = CARDS["Prodigal Sorcerer"]["abilities"][0]
-    assert Told([gained], text, printed).say(0) == "{T}: damage"
+    assert Told([gained], text, printed).say(0) == "{T}: Damage"
     both = Told([*printed, gained], text, printed)
     assert [both.say(i) for i in range(3)] == [
         "{1}{G}: It gets +2/+2.",
         "Madness {0}",
-        "{T}: damage",
+        "{T}: Damage",
     ]
 
 
@@ -87,19 +107,20 @@ def test_no_option_shows_data_of_the_engine() -> None:
     """Random games with cards of all kinds, without texts, where everything is from data."""
     rng = random.Random(7)
     names = [n for n in _native.card_names() if n in CARDS and "Named" in json.dumps(CARDS[n])]
+    every = set(_native.card_names())
     checked = 0
     for seed in range(25):
         deck = Counter(dict.fromkeys(rng.sample(names, 36), 1))
         deck.update(dict.fromkeys(("Plains", "Island", "Swamp", "Mountain", "Forest"), 5))
         s = Session(Imported(main=deck), seed=seed)
-        s.random_triggers = False
+        s.configure(random_triggers=False)
         for _ in range(150):
             q = s.view(0)["question"]
             if q is None:
                 break
             for o in q["options"]:
-                # Names of cards can have capitals within a word.
-                text = o["text"]
+                # Names of cards can have capitals within a word, or quotes. Any card can be named.
+                text = "" if o["text"] in every else o["text"]
                 for n in deck:
                     text = text.replace(n, "")
                 assert not JARGON.search(text), (o["text"], q["text"])
@@ -116,7 +137,7 @@ def test_options_can_be_worded_without_a_question() -> None:
 def test_triggers_waiting_for_the_stack_are_told_apart() -> None:
     """Evoked, Shriekmaw has two at once, and their order matters."""
     s = playing("40 Swamp\n20 Shriekmaw", {}, seed=3)
-    s.random_triggers = False
+    s.configure(random_triggers=False)
     rng = random.Random(1)
     for _ in range(600):
         q = s.view(0)["question"]
@@ -132,3 +153,35 @@ def test_triggers_waiting_for_the_stack_are_told_apart() -> None:
         "Shriekmaw — Evoke {1}{B}",
         "Shriekmaw — Triggered ability: destroy",
     ]
+
+
+def test_sentences_that_no_ability_fits_exactly_are_found_by_their_words() -> None:
+    texts = {
+        "Steel of the Godhead": "Enchant creature\n"
+        "As long as enchanted creature is white, it gets +1/+1 and has lifelink.\n"
+        "As long as enchanted creature is blue, it gets +1/+1 and can't be blocked.",
+        "Arcane Adaptation": "As this enchantment enters, choose a creature type.\n"
+        "Creatures you control are the chosen type in addition to their other types. The same is "
+        "true for creature spells you control and creature cards you own that aren't on the "
+        "battlefield.",
+        "Aeon Chronicler": "Aeon Chronicler's power and toughness are each equal to the number of "
+        "cards in your hand.\nSuspend X—{X}{3}{U}. X can't be 0.\n"
+        "Whenever a time counter is removed from this card while it's exiled, draw a card.",
+        "Iridescent Angel": "Flying\nProtection from each color",
+    }
+    told = {}
+    for n, text in texts.items():
+        t = Told(CARDS[n]["abilities"], text)
+        told[n] = [t.lines[i] for i in t.own()]
+    _, white, blue = texts["Steel of the Godhead"].split("\n")
+    steel = told["Steel of the Godhead"]
+    assert white in steel and steel[-1] == blue and None not in steel
+    chosen = texts["Arcane Adaptation"].split("\n")
+    assert set(told["Arcane Adaptation"][1:]) == {chosen[1]}
+    assert texts["Aeon Chronicler"].split("\n")[0] in told["Aeon Chronicler"]
+    assert told["Iridescent Angel"] == ["Flying", *["Protection from each color"] * 5]
+
+
+def test_one_of_several_opening_hands() -> None:
+    pick = {"Choose": {"Hand": {"from": 1, "to": 3}}}
+    assert label(pick, {}, 0, Asked({}, hand=[0, 1, 2]))["text"] == "Keep a card, a card"

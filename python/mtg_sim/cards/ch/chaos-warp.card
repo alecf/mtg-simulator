@@ -1,0 +1,18 @@
+// Chaos Warp | 95f6ec0c
+(name: "Chaos Warp", mana_cost: "{2}{R}", types: [Instant], abilities: [Spell(targets: [(what: [])], effects: [Move(what: Target(0), to: Library), Shuffle(who: Owner(Target(0))), Note(what: Top(of: Owner(Target(0))), slot: "top"), Reveal(what: Slot("top")), If(cond: Is(Slot("top"), [Not(OneOf([Type(Instant), Type(Sorcery)]))]), then: [Move(what: Slot("top"), to: Battlefield, under: Owner, put_by: Owner(Slot("it")))])])])
+
+- the owner gets a permanent card, revealed after a shuffle
+me hand: Chaos Warp
+opp: Hill Giant
+cast Chaos Warp -> Hill Giant
+= opp graveyard none
+= opp library 30
+= opp count land 21
+
+- a card that isn't a permanent stays on top
+me hand: Chaos Warp
+opp: Memnite
+opp library: 90 Shock
+cast Chaos Warp -> Memnite
+= opp library 121
+= me saw Shock

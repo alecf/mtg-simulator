@@ -1,0 +1,18 @@
+// One Ring to Rule Them All | 10755e14
+(name: "One Ring to Rule Them All", mana_cost: "{2}{B}{B}", types: [Enchantment], subtypes: ["Saga"], abilities: [Named(word: Chapter, n: N(1), ability: Spell(effects: [Act(act: Tempt), Mill(who: Players, count: Power(All([Designated(RingBearer), ControlledBy(You)])))])), Named(word: Chapter, n: N(2), ability: Spell(effects: [Destroy(All([Type(Creature), Not(Supertype(Legendary))]))])), Named(word: Chapter, n: N(3), ability: Spell(effects: [LoseLife(who: Opponents, amount: Count(All([Type(Creature), In(Graveyard), OwnedBy(Slot("them"))])))]))])
+
+- all three
+me: Hill Giant; Isamaru, Hound of Konda
+opp: Memnite
+opp graveyard: Craw Wurm; Shock
+me hand: One Ring to Rule Them All
+cast One Ring to Rule Them All -> Hill Giant
+= Hill Giant is legendary
+= me library 27
+= opp library 27
+to my main
+= me board Hill Giant; Isamaru, Hound of Konda; One Ring to Rule Them All
+= opp board none
+to my main
+= opp life 18
+= me life 20

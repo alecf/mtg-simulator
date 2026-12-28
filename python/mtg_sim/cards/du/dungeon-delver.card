@@ -1,0 +1,25 @@
+// Dungeon Delver | 345b2fa6
+(name: "Dungeon Delver", mana_cost: "{1}{U}", supertypes: [Legendary], types: [Enchantment], subtypes: ["Background"], abilities: [Static(what: [Type(Creature), Commander, OwnedBy(You)], does: [Gain([TriggersAgain(of: [Type(Dungeon), OwnedBy(You)])])])])
+
+- rooms trigger twice
+me: Dungeon Delver; Hill Giant (commander)
+me hand: Veteran Dungeoneer
+cast Veteran Dungeoneer -> Tomb of Annihilation
+= me life 18
+= opp life 18
+
+- not without a commander
+me: Dungeon Delver; Hill Giant
+me hand: Veteran Dungeoneer
+cast Veteran Dungeoneer -> Tomb of Annihilation
+= me life 19
+
+- not the rooms of others, nor other abilities
+me: Dungeon Delver; Hill Giant (commander)
+me hand: Elvish Visionary
+opp hand: Veteran Dungeoneer
+cast Elvish Visionary
+= me library 29
+to opp main
+opp cast Veteran Dungeoneer -> Tomb of Annihilation
+= me life 19

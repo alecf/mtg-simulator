@@ -1,0 +1,14 @@
+// Rumbling Aftershocks | bdbc0254
+(name: "Rumbling Aftershocks", mana_cost: "{4}{R}", types: [Enchantment], abilities: [Triggered(when: Casts(who: You, what: [PaidFor("Kicker")]), body: (targets: [(what: [AnyTarget])], effects: [May(then: [Damage(to: Target(0), amount: TimesPaidFor("Kicker", Triggering))])]))])
+
+- once
+me: Rumbling Aftershocks
+me hand: Burst Lightning
+cast Burst Lightning -> Optional cost 2; opp; opp; yes
+= opp life 15
+
+- not kicked
+me: Rumbling Aftershocks
+me hand: Burst Lightning
+cast Burst Lightning -> opp
+= opp life 18

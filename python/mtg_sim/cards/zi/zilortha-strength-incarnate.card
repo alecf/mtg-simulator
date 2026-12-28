@@ -1,0 +1,32 @@
+// Zilortha, Strength Incarnate | ca232ee6
+(name: "Zilortha, Strength Incarnate", mana_cost: "{3}{R}{G}", supertypes: [Legendary], types: [Creature], subtypes: ["Dinosaur"], power: 7, toughness: 3, abilities: [Keyword(Trample), LethalByPower([Type(Creature), ControlledBy(You)])])
+
+- more damage than toughness, and less than power
+me: Zilortha, Strength Incarnate
+opp hand: Lightning Bolt; Lightning Bolt; Shock
+opp cast Lightning Bolt -> Zilortha, Strength Incarnate
+opp cast Lightning Bolt -> Zilortha, Strength Incarnate
+= Zilortha, Strength Incarnate damage 6
+opp cast Shock -> Zilortha, Strength Incarnate
+= me board none
+
+- a wall with no power, and one of the opponent
+me: Zilortha, Strength Incarnate; Wall of Stone
+opp: Wall of Wood
+me hand: Shock
+opp hand: Shock
+= me board Wall of Stone; Zilortha, Strength Incarnate
+opp cast Shock -> Wall of Stone
+= me board Zilortha, Strength Incarnate
+cast Shock -> Wall of Wood
+= opp board Wall of Wood
+
+- it leaves, and damage is measured by toughness again
+me: Zilortha, Strength Incarnate; Craw Wurm
+me hand: Murder
+opp hand: Lightning Bolt; Shock
+opp cast Lightning Bolt -> Craw Wurm
+opp cast Shock -> Craw Wurm
+= Craw Wurm damage 5
+cast Murder -> Zilortha, Strength Incarnate
+= me board none

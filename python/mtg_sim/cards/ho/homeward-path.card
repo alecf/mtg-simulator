@@ -1,0 +1,29 @@
+// Homeward Path | d905206a
+(name: "Homeward Path", types: [Land], abilities: [Activated(cost: [Tap], body: (effects: [AddMana([Colorless])])), Activated(cost: [Tap], body: (effects: [Note(what: All([Type(Creature)]), slot: "all"), ForEach(what: Players, slot: "they", do: [Lasting(what: Those(Slot("all"), [OwnedBy(Slot("they"))]), does: [Control(Slot("they"))], until: Forever)])]))])
+
+- all go home
+me: Homeward Path; Memnite
+me hand: Reanimate
+opp: Mind Stone
+opp graveyard: Hill Giant
+opp hand: Control Magic; Reanimate
+cast Reanimate -> Hill Giant
+= me board Homeward Path; Memnite; Hill Giant
+to opp main
+opp cast Control Magic -> Memnite
+to my main
+= me board Homeward Path; Hill Giant
+activate Homeward Path
+= me board Homeward Path; Memnite
+= opp board has Hill Giant
+to opp main
+to my main
+= me board Homeward Path; Memnite
+= opp board has Hill Giant
+
+- mana
+me: Homeward Path
+me lands: none
+me hand: Mind Stone; Sol Ring
+cast Sol Ring
+= me board Homeward Path; Sol Ring

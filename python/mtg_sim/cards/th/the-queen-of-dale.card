@@ -1,0 +1,16 @@
+// The Queen of Dale | 6dbbbf5a
+(name: "The Queen of Dale", mana_cost: "{1}{W}", supertypes: [Legendary], types: [Creature], subtypes: ["Human", "Noble"], power: 2, toughness: 1, abilities: [Triggered(when: Casts(who: Opponents, what: [Not(Type(Creature))]), provided: Compare(HowOften(when: Casts(who: TriggeringPlayer, what: [Not(Type(Creature))])), Eq, N(1)), body: (effects: [Act(act: Recruit)]))])
+
+- the first
+me: The Queen of Dale
+me hand: Mind Stone; Mind Stone; Shock
+start: opp main
+opp hand: Memnite; Shock; Shock
+cast Shock -> opp
+opp cast Memnite
+= me hand Mind Stone; Mind Stone
+opp cast Shock -> opp; Mind Stone
+= me board Human Soldier; The Queen of Dale
+= me hand Mind Stone; Wastes
+opp cast Shock -> opp
+= me board Human Soldier; The Queen of Dale

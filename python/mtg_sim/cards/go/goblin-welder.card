@@ -1,0 +1,35 @@
+// Goblin Welder | 76f6d399
+(name: "Goblin Welder", mana_cost: "{R}", types: [Creature], subtypes: ["Goblin", "Artificer"], power: 1, toughness: 1, abilities: [Activated(cost: [Tap], body: (targets: [(what: [Type(Artifact)]), (what: [In(Graveyard), Type(Artifact), OwnedBy(Controller(Target(0)))])], effects: [If(cond: AllOf([Is(Target(0), [Type(Artifact), In(Battlefield)]), Is(Target(1), [In(Graveyard)])]), then: [Sacrifice(who: Controller(Target(0)), what: [Among(Target(0))]), Move(what: Target(1), to: Battlefield, under: Owner, put_by: Owner(Slot("it")))])]))])
+
+- theirs
+me: Goblin Welder; Mind Stone
+me graveyard: Ornithopter
+opp: Myr Battlesphere; Hill Giant
+opp graveyard: Memnite; Shock
+activate Goblin Welder -> Myr Battlesphere
+= opp board Hill Giant; Memnite
+= opp graveyard Myr Battlesphere; Shock
+= me board Goblin Welder; Mind Stone
+
+- mine
+me: Goblin Welder; Memnite
+me graveyard: Myr Battlesphere
+opp: Mind Stone
+activate Goblin Welder
+= me board Goblin Welder; Myr; Myr; Myr; Myr; Myr Battlesphere
+= me graveyard Memnite
+
+- one of them is gone
+me: Goblin Welder; Memnite
+me graveyard: Mind Stone
+me hand: Shock
+activate Goblin Welder -> Memnite ...
+cast Shock -> Memnite
+= me graveyard Memnite; Mind Stone; Shock
+= me board Goblin Welder
+
+- a graveyard without any
+me: Goblin Welder; Memnite
+opp: Mind Stone
+opp graveyard: Shock
+= me cant activate Goblin Welder

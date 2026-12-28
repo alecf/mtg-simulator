@@ -1,0 +1,22 @@
+// Quarry Hauler | 01ce780f
+(name: "Quarry Hauler", mana_cost: "{3}{G}", types: [Creature], subtypes: ["Camel"], power: 4, toughness: 3, abilities: [Triggered(when: Moves(what: [This], to: Battlefield), body: (targets: [(what: [])], effects: [ForEachKind(of: Target(0), slot: "kind", do: [ChooseWord(from: Named(["put another", "remove one"]), slot: "way"), If(cond: Chose("way", "put another"), then: [PutCounters(kind: "=kind", on: Target(0))], or_else: [RemoveCounters(kind: "=kind", from: Target(0), count: N(1))])])]))])
+
+- each kind its own way
+me hand: Quarry Hauler
+opp: Hill Giant (+1/+1 2) (charge 1)
+cast Quarry Hauler -> Hill Giant; put another; remove one
+= Hill Giant +1/+1 3
+= Hill Giant charge 0
+
+- the other way round
+me hand: Quarry Hauler
+me: Mind Stone (charge 3) (time 1)
+cast Quarry Hauler -> Mind Stone; remove one; put another
+= Mind Stone charge 2
+= Mind Stone time 2
+
+- without counters
+me hand: Quarry Hauler
+me: Hill Giant
+cast Quarry Hauler -> Hill Giant
+= Hill Giant 3/3

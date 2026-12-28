@@ -1,0 +1,21 @@
+// Singularity Rupture | 0da10916
+(name: "Singularity Rupture", mana_cost: "{3}{U}{B}{B}", types: [Sorcery], abilities: [Spell(targets: [(what: [Player], min: N(0), max: Count(Players))], effects: [Destroy(All([Type(Creature)])), Mill(who: Target(0), count: Half(of: CardsIn(Library, Slot("them"))))])])
+
+- both
+me: Memnite
+opp: Hill Giant; Mind Stone
+me hand: Singularity Rupture
+opp library: Wastes
+cast Singularity Rupture -> opp; me
+= opp board Mind Stone
+= me board none
+= opp library 16
+= me library 15
+
+- nobody
+opp: Hill Giant
+me hand: Singularity Rupture
+cast Singularity Rupture -> none
+= opp board none
+= opp library 30
+= me library 30

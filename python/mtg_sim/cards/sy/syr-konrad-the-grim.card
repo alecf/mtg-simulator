@@ -1,0 +1,61 @@
+// Syr Konrad, the Grim | 8eda5695
+(name: "Syr Konrad, the Grim", mana_cost: "{3}{B}{B}", supertypes: [Legendary], types: [Creature], subtypes: ["Human", "Knight"], power: 5, toughness: 4, abilities: [Triggered(when: AnyOf([Moves(what: [Type(Creature), Other], from: Battlefield, to: Graveyard), Moves(what: [Type(Creature), Not(Token), Not(SpellCopy)], from: Library, to: Graveyard), Moves(what: [Type(Creature), Not(Token), Not(SpellCopy)], from: Hand, to: Graveyard), Moves(what: [Type(Creature), Not(Token), Not(SpellCopy)], from: Stack, to: Graveyard), Moves(what: [Type(Creature), Not(Token), Not(SpellCopy)], from: Exile, to: Graveyard), Moves(what: [Type(Creature), Not(Token), Not(SpellCopy)], from: Command, to: Graveyard), Moves(what: [Type(Creature), OwnedBy(You)], from: Graveyard)]), body: (effects: [Damage(to: Opponents, amount: N(1))])), Activated(cost: [Mana("{1}{B}")], body: (effects: [Mill(who: Players)]))])
+
+- creatures die
+me: Syr Konrad, the Grim; Memnite
+me hand: Shock; Shock; Shock
+opp: Goblin Piker; Mind Stone
+cast Shock -> Memnite
+= opp life 19
+= me life 20
+cast Shock -> Goblin Piker
+= opp life 18
+cast Shock -> me
+= opp life 18
+
+- himself
+me: Syr Konrad, the Grim
+me hand: Swords to Plowshares; Doom Blade; Reanimate
+opp: Hill Giant
+cast Swords to Plowshares -> Hill Giant
+= opp life 23
+
+- milled, discarded and countered
+me: Syr Konrad, the Grim; Grindstone
+me library: Shock; Memnite
+me hand: Mind Rot
+opp hand: Hill Giant; Island
+opp library: 2 Mind Stone; Memnite; Ornithopter
+activate Grindstone -> me
+= opp life 19
+cast Mind Rot -> opp
+= opp life 18
+activate Syr Konrad, the Grim
+= opp life 18
+
+- countered
+me: Syr Konrad, the Grim
+me hand: Counterspell
+opp hand: Memnite
+start: opp main
+opp cast Memnite ...
+cast Counterspell
+= opp life 19
+
+- out of my graveyard, not theirs
+me: Syr Konrad, the Grim
+me hand: Reanimate; Reanimate
+me graveyard: Memnite
+opp graveyard: Ornithopter
+cast Reanimate -> Memnite
+= opp life 19
+cast Reanimate
+= opp life 19
+
+- each player mills a card
+me: Syr Konrad, the Grim
+me library: Shock
+opp library: Shock
+activate Syr Konrad, the Grim
+= me graveyard Shock
+= opp graveyard Shock

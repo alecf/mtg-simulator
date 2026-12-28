@@ -1,0 +1,17 @@
+// Keeper of the Dead | 00f817cc
+(name: "Keeper of the Dead", mana_cost: "{B}{B}", types: [Creature], subtypes: ["Human", "Wizard"], power: 1, toughness: 2, abilities: [Activated(cost: [Mana("{B}"), Tap], body: (targets: [(what: [Opponent], as_chosen: [Opponent, Where(Compare(Sum([Count(All([In(Graveyard), Type(Creature), OwnedBy(Slot("candidate"))])), N(2)]), Le, Count(All([In(Graveyard), Type(Creature), OwnedBy(You)]))))]), (what: [Type(Creature), Not(Color(Black)), ControlledBy(Target(0))])], effects: [Destroy(Target(1))]))])
+
+- two more
+me: Keeper of the Dead; Memnite
+me graveyard: 3 Hill Giant
+opp graveyard: Hill Giant; 4 Shock
+opp: Hill Giant; Scathe Zombies
+activate Keeper of the Dead -> opp; Hill Giant
+= opp board Scathe Zombies
+
+- only one more
+me: Keeper of the Dead
+me graveyard: 2 Hill Giant; Shock
+opp graveyard: Hill Giant
+opp: Hill Giant
+= me cant activate Keeper of the Dead

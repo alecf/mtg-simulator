@@ -4,9 +4,12 @@
 hash = "a112e791dd17"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::holds",
   "crates/engine/src/casual.rs::must_stay",
   "crates/engine/src/event.rs",
+  "crates/engine/src/event.rs::maker",
   "crates/engine/src/observe.rs",
+  "crates/engine/src/state.rs::cast_with",
   "crates/engine/src/state.rs::new",
 ]
 tests = [
@@ -42,7 +45,9 @@ code = [
   "crates/engine/src/state.rs::works_in",
 ]
 tests = [
+  "crates/cards/tests/rules/more_ways.rs::an_emblem_that_knows_what_is_exiled_later",
   "crates/cards/tests/rules/planeswalkers.rs::an_emblem",
+  "crates/cards/tests/rules/wanted_last.rs::an_emblem_knows_the_word",
 ]
 
 ["114.5"]

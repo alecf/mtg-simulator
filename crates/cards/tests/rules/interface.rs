@@ -268,3 +268,46 @@ fn rearranging_known_cards() {
     s.activate_nth("Gate", 1).resolve();
     assert_eq!((known(&s, A), known(&s, B)), (2, 0));
 }
+
+/// "Put any of them back in any order and exile the rest": those put back are
+/// other objects from then on, and stay where they are.
+// [CR 401.4]
+#[test]
+fn the_rest_after_some_were_put_back() {
+    let card = r#"[(name: "Gate", types: [Artifact], abilities: [
+        Activated(cost: [Mana("{0}")], body: (effects: [
+            Note(what: Top(count: N(3)), slot: "it"),
+            Note(what: Top(count: N(1)), slot: "one"),
+            Arrange(Slot("one")),
+            Move(what: Those(Slot("it"), [Not(Among(Slot("one")))]), to: Exile),
+        ])),
+    ])]"#;
+    let mut s = Scenario::new()
+        .define(card)
+        .battlefield(A, "Gate")
+        .library(A, "Hill Giant; Gray Ogre; Forest")
+        .start(A, Step::PrecombatMain);
+    s.activate("Gate").resolve();
+    assert_eq!(s.names(A, Zone::Library), ["Hill Giant"]);
+    let mut rest = s.names(A, Zone::Exile);
+    rest.sort();
+    assert_eq!(rest, ["Forest", "Gray Ogre"]);
+}
+
+/// A target that has left is still known as it last was, as long as something on the stack has it.
+// [CR 113.7a, 608.2b]
+#[test]
+fn a_target_that_is_gone_has_a_name() {
+    let mut s = Scenario::new()
+        .hand(A, "2 Lightning Bolt")
+        .battlefield(A, "2 Mountain")
+        .battlefield(B, "Memnite")
+        .start(A, Step::PrecombatMain);
+    s.cast_at(A, "Lightning Bolt", "Memnite").cast_at(A, "Lightning Bolt", "Memnite");
+    assert!(s.game.abilities_behind(B).gone.is_empty());
+    s.resolve();
+    let gone = |p| s.game.abilities_behind(p).gone.into_values().map(|c| c.name.to_string());
+    for p in [A, B] {
+        assert_eq!(gone(p).collect::<Vec<_>>(), ["Memnite"]);
+    }
+}

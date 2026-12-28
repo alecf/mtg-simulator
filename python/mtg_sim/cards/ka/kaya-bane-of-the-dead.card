@@ -1,0 +1,24 @@
+// Kaya, Bane of the Dead | 847652ca
+// despite: it asks for no target itself
+(name: "Kaya, Bane of the Dead", mana_cost: "{3}{W/B}{W/B}{W/B}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Kaya"], loyalty: 7, abilities: [TargetAsThough(what: [Opponent], lacks: Hexproof), TargetAsThough(what: [ControlledBy(Opponents)], lacks: Hexproof), Activated(cost: [Loyalty(N(-3))], body: (targets: [(what: [Type(Creature)])], effects: [Move(what: Target(0), to: Exile)]))])
+
+- nothing is safe
+me: Kaya, Bane of the Dead (loyalty 7)
+me hand: Shock; Murder
+opp: Leyline of Sanctity; Slippery Bogle
+= cast Shock targets me; opp; Kaya, Bane of the Dead; Slippery Bogle
+cast Murder -> Slippery Bogle
+= opp graveyard Slippery Bogle
+
+- not without her, and not for them
+me: Leyline of Sanctity; Slippery Bogle
+opp: Kaya, Bane of the Dead (loyalty 7)
+opp hand: Shock
+start: opp main
+= opp cast Shock targets me; opp; Kaya, Bane of the Dead; Slippery Bogle
+
+- hers alone
+me: Slippery Bogle
+me hand: Shock
+opp: Kaya, Bane of the Dead (loyalty 7); Leyline of Sanctity; Hill Giant
+= cast Shock targets me; Kaya, Bane of the Dead; Hill Giant; Slippery Bogle

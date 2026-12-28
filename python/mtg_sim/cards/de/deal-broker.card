@@ -1,0 +1,11 @@
+// Deal Broker | 3942278e
+(name: "Deal Broker", mana_cost: "{3}", types: [Artifact, Creature], subtypes: ["Construct"], power: 2, toughness: 3, abilities: [Activated(cost: [Tap], body: (effects: [Draw(who: You), Discard(who: You, slot: "it")]))])
+
+- draw, then discard
+me: Deal Broker
+me hand: Shock
+me library: Hill Giant; Opt
+activate Deal Broker -> Hill Giant
+= me hand Shock
+= me graveyard Hill Giant
+= Deal Broker tapped

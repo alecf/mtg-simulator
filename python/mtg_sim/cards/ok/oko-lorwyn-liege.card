@@ -1,0 +1,26 @@
+// Oko, Lorwyn Liege | 53d3a117
+(name: "Oko, Lorwyn Liege", mana_cost: "{2}{U}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Oko"], loyalty: 3, abilities: [Triggered(when: MainPhase(whose: You, nth: 1), body: (effects: [MayPay(cost: [Mana("{G}")], then: [Transform(This)])])), Activated(cost: [Loyalty(N(2))], body: (targets: [(what: [Type(Creature)], min: N(0))], effects: [Lasting(what: Target(0), does: [EverySubtype(Creature)], until: Forever)])), Activated(cost: [Loyalty(N(1))], body: (targets: [(what: [Type(Creature)])], effects: [Lasting(what: Target(0), does: [Boost(power: N(-2))], until: NextTurn(You))]))], other: Back(name: "Oko, Shadowmoor Scion", color_indicator: [Green], supertypes: [Legendary], types: [Planeswalker], subtypes: ["Oko"], loyalty: 3, abilities: [Triggered(when: MainPhase(whose: You, nth: 1), body: (effects: [MayPay(cost: [Mana("{U}")], then: [Transform(This)])])), Activated(cost: [Loyalty(N(-1))], body: (effects: [Mill(who: You, count: N(3), slot: "then 1"), Choose(from: [OneOf([In(Graveyard), In(Exile)]), Among(Slot("then 1")), Not(OneOf([Type(Instant), Type(Sorcery)]))], min: N(0), slot: "it"), Move(what: Slot("it"), to: Hand)])), Activated(cost: [Loyalty(N(-3))], body: (effects: [Create(count: N(2), token: New(colors: [Green], types: [Creature], subtypes: ["Elk"], power: N(3), toughness: N(3)))])), Activated(cost: [Loyalty(N(-6))], body: (effects: [ChooseWord(from: Any(CreatureType), slot: "type"), Emblem(abilities: [Static(what: [Type(Creature), ControlledBy(You), Chosen("type")], does: [Boost(power: N(3), toughness: N(3)), Gain([Keyword(Vigilance), Keyword(Hexproof)])])])]))]))
+
+- Giants for good
+me lands: 4 Forest
+me: Oko, Lorwyn Liege (transformed) (loyalty 6); Hill Giant; Craw Wurm
+opp: Bonebreaker Giant
+resolve
+activate Oko, Shadowmoor Scion #3 -> Giant
+= me board Hill Giant; Craw Wurm
+= Hill Giant 6/6
+= Hill Giant has vigilance
+= Hill Giant has hexproof
+= Craw Wurm 6/4
+= Bonebreaker Giant 4/4
+to opp main
+= Hill Giant 6/6
+
+- milled into exile
+me lands: 4 Forest
+me: Oko, Lorwyn Liege (transformed) (loyalty 6); Rest in Peace
+me library: Shock; Hill Giant; Shock
+resolve
+activate Oko, Shadowmoor Scion #1 -> Hill Giant
+= me hand Hill Giant
+= me exile 2 Shock

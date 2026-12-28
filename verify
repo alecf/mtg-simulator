@@ -35,6 +35,7 @@ KEPT_VERSIONS = 8
 OUTSIDE = re.compile(r"\b(env|fs|net|process|time)::|\bFile::|\bstd(in|io)\b|\bInstant::|\bSystemTime\b")
 # The places that may: they are accounted for below.
 MAY_LOOK_OUTSIDE = {"crates/sim/src/check.rs": None, "crates/sim/examples/speed.rs": None,
+                    "crates/sim/examples/library.rs": None,
                     "crates/sim/tests/agents.rs": 'std::env::var("MTG_QUICK")',
                     "crates/sim/tests/properties.rs": 'std::env::var("MTG_QUICK")'}
 
@@ -95,9 +96,9 @@ def run(name, cmd, key=None, better=None, **env):
     return ok
 
 
-def together(*chains):
-    """Run chains of checks concurrently and join their results."""
-    with ThreadPoolExecutor(len(chains)) as pool:
+def together(*chains, at_once=None):
+    """Run chains of checks concurrently, all or so many `at_once`, and join their results."""
+    with ThreadPoolExecutor(at_once or len(chains)) as pool:
         return [ok for future in [pool.submit(c) for c in chains] for ok in future.result()]
 
 
@@ -197,13 +198,26 @@ def python_tests(uv, code, quick):
     data = set(files("python/mtg_sim/cards/**/*", "python/mtg_sim/library.ron"))
     # For the tests that name them.
     more = {"examples": "python/examples/**/*", "mtg_playtest": "python/mtg_[pc]*/**/*",  # It uses the other one.
-            "mtg_cards": "python/mtg_cards/**/*", "test_library import": "python/tests/test_library.py"}
+            "mtg_cards": "python/mtg_cards/**/*"}
+
+    def said(test):
+        """What a file of tests says, and the other files in its folder that it imports, by path."""
+        found, todo = {}, [test]
+        while todo:
+            path = todo.pop()
+            if path not in found and path.exists():
+                found[path] = path.read_text()
+                named = re.findall(r"^\s*(?:from|import) (\w+)", found[path], re.M)
+                todo += [test.with_name(f"{name}.py") for name in named]
+        return found
 
     def one(test):
+        says = said(test)
+        text = "\n".join(says.values())
         module = files("python/mtg_sim/*.so", "python/mtg_sim/*.pyd")
         inputs = files("python/mtg_sim/**/*", "pyproject.toml", "uv.lock", "rules/opened.py",
                        ".venv/pyvenv.cfg", "python/**/conftest.py", "conftest.py",
-                       *(d for word, d in more.items() if word in test.read_text())) + [test]
+                       *(d for word, d in more.items() if word in text), *(f"python/tests/{p.name}" for p in says))
         env = {}
         if test.stem in alone:
             inputs = [p for p in inputs if p not in data]
@@ -211,6 +225,8 @@ def python_tests(uv, code, quick):
         cmd = [*uv, "pytest", "-q", "-p", "opened", str(test.relative_to(ROOT))]
         reads = os.pathsep.join(map(str, inputs))
         key = code and digest(code, *installed, *(p for p in inputs if p not in module))
+        if key and "node" in text and (node := shutil.which("node")):
+            key = digest(key, subprocess.run([node, "--version"], capture_output=True, check=True).stdout)
         better = None
         if quick and "MTG_QUICK" in test.read_text():
             env["MTG_QUICK"] = "1"
@@ -218,7 +234,9 @@ def python_tests(uv, code, quick):
         return [run(f"python tests: {test.stem}", cmd, key, better,
                     PYTHONPATH=str(ROOT / "rules"), MTG_INPUTS=reads, **env)]
 
-    return together(*(lambda t=t: one(t) for t in files("python/tests/test_*.py")))
+    # Many hold the whole library, up to a gigabyte each. Those that take longest begin first.
+    tests = sorted(files("python/tests/test_*.py"), key=lambda t: (t.stem not in alone, t.stem != "test_playtest"))
+    return together(*(lambda t=t: one(t) for t in tests), at_once=min(6, os.cpu_count() or 1))
 
 
 def cards(uv, code):

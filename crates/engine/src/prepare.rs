@@ -20,9 +20,9 @@ impl Game {
         let o = self.present(obj).filter(|o| o.zone == Zone::Battlefield);
         o.is_some_and(|o| o.prepared.is_none()) && self.prepare_spell(obj).is_some()
     }
-    /// Create the copies for what has just become prepared, or has phased in prepared.
-    /// [CR 723.3a, 723.3c]
-    pub(crate) fn copy_prepare_spells(&mut self, events: &[Event]) {
+    /// Create the copies for what has just become prepared, or has phased in prepared. Returns
+    /// whether there are any. [CR 723.3a, 723.3c]
+    pub(crate) fn copy_prepare_spells(&mut self, events: &[Event]) -> bool {
         let may = |e: &Event| {
             matches!(
                 e,
@@ -33,10 +33,11 @@ impl Game {
             )
         };
         if !events.iter().any(may) {
-            return;
+            return false;
         }
         let new = |o: &&ObjId| self.obj(**o).prepared == Some(None);
         let new: Vec<_> = self.battlefield.iter().filter(new).copied().collect();
+        let any = !new.is_empty();
         for obj in new {
             let spell = self.prepare_spell(obj).cloned();
             let copy = spell.map(|c| {
@@ -49,6 +50,7 @@ impl Game {
             });
             self.objects.get_mut(obj).prepared = copy.map(Some);
         }
+        any
     }
     /// What the prepared permanent of each such copy is, while it is prepared.
     fn prepared_with(&self) -> impl Iterator<Item = (ObjId, ObjId)> {
@@ -66,7 +68,9 @@ impl Game {
     }
     /// What was prepared with this spell isn't any more, now that it has been cast. [CR 723.3c]
     pub(crate) fn use_up(&mut self, spell: ObjId) {
-        let was = |c: ObjId| self.obj(c).departed.as_ref().is_some_and(|d| d.became == Some(spell));
+        // A copy that has left exile in another way may be forgotten by now.
+        let left = |c: ObjId| self.objects.get(c)?.departed.as_ref();
+        let was = |c: ObjId| left(c).is_some_and(|d| d.became == Some(spell));
         let done: Vec<_> = self.prepared_with().filter(|(_, c)| was(*c)).map(|(o, _)| o).collect();
         for obj in done {
             self.objects.get_mut(obj).prepared = None;

@@ -1,0 +1,50 @@
+// Nissa of Shadowed Boughs | 4a85ee40
+(name: "Nissa of Shadowed Boughs", mana_cost: "{2}{B}{G}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Nissa"], loyalty: 4, abilities: [Triggered(when: Moves(what: [Type(Land), ControlledBy(You)], to: Battlefield), body: (effects: [PutCounters(kind: "loyalty", on: This)])), Activated(cost: [Loyalty(N(1))], body: (targets: [(what: [Type(Land), ControlledBy(You)])], effects: [Untap(Target(0)), May(then: [Lasting(what: Target(0), does: [CardTypes(types: [Creature], keep: true), Subtypes(types: ["Elemental"], keep: true), Base(power: N(3), toughness: N(3)), Gain([Keyword(Haste), Keyword(Menace)])])])])), Activated(cost: [Loyalty(N(-5))], body: (effects: [Choose(from: [Type(Creature), OneOf([In(Hand), In(Graveyard)]), OwnedBy(You), ManaValue(Le, Count(All([Type(Land), ControlledBy(You)])))], min: N(0), slot: "it"), Move(what: Slot("it"), to: Battlefield, counters: [("+1/+1", N(2))])]))])
+
+- a land fights
+me: Nissa of Shadowed Boughs (loyalty 4); Evolving Wilds (tapped)
+activate Nissa of Shadowed Boughs #1 -> Evolving Wilds; yes
+= Evolving Wilds untapped
+= Evolving Wilds 3/3
+= Evolving Wilds is Elemental
+= Evolving Wilds is land
+= Evolving Wilds has haste
+= Evolving Wilds has menace
+= Nissa of Shadowed Boughs loyalty 5
+to opp main
+= Evolving Wilds isnt creature
+
+- it needn't
+me: Nissa of Shadowed Boughs (loyalty 4); Evolving Wilds (tapped)
+activate Nissa of Shadowed Boughs #1 -> Evolving Wilds; no
+= Evolving Wilds untapped
+= Evolving Wilds isnt creature
+
+- out of the graveyard
+me: Nissa of Shadowed Boughs (loyalty 6)
+me lands: 4 Forest
+me hand: Craw Wurm; Shock
+me graveyard: Hill Giant
+opp graveyard: Runeclaw Bear
+activate Nissa of Shadowed Boughs #2 -> Hill Giant
+= me board Nissa of Shadowed Boughs; Hill Giant
+= Hill Giant 5/5
+= Nissa of Shadowed Boughs loyalty 1
+
+- out of the hand, or not at all
+me: Nissa of Shadowed Boughs (loyalty 6)
+me hand: Craw Wurm
+activate Nissa of Shadowed Boughs #2 -> none
+= me hand Craw Wurm
+
+- out of the hand
+me: Nissa of Shadowed Boughs (loyalty 6)
+me hand: Craw Wurm
+activate Nissa of Shadowed Boughs #2 -> Craw Wurm
+= Craw Wurm 8/6
+
+- still a Dryad
+me: Nissa of Shadowed Boughs (loyalty 4); Dryad Arbor (tapped)
+activate Nissa of Shadowed Boughs #1 -> Dryad Arbor; yes
+= Dryad Arbor is Dryad
+= Dryad Arbor is Elemental

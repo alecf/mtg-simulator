@@ -1,0 +1,24 @@
+// Ashiok, Nightmare Muse | 9f7976ff
+// despite: three spells are cast by three effects, and CastFree is a may
+(name: "Ashiok, Nightmare Muse", mana_cost: "{3}{U}{B}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Ashiok"], loyalty: 5, abilities: [Activated(cost: [Loyalty(N(1))], body: (effects: [Create(token: New(colors: [Blue, Black], types: [Creature], subtypes: ["Nightmare"], power: N(2), toughness: N(3), abilities: [Triggered(when: AnyOf([Attacks(what: [This]), Blocks(what: [This])]), body: (effects: [Move(what: Top(of: Opponents, count: N(2)), to: Exile, slot: "it")]))]))])), Activated(cost: [Loyalty(N(-3))], body: (targets: [(what: [Not(Type(Land))])], effects: [Move(what: Target(0), to: Hand, slot: "it"), Choose(who: Owner(Target(0)), from: [In(Hand), OwnedBy(Owner(Target(0)))], slot: "card"), Move(what: Slot("card"), to: Exile)])), Activated(cost: [Loyalty(N(-7))], body: (effects: [CastFree(what: All([In(Exile), Not(FaceDown), OwnedBy(Opponents)])), CastFree(what: All([In(Exile), Not(FaceDown), OwnedBy(Opponents)])), CastFree(what: All([In(Exile), Not(FaceDown), OwnedBy(Opponents)]))]))])
+
+- back, and one card away
+me: Ashiok, Nightmare Muse (loyalty 5)
+opp: Hill Giant; Mind Stone
+opp hand: Shock
+activate Ashiok, Nightmare Muse #2 -> Hill Giant; Shock
+= opp hand Hill Giant
+= opp exile Shock
+= opp board Mind Stone
+= Ashiok, Nightmare Muse loyalty 2
+
+- three spells of theirs
+me: Ashiok, Nightmare Muse (loyalty 8)
+me lands: 1 Island
+me exile: Shock
+opp exile: 4 Lava Spike; Hill Giant; Island
+activate Ashiok, Nightmare Muse #3 -> Lava Spike; opp; Hill Giant; Lava Spike; opp
+= opp life 14
+= me board Ashiok, Nightmare Muse; Hill Giant
+= opp exile 2 Lava Spike; Island
+= Ashiok, Nightmare Muse loyalty 1

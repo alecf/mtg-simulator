@@ -15,6 +15,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/tokens.rs::a_token_each_turn",
   "crates/cards/tests/rules/tokens.rs::creating_tokens",
+  "crates/cards/tests/rules/wanted.rs::what_made_a_token",
 ]
 
 ["111.2"]
@@ -22,22 +23,32 @@ hash = "1e8d6b6914a5"
 status = "implemented"
 code = [
   "crates/engine/src/event.rs::apply",
+  "crates/engine/src/event.rs::maker",
+  "crates/engine/src/observe.rs",
   "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/state.rs::cast_with",
 ]
 tests = [
   "crates/cards/tests/rules/entering.rs::gathered_tokens",
   "crates/cards/tests/rules/fine_points.rs::who_chooses_among_replacement_effects",
+  "crates/cards/tests/rules/more_ways.rs::as_many_for_each_player_as_they_have",
+  "crates/cards/tests/rules/most_played.rs::a_copy_of_each_for_its_controller",
   "crates/cards/tests/rules/multiplayer.rs::genesis_chamber",
   "crates/cards/tests/rules/tokens.rs::an_opponent_creates_tokens",
   "crates/cards/tests/rules/tokens.rs::creating_tokens",
+  "crates/cards/tests/rules/wanted.rs::what_made_a_token",
+  "python/tests/test_rules_statics_players.py::test_other_tokens_the_first_time",
 ]
 
 ["111.3"]
 hash = "8f50a57e4f10"
 status = "implemented"
 code = [
+  "crates/engine/src/observe.rs",
   "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/resolve.rs::tokens_of",
   "crates/engine/src/token.rs",
+  "crates/engine/src/token.rs::can_differ",
 ]
 tests = [
   "crates/cards/tests/rules/examples.rs::a_saproling",
@@ -52,12 +63,13 @@ examples = [
 hash = "f1c7495fb2a4"
 status = "implemented"
 code = [
-  "crates/engine/src/token.rs",
+  "crates/engine/src/token.rs::can_differ",
 ]
 tests = [
   "crates/cards/tests/rules/examples.rs::the_names_of_tokens",
   "crates/cards/tests/rules/tokens.rs::a_token_each_turn",
   "crates/cards/tests/rules/tokens.rs::creating_tokens",
+  "crates/cards/tests/rules/tokens_that_know.rs::a_token_with_the_abilities_of_a_card",
   "crates/cards/tests/rules/x.rs::a_legendary_token",
 ]
 examples = [
@@ -94,8 +106,12 @@ hash = "8e33434f8ef8"
 status = "implemented"
 code = [
   "crates/engine/src/frame.rs::state_based_actions",
+  "crates/engine/src/replace.rs::apply_to",
+  "crates/engine/src/resolve.rs::cards_from_top",
 ]
 tests = [
+  "crates/cards/tests/rules/more_ways.rs::tokens_on_top_of_a_library",
+  "crates/cards/tests/rules/small_words.rs::tokens_are_exiled_instead",
   "crates/cards/tests/rules/tokens.rs::a_token_dies",
   "crates/cards/tests/rules/unnoticed.rs::a_token_is_no_card",
   "crates/cards/tests/rules/variant_corners.rs::anteing_a_token",
@@ -107,8 +123,10 @@ status = "implemented"
 code = [
   "crates/engine/src/event.rs::enters",
   "crates/engine/src/event.rs::move_object",
+  "crates/engine/src/resolve.rs::cards_from_top",
 ]
 tests = [
+  "crates/cards/tests/rules/more_ways.rs::tokens_on_top_of_a_library",
   "crates/cards/tests/rules/mutating.rs::merging_with_a_token",
   "crates/cards/tests/rules/tokens.rs::a_token_does_not_come_back",
   "crates/cards/tests/rules/tokens.rs::a_token_that_would_enter_specially_does_not_come_back",
@@ -118,7 +136,7 @@ tests = [
 hash = "a5696b9dabcd"
 status = "implemented"
 code = [
-  "crates/engine/src/token.rs",
+  "crates/engine/src/token.rs::can_differ",
 ]
 tests = [
   "crates/cards/tests/rules/x.rs::a_legendary_token",
@@ -129,14 +147,16 @@ hash = "ae7feec8f8a6"
 status = "definitional"
 note = "Introduces the predefined tokens listed in 111.10a-111.10x."
 code = [
+  "crates/engine/src/resolve.rs::tokens_of",
   "crates/engine/src/token.rs",
+  "crates/engine/src/token.rs::can_differ",
 ]
 
 ["111.10a"]
 hash = "1788f9cbc7c3"
 status = "implemented"
 code = [
-  "crates/engine/src/token.rs",
+  "crates/engine/src/token.rs::can_differ",
 ]
 tests = [
   "crates/cards/tests/rules/tokens.rs::treasure_food_and_gold",
@@ -146,7 +166,7 @@ tests = [
 hash = "d6dc532cdfcf"
 status = "implemented"
 code = [
-  "crates/engine/src/token.rs",
+  "crates/engine/src/token.rs::can_differ",
 ]
 tests = [
   "crates/cards/tests/rules/tokens.rs::treasure_food_and_gold",
@@ -156,7 +176,7 @@ tests = [
 hash = "4452fb78083d"
 status = "implemented"
 code = [
-  "crates/engine/src/token.rs",
+  "crates/engine/src/token.rs::can_differ",
 ]
 tests = [
   "crates/cards/tests/rules/tokens.rs::treasure_food_and_gold",
@@ -166,7 +186,7 @@ tests = [
 hash = "5568cc719c7b"
 status = "implemented"
 code = [
-  "crates/engine/src/token.rs",
+  "crates/engine/src/token.rs::can_differ",
 ]
 tests = [
   "crates/cards/tests/rules/tokens.rs::an_opponent_creates_tokens",
@@ -176,7 +196,7 @@ tests = [
 hash = "2f95efd35cba"
 status = "implemented"
 code = [
-  "crates/engine/src/token.rs",
+  "crates/engine/src/token.rs::can_differ",
 ]
 tests = [
   "crates/cards/tests/rules/actions.rs::niko_light_of_hope",
@@ -186,7 +206,7 @@ tests = [
 hash = "4e3b8f05782c"
 status = "implemented"
 code = [
-  "crates/engine/src/token.rs",
+  "crates/engine/src/token.rs::can_differ",
 ]
 tests = [
   "crates/cards/tests/rules/tokens.rs::clue_and_blood",
@@ -196,7 +216,7 @@ tests = [
 hash = "9f32e88c21bf"
 status = "implemented"
 code = [
-  "crates/engine/src/token.rs",
+  "crates/engine/src/token.rs::can_differ",
 ]
 tests = [
   "crates/cards/tests/rules/tokens.rs::clue_and_blood",
@@ -206,7 +226,7 @@ tests = [
 hash = "0365c016709e"
 status = "implemented"
 code = [
-  "crates/engine/src/token.rs",
+  "crates/engine/src/token.rs::can_differ",
   "crates/engine/src/token.rs::def",
 ]
 tests = [
@@ -217,7 +237,7 @@ tests = [
 hash = "95684cb3ab47"
 status = "implemented"
 code = [
-  "crates/engine/src/token.rs",
+  "crates/engine/src/token.rs::can_differ",
 ]
 tests = [
   "crates/cards/tests/rules/halves.rs::incubate",
@@ -227,7 +247,7 @@ tests = [
 hash = "a50fbcd043b6"
 status = "implemented"
 code = [
-  "crates/engine/src/token.rs",
+  "crates/engine/src/token.rs::can_differ",
   "crates/engine/src/token.rs::def",
 ]
 tests = [
@@ -239,7 +259,7 @@ tests = [
 hash = "ca8e704df3cb"
 status = "implemented"
 code = [
-  "crates/engine/src/token.rs",
+  "crates/engine/src/token.rs::can_differ",
   "crates/engine/src/token.rs::def",
 ]
 tests = [
@@ -250,7 +270,7 @@ tests = [
 hash = "be9c4bfcf34f"
 status = "implemented"
 code = [
-  "crates/engine/src/token.rs",
+  "crates/engine/src/token.rs::can_differ",
 ]
 tests = [
   "crates/cards/tests/rules/odds.rs::a_royal_role",
@@ -260,7 +280,7 @@ tests = [
 hash = "766122344822"
 status = "implemented"
 code = [
-  "crates/engine/src/token.rs",
+  "crates/engine/src/token.rs::can_differ",
 ]
 tests = [
   "crates/cards/tests/rules/actions.rs::unassuming_sage",
@@ -270,7 +290,7 @@ tests = [
 hash = "2c481d0901ec"
 status = "implemented"
 code = [
-  "crates/engine/src/token.rs",
+  "crates/engine/src/token.rs::can_differ",
   "crates/engine/src/token.rs::def",
 ]
 tests = [
@@ -281,7 +301,7 @@ tests = [
 hash = "2225a77c8b6d"
 status = "implemented"
 code = [
-  "crates/engine/src/token.rs",
+  "crates/engine/src/token.rs::can_differ",
   "crates/engine/src/token.rs::def",
 ]
 tests = [
@@ -292,7 +312,7 @@ tests = [
 hash = "95cec8c91b89"
 status = "implemented"
 code = [
-  "crates/engine/src/token.rs",
+  "crates/engine/src/token.rs::can_differ",
   "crates/engine/src/token.rs::def",
 ]
 tests = [
@@ -303,7 +323,7 @@ tests = [
 hash = "e2001fc4068b"
 status = "implemented"
 code = [
-  "crates/engine/src/token.rs",
+  "crates/engine/src/token.rs::can_differ",
 ]
 tests = [
   "crates/cards/tests/rules/actions.rs::a_map",
@@ -313,7 +333,7 @@ tests = [
 hash = "715fbb3d8d60"
 status = "implemented"
 code = [
-  "crates/engine/src/token.rs",
+  "crates/engine/src/token.rs::can_differ",
   "crates/engine/src/token.rs::def",
 ]
 tests = [
@@ -325,7 +345,7 @@ tests = [
 hash = "2ca8f2b15d51"
 status = "implemented"
 code = [
-  "crates/engine/src/token.rs",
+  "crates/engine/src/token.rs::can_differ",
 ]
 tests = [
   "crates/cards/tests/rules/tokens.rs::lander",
@@ -335,7 +355,7 @@ tests = [
 hash = "0e3d00671ded"
 status = "implemented"
 code = [
-  "crates/engine/src/token.rs",
+  "crates/engine/src/token.rs::can_differ",
 ]
 tests = [
   "crates/cards/tests/rules/tokens.rs::mutagen",
@@ -345,7 +365,7 @@ tests = [
 hash = "ffa49c4882b9"
 status = "implemented"
 code = [
-  "crates/engine/src/token.rs",
+  "crates/engine/src/token.rs::can_differ",
   "crates/engine/src/token.rs::def",
 ]
 tests = [
@@ -356,7 +376,7 @@ tests = [
 hash = "fb472003d480"
 status = "implemented"
 code = [
-  "crates/engine/src/token.rs",
+  "crates/engine/src/token.rs::can_differ",
 ]
 tests = [
   "crates/cards/tests/rules/tokens.rs::heartwood_tokens_enter_tapped",
@@ -367,6 +387,7 @@ hash = "1ef1391efbf1"
 status = "implemented"
 code = [
   "crates/engine/src/names.rs::oracle",
+  "crates/engine/src/resolve.rs::tokens_of",
   "crates/engine/src/token.rs",
 ]
 tests = [

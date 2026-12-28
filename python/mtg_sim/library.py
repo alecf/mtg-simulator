@@ -10,8 +10,11 @@ every game can have them.
 
 from __future__ import annotations
 
+import contextlib
+import hashlib
 import os
 import re
+import time
 import unicodedata
 import warnings
 from collections.abc import Iterator, Mapping
@@ -26,6 +29,8 @@ HEADER = """\
 // Made from Oracle text by `mtg_cards`, not by hand, and kept by `mtg_sim.library`.
 // To have a card made again, delete its line. To write it by hand, see `cards/`: that one comes first.
 """
+#: In seconds, after which `mark` is made again.
+MARKS_AGE = 30 * 24 * 60 * 60
 NAME = re.compile(r'\(name: "((?:[^"\\]|\\.)*)"')
 
 #: Those of `library.ron` that could be used, with their definitions.
@@ -123,6 +128,12 @@ def definition_in(path: Path) -> str | None:
     return None
 
 
+def waiting(folder: Path | None = None) -> set[str]:
+    """Those whose file says what the engine lacks: there is no right definition of them yet."""
+    without = (p for p in files(folder) if definition_in(p) is None)
+    return {parse_card(p.read_text(encoding="utf-8")).name for p in without}
+
+
 def read(path: Path) -> dict[str, str]:
     """The definitions in a file like `library.ron`."""
     if not path.exists():
@@ -150,10 +161,35 @@ def add(found: Mapping[str, str], to: dict[str, str], where: str) -> None:
                 warnings.warn(f"{name} in {where} can't be used: {e}", stacklevel=3)
 
 
+def mark(text: str) -> Path:
+    """An empty file that is there if this engine could read all of this text before."""
+    engine = Path(_native.__file__).stat()
+    of = hashlib.sha256(f"{engine.st_size} {engine.st_mtime_ns} {text}".encode()).hexdigest()
+    base = os.environ.get("XDG_CACHE_HOME")
+    return (Path(base) if base else Path.home() / ".cache") / "mtg-playtest" / "checked" / of
+
+
 def load(path: Path | None = None) -> None:
-    """Add the cards of a file like `library.ron`."""
+    """Add the cards of a file like `library.ron`. Nearly every program needs only a few of them, so the engine
+    reads each of them when a deck has it. Only after a change it goes through all of them once."""
     path = path or PATH
-    add(read(path), cards, path.name)
+    if not path.exists():
+        return
+    text = path.read_text(encoding="utf-8")
+    checked = mark(text)
+    # A mark that is lost, or can't be made, only means more work.
+    known = os.path.exists(checked)
+    found, wrong = _native.add_library(text, known)
+    cards.update(found)
+    for name, why in wrong:  # The format has changed since.
+        warnings.warn(f"{name} in {path.name} can't be used: {why}", stacklevel=2)
+    if not wrong and not known:
+        with contextlib.suppress(OSError):
+            checked.parent.mkdir(parents=True, exist_ok=True)
+            for old in checked.parent.iterdir():
+                if time.time() - old.stat().st_mtime > MARKS_AGE:
+                    old.unlink()
+            checked.touch()
 
 
 def load_written(folder: Path | None = None) -> None:
@@ -171,7 +207,11 @@ def keep(new: Mapping[str, str], path: Path | None = None) -> None:
     cards.update(new)
     path = path or PATH
     # Another program may have added some.
-    every = read(path) | dict(new)
+    write(read(path) | dict(new), path)
+
+
+def write(every: Mapping[str, str], path: Path | None = None) -> None:
+    path = path or PATH
     part = path.with_suffix(f".{os.getpid()}")
     lines = [f"{every[n]},\n" for n in sorted(every)]
     part.write_text(HEADER + "[\n" + "".join(lines) + "]\n", encoding="utf-8")

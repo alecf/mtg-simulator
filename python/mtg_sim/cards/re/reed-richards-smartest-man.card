@@ -1,0 +1,44 @@
+// Reed Richards, Smartest Man | cd180363
+(name: "Reed Richards, Smartest Man", mana_cost: "{5}{U}", supertypes: [Legendary], types: [Creature], subtypes: ["Human", "Scientist", "Hero"], power: 2, toughness: 4, abilities: [Keyword(Reach), HandSize(who: You, to: Unlimited), Replace(would: Draw(who: You, first_other: true), does: [Do([Draw(who: You, count: N(4))])])])
+
+- the second card of the draw step, and then one for each
+me: Reed Richards, Smartest Man; Howling Mine
+me library: 20 Island
+start: my upkeep
+to main
+= me hand Island; Island; Island; Island; Island
+
+- once each turn
+me: Reed Richards, Smartest Man
+me hand: Opt; Divination
+me library: 20 Island
+cast Divination
+= me hand Opt; Island; Island; Island; Island; Island
+
+- the card of the draw step
+me: Reed Richards, Smartest Man
+me library: 20 Island
+start: my upkeep
+to main
+= me hand Island
+
+- on another player's turn
+me: Reed Richards, Smartest Man
+me hand: Opt
+me library: 20 Island
+start: opp main
+cast Opt
+= me hand Island; Island; Island; Island
+
+- not what another player draws
+me: Reed Richards, Smartest Man
+opp hand: Opt
+opp library: 20 Island
+opp cast Opt
+= opp hand Island
+
+- as many cards as you like
+me: Reed Richards, Smartest Man
+me hand: 9 Island
+to opp main
+= me hand 9 Island

@@ -227,7 +227,10 @@ impl Scenario {
     pub fn notes(mut self, p: PlayerId, card: &str, notes: &str) -> Self {
         let notes = notes.split(';').map(str::trim).map(|n| DraftNote {
             card: card.into(),
-            noted: n.parse().map_or_else(|_| Noted::Word(n.into()), Noted::Number),
+            noted: match player_named(n) {
+                Some(p) => Noted::Player(p),
+                None => n.parse().map_or_else(|_| Noted::Word(n.into()), Noted::Number),
+            },
         });
         self.builder = self.builder.notes(p, notes);
         self
@@ -373,6 +376,7 @@ impl Play {
     pub fn options(&self) -> Vec<Choice> {
         match &self.decision().kind {
             Kind::Choose { options, .. } => options.clone(),
+            Kind::Name { names } => (0..names.len()).map(Choice::Mode).collect(),
             k => panic!("not a choice from a list: {k:?}"),
         }
     }
@@ -489,6 +493,10 @@ impl Play {
     #[track_caller]
     pub fn word(&mut self, p: PlayerId, chosen: &str) -> &mut Self {
         self.expects(p, Reason::ChooseWord);
+        if let Kind::Name { names } = &self.decision().kind {
+            let i = names.iter().position(|n| **n == *chosen);
+            return self.answer(Answer::Choose(i.expect("one of the words")));
+        }
         self.choose(Choice::Word(word(chosen)))
     }
 
@@ -726,10 +734,10 @@ impl Play {
     #[track_caller]
     pub fn activate_nth(&mut self, name: &str, n: usize) -> &mut Self {
         let who = self.decision().player;
-        let zones = [Zone::Battlefield, Zone::Hand, Zone::Graveyard, Zone::Command];
-        let found = zones
-            .into_iter()
-            .find_map(|z| self.find_opt(z, (z != Zone::Battlefield).then_some(who), name));
+        let own = [Zone::Hand, Zone::Graveyard, Zone::Command].map(|z| (z, Some(who)));
+        let zones = [(Zone::Battlefield, None)].into_iter().chain(own);
+        let found =
+            zones.chain([(Zone::Stack, None)]).find_map(|(z, whose)| self.find_opt(z, whose, name));
         let obj = found.unwrap_or_else(|| panic!("no {name}"));
         let options = self.options();
         let mut offered = options
@@ -1054,13 +1062,16 @@ impl Play {
 fn word(s: &str) -> Word {
     match s.parse() {
         Ok(t) => Word::Subtype(t),
-        Err(_) => Word::Color(match s {
-            "white" => Color::White,
-            "blue" => Color::Blue,
-            "black" => Color::Black,
-            "red" => Color::Red,
-            "green" => Color::Green,
-            s => panic!("not a word: {s}"),
-        }),
+        Err(_) => match s.to_lowercase().as_str() {
+            "white" => Word::Color(Color::White),
+            "blue" => Word::Color(Color::Blue),
+            "black" => Word::Color(Color::Black),
+            "red" => Word::Color(Color::Red),
+            "green" => Word::Color(Color::Green),
+            "artifact" => Word::CardType(mtg_engine::types::CardType::Artifact),
+            "creature" => Word::CardType(mtg_engine::types::CardType::Creature),
+            "instant" => Word::CardType(mtg_engine::types::CardType::Instant),
+            _ => panic!("not a word: {s}"),
+        },
     }
 }

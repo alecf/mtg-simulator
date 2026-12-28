@@ -1,14 +1,18 @@
 //! The turn-based actions of the combat phase (CR 508.1, 509.1, 510.1, 510.2).
 
 use crate::{
-    card::{Ability, Body, Cant, Condition, Cost, Filter, Keyword, Must, PowerUse, Ref, Value},
+    bounds::Capped,
+    card::{
+        Ability, Body, Cant, Condition, Cost, Filter, HasteUse, Keyword, Must, PowerUse, Ref, Value,
+    },
     decision::{Answer, Kind, Rank, Reason},
     eval::Scope,
     event::{Event, Joins},
     frame::Frame,
     kinds::Has,
     lethal::{Later, Need, Shared},
-    pairing::{Least, Most, Pair, Pairing},
+    limits::Working,
+    pairing::{If, Least, Most, Pair, Pairing, Want},
     state::*,
     types::{CardType, Entity, ObjId, PlayerId},
 };
@@ -19,6 +23,8 @@ use std::sync::Arc;
 #[derive(Clone, Hash, Debug, Serialize, Deserialize)]
 pub enum Declare<T> {
     Choose,
+    /// Blockers are among these pairs, and all of them block that can. [CR 509.1]
+    Among(Vec<(ObjId, T)>),
     /// Bands are formed one after the other, each by adding creatures to one of `left`,
     /// last first, while its last member is still to be decided if `open`. [CR 508.1e]
     Band {
@@ -77,6 +83,10 @@ pub struct CombatDamage {
     pub(crate) owed: Vec<(Entity, u32)>,
     /// Whether the one assigning now does so as though it weren't blocked, once settled.
     pub(crate) through: Option<bool>,
+    /// Among whom it divides its damage rather than among those it fights, once settled. None of
+    /// them if it doesn't.
+    #[serde(default)]
+    pub(crate) elsewhere: Option<Vec<Entity>>,
 }
 
 /// An ability that is about who can, must, or has to pay to attack or block.
@@ -166,8 +176,12 @@ impl Game {
                 | Ability::BlockCost { .. }
                 | Ability::MoreBlocks { .. }
                 | Ability::AttackAsThough { .. }
-                | Ability::BlockAsThough { .. }
-                | Ability::Landwalk(_) => out.push(Rule { scope: scope(), ability, of: None }),
+                | Ability::BlockAsThough { .. } => {
+                    out.push(Rule { scope: scope(), ability, of: None })
+                }
+                Ability::Landwalk(_) => {
+                    out.push(Rule { scope: scope(), ability, of: Some(Keyword::Landwalk) })
+                }
                 _ => {}
             }
         }
@@ -191,10 +205,7 @@ impl Game {
         let team = self.active_players();
         let able = |o: &ObjId| {
             let c = self.chars(*o);
-            c.is(CardType::Creature)
-                && !c.is(CardType::Battle)
-                && !self.obj(*o).tapped
-                && !self.is_summoning_sick(*o)
+            c.is(CardType::Creature) && !c.is(CardType::Battle) && !self.obj(*o).tapped
         };
         let rules = self.rules();
         let mut p = Pairing::default();
@@ -202,7 +213,10 @@ impl Game {
         for c in team.iter().flat_map(|p| self.controlled_by(*p)).filter(able) {
             let active = self.pays_for(c);
             for (target, defender) in self.attackable() {
-                let though = self.attacks_as_though(&rules, c);
+                if self.is_held_back(c, HasteUse::Attack, Some(target)) {
+                    continue;
+                }
+                let though = self.attacks_as_though(&rules, c, target);
                 if self.cant_attack(&rules, (c, target), defender, &though) {
                     continue;
                 }
@@ -240,7 +254,7 @@ impl Game {
             });
             v
         };
-        let (mut most, mut least, mut wants) = (vec![], vec![], vec![]);
+        let (mut most, mut least, mut wants, mut ifs) = (vec![], vec![], vec![], vec![]);
         for r in &rules {
             let holds = |c: &Option<Condition>| {
                 let whoever = |d: &PlayerId| Scope { defender: Some(*d), ..r.scope.clone() };
@@ -263,6 +277,16 @@ impl Game {
                         pairs.retain(|i| !earlier.contains(&p.pairs[*i].0));
                         most.push(Most { pairs, n: n.saturating_sub(earlier.len() as u32) });
                     }
+                    // At most one of it and any other.
+                    Cant::AttackBeside(what) => {
+                        let all = creatures();
+                        for c in all.iter().filter(|c| self.is_like(**c, what, &r.scope)) {
+                            for other in all.iter().filter(|x| *x != c) {
+                                let either = |x, _: &Scope| x == *c || x == *other;
+                                most.push(Most { pairs: matching(r, &either, None), n: 1 });
+                            }
+                        }
+                    }
                     Cant::AttackWithout { what, others, n } => {
                         let with = |s: &Scope| {
                             let is = |c: &ObjId| self.is_like(*c, what, s);
@@ -276,10 +300,18 @@ impl Game {
                     }
                     _ => {}
                 },
-                Ability::Must { what: Must::Attack { what, whom }, only_if } if holds(only_if) => {
+                Ability::Must { what: Must::Attack { what, whom, if_attacks }, only_if }
+                    if holds(only_if) =>
+                {
                     for c in creatures() {
                         let like = |x, s: &Scope| x == c && self.is_like(x, what, s);
-                        wants.push(matching(r, &like, whom.as_ref()));
+                        let want = Want::from(matching(r, &like, whom.as_ref()));
+                        if if_attacks.is_empty() {
+                            wants.push(want);
+                            continue;
+                        }
+                        let trigger = |x, _: &Scope| self.starts(r, x, if_attacks, c);
+                        ifs.push(If { if_any: matching(r, &trigger, None), wants: vec![want] });
                     }
                 }
                 Ability::Must { what: Must::AttackWithOne { who, whom }, only_if }
@@ -288,31 +320,46 @@ impl Game {
                     let who = self.ref_players(who, &r.scope);
                     for p in team.iter().filter(|p| who.contains(p)) {
                         let theirs = |c, _: &Scope| self.controls(*p, c);
-                        wants.push(matching(r, &theirs, whom.as_ref()));
+                        wants.push(matching(r, &theirs, whom.as_ref()).into());
                     }
                 }
                 _ => {}
             }
         }
-        // Each player who has goaded it adds two requirements. [CR 701.15b, 701.15c, 701.15d]
+        // Each player who has goaded it adds two requirements, also one who has left since, until
+        // their next turn would have begun. [CR 701.15b, 701.15c, 701.15d, 800.4m]
         for c in creatures() {
             let by = self.chars(c).goaded_by;
-            for goader in self.apnap().filter(|p| by.contains(*p)) {
+            for goader in self.each_seat().filter(|p| by.contains(*p)) {
                 let mut attacks = all();
                 attacks.retain(|i| p.pairs[*i].0 == c);
                 let mut elsewhere = attacks.clone();
                 elsewhere.retain(|i| p.pairs[*i].1.player().is_some_and(|p| p != goader));
-                wants.extend([attacks, elsewhere]);
+                wants.extend([attacks.into(), elsewhere.into()]);
             }
         }
-        p = Pairing { most, least, wants, ..p };
+        p = Pairing { most, least, wants, ifs, ..p };
         p.settle();
         p
     }
+    /// Whether the attack of `x` makes this rule ask that `c` attacks. [CR 508.1d]
+    fn starts(&self, r: &Rule, x: ObjId, if_attacks: &[Filter], c: ObjId) -> bool {
+        let mut s = r.scope.clone();
+        s.slots.insert("it".into(), vec![c.into()]);
+        self.is_like(x, if_attacks, &s)
+    }
     /// [CR 609.4]
-    fn attacks_as_though(&self, rules: &[Rule], c: ObjId) -> Vec<(ObjId, Keyword, bool)> {
+    fn attacks_as_though(
+        &self,
+        rules: &[Rule],
+        c: ObjId,
+        target: Entity,
+    ) -> Vec<(ObjId, Keyword, bool)> {
         let though = |r: &Rule| match r.ability {
-            Ability::AttackAsThough { what, lacks } if self.is_like(c, what, &r.scope) => {
+            Ability::AttackAsThough { what, lacks, whom }
+                if self.is_like(c, what, &r.scope)
+                    && self.is_whom(target, whom.as_ref(), &r.scope) =>
+            {
                 Some((c, *lacks, false))
             }
             _ => None,
@@ -345,8 +392,9 @@ impl Game {
             let Ability::AttackCost { what, whom, cost, times, only_if } = r.ability else {
                 continue;
             };
-            let s = Scope { defender: Some(defender), ..r.scope.clone() };
+            let mut s = Scope { defender: Some(defender), ..r.scope.clone() };
             if self.is_like(c, what, &s) && self.is_whom(target, whom.as_ref(), &s) {
+                s.slots.insert("it".into(), vec![c.into()]);
                 out.extend(self.cost_if(cost, times, only_if.as_ref(), &s));
             }
         }
@@ -360,7 +408,9 @@ impl Game {
         s: &Scope,
     ) -> Vec<Cost> {
         if only_if.is_none_or(|c| self.holds(c, s)) {
-            vec![cost; self.count(times, s)].concat()
+            // "{X}, where X is ..." is known by now. [CR 508.1h, 509.1d]
+            let known = self.concrete(cost, s);
+            vec![known.as_deref().unwrap_or(cost); self.so_often(self.count(times, s))].concat()
         } else {
             vec![]
         }
@@ -375,7 +425,15 @@ impl Game {
                 let answer = self.answer.take();
                 self.frames.push(Frame::Attack(Declare::Choose));
                 let Some(answer) = answer else {
-                    let kind = Kind::Attack(self.attacks());
+                    let could = self.attacks();
+                    if self.notes_attackers {
+                        let mut all = could.pairs.iter().map(|p| p.0).collect::<Vec<_>>();
+                        all.append(&mut self.turn.could_attack);
+                        all.sort();
+                        all.dedup();
+                        self.turn.could_attack = all;
+                    }
+                    let kind = Kind::Attack(could);
                     return self.ask(active, Reason::Attackers, kind);
                 };
                 let Answer::Attack(chosen) = answer else { unreachable!() };
@@ -471,6 +529,7 @@ impl Game {
                     self.pay(active, &now.cost, Scope::new(now.of, active));
                 }
             }
+            Declare::Among(_) => unreachable!("only for blocking"),
             Declare::Finish { mut chosen, with } => {
                 let team = self.active_players();
                 chosen.retain(|(o, _)| team.iter().any(|p| self.controls(*p, *o)));
@@ -484,7 +543,7 @@ impl Game {
     fn attack_with(&mut self, chosen: Vec<(ObjId, Entity)>, bands: Vec<Vec<ObjId>>) {
         self.frames.push(Frame::Attack(Declare::Choose));
         let rules = self.rules();
-        let had_to = chosen.iter().map(|x| x.0).filter(|o| self.has_to_attack(&rules, *o));
+        let had_to = chosen.iter().map(|x| x.0).filter(|o| self.has_to_attack(&rules, *o, &chosen));
         let had_to = had_to.collect();
         let with = With { had_to, bands };
         let left = self.optional_attack_costs(&chosen);
@@ -501,8 +560,19 @@ impl Game {
         }
         self.frames.push(Frame::Attack(next));
         // [CR 702.20b]
-        let taps = chosen.iter().filter(|(o, _)| !self.chars(*o).has(Keyword::Vigilance));
-        self.propose(taps.map(|(obj, _)| Event::Tap { obj: *obj }).collect());
+        let taps = chosen
+            .iter()
+            .filter(|(o, _)| !self.chars(*o).has(Keyword::Vigilance) && !self.attacks_untapped(*o));
+        let by = Some(self.turn.active);
+        self.propose(taps.map(|(obj, _)| Event::Tap { obj: *obj, by }).collect());
+    }
+    /// Whether an effect says that attacking doesn't cause it to tap. [CR 508.1f]
+    fn attacks_untapped(&self, o: ObjId) -> bool {
+        self.working(&[Has::AttacksUntapped]).any(|w| {
+            let Ability::AttacksUntapped { what, only_if } = w.ability else { return false };
+            self.has_qualities(o.into(), what, &w.scope())
+                && only_if.as_ref().is_none_or(|c| self.holds(c, &w.scope()))
+        })
     }
     /// What these creatures can't attack without, for each player who pays any. [CR 508.1h]
     fn required_attack_costs(&self, chosen: &[(ObjId, Entity)]) -> Vec<ToPay> {
@@ -570,7 +640,10 @@ impl Game {
         for (of, _) in chosen.iter().rev() {
             let all = self.working(&[Has::MayAsAttacks]).filter(|w| w.source == *of);
             out.extend(all.filter_map(|w| match w.ability {
-                Ability::MayAsAttacks { cost, body } => {
+                Ability::MayAsAttacks { only_if: Some(c), .. } if !self.holds(c, &w.scope()) => {
+                    None
+                }
+                Ability::MayAsAttacks { cost, body, .. } => {
                     Some(ToPay { of: *of, cost: cost.clone(), then: Some(body.clone()) })
                 }
                 _ => None,
@@ -591,6 +664,19 @@ impl Game {
             chosen.iter().any(|(o, _)| *o == id)
         })
     }
+    /// The same for blocks. [CR 509.1d]
+    pub(crate) fn is_chosen_to_block(&self, id: ObjId) -> bool {
+        self.turn.blockers.contains(&id)
+            || self.frames.iter().any(|f| match f {
+                Frame::Block(
+                    _,
+                    Declare::Options { chosen, .. }
+                    | Declare::Pay { chosen, .. }
+                    | Declare::Finish { chosen, .. },
+                ) => chosen.iter().any(|(o, _)| *o == id),
+                _ => false,
+            })
+    }
     /// Whether that has just been paid. "When you do" triggers now, and goes on the stack
     /// together with what triggers from attacking. [CR 508.1i, 508.2, 603.11]
     fn has_paid(&mut self, player: PlayerId, now: Option<ToPay>) -> bool {
@@ -606,14 +692,18 @@ impl Game {
         true
     }
     /// Whether some effect requires it to attack. [CR 506.7]
-    fn has_to_attack(&self, rules: &[Rule], o: ObjId) -> bool {
+    fn has_to_attack(&self, rules: &[Rule], o: ObjId, chosen: &[(ObjId, Entity)]) -> bool {
         self.chars(o).goaded_by != PlayerSet::NONE
             || rules.iter().any(|r| {
-                let Ability::Must { what: Must::Attack { what, .. }, only_if } = r.ability else {
+                let Ability::Must { what: Must::Attack { what, if_attacks, .. }, only_if } =
+                    r.ability
+                else {
                     return false;
                 };
+                let mut others = chosen.iter().map(|x| x.0);
                 only_if.as_ref().is_none_or(|c| self.holds(c, &r.scope))
                     && self.is_like(o, what, &r.scope)
+                    && (if_attacks.is_empty() || others.any(|x| self.starts(r, x, if_attacks, o)))
             })
     }
     /// Find out what something that enters combat by an effect attacks or blocks. False if
@@ -720,9 +810,17 @@ impl Game {
                     for a in self.turn.attackers.iter_mut().filter(|a| band.contains(&a.obj)) {
                         a.blocked = Some(true);
                         a.blockers.push(obj);
+                        if !a.blocked_by.contains(&obj) {
+                            a.blocked_by.push(obj);
+                        }
                     }
+                    let now = self.clock;
                     if *fresh {
                         self.turn.blockers.push(obj);
+                        self.objects.aside(obj).blocked_at = now;
+                    }
+                    for a in band {
+                        self.objects.aside(a).was_blocked_at = now;
                     }
                     true
                 } else {
@@ -743,7 +841,8 @@ impl Game {
 
     /// The blocks `player` can choose from: those of a team that shares its turns are one block.
     /// [CR 509.1a, 509.1b, 509.1c, 805.10d, 805.10e]
-    fn blocks(&self, player: PlayerId) -> Pairing {
+    /// If pairs are `given`, only those are possible, and each of them blocks if able.
+    fn blocks(&self, player: PlayerId, given: Option<&[(ObjId, ObjId)]>) -> Pairing {
         let against = |a: &&Attacker| self.same_side(a.defender, player);
         let against: Vec<_> = self.turn.attackers.iter().filter(against).collect();
         let attackers: Vec<_> = against.iter().map(|a| a.obj).collect();
@@ -751,14 +850,16 @@ impl Game {
         let whom = |o: ObjId| against.iter().find(|a| a.obj == o).map_or(player, |a| a.defender);
         let able = |o: &ObjId| {
             let c = self.chars(*o);
-            c.is(CardType::Creature) && !c.is(CardType::Battle) && !self.obj(*o).tapped
+            c.is(CardType::Creature) && !c.is(CardType::Battle) && self.is_up_to_block(*o)
         };
         let rules = self.rules();
         let mut p = Pairing::default();
         let team = self.side(player);
         for b in team.iter().flat_map(|p| self.controlled_by(*p)).filter(able) {
             for &a in &attackers {
-                if self.cant_block(&rules, b, a, whom(a)) {
+                if given.is_some_and(|given| !given.contains(&(b, a)))
+                    || self.cant_block(&rules, b, a, whom(a))
+                {
                     continue;
                 }
                 let cost = self.block_cost(&rules, b, &[(a, whom(a))]);
@@ -775,13 +876,7 @@ impl Game {
         let mut blockers: Vec<_> = p.pairs.iter().map(|x| x.0).collect();
         blockers.dedup();
         for &b in &blockers {
-            let more = rules.iter().map(|r| match r.ability {
-                Ability::MoreBlocks { what, n } if self.is_like(b, what, &r.scope) => {
-                    n.unwrap_or(u32::MAX)
-                }
-                _ => 0,
-            });
-            let n = more.fold(1, u32::saturating_add);
+            let n = self.most_blocks(&rules, b);
             if n > 1 {
                 p.several.push((b, n));
             }
@@ -812,6 +907,15 @@ impl Game {
                         let one = |a| Most { pairs: matching(&|_, x| x == a), n: *n };
                         most.extend(attacks(&what[..]).map(one));
                     }
+                    // Also by those that are tapped or can't block at all.
+                    Cant::BeBlockedByFewerThanAll(what) => {
+                        for a in attacks(&what[..]) {
+                            let theirs = self.controlled_by(whom(a));
+                            let n = theirs.filter(|c| self.chars(*c).is(CardType::Creature));
+                            let (of, n) = (matching(&|_, x| x == a), n.count() as u32);
+                            least.push(Least { if_any: of.clone(), of, n });
+                        }
+                    }
                     Cant::BeBlockedByFewerThan { n, what } => {
                         for a in attacks(&what[..]) {
                             let of = matching(&|_, x| x == a);
@@ -823,25 +927,69 @@ impl Game {
                 Ability::Must { what, only_if } if holds(only_if) => match what {
                     Must::Block { what, whom } => {
                         for b in blockers.iter().copied().filter(|b| like(*b, what)) {
-                            wants.push(matching(&|x, a| x == b && like(a, whom)));
+                            wants.push(Want::from(matching(&|x, a| x == b && like(a, whom))));
                         }
                     }
-                    Must::BeBlocked { what } => {
-                        wants.extend(attacks(&what[..]).map(|a| matching(&|_, x| x == a)));
+                    Must::BeBlocked { what, by, least, exactly } => {
+                        wants.extend(attacks(&what[..]).map(|a| Want {
+                            of: matching(&|b, x| x == a && like(b, by)),
+                            least: *least,
+                            most: exactly.then_some(*least),
+                        }));
                     }
                     _ => {}
                 },
                 _ => {}
             }
         }
+        if given.is_some() {
+            wants = (0..p.pairs.len()).map(|i| Want::from(vec![i])).collect();
+        }
         p = Pairing { most, least, wants, ..p };
         p.settle();
         p
     }
+    /// How many attacking creatures this one can block. [CR 509.1a]
+    fn most_blocks(&self, rules: &[Rule], b: ObjId) -> u32 {
+        let more = rules.iter().map(|r| match r.ability {
+            Ability::MoreBlocks { what, n, times } if self.is_like(b, what, &r.scope) => {
+                let times = self.count(times, &r.scope) as u32;
+                n.map_or(u32::MAX, |n| n.saturating_mul(times))
+            }
+            _ => 0,
+        });
+        more.fold(1, u32::saturating_add)
+    }
+    /// The piles that creatures can be put into, whether or not they can block: for each creature that
+    /// attacks this player or their team one, which that creature stands for.
+    fn block_piles(&self, player: PlayerId) -> Pairing {
+        let against = self.turn.attackers.iter().filter(|a| self.same_side(a.defender, player));
+        let against: Vec<_> = against.map(|a| a.obj).collect();
+        let rules = self.rules();
+        let mut p = Pairing::default();
+        let team = self.side(player);
+        let all = team.iter().flat_map(|p| self.controlled_by(*p));
+        for b in all.filter(|o| self.chars(*o).is(CardType::Creature)) {
+            p.pairs.extend(against.iter().map(|a| (b, (*a).into())));
+            let n = self.most_blocks(&rules, b);
+            if n > 1 {
+                p.several.push((b, n));
+            }
+        }
+        p.settle();
+        p
+    }
+    /// Whether it is untapped, or can block as though it were. [CR 509.1a, 609.4]
+    fn is_up_to_block(&self, o: ObjId) -> bool {
+        !self.obj(o).tapped
+            || self.working(&[Has::BlockTapped]).any(|w| {
+                matches!(w.ability, Ability::BlockTapped(what) if self.is_like(o, what, &w.scope()))
+            })
+    }
     /// Which untapped creatures of this player could block which of these creatures, each pair by
     /// itself, whether or not these are attacking. [CR 509.1a, 509.1b]
     pub fn possible_blocks(&self, attackers: &[ObjId], by: PlayerId) -> Vec<Pair> {
-        let able = |o: &ObjId| self.chars(*o).is(CardType::Creature) && !self.obj(*o).tapped;
+        let able = |o: &ObjId| self.chars(*o).is(CardType::Creature) && self.is_up_to_block(*o);
         let rules = self.rules();
         let blockers = self.controlled_by(by).filter(able);
         let with = |b| attackers.iter().map(move |a| (b, *a));
@@ -852,14 +1000,25 @@ impl Game {
     fn cant_block(&self, rules: &[Rule], b: ObjId, a: ObjId, defender: PlayerId) -> bool {
         // [CR 609.4]
         let though = |r: &Rule| match r.ability {
-            Ability::BlockAsThough { what, whom, attackers, keyword, has }
-                if self.is_like(b, what, &r.scope) && self.is_like(a, whom, &r.scope) =>
+            Ability::BlockAsThough { what, whom, attackers, keyword, has, land }
+                if land.is_empty()
+                    && self.is_like(b, what, &r.scope)
+                    && self.is_like(a, whom, &r.scope) =>
             {
                 Some((if *attackers { a } else { b }, *keyword, *has))
             }
             _ => None,
         };
         let though: Vec<_> = rules.iter().filter_map(though).collect();
+        // "As though they didn't have islandwalk".
+        let without = |walk: &[Filter]| {
+            rules.iter().any(|r| {
+                matches!(r.ability, Ability::BlockAsThough { what, whom, land, has: false, .. }
+                    if land[..] == *walk
+                        && self.is_like(b, what, &r.scope)
+                        && self.is_like(a, whom, &r.scope))
+            })
+        };
         rules.iter().any(|r| {
             let Some(s) = r.scope(defender, &though) else { return false };
             let s = Scope { attacker: self.obj(a).controller, ..s };
@@ -873,11 +1032,10 @@ impl Game {
                 Ability::Cant { what: Cant::BlockAcrossSectors, .. } => {
                     self.obj(a).sector.is_some() && self.obj(a).sector != self.obj(b).sector
                 }
-                // [CR 702.14c]
                 // [CR 702.14c, 702.14d, 702.14e]
                 Ability::Landwalk(land) => {
                     let is = |o| self.is_like(o, land, &s) && self.chars(o).is(CardType::Land);
-                    a == s.source && self.controlled_by(defender).any(is)
+                    a == s.source && self.controlled_by(defender).any(is) && !without(land)
                 }
                 _ => false,
             }
@@ -896,7 +1054,12 @@ impl Game {
                 let attacker = self.obj(a).controller;
                 let s = Scope { defender: Some(defender), attacker, ..r.scope.clone() };
                 let is = self.is_like(b, what, &s) && self.is_like(a, whom, &s);
-                is.then(|| self.cost_if(cost, times, only_if.as_ref(), &s))
+                let s = || {
+                    let mut s = s.clone();
+                    s.slots.insert("it".into(), vec![b.into()]);
+                    s
+                };
+                is.then(|| self.cost_if(cost, times, only_if.as_ref(), &s()))
                     .filter(|c| !c.is_empty())
             });
             out.extend(costs.into_iter().flatten());
@@ -922,13 +1085,47 @@ impl Game {
             return self.blocks_are(player, vec![]);
         }
         match f {
-            Declare::Choose => {
-                let answer = self.answer.take();
-                self.frames.push(Frame::Block(player, Declare::Choose));
-                let Some(answer) = answer else {
-                    let kind = Kind::Block(self.blocks(player));
-                    return self.ask(player, Reason::Blockers, kind);
+            Declare::Choose if self.working(&[Has::BlocksInPiles]).next().is_some() => {
+                let Some(answer) = self.answer.take() else {
+                    self.frames.push(Frame::Block(player, Declare::Choose));
+                    return self.ask(
+                        player,
+                        Reason::BlockPiles,
+                        Kind::Block(self.block_piles(player)),
+                    );
                 };
+                let Answer::Block(mut chosen) = answer else { unreachable!() };
+                let against = self.turn.attackers.iter();
+                let against = against.filter(|a| self.same_side(a.defender, player));
+                let piles: Vec<_> = against.map(|a| a.obj).collect();
+                let mut dealt = piles.clone();
+                self.rng.shuffle(&mut dealt);
+                for (_, a) in &mut chosen {
+                    *a = dealt[piles.iter().position(|x| x == a).expect("one of the piles")];
+                }
+                self.frames.push(Frame::Block(player, Declare::Among(chosen)));
+            }
+            f @ (Declare::Choose | Declare::Among(_)) => {
+                let answer = self.answer.take();
+                let given = if let Declare::Among(given) = &f { Some(&given[..]) } else { None };
+                let Some(answer) = answer else {
+                    let can = self.blocks(player, given);
+                    // Nothing is left to choose if all of them can block together, or none can.
+                    let all = |(b, a): &Pair| (*b, a.object().expect("an attacker"));
+                    let all: Vec<_> = can.pairs.iter().map(all).collect();
+                    let settled = match given.is_some() && can.costly.is_empty() {
+                        true if can.check(&can.pairs).is_ok() => Some(all),
+                        true if can.needed == 0 => Some(vec![]),
+                        _ => None,
+                    };
+                    self.frames.push(Frame::Block(player, f));
+                    if let Some(blocks) = settled {
+                        self.answer = Some(Answer::Block(blocks));
+                        return;
+                    }
+                    return self.ask(player, Reason::Blockers, Kind::Block(can));
+                };
+                self.frames.push(Frame::Block(player, f));
                 let Answer::Block(chosen) = answer else { unreachable!() };
                 let rules = self.rules();
                 // For each creature that blocks, even if it blocks several.
@@ -1014,13 +1211,21 @@ impl Game {
                 all = first;
             }
         }
+        let assigning = all.clone();
         all.reverse();
         self.frames.push(Frame::CombatDamage(CombatDamage {
             left: all,
             events: vec![],
             owed: vec![],
             through: None,
+            elsewhere: None,
         }));
+        if self.may_change_assigning() {
+            let does = |o: &ObjId| self.to_assign(*o) > 0 && !self.recipients(*o, false).is_empty();
+            let each = assigning.into_iter().filter(does).map(|obj| Event::Assigns { obj });
+            let each = each.collect();
+            self.propose(each);
+        }
     }
 
     /// Whom this creature can assign combat damage to, each with its rank. Those of lower
@@ -1066,15 +1271,27 @@ impl Game {
                 if rank == 0 && self.chars(*source).has(Keyword::Deathtouch) {
                     return 0;
                 }
-                there += amount;
+                there = u32::saturating_add(there, *amount);
             }
         }
         let c = self.chars(o);
-        let enough = if rank == 0 { c.toughness } else { c.loyalty };
         if rank == 0 {
-            there += self.obj(o).damage;
+            return self.lethal_to(o).saturating_sub(there.saturating_add(self.obj(o).damage));
         }
-        (enough.unwrap_or(0).max(0) as u32).saturating_sub(there)
+        (c.loyalty.unwrap_or(0).max(0) as u32).saturating_sub(there)
+    }
+    /// How much damage in all is lethal to a creature: its toughness, unless something says that its
+    /// power counts instead. No damage at all never is. [CR 120.4a, 510.1c, 704.5g]
+    pub(crate) fn lethal_to(&self, o: ObjId) -> u32 {
+        let by_power = self.working(&[Has::LethalByPower]).any(|w| match w.ability {
+            Ability::LethalByPower(what) => self.is_like(o, what, &w.scope()),
+            _ => false,
+        });
+        let c = self.chars(o);
+        if by_power {
+            return c.power.unwrap_or(0).max(1) as u32;
+        }
+        c.toughness.unwrap_or(0).max(0) as u32
     }
     /// The limits on how this creature's damage is divided. The damage of all of them together
     /// has to be lethal, not that of each, so it can leave some to others. [CR 510.1e, 702.19b]
@@ -1093,10 +1310,10 @@ impl Game {
         for o in &f.left[..f.left.len() - 1] {
             // It might not assign any to those that block it.
             let attacks = self.turn.attackers.iter().any(|a| a.obj == *o);
-            if !attacks || self.may_assign_as_unblocked(*o) {
+            if !attacks || self.may_assign_as_unblocked(*o) || !self.elsewhere(*o).0.is_empty() {
                 continue;
             }
-            let power = self.strength(*o, PowerUse::AssignDamage).max(0) as u32;
+            let power = self.to_assign(*o);
             later.push((
                 power,
                 self.chars(*o).has(Keyword::Deathtouch),
@@ -1149,9 +1366,19 @@ impl Game {
         let shared = Shared { deathtouch, own: to.len(), needs, later };
         (ranks, Some(shared).filter(|s| !s.later.is_empty()))
     }
+    /// The player who assigns the combat damage of this creature that attacks them, if an effect
+    /// says so. [CR 510.1c]
+    fn assigned_by_attacked(&self, source: ObjId) -> Option<PlayerId> {
+        let mut all = self.working(&[Has::AssignsForAttackers]);
+        let a = self.turn.attackers.iter().find(|a| a.obj == source)?;
+        all.find(|w| a.target == Some(w.you.into())).map(|w| w.you)
+    }
     /// Who chooses how this creature's combat damage is divided, if that isn't its controller
     /// because of banding: the player whose creatures it fights. [CR 702.22j, 702.22k]
     fn divided_by_other(&self, source: ObjId) -> Option<PlayerId> {
+        if let Some(p) = self.assigned_by_attacked(source) {
+            return Some(p);
+        }
         let bands = |o: &ObjId| self.chars(*o).has(Keyword::Banding);
         let any = |these: &[ObjId]| {
             these.iter().any(bands)
@@ -1169,6 +1396,22 @@ impl Game {
             }
         }
     }
+    /// How much combat damage it assigns in all. [CR 510.1a]
+    fn to_assign(&self, o: ObjId) -> u32 {
+        let none = self
+            .cants()
+            .into_iter()
+            .any(|(s, c)| matches!(c, Cant::AssignCombatDamage(what) if self.is_like(o, what, &s)));
+        if none {
+            return 0;
+        }
+        let n = self.strength(o, PowerUse::AssignDamage);
+        let turned = |w: Working| matches!(w.ability, Ability::AssignsNegative(what) if self.is_like(o, what, &w.scope()));
+        if n < 0 && self.working(&[Has::AssignsNegative]).any(turned) {
+            return n.unsigned_abs();
+        }
+        n.max(0) as u32
+    }
     /// Its power, or its toughness if it uses that instead. [CR 510.1a, 702.184c]
     pub(crate) fn strength(&self, o: ObjId, to: PowerUse) -> i32 {
         let tough = self.working(&[Has::UsesToughness]).any(|w| {
@@ -1176,7 +1419,111 @@ impl Game {
             uses.contains(&to) && self.is_like(o, what, &w.scope())
         });
         let c = self.chars(o);
-        if tough { c.toughness.unwrap_or(0) } else { c.power.unwrap_or(0) }
+        if tough {
+            return c.toughness.unwrap_or(0);
+        }
+        // [CR 609.4]
+        let more = self.working(&[Has::StrongerFor]).map(|w| match w.ability {
+            Ability::StrongerFor { what, to: uses, by } if uses.contains(&to) => {
+                let s = w.scope();
+                if self.is_like(o, what, &s) { self.value(by, &s, None) } else { 0 }
+            }
+            _ => 0,
+        });
+        c.power.unwrap_or(0).saturating_add(more.capped_sum())
+    }
+    /// Whether the "summoning sickness" rule stops it doing this, or attacking this. [CR 302.6, 609.4]
+    pub(crate) fn is_held_back(&self, o: ObjId, from: HasteUse, target: Option<Entity>) -> bool {
+        self.is_summoning_sick(o)
+            && !self.working(&[Has::AsThoughHaste]).any(|w| {
+                let Ability::AsThoughHaste { what, to, whom } = w.ability else { return false };
+                let s = w.scope();
+                let there = |t| self.is_whom(t, whom.as_ref(), &s);
+                to.contains(&from)
+                    && self.is_like(o, what, &s)
+                    && target.map_or(whom.is_none(), there)
+            })
+    }
+    /// Whom this attacking creature could deal its combat damage to instead of those it fights, and
+    /// whether to several of them. [CR 510.1c]
+    fn elsewhere(&self, o: ObjId) -> (Vec<Entity>, bool) {
+        let Some(a) = self.turn.attackers.iter().find(|a| a.obj == o) else {
+            return (vec![], false);
+        };
+        let theirs = || {
+            let all = self.controlled_by(a.defender);
+            all.filter(|o| self.chars(*o).is(CardType::Creature)).map(Entity::Object)
+        };
+        for w in self.working(&[Has::AssignsElsewhere]) {
+            let Ability::AssignsElsewhere { what, divided } = w.ability else { continue };
+            if !self.is_like(o, what, &w.scope()) {
+                continue;
+            }
+            let blocked = a.blocked == Some(true);
+            // Without a blocker that is left, a blocked creature assigns none at all.
+            if *divided && !(blocked && a.blockers.is_empty()) {
+                return ([a.defender.into()].into_iter().chain(theirs()).collect(), true);
+            }
+            if !divided && !blocked && theirs().next().is_some() {
+                return (theirs().collect(), false);
+            }
+        }
+        (vec![], false)
+    }
+    /// How two attacking or two blocking creatures exchange what they are blocked by or what they
+    /// block, if each could. See `Effect::SwapBlocks`. [CR 506.4, 509.1b, 509.1g]
+    pub(crate) fn swapped_blocks(&self, a: ObjId, b: ObjId) -> Vec<Event> {
+        let join = |obj: ObjId, attacker: ObjId| {
+            let joins = Joins::Block { attacker: Some(attacker), unblocked: false, fresh: false };
+            Event::Join { obj, joins: Some(joins) }
+        };
+        let all = &self.turn.attackers;
+        let blockers = |o| all.iter().find(|x| x.obj == o).map(|x| x.blockers.clone());
+        if let (Some(of_a), Some(of_b)) = (blockers(a), blockers(b)) {
+            let could = |o, by: &[ObjId]| by.iter().all(|x| self.could_block(*x, &[o]));
+            if !could(a, &of_b) || !could(b, &of_a) {
+                return vec![];
+            }
+            let mut events = vec![];
+            for (from, by, to, others) in [(a, &of_a, b, &of_b), (b, &of_b, a, &of_a)] {
+                for &blocker in by.iter().filter(|x| !others.contains(x)) {
+                    events.push(Event::StopsBlocking { blocker, attacker: from });
+                    events.push(join(blocker, to));
+                }
+            }
+            return events;
+        }
+        let blocks = |o: ObjId| {
+            let those = all.iter().filter(|x| x.blockers.contains(&o));
+            those.map(|x| x.obj).collect::<Vec<_>>()
+        };
+        let (by_a, by_b) = (blocks(a), blocks(b));
+        let blocking = |o| self.turn.blockers.contains(&o);
+        if !blocking(a)
+            || !blocking(b)
+            || !self.could_block(a, &by_b)
+            || !self.could_block(b, &by_a)
+        {
+            return vec![];
+        }
+        let out = [a, b].map(|obj| Event::RemoveFromCombat { obj, unblocks: false });
+        let now = by_b.into_iter().map(|x| join(a, x)).chain(by_a.into_iter().map(|x| join(b, x)));
+        out.into_iter().chain(now).collect()
+    }
+    /// Whether this creature could block all of these attacking creatures together. [CR 509.1a,
+    /// 509.1b]
+    fn could_block(&self, b: ObjId, attackers: &[ObjId]) -> bool {
+        let Some(p) = self.obj(b).controller else { return false };
+        let rules = self.rules();
+        let each = |o: &ObjId| {
+            let mut all = self.turn.attackers.iter();
+            all.find(|x| x.obj == *o).is_some_and(|x| {
+                self.same_side(x.defender, p) && !self.cant_block(&rules, b, *o, x.defender)
+            })
+        };
+        self.is_up_to_block(b)
+            && attackers.len() <= self.most_blocks(&rules, b) as usize
+            && attackers.iter().all(each)
     }
     fn may_assign_as_unblocked(&self, o: ObjId) -> bool {
         self.turn.attackers.iter().any(|a| a.obj == o && a.blocked == Some(true))
@@ -1196,24 +1543,57 @@ impl Game {
             }
             return;
         };
-        let amount = self.strength(source, PowerUse::AssignDamage).max(0) as u32;
+        let amount = self.to_assign(source);
+        let settled = f.elsewhere.clone();
+        let (others, divided) =
+            if settled.is_none() && amount > 0 { self.elsewhere(source) } else { (vec![], false) };
+        if !others.is_empty() {
+            // An answer says whether it does, or whom it is to be dealt to.
+            f.elsewhere = if divided {
+                self.take_yes().map(|yes| if yes { others.clone() } else { vec![] })
+            } else {
+                self.take_entities()
+            };
+            let asks = f.elsewhere.is_none();
+            self.frames.push(Frame::CombatDamage(f));
+            if asks {
+                let player = self.obj(source).controller.expect("it is a permanent");
+                let kind = if divided {
+                    Kind::YesNo
+                } else {
+                    Kind::Select { from: others, min: 0, max: 1, ordered: false }
+                };
+                self.ask_about(player, Reason::Elsewhere, kind, Some(source));
+            }
+            return;
+        }
+        let elsewhere = settled.unwrap_or_default();
         let through = match f.through {
             Some(through) => through,
+            None if !elsewhere.is_empty() => false,
             None if amount == 0 || !self.may_assign_as_unblocked(source) => false,
             None => {
                 f.through = self.take_yes();
                 let asks = f.through.is_none();
                 self.frames.push(Frame::CombatDamage(f));
                 if asks {
-                    let player = self.obj(source).controller.expect("it is a permanent");
+                    let own = self.obj(source).controller.expect("it is a permanent");
+                    let player = self.assigned_by_attacked(source).unwrap_or(own);
                     let (why, kind) = (Reason::AsUnblocked, Kind::YesNo);
                     self.ask_about(player, why, kind, Some(source));
                 }
                 return;
             }
         };
-        let to = if amount > 0 { self.recipients(source, through) } else { vec![] };
-        let (ranks, shared) = self.limits(source, &to, &f);
+        let to = if !elsewhere.is_empty() {
+            elsewhere.iter().map(|e| (*e, 0)).collect()
+        } else if amount > 0 {
+            self.recipients(source, through)
+        } else {
+            vec![]
+        };
+        let (ranks, shared) =
+            if elsewhere.is_empty() { self.limits(source, &to, &f) } else { (vec![], None) };
         let amounts = match to.len() {
             0 => vec![],
             1 => vec![amount],
@@ -1221,7 +1601,8 @@ impl Game {
                 Some(v) => v,
                 None => {
                     let own = self.obj(source).controller.expect("it is a permanent");
-                    let player = self.divided_by_other(source).unwrap_or(own);
+                    let other = self.divided_by_other(source).filter(|_| elsewhere.is_empty());
+                    let player = other.unwrap_or(own);
                     self.frames.push(Frame::CombatDamage(f));
                     let among = to.into_iter().map(|(e, _)| e).collect();
                     let kind = Kind::Divide {
@@ -1253,6 +1634,7 @@ impl Game {
         }));
         f.left.pop();
         f.through = None;
+        f.elsewhere = None;
         self.frames.push(Frame::CombatDamage(f));
     }
 

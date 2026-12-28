@@ -1,0 +1,27 @@
+// Jace, Reality Sculptor | 1cc13536
+// despite: twenty-five is 25
+(name: "Jace, Reality Sculptor", mana_cost: "{3}{U}{U}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Jace"], loyalty: 5, abilities: [Activated(cost: [Loyalty(N(1))], body: (effects: [Act(act: EmpowerJace, count: Count(All([Subtype("Island"), ControlledBy(You)])))])), Activated(cost: [Loyalty(N(-3))], body: (effects: [Delayed(until: NextTurn(You), ability: (when: Attacks(what: [Type(Creature)], whom: [OneOf([Among(You), AllOf([Type(Planeswalker), ControlledBy(You)])])]), body: (effects: [Lasting(what: Triggering, does: [Boost(power: N(-5))])])))])), Activated(cost: [Loyalty(N(0))], only_if: Compare(Counters("loyalty", All([Subtype("Jace"), ControlledBy(You)])), Ge, N(25)), body: (effects: [ForEach(what: Opponents, slot: "p", do: [Note(what: Each([Slot("all"), Top(of: Slot("p"), count: Sum([CardsIn(Library, Slot("p")), N(-1)]))]), slot: "all")]), Move(what: Slot("all"), to: Exile)]))])
+
+- weaker
+me: Jace, Reality Sculptor (loyalty 5); Hill Giant
+opp: Craw Wurm; Serra Angel
+activate Jace, Reality Sculptor #2
+= Jace, Reality Sculptor loyalty 2
+attack Hill Giant
+= opp life 17
+to opp main
+opp attack Craw Wurm; Serra Angel at Jace, Reality Sculptor
+= me life 19
+= Jace, Reality Sculptor loyalty 2
+
+- Jaces
+me: Jace, Reality Sculptor (loyalty 21); Jace Beleren (loyalty 4); Karn, Scion of Urza (loyalty 9)
+opp library: Shock; Opt
+activate Jace, Reality Sculptor #3
+= opp library 1
+= Jace, Reality Sculptor loyalty 21
+
+- not enough of them
+me: Jace, Reality Sculptor (loyalty 20); Jace Beleren (loyalty 4); Karn, Scion of Urza (loyalty 9)
+opp: Jace Beleren (loyalty 8)
+= me cant activate Jace, Reality Sculptor #3

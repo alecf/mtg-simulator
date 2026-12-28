@@ -1,0 +1,21 @@
+// Shah of Naar Isle | 0717b54d
+// untested: that three is the most is asked in python/tests/test_rules_engine3_three.py
+// despite: a player who draws none has not drawn
+(name: "Shah of Naar Isle", mana_cost: "{3}{R}", types: [Creature], subtypes: ["Efreet"], power: 6, toughness: 6, abilities: [Keyword(Trample), Named(word: Echo, cost: [Mana("{0}")]), Triggered(when: Does(act: Echo, what: [This]), body: (effects: [ForEach(what: Opponents, slot: "they", do: [ChooseNumber(who: Slot("they"), max: N(3), slot: "many"), Draw(who: Slot("they"), count: Stored("many"))])]))])
+
+- paid
+me hand: Shah of Naar Isle
+cast Shah of Naar Isle
+to opp main
+= opp hand Wastes
+to my main -> yes; 2
+= me board Shah of Naar Isle
+= opp hand 3 Wastes
+
+- not paid
+me hand: Shah of Naar Isle
+cast Shah of Naar Isle
+to opp main
+to my main -> no
+= me graveyard Shah of Naar Isle
+= opp hand Wastes

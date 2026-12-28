@@ -122,7 +122,9 @@ def other(definition: dict[str, Any]) -> dict[str, Any]:
 
 
 def renamed(text: str, old: str, new: str) -> str:
-    return re.sub(rf"(?<![\w'-]){re.escape(old)}(?![\w-])", new.replace("\\", r"\\"), text)
+    # Some planeswalkers are called like their own subtype, which stays.
+    there = rf"""(?<![\w'-])(?<!subtypes: \[")(?<!Subtype\("){re.escape(old)}(?![\w-])"""
+    return re.sub(there, new.replace("\\", r"\\"), text)
 
 
 def failing(w: Written, ron: str, name: str) -> str | None:
@@ -198,7 +200,8 @@ def in_parts(
 ) -> dict[str, list[str]]:
     """The same as `check`, with several programs at the same time."""
     # One core is left for whoever sits at this computer.
-    workers = max(1, (os.cpu_count() or 2) - 1)
+    # Each holds the whole library, and other checks run beside this one.
+    workers = max(1, (os.cpu_count() or 2) // 3)
     size = max(4, min(40, len(paths) // workers + 1))
     parts = [paths[i : i + size] for i in range(0, len(paths), size)]
     if len(parts) < 2:
@@ -216,7 +219,9 @@ def check_quickly(paths: Sequence[Path]) -> dict[str, list[str]]:
         content = path.read_text(encoding="utf-8")
         try:
             w = library.parse_card(content)
-            problems = [why for t in script.tests_in(w.tests) if (why := script.run(t))]
+            # Those of a card that waits for the engine are for later.
+            tests = script.tests_in(w.tests) if w.ron else []
+            problems = [why for t in tests if (why := script.run(t))]
         except (ValueError, script.Wrong) as e:
             out[path.name] = [str(e)]
             continue
@@ -326,6 +331,10 @@ def assemble(e: Entry, card: Json, book: Book) -> Written:
         wanted = set(range(1, len(draft.holes) + 1))
         if missing := wanted - e.fills.keys():
             raise ValueError(f"TODO{min(missing)} is missing: {draft.holes[min(missing) - 1][0]}")
+        if extra := e.fills.keys() - wanted:
+            raise ValueError(
+                f"the draft has no TODO{min(extra)}: what is written there would be lost"
+            )
         fills = [e.fills[i].strip().rstrip(",") for i in sorted(wanted)]
         ron, parts = draft.filled(fills), counted(fills)
     return Written(

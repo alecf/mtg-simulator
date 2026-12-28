@@ -5,6 +5,9 @@ mod variants;
 
 use pyo3::prelude::*;
 
+#[global_allocator]
+static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
 #[pymodule]
 mod _native {
     use mtg_cards::CardDb;
@@ -12,13 +15,13 @@ mod _native {
     use mtg_engine::{
         Leads, PlacedFaceDown, PlacedOn, Placement,
         card::CardDef,
-        decision::{Answer, Decision, Next},
+        decision::{Answer, Decision, Next, Pick},
         drafts::{DraftNote, Noted},
         state::{Config, First, LogEntry, Step, Zone},
-        types::{CardType, Counters, PlayerId},
+        types::{CardType, Counters, Entity, ObjId, PlayerId},
     };
     use mtg_sim::{AgentKind, Matchup, Outcome, Seat, agent::Agent, check};
-    use pyo3::{exceptions::PyValueError, prelude::*};
+    use pyo3::{exceptions::PyValueError, prelude::*, types::PyDict};
     use serde::{Deserialize, Serialize, de::DeserializeOwned};
     use std::sync::{Arc, LazyLock, RwLock};
 
@@ -36,7 +39,7 @@ mod _native {
         Option<String>,
         Vec<String>,
         Vec<(String, Option<String>)>,
-        Vec<(String, Option<u32>, Option<String>)>,
+        Vec<(String, Option<u32>, Option<String>, Option<u8>)>,
     );
 
     /// The cards that come with the engine, and those added since, also as those that players can
@@ -66,7 +69,30 @@ mod _native {
     /// The names of all of them, also of those that no deck can have.
     #[pyfunction]
     fn names_of_all() -> Vec<String> {
-        cards().iter().map(|c| c.name.to_string()).collect()
+        cards().names().map(|name| name.to_string()).collect()
+    }
+    #[pyfunction]
+    fn how_many() -> usize {
+        cards().len()
+    }
+    /// The definition of the card with this name, or of one that has it on another face or half.
+    #[pyfunction]
+    fn definition_with(name: &str) -> PyResult<Option<String>> {
+        let known = cards();
+        if let Some(c) = known.get(name) {
+            return json(c).map(Some);
+        }
+        let (written, there) = (format!("name: {name:?}"), format!("\"name\":{}", json(&name)?));
+        for c in known.with_words(&[&written]).0 {
+            // Most cards have no other face.
+            if c.other.is_some() {
+                let found = json(c)?;
+                if found.contains(&there) {
+                    return Ok(Some(found));
+                }
+            }
+        }
+        Ok(None)
     }
     /// Add a RON list of cards for games that begin from now on: all of them, or none.
     #[pyfunction]
@@ -74,10 +100,31 @@ mod _native {
         let mut all = CARDS.write().expect("nobody panics while adding cards");
         let (mut db, mut new) = ((*all.0).clone(), CardDb::default());
         new.add_ron(text).map_err(error)?;
-        db.add_ron(text).map_err(error)?;
+        new.iter().try_for_each(|c| db.add(c.clone())).map_err(error)?;
         let known = all.1.clone().and(new.iter().cloned());
         *all = (Arc::new(db), known);
         Ok(())
+    }
+    /// Add the cards of a file with one in each line, but for those that are there already. If the file
+    /// was `checked`, each of them is read when it is needed. Returns those that were added, with their
+    /// definitions, and those that can't be read, with the reason.
+    #[pyfunction]
+    #[allow(clippy::type_complexity)]
+    fn add_library<'py>(
+        py: Python<'py>,
+        text: &str,
+        checked: bool,
+    ) -> PyResult<(Bound<'py, PyDict>, Vec<(String, String)>)> {
+        let mut all = CARDS.write().expect("nobody panics while adding cards");
+        let (mut db, mut known) = ((*all.0).clone(), all.1.clone());
+        let file: Arc<str> = text.into();
+        let found = db.add_lines(&file, checked, &mut known);
+        *all = (Arc::new(db), known);
+        let added = PyDict::new(py);
+        for (name, at) in found.added {
+            added.set_item(&*name, &file[at])?;
+        }
+        Ok((added, found.wrong.into_iter().map(|(name, e)| (name.to_string(), e)).collect()))
     }
 
     fn error(e: impl ToString) -> PyErr {
@@ -105,14 +152,16 @@ mod _native {
         let leader = |(name, color): &(String, Option<String>)| {
             Ok(mtg_engine::Leader { card: card(name)?, color: parse(&json(color)?)? })
         };
-        let note = |(card, number, word): &(String, Option<u32>, Option<String>)| {
-            let noted = match (number, word) {
-                (Some(n), None) => Noted::Number(*n),
-                (None, Some(w)) => Noted::Word(w.as_str().into()),
-                _ => return Err(error("a note is a number or a word")),
+        let note =
+            |(card, number, word, player): &(String, Option<u32>, Option<String>, Option<u8>)| {
+                let noted = match (number, word, player) {
+                    (Some(n), None, None) => Noted::Number(*n),
+                    (None, Some(w), None) => Noted::Word(w.as_str().into()),
+                    (None, None, Some(p)) => Noted::Player(PlayerId(*p)),
+                    _ => return Err(error("a note is a number, a word, or a player")),
+                };
+                Ok(DraftNote { card: card.as_str().into(), noted })
             };
-            Ok(DraftNote { card: card.as_str().into(), noted })
-        };
         let deck = |(
             main,
             sideboard,
@@ -259,10 +308,20 @@ mod _native {
         fn decision(&self) -> PyResult<Option<String>> {
             self.0.decision().map(json).transpose()
         }
-        fn submit(&mut self, answer: &str) -> PyResult<()> {
-            self.0.submit(parse(answer)?).map_err(error)?;
-            self.0.run();
-            Ok(())
+        fn submit(&mut self, py: Python<'_>, answer: &str) -> PyResult<()> {
+            let answer = parse(answer)?;
+            // Other threads can go on meanwhile.
+            py.detach(|| {
+                self.0.submit(answer)?;
+                self.0.run();
+                Ok::<_, String>(())
+            })
+            .map_err(error)
+        }
+        /// The options for the next small step towards an answer, or the finished answer.
+        fn next_picks(&self, picks: Vec<usize>) -> PyResult<String> {
+            let d = self.0.decision().ok_or_else(|| error("the game is over"))?;
+            next(d, &picks)
         }
         /// The answer a built-in agent would give.
         fn suggest(&self, agent: &str, seed: u64) -> PyResult<String> {
@@ -276,6 +335,14 @@ mod _native {
         fn payment_advice(&self) -> PyResult<Option<String>> {
             self.0.payment_advice().map(|c| json(&c)).transpose()
         }
+        /// How often something was undone because it turned out to be illegal, or wasn't paid for.
+        fn undone(&self) -> u32 {
+            self.0.undone()
+        }
+        /// The answer of somebody who leaves paying mana to the engine, if it is only about that.
+        fn autotap(&self) -> PyResult<Option<String>> {
+            self.0.autotap().map(|a| json(&a)).transpose()
+        }
         fn concede(&mut self, player: u8) -> PyResult<()> {
             let p = self.player(player)?;
             self.0.concede(p);
@@ -288,8 +355,18 @@ mod _native {
         fn abilities_behind(&self, player: u8) -> PyResult<String> {
             json(&self.0.abilities_behind(self.player(player)?))
         }
+        /// What a saved game says that can tell permanents apart that look the same.
+        fn ties(&self) -> PyResult<String> {
+            json(&self.0.ties())
+        }
         fn sample(&self, player: u8, seed: u64) -> PyResult<Self> {
             let mut g = self.0.sample(self.player(player)?, seed);
+            g.run();
+            Ok(Game(g))
+        }
+        /// A sample that keeps a log.
+        fn imagine(&self, player: u8, seed: u64) -> PyResult<Self> {
+            let mut g = self.0.imagine(self.player(player)?, seed);
             g.run();
             Ok(Game(g))
         }
@@ -316,20 +393,66 @@ mod _native {
         fn log(&self) -> PyResult<String> {
             json(&self.0.log().iter().collect::<Vec<&LogEntry>>())
         }
+        /// What `log` says, which is empty afterwards. Copies made before keep theirs.
+        fn take_log(&mut self) -> PyResult<String> {
+            json(&self.0.take_log())
+        }
     }
 
     /// The options for the next small step towards an answer, or the finished answer.
     #[pyfunction]
     fn next_picks(decision: &str, picks: Vec<usize>) -> PyResult<String> {
-        let d: Decision = parse(decision)?;
-        // `Decision::next` panics on a bad pick; check them one at a time.
-        for i in 0..picks.len() {
-            match d.next(&picks[..i]) {
-                Next::Pick(options) if picks[i] < options.len() => {}
-                _ => return Err(error(format!("pick {i} is out of range"))),
+        next(&parse(decision)?, &picks)
+    }
+    fn next(d: &Decision, picks: &[usize]) -> PyResult<String> {
+        json(&walk(d, picks, |_| None)?.1)
+    }
+    /// Takes these picks, and then what `more` says.
+    fn walk(
+        d: &Decision,
+        picks: &[usize],
+        more: impl Fn(&[Pick]) -> Option<usize>,
+    ) -> PyResult<(Vec<Pick>, Next)> {
+        // `Decision::walk` panics on a bad pick.
+        let (mut left, mut bad) = (picks.iter(), false);
+        let out = d.walk(|options| match left.next() {
+            Some(i) if *i >= options.len() => {
+                bad = true;
+                None
             }
+            Some(i) => Some(*i),
+            None => more(options),
+        });
+        let good = picks.len() - left.len() - usize::from(bad);
+        if good < picks.len() {
+            return Err(error(format!("pick {good} is out of range")));
         }
-        json(&d.next(&picks))
+        Ok(out)
+    }
+    /// What these picks stand for.
+    #[pyfunction]
+    fn picked(decision: &str, picks: Vec<usize>) -> PyResult<String> {
+        json(&walk(&parse(decision)?, &picks, |_| None)?.0)
+    }
+    /// The attacks that begin with these picks and go on with those pairs of `wish` that are possible,
+    /// or with everything that can attack, players rather than what they control.
+    #[pyfunction]
+    #[pyo3(signature = (decision, picks, wish=None))]
+    fn attacks(decision: &str, picks: Vec<usize>, wish: Option<&str>) -> PyResult<String> {
+        let wish: Option<Vec<(ObjId, Entity)>> = wish.map(parse).transpose()?;
+        let choose = |options: &[Pick]| {
+            let first = |is: &dyn Fn(&Pick) -> bool| options.iter().position(is);
+            let found = match &wish {
+                Some(wish) => {
+                    first(&|p| matches!(p, Pick::Attack(a, d) if wish.contains(&(*a, *d))))
+                        .or_else(|| first(&|p| matches!(p, Pick::Skip(_))))
+                }
+                None => first(&|p| matches!(p, Pick::Attack(_, Entity::Player(_))))
+                    .or_else(|| first(&|p| matches!(p, Pick::Attack(..)))),
+            };
+            Some(found.unwrap_or(0))
+        };
+        json(&walk(&parse(decision)?, &picks, choose)?.1)
     }
     /// For each of these abilities, the position of the keyword that it is part of the meaning of.
     #[pyfunction]
@@ -380,7 +503,24 @@ mod _native {
             0 => c.name.to_string(),
             n => format!("{} ({})", c.name, ["W", "U", "B", "R", "G"][..n].join(" ")),
         };
-        cards().iter().filter(in_decks).map(name).collect()
+        let known = cards();
+        // Of the others there is no need to read the definitions.
+        let words = [
+            "Dungeon",
+            "Attraction",
+            "Conspiracy",
+            "Plane",
+            "Phenomenon",
+            "Scheme",
+            "Vanguard",
+            "OnlyForAnte",
+            "circles",
+        ];
+        let (some, plain) = known.with_words(&words);
+        let plain = plain.into_iter().map(|n| n.to_string());
+        let mut names: Vec<_> = some.into_iter().filter(in_decks).map(name).chain(plain).collect();
+        names.sort();
+        names
     }
 
     #[pyfunction]

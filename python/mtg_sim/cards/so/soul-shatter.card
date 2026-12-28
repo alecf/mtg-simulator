@@ -1,0 +1,22 @@
+// Soul Shatter | 7e7ca81d
+(name: "Soul Shatter", mana_cost: "{2}{B}", types: [Instant], abilities: [Spell(effects: [ForEach(what: Opponents, slot: "they", do: [Choose(who: Slot("they"), from: [OneOf([Type(Creature), Type(Planeswalker)]), ControlledBy(Slot("they")), ManaValue(Ge, Highest(ManaValue, All([OneOf([Type(Creature), Type(Planeswalker)]), ControlledBy(Slot("they"))])))], slot: "theirs"), Note(what: Each([Slot("chosen"), Slot("theirs")]), slot: "chosen")]), Sacrifice(who: Opponents, what: [Among(Slot("chosen"))])])])
+
+- the greatest
+me: Myr Battlesphere
+me hand: Soul Shatter
+opp: Memnite; Hill Giant; Craw Wurm; Myr Battlesphere; Opalescence
+cast Soul Shatter
+= opp board Memnite; Hill Giant; Craw Wurm; Opalescence
+= me board Myr Battlesphere
+
+- a planeswalker
+me hand: Soul Shatter
+opp: Memnite; Hill Giant; Chandra Nalaar
+cast Soul Shatter
+= opp board Memnite; Hill Giant
+
+- as great as another
+me hand: Soul Shatter
+opp: Memnite; Goblin Piker; Grizzly Bears
+cast Soul Shatter -> Goblin Piker
+= opp board Memnite; Grizzly Bears

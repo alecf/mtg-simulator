@@ -236,13 +236,18 @@ impl Game {
     /// Who had the first turn if this player has turn `number`, and everybody has had a turn when it
     /// was theirs.
     pub(crate) fn first_before(&self, active: PlayerId, number: u32) -> PlayerId {
+        let takers = self.takers();
+        let at = takers.iter().position(|p| *p == self.side(active)[0]).unwrap_or(0);
+        let back = (number as usize).saturating_sub(1) % takers.len();
+        takers[(at + takers.len() - back) % takers.len()]
+    }
+    /// Those who have turns, in turn order: one for each team that shares them. [CR 805.2]
+    pub(crate) fn takers(&self) -> Vec<PlayerId> {
         let all = (0..self.players.len()).map(|i| PlayerId(i as u8));
         let mut takers: Vec<_> = all.map(|p| self.side(p)[0]).collect();
         takers.sort();
         takers.dedup();
-        let at = takers.iter().position(|p| *p == self.side(active)[0]).unwrap_or(0);
-        let back = (number as usize).saturating_sub(1) % takers.len();
-        takers[(at + takers.len() - back) % takers.len()]
+        takers
     }
     /// Settle which of these players, who are in turn order, does something first, and move them to
     /// the front. If several of the first one's team have something to choose, the team says who.
@@ -277,7 +282,8 @@ impl Game {
     /// The seat whose turn comes after the last one that wasn't extra. [CR 500.7, 805.4]
     pub(crate) fn next_regular(&self) -> PlayerId {
         let (here, n) = (self.turn.regular, self.players.len());
-        let mut seats = (1..n).map(|i| PlayerId(((here.index() + i) % n) as u8));
+        let step = |i| if self.reversed { n - i } else { i };
+        let mut seats = (1..n).map(|i| PlayerId(((here.index() + step(i)) % n) as u8));
         seats.find(|q| !self.same_side(here, *q)).unwrap_or(here)
     }
     /// Who gets priority once this player has passed: first the rest of their team, and then the

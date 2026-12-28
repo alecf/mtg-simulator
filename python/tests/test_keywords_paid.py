@@ -237,10 +237,8 @@ def test_craft(text: str, what: str, n: str) -> None:
         "When Test Card enters, draw a card if this spell's additional cost was paid.",
         # An optional cost that nothing asks about.
         "As an additional cost to cast this spell, you may sacrifice a creature.",
-        "Craft with two that share a card type {6}",
         "Craft with a Dinosaur {4}",
         "Craft with four or more nonlands with activated abilities {4}",
-        "Craft with four or more red instant and/or sorcery cards {4}",
         "Reinforce X—{1}{W}",
         "Reinforce 1—{X}{W}",
         "Impending X—{X}{W}",
@@ -251,24 +249,14 @@ def test_craft(text: str, what: str, n: str) -> None:
         "When this creature enters, draw X cards.",
         # The card in the hand isn't "this creature" elsewhere.
         "Forecast — {W}, Reveal this card from your hand: Test Card gets +1/+1 until end of turn.",
-        "Cumulative upkeep—An opponent gains 1 life.",
-        "Flashback costs you pay cost {2} less.",
-        # X can't be 0, or there could be counters of different kinds.
-        "Remove one or more +1/+1 counters from Test Card: Draw a card.",
-        "Remove two counters from Test Card: Draw a card.",
         # How many doesn't matter to anything.
+        "Remove one or more +1/+1 counters from Test Card: Draw a card.",
         "Remove any number of charge counters from Test Card: Draw a card.",
-        # The engine would count them once they are gone.
-        "Remove all ki counters from Test Card: You gain 1 life for each ki counter removed this"
-        " way.",
         # Which counters were these?
         "Remove any number of ki counters from Test Card: You gain 1 life for each charge counter"
         " removed this way.",
         # If one isn't to happen, is the other?
         "When this creature enters, draw a card and discard a card unless you pay {1}.",
-        # The engine doesn't ask for X as a mana ability is activated.
-        "{T}, Remove any number of storage counters from Test Card: Add {W} for each storage"
-        " counter removed this way.",
     ],
 )
 def test_refused(text: str) -> None:

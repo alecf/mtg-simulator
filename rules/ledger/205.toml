@@ -21,8 +21,12 @@ tests = [
   "crates/cards/tests/rules/layers.rs::a_creature_isnt_one_any_more",
   "crates/cards/tests/rules/layers.rs::a_spell_gets_another_type",
   "crates/cards/tests/rules/layers.rs::imprisoned_in_the_moon",
+  "crates/cards/tests/rules/most_played_rest.rs::as_the_last_one_exiled",
   "crates/cards/tests/rules/text.rs::witness_protection",
   "crates/cards/tests/rules/upheaval.rs::no_longer_a_forest",
+  "python/tests/test_rules_statics.py::test_a_god_without_enough_devotion",
+  "python/tests/test_rules_statics_paid_as_it_enters.py::test_all_that_it_was_is_lost",
+  "python/tests/test_rules_statics_sums_and_attached.py::test_a_creature_that_becomes_a_land",
 ]
 
 ["205.1b"]
@@ -56,10 +60,19 @@ note = "Heading of 205.2a to 205.2c."
 hash = "7a02274e68d6"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::types_among",
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/card.rs::is_highest",
+  "crates/engine/src/card.rs::is_one",
   "crates/engine/src/types.rs::bit",
+  "crates/engine/src/words.rs",
 ]
 tests = [
   "crates/cards/tests/rules/card_parts.rs::the_card_types",
+  "crates/cards/tests/rules/later_keywords.rs::a_companion_of_cards_that_go_together",
+  "crates/cards/tests/rules/library_costs.rs::three_card_types_among_them",
+  "crates/cards/tests/rules/wanted_too.rs::protection_from_a_card_type",
 ]
 
 ["205.2b"]
@@ -70,6 +83,8 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/card_parts.rs::several_card_types",
+  "crates/cards/tests/rules/wanted_too.rs::a_chosen_card_type",
+  "crates/cards/tests/rules/wanted_too.rs::sharing_a_card_type",
 ]
 
 ["205.2c"]
@@ -129,11 +144,13 @@ status = "implemented"
 code = [
   "crates/engine/src/layers.rs::first_to_apply",
   "crates/engine/src/layers.rs::footprint",
+  "crates/engine/src/layers.rs::has_its_types",
   "crates/engine/src/layers.rs::parts",
   "crates/engine/src/layers.rs::set_subtypes",
   "crates/engine/src/types.rs::fits",
 ]
 tests = [
+  "crates/cards/tests/rules/layer_corners.rs::a_turtle_again_and_again",
   "crates/cards/tests/rules/layer_corners.rs::every_creature_type",
   "crates/cards/tests/rules/upheaval.rs::a_creature_is_no_forest",
   "crates/cards/tests/rules/upheaval.rs::a_land_is_no_vampire",
@@ -165,6 +182,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/card_parts.rs::the_lists_of_subtypes",
+  "python/tests/test_rules_statics_permissions.py::test_one_ability_for_each_kind",
 ]
 
 ["205.3h"]
@@ -181,20 +199,27 @@ tests = [
 hash = "6dc5577acbbb"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::holds",
   "crates/engine/src/subtypes.rs",
 ]
 tests = [
   "crates/cards/tests/rules/card_parts.rs::the_lists_of_subtypes",
+  "crates/cards/tests/rules/library_words.rs::sharing_a_land_type",
+  "crates/cards/tests/rules/wanted_costs.rs::basic_land_types",
+  "python/tests/test_rules_statics_extra_tokens.py::test_every_nonbasic_land_type",
 ]
 
 ["205.3j"]
 hash = "ff733da21850"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::you",
   "crates/engine/src/subtypes.rs",
+  "crates/engine/src/words.rs",
 ]
 tests = [
   "crates/cards/tests/rules/card_parts.rs::the_lists_of_subtypes",
+  "crates/cards/tests/rules/last_words.rs::as_many_times_as_types",
 ]
 
 ["205.3k"]
@@ -211,11 +236,16 @@ tests = [
 hash = "fa2fb1d9a6ac"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::you",
   "crates/engine/src/subtypes.rs",
 ]
 tests = [
   "crates/cards/tests/rules/card_parts.rs::choosing_a_creature_type",
   "crates/cards/tests/rules/card_parts.rs::the_lists_of_subtypes",
+  "crates/cards/tests/rules/more_ways.rs::any_type_but_one",
+  "crates/cards/tests/rules/small_words.rs::creature_types_among_them",
+  "crates/cards/tests/rules/wanted.rs::sharing_a_creature_type",
 ]
 
 ["205.3n"]

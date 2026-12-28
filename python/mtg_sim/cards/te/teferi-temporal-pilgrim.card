@@ -1,0 +1,20 @@
+// Teferi, Temporal Pilgrim | 68b1a0c0
+(name: "Teferi, Temporal Pilgrim", mana_cost: "{3}{U}{U}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Teferi"], loyalty: 4, abilities: [Triggered(when: Draws(who: You), body: (effects: [PutCounters(kind: "loyalty", on: This)])), Activated(cost: [Loyalty(N(0))], body: (effects: [Draw(who: You)])), Activated(cost: [Loyalty(N(-2))], body: (effects: [Create(token: New(colors: [Blue], types: [Creature], subtypes: ["Spirit"], power: N(2), toughness: N(2), abilities: [Keyword(Vigilance), Triggered(when: Draws(who: You), body: (effects: [PutCounters(kind: "+1/+1", on: This)]))]))])), Activated(cost: [Loyalty(N(-12))], body: (targets: [(what: [Opponent])], effects: [Choose(who: Target(0), from: [ControlledBy(Target(0))], slot: "it"), Move(what: Slot("it"), to: Hand), Note(what: All([Not(Type(Land)), ControlledBy(Target(0))]), slot: "rest"), Note(what: Owner(Slot("rest")), slot: "owners"), Move(what: Slot("rest"), to: Library), Shuffle(who: Slot("owners")), If(cond: Compare(Count(Slot("rest")), Eq, N(0)), then: [Shuffle(who: Target(0))])]))])
+
+- one is returned and the rest shuffled away
+me: Teferi, Temporal Pilgrim (loyalty 12); Hill Giant
+opp: Serra Angel; Craw Wurm; Mind Stone
+activate Teferi, Temporal Pilgrim #3 -> opp; Serra Angel
+= opp hand Serra Angel
+= opp board none
+= opp library 32
+= opp top Wastes
+= opp count Land 20
+= me board Hill Giant
+
+- no nonland permanents, and still a shuffle
+// 701.24d
+me: Teferi, Temporal Pilgrim (loyalty 12); Cosi's Trickster
+opp: Memnite
+activate Teferi, Temporal Pilgrim #3 -> opp; Memnite
+= Cosi's Trickster +1/+1 1

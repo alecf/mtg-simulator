@@ -6,17 +6,28 @@ status = "implemented"
 code = [
   "crates/engine/src/announce.rs::play_land",
   "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/event.rs::putter",
   "crates/engine/src/frame.rs::actions",
   "crates/engine/src/frame.rs::step_priority",
+  "crates/engine/src/limits.rs::allowed",
   "crates/engine/src/limits.rs::cant_play_land",
   "crates/engine/src/trigger.rs::causes",
 ]
 tests = [
+  "crates/cards/tests/rules/by_whom.rs::creatures_played_by_opponents",
   "crates/cards/tests/rules/casting.rs::creatures_and_lands_need_an_empty_stack_in_your_main_phase",
+  "crates/cards/tests/rules/conspiracies.rs::lands_from_the_sideboard",
   "crates/cards/tests/rules/corners.rs::a_known_card_below_the_top",
+  "crates/cards/tests/rules/given_spells.rs::a_land_among_cards_for_another_cost",
+  "crates/cards/tests/rules/given_spells.rs::one_card_that_is_a_land",
   "crates/cards/tests/rules/libraries.rs::lands_from_the_graveyard",
+  "crates/cards/tests/rules/library_costs.rs::lands_played_this_way_enter_tapped",
+  "crates/cards/tests/rules/library_words.rs::up_to_two_of_those",
+  "crates/cards/tests/rules/more_ways.rs::a_land_that_is_played_for_nothing",
+  "crates/cards/tests/rules/the_rest.rs::who_puts_it_onto_the_battlefield",
   "crates/cards/tests/rules/turns.rs::one_land_per_turn",
   "crates/cards/tests/rules/unnoticed.rs::who_played_a_land",
+  "python/tests/test_rules_statics.py::test_colorless_spells_are_not_lands",
 ]
 
 ["305.2"]
@@ -36,6 +47,8 @@ tests = [
   "crates/cards/tests/rules/insets.rs::a_modal_land_is_a_land_play",
   "crates/cards/tests/rules/permissions.rs::more_than_one_land",
   "crates/cards/tests/rules/turns.rs::one_land_per_turn",
+  "crates/cards/tests/rules/wanted_too.rs::rules_for_somebody_else",
+  "python/tests/test_rules_statics_permissions.py::test_a_creature_or_a_land",
 ]
 
 ["305.2a"]
@@ -82,10 +95,12 @@ hash = "99e1777a5d1e"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::play_land",
+  "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/frame.rs::step_priority",
 ]
 tests = [
   "crates/cards/tests/rules/doing.rs::playing_and_putting",
+  "crates/cards/tests/rules/most_played_more.rs::lands_that_were_not_played",
   "crates/cards/tests/rules/second_look.rs::whenever_an_opponent_plays_a_land",
 ]
 
@@ -104,6 +119,7 @@ examples = [
 hash = "4a16dd36704b"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::you",
   "crates/engine/src/layers.rs::change_types",
   "crates/engine/src/layers.rs::intrinsic",
   "crates/engine/src/layers.rs::reword",
@@ -121,6 +137,9 @@ tests = [
   "crates/cards/tests/rules/text.rs::magical_hack_on_a_land",
   "crates/cards/tests/rules/upheaval.rs::a_creature_is_no_forest",
   "crates/cards/tests/rules/upheaval.rs::no_longer_a_forest",
+  "crates/cards/tests/rules/wanted_costs.rs::basic_land_types",
+  "python/tests/test_rules_statics_extra_tokens.py::test_every_land_type_with_its_mana",
+  "python/tests/test_rules_statics_extra_tokens.py::test_every_nonbasic_land_type",
 ]
 
 ["305.7"]
@@ -128,16 +147,21 @@ hash = "cb93cb27e294"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::itself",
+  "crates/engine/src/layers.rs::first_to_apply",
   "crates/engine/src/layers.rs::set_subtypes",
   "crates/engine/src/layers.rs::takes_abilities",
 ]
 tests = [
   "crates/cards/tests/rules/copies.rs::a_mirror_under_a_blood_moon",
   "crates/cards/tests/rules/layer_corners.rs::depending_on_existence",
+  "crates/cards/tests/rules/layer_corners.rs::one_clan_after_another",
   "crates/cards/tests/rules/layers.rs::a_creature_becomes_a_forest",
   "crates/cards/tests/rules/layers.rs::a_land_creature_becomes_a_mountain",
   "crates/cards/tests/rules/layers.rs::a_land_gets_its_abilities_back",
   "crates/cards/tests/rules/layers.rs::blood_moon_and_urborg",
+  "python/tests/test_rules_statics.py::test_lands_that_are_something_else",
+  "python/tests/test_rules_statics_extra_tokens.py::test_every_land_type_with_its_mana",
+  "python/tests/test_rules_statics_extra_tokens.py::test_lands_with_all_basic_types",
 ]
 
 ["305.8"]

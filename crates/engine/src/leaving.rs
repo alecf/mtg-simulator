@@ -144,11 +144,18 @@ impl Game {
         }
         any
     }
-    /// Commit these without disturbing whoever has yet to look at what was committed before.
+    /// Commit these without disturbing whoever has yet to look at what was committed before. What was
+    /// exiled until something left that leaves now comes back before anything else happens.
+    /// [CR 610.3, 800.4a]
     fn commit_aside(&mut self, events: Vec<Event>) {
         let before = std::mem::take(&mut self.committed);
         self.commit(events);
+        let back = self.take_returning();
         self.committed = before;
+        if !back.is_empty() {
+            self.frames.push(Frame::Committed(self.committed.clone()));
+            self.propose(back);
+        }
     }
 
     /// What somebody who has lost was doing isn't finished, and their spells and abilities don't
@@ -302,6 +309,7 @@ impl Game {
         self.in_control = self.in_control.filter(|(by, _)| *by != p);
         self.controls_no_other_turn(p);
         self.to_control.retain(|(who, by, _)| *by != p && *who != p);
+        self.afterwards.retain(|who| *who != p);
         self.triggered.retain(|t| t.controller != p); // [CR 800.4d]
         self.titles.retain(|_, who| *who != p);
         gone
@@ -321,7 +329,10 @@ impl Game {
             Lasts::NextTurnOf(q)
             | Lasts::NextStepOf(_, q)
             | Lasts::AfterUntapOf(q)
-            | Lasts::EndOfTurnOf(q, _) => !team.contains(&q),
+            | Lasts::DuringCombatOf(q)
+            | Lasts::EndOfTurnOf(q, _)
+            | Lasts::EndOfCombatOf(q, _)
+            | Lasts::DuringTurnOf(q, _) => !team.contains(&q),
             _ => true,
         });
     }
@@ -355,6 +366,7 @@ impl Game {
             | Event::Take { player, .. }
             | Event::Own { player, .. }
             | Event::Tempted { player }
+            | Event::UpkeepPaid { player, .. }
             | Event::Speed { player, .. }
             | Event::EnterDungeon { player, .. }
             | Event::EnterRoom { player, .. }

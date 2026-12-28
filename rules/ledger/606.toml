@@ -6,9 +6,15 @@ status = "definitional"
 note = "The special rules are 606.2 to 606.6."
 code = [
   "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/card.rs::itself",
+  "crates/engine/src/layers.rs::abilities_to_gain",
 ]
 tests = [
+  "crates/cards/tests/rules/last_words_one.rs::a_loyalty_ability_on_the_stack",
+  "crates/cards/tests/rules/last_words_one.rs::neither_mana_nor_loyalty",
   "crates/cards/tests/rules/second_look.rs::whenever_an_ability_is_activated",
+  "crates/cards/tests/rules/wanted_too.rs::all_loyalty_abilities_of_others",
 ]
 
 ["606.2"]
@@ -25,6 +31,7 @@ tests = [
 hash = "5fb19da27267"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::has_instant_loyalty",
   "crates/engine/src/announce.rs::is_characteristic",
   "crates/engine/src/announce.rs::may_use_loyalty",
   "crates/engine/src/card.rs::def",
@@ -34,6 +41,9 @@ tests = [
   "crates/cards/tests/rules/planeswalkers.rs::a_cost_of_zero",
   "crates/cards/tests/rules/planeswalkers.rs::one_loyalty_ability_each_turn",
   "crates/cards/tests/rules/planeswalkers.rs::when_loyalty_abilities_can_be_activated",
+  "crates/cards/tests/rules/wanted_too.rs::loyalty_abilities_at_instant_speed",
+  "python/tests/test_audit_read8.py::test_the_chain_veil_is_good_for_later_planeswalkers",
+  "python/tests/test_rules_statics_permissions.py::test_loyalty_in_answer_to_something",
 ]
 
 ["606.4"]
@@ -41,10 +51,13 @@ hash = "482d4358db07"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::step_pay",
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/card.rs::covers",
 ]
 tests = [
   "crates/cards/tests/rules/battles.rs::carth_and_a_cost_with_x",
   "crates/cards/tests/rules/planeswalkers.rs::one_loyalty_ability_each_turn",
+  "crates/cards/tests/rules/wanted_too.rs::counters_are_removed",
 ]
 
 ["606.5"]

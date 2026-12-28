@@ -15,13 +15,22 @@ hash = "5782a855b79d"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::step_announce",
+  "crates/engine/src/card.rs::is_none_given",
+  "crates/engine/src/card.rs::you",
   "crates/engine/src/card.rs::zero",
+  "crates/engine/src/choosing.rs::how_many_modes",
+  "crates/engine/src/choosing.rs::is_used_mode",
   "crates/engine/src/decision.rs",
+  "crates/engine/src/state.rs::cast_with",
 ]
 tests = [
+  "crates/cards/tests/rules/last_words_five.rs::how_many_modes_were_chosen",
+  "crates/cards/tests/rules/last_words_six.rs::spells_that_can_target_only_some",
   "crates/cards/tests/rules/spells.rs::choosing_a_mode",
   "crates/cards/tests/rules/spells.rs::choosing_two_modes",
   "crates/cards/tests/rules/spells.rs::one_or_both_modes",
+  "crates/cards/tests/rules/wanted.rs::a_mode_at_random",
+  "crates/cards/tests/rules/wanted.rs::a_mode_never_chosen",
 ]
 
 ["700.2a"]
@@ -29,11 +38,15 @@ hash = "02eb0f261db6"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::can_announce",
+  "crates/engine/src/announce.rs::is_legal_mode",
   "crates/engine/src/announce.rs::step_announce",
 ]
 tests = [
   "crates/cards/tests/rules/mode_keywords.rs::spree_with_three_modes",
   "crates/cards/tests/rules/spells.rs::choosing_a_mode",
+  "crates/cards/tests/rules/wanted.rs::an_activated_ability_runs_out_of_modes",
+  "crates/cards/tests/rules/wanted.rs::both_if_it_is_so",
+  "crates/cards/tests/rules/x.rs::a_mode_and_an_ability_for_some_x",
 ]
 
 ["700.2b"]
@@ -41,11 +54,14 @@ hash = "02445a4d5ca0"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::step_announce",
+  "crates/engine/src/card.rs::is_none_given",
 ]
 tests = [
   "crates/cards/tests/rules/limits.rs::an_effect_says_someone_loses",
+  "crates/cards/tests/rules/most_played_more.rs::two_modes_or_none",
   "crates/cards/tests/rules/terms.rs::the_mode_of_a_trigger",
   "crates/cards/tests/rules/triggers.rs::a_modal_trigger",
+  "crates/cards/tests/rules/wanted.rs::a_mode_not_chosen_this_turn",
 ]
 
 ["700.2c"]
@@ -53,9 +69,11 @@ hash = "064ef434d94e"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::can_announce",
+  "crates/engine/src/choosing.rs::can_spread",
 ]
 tests = [
   "crates/cards/tests/rules/terms.rs::targets_come_with_the_mode",
+  "crates/cards/tests/rules/wanted.rs::each_mode_another_player",
 ]
 
 ["700.2d"]
@@ -64,12 +82,16 @@ status = "implemented"
 code = [
   "crates/engine/src/announce.rs::step_announce",
   "crates/engine/src/card.rs::is_none_given",
+  "crates/engine/src/card.rs::you",
 ]
 tests = [
+  "crates/cards/tests/rules/last_words_five.rs::how_many_modes_were_chosen",
   "crates/cards/tests/rules/leftovers.rs::modes_of_a_kicked_spell",
   "crates/cards/tests/rules/mode_keywords.rs::pawprints",
+  "crates/cards/tests/rules/more_ways.rs::as_many_modes_as_x",
   "crates/cards/tests/rules/spells.rs::choosing_two_modes",
   "crates/cards/tests/rules/spells.rs::repeating_a_mode",
+  "crates/cards/tests/rules/wanted.rs::as_many_modes_as_something",
 ]
 
 ["700.2e"]
@@ -136,16 +158,22 @@ tests = [
 hash = "e6abd96a39b7"
 status = "implemented"
 code = [
+  "crates/engine/src/actions.rs",
   "crates/engine/src/card.rs::any",
   "crates/engine/src/decision.rs",
   "crates/engine/src/observe.rs",
   "crates/engine/src/resolve.rs",
   "crates/engine/src/resolve.rs::piles",
+  "crates/engine/src/singular.rs::grouped",
 ]
 tests = [
   "crates/cards/tests/rules/multiplayer.rs::fact_or_fiction",
+  "crates/cards/tests/rules/single_cards.rs::spells_that_made_piles_or_had_somebody_guess",
+  "crates/cards/tests/rules/terms.rs::an_opponent_chooses_a_pile",
   "crates/cards/tests/rules/terms.rs::fact_or_fiction",
   "crates/cards/tests/rules/terms.rs::make_an_example",
+  "crates/cards/tests/rules/terms.rs::piles_of_several_players",
+  "crates/cards/tests/rules/wanted_ways.rs::a_pile_that_is_face_down",
 ]
 
 ["700.3a"]
@@ -190,6 +218,7 @@ hash = "619daec7190f"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/resolve.rs::ask_to_separate",
 ]
 tests = [
   "crates/cards/tests/rules/terms.rs::an_empty_pile",
@@ -328,6 +357,7 @@ hash = "64bced51d8e5"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::holds",
+  "crates/engine/src/event.rs::note_activation",
   "crates/engine/src/state.rs::plan",
 ]
 tests = [

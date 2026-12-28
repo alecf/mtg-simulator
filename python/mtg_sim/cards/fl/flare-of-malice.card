@@ -1,0 +1,25 @@
+// Flare of Malice | bd3e69d2
+(name: "Flare of Malice", mana_cost: "{2}{B}{B}", types: [Instant], abilities: [AlternativeCost(cost: [Sacrifice(what: [Type(Creature), Not(Token), Color(Black)])]), Spell(effects: [ForEach(what: Opponents, slot: "they", do: [Choose(who: Slot("they"), from: [OneOf([Type(Creature), Type(Planeswalker)]), ControlledBy(Slot("they")), ManaValue(Ge, Highest(ManaValue, All([OneOf([Type(Creature), Type(Planeswalker)]), ControlledBy(Slot("they"))])))], slot: "theirs"), Note(what: Each([Slot("chosen"), Slot("theirs")]), slot: "chosen")]), Sacrifice(who: Opponents, what: [Among(Slot("chosen"))])])])
+
+- the greatest
+me: Myr Battlesphere
+me hand: Flare of Malice
+opp: Memnite; Hill Giant; Craw Wurm
+cast Flare of Malice
+= opp board Memnite; Hill Giant
+= me board Myr Battlesphere
+
+- a planeswalker
+me hand: Flare of Malice
+opp: Memnite; Hill Giant; Chandra Nalaar
+cast Flare of Malice
+= opp board Memnite; Hill Giant
+
+- for a black creature
+me: Vampire Bats; Hill Giant
+me hand: Flare of Malice
+opp: Hill Giant
+cast Flare of Malice -> alt
+= me board Hill Giant
+= me untapped 20
+= opp board none

@@ -4,12 +4,14 @@
 hash = "6b18ae083a4b"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::any",
   "crates/engine/src/card.rs::def",
   "crates/engine/src/frame.rs::step_turn",
   "crates/engine/src/state.rs::plan",
   "crates/engine/src/state.rs::wears_off",
 ]
 tests = [
+  "crates/cards/tests/rules/library_words.rs::turns_the_other_way",
   "crates/cards/tests/rules/turns.rs::a_whole_turn",
 ]
 
@@ -55,16 +57,20 @@ tests = [
 hash = "e1388cba361b"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/card.rs::slot",
+  "crates/engine/src/event.rs::mana_after",
   "crates/engine/src/frame.rs::step_step",
   "crates/engine/src/state.rs::wears_off",
 ]
 tests = [
   "crates/cards/tests/rules/gaps.rs::mana_that_stays",
+  "crates/cards/tests/rules/last_words_four.rs::unspent_mana_burns",
   "crates/cards/tests/rules/layers.rs::switching_power_and_toughness",
   "crates/cards/tests/rules/turns.rs::both_mana_pools_empty",
   "crates/cards/tests/rules/turns.rs::unspent_mana_empties_after_a_main_phase",
   "crates/cards/tests/rules/turns.rs::unspent_mana_empties_between_steps",
+  "crates/cards/tests/rules/wanted_more.rs::mana_that_is_kept",
 ]
 
 ["500.5a"]
@@ -99,17 +105,33 @@ hash = "6dc3fe7fb19d"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/ending.rs::take_control",
   "crates/engine/src/event.rs",
   "crates/engine/src/frame.rs::step_turn",
+  "crates/engine/src/observe.rs",
   "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/rounds.rs",
+  "crates/engine/src/state.rs::default",
   "crates/engine/src/state.rs::plan",
   "crates/engine/src/teams.rs::next_regular",
 ]
 tests = [
+  "crates/cards/tests/rules/autotap.rs::rounds",
   "crates/cards/tests/rules/entering_combat.rs::an_extra_turn_for_each_player",
   "crates/cards/tests/rules/entering_combat.rs::extra_turns",
+  "crates/cards/tests/rules/last_cards.rs::not_in_an_extra_turn",
+  "crates/cards/tests/rules/last_words_four.rs::a_rule_for_an_extra_turn",
+  "crates/cards/tests/rules/most_played.rs::a_turn_after_a_controlled_one",
+  "crates/cards/tests/rules/most_played.rs::a_turn_for_each_of_two_effects",
   "crates/cards/tests/rules/skipping.rs::an_extra_turn_is_skipped",
   "crates/cards/tests/rules/skipping.rs::savor_the_moment",
+  "crates/cards/tests/rules/wanted_last.rs::an_extra_turn_with_an_end",
+  "crates/cards/tests/rules/wanted_too.rs::an_extra_turn_only_once",
+  "crates/cards/tests/rules/wanted_too.rs::extra_turns_are_skipped",
+  "python/tests/test_rules_instructions_in_play.py::test_a_last_turn",
+  "python/tests/test_rules_statics_permissions.py::test_an_extra_turn_that_is_skipped",
 ]
 
 ["500.8"]
@@ -117,6 +139,7 @@ hash = "22e614da8b0c"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::zero",
   "crates/engine/src/event.rs",
   "crates/engine/src/event.rs::apply",
   "crates/engine/src/resolve.rs::carry_out",
@@ -127,7 +150,10 @@ tests = [
   "crates/cards/tests/rules/entering_combat.rs::the_added_phases_come_first",
   "crates/cards/tests/rules/entering_combat.rs::the_most_recent_phase_comes_first",
   "crates/cards/tests/rules/fine_points.rs::an_extra_phase_in_an_extra_phase",
+  "crates/cards/tests/rules/most_played_two.rs::an_attack_on_somebody_else",
   "crates/cards/tests/rules/skipping.rs::a_second_combat_phase",
+  "crates/cards/tests/rules/small_words.rs::a_combat_after_the_main_phase",
+  "crates/cards/tests/rules/wanted_last.rs::each_extra_combat_has_its_own",
 ]
 
 ["500.9"]
@@ -175,6 +201,7 @@ tests = [
 hash = "d363cf8a625e"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::zero",
   "crates/engine/src/frame.rs::step",
   "crates/engine/src/frame.rs::step_step",
 ]

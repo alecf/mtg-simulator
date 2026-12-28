@@ -69,6 +69,14 @@ BLESSED = "Is(You, [Designated(CitysBlessing)])"
             " and land cards.",
             "Companion(each: [Not(Type(Land))], is: [ManaValue(Ge, N(3))])",
         ),
+        (
+            "Companion — Each nonland card in your starting deck shares a card type.",
+            "Companion(each: [Not(Type(Land))], together: [ShareCardType])",
+        ),
+        (
+            "Companion — Each nonland card in your starting deck has a different name.",
+            "Companion(each: [Not(Type(Land))], together: [DifferentNames])",
+        ),
         ("Increment", "Keyword(Increment)"),
         ("Storied", "Keyword(Storied)"),
         ("Space sculptor", "Keyword(SpaceSculptor)"),
@@ -179,13 +187,9 @@ def test_the_card_under_a_hideaway_land() -> None:
         "Hideaway 4\nHideaway 4\n{T}: You may play the exiled card without paying its mana cost.",
         # Qualities that the parser can't say.
         "Protection from the chosen color",
-        "Protection from each of its colors",
         "Hexproof from everything",
         "Hexproof from activated and triggered abilities",
-        "Companion — Each nonland card in your starting deck has a different name.",
-        "This creature crews Vehicles as though its power were 2 greater.",
         "Firebending X",
-        "Devour X, where X is the number of creatures devoured this way",
         # Labels that mean something don't just go away.
         "Forecast — {1}: Draw a card.",
         "Solved — {1}: Draw a card.",
@@ -415,3 +419,18 @@ def test_every_card_here_is_played() -> None:
     source = Path(__file__).read_text()
     played = source[source.index("def cards()") :]
     assert not [n for n in CARDS if not re.search(rf"Test\s+{n}\b", played)]
+
+
+def test_what_is_said_about_a_draft() -> None:
+    """It does nothing in a game, but what was noted would matter. [CR 905.2, 905.2b]"""
+    spy = (
+        "Reveal this card as you draft it. You may look at the next card drafted from this booster pack.\n"
+        "Flying"
+    )
+    assert abilities(card(spy)) == written("Keyword(Flying)")
+    with pytest.raises(Refused):
+        PARSER.card(
+            card(
+                "Draft this card face up.\nIf you removed a card from the draft, this creature has flying."
+            )
+        )

@@ -5,14 +5,16 @@ hash = "025bde04aa03"
 status = "implemented"
 note = "Who picks in later games of a match is up to the caller, which passes First::Chooser; the engine plays single games."
 code = [
+  "crates/engine/src/card.rs::you",
   "crates/engine/src/decision.rs",
   "crates/engine/src/frame.rs::step_setup",
-  "crates/engine/src/state.rs::before",
+  "crates/engine/src/state.rs::is_never",
 ]
 tests = [
   "crates/cards/tests/rules/multiplayer.rs::whoever_chooses_the_first_player_leaves",
   "crates/cards/tests/rules/setup.rs::chosen_player_takes_the_first_turn",
   "crates/cards/tests/rules/setup.rs::either_player_may_be_picked_to_choose",
+  "crates/cards/tests/rules/wanted_too.rs::the_players_beside_you",
 ]
 
 ["103.1a"]
@@ -147,10 +149,11 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::you",
   "crates/engine/src/commanders.rs::life",
-  "crates/engine/src/state.rs::before",
+  "crates/engine/src/state.rs::is_never",
 ]
 tests = [
   "crates/cards/tests/rules/setup.rs::opening_hands_and_life",
+  "python/tests/test_rules_statics_permissions.py::test_less_than_half_of_their_life",
 ]
 
 ["103.4a"]
@@ -207,12 +210,17 @@ tests = [
 hash = "7d66915ea53f"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/decision.rs",
   "crates/engine/src/frame.rs::mulligan_penalty",
   "crates/engine/src/frame.rs::step_mulligan",
   "crates/engine/src/frame.rs::step_setup",
+  "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
+  "crates/cards/tests/rules/conspiracies.rs::a_number_before_the_first_hand",
+  "crates/cards/tests/rules/conspiracies.rs::lands_from_the_sideboard",
+  "crates/cards/tests/rules/conspiracies.rs::several_hands",
   "crates/cards/tests/rules/leaving_corners.rs::leaving_as_the_game_is_set_up",
   "crates/cards/tests/rules/odds.rs::serum_powder_after_a_mulligan",
   "crates/cards/tests/rules/setup.rs::a_mulligan_gives_a_random_new_hand",
@@ -240,7 +248,7 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::def",
   "crates/engine/src/decision.rs",
-  "crates/engine/src/frame.rs",
+  "crates/engine/src/frame.rs::before",
   "crates/engine/src/frame.rs::could_mulligan",
 ]
 tests = [
@@ -276,12 +284,13 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::def",
   "crates/engine/src/decision.rs",
-  "crates/engine/src/frame.rs",
+  "crates/engine/src/frame.rs::before",
   "crates/engine/src/frame.rs::step_opening",
 ]
 tests = [
   "crates/cards/tests/rules/setup.rs::a_leyline",
   "crates/cards/tests/rules/setup.rs::actions_with_cards_from_the_opening_hand",
+  "crates/cards/tests/rules/setup.rs::an_action_that_the_starting_player_may_not_take",
 ]
 
 ["103.6a"]
@@ -321,7 +330,7 @@ tests = [
 hash = "d5b726f304f3"
 status = "implemented"
 code = [
-  "crates/engine/src/frame.rs",
+  "crates/engine/src/frame.rs::before",
   "crates/engine/src/planes.rs::check_planes",
   "crates/engine/src/planes.rs::check_starting_plane",
   "crates/engine/src/planes.rs::first_controllers",
@@ -336,11 +345,14 @@ tests = [
 hash = "51efcd5c55e2"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::any",
   "crates/engine/src/frame.rs::step_setup",
   "crates/engine/src/reach.rs::may_be_attacked",
 ]
 tests = [
+  "crates/cards/tests/rules/library_words.rs::turns_the_other_way",
   "crates/cards/tests/rules/setup.rs::chosen_player_takes_the_first_turn",
+  "crates/cards/tests/rules/wanted_ways.rs::in_a_chosen_direction",
 ]
 
 ["103.8a"]

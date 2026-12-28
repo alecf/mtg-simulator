@@ -3,7 +3,7 @@
 
 use crate::{
     announce::{Announce, ManaAbility, Pay, What},
-    card::{Ability, Cant, Keyword},
+    card::{Ability, Cant, Effect, Keyword, SpecialCost, SpecialTime},
     combat::{CombatDamage, Declare},
     commanders::CommanderGame,
     decision::{Choice, Kind, Reason},
@@ -11,14 +11,24 @@ use crate::{
     eval::{Paying, Scope},
     event::{DestroyedBy, Event, EventsFrame, Move, MoveCause, simple_move},
     kinds::Has,
+    limits::Working,
     replace::{Aftermath, Applied},
     resolve::{Run, SpecialDoes},
     state::*,
     teams::TeamOrder,
     types::{CardType, CounterKind, Entity, ObjId, POISON, PlayerId, Sector, Supertype},
+    words::Word,
 };
 use serde::{Deserialize, Serialize};
 use std::{collections::BTreeMap, sync::Arc};
+
+/// A card that may be revealed as it is drawn, because it says so itself, or because something else
+/// does.
+#[derive(Clone, Copy, Hash, Debug, Serialize, Deserialize)]
+pub struct AsDrawn {
+    card: ObjId,
+    own: bool,
+}
 
 #[derive(Clone, Hash, Debug, Serialize, Deserialize)]
 pub enum Frame {
@@ -72,13 +82,25 @@ pub enum Frame {
     /// Players who each draw this many cards.
     TeamDraws(Vec<(PlayerId, u32)>),
     /// Whether each of these cards is revealed as it is drawn, last first. [CR 121.9]
-    AsDrawn(Vec<ObjId>),
+    AsDrawn(Vec<AsDrawn>),
     /// A player with priority plays this card as a land.
     Land {
         player: PlayerId,
         card: ObjId,
         side: u8,
     },
+}
+
+impl Frame {
+    /// The game it would go back to, for those that others like them can be begun during.
+    pub(crate) fn before(&mut self) -> Option<&mut Option<Arc<Game>>> {
+        match self {
+            Frame::Announce(f) => Some(&mut f.before),
+            Frame::ManaAbility(f) => Some(&mut f.before),
+            Frame::Run(f) => f.before(),
+            _ => None,
+        }
+    }
 }
 
 #[derive(Clone, Copy, Hash, Debug, Serialize, Deserialize)]
@@ -100,7 +122,14 @@ pub enum Setup {
     Shuffle,
     /// [CR 407.2]
     Ante,
+    /// The nth ability that does something before opening hands are drawn.
+    BeforeHand(usize),
     Draw,
+    /// The nth player draws the other hands that they get, chooses one of all, and shuffles the
+    /// rest into their library.
+    ExtraHand(usize),
+    KeepHand(usize),
+    ShuffleIn(PlayerId),
     Mulligan,
     Opening,
     /// The nth of the players who begin with a plane turns up the top card of their planar deck, and
@@ -191,6 +220,9 @@ pub struct UntapFrame {
     /// How many players of the active team are done, and what they untap. [CR 805.4]
     done: usize,
     ready: Vec<ObjId>,
+    /// The types that this player has chosen, as all that they can untap.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    types: Vec<CardType>,
 }
 
 #[derive(Clone, Hash, Debug, Serialize, Deserialize)]
@@ -254,9 +286,10 @@ impl Game {
             && !self.first_drawn.iter().any(hidden)
         {
             let cards = std::mem::take(&mut self.first_drawn);
-            let can = |o: &ObjId| self.present(*o).is_some() && self.is_revealed_as_drawn(*o);
-            let may: Vec<_> = cards.iter().copied().filter(can).collect();
-            let shown = self.reveal_first_drawn(&cards);
+            let there = |o: &&ObjId| self.present(**o).is_some();
+            let may: Vec<_> =
+                cards.iter().filter(there).flat_map(|o| self.may_reveal(*o)).collect();
+            let shown = self.reveal_first_drawn(&cards, false);
             if !may.is_empty() || !shown.is_empty() {
                 self.frames.push(Frame::Committed(self.committed.clone()));
                 self.frames.push(Frame::AsDrawn(may));
@@ -323,18 +356,30 @@ impl Game {
         }
     }
 
-    fn is_revealed_as_drawn(&self, card: ObjId) -> bool {
-        self.chars(card).abilities.iter().any(|a| matches!(a, Ability::MayRevealAsDrawn(_)))
+    /// What lets its owner reveal this card as they draw it: what it says itself, and what others
+    /// say, which is asked about first.
+    fn may_reveal(&self, card: ObjId) -> impl Iterator<Item = AsDrawn> + use<> {
+        let mut own = self.chars(card).abilities.iter();
+        let own = own.any(|a| matches!(a, Ability::MayRevealAsDrawn(_)));
+        let owner = self.obj(card).owner;
+        let others = self.working(&[Has::RevealsFirstDrawn]).any(|w| {
+            w.you == owner && matches!(w.ability, Ability::RevealsFirstDrawn { may, .. } if *may)
+        });
+        let own = own.then_some(AsDrawn { card, own: true });
+        own.into_iter().chain(others.then_some(AsDrawn { card, own: false }))
     }
     /// Those that something says are revealed. "Whenever you reveal a card this way" triggers, for
-    /// each of the abilities that say so.
+    /// each of the abilities that say so, or that say that it may be done.
     // [CR 603.11, 607.2h]
-    fn reveal_first_drawn(&mut self, cards: &[ObjId]) -> Vec<ObjId> {
+    fn reveal_first_drawn(&mut self, cards: &[ObjId], optional: bool) -> Vec<ObjId> {
         let (mut shown, mut now) = (vec![], vec![]);
         for &card in cards.iter().filter(|o| self.present(**o).is_some()) {
             let owner = self.obj(card).owner;
             for w in self.working(&[Has::RevealsFirstDrawn]).filter(|w| w.you == owner) {
-                let Ability::RevealsFirstDrawn { what, body } = w.ability else { continue };
+                let Ability::RevealsFirstDrawn { what, body, may } = w.ability else { continue };
+                if *may != optional {
+                    continue;
+                }
                 if !shown.contains(&card) {
                     shown.push(card);
                 }
@@ -353,8 +398,8 @@ impl Game {
     }
     /// Each of these may be revealed. "When you reveal this card this way" triggers then.
     // [CR 121.9, 702.94a, 702.94b]
-    fn step_as_drawn(&mut self, mut cards: Vec<ObjId>) {
-        let Some(&card) = cards.last() else { return };
+    fn step_as_drawn(&mut self, mut cards: Vec<AsDrawn>) {
+        let Some(&AsDrawn { card, own }) = cards.last() else { return };
         let owner = self.obj(card).owner;
         let Some(yes) = self.take_yes() else {
             self.frames.push(Frame::AsDrawn(cards));
@@ -365,8 +410,11 @@ impl Game {
         if !yes {
             return;
         }
+        if !own {
+            self.reveal_first_drawn(&[card], true);
+        }
         let chars = self.chars_arc(card);
-        for (index, a) in chars.abilities.iter().enumerate() {
+        for (index, a) in chars.abilities.iter().enumerate().filter(|_| own) {
             let Ability::MayRevealAsDrawn(body) = a else { continue };
             let which = chars.ability_id(index);
             let ability = StackAbility::new(card, body.clone(), None, Some(which));
@@ -509,17 +557,69 @@ impl Game {
             }
             Setup::Shuffle => {
                 self.turn.starting = self.turn.active;
+                for i in 0..self.players.len() {
+                    let p = PlayerId(i as u8);
+                    let theirs = |o: &ObjId| self.obj(*o).in_main.is_none();
+                    let elsewhere = self.player(p).outside.iter().any(theirs)
+                        || self.exile.iter().any(|o| self.obj(*o).owner == p);
+                    self.players[i].whole_pool = !elsewhere;
+                }
                 next(self, Setup::Ante);
                 self.propose(self.shuffle_all());
             }
             Setup::Ante => {
-                next(self, Setup::Draw);
+                next(self, Setup::BeforeHand(0));
                 let events = self.play_for_ante();
                 self.propose(events);
             }
+            // [CR 103.5]
+            Setup::BeforeHand(i) => {
+                let body = |a: &Ability| {
+                    if let Ability::BeforeHand(b) = a { Some(b.clone()) } else { None }
+                };
+                let Some((p, obj, body)) = self.conspired(body).into_iter().nth(i) else {
+                    return next(self, Setup::Draw);
+                };
+                next(self, Setup::BeforeHand(i + 1));
+                self.frames.push(Frame::Run(Box::new(Run::unstacked(Scope::new(obj, p), body))));
+            }
             Setup::Draw => {
-                next(self, Setup::Mulligan);
+                next(self, Setup::ExtraHand(0));
                 self.draw_opening_hands(self.apnap().collect());
+            }
+            Setup::ExtraHand(i) => {
+                let Some(player) = self.setup_seat(i) else { return next(self, Setup::Mulligan) };
+                let says =
+                    |a: &Ability| if let Ability::ExtraHand(n) = a { Some(*n) } else { None };
+                let left = self.conspired(says).iter().filter(|x| x.0 == player).map(|x| x.2).sum();
+                if left == 0 {
+                    return next(self, Setup::ExtraHand(i + 1));
+                }
+                next(self, Setup::KeepHand(i));
+                self.frames.push(Frame::Draws { player, left });
+            }
+            Setup::KeepHand(i) => {
+                let Some(p) = self.setup_seat(i) else { return next(self, Setup::Mulligan) };
+                let hands = self.drawn_hands(p);
+                let Some(n) = self.take_choice() else {
+                    next(self, Setup::KeepHand(i));
+                    let one = |&(from, to): &(usize, usize)| Choice::Hand { from, to };
+                    let options = hands.iter().map(one).collect();
+                    let kind = Kind::Choose { options, reverses: None };
+                    return self.ask(p, Reason::KeepHand, kind);
+                };
+                let kept = hands[n].0..hands[n].1;
+                let back = self.player(p).hand.iter().enumerate();
+                let back = back.filter(|(i, _)| !kept.contains(i));
+                let back = back.map(|(_, o)| simple_move(*o, Zone::Library, MoveCause::Effect));
+                let back = back.collect();
+                next(self, Setup::ExtraHand(i + 1));
+                next(self, Setup::ShuffleIn(p));
+                self.propose(back);
+            }
+            Setup::ShuffleIn(player) => {
+                let shuffle = Event::Shuffle { player, except: vec![], under: vec![], by: None };
+                self.propose(vec![shuffle]);
             }
             // Each team in turn order. [CR 103.5d, 805.3a]
             Setup::Mulligan => {
@@ -609,7 +709,16 @@ impl Game {
         let mut out = vec![];
         for &obj in &self.player(p).hand {
             for (_, ability, a) in self.abilities_of(obj) {
-                if matches!(a, Ability::OpeningHand(_)) && !done.contains(&(obj, ability)) {
+                let Ability::OpeningHand(body) = a else { continue };
+                // "If you're not the starting player, you may ...": the starting player may not.
+                let never = |e: &Effect| match e {
+                    Effect::If { cond, or_else, .. } => {
+                        or_else.is_empty() && !self.holds(cond, &Scope::new(obj, p))
+                    }
+                    _ => false,
+                };
+                let allowed = body.effects.is_empty() || !body.effects.iter().all(never);
+                if allowed && !done.contains(&(obj, ability)) {
                     out.push(Choice::OpeningHand { obj, ability });
                 }
             }
@@ -748,7 +857,7 @@ impl Game {
                 let all = f
                     .taking
                     .iter()
-                    .map(|p| Event::Shuffle { player: *p, except: vec![], under: vec![] })
+                    .map(|p| Event::Shuffle { player: *p, except: vec![], under: vec![], by: None })
                     .collect();
                 f.stage = MulliganStage::Draw;
                 self.frames.push(Frame::Mulligan(f));
@@ -819,13 +928,14 @@ impl Game {
         // [CR 500.7]
         let extra = self.turn.extra.pop();
         // Even if it is then skipped, that was this player's turn. [CR 614.10]
-        let ExtraTurn { player, skips } = extra.unwrap_or_else(|| {
+        let is_extra = extra.is_some();
+        let ExtraTurn { player, skips, with, rules } = extra.unwrap_or_else(|| {
             if first {
                 self.turn.regular = self.turn.active;
             } else {
                 self.turn.regular = self.next_regular();
             }
-            ExtraTurn { player: self.turn.regular, skips: vec![] }
+            ExtraTurn { player: self.turn.regular, skips: vec![], with: vec![], rules: vec![] }
         });
         // It is the turn of the whole team if it shares its turns. [CR 805.4, 805.8]
         let player = self.primary(player);
@@ -836,7 +946,44 @@ impl Game {
             }
             return self.turn_passes(player);
         }
-        self.propose(vec![Event::TurnBegins { player, skips }]);
+        self.turn.rounds.begin(player, is_extra);
+        self.propose(vec![Event::TurnBegins { player, skips, extra: is_extra, with, rules }]);
+    }
+
+    /// What other players untap during this untap step, because abilities of theirs say so. What
+    /// "doesn't untap during its controller's untap step" does, since this isn't theirs.
+    /// [CR 502.3]
+    fn also_untap(&self, team: &[PlayerId]) -> Vec<ObjId> {
+        let mut out = vec![];
+        for w in self.working(&[Has::AlsoUntaps]) {
+            let Ability::AlsoUntaps(what) = w.ability else { continue };
+            if team.contains(&w.you) {
+                continue;
+            }
+            let s = w.scope();
+            let more = self
+                .battlefield
+                .iter()
+                .copied()
+                .filter(|o| self.obj(*o).tapped && self.has_qualities((*o).into(), what, &s));
+            let more: Vec<_> = more.filter(|o| !out.contains(o)).collect();
+            out.extend(more);
+        }
+        out
+    }
+
+    /// What goes to its owner's hand as these players untap their permanents. [CR 502.3]
+    fn returned_as_untaps(&self, team: &[PlayerId]) -> Vec<ObjId> {
+        let mut out = vec![];
+        for w in self.working(&[Has::ReturnsAsUntaps]).filter(|w| team.contains(&w.you)) {
+            let Ability::ReturnsAsUntaps(what) = w.ability else { continue };
+            let s = w.scope();
+            let here = self.battlefield.iter().copied();
+            out.extend(here.filter(|o| self.has_qualities((*o).into(), what, &s)));
+        }
+        out.sort_unstable();
+        out.dedup();
+        out
     }
 
     /// The active player determines what untaps, as far as there is a choice: first what
@@ -858,11 +1005,35 @@ impl Game {
         }
         let team = self.active_players();
         let Some(&active) = team.get(f.done) else {
-            let events = f.ready.into_iter().map(|obj| Event::Untap { obj }).collect();
-            return self.propose(events);
+            f.ready.extend(self.also_untap(&team));
+            let events = f.ready.into_iter().map(|obj| Event::Untap { obj });
+            let back = self.returned_as_untaps(&team).into_iter();
+            let back = back.map(|o| simple_move(o, Zone::Hand, MoveCause::Effect));
+            return self.propose(events.chain(back).collect());
         };
+        let one_of = |w: Working<'_>| match w.ability {
+            Ability::UntapsOneOf { types, only_if }
+                if only_if.as_ref().is_none_or(|c| self.holds(c, &w.scope())) =>
+            {
+                Some(types.clone())
+            }
+            _ => None,
+        };
+        let nth = self.working(&[Has::UntapsOneOf]).filter_map(one_of).nth(f.types.len());
+        if let Some(types) = nth {
+            let chosen = self.take_choice().map(|i| types[i]);
+            f.types.extend(chosen);
+            self.frames.push(Frame::Untap(f));
+            if chosen.is_none() {
+                let options = types.into_iter().map(|t| Choice::Word(Word::CardType(t))).collect();
+                let kind = Kind::Choose { options, reverses: None };
+                self.ask(active, Reason::ChooseWord, kind);
+            }
+            return;
+        }
         let cants = self.cants();
         let mut all: Vec<_> = self.controlled_by(active).filter(|o| self.obj(*o).tapped).collect();
+        all.retain(|o| f.types.iter().all(|t| self.chars(*o).is(*t)));
         all.retain(|o| {
             !cants.iter().any(|(s, c)| {
                 matches!(c, Cant::UntapInStep(what) if self.has_qualities((*o).into(), what, s))
@@ -923,6 +1094,7 @@ impl Game {
         f.ready.extend(free.into_iter().chain(left).chain(f.chosen.drain(..)));
         f.done += 1;
         f.staying = None;
+        f.types.clear();
         self.frames.push(Frame::Untap(f));
     }
 
@@ -982,7 +1154,14 @@ impl Game {
                     // Then the active player gets priority. [CR 504.1, 504.2, 405.6, 405.6e, 703.4d]
                     // Each player of the active team draws. [CR 121.2d, 805.4b, 805.6a]
                     Step::Draw => {
-                        let draws = team.iter().map(|p| (*p, 1)).collect();
+                        let mut draws: Vec<_> = team.iter().map(|p| (*p, 1)).collect();
+                        for w in self.working(&[Has::AlsoDraws]) {
+                            let Ability::AlsoDraws { in_step_of } = w.ability else { continue };
+                            let of = self.ref_players(in_step_of, &w.scope());
+                            if of.iter().any(|p| team.contains(p)) {
+                                draws.push((w.you, 1));
+                            }
+                        }
                         self.frames.push(Frame::TeamDraws(draws));
                     }
                     // [CR 506.2a, 507.1]
@@ -1010,11 +1189,12 @@ impl Game {
                             || !matches!(s.step, Step::DeclareBlockers | Step::CombatDamage)
                     });
                 }
-                let mut events: Vec<_> = self
-                    .apnap()
-                    .filter(|p| self.player(*p).mana.iter().any(|m| m.wears_off(step)))
-                    .map(|player| Event::EmptyMana { player, after: Some(step) })
-                    .collect();
+                let changes = |p: &PlayerId| {
+                    let after = |m: &Mana| self.mana_after(*p, m.clone(), step);
+                    self.player(*p).mana.iter().any(|m| after(m).as_ref() != Some(m))
+                };
+                let who = self.apnap().filter(changes);
+                let mut events: Vec<_> = who.flat_map(|p| self.empty_mana(p, Some(step))).collect();
                 if step == Step::EndCombat {
                     events.push(Event::CombatEnds);
                 }
@@ -1159,7 +1339,7 @@ impl Game {
             self.players.iter_mut().for_each(|p| p.drew_from_empty = false);
             for id in [&self.battlefield[..], &self.phased_out].concat() {
                 if self.obj(id).touched {
-                    self.objects.get_mut(id).touched = false;
+                    self.objects.aside(id).touched = false;
                 }
             }
             // [CR 312.7, 704.6f]
@@ -1243,6 +1423,7 @@ impl Game {
             chosen,
             Choice::Ignore { .. }
                 | Choice::EndEffect(_)
+                | Choice::Offer { .. }
                 | Choice::Special { .. }
                 | Choice::TurnFaceUp { .. }
                 | Choice::Door { .. }
@@ -1261,7 +1442,8 @@ impl Game {
                 let a = &self.chars(obj).abilities[ability];
                 let x = self.special_of(player, obj, a).expect("it was offered");
                 let given = self.chars(obj).ability_id(ability);
-                let scope = Scope::new(obj, player).given(given);
+                let paying = self.paying_for_special(obj, ability);
+                let scope = Scope::new(obj, player).given(given).paying(paying);
                 let cost = self.concrete(&x.cost, &scope).expect("it was offered");
                 let does = SpecialDoes::Effects(x.effects.clone());
                 self.special(player, cost, scope, does, special.expect("just made"));
@@ -1281,15 +1463,25 @@ impl Game {
             // [CR 116.2c]
             Choice::EndEffect(i) => {
                 let e = &self.lasting[i];
-                let (cost, scope) = (e.end.clone().expect("it was offered"), e.scope.clone());
+                let cost = e.end.clone().expect("it was offered");
+                let scope = Scope { you: player, ..e.scope.clone() };
                 let does = vec![Event::EndEffect { at: e.timestamp }].into();
+                self.special(player, cost, scope, does, special.expect("just made"));
+            }
+            // [CR 116.2c]
+            Choice::Offer { effect, rule } => {
+                let e = &self.lasting[effect];
+                let Ability::Special(x) = &e.rules[rule] else { unreachable!("it was offered") };
+                let scope = Scope { you: player, ..e.scope.clone() };
+                let does = SpecialDoes::Effects(x.effects.clone());
+                let cost = self.concrete(&x.cost, &scope).expect("it was offered");
                 self.special(player, cost, scope, does, special.expect("just made"));
             }
             // [CR 116.2m, 709.5e]
             Choice::Door { obj, half } => {
                 let cost = self.unlock_cost(obj, half).expect("it was offered");
                 let does = vec![Event::Door { obj, half, by: player, unlock: true }].into();
-                let scope = Scope::new(obj, player);
+                let scope = Scope::new(obj, player).paying(Paying::Special(SpecialCost::Unlock));
                 self.special(player, cost, scope, does, special.expect("just made"));
             }
             // [CR 116.2i, 901.9]
@@ -1303,8 +1495,8 @@ impl Game {
             }
             // [CR 116.2b, 701.40b, 702.37e]
             Choice::TurnFaceUp { obj, way } => {
-                let (cost, mega) = self.ways_up(obj).swap_remove(way);
-                let mut events = vec![Event::TurnFaceUp { obj, x: None }];
+                let (cost, mega, of) = self.ways_up(obj).swap_remove(way);
+                let mut events = vec![Event::TurnFaceUp { obj, x: None, by: Some(player) }];
                 // As it is turned face up. [CR 702.37b, 708.11]
                 if mega {
                     let kind = CounterKind::new("+1/+1");
@@ -1321,7 +1513,7 @@ impl Game {
                 self.special(
                     player,
                     cost,
-                    Scope::new(obj, player),
+                    Scope::new(obj, player).paying(Paying::Special(of)),
                     events.into(),
                     special.expect("just made"),
                 );
@@ -1344,11 +1536,16 @@ impl Game {
         }
     }
 
+    /// The game as it is, for going back to. What the frames would go back to themselves is left
+    /// out: they stay as long as whatever is begun now, so `go_back_to` finds it there. Otherwise
+    /// each copy would contain all copies before it, and saving mana abilities that pay for each
+    /// other would take twice as much for each of them.
     pub(crate) fn snapshot(&mut self) -> Arc<Game> {
         let log = std::mem::take(&mut self.log); // Not part of the state.
-        let before = Arc::new(self.clone());
+        let mut before = self.clone();
         self.log = log;
-        before
+        before.frames.iter_mut().filter_map(Frame::before).for_each(|b| *b = None);
+        Arc::new(before)
     }
 
     /// Put abilities that have triggered on the stack, one at a time. [CR 603.3b]
@@ -1411,6 +1608,15 @@ impl Game {
         self.announce(t.controller, What::Trigger(Box::new(t)), None);
     }
 
+    /// Whether lethal damage that is marked on it destroys it, for something that only dies of what a
+    /// single source has dealt. [CR 704.5g, 101.2]
+    fn is_lethal(&self, obj: ObjId, least: u32) -> bool {
+        let endures = self.cants().into_iter().any(|(s, c)| {
+            matches!(c, Cant::DieOfManySources(what) if self.has_qualities(obj.into(), what, &s))
+        });
+        !endures || self.obj(obj).marked.iter().any(|m| m.1 >= least)
+    }
+
     /// Whether a player with priority could cast a sorcery. [CR 307.1, 307.5]
     // [CR 505.6a, 505.6b]
     pub(crate) fn is_sorcery_time(&self, p: PlayerId) -> bool {
@@ -1443,11 +1649,25 @@ impl Game {
         out.extend(self.turnable(p, &means));
         out.extend(self.unlockable(p, &means));
         out.extend(self.planar_rolls(p, &means));
-        for (i, e) in self.lasting.iter().enumerate().filter(|(_, e)| e.scope.you == p) {
+        for (i, e) in self.lasting.iter().enumerate() {
+            let by = e.end_by.as_ref().map(|r| self.ref_players(r, &e.scope));
+            let by = by.map_or(Some(e.scope.you), |v| v.first().copied());
             if let Some(cost) = &e.end
-                && self.could_pay_with(p, cost, &e.scope, &means)
+                && by == Some(p)
+                && self.could_pay_with(p, cost, &Scope { you: p, ..e.scope.clone() }, &means)
             {
                 out.push(Choice::EndEffect(i));
+            }
+        }
+        for (effect, e) in self.lasting.iter().enumerate().filter(|(_, e)| e.scope.you == p) {
+            for (rule, a) in e.rules.iter().enumerate() {
+                if let Ability::Special(x) = a
+                    && x.when == SpecialTime::AnyTime
+                    && let Some(cost) = self.concrete(&x.cost, &e.scope)
+                    && self.could_pay_with(p, &cost, &e.scope, &means)
+                {
+                    out.push(Choice::Offer { effect, rule });
+                }
             }
         }
         out.extend(self.specials(p, &means));
@@ -1475,19 +1695,20 @@ impl Game {
         let mut out = vec![];
         for player in self.apnap() {
             let p = self.player(player);
-            if self.cant_lose(player) {
-                // Nothing happens, so these aren't actions to repeat. [CR 104.3b, 704.3]
-            } else if p.life <= 0 && !self.outlives(player) {
+            let reason = if p.life <= 0 && !self.outlives(player) {
                 // Of a team, if it shares its life total. [CR 704.6a, 810.8c]
-                out.push(Event::LoseGame { player, reason: LossReason::Life });
+                Some(LossReason::Life)
             } else if p.drew_from_empty {
-                out.push(Event::LoseGame { player, reason: LossReason::EmptyLibrary });
+                Some(LossReason::EmptyLibrary)
             } else if self.counters_on(player.into(), &POISON) >= self.config.deadly_poison() {
                 // [CR 122.1f, 704.5c]
-                out.push(Event::LoseGame { player, reason: LossReason::Poison });
-            } else if self.is_overrun(player) {
-                out.push(Event::LoseGame { player, reason: LossReason::CommanderDamage });
-            }
+                Some(LossReason::Poison)
+            } else {
+                self.is_overrun(player).then_some(LossReason::CommanderDamage)
+            };
+            // If they can't lose, nothing happens, so these aren't actions to repeat. [CR 104.3b, 704.3]
+            let loses = reason.filter(|_| !self.cant_lose(player));
+            out.extend(loses.map(|reason| Event::LoseGame { player, reason }));
             out.extend(self.finished_dungeon(player));
         }
         out.extend(self.finished_schemes());
@@ -1533,7 +1754,7 @@ impl Game {
             }
             let to_graveyard = |cause| simple_move(obj, Zone::Graveyard, cause);
             // [CR 122.1e, 306.9, 704.5i]
-            if c.is(CardType::Planeswalker) && c.loyalty == Some(0) {
+            if c.is(CardType::Planeswalker) && c.loyalty == Some(0) && !self.lives_without(obj) {
                 out.push(to_graveyard(MoveCause::StateBased));
                 continue;
             }
@@ -1593,7 +1814,8 @@ impl Game {
             let Object { damage, touched, .. } = *self.obj(obj);
             if toughness <= 0 {
                 out.push(to_graveyard(MoveCause::ZeroToughness));
-            } else if (touched || damage >= toughness as u32)
+            } else if (touched
+                || damage >= self.lethal_to(obj) && self.is_lethal(obj, self.lethal_to(obj)))
                 && !self.cant_happen(&Event::Destroy { obj, by: DestroyedBy::Damage })
             {
                 // [CR 702.2b, 702.12b, 704.5g, 704.5h]
@@ -1616,7 +1838,7 @@ impl Game {
         let mut legends: BTreeMap<(PlayerId, &str), Vec<ObjId>> = BTreeMap::new();
         for &obj in &self.battlefield {
             let c = self.chars(obj);
-            if c.supertypes.contains(Supertype::Legendary) {
+            if c.supertypes.contains(Supertype::Legendary) && !self.is_beyond_legends(obj) {
                 let p = self.obj(obj).controller.expect("it is a permanent");
                 for name in c.names() {
                     legends.entry((p, name)).or_default().push(obj);
@@ -1664,10 +1886,14 @@ impl Game {
         // [CR 111.7, 407.4, 704.5d, 704.5e, 707.10a]
         let elsewhere = self.players.iter().flat_map(|p| [&p.library, &p.hand, &p.graveyard]);
         let outside = self.players.iter().map(|p| &p.outside); // [CR 707.13]
-        for &obj in elsewhere.chain([&self.exile, &self.ante]).chain(outside).flatten() {
-            let gone = matches!(self.obj(obj).kind, ObjKind::Copy(_) | ObjKind::Token(_));
+        let elsewhere = elsewhere.chain([&self.exile, &self.ante]).chain(outside).flatten();
+        let made = |o: &Object| matches!(o.kind, ObjKind::Copy(_) | ObjKind::Token(_));
+        // Most of the time there is none, which is quickly seen.
+        let any = self.objects.unsettled().any(|o| made(o) && o.zone != Zone::Battlefield);
+        for &obj in elsewhere.filter(|_| any) {
+            let gone = made(self.obj(obj));
             if gone && !self.is_kept_ready(obj) {
-                out.push(Event::Cease { obj });
+                out.push(Event::Cease { obj, resolved: false });
             }
         }
         // [CR 704.6d, 903.9a]

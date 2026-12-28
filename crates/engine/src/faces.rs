@@ -5,9 +5,9 @@ use std::sync::{Arc, LazyLock};
 
 use crate::{
     announce::{Means, Permit, What},
-    card::{Ability, Cant, Cost, Effects, Filter, Keyword},
+    card::{Ability, Cant, Cost, Effects, Filter, Keyword, SpecialCost},
     decision::{Choice, Form},
-    eval::Scope,
+    eval::{Paying, Scope},
     event::{Event, Move},
     face_down::has_morph,
     limits::Timing,
@@ -24,6 +24,8 @@ pub(crate) struct Offer<'a> {
     pub play: bool,
     /// "Transformed".
     pub transformed: bool,
+    /// Face down as a 2/2 creature, and in no other way.
+    pub masked: bool,
     /// What the resulting spell has to be like, with the scope of the effect.
     pub only: (&'a [Filter], &'a Scope),
 }
@@ -146,6 +148,13 @@ impl Game {
             }
         };
         let mut out = vec![];
+        if how.masked {
+            let form = Form::Masked;
+            if self.with_form(card, form).could_cast_free(p, card) {
+                out.push(Choice::CastAs { card, form });
+            }
+            return out;
+        }
         if !how.transformed {
             if able(self) {
                 out.push(Choice::Cast(card));
@@ -260,7 +269,8 @@ impl Game {
         for &obj in own {
             for half in self.doors(obj, true) {
                 let cost = self.unlock_cost(obj, half);
-                if cost.is_some_and(|c| self.could_pay_with(p, &c, &Scope::new(obj, p), means)) {
+                let s = Scope::new(obj, p).paying(Paying::Special(SpecialCost::Unlock));
+                if cost.is_some_and(|c| self.could_pay_with(p, &c, &s, means)) {
                     out.push(Choice::Door { obj, half });
                 }
             }

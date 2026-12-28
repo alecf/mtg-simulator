@@ -1,0 +1,20 @@
+// Fangs of Kalonia | b16681b1
+(name: "Fangs of Kalonia", mana_cost: "{1}{G}", types: [Sorcery], abilities: [Spell(targets: [(what: [Type(Creature), ControlledBy(You)])], effects: [PutCounters(kind: "+1/+1", on: Target(0)), ThisWay("put"), DoubleCounters(on: Slot("put"), kind: "+1/+1")]), Named(word: Overload, cost: [Mana("{4}{G}{G}")])])
+
+- one
+me: Hill Giant (+1/+1 2); Memnite
+opp: Air Elemental
+me hand: Fangs of Kalonia
+= cast Fangs of Kalonia targets Hill Giant; Memnite
+cast Fangs of Kalonia -> Hill Giant
+= Hill Giant +1/+1 6
+= Memnite +1/+1 0
+
+- each
+me: Hill Giant (+1/+1 2); Memnite
+opp: Air Elemental
+me hand: Fangs of Kalonia
+cast Fangs of Kalonia -> Alternative cost 3
+= Hill Giant +1/+1 6
+= Memnite +1/+1 2
+= Air Elemental +1/+1 0

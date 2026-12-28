@@ -4,10 +4,18 @@
 hash = "bc2b21bae045"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/card.rs::holds",
   "crates/engine/src/event.rs",
+  "crates/engine/src/resolve.rs::next_draw",
 ]
 tests = [
+  "crates/cards/tests/rules/library_costs.rs::the_last_card_drawn",
+  "crates/cards/tests/rules/library_words.rs::from_the_bottom",
+  "crates/cards/tests/rules/library_words.rs::may_reveal_the_first",
   "crates/cards/tests/rules/turns.rs::draw_step_draws_before_priority",
+  "crates/cards/tests/rules/wanted_too.rs::a_card_drawn_this_turn",
+  "crates/cards/tests/rules/wanted_too.rs::every_draw_but_the_first",
 ]
 
 ["121.2"]
@@ -18,9 +26,12 @@ code = [
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
+  "crates/cards/tests/rules/as_it_began.rs::each_draws_as_many_as_is_said_of_them",
   "crates/cards/tests/rules/bonding_keywords.rs::only_the_first_card",
   "crates/cards/tests/rules/fine_points.rs::the_first_draw_of_the_draw_step",
   "crates/cards/tests/rules/hidden_keywords.rs::dredging_twice",
+  "crates/cards/tests/rules/last_words_more.rs::a_card_like_this_is_drawn",
+  "crates/cards/tests/rules/small_words.rs::the_first_card_of_the_draw_step",
   "crates/cards/tests/rules/spells.rs::everyone_draws",
   "crates/cards/tests/rules/triggers.rs::drawing_cards",
 ]
@@ -130,6 +141,7 @@ code = [
   "crates/engine/src/replace.rs::would",
 ]
 tests = [
+  "crates/cards/tests/rules/library_words.rs::may_reveal_the_first",
   "crates/cards/tests/rules/replacing.rs::may_skip_a_draw",
 ]
 
@@ -201,11 +213,13 @@ code = [
   "crates/engine/src/frame.rs",
   "crates/engine/src/frame.rs::step",
   "crates/engine/src/frame.rs::step_as_drawn",
+  "crates/engine/src/limits.rs::reveals_drawn",
   "crates/engine/src/state.rs::default",
 ]
 tests = [
   "crates/cards/tests/rules/bonding_keywords.rs::miracle",
   "crates/cards/tests/rules/bonding_keywords.rs::no_miracle",
   "crates/cards/tests/rules/bonding_keywords.rs::only_the_first_card",
+  "crates/cards/tests/rules/last_words_more.rs::a_card_like_this_is_drawn",
   "crates/cards/tests/rules/making.rs::a_miracle_drawn_while_casting",
 ]

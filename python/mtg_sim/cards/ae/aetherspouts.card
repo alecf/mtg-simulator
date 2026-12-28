@@ -1,0 +1,25 @@
+// Aetherspouts | 6d17b6dc
+(name: "Aetherspouts", mana_cost: "{3}{U}{U}", types: [Instant], abilities: [Spell(effects: [ForEach(what: Players, slot: "each", do: [Choose(who: Slot("each"), from: [Type(Creature), Attacking, OwnedBy(Slot("each"))], min: N(0), max: N(99), slot: "theirs"), Note(what: Each([Slot("up"), Slot("theirs")]), slot: "up")]), Note(what: All([Type(Creature), Attacking, Not(Among(Slot("up")))]), slot: "down"), Move(what: Each([Slot("up"), Slot("down")]), to: Library), Move(what: Those(Now(Slot("down")), [In(Library)]), to: Library, bottom: true)])])
+
+- top and bottom
+me: Hill Giant
+opp: Memnite; Craw Wurm; Ornithopter; Air Elemental
+me hand: Aetherspouts
+start: opp main
+opp attack Memnite; Craw Wurm; Ornithopter ...
+cast Aetherspouts -> Memnite; Craw Wurm
+= opp board Air Elemental
+= me board Hill Giant
+= opp top Craw Wurm; Memnite
+= opp library 33
+
+- all to the bottom
+opp: Memnite; Hill Giant
+me hand: Aetherspouts
+opp library: Shock
+start: opp main
+opp attack Memnite; Hill Giant ...
+cast Aetherspouts -> none
+= opp board none
+= opp top Shock
+= opp library 33

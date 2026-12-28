@@ -1,0 +1,15 @@
+// Maddening Cacophony | 14114e29
+(name: "Maddening Cacophony", mana_cost: "{1}{U}", types: [Sorcery], abilities: [Named(word: Kicker, cost: [Mana("{3}{U}")]), Spell(effects: [If(cond: Paid("Kicker"), then: [Mill(who: Opponents, count: Half(of: CardsIn(Library, Slot("them")), up: true))], or_else: [Mill(who: Opponents, count: N(8))])])])
+
+- eight cards
+me hand: Maddening Cacophony
+cast Maddening Cacophony
+= opp library 22
+= me library 30
+
+- kicked
+me hand: Maddening Cacophony
+opp library: Shock
+cast Maddening Cacophony -> Optional cost 2
+= opp library 15
+= me untapped 14

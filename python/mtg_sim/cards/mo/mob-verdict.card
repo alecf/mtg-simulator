@@ -1,0 +1,31 @@
+// Mob Verdict | 37ff5f85
+(name: "Mob Verdict", mana_cost: "{2}{R}{R}", types: [Sorcery], abilities: [Spell(effects: [Vote(Secret(Each(what: [Player, Not(Among(Slot("voter")))], slot: "v"))), Damage(to: Those(Slot("v"), [Opponent]), amount: Times(2, AmountFor("v", Slot("them"))), and: [(All([Type(Creature), ControlledBy(Those(Slot("v"), [Opponent]))]), Times(2, AmountFor("v", Controller(Slot("them")))))]), Draw(who: You, count: AmountFor("v", You))])])
+
+- one vote for each
+me: Memnite
+me hand: Mob Verdict
+opp: Hill Giant; Gray Ogre
+cast Mob Verdict
+= opp life 18
+= opp board Hill Giant
+= Hill Giant damage 2
+= me board Memnite
+= me life 20
+= me hand Wastes
+
+- two votes of mine
+me: Ballot Broker
+me hand: Mob Verdict
+opp: Hill Giant
+cast Mob Verdict -> opp
+= opp life 16
+= opp board none
+= me hand Wastes
+
+- two of theirs
+me: Memnite
+me hand: Mob Verdict
+opp: Ballot Broker
+cast Mob Verdict -> me
+= opp life 18
+= me hand 2 Wastes

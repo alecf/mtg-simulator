@@ -1,0 +1,24 @@
+// Kefka, Dancing Mad | 0009f42e
+// despite: CastFree is an offer
+(name: "Kefka, Dancing Mad", mana_cost: "{5}{B}{R}", supertypes: [Legendary], types: [Creature], subtypes: ["Human", "Wizard"], power: 6, toughness: 6, abilities: [Static(what: [This], only_if: TurnOf(You), does: [Gain([Keyword(Indestructible)])]), Triggered(when: Step(step: End, whose: You), body: (effects: [ForEach(what: Opponents, slot: "they", do: [Choose(from: [In(Graveyard), OwnedBy(Slot("they"))], random: true, slot: "one"), Note(what: Each([Slot("chosen"), Slot("one")]), slot: "chosen")]), Move(what: Slot("chosen"), to: Exile, slot: "all"), CastFree(what: Slot("all"), any_number: true), Note(what: All([In(Stack), Among(Now(Slot("all")))]), slot: "cast"), LoseLife(who: Owner(Slot("cast")), amount: ManaValue(Those(Slot("cast"), [OwnedBy(Slot("them"))])))]))])
+
+- a Giant
+me: Kefka, Dancing Mad
+opp graveyard: Hill Giant
+to my end -> Hill Giant
+= me board Hill Giant; Kefka, Dancing Mad
+= opp life 16
+= me life 20
+
+- declined
+me: Kefka, Dancing Mad
+opp graveyard: Hill Giant
+to my end -> none
+= opp exile Hill Giant
+= opp life 20
+
+- in my turn only
+me: Kefka, Dancing Mad
+= Kefka, Dancing Mad has indestructible
+to opp main
+= Kefka, Dancing Mad lacks indestructible

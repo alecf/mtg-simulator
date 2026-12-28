@@ -4,7 +4,7 @@
 hash = "ccc3cbb69fde"
 status = "implemented"
 code = [
-  "crates/engine/src/frame.rs",
+  "crates/engine/src/frame.rs::before",
   "crates/engine/src/phasing.rs::untap_step_phasing",
 ]
 tests = [
@@ -16,7 +16,7 @@ hash = "885e002a5351"
 status = "implemented"
 code = [
   "crates/engine/src/daytime.rs::check_time",
-  "crates/engine/src/frame.rs",
+  "crates/engine/src/frame.rs::before",
   "crates/engine/src/state.rs::plan",
 ]
 tests = [
@@ -41,7 +41,9 @@ code = [
   "crates/engine/src/card.rs::def",
   "crates/engine/src/card.rs::zero",
   "crates/engine/src/decision.rs",
-  "crates/engine/src/frame.rs",
+  "crates/engine/src/frame.rs::also_untap",
+  "crates/engine/src/frame.rs::before",
+  "crates/engine/src/frame.rs::returned_as_untaps",
   "crates/engine/src/frame.rs::step_step",
   "crates/engine/src/frame.rs::step_untap",
 ]
@@ -52,8 +54,12 @@ tests = [
   "crates/cards/tests/rules/keeping.rs::rubinia",
   "crates/cards/tests/rules/keeping.rs::two_static_orbs",
   "crates/cards/tests/rules/keeping.rs::winter_orb",
+  "crates/cards/tests/rules/last_words_four.rs::two_untap_steps_of_its_controller",
+  "crates/cards/tests/rules/last_words_six.rs::permanents_of_one_type_untap",
   "crates/cards/tests/rules/skipping.rs::stasis",
   "crates/cards/tests/rules/turns.rs::untap_step_untaps_only_the_active_players_permanents",
+  "crates/cards/tests/rules/wanted.rs::untapped_in_another_untap_step",
+  "python/tests/test_rules_statics_permissions.py::test_untapping_in_the_turns_of_others",
 ]
 
 ["502.4"]

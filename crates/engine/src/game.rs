@@ -330,6 +330,7 @@ impl GameBuilder {
         }
         let synonyms = self.reference.synonyms(all.clone());
         let creature_names = self.reference.creature_names(all.clone());
+        let notes_attackers = self.reference.asks_what_could_attack(all.clone());
         let reference = self.reference.needed_by(all);
         let mut counters = self.counters;
         // Controlled since 1 < turn began 2 < came in this turn 3.
@@ -340,6 +341,7 @@ impl GameBuilder {
         g.dungeons = dungeons;
         g.synonyms = synonyms;
         g.creature_names = creature_names;
+        g.notes_attackers = notes_attackers;
         // What one player of a team has that shares it, they all have. [CR 810.4, 810.10]
         let pools: Vec<_> = (0..n).map(|i| g.sharers(PlayerId(i as u8))).collect();
         let poisoned = |p: &PlayerId| counters[p.index()].get(&*POISON).copied();
@@ -389,7 +391,11 @@ impl GameBuilder {
             }
             let on_battlefield = p.zone == Zone::Battlefield;
             let commands = p.card.stays_in_command_zone() && p.zone == Zone::Command;
-            let printed = [(&LOYALTY, p.card.loyalty), (&DEFENSE, p.card.defense)];
+            // Of the face that is up.
+            let printed = match back {
+                Some(back) => [(&LOYALTY, back.loyalty), (&DEFENSE, back.defense)],
+                None => [(&LOYALTY, p.card.loyalty), (&DEFENSE, p.card.defense)],
+            };
             let card = CardId(cards.len() as u32);
             let mut card_now = Card::new(p.card, p.player, p.zone == Zone::Outside);
             if g.config.commander.is_some() {
@@ -409,6 +415,8 @@ impl GameBuilder {
                     counters.entry((*kind).clone()).or_insert(n as u32);
                 }
             }
+            // As when it enters: a loyalty of 0 is no counter at all. [CR 306.5b]
+            counters.retain(|_, n| *n > 0);
             let attached = match p.on.filter(|_| on_battlefield) {
                 None => None,
                 Some(PlacedOn::Player(p)) if p.index() < n => Some(Entity::Player(p)),
@@ -508,11 +516,18 @@ impl GameBuilder {
             g.turn.active = active;
             g.turn.regular = active;
             g.turn.number = number;
+            g.turn.rounds = g.round_at(active, number);
             g.turn.step = step;
             g.turn.starting = g.first_before(active, number);
             g.turn.queue = step.plan();
             g.skip_first_draw();
             g.count_turn(active);
+            g.remember_dawn();
+            // As many turns as there were, if each player took theirs in order.
+            for i in 0..n {
+                let since = (active.index() + n - i) % n;
+                g.players[i].turns = ((number as usize + n - 1 - since) / n) as u32;
+            }
             for i in 0..n {
                 g.hand_over_planes(Some(PlayerId(i as u8)), g.planar_controller());
             }
@@ -554,18 +569,25 @@ impl Game {
                     planar_rolls: 0,
                     stickers: vec![],
                     notes: vec![],
+                    whole_pool: false,
                     mana: vec![],
                     lands_played: 0,
                     mulligans: 0,
                     turn_began: 0,
+                    turns: 0,
                     upkeep_began: 0,
                     last_upkeep_began: 0,
+                    attacks: vec![],
+                    attacks_before: vec![],
                     drew_from_empty: false,
                     casts: Default::default(),
                     dealt_by: Default::default(),
                     drawn: 0,
+                    last_drawn: None,
                     hurt: 0,
+                    hurt_by: Default::default(),
                     life_lost: 0,
+                    would_draw: None,
                     drawn_in_step: 0,
                     discarded: false,
                     flipped: false,
@@ -579,6 +601,10 @@ impl Game {
                     completed: vec![],
                     designations: Designations::EMPTY,
                     resolved: Default::default(),
+                    cast_names: Default::default(),
+                    cast_nameless: 0,
+                    cycled_names: Default::default(),
+                    extra_turns: 0,
                     lost: None,
                     left: None,
                 })
@@ -611,15 +637,19 @@ impl Game {
             triggered: vec![],
             delayed: vec![],
             returns: vec![],
+            crowned: vec![],
             phased_out: vec![],
             time: None,
+            reversed: false,
             titles: Default::default(),
             in_control: None,
             to_control: vec![],
+            afterwards: vec![],
             resolving: None,
             dungeons: Arc::default(),
             synonyms: Arc::default(),
             creature_names: Arc::default(),
+            notes_attackers: false,
             main: None,
             reference: None,
             quiet: Default::default(),
@@ -627,6 +657,9 @@ impl Game {
             stand_in: None,
             result: None,
             decisions: 0,
+            undone: 0,
+            steps: 0,
+            too_much: Default::default(),
             log: Shared::default(),
             history: Arc::default(),
         };
@@ -652,6 +685,11 @@ impl Game {
     /// Continue until someone has to choose or the game is over (`None`).
     /// Calling it again without answering returns the same decision.
     pub fn run(&mut self) -> Option<&Decision> {
+        self.run_until(|_| false);
+        if self.result.is_some() { None } else { self.pending.as_ref() }
+    }
+    /// The same, but perhaps not as far: whether it stopped because of this.
+    pub(crate) fn run_until(&mut self, enough: impl Fn(&Game) -> bool) -> bool {
         loop {
             // Several at once if the simulation was cut short. [CR 730.1a]
             while self.result.is_some() && self.main.is_some() {
@@ -659,6 +697,12 @@ impl Game {
             }
             if self.result.is_some() || self.pending.is_some() {
                 break;
+            }
+            if self.is_too_much() {
+                continue;
+            }
+            if enough(self) {
+                return true;
             }
             let committing = matches!(self.frames.last(), Some(Frame::Events(_)));
             self.step();
@@ -669,7 +713,7 @@ impl Game {
                 panic!("invariant violated after {:?}: {e}", self.committed);
             }
         }
-        if self.result.is_some() { None } else { self.pending.as_ref() }
+        false
     }
 
     /// The decision the game is waiting on, if any.
@@ -681,6 +725,17 @@ impl Game {
     /// is part of that.
     pub fn resolving(&self) -> Option<ObjId> {
         self.frames.iter().find_map(|f| if let Frame::Run(r) = f { r.resolving() } else { None })
+    }
+
+    /// The spell or ability that makes things happen now, if it isn't a mana ability, and who
+    /// controls it: what is resolving, or what is being cast or activated while its costs are paid.
+    /// Damage in combat, and what the rules do, isn't caused by one. [CR 601.2h, 602.2b, 608.2c]
+    pub(crate) fn at_work(&self) -> Option<(Option<ObjId>, PlayerId)> {
+        self.frames.iter().rev().find_map(|f| match f {
+            Frame::Run(r) => Some((r.resolving(), r.you())),
+            Frame::Pay(p) => Some(p.for_whom()),
+            _ => None,
+        })
     }
 
     /// Answer the pending decision. If the answer is illegal, nothing changes.
@@ -772,6 +827,13 @@ impl Game {
         g.forget(&mut rng);
         g.relabel(&Arc::new(table));
         g.guess_names(viewer, &mut rng);
+        g.guess_secrets(viewer, &mut rng);
+        g
+    }
+    /// A sample that keeps a log of what happens in it, for finding out what an answer leads to.
+    pub fn imagine(&self, viewer: PlayerId, seed: u64) -> Game {
+        let mut g = self.sample(viewer, seed);
+        Arc::make_mut(&mut g.config).record_log = true;
         g
     }
     /// The cards of the player with this number that `viewer` can't identify, with what each was
@@ -823,7 +885,7 @@ impl Game {
         }
     }
     /// Exchange the cards, here and in the main games.
-    fn relabel(&mut self, table: &Arc<Vec<Card>>) {
+    pub(crate) fn relabel(&mut self, table: &Arc<Vec<Card>>) {
         self.cards = table.clone();
         self.objects.unsettle(); // Other cards may be what they are now.
         for o in [&self.battlefield[..], &self.phased_out].concat() {

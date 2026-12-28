@@ -1,5 +1,6 @@
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from typing import get_args
 
 import pytest
@@ -219,7 +220,11 @@ def test_ante_and_drafts() -> None:
     drafted = mtg_sim.DeckWithSideboard(
         lands | dict.fromkeys(names, 1) | {"Arcane Savant": 1, "Lurking Automaton": 1},
         "2 Divination",
-        notes={"Lurking Automaton": [3, 5], "Regicide": ["Red"]},
+        notes={
+            "Lurking Automaton": [3, 5],
+            "Regicide": ["Red"],
+            "Cogwork Tracker": [types.Player(1)],
+        },
     )
     with pytest.raises(ValueError, match="ante"):
         Game([drafted, GREEN])
@@ -230,6 +235,7 @@ def test_ante_and_drafts() -> None:
         ("Lurking Automaton", 3),
         ("Lurking Automaton", 5),
         ("Regicide", "Red"),
+        ("Cogwork Tracker", types.Player(1)),
     )
     choose = random_agent(3)
     while game.outcome is None:
@@ -257,16 +263,21 @@ def test_python_understands_every_card() -> None:
     assert attractions and not attractions.keys() & main.keys()
     deck = mtg_sim.DeckWithSideboard(main, "", attractions, mtg_sim.sticker_sheet_names())
     seen: set[str] = set()
-    choose = random_agent(1)
 
-    def agent(view: mtg_sim.Observation) -> types.Answer:
-        assert view.decision is not None
-        if isinstance(view.decision.kind, types.ChooseOne):
-            seen.update(type(o).__name__ for o in view.decision.kind.options)
-        return choose(view)
+    def one(seed: int) -> None:
+        choose = random_agent(seed)
 
-    for seed in range(10):
+        def agent(view: mtg_sim.Observation) -> types.Answer:
+            assert view.decision is not None
+            if isinstance(view.decision.kind, types.ChooseOne):
+                seen.update(type(o).__name__ for o in view.decision.kind.options)
+            return choose(view)
+
         play(Game([deck, deck], seed=seed, auto_forced=False), [agent, agent])
+
+    # Python waits for the engine most of the time, and others can go on meanwhile.
+    with ThreadPoolExecutor(4) as pool:
+        list(pool.map(one, range(10)))
     assert len(seen) > 12
 
 

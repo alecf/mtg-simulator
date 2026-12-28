@@ -2,7 +2,7 @@
 //! everything else that is in the game.
 
 use crate::{
-    card::Ability,
+    card::{Ability, Would},
     state::{Game, Object, Zone},
     types::ObjId,
 };
@@ -28,18 +28,30 @@ macro_rules! kinds {
     };
 }
 kinds! {
-    AfterRoll AnyMana AsCast AssignsAsUnblocked AsThoughFlash AsThoughOwn AsThoughUnused AttackAsThough
-    AttackCost BlankIsChaos BlockAsThough BlockCost Cant ControlPlayers CostChange DamageAsThough Defines HandSize
-    Keyword Landwalk LoyaltyTwice MayAsAttacks MayPlay MayPlayFrom MayStayTapped MoreBlocks MoreLands MoreVotes Must
-    PlayersHave Replace RevealsFirstDrawn Shows SpecialFrom Static TargetAsThough Triggered
+    AfterRoll AlsoDraws AlsoUntaps AnyMana AsCast AssignsAsUnblocked AsThoughFlash AsThoughHaste AsThoughOwn AsThoughUnused
+    AssignsElsewhere AssignsForAttackers AssignsNegative AttackAsThough AttacksUntapped
+    AttackCost BlankIsChaos BlockAsThough BlockCost BlockTapped BlocksInPiles Cant ChoosesCombat ChoosesVotes ColorlessSources ControlPlayers CostChange DamageAsThough Defines ExchangesRoll
+    ExtraPlanarDie UntapsOneOf
+    DrawsFromBottom HandSize
+    KeepsLoyalty KeepsMana Keyword Landwalk LethalByPower LifeFor LoyaltyAsInstant LoyaltyMore LoyaltyTwice ManaBurns MayAsAttacks MayPayEcho MayPayFor MayPayToActivate MayPlay MayPlayFrom MayStayTapped MoreActivations MoreBlocks MoreCopies MoreLands MoreVotes Must
+    PlayersHave Replace ReturnsAsUntaps RevealsDrawn RevealsFirstDrawn Shows SpecialFrom Static StrongerFor TapsForMana TargetAsThough Triggered
     TriggersAgain UsesToughness
 }
 
 /// A set of kinds.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(crate) struct Kinds(u64);
+pub(crate) struct Kinds(u128);
 
 impl Kinds {
+    /// Activated abilities that are mana abilities.
+    pub const MANA: Kinds = Kinds(1 << 125);
+    /// The other activated abilities.
+    pub const USABLE: Kinds = Kinds(1 << 124);
+    /// Triggered abilities that are mana abilities.
+    pub const ADDS_MANA: Kinds = Kinds(1 << 123);
+    /// Replacement effects that change the mana that something makes.
+    pub const CHANGES_MANA: Kinds = Kinds(1 << 122);
+
     pub const fn these(all: &[Has]) -> Self {
         let (mut bits, mut i) = (0, 0);
         while i < all.len() {
@@ -49,8 +61,23 @@ impl Kinds {
         Kinds(bits)
     }
     pub fn among<'a>(all: impl IntoIterator<Item = &'a Ability>) -> Self {
-        let bits = all.into_iter().filter_map(Has::of);
-        Kinds(bits.fold(0, |all, k| all | 1 << k as u64))
+        let one = |a: &Ability| match a {
+            Ability::Activated(a) if a.is_mana_ability() => Kinds::MANA,
+            Ability::Activated(_) => Kinds::USABLE,
+            a => {
+                let more = match a {
+                    Ability::Triggered(t) if t.is_mana_ability() => Kinds::ADDS_MANA,
+                    Ability::Replace(r)
+                        if matches!(r.would, Would::Mana { .. } | Would::AddsMana { .. }) =>
+                    {
+                        Kinds::CHANGES_MANA
+                    }
+                    _ => Kinds(0),
+                };
+                Kinds(Has::of(a).map_or(0, |k| 1 << k as u64)).and(more)
+            }
+        };
+        all.into_iter().fold(Kinds(0), |all, a| all.and(one(a)))
     }
     pub fn has(self, a: &Ability) -> bool {
         Has::of(a).is_some_and(|k| self.0 & 1 << k as u64 != 0)
@@ -66,23 +93,27 @@ impl Kinds {
 /// What is known of the kinds of abilities of one object. It is forgotten when anything about the
 /// object changes: see `Objects`.
 #[derive(Default)]
-pub(crate) struct Known(AtomicU64);
+pub(crate) struct Known([AtomicU64; 2]);
 
-/// Set once anything is known.
+/// Set in each half once it is known.
 const YES: u64 = 1 << 63;
+/// How many kinds are in the first half.
+const HALF: u32 = 63;
 
 impl Known {
     fn get(&self) -> Option<Kinds> {
-        let bits = self.0.load(Relaxed);
-        (bits & YES != 0).then_some(Kinds(bits & !YES))
+        let [a, b] = [&self.0[0], &self.0[1]].map(|half| half.load(Relaxed));
+        let bits = u128::from(a & !YES) | u128::from(b & !YES) << HALF;
+        (a & b & YES != 0).then_some(Kinds(bits))
     }
     fn set(&self, to: Kinds) {
-        self.0.store(to.0 | YES, Relaxed);
+        self.0[0].store(to.0 as u64 | YES, Relaxed);
+        self.0[1].store((to.0 >> HALF) as u64 | YES, Relaxed);
     }
 }
 impl Clone for Known {
     fn clone(&self) -> Self {
-        Known(AtomicU64::new(self.0.load(Relaxed)))
+        Known([0, 1].map(|half: usize| AtomicU64::new(self.0[half].load(Relaxed))))
     }
 }
 
@@ -136,7 +167,14 @@ mod tests {
         for (i, k) in Has::ALL.iter().enumerate() {
             assert_eq!(Kinds::these(&[*k]), Kinds(1 << i));
         }
-        assert!(Has::ALL.len() < 63);
+        assert!(Has::ALL.len() < 122);
+        // Both halves are remembered.
+        for kinds in [Kinds::these(Has::ALL), Kinds::MANA, Kinds::CHANGES_MANA, Kinds(0)] {
+            let known = Known::default();
+            assert_eq!(known.get(), None);
+            known.set(kinds);
+            assert_eq!(known.clone().get(), Some(kinds));
+        }
         let two = Kinds::these(&[Has::Cant, Has::Must]);
         assert!(two.meets(Kinds::these(&[Has::Must])) && !two.meets(Kinds::these(&[Has::Shows])));
         let landwalk = Ability::Landwalk(vec![]);

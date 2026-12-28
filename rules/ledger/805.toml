@@ -4,7 +4,7 @@
 hash = "37b0b2ab10f8"
 status = "implemented"
 code = [
-  "crates/engine/src/state.rs::before",
+  "crates/engine/src/state.rs::is_never",
   "crates/engine/src/teams.rs::check_teams",
 ]
 tests = [
@@ -17,8 +17,12 @@ tests = [
 hash = "d94e048021d8"
 status = "implemented"
 code = [
+  "crates/engine/src/event.rs::apply",
   "crates/engine/src/observe.rs",
+  "crates/engine/src/past.rs::attacked_last_turn",
+  "crates/engine/src/past.rs::times",
   "crates/engine/src/teams.rs::primary",
+  "crates/engine/src/teams.rs::takers",
 ]
 tests = [
   "crates/cards/tests/rules/two_headed.rs::a_primary_player_leaves",
@@ -64,14 +68,18 @@ tests = [
 hash = "1ba7cef38d35"
 status = "implemented"
 code = [
-  "crates/engine/src/frame.rs",
+  "crates/engine/src/event.rs::apply",
+  "crates/engine/src/frame.rs::before",
   "crates/engine/src/frame.rs::step_turn",
+  "crates/engine/src/past.rs::attacked_last_turn",
+  "crates/engine/src/past.rs::times",
   "crates/engine/src/teams.rs::next_regular",
   "crates/engine/src/teams.rs::same_side",
   "crates/engine/src/teams.rs::side",
 ]
 tests = [
   "crates/cards/tests/rules/two_headed.rs::a_primary_player_leaves",
+  "crates/cards/tests/rules/two_headed.rs::since_the_last_turn_of_the_team",
   "crates/cards/tests/rules/two_headed.rs::turns_of_teams",
   "crates/cards/tests/rules/two_headed.rs::untapping_and_discarding_of_a_team",
   "crates/cards/tests/rules/two_headed.rs::until_the_next_turn_of_the_team",

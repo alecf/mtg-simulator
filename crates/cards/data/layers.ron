@@ -286,7 +286,7 @@
         Activated(cost: [Tap], body: (effects: [AddMana([Colorless])])),
         Activated(cost: [Mana("{3}{B}{G}")], body: (effects: [Lasting(does: [
             CardTypes(types: [Creature], keep: true),
-            Subtypes(types: ["Plant", "Zombie"]),
+            Subtypes(types: ["Plant", "Zombie"], keep: true),
             Colors(colors: [Black, Green]),
             Gain([Static(does: [Base(
                 power: Count(All([In(Graveyard), OwnedBy(You), Type(Creature)])),

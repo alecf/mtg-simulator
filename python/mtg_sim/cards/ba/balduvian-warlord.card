@@ -1,0 +1,10 @@
+// Balduvian Warlord | e3e21f32
+// untested: after blocks, which a play here has no lines for: test_rules_engine4_2
+// despite: "another creature" is part of `Unblock`
+(name: "Balduvian Warlord", mana_cost: "{3}{R}", types: [Creature], subtypes: ["Human", "Barbarian"], power: 3, toughness: 2, abilities: [Activated(cost: [Tap], only_if: During(DeclareBlockers), body: (targets: [(what: [Type(Creature), Blocking])], effects: [Unblock(Target(0)), Choose(from: [Type(Creature), AttackingSideOf(Target(0))], slot: "whom"), Join(what: Target(0), combat: Blocking(what: Slot("whom")))]))])
+
+- nothing to do without blockers
+me: Hill Giant; Balduvian Warlord
+= me cant activate Balduvian Warlord
+attack Hill Giant
+= opp life 17

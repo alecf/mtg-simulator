@@ -13,6 +13,7 @@ hash = "76c600df9d5f"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::you",
   "crates/engine/src/event.rs",
   "crates/engine/src/merged.rs::merge",
 ]
@@ -199,7 +200,7 @@ hash = "205a7adb75b7"
 status = "implemented"
 code = [
   "crates/engine/src/event.rs::move_object",
-  "crates/engine/src/event.rs::simple_move",
+  "crates/engine/src/event.rs::paid_with",
   "crates/engine/src/merged.rs::cards_of_token",
   "crates/engine/src/replace.rs::apply_to",
 ]

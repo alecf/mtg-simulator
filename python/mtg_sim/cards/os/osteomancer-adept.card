@@ -1,0 +1,38 @@
+// Osteomancer Adept | 11816667
+(name: "Osteomancer Adept", mana_cost: "{1}{B}", types: [Creature], subtypes: ["Squirrel", "Warlock"], power: 2, toughness: 2, abilities: [Keyword(Deathtouch), Activated(cost: [Tap], body: (effects: [Rules(rules: [MayPlayFrom(from: Graveyard, what: [Type(Creature), Not(Type(Land))], plus: [Forage], gains: [Gain([Replace(would: Enter(), does: [Counters(kind: "finality", count: N(1))])])])])]))])
+
+- by foraging
+me: Osteomancer Adept
+me graveyard: Hill Giant; Memnite; Shock; Opt; Duress
+= me cant cast Hill Giant
+activate Osteomancer Adept
+= me cant cast Shock
+cast Hill Giant
+= me board Osteomancer Adept; Hill Giant
+= Hill Giant finality 1
+= me exile Memnite; Shock; Opt
+= me cant cast Memnite
+
+- without three other cards
+me: Osteomancer Adept
+me graveyard: Hill Giant; Shock; Opt
+activate Osteomancer Adept
+= me cant cast Hill Giant
+
+- a Food
+me: Osteomancer Adept
+me hand: Gilded Goose
+me graveyard: Hill Giant
+cast Gilded Goose
+activate Osteomancer Adept
+cast Hill Giant
+= me board Osteomancer Adept; Gilded Goose; Hill Giant
+
+- one from the hand
+me: Osteomancer Adept
+me hand: Memnite
+me graveyard: 3 Shock
+activate Osteomancer Adept
+cast Memnite
+= Memnite finality 0
+= me graveyard 3 Shock

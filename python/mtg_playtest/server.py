@@ -5,7 +5,9 @@ from __future__ import annotations
 import argparse
 import contextlib
 import json
+import secrets
 import threading
+import traceback
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib.resources import files
@@ -13,14 +15,16 @@ from typing import Any
 
 from mtg_sim import library
 
-from .decks import read
+from .decks import Imported, read, takes_notes
 from .images import Fetch, Images, fetch
 from .oracle import Texts
-from .session import Session
+from .session import Automations, Session
 from .translate import add
 
 #: The seat that the browser plays. For two players, a secret link for each seat would say which.
 PLAYER = 0
+#: What is about the question that the page shows.
+ANSWERS = {"pick", "attack_all", "declare", "order_randomly", "undo"}
 
 
 class App:
@@ -29,16 +33,25 @@ class App:
         #: Those of the deck being played. They go when another one comes.
         self.images: Images | None = None
         self.session: Session | None = None
+        #: They stay for other decks.
+        self.automations = Automations()
         self.lock = threading.Lock()
+        #: Which question is on the page: this changes with everything that is done.
+        self.now = secrets.token_hex(8)
 
     def handle(self, action: str, data: dict[str, Any]) -> dict[str, Any]:
         """Do something, and return what the page should show then."""
         with self.lock:
+            # Another tab of the browser still shows an older question, or an older game. What is
+            # clicked there would answer this one.
+            data = dict(data)
+            if data.pop("now", self.now) != self.now and action in ANSWERS:
+                action = "state"
             if action == "new":
                 deck = read(str(data["deck"]))
                 why: dict[str, str] = {}
-                if deck.missing and self.texts:
-                    why = add(deck.missing, self.texts)
+                if (lacking := [*deck.missing, *deck.left_out]) and self.texts:
+                    why = add(lacking, self.texts)
                     deck = read(str(data["deck"]))
                 if deck.missing:
                     return {"missing": deck.missing, "why": why}
@@ -47,9 +60,13 @@ class App:
                 images = None
                 if data.get("images"):
                     # The opponent's cards are Wastes.
-                    pictured = dict.fromkeys([*deck.commanders, *deck.main, "Wastes"])
+                    pictured = dict.fromkeys([*deck.commanders, *deck.main, *deck.side, "Wastes"])
                     images = Images({n: deck.printings.get(n) for n in pictured}, self.get)
-                self.session = Session(deck, texts=self.texts, images=images)
+                # The page remembers them when this program has ended.
+                self.automations = self.automations.but(data.get("automations") or {})
+                self.session = Session(
+                    deck, texts=self.texts, images=images, automations=self.automations
+                )
                 if self.images:
                     self.images.close()
                 self.images = images
@@ -65,6 +82,8 @@ class App:
                     s.pick(PLAYER, int(data["index"]))
                 case "attack_all":
                     s.attack_all(PLAYER)
+                case "declare":
+                    s.declare(PLAYER, list(data["pairs"]))
                 case "order_randomly":
                     s.order_randomly(PLAYER)
                 case "undo":
@@ -72,15 +91,39 @@ class App:
                 case "restart":
                     s.restart(same_shuffle=bool(data.get("same_shuffle")))
                 case "settings":
-                    s.configure(
-                        stop_always=bool(data["stop_always"]),
-                        auto_pay=bool(data["auto_pay"]),
-                        random_triggers=bool(data["random_triggers"]),
-                    )
+                    s.configure(**{k: bool(v) for k, v in data.items()})
+                    self.automations = s.automations
                 case _:
                     raise ValueError(f"no action {action}")
-            made = library.cards.keys() & {*s.deck.main, *s.deck.commanders}
-            return {"game": s.view(PLAYER), "translated": sorted(made)}
+            made = library.cards.keys() & {*s.deck.main, *s.deck.commanders, *s.deck.side}
+            # What is typed to find a name comes with "state".
+            shown = s.view(PLAYER, str(data.get("sought", "")))
+            if action != "state":
+                # Not before: after an error the page still shows the same question.
+                self.now = secrets.token_hex(8)
+            return {
+                "game": shown,
+                "translated": sorted(made),
+                "now": self.now,
+                "remarks": remarks(s.deck),
+            }
+
+
+def remarks(deck: Imported) -> list[str]:
+    """What isn't as the list may have meant it."""
+    out = []
+    if deck.left_out:
+        out.append(
+            f"Not in your sideboard, since they can't be played yet: {', '.join(deck.left_out)}"
+        )
+    cards = dict.fromkeys([*deck.main, *deck.side, *deck.commanders])
+    if lacking := [n for n in cards if n not in deck.notes and takes_notes(n)]:
+        out.append(
+            f"Nothing is noted from a draft for {', '.join(lacking)}. To change that, add a line "
+            f"“Draft notes” to the decklist, and under it a number, as in “{lacking[0]}: 3”, or "
+            f"words, as in “{lacking[0]}: Red; Blue”, or for Cogwork Tracker “opponent”"
+        )
+    return out
 
 
 def make_server(port: int, texts: Texts | None = None, get: Fetch = fetch) -> ThreadingHTTPServer:
@@ -116,9 +159,14 @@ def make_server(port: int, texts: Texts | None = None, get: Fetch = fetch) -> Th
                 return self.reply(403, "text/plain", b"")
             try:
                 data = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
+                if not isinstance(data, dict):
+                    raise ValueError("not an object")
                 status, out = 200, app.handle(self.path.removeprefix("/api/"), data)
-            except (ValueError, KeyError, TypeError) as e:
+            except ValueError as e:
                 status, out = 400, {"error": str(e)}
+            except BaseException as e:  # A panic of the engine is no `Exception`.
+                traceback.print_exc()
+                status, out = 500, {"error": f"Something is wrong here: {type(e).__name__}: {e}"}
             self.reply(status, "application/json", json.dumps(out).encode())
 
         def log_message(self, format: str, *args: Any) -> None:

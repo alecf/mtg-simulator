@@ -1,0 +1,28 @@
+// Final Act | 5cf2d11f
+(name: "Final Act", mana_cost: "{4}{B}{B}", types: [Sorcery], abilities: [Spell(modes: (min: 1, max: 5, options: [(effects: [Destroy(All([Type(Creature)]))]), (effects: [Destroy(All([Type(Planeswalker)]))]), (effects: [Destroy(All([Type(Battle)]))]), (effects: [Move(what: All([In(Graveyard)]), to: Exile)]), (effects: [RemoveCounters(from: Opponents)])]))])
+
+- all
+me: Hill Giant; Jace Beleren
+opp: Memnite; Invasion of Zendikar
+me graveyard: Shock
+opp graveyard: Divination
+me hand: Final Act; Prologue to Phyresis
+cast Prologue to Phyresis
+= opp poison 1
+cast Final Act -> mode 1; mode 2; mode 3; mode 4; mode 5
+= me board none
+= opp board none
+= me exile Hill Giant; Jace Beleren; Prologue to Phyresis; Shock
+= me hand Wastes
+= opp exile Divination; Invasion of Zendikar; Memnite
+= opp poison 0
+
+- one
+me: Hill Giant; Jace Beleren
+opp: Memnite
+me graveyard: Shock
+me hand: Final Act
+cast Final Act -> mode 2; Done
+= me board Hill Giant
+= opp board Memnite
+= me graveyard Final Act; Jace Beleren; Shock

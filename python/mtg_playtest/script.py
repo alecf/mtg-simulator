@@ -17,19 +17,20 @@ import mtg_sim
 from mtg_sim import _native
 
 from .decks import Imported
-from .session import Session, label, variant
+from .session import Session, departed, halves_of, label, variant
 
 Json = Any
 
 GUIDE = """\
 A test is `- title`, then lines. Lists use `;`. `me` is the player with the card, `opp` the other one.
-Set up, before anything else (zones: board hand graveyard exile library):
+Set up, before anything else (zones: board hand graveyard exile library outside):
   me: Hill Giant; Shock Aura (on Hill Giant); Elf (tapped)   the battlefield; also (sick) (damage 2) (+1/+1 3) (transformed) (commander)
   opp hand: Shock; 2 Island      me library: Shock; Island   top card first, then 30 Wastes
   me life: 5      me lands: 2 Island   instead of 4 of each basic, untapped      start: opp upkeep   instead of my main phase
 Do. All of it resolves, unless the line ends with ` ...`; then `resolve` does:
-  cast X    cast X -> A; opp; 3; yes    activate X    activate X #2 -> A (its second one)    cast Ice   (of Fire // Ice)    play X    opp cast Shock -> Hill Giant
-  attack X; Y    attack X | Wall blocks X    attack X at Jace    to end   (also: my/opp upkeep draw main combat main2 end)
+  cast X    cast X -> A; opp; 3; yes    activate X    activate X #2 -> A (its second one)    cast Ice   (of Fire // Ice; so with a back or an Adventure)    play X    opp cast Shock -> Hill Giant
+  pay    opp pay   (what a player can pay at any time to end an effect or to ignore one)
+  attack X; Y    attack X | Wall blocks X   (or Wall cant block X)    attack X at Jace    to end   (also: my/opp upkeep draw main combat blocks main2 end)
 After `->` come the answers to all questions, in order: a name, me, opp, yes, no, a number (X), mode 2, kicked, alt
 (another cost), red, or words of the option. Not given: yes to "may", the least of anything else, no kicker.
 Check:
@@ -37,16 +38,17 @@ Check:
   = me board has A   = me board lacks A   = me count Zombie 2    = me top Shock    = me library 28    = me poison 1
   = me untapped 18   (lands left after paying, of 20)    = opp saw Shock    = opp unseen Shock   (in a hand or library, once revealed)
   = X 3/3    = X has flying    = X lacks haste    = X tapped    = X +1/+1 2    = X loyalty 4    = X damage 2    = X is Goblin   (type, color, token, goaded; or isnt)
-  = me can cast X    = me cant activate X    = me cant attack X    = cast X targets A; opp   (all legal first targets)
+  = me can cast X    = me cant activate X #2    = me cant attack X   (or X at Jace)    = cast X targets A; opp   (all legal first targets; `(0 to 3)` after them: how many are chosen)
 """
 
 BASICS = ("Plains", "Island", "Swamp", "Mountain", "Forest")
-ZONES = ("board", "hand", "graveyard", "exile", "library")
+ZONES = ("board", "hand", "graveyard", "exile", "library", "outside")
 STEPS = {
     "upkeep": "Upkeep",
     "draw": "Draw",
     "main": "PrecombatMain",
     "combat": "BeginCombat",
+    "blocks": "DeclareBlockers",
     "main2": "PostcombatMain",
     "end": "End",
 }
@@ -147,7 +149,10 @@ class Table:
             life = setup.get((p, "life"))
             top = listed(setup.get((p, "library"), ""))
             # What is on top can't be told by a mapping if a card is there twice, apart.
-            library = _Ordered([*top, *["Wastes"] * 30])
+            cards = _Ordered([*top, *["Wastes"] * 30])
+            library: mtg_sim.Deck = cards
+            if outside := listed(setup.get((p, "outside"), "")):
+                library = mtg_sim.DeckWithSideboard(cards, sideboard=Counter(outside))
             sides.append(
                 mtg_sim.Side(
                     [*lands, *board], library=library, life=int(life) if life else None, **zones
@@ -216,9 +221,13 @@ class Table:
         self.step()
         self.game.submit(json.dumps(answer))
         self.session._advance()
+        if self.decision() is None and (why := self.session.stopped()):
+            raise Wrong(why)
 
     def cards(self, player: int) -> dict[int, Json]:
-        return self.session._cards(self.view(player))
+        there = self.session._cards(self.view(player))
+        behind = json.loads(self.session._game.abilities_behind(player))
+        return {**departed(behind), **there}
 
     def fits(self, wanted: str, pick: Json, cards: dict[int, Json], me: int) -> bool:
         """Whether an option is what a test asks for."""
@@ -227,6 +236,10 @@ class Table:
             kind, v = variant(v)
         if wanted in ("yes", "no"):
             return kind == wanted.capitalize()
+        if kind == "Assign" and (m := re.fullmatch(r"(\d+)(?: to (.+))?", wanted)):
+            name = label(pick, cards, me)["text"].partition(" to ")[2]
+            to = {"me": "you", "opp": "the opponent"}.get(m[2], m[2])
+            return bool(v[1] == int(m[1])) and (to is None or same(name, to))
         about = v[0] if kind in ("Attack", "Assign") else v
         if isinstance(about, dict) and kind in ("Take", "Skip", "Assign"):
             entity, about = variant(about)
@@ -246,7 +259,8 @@ class Table:
             return kind == "OptionalCost" and v == int(m[1] or 1) - 1
         if m := re.fullmatch(r"alt(?: (\d+))?", wanted):
             return kind in ("AlternativeCost", "CastWith") and (
-                kind == "CastWith" or v == int(m[1] or 1) - 1
+                # What something else lets one pay is numbered from 100 on.
+                kind == "CastWith" or v == int(m[1] or 1) - 1 or (v >= 100 and not m[1])
             )
         if wanted in COLORS:
             return bool(v == COLORS[wanted]) or f'"{COLORS[wanted]}"' in json.dumps(pick)
@@ -313,7 +327,10 @@ class Table:
             options = step["Pick"]
             if kind == "Name":
                 texts = [str(n) for n in v["names"]]
-                fits = [bool(picks) and same(t, picks[0]) for t in texts]
+                fits = [
+                    bool(picks) and (same(t, picks[0]) or picks[0].lower() == f"mode {i}")
+                    for i, t in enumerate(texts, 1)
+                ]
             else:
                 texts = [label(p, cards, me)["text"] for p in options]
                 fits = [bool(picks) and self.fits(picks[0], p, cards, me) for p in options]
@@ -374,9 +391,20 @@ class Table:
         for i, o in enumerate(d["kind"]["Choose"]["options"]):
             kind, v = variant(o)
             obj: Any = v if isinstance(v, int) else (v or {}).get("obj", (v or {}).get("card"))
-            if kind in kinds and obj in cards and same(self.half(cards[obj], v), name):
-                out.append(i)
+            if kind in kinds and obj in cards:
+                other = self.side(cards[obj], v)
+                if same(self.half(cards[obj], v), name) or other and same(other, name):
+                    out.append(i)
         return out
+
+    @staticmethod
+    def side(o: Json, option: Any) -> str | None:
+        """The name of the back or the Adventure, if that is what is cast."""
+        form = option.get("form") if isinstance(option, dict) else None
+        sides = halves_of(o)
+        n = form.get("Side", 0) if isinstance(form, dict) else 0
+        name: str | None = sides[n - 1]["name"] if 0 < n <= len(sides) else None
+        return name
 
     @staticmethod
     def half(o: Json, option: Any) -> str:
@@ -384,6 +412,8 @@ class Table:
         halves: list[str] = (o["face"] or o["chars"])["name"].split(" // ")
         form = option.get("form") if isinstance(option, dict) else None
         side = form.get("Side", 1) if isinstance(form, dict) else 1
+        if o["token"]:
+            return name_of(o)
         return halves[side - 1] if side <= len(halves) else halves[0]
 
     def turn_to(self, player: int) -> None:
@@ -417,6 +447,15 @@ class Table:
             (self.announce if hold else self.settle)(picks)
         elif verb == "resolve":
             self.settle(picks)
+        elif what == "pay":
+            self.turn_to(player)
+            options = self.decision()["kind"]["Choose"]["options"]
+            pays = ("EndEffect", "Ignore", "Offer")
+            ways = [i for i, o in enumerate(options) if variant(o)[0] in pays]
+            if not ways:
+                raise Wrong("there is nothing to pay for")
+            self.submit({"Choose": ways[0]})
+            self.settle(picks)
         elif verb == "to":
             self.go(rest, picks)
         elif verb == "attack":
@@ -443,7 +482,8 @@ class Table:
                 return
             else:
                 self.passes()
-        raise Wrong("the game is over")
+        if not any(re.fullmatch(r"= (?:me|opp) lost", line) for line in self.lines):
+            raise Wrong("the game is over")
 
     def attack(self, player: int, line: str, picks: list[str], hold: bool) -> None:
         """Up to the second main phase, or with ` ...` until attackers are declared."""
@@ -466,10 +506,16 @@ class Table:
         if hold:
             self.settle(picks)
             return
-        wanted = [b.partition(" blocks ")[::2] for b in listed(blocks)]
+        never = [b.split(" cant block ") for b in listed(blocks) if " cant block " in b]
+        wanted = [b.partition(" blocks ")[::2] for b in listed(blocks) if " blocks " in b]
         while (d := self.decision()) is not None:
             v = self.view()
-            if d["reason"] == "Blockers" and wanted:
+            if d["reason"] == "Blockers":
+                for b, a in never:
+                    pair = [self.the(b)["id"], self.the(a)["id"]]
+                    if _native.allows(json.dumps(d), json.dumps({"Block": [pair]})):
+                        raise Wrong(f"{b} can block {a}")
+            if d["reason"] in ("Blockers", "BlockPiles") and wanted:
                 block: list[list[int]] = []
                 for b, a in wanted:
                     block.append([self.free(b, [x for x, _ in block])["id"], self.the(a)["id"]])
@@ -519,6 +565,9 @@ class Table:
                 raise Wrong("it asks for no targets")
             t.answer([])
         cards = t.cards(player)
+        if m := re.fullmatch(r"(.+) \((\d+) to (\d+)\)", wanted):
+            expect([d["kind"]["Select"][k] for k in ("min", "max")], [int(m[2]), int(m[3])])
+            wanted = m[1]
         options = [variant(e) for e in d["kind"]["Select"]["from"]]
         got = [("me", "opp")[v] if k == "Player" else name_of(cards[v]) for k, v in options]
         compare([n for n in got if n not in BASICS], listed(wanted))
@@ -526,19 +575,26 @@ class Table:
     def can(self, player: int, yes: bool, verb: str, name: str) -> None:
         t = self.copy()
         if verb == "attack":
+            name, _, at = name.partition(" at ")
             thing = t.the(name)["id"]
+            whom = {"Object": t.the(at)["id"]} if at else None
             while (d := t.decision()) is not None and d["reason"] != "Attackers":
                 if d["reason"] == "Priority" and t.view()["step"] in ("PostcombatMain", "End"):
                     d = None
                     break
                 t.passes() if d["reason"] == "Priority" else t.answer([])
-            can = d is not None and any(a == thing for a, _ in d["kind"]["Attack"]["pairs"])
+            can = d is not None and any(
+                a == thing and whom in (None, b) for a, b in d["kind"]["Attack"]["pairs"]
+            )
         else:
             t.turn_to(player)
             d = t.decision()
             if d is None or d["reason"] != "Priority" or d["decider"] != player:
                 raise Wrong(f"nobody asks {('me', 'opp')[player]} that now: {d and d['reason']}")
-            can = bool(t.options(player, verb, name))
+            nth = 1
+            if m := re.fullmatch(r"(.+) #(\d+)", name):
+                name, nth = m[1], int(m[2])
+            can = len(t.options(player, verb, name)) >= nth
         if can != yes:
             raise Wrong(f"it {'can' if can else 'cannot'}")
 
@@ -611,14 +667,16 @@ class Table:
         else:
             raise Wrong("unknown, or that isn't on the battlefield")
         o = self.the(m[1])
-        c = o["face"] or o["chars"]
+        c = o["chars"]  # Of one that is face down, that is what all see.
         what = m[2]
         if "/" in what and m.re.groups == 2:
             expect(f"{c['power']}/{c['toughness']}", what)
         elif what in ("tapped", "untapped"):
             expect("tapped" if o["tapped"] else "untapped", what)
         elif what in ("has", "lacks"):
-            abilities = json.dumps(c["abilities"]).lower()
+            # Not a word in what one of its abilities gives.
+            own = [a for a in c["abilities"] if variant(a)[0] in ("Keyword", "Named")]
+            abilities = json.dumps(own).lower()
             word = re.sub(r"[ -]", "", m[3]).lower()
             if (f'"{word}"' in abilities) != (what == "has"):
                 raise Wrong(f"it {'lacks' if what == 'has' else 'has'} that")
@@ -660,7 +718,7 @@ def same(a: str, b: str) -> bool:
 
 
 def is_a(o: Json, word: str) -> bool:
-    c = o["face"] or o["chars"]
+    c = o["chars"]
     found = [*c["types"], *c["subtypes"], *c["supertypes"], *c["colors"]]
     found += ["token"] if o["token"] else []
     found += ["goaded"] if c["goaded_by"] else []

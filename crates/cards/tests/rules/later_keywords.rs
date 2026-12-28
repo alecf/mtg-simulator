@@ -5,10 +5,17 @@ use Step::*;
 use mtg_cards::scenario::*;
 use mtg_engine::{
     card::Keyword,
+    commanders::CommanderGame,
     types::{CardType, Designation},
 };
 
 const CARDS: &str = r#"[
+  (name: "Large Friend", types: [Creature], abilities: [Companion(larger: 20)]),
+  (name: "Tin Man", types: [Artifact, Creature], power: 1, toughness: 1),
+  (name: "Kindred Soul", types: [Creature], abilities: [
+    Companion(each: [Not(Type(Land))], together: [ShareCardType])]),
+  (name: "Lone Soul", types: [Creature], abilities: [
+    Companion(each: [Not(Type(Land))], together: [DifferentNames])]),
   (name: "Counterspell Now", mana_cost: "{0}", types: [Instant], abilities: [
     Spell(targets: [(what: [In(Stack)])], effects: [Counter(Target(0))])]),
   (name: "Kill", mana_cost: "{0}", types: [Instant], abilities: [
@@ -500,6 +507,40 @@ fn choosing_a_companion() {
     assert_eq!(offered("20 Forest; Shock"), [kaheera, obosh]);
     // Mana value 2, and a Goblin.
     assert_eq!(offered("20 Forest; Epochrasite"), Vec::<String>::new());
+}
+// "At least twenty cards more than the minimum deck size", which is 60. [CR 100.2a, 702.139a]
+#[test]
+fn a_companion_of_large_decks() {
+    for (deck, fits) in [("79 Forest", false), ("80 Forest", true)] {
+        let s = Scenario::with(|c| c.first = First::Player(A)).define(CARDS);
+        let s = s.library(A, deck).library(B, "20 Forest").sideboard(A, "Large Friend").new_game();
+        assert_eq!(s.decision().reason == Reason::Companion, fits, "{deck}");
+    }
+    // A deck with a commander has no more cards than it has to have. [CR 903.5a]
+    let s = Scenario::with(|c| {
+        c.first = First::Player(A);
+        c.commander = Some(CommanderGame::Commander);
+    });
+    let s = s.define(CARDS).library(A, "99 Forest").library(B, "20 Forest");
+    let s = s.commander(A, "Isamaru, Hound of Konda").sideboard(A, "Large Friend").new_game();
+    assert_ne!(s.decision().reason, Reason::Companion);
+}
+// "Each nonland card in your starting deck shares a card type", one that all of them have, or "has
+// a different name". [CR 702.139a, 205.2a, 201.2b]
+#[test]
+fn a_companion_of_cards_that_go_together() {
+    let revealed = |friend: &str, deck: &str| {
+        let s = Scenario::with(|c| c.first = First::Player(A)).define(CARDS);
+        let deck = format!("20 Forest; {deck}");
+        let s = s.library(A, &deck).library(B, "20 Forest").sideboard(A, friend).new_game();
+        s.decision().reason == Reason::Companion
+    };
+    assert!(revealed("Kindred Soul", "2 Hill Giant; Tin Man"));
+    assert!(!revealed("Kindred Soul", "Hill Giant; Tin Man; Sol Ring"));
+    assert!(revealed("Kindred Soul", "Tin Man; Sol Ring"));
+    assert!(revealed("Kindred Soul", "Forest"));
+    assert!(revealed("Lone Soul", "Hill Giant; Tin Man; Sol Ring"));
+    assert!(!revealed("Lone Soul", "2 Hill Giant; Sol Ring"));
 }
 // "Once during the game, any time you have priority and the stack is empty, but only during a main
 // phase of your turn, you may pay {3} and put that card into your hand."

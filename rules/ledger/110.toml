@@ -4,12 +4,15 @@
 hash = "45855a4a6fe2"
 status = "definitional"
 note = "Meaning of \"permanent\"; entering and leaving are in 400.7 and 603.6."
+tests = [
+  "python/tests/test_audit_read4.py::test_an_enchanted_player_is_no_permanent",
+]
 
 ["110.2"]
 hash = "594b044a0287"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::slot",
   "crates/engine/src/state.rs::cast_with",
 ]
 tests = [
@@ -22,12 +25,20 @@ hash = "24c7fca62893"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/card.rs::slot",
+  "crates/engine/src/event.rs::paid_with",
+  "crates/engine/src/event.rs::putter",
+  "crates/engine/src/replace.rs::apply_to",
   "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/resolve.rs::goes_under",
 ]
 tests = [
   "crates/cards/tests/rules/casting.rs::a_new_object_in_every_zone",
   "crates/cards/tests/rules/face_down.rs::reality_shift",
   "crates/cards/tests/rules/libraries.rs::searching_an_opponents_library",
+  "crates/cards/tests/rules/the_rest.rs::who_puts_it_onto_the_battlefield",
+  "crates/cards/tests/rules/wanted_too.rs::under_the_control_of_another",
 ]
 
 ["110.2b"]
@@ -56,17 +67,21 @@ tests = [
 hash = "bd0f804b9880"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/card.rs::you",
   "crates/engine/src/limits.rs::cant_happen",
   "crates/engine/src/types.rs::is_permanent",
 ]
 tests = [
   "crates/cards/tests/rules/entering.rs::an_instant_that_would_enter",
+  "crates/cards/tests/rules/wanted_last.rs::permanent_types_only",
 ]
 
 ["110.4a"]
 hash = "9b0127879424"
 status = "implemented"
 code = [
+  "crates/engine/src/face_down.rs::comes_up",
   "crates/engine/src/types.rs::is_permanent",
 ]
 tests = [
@@ -120,11 +135,13 @@ tests = [
 hash = "32aafc08b0d0"
 status = "implemented"
 code = [
-  "crates/engine/src/event.rs::simple_move",
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/event.rs::paid_with",
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::an_ability_in_the_graveyard",
   "crates/cards/tests/rules/halves.rs::a_flip_card",
+  "crates/cards/tests/rules/last_words.rs::returned_flipped",
   "crates/cards/tests/rules/tokens.rs::heartwood_tokens_enter_tapped",
 ]
 

@@ -4,6 +4,7 @@
 hash = "ee16e62fcbea"
 status = "implemented"
 code = [
+  "crates/engine/src/limits.rs::allowed",
   "crates/engine/src/state.rs",
 ]
 tests = [
@@ -36,6 +37,7 @@ code = [
   "crates/engine/src/event.rs::move_object",
 ]
 tests = [
+  "crates/cards/tests/rules/ante.rs::fiends_for_an_artifact",
   "crates/cards/tests/rules/zones.rs::cards_go_to_their_owner",
 ]
 
@@ -98,9 +100,14 @@ examples = [
 hash = "9ec31ef2bc42"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/card.rs::is_none_given",
+  "crates/engine/src/choosing.rs::is_used_mode",
   "crates/engine/src/event.rs",
   "crates/engine/src/event.rs::move_object",
+  "crates/engine/src/limits.rs::forget_unused",
   "crates/engine/src/past.rs::it_happened_to",
+  "crates/engine/src/singular.rs::on_these",
   "crates/engine/src/state.rs::works_in",
   "crates/engine/src/trigger.rs::remembered",
 ]
@@ -110,6 +117,7 @@ tests = [
   "crates/cards/tests/rules/auras.rs::the_aura_card_is_gone_too",
   "crates/cards/tests/rules/casting.rs::a_new_object_in_every_zone",
   "crates/cards/tests/rules/casting_keywords.rs::dash_and_dying_or_copying",
+  "crates/cards/tests/rules/copies.rs::a_spell_put_there_again_without_its_target",
   "crates/cards/tests/rules/counters.rs::counters_are_lost_with_a_change_of_zones",
   "crates/cards/tests/rules/crew_keywords.rs::exhaust",
   "crates/cards/tests/rules/crew_keywords.rs::offspring_not_paid",
@@ -117,13 +125,23 @@ tests = [
   "crates/cards/tests/rules/details.rs::the_card_that_was_drawn",
   "crates/cards/tests/rules/details.rs::to_the_bottom_of_a_library",
   "crates/cards/tests/rules/hidden_keywords.rs::ninjutsu_without_the_card",
+  "crates/cards/tests/rules/last_words.rs::whom_it_has_hurt",
   "crates/cards/tests/rules/later_keywords.rs::epochrasite",
+  "crates/cards/tests/rules/more_ways.rs::a_milled_card_that_is_shuffled_in",
   "crates/cards/tests/rules/reviewed_keywords.rs::earthbend_twice_returns_once",
   "crates/cards/tests/rules/reviewed_keywords.rs::evoke_flickered",
   "crates/cards/tests/rules/reviewed_keywords.rs::persist_and_undying",
   "crates/cards/tests/rules/spells.rs::a_returned_creature_is_not_the_target",
   "crates/cards/tests/rules/spells.rs::the_only_target_is_gone",
+  "crates/cards/tests/rules/the_rest.rs::a_secret_that_is_new_each_time",
   "crates/cards/tests/rules/triggers.rs::a_delayed_trigger_finds_only_its_object",
+  "crates/cards/tests/rules/wanted.rs::a_mode_never_chosen",
+  "crates/cards/tests/rules/wanted_costs.rs::a_card_that_costs_more_no_longer",
+  "python/tests/test_audit_read4.py::test_a_returned_creature_is_another_one",
+  "python/tests/test_audit_read4.py::test_only_what_was_exiled_comes_back",
+  "python/tests/test_rules_instructions_in_play.py::test_living_and_dead_change_places",
+  "python/tests/test_rules_triggers.py::test_the_rest_goes_before_what_is_put_back",
+  "python/tests/test_rules_triggers.py::test_what_was_moved_is_what_is_there",
 ]
 
 ["400.7a"]
@@ -143,10 +161,12 @@ hash = "1791c7cb6038"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::def",
+  "crates/engine/src/event.rs::move_object",
   "crates/engine/src/limits.rs::used",
 ]
 tests = [
   "crates/cards/tests/rules/leftovers.rs::a_spell_cast_with_serra_paragon",
+  "python/tests/test_rules_statics_becoming.py::test_it_comes_attached",
 ]
 
 ["400.7c"]
@@ -191,17 +211,21 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/auras.rs::returning_attached_to_the_same_card",
+  "python/tests/test_audit_read3.py::test_the_aura_comes_back_only_from_the_graveyard",
 ]
 
 ["400.7g"]
 hash = "6a1de1899598"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs",
+  "crates/engine/src/announce.rs::propose_object",
   "crates/engine/src/announce.rs::step_announce",
 ]
 tests = [
   "crates/cards/tests/rules/casting_keywords.rs::gained_flashback",
   "crates/cards/tests/rules/casting_keywords.rs::underworld_breach",
+  "crates/cards/tests/rules/more_ways.rs::an_alternative_cost_that_a_card_was_given",
   "crates/cards/tests/rules/reviewed_instances.rs::flashback_given_and_printed",
 ]
 
@@ -210,10 +234,23 @@ hash = "1448738aab9d"
 status = "implemented"
 code = [
   "crates/engine/src/eval.rs::all_refs",
+  "crates/engine/src/event.rs::paid_with",
+  "crates/engine/src/limits.rs::affects",
+  "crates/engine/src/limits.rs::find_on_stack",
+  "crates/engine/src/limits.rs::forget_unused",
+  "crates/engine/src/limits.rs::permissions",
+  "crates/engine/src/limits.rs::says_more",
 ]
 tests = [
   "crates/cards/tests/rules/leftovers.rs::a_spell_cast_with_serra_paragon",
   "crates/cards/tests/rules/leftovers.rs::torrential_gearhulk",
+  "crates/cards/tests/rules/settled_doubts.rs::cast_as_an_effect_says",
+  "crates/cards/tests/rules/settled_doubts.rs::cast_because_of_one_of_two_effects",
+  "crates/cards/tests/rules/settled_doubts.rs::the_only_way_to_pay_for_it",
+  "crates/cards/tests/rules/wanted_costs.rs::a_card_that_costs_more_from_exile",
+  "crates/cards/tests/rules/wanted_costs.rs::a_card_that_costs_more_no_longer",
+  "crates/cards/tests/rules/wanted_costs.rs::a_spell_that_is_exiled_after_it_was_cast",
+  "crates/cards/tests/rules/wanted_costs.rs::mana_of_any_type_for_the_card_that_was_exiled",
 ]
 
 ["400.7i"]
@@ -222,10 +259,12 @@ status = "implemented"
 code = [
   "crates/engine/src/announce.rs::step_land",
   "crates/engine/src/card.rs::def",
+  "crates/engine/src/limits.rs::forget_unused",
   "crates/engine/src/limits.rs::used",
 ]
 tests = [
   "crates/cards/tests/rules/leftovers.rs::a_land_played_with_serra_paragon",
+  "crates/cards/tests/rules/small_words.rs::once_from_exile",
 ]
 
 ["400.7j"]
@@ -249,6 +288,8 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/mode_keywords.rs::madness_and_what_refers_to_the_card",
+  "python/tests/test_rules_triggers.py::test_all_that_returned_are_exiled_later",
+  "python/tests/test_rules_triggers.py::test_what_was_moved_is_what_is_there",
 ]
 
 ["400.7m"]

@@ -4,10 +4,12 @@
 hash = "f1af92b9e85c"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::holds",
   "crates/engine/src/state.rs::wears_off",
 ]
 tests = [
   "crates/cards/tests/rules/details.rs::to_the_bottom_of_a_library",
+  "crates/cards/tests/rules/more_ways.rs::from_the_bottom",
   "crates/cards/tests/rules/setup.rs::opening_hands_and_life",
 ]
 
@@ -24,6 +26,7 @@ tests = [
   "crates/cards/tests/rules/interface.rs::who_knows_a_card_in_hand",
   "crates/cards/tests/rules/setup.rs::bottomed_cards_are_remembered",
   "crates/cards/tests/rules/setup.rs::hidden_zones_are_hidden",
+  "crates/cards/tests/rules/wanted_last.rs::put_on_the_library_to_pay",
 ]
 
 ["401.3"]
@@ -41,13 +44,16 @@ hash = "442f419f0d8c"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/event.rs",
 ]
 tests = [
   "crates/cards/tests/rules/battles.rs::a_random_order_on_the_bottom",
   "crates/cards/tests/rules/interface.rs::rearranging_known_cards",
+  "crates/cards/tests/rules/interface.rs::the_rest_after_some_were_put_back",
   "crates/cards/tests/rules/spells.rs::putting_cards_back",
   "crates/cards/tests/rules/x.rs::two_activations_with_different_x",
+  "python/tests/test_audit_read4.py::test_owners_arrange_their_own_cards",
 ]
 
 ["401.5"]
@@ -84,9 +90,11 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/event.rs::move_object",
-  "crates/engine/src/event.rs::simple_move",
+  "crates/engine/src/event.rs::paid_with",
+  "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
+  "crates/cards/tests/rules/more_ways.rs::beneath_the_top_cards",
   "crates/cards/tests/rules/zones.rs::nth_from_the_top",
   "crates/cards/tests/rules/zones.rs::oust",
 ]

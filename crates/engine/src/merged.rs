@@ -6,7 +6,7 @@ use std::sync::Arc;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    card::{Filter, Keyword, Other},
+    card::{Cant, Filter, Keyword, Other},
     eval::Scope,
     event::{Event, Move},
     state::{Departed, FaceDown, Game, ObjKind, Object, PlayerSet, Zone},
@@ -224,6 +224,7 @@ impl Game {
             also: vec![],
             followed: true,
             modified: false,
+            had: vec![],
         });
         // The stickers on it come along, in their order. [CR 123.5b, 613.7k]
         let mut stickers = self.obj(spell).stickers.clone();
@@ -292,6 +293,9 @@ impl Game {
     pub(crate) fn stays_down(&self, o: &Object) -> bool {
         let up = |p: &Part| self.part_chars(p, false).types.is_permanent();
         !self.merged_parts(o).iter().all(up)
+            || self.cants().into_iter().any(|(s, c)| {
+                matches!(c, Cant::TurnFaceUp(what) if self.has_qualities(o.id.into(), what, &s))
+            })
     }
     /// What the mana value of a permanent of several cards comes from, without copy effects.
     /// [CR 202.3b, 202.3c]

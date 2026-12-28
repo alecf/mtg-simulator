@@ -32,6 +32,19 @@ pub enum Token {
     New(Arc<TokenDef>),
 }
 
+impl Token {
+    /// Whether it can be another one for each player who creates it.
+    pub(crate) fn can_differ(&self) -> bool {
+        match self {
+            Token::CopyOf { .. } => true,
+            Token::New(def) => {
+                [&def.power, &def.toughness].iter().any(|n| !matches!(n, None | Some(Value::N(_))))
+            }
+            Token::Named(_) | Token::OfCard(_) => false,
+        }
+    }
+}
+
 /// The "text" of a token. What it leaves out, the token doesn't have. [CR 111.3]
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -53,6 +66,9 @@ pub struct TokenDef {
     pub chosen_type: Option<Slot>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub abilities: Vec<Ability>,
+    /// "With all triggered abilities of [those]", which are its own from then on. [CR 111.4]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub triggered_of: Option<Ref>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub power: Option<Value>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -158,6 +174,7 @@ impl Predefined {
             types: CardTypes::of(&[CardType::Artifact]),
             loyalty: None,
             chosen_type: None,
+            triggered_of: None,
             subtypes: vec![subtype.parse().expect("the CR lists it")],
             abilities: vec![ability],
             power: None,
@@ -178,6 +195,7 @@ impl Predefined {
         let add = |of: &[Color]| Effect::AddManaOf {
             who: Ref::You,
             same: false,
+            different: false,
             only: vec![],
             when_spent: None,
             keep: None,
@@ -203,7 +221,11 @@ impl Predefined {
                 zone: Zone::Battlefield,
                 together: false,
                 by_controller: false,
+                by_player: false,
+                to_all: false,
+                least: None,
                 per_turn: None,
+                once: false,
                 do_once: false,
                 provided: None,
             }))
@@ -229,6 +251,7 @@ impl Predefined {
                 types: CardTypes::of(&[CardType::Enchantment]),
                 loyalty: None,
                 chosen_type: None,
+                triggered_of: None,
                 subtypes: ["Aura", "Role"].map(|s| s.parse().expect("the CR lists it")).to_vec(),
                 abilities: own.into_iter().chain(more).collect(),
                 power: None,
@@ -251,6 +274,7 @@ impl Predefined {
                 types: CardTypes::of(&[CardType::Creature]),
                 loyalty: None,
                 chosen_type: None,
+                triggered_of: None,
                 subtypes: vec!["Zombie".parse().expect("the CR lists it")],
                 abilities: vec![],
                 power: Some(Value::N(2)),
@@ -301,6 +325,7 @@ impl Predefined {
                 let not = Spending::Except(Box::new(Spending::Cast(vec![nonartifact])));
                 let add = Effect::AddManaOf {
                     who: Ref::You,
+                    different: false,
                     same: false,
                     only: vec![not],
                     when_spent: None,
@@ -335,9 +360,12 @@ impl Predefined {
             Predefined::WickedRole => {
                 let when = When::Moves {
                     resolving: false,
+                    unplayed: false,
                     what: vec![Filter::This],
                     from: Some(Zone::Battlefield),
                     to: Some(Zone::Graveyard),
+                    by: None,
+                    put_by: None,
                 };
                 let lose = Effect::LoseLife {
                     who: Ref::Opponents,
@@ -357,6 +385,7 @@ impl Predefined {
                 let small = Condition::Compare(Value::Toughness(Ref::This), Cmp::Le, Value::N(3));
                 let grow = Effect::PutCounters {
                     slot: None,
+                    who: None,
                     kind: CounterKind::new("+1/+1"),
                     count: Value::N(1),
                     on: Ref::This,
@@ -366,7 +395,10 @@ impl Predefined {
             }
             Predefined::Junk => {
                 let exile = Effect::Move {
+                    onto: None,
+                    as_spell: None,
                     remembers: vec![],
+                    flipped: false,
                     tied_to: None,
                     still: false,
                     combat: None,
@@ -374,25 +406,35 @@ impl Predefined {
                     face_down: None,
                     transformed: false,
                     counters: vec![],
+                    counters_of: None,
                     random: false,
                     attached: None,
                     what: Ref::Top { of: Box::new(Ref::You), count: Box::new(Value::N(1)) },
                     to: Zone::Exile,
                     bottom: false,
                     nth: 0,
+                    beneath: None,
                     under: Under::You,
+                    put_by: None,
                     tapped: false,
                     slot: Some("it".into()),
                 };
                 let play = Effect::Rules {
+                    who: None,
                     each: None,
                     rules: vec![Ability::MayPlay(Arc::new(MayPlay {
+                        from: Zone::Exile,
+                        milled: false,
                         what: Ref::Slot("it".into()),
                         by_owner: false,
+                        once: false,
                         later: false,
                         only_if: None,
                         paying: None,
                         word: None,
+                        any_mana: false,
+                        colorless_as_any: false,
+                        most: None,
                         name: None,
                     }))],
                     until: Until::EndOfTurn,
@@ -411,10 +453,15 @@ impl Predefined {
                     max: Value::N(1),
                     reveal: false,
                     again: false,
+                    together: vec![],
+                    up_to: false,
                     slot: "it".into(),
                 };
                 let put = Effect::Move {
+                    onto: None,
+                    as_spell: None,
                     remembers: vec![],
+                    flipped: false,
                     tied_to: None,
                     still: false,
                     combat: None,
@@ -422,13 +469,16 @@ impl Predefined {
                     face_down: None,
                     transformed: false,
                     counters: vec![],
+                    counters_of: None,
                     random: false,
                     attached: None,
                     what: Ref::Slot("it".into()),
                     to: Zone::Battlefield,
                     bottom: false,
                     nth: 0,
+                    beneath: None,
                     under: Under::You,
+                    put_by: None,
                     tapped: true,
                     slot: None,
                 };
@@ -439,6 +489,7 @@ impl Predefined {
             Predefined::Mutagen => {
                 let put = Effect::PutCounters {
                     slot: None,
+                    who: None,
                     kind: CounterKind::new("+1/+1"),
                     count: Value::N(1),
                     on: Ref::Target(0),

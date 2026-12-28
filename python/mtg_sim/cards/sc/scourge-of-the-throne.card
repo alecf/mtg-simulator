@@ -1,0 +1,28 @@
+// Scourge of the Throne | 2e135112
+// untested: that it has to be attacking still, which needs a response: python/tests/test_audit_twice1_cards.py has it
+(name: "Scourge of the Throne", mana_cost: "{4}{R}{R}", types: [Creature], subtypes: ["Dragon"], power: 5, toughness: 5, abilities: [Keyword(Flying), Keyword(Dethrone), Triggered(when: Attacks(what: [This]), only_if: Is(This, [AttackingWhom(All([Player, Life(Ge, Highest(Life, Players))]))]), provided: Compare(HowOften(when: Attacks(what: [This]), during: Earlier), Eq, N(0)), per_turn: 1, body: (effects: [Untap(All([Type(Creature), Attacking])), Extra(what: [Combat])]))])
+
+- twice
+me: Scourge of the Throne; Hill Giant; Memnite (tapped)
+opp life: 30
+attack Scourge of the Throne; Hill Giant ...
+resolve
+= Hill Giant untapped
+= Memnite tapped
+attack Scourge of the Throne; Hill Giant
+= opp life 11
+= Scourge of the Throne tapped
+
+- they have less life
+me: Scourge of the Throne
+opp life: 19
+attack Scourge of the Throne
+= Scourge of the Throne tapped
+= opp life 14
+= Scourge of the Throne 5/5
+
+- a planeswalker isn't the player
+me: Scourge of the Throne
+opp: Jace Beleren (loyalty 9)
+attack Scourge of the Throne at Jace Beleren
+= Scourge of the Throne tapped

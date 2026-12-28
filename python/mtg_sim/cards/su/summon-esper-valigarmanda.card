@@ -1,0 +1,86 @@
+// Summon: Esper Valigarmanda | 355a54a0
+(name: "Summon: Esper Valigarmanda", mana_cost: "{3}{R}", types: [Enchantment, Creature], subtypes: ["Saga", "Drake"], power: 3, toughness: 3, abilities: [Named(word: Chapter, n: N(1), ability: Spell(effects: [ForEach(what: Players, slot: "each", do: [Choose(from: [OneOf([Type(Instant), Type(Sorcery)]), In(Graveyard), OwnedBy(Slot("each"))], slot: "it"), Note(what: Each([Slot("chosen"), Slot("it")]), slot: "chosen")]), Move(what: Slot("chosen"), to: Exile, slot: "exiled"), Link("exiled")])), Named(word: Chapter, n: N(2), ability: Spell(effects: [AddManaOf(choices: These([Red]), count: Counters("lore", This)), Rules(rules: [AnyMana(of: Some(Spells(cast_by: Some(You), what: [Among(Now(Linked("exiled")))])))]), CastPaying(what: All([In(Exile), Among(Linked("exiled")), OneOf([Type(Instant), Type(Sorcery)])]), only: [OneOf([Type(Instant), Type(Sorcery)])])])), Named(word: Chapter, n: N(3), ability: Spell(effects: [AddManaOf(choices: These([Red]), count: Counters("lore", This)), Rules(rules: [AnyMana(of: Some(Spells(cast_by: Some(You), what: [Among(Now(Linked("exiled")))])))]), CastPaying(what: All([In(Exile), Among(Linked("exiled")), OneOf([Type(Instant), Type(Sorcery)])]), only: [OneOf([Type(Instant), Type(Sorcery)])])])), Named(word: Chapter, n: N(4), ability: Spell(effects: [AddManaOf(choices: These([Red]), count: Counters("lore", This)), Rules(rules: [AnyMana(of: Some(Spells(cast_by: Some(You), what: [Among(Now(Linked("exiled")))])))]), CastPaying(what: All([In(Exile), Among(Linked("exiled")), OneOf([Type(Instant), Type(Sorcery)])]), only: [OneOf([Type(Instant), Type(Sorcery)])])])), Keyword(Flying), Keyword(Haste)])
+
+- exiles one of each player's, and casts them
+me hand: Summon: Esper Valigarmanda
+me lands: 4 Mountain
+me library: Island; Island; Island; Island; Island; Island; Island
+me graveyard: Divination; Memnite
+opp graveyard: Lightning Strike; Serra's Embrace; Hill Giant
+cast Summon: Esper Valigarmanda -> Divination; Lightning Strike
+= me exile Divination
+= opp exile Lightning Strike
+attack Summon: Esper Valigarmanda
+= opp life 17
+to opp main
+to my main -> Lightning Strike; opp
+= opp life 14
+= opp graveyard Hill Giant; Lightning Strike; Serra's Embrace
+= me exile Divination
+to opp main
+to my main -> Divination
+= me hand 4 Island
+to opp main
+to my main
+= me graveyard Summon: Esper Valigarmanda; Memnite; Divination
+
+- the mana counts the counters
+me hand: Summon: Esper Valigarmanda
+me graveyard: Blaze
+opp graveyard: Blaze
+me lands: 4 Mountain
+cast Summon: Esper Valigarmanda -> Blaze; Blaze
+to opp main
+to my main -> Blaze; 5; opp
+= opp life 15
+to opp main
+to my main -> Blaze; 6; opp
+= opp life 9
+
+- on the fourth, and not a creature
+me hand: Summon: Esper Valigarmanda
+me graveyard: Blaze
+opp graveyard: Memnite
+me lands: 4 Mountain
+cast Summon: Esper Valigarmanda -> Blaze
+to opp main
+to my main
+to opp main
+to my main
+= me exile Blaze
+to opp main
+to my main -> Blaze; 7; opp
+= opp life 13
+
+- mana of any type
+me hand: Summon: Esper Valigarmanda
+me graveyard: Divination
+opp graveyard: Opt
+me lands: 4 Mountain
+cast Summon: Esper Valigarmanda -> Divination; Opt
+to opp main
+to my main -> Divination
+= me exile none
+to opp main
+to my main -> Opt
+= opp exile none
+
+- mana of any type on the fourth
+me hand: Summon: Esper Valigarmanda
+me graveyard: Divination
+me lands: 4 Mountain
+cast Summon: Esper Valigarmanda -> Divination
+to opp main
+to my main
+to opp main
+to my main
+to opp main
+to my main -> Divination
+= me exile none
+
+- blockers without flying, and at once
+me hand: Summon: Esper Valigarmanda
+opp: Hill Giant
+cast Summon: Esper Valigarmanda
+attack Summon: Esper Valigarmanda | Hill Giant cant block Summon: Esper Valigarmanda
+= opp life 17

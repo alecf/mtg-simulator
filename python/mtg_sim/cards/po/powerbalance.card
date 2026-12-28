@@ -1,0 +1,37 @@
+// Powerbalance | 0c29b7bc
+(name: "Powerbalance", mana_cost: "{R}{R}", types: [Enchantment], abilities: [Triggered(when: Casts(who: Opponents), body: (effects: [May(then: [Note(what: Top(), slot: "it"), Reveal(what: Slot("it")), CastFree(what: Slot("it"), only: [ManaValue(Eq, ManaValue(Triggering))])])]))])
+
+- the same
+me: Powerbalance
+me library: Hill Giant; Shock
+start: opp main
+opp hand: Craw Wurm; Air Elemental; Trained Armodon; Memnite
+opp cast Trained Armodon -> yes
+= opp saw Hill Giant
+= me top Hill Giant
+opp cast Memnite -> no
+= me board Powerbalance
+
+- cast
+me: Powerbalance
+me library: Trained Armodon; Shock
+start: opp main
+opp hand: Gray Ogre
+opp cast Gray Ogre -> yes; Trained Armodon
+= me board Powerbalance; Trained Armodon
+
+- mine
+me: Powerbalance
+me library: Shock
+me hand: Shock
+cast Shock -> opp
+= opp life 18
+
+- a land isn't cast
+me: Powerbalance
+me library: Darksteel Citadel
+start: opp main
+opp hand: Memnite
+opp cast Memnite -> yes
+= me board Powerbalance
+= me top Darksteel Citadel

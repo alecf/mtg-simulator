@@ -9,6 +9,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/unnoticed.rs::two_mana_of_a_color_are_enough",
+  "crates/cards/tests/rules/wanted_too.rs::one_type_or_the_chosen_one",
 ]
 
 ["106.1a"]
@@ -25,10 +26,12 @@ tests = [
 hash = "5f9751ece376"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::any",
   "crates/engine/src/types.rs::bit",
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::mana_abilities_resolve_at_once",
+  "crates/cards/tests/rules/wanted_extra.rs::different_colors",
 ]
 
 ["106.2"]
@@ -40,6 +43,8 @@ note = "Mana symbols are defined in 107.4."
 hash = "6adf732e06f4"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/card.rs::you",
   "crates/engine/src/eval.rs::mana_from",
   "crates/engine/src/state.rs::retain",
 ]
@@ -47,6 +52,8 @@ tests = [
   "crates/cards/tests/rules/casting.rs::basic_lands_tap_for_mana",
   "crates/cards/tests/rules/costs.rs::snow_mana",
   "crates/cards/tests/rules/mana.rs::an_amount_of_mana",
+  "crates/cards/tests/rules/paid_with.rs::only_mana_from_treasures",
+  "crates/cards/tests/rules/wanted_more.rs::mana_from_a_treasure",
 ]
 
 ["106.4"]
@@ -54,6 +61,9 @@ hash = "c352b343d910"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/card.rs::slot",
+  "crates/engine/src/event.rs::mana_after",
   "crates/engine/src/resolve.rs::carry_out",
   "crates/engine/src/state.rs::retain",
   "crates/engine/src/state.rs::wears_off",
@@ -61,10 +71,13 @@ code = [
 tests = [
   "crates/cards/tests/rules/abilities.rs::mana_abilities_resolve_at_once",
   "crates/cards/tests/rules/gaps.rs::mana_that_stays",
+  "crates/cards/tests/rules/last_words_four.rs::unspent_mana_burns",
   "crates/cards/tests/rules/newest_keywords.rs::firebending",
+  "crates/cards/tests/rules/the_rest.rs::white_whatever_is_added",
   "crates/cards/tests/rules/turns.rs::both_mana_pools_empty",
   "crates/cards/tests/rules/turns.rs::unspent_mana_empties_after_a_main_phase",
   "crates/cards/tests/rules/turns.rs::unspent_mana_empties_between_steps",
+  "crates/cards/tests/rules/wanted_more.rs::mana_that_is_kept",
 ]
 
 ["106.4a"]
@@ -107,19 +120,27 @@ examples = [
 hash = "f2a8121abaee"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::tapped_for",
   "crates/engine/src/announce.rs::trigger_on_spending",
   "crates/engine/src/announce.rs::usable",
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/card.rs::slot",
   "crates/engine/src/decision.rs",
+  "crates/engine/src/eval.rs",
   "crates/engine/src/eval.rs::could_be",
   "crates/engine/src/eval.rs::is_spent_on",
   "crates/engine/src/eval.rs::may_spend",
   "crates/engine/src/eval.rs::settled_spending",
   "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/singular.rs::on_these",
   "crates/engine/src/state.rs::retain",
   "crates/engine/src/state.rs::wears_off",
 ]
 tests = [
+  "crates/cards/tests/rules/found_reading.rs::whatever_kicks_it",
+  "crates/cards/tests/rules/last_words.rs::only_mana_from_creatures",
+  "crates/cards/tests/rules/last_words_six.rs::tapping_the_lands_of_others_for_mana",
   "crates/cards/tests/rules/making.rs::boseiju",
   "crates/cards/tests/rules/making.rs::cavern_of_souls",
   "crates/cards/tests/rules/making.rs::cavern_of_souls_is_only_for_the_chosen_type",
@@ -132,7 +153,16 @@ tests = [
   "crates/cards/tests/rules/mana.rs::mana_that_can_be_spent_only_on_some_things",
   "crates/cards/tests/rules/mana.rs::restricted_mana_is_not_offered",
   "crates/cards/tests/rules/meld_pairs.rs::the_mightstone_and_weakstone",
+  "crates/cards/tests/rules/more_ways.rs::mana_for_something_else_is_not_offered",
+  "crates/cards/tests/rules/most_played_rest.rs::mana_for_colors_only",
+  "crates/cards/tests/rules/paid_with.rs::cumulative_upkeep_is_paid_or_not",
+  "crates/cards/tests/rules/paid_with.rs::mana_for_costs_with_colorless_mana",
+  "crates/cards/tests/rules/single_cards.rs::noted_mana",
   "crates/cards/tests/rules/tokens.rs::powerstone",
+  "crates/cards/tests/rules/wanted_extra.rs::mana_for_one_keyword",
+  "crates/cards/tests/rules/wanted_ways.rs::kicked_spells",
+  "crates/cards/tests/rules/wanted_ways.rs::mana_for_special_actions",
+  "crates/cards/tests/rules/wanted_ways.rs::mana_for_x",
 ]
 examples = [
   { hash = "0154fa1c4c79", tests = ["crates/cards/tests/rules/mana.rs::doubling_restricted_mana"] },
@@ -154,13 +184,20 @@ hash = "678cff70650e"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::holds",
   "crates/engine/src/eval.rs",
+  "crates/engine/src/eval.rs::as_if_paid",
+  "crates/engine/src/eval.rs::could_produce",
   "crates/engine/src/eval.rs::find_producers",
+  "crates/engine/src/eval.rs::may_make",
   "crates/engine/src/eval.rs::replace_what_is_produced",
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
+  "crates/cards/tests/rules/last_words_six.rs::another_color_instead_of_any_other",
+  "crates/cards/tests/rules/last_words_six.rs::colors_replaced_in_either_order",
   "crates/cards/tests/rules/mana.rs::what_a_land_could_produce",
+  "crates/cards/tests/rules/more_ways.rs::lands_that_could_produce_colorless",
   "crates/cards/tests/rules/second_look.rs::replacing_what_a_land_could_produce",
 ]
 examples = [
@@ -216,11 +253,13 @@ tests = [
 hash = "1fc814165a04"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/resolve.rs",
   "crates/engine/src/resolve.rs::activated",
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::a_triggered_mana_ability",
+  "crates/cards/tests/rules/last_words_six.rs::tapping_the_lands_of_others_for_mana",
   "crates/cards/tests/rules/making.rs::only_tapping_for_mana",
 ]
 
@@ -228,10 +267,12 @@ tests = [
 hash = "d75736376d97"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::mana_added_to",
   "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/event.rs",
   "crates/engine/src/resolve.rs::step_run",
   "crates/engine/src/trigger.rs::causes",
+  "crates/engine/src/trigger.rs::triggered_by_mana",
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::a_triggered_mana_ability",
@@ -239,12 +280,16 @@ tests = [
   "crates/cards/tests/rules/corners.rs::mana_flare",
   "crates/cards/tests/rules/corners.rs::tapped_for_one_type",
   "crates/cards/tests/rules/making.rs::only_tapping_for_mana",
+  "crates/cards/tests/rules/wanted_ways.rs::mana_that_comes_along",
+  "crates/cards/tests/rules/wanted_ways.rs::tapped_for_the_chosen_color",
 ]
 
 ["106.12b"]
 hash = "d72eb21d0ba3"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::add_instead",
+  "crates/engine/src/announce.rs::made_instead",
   "crates/engine/src/announce.rs::means_among",
   "crates/engine/src/card.rs::def",
   "crates/engine/src/eval.rs::replace_what_is_produced",
@@ -253,6 +298,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/fine_points.rs::what_a_replacement_effect_is_about",
+  "crates/cards/tests/rules/last_words_six.rs::another_color_instead_of_any_other",
   "crates/cards/tests/rules/making.rs::a_specific_amount",
   "crates/cards/tests/rules/making.rs::casting_with_more_mana",
   "crates/cards/tests/rules/making.rs::contamination",
@@ -260,6 +306,7 @@ tests = [
   "crates/cards/tests/rules/making.rs::mana_of_another_type",
   "crates/cards/tests/rules/making.rs::only_tapping_for_mana",
   "crates/cards/tests/rules/making.rs::twice_as_much_mana",
+  "crates/cards/tests/rules/the_rest.rs::colorless_instead_of_white",
   "crates/cards/tests/rules/unnoticed.rs::two_mana_at_once_are_replaced",
 ]
 

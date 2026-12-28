@@ -6,6 +6,15 @@ status = "definitional"
 note = "Where the mana cost is printed."
 code = [
   "crates/engine/src/announce.rs::casting_costs",
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/card.rs::you",
+]
+tests = [
+  "crates/cards/tests/rules/layer_corners.rs::many_that_count_mana_symbols",
+  "crates/cards/tests/rules/library_costs.rs::symbols_of_a_color",
+  "crates/cards/tests/rules/wanted_too.rs::an_exact_mana_cost",
+  "python/tests/test_rules_statics_permissions.py::test_its_own_mana_cost",
+  "python/tests/test_rules_statics_permissions.py::test_symbols_in_a_mana_cost",
 ]
 
 ["202.1a"]
@@ -13,9 +22,12 @@ hash = "a0d4f20b463b"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::casting_costs",
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/singular.rs::is_paid_by_x",
 ]
 tests = [
   "crates/cards/tests/rules/casting.rs::cards_that_cannot_be_paid_for_are_not_offered",
+  "crates/cards/tests/rules/single_cards.rs::face_down_for_the_mana_that_was_spent",
 ]
 
 ["202.1b"]
@@ -23,9 +35,11 @@ hash = "f12535d12eb2"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs",
+  "crates/engine/src/card.rs::you",
   "crates/engine/src/types.rs::from",
 ]
 tests = [
+  "crates/cards/tests/rules/library_words.rs::different_costs",
   "crates/cards/tests/rules/permissions.rs::a_card_without_a_mana_cost",
 ]
 
@@ -111,10 +125,19 @@ tests = [
 hash = "8bc4a4757680"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/card.rs::you",
+  "crates/engine/src/singular.rs::note_exiled",
+  "crates/engine/src/trigger.rs::causes",
   "crates/engine/src/types.rs::mana_value",
   "crates/engine/src/view.rs::mana_value",
 ]
 tests = [
+  "crates/cards/tests/rules/layer_corners.rs::many_that_count_mana_symbols",
+  "crates/cards/tests/rules/layer_corners.rs::many_that_look_into_graveyards",
+  "crates/cards/tests/rules/more_ways.rs::how_much_was_cast",
+  "crates/cards/tests/rules/single_cards.rs::mana_values_noted_for_a_permanent",
+  "crates/cards/tests/rules/single_cards.rs::who_changes_the_targets",
   "crates/engine/src/types.rs::mana_value",
 ]
 examples = [
@@ -181,6 +204,7 @@ tests = [
 hash = "f75bbb9f1210"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::step_announce",
   "crates/engine/src/eval.rs::mana_value",
   "crates/engine/src/types.rs::mana_value",
 ]

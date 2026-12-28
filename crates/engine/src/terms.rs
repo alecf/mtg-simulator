@@ -5,7 +5,7 @@ use crate::{
     card::Ability,
     event::Event,
     state::{Announced, Game, Zone},
-    types::{CardType, Color, ColorSet, ObjId, PlayerId, Supertype},
+    types::{CardType, Color, ColorSet, Designation, ObjId, PlayerId, Supertype},
     view::Chars,
 };
 
@@ -39,7 +39,7 @@ impl Game {
             let cost = self.chars(*o).mana_cost.iter().flat_map(|c| &c.0);
             let symbols = cost.filter(|m| m.colors().iter().any(|c| to.contains(c))).count();
             let more = |a: &&Ability| matches!(a, Ability::MoreDevotion);
-            symbols + self.copiable(*o).abilities.iter().filter(more).count()
+            symbols + self.copiable_base(*o).abilities.iter().filter(more).count()
         };
         theirs.map(each).sum::<usize>() as i32
     }
@@ -69,6 +69,14 @@ impl Game {
         }
         most(&roles, &from)
     }
+    /// What is attached to it, or was as it left the battlefield. [CR 608.2h]
+    pub(crate) fn attached_to(&self, id: ObjId) -> Vec<ObjId> {
+        if let Some(d) = &self.obj(id).departed {
+            return d.had.clone();
+        }
+        let on_it = |x: &&ObjId| self.obj(**x).attached == Some(id.into());
+        self.battlefield.iter().filter(on_it).copied().collect()
+    }
     /// Whether it is, or was as it left the battlefield. [CR 700.9]
     pub(crate) fn is_modified(&self, id: ObjId) -> bool {
         let o = self.obj(id);
@@ -82,6 +90,15 @@ impl Game {
                     let c = self.chars(*x);
                     c.is_a("Equipment") || c.is_a("Aura") && self.obj(*x).controller == o.controller
                 }))
+    }
+    /// Whoever controls these Cases solves them, if they aren't solved. [CR 720.3a]
+    pub(crate) fn solves(&self, on: &[ObjId]) -> Vec<Event> {
+        let one = |o: &ObjId| {
+            let new = !self.chars(*o).designations.contains(Designation::Solved);
+            let player = self.present(*o)?.controller.filter(|_| new)?;
+            Some(Event::Did { act: Act::Solve, player, what: vec![*o], to: None, amount: 1 })
+        };
+        on.iter().filter_map(one).collect()
     }
     /// What a player does, besides that, by casting or activating something or by putting an
     /// ability on the stack, which is `obj` now. [CR 700.13, 700.17]

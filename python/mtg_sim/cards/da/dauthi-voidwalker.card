@@ -1,0 +1,54 @@
+// Dauthi Voidwalker | 66fdaf53
+(name: "Dauthi Voidwalker", mana_cost: "{B}{B}", types: [Creature], subtypes: ["Dauthi", "Rogue"], power: 3, toughness: 2, abilities: [Keyword(Shadow), Replace(would: Move(what: [Not(Token), OwnedBy(Opponents)], to: Graveyard), does: [To(zone: Exile), Also([PutCounters(kind: "void", on: Now(Triggering))])]), Activated(cost: [Tap, Sacrifice(what: [This])], body: (effects: [Choose(from: [In(Exile), OwnedBy(Opponents), HasCounter("void")], slot: "it"), Rules(rules: [MayPlay(what: Slot("it"), paying: [])])]))])
+
+- exiled, and mine for the turn
+me: Dauthi Voidwalker; Mind Stone
+me hand: Shock; Lightning Bolt
+opp: Craw Wurm (damage 3)
+opp hand: Hill Giant
+opp graveyard: Memnite
+cast Shock -> Craw Wurm
+= opp exile Craw Wurm
+= me graveyard Shock
+activate Dauthi Voidwalker
+= me graveyard Shock; Dauthi Voidwalker
+= opp exile Craw Wurm
+= me untapped 19
+cast Craw Wurm
+= me board Mind Stone; Craw Wurm
+= me untapped 19
+
+- only this turn, and only the one that I chose
+me: Dauthi Voidwalker
+opp hand: Mind Rot
+opp: Merfolk Looter; Hill Giant (damage 1); Memnite
+me hand: Shock; Shock
+cast Shock -> Hill Giant
+cast Shock -> Memnite
+activate Dauthi Voidwalker -> Memnite
+= me can cast Memnite
+= me cant cast Hill Giant
+to opp main
+to my main
+= me cant cast Memnite
+
+- a card that was exiled before, or a land
+me: Dauthi Voidwalker
+opp exile: Shock
+opp: Merfolk Looter
+opp hand: Island
+start: opp main
+opp activate Merfolk Looter -> Island
+= opp exile Shock; Island
+to my main
+activate Dauthi Voidwalker
+play Island
+= opp exile Shock
+
+- all of them at once
+me: Dauthi Voidwalker; Ketramose, the New Dawn
+me hand: Pyroclasm
+opp: Memnite; Goblin Piker
+cast Pyroclasm
+= opp exile Memnite; Goblin Piker
+= me hand Wastes

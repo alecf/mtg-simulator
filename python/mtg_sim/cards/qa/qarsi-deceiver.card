@@ -1,0 +1,11 @@
+// Qarsi Deceiver | af0a9c5d
+(name: "Qarsi Deceiver", mana_cost: "{1}{U}", types: [Creature], subtypes: ["Snake", "Wizard"], power: 0, toughness: 4, abilities: [Activated(cost: [Tap], body: (effects: [AddManaOf(choices: These([Colorless]), only: [Cast([FaceDown, Type(Creature)]), Special(of: Manifested), Special(of: Morph)])]))])
+
+- a face-down creature spell, and no other
+me: 3 Qarsi Deceiver
+me lands: none
+me hand: Willbender; Hedron Crawler
+= me cant cast Hedron Crawler
+cast Willbender
+= me count Qarsi Deceiver 3
+= Qarsi Deceiver tapped

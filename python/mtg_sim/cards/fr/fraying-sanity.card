@@ -1,0 +1,22 @@
+// Fraying Sanity | 45ee9189
+(name: "Fraying Sanity", mana_cost: "{2}{U}", types: [Enchantment], subtypes: ["Aura", "Curse"], abilities: [Enchant([Player]), Triggered(when: Step(step: End, whose: Players), body: (effects: [Mill(who: Host(This), count: HowOften(when: Moves(what: [OwnedBy(Host(This)), Not(Token), Not(SpellCopy)], to: Graveyard)))]))])
+
+- theirs
+me hand: Fraying Sanity; Shock; Mind Rot; Tome Scour; Shock
+opp: Memnite
+opp hand: Shock; Shock
+cast Fraying Sanity -> opp
+cast Mind Rot -> opp
+cast Shock -> Memnite
+cast Tome Scour -> opp
+to my end
+= opp library 17
+= me library 30
+
+- a copy of a spell is no card
+me: Fraying Sanity (on opp)
+opp hand: Shock; Fork
+opp cast Shock -> me ...
+opp cast Fork -> Shock; me
+to my end
+= opp library 28

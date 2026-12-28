@@ -1,0 +1,39 @@
+// Quenchable Fire | 93b771e8
+(name: "Quenchable Fire", mana_cost: "{3}{R}", types: [Sorcery], abilities: [Spell(targets: [(what: [OneOf([Player, Type(Planeswalker)])])], effects: [Damage(to: Target(0), amount: N(3)), Note(what: Target(0), slot: "it"), Note(what: Each([Those(Slot("it"), [Player]), Controller(Slot("it"))]), slot: "they"), Delayed(unless: (Slot("they"), [Mana("{U}")]), ability: (when: Step(step: Upkeep, whose: You), body: (effects: [Damage(to: Slot("it"), amount: N(3))])))])])
+
+- not paid
+me hand: Quenchable Fire
+cast Quenchable Fire -> opp
+= opp life 17
+to opp main
+= opp life 17
+to my main
+= opp life 14
+to opp main
+to my main
+= opp life 14
+
+- paid
+me hand: Quenchable Fire
+cast Quenchable Fire -> opp
+opp pay
+= opp untapped 19
+to my main
+= opp life 17
+
+- its controller pays
+me hand: Quenchable Fire
+opp: Karn, Scion of Urza (loyalty 7)
+cast Quenchable Fire -> Karn, Scion of Urza
+opp pay
+to my main
+= Karn, Scion of Urza loyalty 4
+
+- a planeswalker
+me hand: Quenchable Fire
+opp: Karn, Scion of Urza (loyalty 7)
+cast Quenchable Fire -> Karn, Scion of Urza
+= Karn, Scion of Urza loyalty 4
+to my main
+= Karn, Scion of Urza loyalty 1
+= opp life 20

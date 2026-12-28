@@ -1,0 +1,38 @@
+// Chain of Vapor | 146d0744
+(name: "Chain of Vapor", mana_cost: "{U}", types: [Instant], abilities: [Spell(targets: [(what: [Not(Type(Land))])], effects: [Move(what: Target(0), to: Hand), May(who: Controller(Target(0)), then: [Sacrifice(who: Controller(Target(0)), what: [Type(Land)], slot: "then 1"), If(cond: Compare(Count(Slot("then 1")), Ge, N(1)), then: [May(who: Controller(Target(0)), then: [Copy(who: Controller(Target(0)), what: This, new_targets: true)])])])])])
+
+- they give it on
+me: Memnite
+me hand: Chain of Vapor
+opp: Hill Giant
+opp lands: Island
+cast Chain of Vapor -> Hill Giant; yes; yes; Memnite; no
+= opp hand Hill Giant
+= opp graveyard Island
+= me hand Memnite
+= me count land 20
+
+- no
+me: Memnite
+me hand: Chain of Vapor
+opp: Hill Giant
+opp lands: Island
+cast Chain of Vapor -> Hill Giant; no
+= opp hand Hill Giant
+= opp count land 1
+= me board Memnite
+
+- not a land
+me: Memnite
+me hand: Chain of Vapor
+opp: Mind Stone
+= cast Chain of Vapor targets Memnite; Mind Stone
+
+- a land for nothing
+me: Memnite
+me hand: Chain of Vapor
+opp: Hill Giant
+opp lands: Island
+cast Chain of Vapor -> Hill Giant; yes; no
+= opp graveyard Island
+= me board Memnite

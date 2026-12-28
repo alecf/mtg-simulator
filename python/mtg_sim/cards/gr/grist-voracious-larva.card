@@ -1,0 +1,62 @@
+// Grist, Voracious Larva | 47dca75d
+(name: "Grist, Voracious Larva", mana_cost: "{G}", supertypes: [Legendary], types: [Creature], subtypes: ["Insect"], power: 1, toughness: 2, abilities: [Keyword(Deathtouch), Triggered(when: AnyOf([Moves(what: [Type(Creature), ControlledBy(You), OwnedBy(You)], from: Graveyard, to: Battlefield), Moves(what: [Type(Creature), ControlledBy(You), OwnedBy(You), WasCastFrom(Graveyard), WasCast(You)], to: Battlefield)]), body: (effects: [MayPay(cost: [Mana("{G}")], then: [Move(what: This, to: Exile, slot: "it"), Move(what: Slot("it"), to: Battlefield, under: Owner, transformed: true)])]))], other: Back(name: "Grist, the Plague Swarm", color_indicator: [Black, Green], supertypes: [Legendary], types: [Planeswalker], subtypes: ["Grist"], loyalty: 3, abilities: [Activated(cost: [Loyalty(N(1))], body: (effects: [Create(token: New(colors: [Black, Green], types: [Creature], subtypes: ["Insect"], power: N(1), toughness: N(1)), slot: "made"), Mill(who: You, count: N(2), slot: "milled"), If(cond: Compare(Count(Those(Slot("milled"), [Color(Black)])), Ge, N(1)), then: [PutCounters(kind: "deathtouch", on: Slot("made"))])])), Activated(cost: [Loyalty(N(-2))], body: (targets: [(what: [OneOf([Type(Artifact), Type(Enchantment)])])], effects: [Destroy(Target(0))])), Activated(cost: [Loyalty(N(-6))], body: (effects: [Create(token: CopyOf(of: All([Type(Creature), In(Graveyard), OwnedBy(You)]), except: [Is([Subtypes(types: ["Insect"]), Colors(colors: [Black, Green]), Base(power: N(1), toughness: N(1))])]))]))]))
+
+- returned from the graveyard
+me: Grist, Voracious Larva
+me hand: Zombify
+me graveyard: Hill Giant
+cast Zombify -> Hill Giant; yes
+= me board Grist, the Plague Swarm; Hill Giant
+
+- cast from there
+me: Grist, Voracious Larva; Walking Corpse
+me graveyard: Gravecrawler
+cast Gravecrawler -> yes
+= me board has Grist, the Plague Swarm
+
+- herself
+me hand: Zombify
+me graveyard: Grist, Voracious Larva
+cast Zombify -> Grist, Voracious Larva; yes
+= me board Grist, the Plague Swarm
+
+- from the hand
+me: Grist, Voracious Larva
+me hand: Hill Giant
+cast Hill Giant
+= me board Grist, Voracious Larva; Hill Giant
+
+- out of another graveyard
+me: Grist, Voracious Larva
+me hand: Reanimate
+opp graveyard: Hill Giant
+cast Reanimate -> Hill Giant
+= me board Grist, Voracious Larva; Hill Giant
+
+- a black card
+me: Grist, Voracious Larva (transformed) (loyalty 3)
+me library: Shock; Walking Corpse; Murder
+activate Grist, the Plague Swarm #1
+= Insect 1/1
+= Insect is black
+= Insect is green
+= Insect has deathtouch
+= me graveyard Shock; Walking Corpse
+= Grist, the Plague Swarm loyalty 4
+
+- none
+me: Grist, Voracious Larva (transformed) (loyalty 3)
+me library: 2 Shock; Walking Corpse
+activate Grist, the Plague Swarm #1
+= Insect lacks deathtouch
+
+- they cast it from there
+me: Grist, Voracious Larva
+me hand: Gather Specimens
+me graveyard: Hill Giant
+opp: Havengul Lich
+start: opp main
+cast Gather Specimens
+opp activate Havengul Lich -> Hill Giant
+opp cast Hill Giant
+= me board Grist, Voracious Larva; Hill Giant

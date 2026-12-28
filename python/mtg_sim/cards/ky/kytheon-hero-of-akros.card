@@ -1,0 +1,46 @@
+// Kytheon, Hero of Akros | 8d684957
+(name: "Kytheon, Hero of Akros", mana_cost: "{W}", supertypes: [Legendary], types: [Creature], subtypes: ["Human", "Soldier"], power: 2, toughness: 1, abilities: [Triggered(when: Step(step: EndCombat, whose: Players), only_if: AllOf([Happened(when: Attacks(what: [This]), during: Combat), Compare(HowOften(when: Attacks(what: [Type(Creature), Other]), during: Combat), Ge, N(2))]), body: (effects: [Move(what: This, to: Exile, slot: "gone"), Move(what: Slot("gone"), to: Battlefield, under: Owner, transformed: true)])), Activated(cost: [Mana("{2}{W}")], body: (effects: [Lasting(what: This, does: [Gain([Keyword(Indestructible)])])]))], other: Back(name: "Gideon, Battle-Forged", color_indicator: [White], supertypes: [Legendary], types: [Planeswalker], subtypes: ["Gideon"], loyalty: 3, abilities: [Activated(cost: [Loyalty(N(2))], body: (targets: [(what: [Type(Creature), ControlledBy(Opponents)], min: N(0))], effects: [Rules(until: DuringNextTurn(Controller(Target(0))), rules: [Must(what: Attack(what: [Among(Target(0)), Not(Attacked)], whom: Some(This)))])])), Activated(cost: [Loyalty(N(1))], body: (targets: [(what: [Type(Creature)])], effects: [Lasting(what: Target(0), does: [Gain([Keyword(Indestructible)])], until: NextTurn(You)), Untap(Target(0))])), Activated(cost: [Loyalty(N(0))], body: (effects: [Lasting(what: This, does: [CardTypes(types: [Creature], keep: true), Subtypes(types: ["Human", "Soldier"], keep: true), Base(power: N(4), toughness: N(4)), Gain([Keyword(Indestructible)])]), Rules(rules: [Replace(would: Damage(to: [This]), does: [Prevent(None)])])]))]))
+
+- with two others
+me: Kytheon, Hero of Akros; Hill Giant; Runeclaw Bear
+attack Kytheon, Hero of Akros; Hill Giant; Runeclaw Bear
+= me board Gideon, Battle-Forged; Hill Giant; Runeclaw Bear
+
+- with one
+me: Kytheon, Hero of Akros; Hill Giant; Runeclaw Bear
+attack Kytheon, Hero of Akros; Hill Giant
+= me board Kytheon, Hero of Akros; Hill Giant; Runeclaw Bear
+
+- without him
+me: Kytheon, Hero of Akros; Hill Giant; Runeclaw Bear; Craw Wurm
+attack Hill Giant; Runeclaw Bear; Craw Wurm
+= me board has Kytheon, Hero of Akros
+
+- one has to attack him
+me: Kytheon, Hero of Akros (transformed) (loyalty 4)
+opp: Runeclaw Bear; Hill Giant
+= activate Gideon, Battle-Forged #1 targets Runeclaw Bear; Hill Giant (0 to 1)
+activate Gideon, Battle-Forged #1 -> Runeclaw Bear
+= Gideon, Battle-Forged loyalty 6
+to opp main2
+= Gideon, Battle-Forged loyalty 4
+to my main
+to opp main2
+= Gideon, Battle-Forged loyalty 4
+
+- one of them died
+me: Kytheon, Hero of Akros; Hill Giant; Runeclaw Bear
+opp: Craw Wurm
+attack Kytheon, Hero of Akros; Hill Giant; Runeclaw Bear | Craw Wurm blocks Hill Giant
+= me board Gideon, Battle-Forged; Runeclaw Bear
+
+- once is enough
+me: Kytheon, Hero of Akros (transformed) (loyalty 4)
+opp: Runeclaw Bear
+opp hand: Relentless Assault
+activate Gideon, Battle-Forged #1 -> Runeclaw Bear
+to opp main2
+= Gideon, Battle-Forged loyalty 4
+opp cast Relentless Assault
+to opp end
+= Gideon, Battle-Forged loyalty 4

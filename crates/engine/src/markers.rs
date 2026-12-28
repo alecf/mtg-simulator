@@ -63,6 +63,7 @@ struct Counts {
     hurt: u32,
     life_lost: u32,
     drawn_in_step: u32,
+    would_draw: Option<Vec<crate::replace::Applied>>,
     planar_rolls: u32,
 }
 impl Counts {
@@ -78,6 +79,7 @@ impl Counts {
         swap(&mut self.hurt, &mut p.hurt);
         swap(&mut self.life_lost, &mut p.life_lost);
         swap(&mut self.drawn_in_step, &mut p.drawn_in_step);
+        swap(&mut self.would_draw, &mut p.would_draw);
         swap(&mut self.planar_rolls, &mut p.planar_rolls);
     }
 }
@@ -226,12 +228,14 @@ impl Game {
             (None, Some(n)) => (Some(self.owed.remove(n)), true),
             (None, None) => (None, false),
         };
-        let ExtraTurn { player, skips } = extra.unwrap_or_else(|| {
+        let is_extra = extra.is_some();
+        let ExtraTurn { player, skips, with, rules } = extra.unwrap_or_else(|| {
             self.turn.regular = holder;
-            ExtraTurn { player: holder, skips: vec![] }
+            ExtraTurn { player: holder, skips: vec![], with: vec![], rules: vec![] }
         });
         (self.markers[i].going, self.markers[i].before_own) = (true, before_own);
-        self.propose(vec![Event::TurnBegins { player, skips }]);
+        self.turn.rounds.begin(player, is_extra);
+        self.propose(vec![Event::TurnBegins { player, skips, extra: is_extra, with, rules }]);
     }
 
     /// Who has the marker next, after a turn. [CR 807.4c, 807.4i, 807.4j]
