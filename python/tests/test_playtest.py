@@ -3,13 +3,14 @@
 import json
 import random
 import threading
+import urllib.error
 import urllib.request
 
 import pytest
 
 import mtg_sim
 from mtg_playtest.decks import Imported, read
-from mtg_playtest.server import make_server
+from mtg_playtest.server import App, make_server
 from mtg_playtest.session import Session
 from mtg_playtest.wording import is_just_mana
 from mtg_sim import _native
@@ -39,6 +40,11 @@ def start(deck: str, seed: int = 1) -> Session:
     assert s.view(0)["question"]["mulligan"]
     click(s, "No")  # No mulligan.
     return s
+
+
+def test_a_blank_line_ends_the_commanders() -> None:
+    deck = read("Commander\n\n1 Krenko, Mob Boss\n\n99 Mountain")
+    assert (deck.commanders, dict(deck.main)) == (["Krenko, Mob Boss"], {"Mountain": 99})
 
 
 def test_casting_pays_by_itself_and_can_be_undone() -> None:
@@ -224,6 +230,32 @@ def test_random_games_with_all_cards_never_get_stuck() -> None:
     assert finished > 0
 
 
+def test_an_error_in_the_engine_changes_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
+    s = Session(read(BURN), seed=1)
+    s.pick(0, 1)
+    before = s.view(0)
+
+    def broken(self: Session) -> None:
+        raise RuntimeError("a panic")
+
+    with monkeypatch.context() as m:
+        m.setattr(Session, "_advance", broken)
+        with pytest.raises(RuntimeError):
+            s.pick(0, before["question"]["primary"])
+    assert s.view(0) == before
+
+
+def test_an_older_page_answers_nothing() -> None:
+    app = App()
+    old = app.handle("new", {"deck": BURN})
+    new = app.handle("pick", {"index": 1, "now": old["now"]})
+    # Another tab still shows the first question.
+    for action in ("pick", "undo"):
+        assert app.handle(action, {"index": 0, "now": old["now"]}) == new
+    assert app.handle("undo", {"now": new["now"]})["game"] == old["game"]
+    assert app.handle("settings", {"show_mana": True, "now": old["now"]})["game"]
+
+
 def test_the_server() -> None:
     server = make_server(0)
     threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -242,6 +274,11 @@ def test_the_server() -> None:
         assert post("new", deck="4 No Such Card")["missing"] == {"No Such Card": []}
         assert post("new", deck=BURN)["game"]
         assert post("pick", index=1)["game"]
+        # Whatever goes wrong, the page gets to know it.
+        for index in ("x", float("inf")):
+            with pytest.raises(urllib.error.HTTPError) as e:
+                post("pick", index=index)
+            assert json.load(e.value)["error"]
     finally:
         server.shutdown()
         server.server_close()
