@@ -353,6 +353,10 @@ impl Game {
             |s: &Shield| matches!(s.what.would, Would::Draw { .. } | Would::DrawCards { .. });
         self.shields().iter().any(about)
     }
+    /// Whether something may happen before creatures assign combat damage.
+    pub(crate) fn may_change_assigning(&self) -> bool {
+        self.shields().iter().any(|s| matches!(s.what.would, Would::Assign { .. }))
+    }
     pub(crate) fn may_change_finding(&self) -> bool {
         self.has_shield(|w| matches!(w, Would::Find { .. }))
     }
@@ -537,6 +541,8 @@ impl Game {
             Event::Destroy { obj, .. }
             | Event::Counter { obj, .. }
             | Event::Untap { obj }
+            | Event::Tap { obj, .. }
+            | Event::Assigns { obj }
             | Event::TurnFaceUp { obj, .. }
             | Event::Transform { obj } => of(*obj),
             _ => self.turn.active,
@@ -718,6 +724,12 @@ impl Game {
             (Would::Counter { what, by: whose }, Event::Counter { obj, by: Some(by), .. }) => {
                 let fits = self.ref_players(whose, s).contains(by) && is(*obj, what);
                 fits.then(|| object(*obj))
+            }
+            (Would::Tap { what }, Event::Tap { obj, .. })
+            | (Would::Assign { what }, Event::Assigns { obj })
+                if is(*obj, what) =>
+            {
+                Some(object(*obj))
             }
             (Would::Untap { what }, Event::Untap { obj })
             | (Would::TurnFaceUp { what }, Event::TurnFaceUp { obj, .. })
