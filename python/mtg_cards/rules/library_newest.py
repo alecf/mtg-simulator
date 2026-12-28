@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from ..parse import Parser, Refused, Text, line_rule, more, rule
+from ..parse import OF_FACE, Parser, Refused, Text, line_rule, more, rule
 from .library_newer import GONE, INSTANT, NO_LAND, OPPONENT, STAY, triggered
 
 ENTERS = "Moves(what: [This], to: Battlefield)"
@@ -589,7 +589,20 @@ def out_of_theirs(t: Text, m: re.Match[str]) -> str:
 
 @rule(r"If the modified creature was sacrificed, draw a card")
 def was_modified(t: Text, m: re.Match[str]) -> list[str]:
-    return ['If(cond: Is(Slot("sacrificed"), [Modified]), then: [Draw(who: You)])']
+    """It is the one of the cost that asks for it, not one that was sacrificed as any creature."""
+    return ['If(cond: Is(Slot("modified one"), []), then: [Draw(who: You)])']
+
+
+def the_modified_one(p: Parser, abilities: list[str]) -> list[str]:
+    if 'Slot("modified one")' not in "".join(abilities):
+        return abilities
+    cost = "Sacrifice(what: [Type(Creature), Modified]"
+    if "".join(abilities).count(f"{cost})") != 1:
+        raise Refused("which modified creature")
+    return [a.replace(f"{cost})", f'{cost}, slot: "modified one")') for a in abilities]
+
+
+OF_FACE.append(the_modified_one)
 
 
 @rule(r"assimilate target creature card from an opponent's graveyard")

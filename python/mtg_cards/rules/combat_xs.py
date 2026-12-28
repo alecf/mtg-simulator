@@ -84,10 +84,19 @@ def as_many_of_it(t: Text, m: re.Match[str]) -> list[str]:
 
 
 @rule(
-    r"((?:~|it) deals .+? damage to .+?),? and (?:an additional (\d+) damage|(\d+) additional damage) to (each [^.,\"]+)"
+    r"(?:~|it) deals (X|\d+) damage to each ([^.,\"]+?),? and (?:an additional (\d+) damage|(\d+) additional damage) to each ([^.,\"]+)"
 )
 def and_more_to_those(t: Text, m: re.Match[str]) -> list[str]:
-    return t.clause(f"{m[1]} and {m[2] or m[3]} damage to {m[4]}")
+    """What is dealt both is dealt the sum, as one amount. [CR 120.4, 616.1]"""
+    some, others = (listing(t.filters(p)) for p in (m[2], m[5]))
+    first, more_ = t.amount(m[1]), t.amount(m[3] or m[4])
+
+    def if_(what: str, n: str) -> str:
+        return f'If(Is(Slot("them"), {what}), {n}, N(0))'
+
+    amount = f"Sum([{if_(some, first)}, {if_(others, more_)}])"
+    both = f"All([OneOf([AllOf({some}), AllOf({others})])])"
+    return [f"Damage(to: {both}, amount: {amount})"]
 
 
 @rule(
