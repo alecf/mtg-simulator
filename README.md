@@ -1,7 +1,7 @@
 # MTG rules engine
 
 A Magic: The Gathering rules engine in Rust with a Python API, built from the official
-Comprehensive Rules. It plays more than 99% of the 32,600 cards that tournaments know, and has a page in the
+Comprehensive Rules. It plays all but two of the 32,598 cards that tournaments know, and has a page in the
 browser to try out a deck. `docs/PROGRESS.md` says what is missing and what is next.
 
 ## Set up on a new computer
@@ -50,8 +50,8 @@ They are never saved to disk.
 
 ## Contribute cards
 
-About a hundred cards are still open, and new sets bring more: `uv run mtg-cards status` counts them, and says which
-need more from the engine. In Claude Code, `/contribute` picks some that nobody is working on, writes and tests
+No card is open now, but new sets bring more: `uv run mtg-cards status` counts them, and says which need more from
+the engine. In Claude Code, `/contribute` picks some that nobody is working on, writes and tests
 them, and opens a pull request. See `CONTRIBUTING.md`.
 
 ## Experiments
