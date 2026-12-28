@@ -508,6 +508,7 @@ hash = "67d4ab1140f3"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
@@ -696,12 +697,14 @@ hash = "7e57d69b1e0f"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::hand",
   "crates/engine/src/resolve.rs",
 ]
 tests = [
   "crates/cards/tests/rules/doing.rs::milled_but_exiled",
   "crates/cards/tests/rules/doing.rs::mindshrieker_and_bruvac",
   "crates/cards/tests/rules/doing.rs::seed_of_hope",
+  "crates/cards/tests/rules/each_of_them.rs::one_of_the_milled_wherever_it_is",
   "python/tests/test_audit_read3.py::test_a_milled_card_is_found_in_exile",
   "python/tests/test_audit_read7.py::test_a_milled_spell_is_cast_from_exile",
   "python/tests/test_audit_read7.py::test_milled_cards_are_found_in_exile",
@@ -1108,6 +1111,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/doing.rs::aven_mindcensor",
+  "crates/cards/tests/rules/each_of_them.rs::a_land_for_each_that_is_gone",
   "crates/cards/tests/rules/wanted_last.rs::found_only_once",
 ]
 
@@ -1115,9 +1119,11 @@ tests = [
 hash = "d969e60668c0"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::any",
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
+  "crates/cards/tests/rules/each_of_them.rs::a_land_for_each_that_is_gone",
   "crates/cards/tests/rules/libraries.rs::everybody_searches",
   "crates/cards/tests/rules/two_headed.rs::teams_choose_who_goes_first",
 ]

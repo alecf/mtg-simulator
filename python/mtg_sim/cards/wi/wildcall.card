@@ -1,0 +1,16 @@
+// Wildcall | 1c2a7b7e
+(name: "Wildcall", mana_cost: "{X}{G}{G}", types: [Sorcery], abilities: [Spell(effects: [Move(what: Top(), to: Battlefield, face_down: (manifest: true), slot: "it"), PutCounters(kind: "+1/+1", count: X, on: Slot("it"))])])
+
+- three counters
+me hand: Wildcall
+me library: Hill Giant
+cast Wildcall -> 3
+= Hill Giant 5/5
+= me top Wastes
+
+- turned up
+me hand: Wildcall
+me library: Memnite
+cast Wildcall -> 1
+activate Memnite
+= Memnite 2/2

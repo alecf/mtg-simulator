@@ -15,10 +15,10 @@ mod _native {
     use mtg_engine::{
         Leads, PlacedFaceDown, PlacedOn, Placement,
         card::CardDef,
-        decision::{Answer, Decision, Next},
+        decision::{Answer, Decision, Next, Pick},
         drafts::{DraftNote, Noted},
         state::{Config, First, LogEntry, Step, Zone},
-        types::{CardType, Counters, PlayerId},
+        types::{CardType, Counters, Entity, ObjId, PlayerId},
     };
     use mtg_sim::{AgentKind, Matchup, Outcome, Seat, agent::Agent, check};
     use pyo3::{exceptions::PyValueError, prelude::*, types::PyDict};
@@ -383,6 +383,10 @@ mod _native {
         fn log(&self) -> PyResult<String> {
             json(&self.0.log().iter().collect::<Vec<&LogEntry>>())
         }
+        /// What `log` says, which is empty afterwards. Copies made before keep theirs.
+        fn take_log(&mut self) -> PyResult<String> {
+            json(&self.0.take_log())
+        }
     }
 
     /// The options for the next small step towards an answer, or the finished answer.
@@ -391,14 +395,54 @@ mod _native {
         next(&parse(decision)?, &picks)
     }
     fn next(d: &Decision, picks: &[usize]) -> PyResult<String> {
-        // `Decision::next` panics on a bad pick; check them one at a time.
-        for i in 0..picks.len() {
-            match d.next(&picks[..i]) {
-                Next::Pick(options) if picks[i] < options.len() => {}
-                _ => return Err(error(format!("pick {i} is out of range"))),
+        json(&walk(d, picks, |_| None)?.1)
+    }
+    /// Takes these picks, and then what `more` says.
+    fn walk(
+        d: &Decision,
+        picks: &[usize],
+        more: impl Fn(&[Pick]) -> Option<usize>,
+    ) -> PyResult<(Vec<Pick>, Next)> {
+        // `Decision::walk` panics on a bad pick.
+        let (mut left, mut bad) = (picks.iter(), false);
+        let out = d.walk(|options| match left.next() {
+            Some(i) if *i >= options.len() => {
+                bad = true;
+                None
             }
+            Some(i) => Some(*i),
+            None => more(options),
+        });
+        let good = picks.len() - left.len() - usize::from(bad);
+        if good < picks.len() {
+            return Err(error(format!("pick {good} is out of range")));
         }
-        json(&d.next(picks))
+        Ok(out)
+    }
+    /// What these picks stand for.
+    #[pyfunction]
+    fn picked(decision: &str, picks: Vec<usize>) -> PyResult<String> {
+        json(&walk(&parse(decision)?, &picks, |_| None)?.0)
+    }
+    /// The attacks that begin with these picks and go on with those pairs of `wish` that are possible,
+    /// or with everything that can attack, players rather than what they control.
+    #[pyfunction]
+    #[pyo3(signature = (decision, picks, wish=None))]
+    fn attacks(decision: &str, picks: Vec<usize>, wish: Option<&str>) -> PyResult<String> {
+        let wish: Option<Vec<(ObjId, Entity)>> = wish.map(parse).transpose()?;
+        let choose = |options: &[Pick]| {
+            let first = |is: &dyn Fn(&Pick) -> bool| options.iter().position(is);
+            let found = match &wish {
+                Some(wish) => {
+                    first(&|p| matches!(p, Pick::Attack(a, d) if wish.contains(&(*a, *d))))
+                        .or_else(|| first(&|p| matches!(p, Pick::Skip(_))))
+                }
+                None => first(&|p| matches!(p, Pick::Attack(_, Entity::Player(_))))
+                    .or_else(|| first(&|p| matches!(p, Pick::Attack(..)))),
+            };
+            Some(found.unwrap_or(0))
+        };
+        json(&walk(&parse(decision)?, &picks, choose)?.1)
     }
     /// For each of these abilities, the position of the keyword that it is part of the meaning of.
     #[pyfunction]

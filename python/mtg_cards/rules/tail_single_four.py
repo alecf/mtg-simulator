@@ -38,7 +38,7 @@ NO_COMBAT_DAMAGE = "Rules(rules: [Cant(what: AssignCombatDamage([Among(@who)]))]
 #: The activated ability that is resolving is the topmost object on the stack. [CR 608.2n]
 SELF = "All([In(Stack), Topmost([])])"
 FROM_TREASURE = f'Compare(SpentFrom(of: {SELF}, from: [Subtype("Treasure")]), Ge, N(1))'
-WHILE_HERE = "While(Is(This, [In(Battlefield)]))"
+WHILE_HERE = "While(Exists([This]))"
 LAND_TYPES = ("Plains", "Island", "Swamp", "Mountain", "Forest")
 OPAL = "only_if: Is(This, [Type(Enchantment)]), "
 COMMON_THERE = 'Not(Token), ControlledBy(Linked("player"))'

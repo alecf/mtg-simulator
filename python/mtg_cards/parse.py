@@ -310,6 +310,19 @@ def rule(pattern: str) -> Callable[[Rule], Rule]:
     return add
 
 
+def found_for_each(gone: str, like: str, *, may: bool, tapped: bool) -> list[str]:
+    """Everybody searches once, all at the same time, for as many cards as things of theirs are gone.
+    [CR 608.2e, 701.23h, 701.23i]"""
+    many = f'Count(Those({gone}, [ControlledBy(Slot("them"))]))'
+    who = f"Controller({gone})"
+    how, searched = ('optional: "searched", ', 'Slot("searched")') if may else ("", who)
+    return [
+        f'Search(who: {who}, {how}what: {like}, max: {many}, slot: "found")',
+        f'Move(what: Slot("found"), to: Battlefield, under: Owner{", tapped: true" if tapped else ""})',
+        f"Shuffle(who: {searched})",
+    ]
+
+
 #: Only one player at a time can decide something. `rules/persons.py` knows how all of them do.
 ONE_DECIDES = re.compile(
     r"\b(?:Choose|ChooseWord|ChooseNumber|May|MayPay|AddManaOf)\("
