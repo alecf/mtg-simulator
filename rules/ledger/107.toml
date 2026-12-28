@@ -296,13 +296,16 @@ status = "implemented"
 code = [
   "crates/engine/src/announce.rs::is_characteristic",
   "crates/engine/src/card.rs::holds",
+  "crates/engine/src/card.rs::you",
   "crates/engine/src/eval.rs::quality",
   "crates/engine/src/total.rs::only_chosen",
+  "crates/engine/src/total.rs::symbols_to_activate",
   "crates/engine/src/types.rs::power_toughness",
 ]
 tests = [
   "crates/cards/tests/rules/corners.rs::rarer_hybrid_symbols",
   "crates/cards/tests/rules/most_played.rs::only_mana_of_the_chosen_color",
+  "crates/cards/tests/rules/paid_with.rs::more_for_each_symbol_of_an_activation",
 ]
 
 ["107.4a"]
@@ -336,6 +339,7 @@ tests = [
 hash = "64d7cf00825e"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::contains_colorless",
   "crates/engine/src/announce.rs::needs",
 ]
 tests = [
@@ -411,6 +415,7 @@ hash = "496ab8bd2137"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::covers",
+  "crates/engine/src/card.rs::you",
   "crates/engine/src/eval.rs::mana_from",
   "crates/engine/src/state.rs::retain",
 ]

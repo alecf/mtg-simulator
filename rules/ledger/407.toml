@@ -6,8 +6,8 @@ status = "implemented"
 code = [
   "crates/engine/src/decks.rs::ante",
   "crates/engine/src/state.rs",
-  "crates/engine/src/state.rs::before",
   "crates/engine/src/state.rs::default",
+  "crates/engine/src/state.rs::is_never",
 ]
 tests = [
   "crates/cards/tests/rules/ante.rs::cards_only_for_ante",

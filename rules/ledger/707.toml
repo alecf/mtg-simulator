@@ -340,6 +340,7 @@ tests = [
   "crates/cards/tests/rules/copies.rs::fork",
   "crates/cards/tests/rules/details.rs::copying_an_opponents_ability",
   "crates/cards/tests/rules/fine_points.rs::the_copy_was_not_cast",
+  "crates/cards/tests/rules/last_words.rs::counted_as_it_was_cast",
   "crates/cards/tests/rules/mode_keywords.rs::overload_copied_and_free",
   "crates/cards/tests/rules/most_played.rs::one_more_copy_of_a_spell",
   "crates/cards/tests/rules/most_played_more.rs::a_number_noted_as_it_was_cast",

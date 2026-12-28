@@ -83,9 +83,11 @@ hash = "210622edf504"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::def",
+  "crates/engine/src/card.rs::holds",
   "crates/engine/src/combat.rs::begin_blocks",
   "crates/engine/src/combat.rs::block_cost",
   "crates/engine/src/combat.rs::cost_if",
+  "crates/engine/src/combat.rs::is_chosen_to_block",
 ]
 tests = [
   "crates/cards/tests/rules/combat_corners.rs::the_cost_is_for_each_blocker",
@@ -133,6 +135,7 @@ tests = [
   "crates/cards/tests/rules/declaring.rs::paying_to_block",
   "crates/cards/tests/rules/entering_combat.rs::joining_combat",
   "crates/cards/tests/rules/entering_combat.rs::removed_from_combat",
+  "crates/cards/tests/rules/last_words.rs::since_the_last_upkeep",
 ]
 
 ["509.1h"]
@@ -144,7 +147,7 @@ code = [
   "crates/engine/src/combat.rs::begin_blocks",
   "crates/engine/src/event.rs",
   "crates/engine/src/resolve.rs::carry_out",
-  "crates/engine/src/state.rs::before",
+  "crates/engine/src/state.rs::is_never",
 ]
 tests = [
   "crates/cards/tests/rules/combat.rs::blocked_creatures_fight",
@@ -301,9 +304,11 @@ tests = [
 hash = "1a17bf467366"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::holds",
   "crates/engine/src/card.rs::zero",
   "crates/engine/src/combat.rs::join_combat",
   "crates/engine/src/combat.rs::settle_join",
+  "crates/engine/src/eval.rs::quality",
   "crates/engine/src/trigger.rs::causes",
 ]
 tests = [

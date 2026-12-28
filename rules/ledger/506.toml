@@ -4,12 +4,15 @@
 hash = "658bf7344e7d"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/eval.rs::quality",
   "crates/engine/src/frame.rs::step_step",
   "crates/engine/src/state.rs::wears_off",
 ]
 tests = [
   "crates/cards/tests/rules/damage.rs::first_strike",
   "crates/cards/tests/rules/entering_combat.rs::another_combat_and_main_phase",
+  "crates/cards/tests/rules/last_words.rs::whom_it_attacked_last",
   "crates/cards/tests/rules/turns.rs::a_whole_turn",
   "crates/cards/tests/rules/turns.rs::no_attack_no_blocks_or_damage",
 ]
@@ -37,7 +40,7 @@ code = [
   "crates/engine/src/frame.rs::step_step",
   "crates/engine/src/reach.rs::may_be_attacked",
   "crates/engine/src/reach.rs::step_defender",
-  "crates/engine/src/state.rs::before",
+  "crates/engine/src/state.rs::is_never",
 ]
 tests = [
   "crates/cards/tests/rules/ranges.rs::one_defending_player",
@@ -193,7 +196,7 @@ status = "implemented"
 code = [
   "crates/engine/src/combat.rs::recipients",
   "crates/engine/src/event.rs::remove_from_combat",
-  "crates/engine/src/state.rs::before",
+  "crates/engine/src/state.rs::is_never",
 ]
 tests = [
   "crates/cards/tests/rules/combat_corners.rs::blocked_without_its_planeswalker",
@@ -230,6 +233,9 @@ code = [
   "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/card.rs::holds",
   "crates/engine/src/card.rs::zero",
+  "crates/engine/src/eval.rs::quality",
+  "crates/engine/src/event.rs::fall",
+  "crates/engine/src/state.rs::plan",
   "crates/engine/src/trigger.rs::causes",
 ]
 tests = [
@@ -237,6 +243,7 @@ tests = [
   "crates/cards/tests/rules/entering_combat.rs::attacking_alone",
   "crates/cards/tests/rules/entering_combat.rs::blocking_alone",
   "crates/cards/tests/rules/entering_combat.rs::cards_that_trigger_on_attacks",
+  "crates/cards/tests/rules/last_words.rs::what_attacked_alone_when_it_died",
   "crates/cards/tests/rules/most_played_rest.rs::it_attacks_alone",
   "crates/cards/tests/rules/wanted_ways.rs::attacking_alone",
 ]
@@ -259,7 +266,7 @@ code = [
   "crates/engine/src/card.rs::holds",
   "crates/engine/src/combat.rs",
   "crates/engine/src/combat.rs::has_to_attack",
-  "crates/engine/src/state.rs::before",
+  "crates/engine/src/state.rs::is_never",
 ]
 tests = [
   "crates/cards/tests/rules/entering_combat.rs::creatures_that_had_to_attack",

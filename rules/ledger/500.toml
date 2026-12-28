@@ -5,6 +5,7 @@ hash = "6b18ae083a4b"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::def",
+  "crates/engine/src/card.rs::you",
   "crates/engine/src/frame.rs::step_turn",
   "crates/engine/src/state.rs::plan",
   "crates/engine/src/state.rs::wears_off",
@@ -55,8 +56,8 @@ tests = [
 hash = "e1388cba361b"
 status = "implemented"
 code = [
-  "crates/engine/src/card.rs::any",
   "crates/engine/src/card.rs::def",
+  "crates/engine/src/card.rs::slot",
   "crates/engine/src/event.rs::mana_after",
   "crates/engine/src/frame.rs::step_step",
   "crates/engine/src/state.rs::wears_off",

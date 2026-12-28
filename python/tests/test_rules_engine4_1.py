@@ -6,12 +6,13 @@ What is expected here was written from the texts and the rules, not from the def
 
 import json
 
+from test_rules_tail_three_players import WHO, Trio
+
 import mtg_sim
 from mtg_playtest import script
 from mtg_playtest.decks import Imported
 from mtg_playtest.session import Session
 from mtg_sim import _native
-from test_rules_tail_three_players import WHO, Trio
 
 
 def on(t: Trio, player: str, step: str, *picks: str) -> None:
@@ -64,9 +65,9 @@ def test_territorial_hellkite() -> None:
 def test_keen_eared_sentry() -> None:
     """An opponent ventures once each turn; its controller as often as they like."""
     for board, room in (("Keen-Eared Sentry", 1), ("", 2)):
-        t = Trio("", board, "", hand="2 Veteran Dungeoneer", lands="6 Plains")
-        for _ in range(2):
-            t.act("me", "cast", "Veteran Dungeoneer")
+        t = Trio("", board, "", hand="2 Veteran Dungeoneer", lands="8 Plains")
+        t.act("me", "cast", "Veteran Dungeoneer", "Lost Mine of Phandelver")
+        t.act("me", "cast", "Veteran Dungeoneer")
         entered = [a for a in t.asked if a in ("me Dungeon", "me Room")]
         assert len(entered) == room, t.asked
 
@@ -103,7 +104,12 @@ def test_varchilds_war_riders() -> None:
 def test_herald_of_leshrac() -> None:
     """Each land goes back to its owner, also one that somebody else took."""
     t = Trio(
-        "Herald of Leshrac (age 1)", "Strip Mine", "Maze of Ith", hand="Murder", active=2, step="End"
+        "Herald of Leshrac (age 1)",
+        "Strip Mine",
+        "Maze of Ith",
+        hand="Murder",
+        active=2,
+        step="End",
     )
     on(t, "me", "PrecombatMain", "yes", "Strip Mine", "Maze of Ith")
     assert t.board("me") == ["Herald of Leshrac", "Maze of Ith", "Strip Mine"]

@@ -5,7 +5,7 @@ hash = "d174fa031c3e"
 status = "implemented"
 code = [
   "crates/engine/src/commanders.rs::life",
-  "crates/engine/src/state.rs::before",
+  "crates/engine/src/state.rs::is_never",
   "crates/engine/src/state.rs::wears_off",
 ]
 tests = [
@@ -81,6 +81,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/combat.rs::unblocked_attackers_damage_the_player",
+  "crates/cards/tests/rules/last_words_more.rs::life_from_ones_own_spells",
   "crates/cards/tests/rules/wanted_more.rs::who_lost_life",
 ]
 
@@ -203,6 +204,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/basics.rs::gaining_no_life",
+  "crates/cards/tests/rules/last_words_more.rs::a_spell_causes_life_to_be_gained",
   "crates/cards/tests/rules/protecting.rs::lifelink_events",
   "crates/cards/tests/rules/triggers.rs::gaining_life",
 ]

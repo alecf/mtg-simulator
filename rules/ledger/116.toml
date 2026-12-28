@@ -46,6 +46,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/face_down.rs::morph",
+  "crates/cards/tests/rules/last_words_more.rs::whoever_turns_it_face_up",
   "crates/cards/tests/rules/wanted_ways.rs::mana_for_special_actions",
 ]
 
