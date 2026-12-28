@@ -30,7 +30,13 @@ from .tail_single_four import AN_OPPONENT, SELF, THEY
 from .tail_single_four import token as creature
 
 EITHER = "OneOf([Type(Creature), Type(Planeswalker)])"
-SURE = "Rules(rules: [Cant(what: PreventDamage(by: [Among(This)]))])"
+DEALS = "HowOften(when: Damage(source: [This]))"
+#: Only this damage can't be prevented, not what it deals later in the turn. [CR 615.12]
+SURE = [
+    f'Remember(slot: "dealt before", value: {DEALS})',
+    "Rules(rules: [Cant(what: PreventDamage(by: [Among(This)]))],"
+    f' until: While(Compare({DEALS}, Eq, Stored("dealt before"))))',
+]
 WHILE_HERE = "While(Exists([This]))"
 ANY_OF_THREE = f"OneOf([{ARTIFACT}, {CREATURE}, {LAND}])"
 FROM_THEM = "Named(word: Protection, what: [BelongsTo(Target(0))])"
@@ -150,8 +156,10 @@ LINES: dict[str, list[str]] = {
             ENTERS,
             [
                 'ChooseNumber(max: N(9999), slot: "much")',
-                SURE,
-                'Damage(to: Each([You, Target(0)]), amount: Stored("much"))',
+                when(
+                    'Compare(Stored("much"), Ge, N(1))',
+                    [*SURE, 'Damage(to: Each([You, Target(0)]), amount: Stored("much"))'],
+                ),
             ],
             f"(what: [{CREATURE}])",
         )
