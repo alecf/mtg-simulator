@@ -1030,14 +1030,27 @@ impl Game {
                 out.push(Cause { player: Some(*controller), ..object(*copy) });
             }
             (
-                When::TargetsChosen { what },
-                Event::Announce { obj, targets, changed: false, .. },
-            ) if !targets.is_empty() && is(*obj, what) => out.push(object(*obj)),
+                When::TargetsChosen { what, new_but_by },
+                Event::Announce { obj, targets, changed, .. },
+            ) if !targets.is_empty() && is(*obj, what) => {
+                let by_that = |not: &Vec<Filter>| {
+                    let by = self.resolving.and_then(|o| match &self.obj(o).kind {
+                        ObjKind::Ability(a) => Some(a.source),
+                        _ => Some(o),
+                    });
+                    by.is_some_and(|o| is(o, not))
+                };
+                if !changed || new_but_by.as_ref().is_some_and(|not| !by_that(not)) {
+                    out.push(object(*obj));
+                }
+            }
             // A copy has them from the start. [CR 707.10]
             (
-                When::TargetsChosen { what },
+                When::TargetsChosen { what, new_but_by },
                 Event::PutOnStack { announced, became: Some(copy), .. },
             ) if announced.parts.iter().any(|p| p.targets.iter().any(|t| !t.is_empty()))
+                && (new_but_by.is_none()
+                    || announced.numbers.contains_key(crate::resolve::NEW_TARGETS))
                 && is(*copy, what) =>
             {
                 out.push(object(*copy));
