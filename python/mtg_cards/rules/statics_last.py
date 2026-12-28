@@ -58,7 +58,7 @@ def turns_the_others(p: Parser, m: re.Match[str]) -> list[str]:
 def attached_as_it_turns(p: Parser, m: re.Match[str]) -> list[str]:
     """[CR 708.8]"""
     t = Text(p, it="This")
-    what = listing(t.filters(re.sub(r"^an? ", "", m[1])))
+    what = listing(["HostFor(This)", *t.filters(re.sub(r"^an? ", "", m[1]))])
     chosen = f'Choose(from: {what}, min: N(0), slot: "it")'
     then = (
         'If(cond: Compare(Count(Slot("it")), Ge, N(1)), then: [Attach(what: This, to: Slot("it"))])'

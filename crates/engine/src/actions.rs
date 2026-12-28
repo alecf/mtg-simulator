@@ -90,6 +90,8 @@ pub enum Act {
     ChooseRingBearer,
     /// "Open an Attraction". The object is the Attraction. [CR 701.51]
     OpenAttraction,
+    /// Claim the prize of an Attraction. [CR 702.159b]
+    ClaimPrize,
     /// "Roll to visit your Attractions". As something that triggers, once that has been done; the
     /// number is the result. [CR 701.52]
     RollToVisit,

@@ -337,6 +337,8 @@ def they_each(t: Text, who: str, text: str, theirs: bool) -> list[str]:
 def plural(t: Text, who: str) -> bool:
     """Whether these can be several players."""
     if m := re.fullmatch(r"Target\((\d+)\)", who):
+        if int(m[1]) >= len(t.targets):
+            raise Refused(f"a target of another sentence: {who}")
         return bool(re.search(r"\b(?:max|each): ", t.targets[int(m[1])]))
     return bool(re.match(r"(?:Players|Opponents\b|OpponentsOf|All|Each|Those)", who))
 

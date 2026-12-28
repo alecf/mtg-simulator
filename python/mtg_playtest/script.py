@@ -512,7 +512,7 @@ class Table:
                     pair = [self.the(b)["id"], self.the(a)["id"]]
                     if _native.allows(json.dumps(d), json.dumps({"Block": [pair]})):
                         raise Wrong(f"{b} can block {a}")
-            if d["reason"] == "Blockers" and wanted:
+            if d["reason"] in ("Blockers", "BlockPiles") and wanted:
                 block: list[list[int]] = []
                 for b, a in wanted:
                     block.append([self.free(b, [x for x, _ in block])["id"], self.the(a)["id"]])

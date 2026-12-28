@@ -10,6 +10,11 @@ use mtg_engine::{
 
 const CARDS: &str = r#"[
   (name: "Large Friend", types: [Creature], abilities: [Companion(larger: 20)]),
+  (name: "Tin Man", types: [Artifact, Creature], power: 1, toughness: 1),
+  (name: "Kindred Soul", types: [Creature], abilities: [
+    Companion(each: [Not(Type(Land))], together: [ShareCardType])]),
+  (name: "Lone Soul", types: [Creature], abilities: [
+    Companion(each: [Not(Type(Land))], together: [DifferentNames])]),
   (name: "Counterspell Now", mana_cost: "{0}", types: [Instant], abilities: [
     Spell(targets: [(what: [In(Stack)])], effects: [Counter(Target(0))])]),
   (name: "Kill", mana_cost: "{0}", types: [Instant], abilities: [
@@ -510,6 +515,23 @@ fn a_companion_of_large_decks() {
         let s = s.library(A, deck).library(B, "20 Forest").sideboard(A, "Large Friend").new_game();
         assert_eq!(s.decision().reason == Reason::Companion, fits, "{deck}");
     }
+}
+// "Each nonland card in your starting deck shares a card type", one that all of them have, or "has
+// a different name". [CR 702.139a, 205.2a, 201.2b]
+#[test]
+fn a_companion_of_cards_that_go_together() {
+    let revealed = |friend: &str, deck: &str| {
+        let s = Scenario::with(|c| c.first = First::Player(A)).define(CARDS);
+        let deck = format!("20 Forest; {deck}");
+        let s = s.library(A, &deck).library(B, "20 Forest").sideboard(A, friend).new_game();
+        s.decision().reason == Reason::Companion
+    };
+    assert!(revealed("Kindred Soul", "2 Hill Giant; Tin Man"));
+    assert!(!revealed("Kindred Soul", "Hill Giant; Tin Man; Sol Ring"));
+    assert!(revealed("Kindred Soul", "Tin Man; Sol Ring"));
+    assert!(revealed("Kindred Soul", "Forest"));
+    assert!(revealed("Lone Soul", "Hill Giant; Tin Man; Sol Ring"));
+    assert!(!revealed("Lone Soul", "2 Hill Giant; Sol Ring"));
 }
 // "Once during the game, any time you have priority and the stack is empty, but only during a main
 // phase of your turn, you may pay {3} and put that card into your hand."

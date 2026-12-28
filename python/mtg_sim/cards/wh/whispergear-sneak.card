@@ -1,2 +1,8 @@
 // Whispergear Sneak | 2381738c
-needs: a draft: it does something while cards are drafted, or with cards that were drafted
+(name: "Whispergear Sneak", mana_cost: "{1}", types: [Artifact, Creature], subtypes: ["Construct"], power: 1, toughness: 1)
+
+- as it is
+me hand: Whispergear Sneak
+cast Whispergear Sneak
+= me untapped 19
+= Whispergear Sneak 1/1

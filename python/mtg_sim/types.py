@@ -365,6 +365,44 @@ class ChangeRoll:
 
 
 @dataclass(frozen=True, slots=True)
+class ExchangeRoll:
+    """Exchange the `result` of the `die`th die, from 0, with the base power of `source`, or with its
+    base toughness if `power` is false, which is `number` now."""
+
+    source: int
+    ability: int
+    die: int
+    result: int
+    power: bool
+    number: int
+
+
+@dataclass(frozen=True, slots=True)
+class IgnoreRoll:
+    """Ignore the roll of the `die`th die, from 0."""
+
+    die: int
+    result: int
+
+
+@dataclass(frozen=True, slots=True)
+class IgnoreFace:
+    """Ignore the roll of the `die`th planar die, from 0."""
+
+    die: int
+    face: str
+
+
+@dataclass(frozen=True, slots=True)
+class KeepHand:
+    """Keep the cards of the hand from `start` up to but not including `end`, which are one of several
+    opening hands."""
+
+    start: int
+    end: int
+
+
+@dataclass(frozen=True, slots=True)
 class RerollDie:
     """Roll the `die`th die again too, from 0, which had this result."""
 
@@ -473,6 +511,10 @@ Choice = (
     | ChangeTarget
     | ChooseLifeTotal
     | ChangeRoll
+    | ExchangeRoll
+    | IgnoreRoll
+    | IgnoreFace
+    | KeepHand
     | RerollDie
     | ChooseSticker
     | ChoosePile
@@ -502,6 +544,23 @@ def _choice(j: Json) -> Choice:
             return ChoosePlayer(p)
         case {"AfterRoll": {"obj": o, "ability": a, "die": d, "result": r, "change": c}}:
             return ChangeRoll(o, a, d, r, c)
+        case {
+            "ExchangeRoll": {
+                "obj": o,
+                "ability": a,
+                "die": d,
+                "result": r,
+                "power": power,
+                "number": n,
+            }
+        }:
+            return ExchangeRoll(o, a, d, r, power, n)
+        case {"IgnoreRoll": {"die": d, "result": r}}:
+            return IgnoreRoll(d, r)
+        case {"IgnoreFace": {"die": d, "face": f}}:
+            return IgnoreFace(d, f)
+        case {"Hand": {"from": a, "to": b}}:
+            return KeepHand(a, b)
         case {"Reroll": {"die": d, "result": r}}:
             return RerollDie(d, r)
         case {"Sticker": i}:
@@ -730,12 +789,14 @@ Reason = Literal[
     "MulliganBottom",
     "OpeningHand",
     "CouldMulligan",
+    "KeepHand",
     "HowOften",
     "Priority",
     "ManaAbilities",
     "SpendMana",
     "Attackers",
     "Blockers",
+    "BlockPiles",
     "CombatDamage",
     "AsUnblocked",
     "AttackWhat",
@@ -780,6 +841,7 @@ Reason = Literal[
     "MergeOver",
     "AfterRoll",
     "Reroll",
+    "IgnoreRoll",
     "KeepCoin",
     "StickerOn",
     "WhichSticker",
