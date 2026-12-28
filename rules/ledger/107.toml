@@ -315,6 +315,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/corners.rs::rarer_hybrid_symbols",
+  "crates/cards/tests/rules/last_words_six.rs::mana_for_each_colored_symbol",
   "crates/cards/tests/rules/most_played.rs::only_mana_of_the_chosen_color",
   "crates/cards/tests/rules/paid_with.rs::more_for_each_symbol_of_an_activation",
 ]
@@ -384,6 +385,7 @@ tests = [
   "crates/cards/tests/rules/corners.rs::rarer_hybrid_symbols",
   "crates/cards/tests/rules/costs.rs::hybrid_mana",
   "crates/cards/tests/rules/costs.rs::monocolored_hybrid_mana",
+  "crates/cards/tests/rules/last_words_six.rs::mana_for_each_colored_symbol",
   "crates/cards/tests/rules/layer_corners.rs::many_that_count_mana_symbols",
   "crates/cards/tests/rules/library_costs.rs::symbols_of_a_color",
   "crates/cards/tests/rules/second_look.rs::symbols_with_several_ways_in_what_makes_a_spell_cost_more",

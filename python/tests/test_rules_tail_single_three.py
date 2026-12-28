@@ -978,7 +978,9 @@ GAMES = {
         to my main
         = Hill Giant 2/2
         = Grizzly Bears 2/2
-        cast Shock -> opp
+        = me cant cast Shock
+        activate Mountain
+        = me cant cast Shock
         = opp life 20
         = me hand 2 Shock; Wastes
     """,

@@ -46,6 +46,7 @@ hash = "45285e11930d"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::def",
+  "crates/engine/src/eval.rs::quality",
   "crates/engine/src/view.rs::spells",
 ]
 tests = [
@@ -117,7 +118,7 @@ code = [
   "crates/engine/src/decision.rs",
   "crates/engine/src/event.rs::hosts_of",
   "crates/engine/src/event.rs::settle_host",
-  "crates/engine/src/layers.rs::makes_aura",
+  "crates/engine/src/layers.rs::changes_aura",
   "crates/engine/src/replace.rs::enters_specially",
 ]
 tests = [

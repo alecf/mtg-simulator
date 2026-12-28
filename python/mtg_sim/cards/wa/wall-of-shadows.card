@@ -1,0 +1,18 @@
+// Wall of Shadows | 64178b2c
+// parts: 2
+// despite: "target" is about being the target
+(name: "Wall of Shadows", mana_cost: "{1}{B}{B}", types: [Creature], subtypes: ["Wall"], power: 0, toughness: 1, abilities: [Keyword(Defender), Replace(would: Damage(by: [Type(Creature), BlockedByWhat(This)], to: [This]), does: [Prevent(None)]), Cant(what: BeTargeted(what: [This], from: [Spell, CanTargetOnly([Subtype("Wall")])])), Cant(what: BeTargeted(what: [This], from: [Not(Spell), CanTargetOnly([Subtype("Wall")])], abilities: true))])
+
+- what can only target Walls
+opp: Wall of Shadows; Wall of Stone
+me: Dwarven Demolition Team; Prodigal Sorcerer
+me hand: Tunnel; Shock
+= cast Tunnel targets Wall of Stone
+= cast Shock targets me; opp; Dwarven Demolition Team; Prodigal Sorcerer; Wall of Shadows; Wall of Stone
+activate Prodigal Sorcerer -> Wall of Shadows
+= opp graveyard Wall of Shadows
+
+- nor an ability that can
+opp: Wall of Shadows
+me: Dwarven Demolition Team
+= me cant activate Dwarven Demolition Team
