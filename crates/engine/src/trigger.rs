@@ -298,9 +298,21 @@ impl Game {
             let scope = Scope::new(source, controller);
             let which = |i| self.chars(source).ability_id(i);
             for (index, a) in self.chars(source).triggered() {
-                let When::Triggers(by) = &a.when else { continue };
-                let relevant = |i: &usize| !self.causes(by, &events[*i], events, &scope).is_empty();
-                let hit = found.iter().filter(|(from, ..)| from.iter().any(relevant));
+                let (by, own) = match &a.when {
+                    When::Triggers(by) => (by, false),
+                    When::TriggersOwn(by) => (by, true),
+                    _ => continue,
+                };
+                let hit = found.iter().filter(|(from, p, _)| {
+                    let (it, about) = (p.ability.source, &p.cause.objects);
+                    // Another one that did the same at the same time isn't what caused it.
+                    let itself = |c: &Cause| {
+                        c.objects.contains(&it) && (about.is_empty() || about.contains(&it))
+                    };
+                    let causes = |i: &usize| self.causes(by, &events[*i], events, &scope);
+                    let relevant = |i: &usize| causes(i).iter().any(|c| !own || itself(c));
+                    from.iter().any(relevant)
+                });
                 for (_, p, _) in hit.filter(|_| o.works_in(a.zone)) {
                     let ability = StackAbility::triggered(source, a, Some(which(index)));
                     let cause = Cause { objects: vec![p.id], ..Cause::default() };
