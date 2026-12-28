@@ -5,11 +5,13 @@ hash = "e452f7187c67"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::def",
+  "crates/engine/src/combat.rs",
   "crates/engine/src/combat.rs::begin_blocks",
 ]
 tests = [
   "crates/cards/tests/rules/combat.rs::illegal_declarations_are_refused",
   "crates/cards/tests/rules/last_words_five.rs::the_attacker_arranges_blocks",
+  "crates/cards/tests/rules/the_rest.rs::blockers_in_piles",
   "crates/cards/tests/rules/wanted_ways.rs::choosing_for_another",
 ]
 
@@ -53,6 +55,7 @@ tests = [
   "crates/cards/tests/rules/declaring.rs::unblockable_on_a_condition",
   "crates/cards/tests/rules/declaring.rs::void_winnower",
   "crates/cards/tests/rules/most_played_two.rs::all_that_the_defender_has",
+  "crates/cards/tests/rules/the_rest.rs::piles_and_restrictions",
   "crates/engine/src/pairing.rs::agrees_with_trying_everything",
   "crates/engine/src/pairing.rs::menace_agrees_with_trying_everything",
 ]
@@ -79,6 +82,7 @@ tests = [
   "crates/cards/tests/rules/last_cards.rs::by_exactly_one",
   "crates/cards/tests/rules/last_cards.rs::by_one_of_a_kind",
   "crates/cards/tests/rules/last_cards.rs::by_two_or_more",
+  "crates/cards/tests/rules/the_rest.rs::piles_and_costs",
   "crates/engine/src/pairing.rs::agrees_with_trying_everything",
   "crates/engine/src/pairing.rs::attackers_that_are_alike_agree_with_trying_everything",
 ]
@@ -102,6 +106,7 @@ tests = [
   "crates/cards/tests/rules/conditional_combat.rs::blocks_on_a_condition",
   "crates/cards/tests/rules/declaring.rs::paying_to_block",
   "crates/cards/tests/rules/second_look.rs::a_cost_for_blocking_one_of_two",
+  "crates/cards/tests/rules/the_rest.rs::piles_and_costs",
   "crates/cards/tests/rules/two_headed.rs::costs_of_a_combined_block",
 ]
 

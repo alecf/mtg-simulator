@@ -254,6 +254,7 @@ tests = [
   "crates/cards/tests/rules/reviewed_instances.rs::offspring_of_what_is_gone",
   "crates/cards/tests/rules/spells.rs::last_known_information",
   "crates/cards/tests/rules/terms.rs::modified_as_it_died",
+  "crates/cards/tests/rules/the_rest.rs::how_many_counters_this_way",
   "crates/cards/tests/rules/tokens.rs::tokens_of_variable_size",
   "crates/cards/tests/rules/totals.rs::terror_of_the_peaks",
   "crates/cards/tests/rules/triggers.rs::gaining_life",

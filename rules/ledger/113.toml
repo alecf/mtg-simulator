@@ -92,9 +92,11 @@ hash = "4f8f4b21cc57"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::lets_from",
+  "crates/engine/src/card.rs::zero",
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::activating_an_ability",
+  "crates/cards/tests/rules/the_rest.rs::a_truce_for_two_turns",
 ]
 
 ["113.3c"]
@@ -102,9 +104,12 @@ hash = "c5b2b4b31f54"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/card.rs::zero",
+  "crates/engine/src/eval.rs",
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::copying_an_ability",
+  "crates/cards/tests/rules/the_rest.rs::a_truce_for_two_turns",
   "crates/cards/tests/rules/triggers.rs::enters_the_battlefield",
 ]
 

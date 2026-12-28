@@ -429,4 +429,8 @@ def test_what_is_said_about_a_draft() -> None:
     )
     assert abilities(card(spy)) == written("Keyword(Flying)")
     with pytest.raises(Refused):
-        PARSER.card(card("Draft this card face up.\nIf you removed a card from the draft, this creature has flying."))
+        PARSER.card(
+            card(
+                "Draft this card face up.\nIf you removed a card from the draft, this creature has flying."
+            )
+        )
