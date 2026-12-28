@@ -48,11 +48,6 @@ def each_player_with(t: Text, m: re.Match[str]) -> str:
     return players(t, m[1], f"has {m[2]}")
 
 
-@more("value", r"the number of (?:your )?(opponents|players) who (.+)")
-def players_who(t: Text, m: re.Match[str]) -> str:
-    return players(t, m[1], m[2])
-
-
 @more("value", r"the number of (?:your )?(opponents|players) with (.+)")
 def players_with(t: Text, m: re.Match[str]) -> str:
     return players(t, m[1], f"has {m[2]}")
@@ -118,11 +113,6 @@ def number_that_did(t: Text, m: re.Match[str]) -> str:
     return happened(t, single(m[1]), m[2])
 
 
-@more("each", r"(.+?) you had enter(?: the battlefield)? under your control this turn")
-def each_you_had_enter(t: Text, m: re.Match[str]) -> str:
-    return happened(t, m[1], "entered under your control")
-
-
 @more(
     "value", r"the number of (.+?) you had enter(?: the battlefield)? under your control this turn"
 )
@@ -137,7 +127,6 @@ def descended(t: Text, m: re.Match[str]) -> str:
     return "Descended(You)"
 
 
-@more("each", r"((?:.+ )?token) you(?:'ve)? created this turn")
 @more("value", r"the number of ((?:.+ )?token)s you(?:'ve)? created this turn")
 def tokens_created(t: Text, m: re.Match[str]) -> str:
     when = Text(t.cards).event(f"you create a {m[1]}")

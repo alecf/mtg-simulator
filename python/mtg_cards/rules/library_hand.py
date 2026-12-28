@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import re
-from copy import deepcopy
 
 from ..parse import NUM, Refused, Text, listing, rule
 from .library import (
@@ -148,16 +147,3 @@ def draws(t: Text, m: re.Match[str]) -> list[str]:
     if m[2]:
         return [f"May({by(who)}then: {listing(out)})"]
     return out
-
-
-@rule(rf"((?:{WHO} )?(?:may )?draws? [^.]*?cards?) at the beginning of the next turn's upkeep")
-def draw_later(t: Text, m: re.Match[str]) -> list[str]:
-    """The oldest way to draw a card."""
-    if re.search(r"\bthat (?:many|much)\b", m[1]):
-        raise Refused(m[0])
-    u = deepcopy(t)
-    found = u.clause(m[1])
-    if len(u.targets) != len(t.targets) or re.search(r"\bX\b", str(found)):
-        raise Refused(m[0])
-    t.slots = u.slots
-    return [f"Delayed(ability: ({NEXT_UPKEEP}body: (effects: {listing(found)})))"]

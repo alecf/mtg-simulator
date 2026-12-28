@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from ..parse import Parser, Text, line_rule, more, rule
+from ..parse import Parser, Text, line_rule, rule
 from .choices_lone import Table, any_of, as_said, when
 from .library import first_rule
 from .library_extra import HERS, IMPRINTED, SPELL
@@ -219,25 +219,12 @@ RESIDUE: Table = {
             ),
         ],
     ),
-    "until end of turn, if a nontoken creature would enter and it wasn't cast, exile it instead": (
-        "",
-        [],
-        [
-            f"Rules(rules: [Replace(would: Enter(what: [{CREATURE}, Not(Token)], cast: Some(false)), "
-            "does: [To(zone: Exile)])])"
-        ],
-    ),
 }
 
 
 @rule(any_of(RESIDUE))
 def residue(t: Text, m: re.Match[str]) -> list[str]:
     return as_said(RESIDUE, t, m)
-
-
-@more("cost", r"Discard two nonland cards with the same name")
-def a_pair(t: Text, m: re.Match[str]) -> tuple[list[str], str]:
-    return [f"Discard(what: [Not({LAND})], count: N(2), together: [SameName])"], "Battlefield"
 
 
 @first_rule(
@@ -254,17 +241,6 @@ def all_of_a_type(t: Text, m: re.Match[str]) -> list[str]:
 
 
 # ---- Whole lines ----
-
-
-@line_rule(
-    r"As ~ enters, each opponent reveals their hand\. You choose the name of a nonland card revealed this way\."
-)
-def names_one(p: Parser, m: re.Match[str]) -> list[str]:
-    these = f"All([In(Hand), OwnedBy(Opponents), Not({LAND})])"
-    return [
-        "Replace(would: Enter(), does: [First([Reveal(what: All([In(Hand), OwnedBy(Opponents)])), "
-        f'ChooseWord(from: CardNames([NameOf({these})]), slot: "name"), Link("name")])])'
-    ]
 
 
 @line_rule(

@@ -1,0 +1,8 @@
+// Susan Foreman | 3a55284c
+// untested: planeswalking (in a Rust test)
+// despite: the other one stays on top
+(name: "Susan Foreman", mana_cost: "{1}{G}", supertypes: [Legendary], types: [Creature], subtypes: ["Time Lord"], power: 1, toughness: 1, abilities: [Replace(would: Act(act: Planeswalk, who: You), does: [Do([Note(what: TopCards(deck: Planes, of: You, count: N(2)), slot: "two"), Reveal(what: Slot("two"), to: You), Choose(from: [In(Planes), Among(Slot("two"))], slot: "down"), Move(what: Slot("down"), to: Planes, bottom: true), Act(act: Planeswalk, what: This)])]), Activated(cost: [Tap], body: (effects: [AddMana([Green])])), Keyword(DoctorsCompanion)])
+
+- mana
+me: Susan Foreman
+= me can activate Susan Foreman

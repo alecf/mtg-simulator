@@ -219,6 +219,7 @@ mod conspiracies;
 mod last_words_five;
 mod last_words_four;
 mod last_words_more;
+mod last_words_six;
 mod more_ways;
 mod most_played;
 mod most_played_more;

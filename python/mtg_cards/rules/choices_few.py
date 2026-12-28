@@ -4,7 +4,7 @@ the tokens of another result, and a spell that is taken after a flip.
 
 import re
 
-from ..parse import NUM, Refused, Text, more, number, rule
+from ..parse import NUM, Refused, Text, number, rule
 
 
 @rule(
@@ -27,11 +27,6 @@ def more_of_those(t: Text, m: re.Match[str]) -> list[str]:
     if number(m[1]) == "X":
         raise Refused(m[0])
     return t.clause(f"create {m[1]} {made[0]} tokens")
-
-
-@more("each", r"opponent who has more cards in (?:their )?hand than you")
-def with_more_cards(t: Text, m: re.Match[str]) -> str:
-    return "Count(All([Opponent, HasCards(Hand, Gt, HandSize(You))]))"
 
 
 @rule(r"gain control of that spell and you may choose new targets for it")

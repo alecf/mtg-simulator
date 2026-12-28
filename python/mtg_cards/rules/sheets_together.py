@@ -75,9 +75,3 @@ def limited(t: Text, text: str) -> list[str]:
 @last_rule(rf"[^.\"]*?(?:{ANY})[^.\"]*")
 def in_one_sentence(t: Text, m: re.Match[str]) -> list[str]:
     return limited(t, m[0])
-
-
-@last_rule(rf"[^\"]*?(?:{ANY})[^\"]*\. [^\"]+")
-def in_several(t: Text, m: re.Match[str]) -> list[str]:
-    """Where the next sentences say what happens with them."""
-    return limited(t, m[0])
