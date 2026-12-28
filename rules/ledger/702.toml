@@ -450,6 +450,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/keywords.rs::flying_and_reach",
+  "crates/cards/tests/rules/the_rest.rs::blockers_in_piles",
 ]
 
 ["702.9c"]
@@ -1495,6 +1496,7 @@ hash = "3c15d8794501"
 status = "implemented"
 code = [
   "crates/engine/src/actions.rs",
+  "crates/engine/src/announce.rs::concrete",
   "crates/engine/src/card.rs::any",
   "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/eval.rs::could_be",
@@ -1512,6 +1514,7 @@ tests = [
   "crates/cards/tests/rules/examples.rs::cumulative_upkeep_of_two_creatures",
   "crates/cards/tests/rules/paid_with.rs::a_land_for_each_age_counter",
   "crates/cards/tests/rules/paid_with.rs::cumulative_upkeep_is_paid_or_not",
+  "crates/cards/tests/rules/single_cards.rs::a_cumulative_upkeep_of_cards_from_a_single_graveyard",
 ]
 examples = [
   { hash = "700a9dddd23e", tests = ["crates/cards/tests/rules/entering_keywords.rs::sacrificing_for_each_counter"] },
@@ -1819,12 +1822,14 @@ code = [
 hash = "0661ec92fc6b"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::cycled_now",
   "crates/engine/src/card.rs::any",
   "crates/engine/src/keywords.ron",
 ]
 tests = [
   "crates/cards/tests/rules/each_of_them.rs::cycling_for_nothing",
   "crates/cards/tests/rules/keyword_costs.rs::cycling",
+  "crates/cards/tests/rules/single_cards.rs::drawing_because_of_cycling",
   "crates/cards/tests/rules/wanted_too.rs::how_often_a_card_with_that_name_was_cycled",
   "python/tests/test_rules_statics.py::test_cards_in_hand_that_have_cycling",
 ]
@@ -1850,6 +1855,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/keyword_costs.rs::decree_of_justice",
   "crates/cards/tests/rules/keyword_costs.rs::when_you_cycle_this_card",
+  "crates/cards/tests/rules/single_cards.rs::drawing_because_of_cycling",
   "crates/cards/tests/rules/wanted_too.rs::how_often_a_card_with_that_name_was_cycled",
 ]
 
@@ -4981,6 +4987,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/declaring.rs::menace",
+  "crates/cards/tests/rules/the_rest.rs::piles_and_restrictions",
   "crates/engine/src/pairing.rs::menace_agrees_with_trying_everything",
 ]
 
@@ -6005,6 +6012,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/gaps.rs::a_companion_in_hand",
+  "crates/cards/tests/rules/later_keywords.rs::a_companion_of_cards_that_go_together",
   "crates/cards/tests/rules/later_keywords.rs::a_companion_of_large_decks",
   "crates/cards/tests/rules/later_keywords.rs::choosing_a_companion",
   "crates/cards/tests/rules/later_keywords.rs::using_a_companion",
@@ -6848,10 +6856,12 @@ tests = [
 hash = "ab4bb4a48e9d"
 status = "implemented"
 code = [
+  "crates/engine/src/actions.rs",
   "crates/engine/src/keywords.rs::visit",
 ]
 tests = [
   "crates/cards/tests/rules/attractions.rs::claiming_a_prize",
+  "crates/cards/tests/rules/attractions.rs::when_a_prize_is_claimed",
 ]
 
 ["702.160"]

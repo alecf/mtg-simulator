@@ -1,6 +1,7 @@
 //! The turn-based actions of the combat phase (CR 508.1, 509.1, 510.1, 510.2).
 
 use crate::{
+    bounds::Capped,
     card::{
         Ability, Body, Cant, Condition, Cost, Filter, HasteUse, Keyword, Must, PowerUse, Ref, Value,
     },
@@ -22,6 +23,8 @@ use std::sync::Arc;
 #[derive(Clone, Hash, Debug, Serialize, Deserialize)]
 pub enum Declare<T> {
     Choose,
+    /// Blockers are among these pairs, and all of them block that can. [CR 509.1]
+    Among(Vec<(ObjId, T)>),
     /// Bands are formed one after the other, each by adding creatures to one of `left`,
     /// last first, while its last member is still to be decided if `open`. [CR 508.1e]
     Band {
@@ -522,6 +525,7 @@ impl Game {
                     self.pay(active, &now.cost, Scope::new(now.of, active));
                 }
             }
+            Declare::Among(_) => unreachable!("only for blocking"),
             Declare::Finish { mut chosen, with } => {
                 let team = self.active_players();
                 chosen.retain(|(o, _)| team.iter().any(|p| self.controls(*p, *o)));
@@ -552,9 +556,19 @@ impl Game {
         }
         self.frames.push(Frame::Attack(next));
         // [CR 702.20b]
-        let taps = chosen.iter().filter(|(o, _)| !self.chars(*o).has(Keyword::Vigilance));
+        let taps = chosen
+            .iter()
+            .filter(|(o, _)| !self.chars(*o).has(Keyword::Vigilance) && !self.attacks_untapped(*o));
         let by = Some(self.turn.active);
         self.propose(taps.map(|(obj, _)| Event::Tap { obj: *obj, by }).collect());
+    }
+    /// Whether an effect says that attacking doesn't cause it to tap. [CR 508.1f]
+    fn attacks_untapped(&self, o: ObjId) -> bool {
+        self.working(&[Has::AttacksUntapped]).any(|w| {
+            let Ability::AttacksUntapped { what, only_if } = w.ability else { return false };
+            self.has_qualities(o.into(), what, &w.scope())
+                && only_if.as_ref().is_none_or(|c| self.holds(c, &w.scope()))
+        })
     }
     /// What these creatures can't attack without, for each player who pays any. [CR 508.1h]
     fn required_attack_costs(&self, chosen: &[(ObjId, Entity)]) -> Vec<ToPay> {
@@ -823,7 +837,8 @@ impl Game {
 
     /// The blocks `player` can choose from: those of a team that shares its turns are one block.
     /// [CR 509.1a, 509.1b, 509.1c, 805.10d, 805.10e]
-    fn blocks(&self, player: PlayerId) -> Pairing {
+    /// If pairs are `given`, only those are possible, and each of them blocks if able.
+    fn blocks(&self, player: PlayerId, given: Option<&[(ObjId, ObjId)]>) -> Pairing {
         let against = |a: &&Attacker| self.same_side(a.defender, player);
         let against: Vec<_> = self.turn.attackers.iter().filter(against).collect();
         let attackers: Vec<_> = against.iter().map(|a| a.obj).collect();
@@ -838,7 +853,9 @@ impl Game {
         let team = self.side(player);
         for b in team.iter().flat_map(|p| self.controlled_by(*p)).filter(able) {
             for &a in &attackers {
-                if self.cant_block(&rules, b, a, whom(a)) {
+                if given.is_some_and(|given| !given.contains(&(b, a)))
+                    || self.cant_block(&rules, b, a, whom(a))
+                {
                     continue;
                 }
                 let cost = self.block_cost(&rules, b, &[(a, whom(a))]);
@@ -855,14 +872,7 @@ impl Game {
         let mut blockers: Vec<_> = p.pairs.iter().map(|x| x.0).collect();
         blockers.dedup();
         for &b in &blockers {
-            let more = rules.iter().map(|r| match r.ability {
-                Ability::MoreBlocks { what, n, times } if self.is_like(b, what, &r.scope) => {
-                    let times = self.count(times, &r.scope) as u32;
-                    n.map_or(u32::MAX, |n| n.saturating_mul(times))
-                }
-                _ => 0,
-            });
-            let n = more.fold(1, u32::saturating_add);
+            let n = self.most_blocks(&rules, b);
             if n > 1 {
                 p.several.push((b, n));
             }
@@ -928,7 +938,40 @@ impl Game {
                 _ => {}
             }
         }
+        if given.is_some() {
+            wants = (0..p.pairs.len()).map(|i| Want::from(vec![i])).collect();
+        }
         p = Pairing { most, least, wants, ..p };
+        p.settle();
+        p
+    }
+    /// How many creatures this one can block.
+    fn most_blocks(&self, rules: &[Rule], b: ObjId) -> u32 {
+        let more = rules.iter().map(|r| match r.ability {
+            Ability::MoreBlocks { what, n, times } if self.is_like(b, what, &r.scope) => {
+                let times = self.count(times, &r.scope) as u32;
+                n.map_or(u32::MAX, |n| n.saturating_mul(times))
+            }
+            _ => 0,
+        });
+        more.fold(1, u32::saturating_add)
+    }
+    /// The piles that creatures can be put into, whether or not they can block: for each creature that
+    /// attacks this player or their team one, which that creature stands for.
+    fn block_piles(&self, player: PlayerId) -> Pairing {
+        let against = self.turn.attackers.iter().filter(|a| self.same_side(a.defender, player));
+        let against: Vec<_> = against.map(|a| a.obj).collect();
+        let rules = self.rules();
+        let mut p = Pairing::default();
+        let team = self.side(player);
+        let all = team.iter().flat_map(|p| self.controlled_by(*p));
+        for b in all.filter(|o| self.chars(*o).is(CardType::Creature)) {
+            p.pairs.extend(against.iter().map(|a| (b, (*a).into())));
+            let n = self.most_blocks(&rules, b);
+            if n > 1 {
+                p.several.push((b, n));
+            }
+        }
         p.settle();
         p
     }
@@ -1038,13 +1081,47 @@ impl Game {
             return self.blocks_are(player, vec![]);
         }
         match f {
-            Declare::Choose => {
-                let answer = self.answer.take();
-                self.frames.push(Frame::Block(player, Declare::Choose));
-                let Some(answer) = answer else {
-                    let kind = Kind::Block(self.blocks(player));
-                    return self.ask(player, Reason::Blockers, kind);
+            Declare::Choose if self.working(&[Has::BlocksInPiles]).next().is_some() => {
+                let Some(answer) = self.answer.take() else {
+                    self.frames.push(Frame::Block(player, Declare::Choose));
+                    return self.ask(
+                        player,
+                        Reason::BlockPiles,
+                        Kind::Block(self.block_piles(player)),
+                    );
                 };
+                let Answer::Block(mut chosen) = answer else { unreachable!() };
+                let against = self.turn.attackers.iter();
+                let against = against.filter(|a| self.same_side(a.defender, player));
+                let piles: Vec<_> = against.map(|a| a.obj).collect();
+                let mut dealt = piles.clone();
+                self.rng.shuffle(&mut dealt);
+                for (_, a) in &mut chosen {
+                    *a = dealt[piles.iter().position(|x| x == a).expect("one of the piles")];
+                }
+                self.frames.push(Frame::Block(player, Declare::Among(chosen)));
+            }
+            f @ (Declare::Choose | Declare::Among(_)) => {
+                let answer = self.answer.take();
+                let given = if let Declare::Among(given) = &f { Some(&given[..]) } else { None };
+                let Some(answer) = answer else {
+                    let can = self.blocks(player, given);
+                    // Nothing is left to choose if all of them can block together, or none can.
+                    let all = |(b, a): &Pair| (*b, a.object().expect("an attacker"));
+                    let all: Vec<_> = can.pairs.iter().map(all).collect();
+                    let settled = match given.is_some() && can.costly.is_empty() {
+                        true if can.check(&can.pairs).is_ok() => Some(all),
+                        true if can.needed == 0 => Some(vec![]),
+                        _ => None,
+                    };
+                    self.frames.push(Frame::Block(player, f));
+                    if let Some(blocks) = settled {
+                        self.answer = Some(Answer::Block(blocks));
+                        return;
+                    }
+                    return self.ask(player, Reason::Blockers, Kind::Block(can));
+                };
+                self.frames.push(Frame::Block(player, f));
                 let Answer::Block(chosen) = answer else { unreachable!() };
                 let rules = self.rules();
                 // For each creature that blocks, even if it blocks several.
@@ -1130,6 +1207,7 @@ impl Game {
                 all = first;
             }
         }
+        let assigning = all.clone();
         all.reverse();
         self.frames.push(Frame::CombatDamage(CombatDamage {
             left: all,
@@ -1137,6 +1215,12 @@ impl Game {
             owed: vec![],
             through: None,
         }));
+        if self.may_change_assigning() {
+            let does = |o: &ObjId| self.to_assign(*o) > 0 && !self.recipients(*o, false).is_empty();
+            let each = assigning.into_iter().filter(does).map(|obj| Event::Assigns { obj });
+            let each = each.collect();
+            self.propose(each);
+        }
     }
 
     /// Whom this creature can assign combat damage to, each with its rank. Those of lower
@@ -1182,12 +1266,12 @@ impl Game {
                 if rank == 0 && self.chars(*source).has(Keyword::Deathtouch) {
                     return 0;
                 }
-                there += amount;
+                there = u32::saturating_add(there, *amount);
             }
         }
         let c = self.chars(o);
         if rank == 0 {
-            return self.lethal_to(o).saturating_sub(there + self.obj(o).damage);
+            return self.lethal_to(o).saturating_sub(there.saturating_add(self.obj(o).damage));
         }
         (c.loyalty.unwrap_or(0).max(0) as u32).saturating_sub(there)
     }
@@ -1341,7 +1425,7 @@ impl Game {
             }
             _ => 0,
         });
-        c.power.unwrap_or(0) + more.sum::<i32>()
+        c.power.unwrap_or(0).saturating_add(more.capped_sum())
     }
     /// Whether the "summoning sickness" rule stops it doing this, or attacking this. [CR 302.6, 609.4]
     pub(crate) fn is_held_back(&self, o: ObjId, from: HasteUse, target: Option<Entity>) -> bool {

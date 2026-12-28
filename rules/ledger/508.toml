@@ -88,6 +88,7 @@ code = [
   "crates/engine/src/pairing.rs::enough",
 ]
 tests = [
+  "crates/cards/tests/rules/ante.rs::a_player_noted_in_a_draft",
   "crates/cards/tests/rules/bonding_keywords.rs::the_token_has_to_attack",
   "crates/cards/tests/rules/by_whom.rs::in_their_next_combat_phase",
   "crates/cards/tests/rules/combat_corners.rs::attacking_again_if_able",
@@ -127,7 +128,9 @@ tests = [
 hash = "d5f15c701137"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/combat.rs::attack_with",
+  "crates/engine/src/combat.rs::attacks_untapped",
   "crates/engine/src/combat.rs::step_attack",
 ]
 tests = [
@@ -136,6 +139,7 @@ tests = [
   "crates/cards/tests/rules/declaring.rs::paying_to_attack",
   "crates/cards/tests/rules/keywords.rs::vigilance",
   "crates/cards/tests/rules/second_look.rs::a_cost_for_each_tapped_creature",
+  "crates/cards/tests/rules/the_rest.rs::attacking_without_tapping",
 ]
 
 ["508.1g"]

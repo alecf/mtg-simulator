@@ -486,9 +486,9 @@ CLAUSES |= {
             )
         ],
         [
-            'Move(what: Target(0), to: Battlefield, slot: "back")',
-            'If(cond: Compare(X, Ge, N(6)), then: [Lasting(what: Slot("back"), does: [CardTypes(types: [Creature], '
-            "keep: true), Base(power: N(4), toughness: N(4))], until: Forever)])",
+            # They are that as they enter. [CR 611.2e]
+            "If(cond: Compare(X, Ge, N(6)), then: [Move(what: Target(0), to: Battlefield, being: [CardTypes(types: [Creature], "
+            "keep: true), Base(power: N(4), toughness: N(4))])], or_else: [Move(what: Target(0), to: Battlefield)])",
         ],
     ),
     # Ignite the Future

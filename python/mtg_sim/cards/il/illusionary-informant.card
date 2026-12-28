@@ -1,2 +1,8 @@
 // Illusionary Informant | 3e5dd785
-needs: a draft: it does something while cards are drafted, or with cards that were drafted
+(name: "Illusionary Informant", mana_cost: "{1}{U}", types: [Creature], subtypes: ["Bird", "Illusion"], power: 1, toughness: 3, abilities: [Keyword(Flying)])
+
+- as it is
+me hand: Illusionary Informant
+cast Illusionary Informant
+= Illusionary Informant 1/3
+= Illusionary Informant has flying

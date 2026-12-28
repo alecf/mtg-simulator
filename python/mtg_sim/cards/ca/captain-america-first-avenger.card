@@ -1,0 +1,22 @@
+// Captain America, First Avenger | 3ded20ed
+// untested: an Equipment with mana value 4 or more among more than three
+(name: "Captain America, First Avenger", mana_cost: "{R}{W}{U}", supertypes: [Legendary], types: [Creature], subtypes: ["Human", "Soldier", "Hero"], power: 4, toughness: 4, abilities: [Activated(cost: [Mana("{3}"), Choose(what: [Subtype("Equipment"), Among(AttachedTo(This))], early: true, slot: "eq"), Unattach(PaidWith("eq"))], body: (targets: [(what: [AnyTarget], min: N(1), max: N(3), divide: ManaValue(PaidWith("eq")))], effects: [Damage(to: Target(0), amount: Divided)])), Triggered(when: Step(step: BeginCombat, whose: You), body: (targets: [(what: [Subtype("Equipment"), ControlledBy(You)], min: N(0))], effects: [Attach(what: Target(0), to: This)]))])
+
+- divided
+me: Captain America, First Avenger; Loxodon Warhammer (on Captain America, First Avenger)
+opp: Hill Giant; Craw Wurm
+activate Captain America, First Avenger -> Hill Giant; Craw Wurm; 2 to Hill Giant
+= Craw Wurm damage 1
+= Hill Giant damage 2
+= Captain America, First Avenger 4/4
+= me untapped 17
+
+- without an Equipment
+me: Captain America, First Avenger; Hill Giant; Loxodon Warhammer (on Hill Giant)
+= me cant activate Captain America, First Avenger
+
+- one of two
+me: Captain America, First Avenger; Loxodon Warhammer (on Captain America, First Avenger); Bonesplitter (on Captain America, First Avenger)
+activate Captain America, First Avenger -> Bonesplitter; opp
+= opp life 19
+= Captain America, First Avenger 7/4

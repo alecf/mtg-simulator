@@ -151,6 +151,7 @@ LINES: dict[str, list[str]] = {
     "those cards.": [
         triggered(
             HITS,
+            'Did(act: Pile, who: You)',
             'Move(what: Each([This, Top()]), to: Exile, random: true, face_down: (), slot: "it")',
             f"Move(what: {IT}, to: Battlefield, under: You, face_down: (manifest: true))",
         )
@@ -420,6 +421,7 @@ PARTS: Table = {
         [],
         [
             f'Choose(from: [{CREATURE}, {MINE}, Not(FaceDown), Has(Disguise)], {ANY_NUMBER}, slot: "all")',
+            'Did(act: Pile, who: You)',
             f'Move(what: {ALL}, to: Exile, random: true, face_down: (), slot: "it")',
             f"Move(what: {IT}, to: Battlefield, under: You, face_down: (cloak: true))",
         ],

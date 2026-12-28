@@ -1,0 +1,30 @@
+// Bamboozling Beeble | bdeb8f37
+(name: "Bamboozling Beeble", mana_cost: "{U}", types: [Creature], subtypes: ["Beeble"], power: 1, toughness: 1, abilities: [Named(word: Protection, what: [Subtype("Robot")]), Activated(cost: [Mana("{1}"), Tap], body: (targets: [(what: [Player])], effects: [Rules(rules: [Replace(would: RollDice(who: Target(0)), next: Time, does: [ExtraDieFor(You)])])]))])
+
+- one die more, and I ignore one of the two
+me: Bamboozling Beeble; Bucknard's Everfull Purse
+activate Bamboozling Beeble -> me
+= me untapped 19
+activate Bucknard's Everfull Purse -> Ignore the 3
+= me count Treasure 2
+
+- the other one of theirs
+me: Bamboozling Beeble
+opp: Bucknard's Everfull Purse
+start: opp main
+activate Bamboozling Beeble -> opp
+opp activate Bucknard's Everfull Purse -> Ignore the 2
+= opp count Treasure 3
+
+- not of the other player
+me: Bamboozling Beeble; Bucknard's Everfull Purse
+activate Bamboozling Beeble -> opp
+activate Bucknard's Everfull Purse
+= me count Treasure 3
+
+- only once
+me: Bamboozling Beeble; 2 Bucknard's Everfull Purse
+activate Bamboozling Beeble -> me
+activate Bucknard's Everfull Purse -> Ignore the 3
+activate Bucknard's Everfull Purse
+= me count Treasure 3

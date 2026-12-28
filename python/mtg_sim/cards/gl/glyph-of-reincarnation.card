@@ -1,0 +1,48 @@
+// Glyph of Reincarnation | 3bdfa83f
+(name: "Glyph of Reincarnation", mana_cost: "{G}", types: [Instant], abilities: [CastOnlyIf(Combat(after: Some(PostcombatMain))), Spell(targets: [(what: [Subtype("Wall")])], effects: [DestroyForGood(All([Type(Creature), Among(Past(when: BecomesBlocked(what: [Type(Creature)], by: [Among(Target(0))], each: true)))])), ThisWay("gone"), ForEach(what: Slot("gone"), slot: "it", do: [If(cond: Is(Now(Slot("it")), [In(Graveyard)]), then: [Choose(from: [Type(Creature), In(Graveyard), OwnedBy(ControllerThen(of: Slot("it"), when: BecomesBlocked(what: [Type(Creature)], by: [Among(Target(0))], each: true))), Not(Among(Slot("back")))], slot: "one"), Note(what: Each([Slot("back"), Slot("one")]), slot: "back")])]), Move(what: Slot("back"), to: Battlefield, under: Owner)])])
+
+- one comes back
+me: Hill Giant; Gray Ogre
+opp: Wall of Stone
+me graveyard: Grizzly Bears
+me hand: Glyph of Reincarnation
+attack Hill Giant; Gray Ogre | Wall of Stone blocks Hill Giant
+cast Glyph of Reincarnation -> Wall of Stone; Grizzly Bears
+= me board Gray Ogre; Grizzly Bears
+= me graveyard has Hill Giant
+
+- not before it is over
+me: Hill Giant
+opp: Wall of Stone
+me hand: Glyph of Reincarnation
+= me cant cast Glyph of Reincarnation
+
+- it blocked nothing
+me: Hill Giant
+opp: Wall of Stone
+me graveyard: Grizzly Bears
+me hand: Glyph of Reincarnation
+to main2
+cast Glyph of Reincarnation -> Wall of Stone
+= me board Hill Giant
+= me graveyard has Grizzly Bears
+
+- one that can't be destroyed
+me: Darksteel Myr
+opp: Wall of Stone
+me graveyard: Grizzly Bears
+me hand: Glyph of Reincarnation
+attack Darksteel Myr | Wall of Stone blocks Darksteel Myr
+cast Glyph of Reincarnation -> Wall of Stone
+= me board Darksteel Myr
+= me graveyard has Grizzly Bears
+
+- no regeneration
+me: Drudge Skeletons
+opp: Wall of Stone
+me hand: Glyph of Reincarnation
+attack Drudge Skeletons | Wall of Stone blocks Drudge Skeletons
+activate Drudge Skeletons
+cast Glyph of Reincarnation -> Wall of Stone
+= me board Drudge Skeletons
+= Drudge Skeletons untapped

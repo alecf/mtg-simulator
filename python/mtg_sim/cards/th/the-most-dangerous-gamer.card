@@ -1,0 +1,8 @@
+// The Most Dangerous Gamer | ed157138
+// untested: a prize is won with Attractions, which a test of a card can't have; the rules test when_a_prize_is_claimed has one
+(name: "The Most Dangerous Gamer", mana_cost: "{2}{B}{G}", supertypes: [Legendary], types: [Creature], subtypes: ["Human", "Gamer", "Guest"], power: 2, toughness: 2, abilities: [Keyword(Deathtouch), Triggered(when: AnyOf([Moves(what: [This], to: Battlefield), Attacks(what: [This])]), body: (effects: [Act(act: OpenAttraction)])), Triggered(when: Does(act: OpenAttraction, who: You), body: (effects: [PutCounters(kind: "+1/+1", on: This)])), Triggered(when: Does(act: ClaimPrize, who: You), body: (targets: [(what: [In(Battlefield)])], effects: [Destroy(Target(0))]))])
+
+- as it enters and attacks
+me hand: The Most Dangerous Gamer
+cast The Most Dangerous Gamer
+= The Most Dangerous Gamer 2/2

@@ -200,4 +200,101 @@
             Shuffle(),
         ])])),
     ]),
+    (name: "Custodi Peacekeeper", mana_cost: "{2}{W}", types: [Creature], subtypes: ["Human", "Cleric"],
+     power: 2, toughness: 3, abilities: [
+        Activated(cost: [Mana("{W}"), Tap], body: (
+            targets: [(what: [Type(Creature), Power(Le, Noted("Custodi Peacekeeper"))])],
+            effects: [Tap(Target(0))],
+        )),
+    ]),
+    (name: "Pyretic Hunter", mana_cost: "{4}{R}", types: [Creature], subtypes: ["Elemental", "Cat"],
+     power: 0, toughness: 0, abilities: [
+        Keyword(Menace),
+        Replace(would: Enter(what: [This]), does: [
+            Counters(kind: "+1/+1", count: Noted("Pyretic Hunter")),
+        ]),
+    ]),
+    // What is noted is how many cards were removed, all together.
+    (name: "Cogwork Grinder", mana_cost: "{6}", types: [Artifact, Creature], subtypes: ["Construct"],
+     power: 0, toughness: 0, abilities: [
+        Replace(would: Enter(what: [This]), does: [
+            Counters(kind: "+1/+1", count: Noted("Cogwork Grinder")),
+        ]),
+    ]),
+    // How often they guessed correctly.
+    (name: "Spire Phantasm", mana_cost: "{2}{U}{U}", types: [Creature],
+     subtypes: ["Gargoyle", "Illusion"], power: 3, toughness: 2, abilities: [
+        Keyword(Flying),
+        Triggered(
+            when: Moves(what: [This], to: Battlefield),
+            only_if: Compare(Noted("Spire Phantasm"), Ge, N(1)),
+            body: (effects: [Draw(who: You)]),
+        ),
+    ]),
+    (name: "Cogwork Tracker", mana_cost: "{4}", types: [Artifact, Creature],
+     subtypes: ["Dog", "Construct"], power: 4, toughness: 4, abilities: [
+        Must(what: Attack(what: [This])),
+        Must(what: Attack(what: [This], whom: All([Player, NotedPlayer("Cogwork Tracker")]))),
+    ]),
+    (name: "Paliano, the High City", supertypes: [Legendary], types: [Land], abilities: [
+        Activated(cost: [Tap], body: (effects: [
+            AddManaOf(choices: Noted("Paliano, the High City")),
+        ])),
+    ]),
+    (name: "Aether Searcher", mana_cost: "{7}", types: [Artifact, Creature], subtypes: ["Construct"],
+     power: 6, toughness: 4, abilities: [
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [May(then: [
+            If(cond: CanSearchLibrary, then: [
+                ChooseWord(from: Named(["hand", "library", "hand and library"]), slot: "where"),
+            ], or_else: [ChooseWord(from: Named(["hand"]), slot: "where")]),
+            If(cond: Chose("where", "hand"), then: [
+                Search(zones: [Hand], what: [NotedName("Aether Searcher")], slot: "it"),
+            ]),
+            If(cond: Chose("where", "library"), then: [
+                Search(what: [NotedName("Aether Searcher")], slot: "it"),
+            ]),
+            If(cond: Chose("where", "hand and library"), then: [
+                Search(zones: [Hand, Library], what: [NotedName("Aether Searcher")], slot: "it"),
+            ]),
+            CastFree(what: Slot("it")),
+            If(cond: Not(Chose("where", "hand")), then: [Shuffle()]),
+        ])])),
+    ]),
+    // What is noted is which of these keywords a creature card that was removed has.
+    (name: "Animus of Predation", mana_cost: "{4}{G}", types: [Creature], subtypes: ["Avatar"],
+     power: 4, toughness: 4, abilities: [
+        Static(only_if: NotedWord("Animus of Predation", "flying"), what: [This], does: [
+            Gain([Keyword(Flying)]),
+        ]),
+        Static(only_if: NotedWord("Animus of Predation", "first strike"), what: [This], does: [
+            Gain([Keyword(FirstStrike)]),
+        ]),
+        Static(only_if: NotedWord("Animus of Predation", "double strike"), what: [This], does: [
+            Gain([Keyword(DoubleStrike)]),
+        ]),
+        Static(only_if: NotedWord("Animus of Predation", "deathtouch"), what: [This], does: [
+            Gain([Keyword(Deathtouch)]),
+        ]),
+        Static(only_if: NotedWord("Animus of Predation", "haste"), what: [This], does: [
+            Gain([Keyword(Haste)]),
+        ]),
+        Static(only_if: NotedWord("Animus of Predation", "hexproof"), what: [This], does: [
+            Gain([Keyword(Hexproof)]),
+        ]),
+        Static(only_if: NotedWord("Animus of Predation", "indestructible"), what: [This], does: [
+            Gain([Keyword(Indestructible)]),
+        ]),
+        Static(only_if: NotedWord("Animus of Predation", "lifelink"), what: [This], does: [
+            Gain([Keyword(Lifelink)]),
+        ]),
+        Static(only_if: NotedWord("Animus of Predation", "menace"), what: [This], does: [
+            Gain([Keyword(Menace)]),
+        ]),
+        Static(only_if: NotedWord("Animus of Predation", "reach"), what: [This], does: [
+            Gain([Keyword(Reach)]),
+        ]),
+        Static(only_if: NotedWord("Animus of Predation", "vigilance"), what: [This], does: [
+            Gain([Keyword(Vigilance)]),
+        ]),
+    ]),
 ]
