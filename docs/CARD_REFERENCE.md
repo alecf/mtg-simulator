@@ -535,6 +535,7 @@ One component of a cost. [CR 118.1]
 | `Draw(Value)` | "Draw a card" as a cost. |
 | `AddMana([ManaType])` | "Add {R}" as a cost. |
 | `ChooseOpponent(Slot)` | "Choose an opponent". [CR 702.174a] |
+| `ChooseSharedType(of: Slot, slot: Slot)` | "Choose a creature type and behold two creatures of that type": a type that everything in the slot `of` has, which a cost before this one put there. It is `Filter::Chosen` for the spell. [CR 601.2b] |
 | `Repeat(Value, [Cost])` | "[cost] for each ...": all of it that many times. [CR 702.24a] |
 
 See [Cmp](#cmp), [Filter](#filter), [ManaType](#manatype), [Pick](#pick), [Ref](#ref), [Value](#value).
@@ -1380,7 +1381,7 @@ One instruction of a spell or ability. `who` is a set of players, `what` a set o
 | `ChooseSource(what?: [Filter], slot: Slot)` | "[A source like this] of your choice". [CR 609.7a, 120.7] |
 | `Sacrifice(who: Ref, what: [Filter], count?: Value, slot?: Slot or None, act?: Act or None)` | What was sacrificed is stored in `slot`, as it was on the battlefield. [CR 701.21]<br>`act`: "Exploits": what this is, done by the source of the ability. |
 | `Move(what: Ref, to: Zone, still?: true or false, bottom?: true or false, nth?: number, beneath?: Value or None, random?: true or false, under?: Under, tied_to?: Ref or None, tapped?: true or false, counters?: [(CounterKind, Value)], counters_of?: Ref or None, combat?: InCombat or None, being?: [Modify], face_down?: PutFaceDown or None, transformed?: true or false, flipped?: true or false, remembers?: [Slot], attached?: Ref or None, onto?: Filter or None, slot?: Slot or None)` | Move objects. New objects are stored in `slot`.<br>`still`: Effects that refer to what moves find it where this puts it, unless that is a hidden zone. [CR 400.7k]<br>`nth`: "Third from the top" is 3. [CR 401.7]<br>`beneath`: "Just beneath the top X cards". [CR 401.7]<br>`random`: In a random order.<br>`under`: Whose control they enter the battlefield under.<br>`tied_to`: "Exile it haunting [that]", or "encoded on [that]". [CR 702.55a, 702.99a]<br>`tapped`: They enter the battlefield tapped.<br>`counters`: They enter the battlefield with these counters. [CR 122.6]<br>`counters_of`: "With the noted number and kind of counters on it": what this has, or had as it left.<br>`combat`: They enter the battlefield attacking or blocking.<br>`being`: "It's a black Zombie in addition to its other colors and types": it enters the battlefield that way. Not for "becomes" or "gains", which is another effect after this one. [CR 611.2e]<br>`face_down`: They enter the battlefield face down, or are exiled face down. [CR 406.3, 708.3]<br>`transformed`: They enter the battlefield transformed, or converted. [CR 712.11a]<br>`flipped`: They enter the battlefield flipped. [CR 110.5b, 710.2]<br>`remembers`: What is stored in these slots is `Linked` to the permanent, before it enters: a copy of it is made from what it was in the graveyard. [CR 607.2, 707.14]<br>`attached`: What an Aura enters the battlefield attached to. If that is missing or can't be enchanted, the Aura stays where it is. [CR 303.4i]<br>`onto`: "Only [creatures] can be enchanted this way": what else an Aura can enter attached to. |
-| `Lasting(what?: Ref, does: [Modify], until?: Until, end?: [Cost] or None)` | These get a continuous effect. What it applies to and all numbers are settled now. [CR 611.2, 611.2c, 611.2d]<br>`end`: "You may pay [cost] to end this effect", any time you have priority. [CR 116.2c] |
+| `Lasting(what?: Ref, does: [Modify], until?: Until, remembers?: [Slot], end?: [Cost] or None)` | These get a continuous effect. What it applies to and all numbers are settled now. [CR 611.2, 611.2c, 611.2d]<br>`remembers`: What is stored in these slots is `Linked` to the abilities that they get. [CR 607.2a]<br>`end`: "You may pay [cost] to end this effect", any time you have priority. [CR 116.2c] |
 | `TurnFaceDown(Ref)` | Turn permanents face down, or face up. [CR 708.2a, 708.8] |
 | `TurnFaceDownAs(what: Ref, being: [Modify])` | "Turn [that] face down. It's a 2/2 Cyberman artifact creature": with only these characteristics. [CR 708.2, 708.2a] |
 | `TurnFaceUp(Ref)` |  |
@@ -1403,7 +1404,7 @@ One instruction of a spell or ability. `who` is a set of players, `what` a set o
 | `MoveCounters(kind?: CounterKind or None, count?: Value or None, from: Ref, onto: Ref, up_to?: true or false, lacking?: true or false)` | The same, putting them somewhere else at the same time. [CR 122.5]<br>`lacking`: "Of each kind not on [onto]": the count is for each of those. |
 | `TheseCounters(on: Ref, who?: Ref or None, one_each?: true or false)` | "[who] puts the same number and kind of counters on [on]": as those that this triggered on. [CR 122.6]<br>`who`: Who puts them, if it isn't you.<br>`one_each`: "One of each of those kinds". |
 | `SameCounters(kind?: CounterKind or None, of: Ref, on: Ref)` | "Put its counters on": as many as something has, or had when it left. [CR 122.8, 122.9] |
-| `Create(who?: Ref, count?: Value, token: Token, tapped?: true or false, attached?: Ref or None, combat?: InCombat or None, for_each?: Ref or None, counters?: [(CounterKind, Value)], slot?: Slot or None)` | "[who] creates [count] [token] tokens". They are stored in `slot`. [CR 111.1]<br>`attached`: "Attached to [this]". For each of several, a token of its own. [CR 303.4i]<br>`for_each`: "For each [opponent]": that many for each of these players. `Filter::MadeFor` tells them apart. [CR 702.141a]<br>`counters`: "With [N] [kind] counters on it." [CR 122.6, 701.53a] |
+| `Create(who?: Ref, count?: Value, token: Token, remembers?: [Slot], tapped?: true or false, attached?: Ref or None, combat?: InCombat or None, for_each?: Ref or None, counters?: [(CounterKind, Value)], slot?: Slot or None)` | "[who] creates [count] [token] tokens". They are stored in `slot`. [CR 111.1]<br>`remembers`: What is stored in these slots is `Linked` to each token, for its own abilities. A copy of the token doesn't know it. [CR 607.2a]<br>`attached`: "Attached to [this]". For each of several, a token of its own. [CR 303.4i]<br>`for_each`: "For each [opponent]": that many for each of these players. `Filter::MadeFor` tells them apart. [CR 702.141a]<br>`counters`: "With [N] [kind] counters on it." [CR 122.6, 701.53a] |
 | `Emblem(who?: Ref, name?: text or None, abilities: [Ability])` | "[who] gets an emblem with [abilities]." [CR 114.2]<br>`name`: Few have one. [CR 701.54c] |
 | `ForEach(what: Ref, slot: Slot, do: Effects, after_you?: true or false)` | "Each player ...", "for each of them ...": all of this for the first, then for the next. Players come in turn order. Of several objects, the first player in turn order who controls any chooses the next. [CR 101.4, 701.44d]<br>`after_you`: "Starting with the next opponent in turn order": you, if you are one of them, are the last. [CR 101.4] |
 | `Act(act: Act, who?: Ref, what?: Ref, count?: Value, kind?: Subtype or None, slot?: Slot or None)` | A keyword action: "scry 2" is `Act(act: Scry, count: N(2))`. If something does it or if it is done to something, as in "this creature explores", that is `what`. (CR 701)<br>`kind`: "Amass [subtype] N".<br>`slot`: Who won a clash, the creature chosen, or the like. |
@@ -2179,11 +2180,12 @@ The "text" of a token. What it leaves out, the token doesn't have. [CR 111.3]
 | `loyalty?: number or None` |  |
 | `chosen_type?: Slot or None` | "Of the chosen type": that comes before its other subtypes. |
 | `abilities?: [Ability]` |  |
+| `triggered_of?: Ref or None` | "With all triggered abilities of [those]", which are its own from then on. [CR 111.4] |
 | `power?: Value or None` |  |
 | `toughness?: Value or None` |  |
 | `back?: TokenDef or None` | The back face of a double-faced token. [CR 111.10i, 712.2] |
 
-See [Ability](#ability), [Value](#value).
+See [Ability](#ability), [Ref](#ref), [Value](#value).
 
 ## Predefined
 

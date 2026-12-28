@@ -15,7 +15,7 @@ use crate::{
     event::Event,
     keywords::{self, spelled_out, written},
     kinds::Has,
-    state::{Game, ObjKind, Object, Step, Zone},
+    state::{Game, ObjKind, Object, Slots, Step, Zone},
     types::{
         CardType, CardTypes, Color, DEFENSE, Designations, Entity, HONE, LOYALTY, ObjId, PlayerId,
         Subtype, SubtypeKind,

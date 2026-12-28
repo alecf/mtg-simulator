@@ -113,5 +113,5 @@ def behold_alike(t: Text, m: re.Match[str]) -> tuple[list[str], str]:
     return [
         f"Behold(what: [{CREATURE}], count: N(2), together: [ShareCreatureType], "
         'slot: "beheld")',
-        'ChooseSharedType(of: PaidWith("beheld"), slot: "type")',
+        'ChooseSharedType(of: "beheld", slot: "type")',
     ], "Battlefield"

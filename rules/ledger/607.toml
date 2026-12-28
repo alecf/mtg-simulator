@@ -25,6 +25,7 @@ tests = [
 hash = "43ac5fe772fc"
 status = "implemented"
 code = [
+  "crates/engine/src/event.rs::apply",
   "crates/engine/src/layers.rs::apply_effect",
   "crates/engine/src/view.rs::is_first",
 ]
@@ -82,7 +83,9 @@ tests = [
 hash = "f4fc1e08b7c4"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::any",
   "crates/engine/src/card.rs::you",
+  "crates/engine/src/layers.rs::layer",
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
@@ -93,6 +96,8 @@ tests = [
   "crates/cards/tests/rules/most_played_rest.rs::as_the_last_one_exiled",
   "crates/cards/tests/rules/new_games.rs::karn_liberated",
   "crates/cards/tests/rules/newer.rs::assimilated_with_this",
+  "crates/cards/tests/rules/tokens_that_know.rs::a_token_knows_the_exiled_card",
+  "crates/cards/tests/rules/tokens_that_know.rs::an_ability_it_gains_knows_the_card",
   "crates/cards/tests/rules/triggers.rs::exiled_until_it_leaves",
   "crates/cards/tests/rules/triggers.rs::leaving_before_the_first_ability_resolves",
   "python/tests/test_rules_statics_last.py::test_as_much_as_was_exiled",
@@ -369,6 +374,7 @@ tests = [
   "crates/cards/tests/rules/reviewed_instances.rs::gift_given",
   "crates/cards/tests/rules/reviewed_instances.rs::squad_given_twice",
   "crates/cards/tests/rules/second_look.rs::linked_abilities_of_two_others",
+  "crates/cards/tests/rules/tokens_that_know.rs::a_token_knows_the_exiled_card",
 ]
 examples = [
   { hash = "dcf5e5d32835", tests = ["crates/cards/tests/rules/examples.rs::abilities_gained_together_are_linked"] },
