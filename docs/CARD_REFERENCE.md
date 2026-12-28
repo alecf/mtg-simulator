@@ -118,6 +118,7 @@ The general categories of abilities. [CR 113.3]
 | `LoyaltyTwice([Filter])` | "You may activate the loyalty abilities of [what] twice each turn rather than only once." [CR 606.3] |
 | `LoyaltyMore(what: [Filter], n: number)` | "You may activate [its] loyalty abilities [n] more times this turn". [CR 606.3] |
 | `MoreActivations(what: [Filter], word: Keyword, n?: number)` | "Creatures you control can boast twice during each of your turns rather than once": you can activate abilities of `what` with this word [n] more times each turn. [CR 602.5b] |
+| `MoreCopies` | "If you would copy a spell one or more times, instead copy it that many times plus an additional time. You may choose new targets for the additional copy." [CR 707.10, 614.1a] |
 | `MayPayToActivate(of: Affected, cost: [Cost], only_if?: Condition or None)` | "You may pay [cost] rather than pay the equip cost of [an ability you activate]". What else belongs to cycling, that the card is discarded, stays. "The first equip ability you activate each turn" is asked in `only_if`. [CR 118.9, 602.2b] |
 | `KeepsMana(who: Ref, kinds?: [ManaType], becomes?: ManaType or None)` | "You don't lose unspent [green] mana as steps and phases end", or with `becomes`, "if you would lose unspent mana, that mana becomes colorless instead". [CR 106.4, 500.5]<br>`kinds`: Any, if it names none. |
 | `MayPayFor(who: Ref, what?: [Filter], from?: [Zone], cost: [Cost], once?: true or false, any_turn?: true or false)` | "[who] may pay [cost] rather than pay the mana cost for [what] spells they cast [from there]". Without paying is `[]`. `This` in the cost is the spell. [CR 118.9]<br>`once`: "Once during each of your turns, you may", used up by a spell cast for this cost.<br>`any_turn`: Together with `once`: "once each turn", whoever's it is. |
@@ -445,12 +446,14 @@ A quality an object or player may have. A list means all of them.  Objects are l
 | `Other` | "Another": anything but the source. |
 | `MadeFor(Ref)` | A token that was created "for each" of these players this turn: the one that is for them. [CR 702.141a] |
 | `AttachedTo([Filter])` | Attached to something like this. [CR 303.4b] |
+| `Emblem` | "An emblem". [CR 114.1] |
 | `Among(Ref)` | One of these. "Any other target" is `Not(Among(Target(0)))`. |
 | `Not(Filter)` |  |
+| `Where(Condition)` | Something for which this holds, where it is `Slot("candidate")` itself: whatever nothing else here can say. "That doesn't have the same name as another permanent." |
 | `OneOf([Filter])` |  |
 | `AllOf([Filter])` | Within `OneOf` or `Not`: all of these. |
 
-See [Ability](#ability), [Act](#act), [CardType](#cardtype), [Cmp](#cmp), [Color](#color), [Designation](#designation), [During](#during), [Expansion](#expansion), [Keyword](#keyword), [ManaType](#manatype), [Party](#party), [Ref](#ref), [StickerKind](#stickerkind), [Supertype](#supertype), [Title](#title), [Value](#value), [When](#when), [Zone](#zone).
+See [Ability](#ability), [Act](#act), [CardType](#cardtype), [Cmp](#cmp), [Color](#color), [Condition](#condition), [Designation](#designation), [During](#during), [Expansion](#expansion), [Keyword](#keyword), [ManaType](#manatype), [Party](#party), [Ref](#ref), [StickerKind](#stickerkind), [Supertype](#supertype), [Title](#title), [Value](#value), [When](#when), [Zone](#zone).
 
 ## Cost
 
@@ -1069,6 +1072,7 @@ A trigger event. Filters are matched with the ability's controller as "you". Wha
 | `PlaysLand(who?: Ref, what?: [Filter], from?: [Zone])` | "Whenever [who] plays [a land that is what]". Together with `Casts` that is "plays a card". [CR 305.1, 601.1a]<br>`from`: From one of these zones, or from any if it is left out. |
 | `State(Condition)` | A state trigger. [CR 603.8, 704.1a] |
 | `Triggers(When)` | "Whenever [event] causes a triggered ability to trigger". [CR 603.3b] |
+| `TriggersOwn(When)` | "Whenever a creature [entering] causes a triggered ability of that creature to trigger". `Triggering` is that ability. [CR 603.3b] |
 
 See [Act](#act), [Condition](#condition), [Filter](#filter), [Keyword](#keyword), [ManaType](#manatype), [PlanarFace](#planarface), [Ref](#ref), [Step](#step), [StickerKind](#stickerkind), [Title](#title), [Zone](#zone).
 
@@ -1092,6 +1096,7 @@ The spells or abilities that something is about. The player casting or activatin
 | `Spells(cast_by?: Ref or None, what?: [Filter], from?: [Zone], paid?: Slot or None)` | "[what] spells [cast_by] casts", or anybody. Targets are asked about with `Filter::Targets`.<br>`from`: "Cast from graveyards or from exile": from any zone if it doesn't say.<br>`paid`: "Flashback costs", "blitz costs": spells for which the cost with this name is paid. |
 | `Next(like?: [Filter])` | The spell that `Effect::NextSpell` is about: any that it could be, until one has been cast. [CR 611.2f]<br>`like`: The effect's own `what`, filled in when it begins. |
 | `Abilities(activated_by?: Ref or None, of?: [Filter], mana?: true or false, loyalty?: true or false, word?: Keyword or None, targets?: [Filter])` | "Activated abilities of [of] that [activated_by] activates", of anything if `of` is empty.<br>`mana`: False if it says "unless they're mana abilities".<br>`loyalty`: Only loyalty abilities.<br>`word`: "Cycling abilities", "equip costs". [CR 702.29f]<br>`targets`: "That target [this]": one of its targets is like this. Only for what they cost. |
+| `OwnGiven` | "Those abilities": the activated ones that this has given itself. [CR 613.1f] |
 | `Special(of: SpecialCost, by?: Ref or None, what?: [Filter])` | "Unlock costs you pay", "plotting cards from your hand". Only for what they cost. [CR 116.2k, 116.2m, 118.7] |
 
 See [Filter](#filter), [Keyword](#keyword), [Ref](#ref), [SpecialCost](#specialcost), [Zone](#zone).
@@ -1181,6 +1186,7 @@ See [Affected](#affected), [Condition](#condition), [Cost](#cost).
 | `x_as_paid?: true or false` | X stays what it was before the cost was paid: "for each counter removed this way", if all of them are removed. [CR 602.2b] |
 | `opponent?: Slot or None` | "An opponent", chosen as it is activated, and referred to as this slot. |
 | `costs?: [CostChange]` | "This ability costs {1} less to activate for each [thing]", in whatever zone it works. They can ask about its targets. [CR 601.2f, 602.2b] |
+| `only_mana?: Slot or None` | "Spend only mana of the chosen color to activate this ability": the color with this name. Without one it can't be paid for. [CR 602.1b, 607.2d] |
 
 See [Body](#body), [Condition](#condition), [Cost](#cost), [CostChange](#costchange), [Value](#value), [Zone](#zone).
 
@@ -1252,7 +1258,7 @@ One instruction of a spell or ability. `who` is a set of players, `what` a set o
 | `Subgame(winners: Slot)` | "Players play a Magic subgame, using their libraries as their decks." Who wins it is put in the slot. [CR 730.1] |
 | `EndTurn` | "End the turn", or "end the combat phase". [CR 725.1, 725.2] |
 | `EndCombatPhase` |  |
-| `ControlNextTurn(who: Ref)` | "You control [who] during that player's next turn." [CR 724.1] |
+| `ControlNextTurn(who: Ref, extra?: true or false)` | "You control [who] during that player's next turn." [CR 724.1]<br>`extra`: "After that turn, that player takes an extra turn." [CR 500.7] |
 | `Venture(into?: Subtype or None)` | "Venture into the dungeon", or "into [type]". [CR 701.49] |
 | `BecomeTime(TimeOfDay)` | "It becomes night." [CR 732.1] |
 | `Flip(Ref)` | "Flip [this]." [CR 710.4] |
@@ -1646,7 +1652,7 @@ What happens to an event that would happen.
 | `Transformed` | It enters transformed, if it is a nonmodal double-faced card. [CR 616.1d, 702.145b] |
 | `Counters(kind: CounterKind, count?: Value)` | It enters, or is turned face up, with these counters. [CR 122.6] |
 | `Under(Ref)` | It enters under the control of this player. |
-| `CopyOf(of: Ref, except?: [Except], then?: Effects)` | It enters as a copy of this. If there is nothing to copy, nothing changes. [CR 707.5]<br>`then`: "When you do", or what else happens after it has entered, unless it became a copy of something else after that. [CR 603.11, 707.9g] |
+| `CopyOf(of: Ref, except?: [Except], then?: Effects, until?: Until)` | It enters as a copy of this. If there is nothing to copy, nothing changes. [CR 707.5]<br>`then`: "When you do", or what else happens after it has entered, unless it became a copy of something else after that. [CR 603.11, 707.9g]<br>`until`: "Until end of turn": how long it is one. [CR 611.2, 707.4] |
 | `Being([Modify])` | It is this as well: a part of its copiable values. [CR 208.2b, 707.2] |
 | `Gains([Modify])` | Another permanent says that it is or has this as well, as long as it is there: that isn't copied. [CR 611.2e, 707.2] |
 | `Joins(InCombat)` | It enters attacking or blocking as well, unless something else says how. [CR 508.4e] |
@@ -1659,7 +1665,7 @@ What happens to an event that would happen.
 | `ManaOf(of: Palette, count?: Value or None)` | "[of] instead of any other type", the first type if there are several, and "[count] mana" if it says so. [CR 106.12b] |
 | `First(Effects)` | Do this before it happens: "as [this] enters, ...". `Effect::Change` in it is about the event, and `Effect::Link` remembers something for the abilities of what enters. [CR 614.12a] |
 
-See [Except](#except), [InCombat](#incombat), [Modify](#modify), [Palette](#palette), [Predefined](#predefined), [Ref](#ref), [Token](#token), [TokenDef](#tokendef), [Value](#value), [Zone](#zone).
+See [Except](#except), [InCombat](#incombat), [Modify](#modify), [Palette](#palette), [Predefined](#predefined), [Ref](#ref), [Token](#token), [TokenDef](#tokendef), [Until](#until), [Value](#value), [Zone](#zone).
 
 ## Next
 
@@ -1931,6 +1937,7 @@ What comes after "except" when something is copied. It becomes part of what copi
 | `Loyalty(Value)` | "Its starting loyalty is 1". [CR 306.5b, 707.9b] |
 | `Is([Modify])` | "It's 7/7", "it's an artifact in addition to its other types", "it has haste". [CR 707.9a, 707.9b] |
 | `ThisAbility` | "It has this ability": the one that is resolving. [CR 707.9a] |
+| `OtherAbilities` | "It has [this]'s other abilities": what it has printed besides the one that makes it a copy. Only for something that enters as a copy. [CR 707.9a] |
 | `NoManaCost` | "It has no mana cost". [CR 707.9b] |
 | `KeepsColor` | "It doesn't copy that creature's color", but keeps its own. [CR 707.9c] |
 | `Counters(kind: CounterKind, count?: Value)` | "It enters with [count] additional [kind] counters on it." Only for something that enters as a copy. [CR 707.9e] |

@@ -302,6 +302,7 @@ impl Game {
         self.in_control = self.in_control.filter(|(by, _)| *by != p);
         self.controls_no_other_turn(p);
         self.to_control.retain(|(who, by, _)| *by != p && *who != p);
+        self.afterwards.retain(|who| *who != p);
         self.triggered.retain(|t| t.controller != p); // [CR 800.4d]
         self.titles.retain(|_, who| *who != p);
         gone
