@@ -3,7 +3,11 @@
 
 use Step::*;
 use mtg_cards::scenario::*;
-use mtg_engine::{decision::{Choice, Reason}, event::Event, types::CardType};
+use mtg_engine::{
+    decision::{Choice, Reason},
+    event::Event,
+    types::CardType,
+};
 
 const CARDS: &str = r#"[
   (name: "Bear", types: [Creature], power: 2, toughness: 2),
@@ -104,7 +108,8 @@ fn tokens_as_large_as_each_hand() {
     let mut s = s.start(A, PrecombatMain);
     s.cast(A, "Hands").resolve();
     for (p, power) in [(A, 1), (B, 3)] {
-        let own = s.game.battlefield().iter().find(|o| s.game.object(**o).unwrap().controller == Some(p));
+        let own =
+            s.game.battlefield().iter().find(|o| s.game.object(**o).unwrap().controller == Some(p));
         assert_eq!(s.game.chars(*own.unwrap()).power, Some(power), "{p:?}");
     }
 }
@@ -114,7 +119,8 @@ fn as_many_tokens_as_each_has_forests() {
     let s = scene().battlefield(A, "2 Forest; Watch").battlefield(B, "3 Forest");
     let mut s = s.hand(A, "Weeds").start(A, PrecombatMain);
     s.cast(A, "Weeds").resolve().resolve();
-    let cats = [A, B].map(|p| s.names(p, Zone::Battlefield).iter().filter(|n| *n == "Cat Token").count());
+    let cats =
+        [A, B].map(|p| s.names(p, Zone::Battlefield).iter().filter(|n| *n == "Cat Token").count());
     assert_eq!((cats, s.life(A), s.stack().len()), ([2, 3], 21, 0));
 }
 // For each of them it is the player whom that one attacks. [CR 508.5a, 611.2d]
@@ -148,7 +154,10 @@ fn the_first_equip_ability_for_nothing() {
     let s = scene().battlefield(A, "Bear; Sword; Forge").start(A, PrecombatMain);
     let mut s = s;
     s.activate("Sword").target(&["Bear"]).resolve();
-    assert_eq!(s.game.object(s.permanent("Sword")).unwrap().attached, Some(s.permanent("Bear").into()));
+    assert_eq!(
+        s.game.object(s.permanent("Sword")).unwrap().attached,
+        Some(s.permanent("Bear").into())
+    );
     assert!(!s.can_activate("Sword"));
     // With enough mana, there is a choice, and only for the first.
     let s = scene().battlefield(A, "Bear; Sword; Forge; 6 Forest");
@@ -185,7 +194,8 @@ fn any_mana_for_what_is_cast_like_this() {
     assert!(!s.offers("Red Spell"));
     s.cast(A, "Any Such").resolve();
     let exiled = s.find(Zone::Exile, A, "Red Spell");
-    let all: Vec<_> = s.options().into_iter().filter(|c| matches!(c, Choice::Cast { .. })).collect();
+    let all: Vec<_> =
+        s.options().into_iter().filter(|c| matches!(c, Choice::Cast { .. })).collect();
     assert_eq!(all.len(), 1, "{all:?} {exiled:?}");
     s.choose(all[0]).pay().resolve();
     assert_eq!(s.life(A), 23);
