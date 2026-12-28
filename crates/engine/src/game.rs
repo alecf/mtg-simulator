@@ -586,6 +586,7 @@ impl Game {
                     hurt: 0,
                     hurt_by: Default::default(),
                     life_lost: 0,
+                    would_draw: None,
                     drawn_in_step: 0,
                     discarded: false,
                     flipped: false,
