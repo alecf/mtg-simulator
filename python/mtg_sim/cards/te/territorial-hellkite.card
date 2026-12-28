@@ -1,0 +1,16 @@
+// Territorial Hellkite | a03a4064
+// untested: whom it has to attack needs a third player: test_rules_engine4_1
+(name: "Territorial Hellkite", mana_cost: "{2}{R}{R}", types: [Creature], subtypes: ["Dragon"], power: 6, toughness: 5, abilities: [Keyword(Flying), Keyword(Haste), Triggered(when: Step(step: BeginCombat, whose: You), body: (effects: [Choose(from: [Opponent, Not(AttackedLastCombat(This))], random: true, slot: "player"), If(cond: Exists([Player, Among(Slot("player"))]), then: [Rules(rules: [Must(what: Attack(what: [Among(This)], whom: Some(Slot("player"))))], until: EndOfCombat)], or_else: [Tap(This)])]))])
+
+- every other turn against one opponent
+me: Territorial Hellkite
+attack Territorial Hellkite
+= opp life 14
+to opp main
+to my main2
+= opp life 14
+= Territorial Hellkite tapped
+to opp main
+to my main
+attack Territorial Hellkite
+= opp life 8

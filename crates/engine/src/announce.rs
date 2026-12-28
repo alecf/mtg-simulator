@@ -5,8 +5,8 @@ use crate::{
     actions::Act,
     card::{
         Ability, Activated, Adjust, Affected, Body, Cant, Cmp, Condition, Cost, Effect, Filter,
-        HasteUse, Instead, Keyword, Modify, OtherNumber, Palette, Payment, Pick, PowerUse, Ref, Slot,
-        Spending, Stat, Target, Until, Value, When, Would,
+        HasteUse, Instead, Keyword, Modify, OtherNumber, Palette, Payment, Pick, PowerUse, Ref,
+        Slot, Spending, Stat, Target, Until, Value, When, Would,
     },
     decision::{Answer, Choice, Decision, Form, Kind, Reason},
     eval::{Paying, Producers, Scope},
@@ -200,6 +200,10 @@ pub struct Pay {
 impl Pay {
     pub(crate) fn player(&self) -> PlayerId {
         self.player
+    }
+    /// See `Game::at_work`.
+    pub(crate) fn for_whom(&self) -> (Option<ObjId>, PlayerId) {
+        (Some(self.scope.source), self.scope.you)
     }
     /// Numbers that something done as a cost has found out.
     pub(crate) fn found(&mut self, numbers: BTreeMap<Slot, i32>) {
@@ -1892,7 +1896,6 @@ impl Game {
                 // How things are once it has been cast. [CR 601.2i]
                 if let What::Cast { .. } = f.what {
                     let noted = self.chars(obj).abilities.iter().filter_map(|a| match a {
-
                         Ability::NotesAsCast { name, only_if } if self.holds(only_if, &scope) => {
                             Some((crate::eval::noted_as_cast(name), 1))
                         }
@@ -3027,10 +3030,7 @@ impl Game {
                         self.frames.push(Frame::Run(Box::new(Run::afterwards(scope, does))));
                         return;
                     }
-                    Cost::OneOf(_)
-                    | Cost::CollectEvidence(_)
-                    | Cost::Forage
-                    | Cost::Echo(_) => {
+                    Cost::OneOf(_) | Cost::CollectEvidence(_) | Cost::Forage | Cost::Echo(_) => {
                         unreachable!("settled when it was announced")
                     }
                     // It was seen to as X was chosen.
@@ -3472,8 +3472,7 @@ impl Game {
         // Whoever activates it. [CR 602.2]
         let this = from.contains(&Filter::This).then_some(s.source);
         let this = this.filter(|o| {
-            self.present(*o)
-                .is_some_and(|o| o.zone == Zone::Battlefield && o.controller != Some(p))
+            self.present(*o).is_some_and(|o| o.zone == Zone::Battlefield && o.controller != Some(p))
         });
         let all = self.controlled_by(p).chain(this).chain(exiled.iter().copied());
         all.filter(|o| self.has_qualities((*o).into(), from, s)).collect()
@@ -4013,7 +4012,8 @@ impl Game {
             return None;
         }
         let id = a.cost.contains(&Cost::Tap).then_some(obj);
-        let mut made = self.mana_of(&a.body.effects, p, &Scope::new(obj, p), known)?;
+        let s = self.as_if_paid(&a.cost, Scope::new(obj, p));
+        let mut made = self.mana_of(&a.body.effects, p, &s, known)?;
         if let Some(obj) = id {
             if self.may_change_mana() {
                 let times = self.times_as_much(p, obj, made.len())?;
@@ -4065,6 +4065,12 @@ impl Game {
                 Effect::If { cond, then, or_else } if is_steady_condition(cond) => {
                     let does = if self.holds(cond, s) { then } else { or_else };
                     out.extend(self.mana_of(does, p, s, known)?);
+                }
+                // "You may add an additional {U}": as much as it can be.
+                Effect::May { who, then, or_else }
+                    if or_else.is_empty() && self.ref_players(who, s) == [p] =>
+                {
+                    out.extend(self.mana_of(then, p, s, known)?);
                 }
                 // What somebody else gets.
                 Effect::AddMana(_) | Effect::AddManaTo { .. } => {}
@@ -4406,7 +4412,7 @@ fn is_steady_filter(f: &Filter) -> bool {
 fn is_steady_condition(c: &Condition) -> bool {
     match c {
         Condition::Exists(what) => what.iter().all(is_steady_filter),
-        Condition::Is(Ref::This, what) => what.iter().all(is_steady_filter),
+        Condition::Is(Ref::This | Ref::Triggering, what) => what.iter().all(is_steady_filter),
         Condition::Is(Ref::All(from), what) => from.iter().chain(what).all(is_steady_filter),
         Condition::Compare(a, _, b) => is_steady(a) && is_steady(b),
         Condition::Not(c) => is_steady_condition(c),

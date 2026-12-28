@@ -1,0 +1,19 @@
+// Genesis of the Daleks | d678a100
+(name: "Genesis of the Daleks", mana_cost: "{4}{B}{B}", types: [Enchantment], subtypes: ["Saga"], abilities: [Named(word: Chapter, n: N(1), ability: Spell(effects: [Create(count: Counters("lore", This), token: New(colors: [Black], types: [Artifact, Creature], subtypes: ["Dalek"], power: N(3), toughness: N(3), abilities: [Keyword(Menace)]))])), Named(word: Chapter, n: N(2), ability: Spell(effects: [Create(count: Counters("lore", This), token: New(colors: [Black], types: [Artifact, Creature], subtypes: ["Dalek"], power: N(3), toughness: N(3), abilities: [Keyword(Menace)]))])), Named(word: Chapter, n: N(3), ability: Spell(effects: [Create(count: Counters("lore", This), token: New(colors: [Black], types: [Artifact, Creature], subtypes: ["Dalek"], power: N(3), toughness: N(3), abilities: [Keyword(Menace)]))])), Named(word: Chapter, n: N(4), ability: Spell(targets: [(what: [Opponent])], effects: [VillainousChoice(who: Target(0), slot: "they", options: [[Destroy(All([Type(Creature), Subtype("Dalek")])), LoseLife(who: Opponents, amount: TotalOf(stat: Power, when: Moves(what: [Type(Creature), Subtype("Dalek")], from: Battlefield, to: Graveyard)))], [Destroy(All([Type(Creature), Not(Subtype("Dalek"))]))]])]))])
+
+- one for each counter
+me hand: Genesis of the Daleks
+cast Genesis of the Daleks
+= me count Dalek 1
+to opp main
+to my main
+= me count Dalek 3
+= Dalek 3/3
+= Dalek has menace
+
+- the Daleks die
+me: Genesis of the Daleks (lore 3); Hill Giant; 2 Memnite
+start: opp end
+to my main -> opp; 1
+= opp life 20
+= me board 2 Memnite; Hill Giant

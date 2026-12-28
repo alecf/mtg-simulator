@@ -1,0 +1,41 @@
+// Guardian Beast | 1fab0aed
+// parts: 3
+(name: "Guardian Beast", mana_cost: "{3}{B}", types: [Creature], subtypes: ["Beast"], power: 2, toughness: 4, abilities: [Static(what: [Type(Artifact), Not(Type(Creature)), ControlledBy(You)], only_if: Is(This, [Untapped]), does: [Gain([Keyword(Indestructible)])]), Cant(what: BeAttached(what: [Subtype("Aura")], to: [Type(Artifact), Not(Type(Creature)), ControlledBy(You)], spares: [Subtype("Aura")]), only_if: Is(This, [Untapped])), Cant(what: GainControl(who: Those(Players, [Player, Not(Among(You))]), what: [Type(Artifact), Not(Type(Creature)), ControlledBy(You)]), only_if: Is(This, [Untapped]))])
+
+- while it is untapped
+me: Guardian Beast; Sol Ring; Memnite
+opp hand: Shatter; Hijack; Steal Artifact
+start: opp main
+opp cast Shatter -> Sol Ring
+= me board Guardian Beast; Sol Ring; Memnite
+= Sol Ring has indestructible
+= Memnite lacks indestructible
+opp cast Hijack -> Sol Ring
+= me board Guardian Beast; Sol Ring; Memnite
+
+- an Aura can't be put onto it
+me: Guardian Beast; Sol Ring; Memnite
+opp hand: Steal Artifact
+start: opp main
+opp cast Steal Artifact -> Sol Ring
+= me board Guardian Beast; Sol Ring; Memnite
+= opp graveyard Steal Artifact
+
+- once it is tapped
+me: Guardian Beast (tapped); Sol Ring; Mind Stone; Mox Pearl; Mox Jet
+opp hand: Steal Artifact; Hijack; Shatter
+start: opp main
+opp cast Steal Artifact -> Sol Ring
+= me board Guardian Beast; Mind Stone; Mox Pearl; Mox Jet
+opp cast Hijack -> Mind Stone
+= me board Guardian Beast; Mox Pearl; Mox Jet
+opp cast Shatter -> Mox Pearl
+= me board Guardian Beast; Mox Jet
+
+- an Aura that is there already stays
+me: Guardian Beast (tapped); Sol Ring
+opp: Power Artifact (on Sol Ring)
+to opp main
+to my main
+= Guardian Beast untapped
+= opp board Power Artifact

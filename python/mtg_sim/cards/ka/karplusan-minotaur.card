@@ -1,0 +1,18 @@
+// Karplusan Minotaur | 712017f9
+// untested: who chooses the target of a lost flip, and how often: test_rules_engine4_1
+(name: "Karplusan Minotaur", mana_cost: "{2}{R}{R}", types: [Creature], subtypes: ["Minotaur", "Warrior"], power: 3, toughness: 3, abilities: [Named(word: CumulativeUpkeep, cost: [Do(does: [FlipCoin(slot: "flip")])]), Triggered(when: Flips(who: You, won: true), body: (targets: [(what: [AnyTarget])], effects: [Damage(to: Target(0), amount: N(1))])), Triggered(when: Flips(who: You, won: false), body: (targets: [(what: [AnyTarget], by: Opponents)], effects: [Damage(to: Target(0), amount: N(1))]))])
+
+- two coins for two age counters
+me: Karplusan Minotaur (age 1)
+start: opp end
+to my main -> yes
+= Karplusan Minotaur age 2
+= me board Karplusan Minotaur
+
+- not paid
+me: Karplusan Minotaur
+start: opp end
+to my main -> no
+= me board none
+= me life 20
+= opp life 20

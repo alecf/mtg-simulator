@@ -1,0 +1,9 @@
+// Thick-Skinned Goblin | 22d3f17c
+(name: "Thick-Skinned Goblin", mana_cost: "{1}{R}", types: [Creature], subtypes: ["Goblin", "Shaman"], power: 2, toughness: 1, abilities: [MayPayEcho(of: [ControlledBy(You)], cost: [Mana("{0}")]), Activated(cost: [Mana("{R}")], body: (effects: [Lasting(what: This, does: [Gain([Named(word: Protection, what: [Color(Red)])])])]))])
+
+- echo for nothing
+me: Thick-Skinned Goblin; Goblin Patrol (sick)
+me lands: none
+start: my upkeep
+to my main -> yes
+= me board Thick-Skinned Goblin; Goblin Patrol

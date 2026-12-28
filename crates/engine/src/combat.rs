@@ -384,7 +384,15 @@ impl Game {
                 let answer = self.answer.take();
                 self.frames.push(Frame::Attack(Declare::Choose));
                 let Some(answer) = answer else {
-                    let kind = Kind::Attack(self.attacks());
+                    let could = self.attacks();
+                    if self.notes_starts {
+                        let mut all = could.pairs.iter().map(|p| p.0).collect::<Vec<_>>();
+                        all.append(&mut self.turn.could_attack);
+                        all.sort();
+                        all.dedup();
+                        self.turn.could_attack = all;
+                    }
+                    let kind = Kind::Attack(could);
                     return self.ask(active, Reason::Attackers, kind);
                 };
                 let Answer::Attack(chosen) = answer else { unreachable!() };
@@ -1116,11 +1124,23 @@ impl Game {
             }
         }
         let c = self.chars(o);
-        let enough = if rank == 0 { c.toughness } else { c.loyalty };
         if rank == 0 {
-            there += self.obj(o).damage;
+            return self.lethal_to(o).saturating_sub(there + self.obj(o).damage);
         }
-        (enough.unwrap_or(0).max(0) as u32).saturating_sub(there)
+        (c.loyalty.unwrap_or(0).max(0) as u32).saturating_sub(there)
+    }
+    /// How much damage in all is lethal to a creature: its toughness, unless something says that its
+    /// power counts instead. No damage at all never is. [CR 120.4a, 510.1c, 704.5g]
+    pub(crate) fn lethal_to(&self, o: ObjId) -> u32 {
+        let by_power = self.working(&[Has::LethalByPower]).any(|w| match w.ability {
+            Ability::LethalByPower(what) => self.is_like(o, what, &w.scope()),
+            _ => false,
+        });
+        let c = self.chars(o);
+        if by_power {
+            return c.power.unwrap_or(0).max(1) as u32;
+        }
+        c.toughness.unwrap_or(0).max(0) as u32
     }
     /// The limits on how this creature's damage is divided. The damage of all of them together
     /// has to be lethal, not that of each, so it can leave some to others. [CR 510.1e, 702.19b]

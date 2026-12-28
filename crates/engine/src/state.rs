@@ -1201,6 +1201,9 @@ pub struct Turn {
     /// How things were as the turn began, if a card asks.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) began: Option<Arc<crate::past::Began>>,
+    /// What could have been declared as an attacker, if a card asks.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) could_attack: Vec<ObjId>,
     /// Which attackers and blockers were in combat with each other as one of them left the
     /// battlefield this turn. [CR 608.2h]
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -1293,6 +1296,7 @@ impl Turn {
             fell_alone: vec![],
             falling: Fallen::default(),
             began: None,
+            could_attack: vec![],
             attacked: vec![],
             fought: false,
             struck: None,

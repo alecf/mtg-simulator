@@ -31,8 +31,8 @@ kinds! {
     AfterRoll AlsoDraws AlsoUntaps AnyMana AsCast AssignsAsUnblocked AsThoughFlash AsThoughHaste AsThoughOwn AsThoughUnused
     AttackAsThough
     AttackCost BlankIsChaos BlockAsThough BlockCost Cant ChoosesCombat ControlPlayers CostChange DamageAsThough Defines HandSize
-    KeepsMana Keyword Landwalk LifeFor LoyaltyAsInstant LoyaltyMore LoyaltyTwice MayAsAttacks MayPayEcho MayPayFor MayPayToActivate MayPlay MayPlayFrom MayStayTapped MoreActivations MoreBlocks MoreCopies MoreLands MoreVotes Must
-    PlayersHave Replace RevealsFirstDrawn Shows SpecialFrom Static StrongerFor TargetAsThough Triggered
+    KeepsMana Keyword Landwalk LethalByPower LifeFor LoyaltyAsInstant LoyaltyMore LoyaltyTwice MayAsAttacks MayPayEcho MayPayFor MayPayToActivate MayPlay MayPlayFrom MayStayTapped MoreActivations MoreBlocks MoreCopies MoreLands MoreVotes Must
+    PlayersHave Replace RevealsDrawn RevealsFirstDrawn Shows SpecialFrom Static StrongerFor TargetAsThough Triggered
     TriggersAgain UsesToughness
 }
 

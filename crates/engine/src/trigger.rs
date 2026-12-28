@@ -45,7 +45,8 @@ impl When {
             }
             When::Attacks { .. } | When::AttacksWith { .. } => matches!(e, Event::Attack { .. }),
             When::GainsLife { .. } => matches!(e, Event::GainLife { .. }),
-            When::Draws { .. } => matches!(e, Event::Draw { .. }),
+            When::Draws { what, .. } if what.is_empty() => matches!(e, Event::Draw { .. }),
+            When::Draws { .. } => matches!(e, Event::Move(_)),
             When::Discards { .. } | When::Mills { .. } | When::Sacrifices { .. } => {
                 matches!(e, Event::Move(_))
             }
@@ -973,7 +974,13 @@ impl Game {
                 out.push(Cause { player: Some(*from), ..object(*obj) });
             }
             // [CR 708.8]
-            (When::TurnedFaceUp { what }, Event::TurnFaceUp { obj, .. }) if is(*obj, what) => {
+            (When::TurnedFaceUp { what, who }, Event::TurnFaceUp { obj, .. })
+                if is(*obj, what)
+                    && who.as_ref().is_none_or(|r| {
+                        let by = self.at_work().map(|w| w.1).or(self.obj(*obj).controller);
+                        by.is_some_and(|p| self.ref_players(r, s).contains(&p))
+                    }) =>
+            {
                 out.push(object(*obj));
             }
             // [CR 702.140d]
@@ -1216,14 +1223,26 @@ impl Game {
                 }
             }
             (When::LosesLife { paid: true, .. }, Event::LoseLife { paid: false, .. }) => {}
-            (When::GainsLife { who }, Event::GainLife { player, amount, .. })
+            (When::GainsLife { by: Some(by), .. }, Event::GainLife { .. })
+                if !self.at_work().is_some_and(|w| w.0.is_some_and(|o| is(o, by))) => {}
+            (When::GainsLife { who, .. }, Event::GainLife { player, amount, .. })
             | (When::LosesLife { who, .. }, Event::LoseLife { player, amount, .. }) => {
                 if self.ref_players(who, s).contains(player) {
                     let amount = *amount as i32;
                     out.push(Cause { player: Some(*player), amount, ..Cause::default() });
                 }
             }
-            (When::Draws { who, but_first, only_first }, Event::Draw { player }) => {
+            (When::Draws { who, what, .. }, Event::Move(m)) if !what.is_empty() => {
+                let card = m.became.filter(|o| m.cause == MoveCause::Draw && is(*o, what));
+                let owner = self.obj(m.obj).owner;
+                if card.is_some() && self.ref_players(who, s).contains(&owner) {
+                    let objects = card.into_iter().collect();
+                    out.push(Cause { objects, player: Some(owner), ..Cause::default() });
+                }
+            }
+            (When::Draws { who, but_first, only_first, what }, Event::Draw { player })
+                if what.is_empty() =>
+            {
                 // It has been counted already.
                 let first = self.turn.step == Step::Draw
                     && self.is_active(*player)
@@ -1310,28 +1329,49 @@ impl Game {
     /// State triggers. Not again while one is waiting or on the stack. [CR 603.8]
     fn notice_states(&mut self, sources: &[ObjId], before: &Before) {
         for &source in sources {
-            let waits = |(_, a): (usize, &Arc<Triggered>)| matches!(a.when, When::State(_));
+            let waits = |(_, a): (usize, &Arc<Triggered>)| {
+                matches!(a.when, When::State(_) | When::StateOf(_))
+            };
             if !self.chars(source).triggered().any(waits) {
                 continue;
             }
             let chars = self.chars_arc(source);
             let which = |i| chars.ability_id(i);
             for (index, a) in chars.triggered() {
-                let When::State(condition) = &a.when else { continue };
-                let same = |x: &StackAbility| x.source == source && x.index == Some(which(index));
-                let on_stack = self.stack.iter().any(|o| match &self.obj(*o).kind {
-                    ObjKind::Ability(x) => same(x),
-                    _ => false,
-                });
                 let o = self.obj(source);
+                if !o.works_in(a.zone) {
+                    continue;
+                }
                 let controller = o.controller.unwrap_or(o.owner);
-                if o.works_in(a.zone)
-                    && !on_stack
-                    && !self.triggered.iter().any(|p| same(&p.ability))
-                    && self.holds(condition, &Scope::new(source, controller).given(which(index)))
-                {
+                let s = Scope::new(source, controller).given(which(index));
+                // Each of these states for itself.
+                let states: Vec<Vec<ObjId>> = match &a.when {
+                    When::State(condition) if self.holds(condition, &s) => vec![vec![]],
+                    When::StateOf(what) => {
+                        let all = self.find(what, &s).into_iter();
+                        all.filter_map(Entity::object).map(|o| vec![o]).collect()
+                    }
+                    _ => continue,
+                };
+                let same = |x: &StackAbility, c: Option<&Cause>, of: &[ObjId]| {
+                    x.source == source
+                        && x.index == Some(which(index))
+                        && c.map_or(&[][..], |c| &c.objects) == of
+                };
+                let there = |of: &Vec<ObjId>| {
+                    let on_stack = self.stack.iter().map(|o| self.obj(*o)).any(|o| match &o.kind {
+                        ObjKind::Ability(x) => {
+                            same(x, o.announced.as_ref().and_then(|a| a.cause.as_ref()), of)
+                        }
+                        _ => false,
+                    });
+                    on_stack || self.triggered.iter().any(|p| same(&p.ability, Some(&p.cause), of))
+                };
+                let new: Vec<_> = states.into_iter().filter(|of| !there(of)).collect();
+                for objects in new {
                     let ability = StackAbility::triggered(source, a, Some(which(index)));
-                    let p = Pending::new(controller, ability, Cause::default());
+                    let cause = Cause { objects, ..Cause::default() };
+                    let p = Pending::new(controller, ability, cause);
                     // [CR 603.2d]
                     for _ in 0..=self.additional_times(&[], &p, &[], before, false) {
                         let id = self.new_id();

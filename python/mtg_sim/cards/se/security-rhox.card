@@ -1,0 +1,17 @@
+// Security Rhox | f2e1e3e2
+(name: "Security Rhox", mana_cost: "{2}{R}{G}", types: [Creature], subtypes: ["Rhino", "Warrior"], power: 5, toughness: 4, abilities: [AlternativeCost(cost: [Mana("{R}{G}")], name: "treasured", only_from: [Subtype("Treasure")])])
+
+- with lands it costs all of it
+me: Memnite
+me lands: Forest; Mountain
+me hand: Security Rhox
+= me cant cast Security Rhox
+
+- with two Treasures
+me hand: Strike It Rich; Strike It Rich; Security Rhox
+me lands: 2 Mountain; 2 Forest
+cast Strike It Rich
+cast Strike It Rich
+cast Security Rhox -> alt; red; green
+= me board Security Rhox
+= me untapped 2

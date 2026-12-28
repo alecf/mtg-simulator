@@ -143,13 +143,18 @@ impl When {
         match self {
             When::AnyOf(v) => v.iter().all(When::can_be_past),
             When::Attacks { first, .. } | When::Does { first, .. } => !first,
-            When::Draws { but_first, only_first, .. } => !but_first && !only_first,
+            When::Draws { but_first, only_first, what, .. } => {
+                !but_first && !only_first && what.is_empty()
+            }
             When::Blocks { exactly, .. } | When::BecomesBlocked { exactly, .. } => {
                 exactly.is_none()
             }
             When::Step { .. }
             | When::MainPhase { .. }
             | When::State(_)
+            | When::StateOf(_)
+            | When::GainsLife { by: Some(_), .. }
+            | When::TurnedFaceUp { who: Some(_), .. }
             | When::Triggers(_)
             | When::TriggersOwn(_)
             | When::Room { .. }

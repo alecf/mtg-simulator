@@ -1,0 +1,23 @@
+// Jared Carthalion, True Heir | 18e722c3
+(name: "Jared Carthalion, True Heir", mana_cost: "{R}{G}{W}", supertypes: [Legendary], types: [Creature], subtypes: ["Human", "Warrior"], power: 3, toughness: 3, abilities: [Triggered(when: Moves(what: [This], to: Battlefield), body: (targets: [(what: [Opponent])], effects: [Take(who: Target(0), title: Monarch), Rules(rules: [Cant(what: Take(You, Monarch))])])), Replace(would: Damage(to: [This], whole: true), only_if: Exists([Player, Among(You), Holds(Monarch)]), does: [Prevent(None), Also([PutCounters(kind: "+1/+1", count: Stored("prevented"), on: This)])])])
+
+- they are the monarch for this turn
+me hand: Jared Carthalion, True Heir
+me: Memnite
+me library: 9 Shock
+cast Jared Carthalion, True Heir -> opp
+attack Memnite
+= opp life 19
+to my end
+= me hand none
+to opp end
+resolve
+= opp hand 2 Wastes
+
+- damage becomes counters
+me: Jared Carthalion, True Heir; Throne Warden
+me hand: Shock; Keeper of Keys
+cast Keeper of Keys
+cast Shock -> Jared Carthalion, True Heir
+= Jared Carthalion, True Heir 5/5
+= Jared Carthalion, True Heir damage 0

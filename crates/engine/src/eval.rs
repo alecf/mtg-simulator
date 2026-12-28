@@ -2,7 +2,7 @@
 //! and filters. Nothing here changes anything.
 
 use crate::actions::Act;
-use crate::card::{Body, Cost, Instead, Would};
+use crate::card::{Body, Cost, Instead, Pick, Would};
 use crate::kinds::Has;
 use crate::stickers::StickerKind;
 use crate::view::{AbilityId, Chars, Layout};
@@ -626,9 +626,7 @@ impl Game {
             Value::CommanderColors => self.identity(s.you).map_or(0, |c| c.len() as i32),
             Value::CommanderCasts => self.player(s.you).casts.values().sum::<u32>() as i32,
             Value::CommanderCastsOf(r) => players(r, &|p| p.casts.values().sum::<u32>() as i32),
-            Value::PlayersLost => {
-                self.players.iter().filter(|p| p.lost.is_some()).count() as i32
-            }
+            Value::PlayersLost => self.players.iter().filter(|p| p.lost.is_some()).count() as i32,
             Value::AsTurnBegan(v) => self.as_turn_began().map_or(0, |g| g.value(v, s, it)),
             // [CR 702.45b]
             Value::KeywordNumber(k, r) => objects(r, &|o| {
@@ -1273,16 +1271,29 @@ impl Game {
         let o = self.obj(id);
         let s = Scope::new(id, o.controller.unwrap_or(o.owner));
         let mut out = Producer { makes: EnumSet::EMPTY, from: vec![] };
-        let tapped = c.activated().map(|(_, a)| (&a.body, a.cost.contains(&Cost::Tap)));
-        for (body, taps) in tapped.chain(c.triggered().map(|(_, a)| (&a.body, false))) {
+        let activated = c.activated().map(|(_, a)| (&a.body, &a.cost[..]));
+        for (body, cost) in activated.chain(c.triggered().map(|(_, a)| (&a.body, &[][..]))) {
+            let s = self.as_if_paid(cost, s.clone());
             let (mut one, count) = self.produced_by(body, &s, known);
-            if taps && count > 0 {
+            if cost.contains(&Cost::Tap) && count > 0 {
                 self.replace_what_is_produced(&mut one, id, &s, count, known);
             }
             out.makes.extend(one.makes.iter());
             out.from.extend(one.from);
         }
         out
+    }
+    /// The same scope, with what could be untapped as this cost: "one mana of any type that land
+    /// could produce" is asked before it has been paid. [CR 106.7]
+    pub(crate) fn as_if_paid(&self, cost: &[Cost], mut s: Scope) -> Scope {
+        for c in cost {
+            if let Cost::UntapTapped(Pick { what, slot: Some(slot), .. }) = c {
+                let tapped = |e: &Entity| e.object().is_some_and(|o| self.obj(o).tapped);
+                let all = self.find(what, &s).into_iter().filter(tapped).collect();
+                s.slots.insert(slot.clone(), all);
+            }
+        }
+        s
     }
     /// The effects that say what is produced instead when this is tapped for that much mana. All of
     /// them apply, in any order, and what the last one says is what is produced. [CR 106.7, 106.12b]
@@ -1856,8 +1867,7 @@ impl Game {
                 .any(|o| o != id && self.band(o).contains(&id)),
             Filter::AttackingAlone => {
                 matches!(&self.turn.attackers[..], [only] if only.obj == id)
-                    || self.turn.fell_alone.contains(&id)
-                        && !self.turn.fell_blocking.contains(&id)
+                    || self.turn.fell_alone.contains(&id) && !self.turn.fell_blocking.contains(&id)
             }
             // [CR 506.5]
             Filter::BlockingAlone => {
@@ -1915,6 +1925,7 @@ impl Game {
                     })
             }
             Filter::Attacked => self.turn.attacked.iter().any(|a| a.obj == id),
+            Filter::CouldAttack => self.turn.could_attack.contains(&id),
             Filter::AttackedWhom(r) => {
                 let whom = self.refs(r, s);
                 self.turn.attacked.iter().any(|a| a.obj == id && whom.contains(&a.target))

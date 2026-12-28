@@ -145,6 +145,12 @@ pub enum Ability {
     /// "Enchant [what]", for an Aura. With several, all of them count.
     /// [CR 303.4, 702.5a, 702.5c]
     Enchant(Vec<Filter>),
+    /// "You can't choose [something that isn't what] as this spell's target as you cast it", for an
+    /// Aura. It matters neither as it resolves nor when its target is changed. [CR 303.4a, 601.2c]
+    EnchantAsCast(Vec<Filter>),
+    /// "Lethal damage dealt to [what] is determined by their power rather than their toughness":
+    /// at least 1. [CR 120.4a, 510.1c, 704.5g]
+    LethalByPower(Vec<Filter>),
     /// "For each generic mana in this spell's total cost, you may [tap one of these] rather
     /// than pay that mana." Applies once the total cost is known. [CR 702.51b, 702.126b, 702.66b]
     PayInstead {
@@ -280,6 +286,8 @@ pub enum Ability {
         #[serde(default)]
         body: Arc<Body>,
     },
+    /// "[who] reveals each card they draw." [CR 121.9, 701.20a]
+    RevealsDrawn(Ref),
     /// "After you roll a die, you may [cost]. If you do, increase or decrease the result by 1",
     /// or reroll it, and others with it. [CR 706.2, 706.2a, 706.2b]
     AfterRoll {
@@ -779,6 +787,9 @@ pub enum Would {
     },
     GainLife {
         who: Ref,
+        /// "If a spell or ability would cause its controller to gain life". [CR 608.2c]
+        #[serde(default, skip_serializing_if = "is_false")]
+        by_own: bool,
     },
     LoseLife {
         who: Ref,
@@ -1072,6 +1083,9 @@ pub struct CostChange {
     /// "As long as this is in the command zone or on the battlefield". [CR 113.6b]
     #[serde(default, skip_serializing_if = "is_false")]
     pub in_command_zone: bool,
+    /// "As long as this is on the stack", and nowhere else. [CR 113.6b]
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub on_stack: bool,
 }
 
 fn this_one() -> Affected {
@@ -1319,6 +1333,8 @@ pub enum Modify {
     /// "Has all loyalty abilities of [those]". [CR 606.1]
     GainLoyalty(Ref),
     LoseAbilities,
+    /// "Loses all abilities except mana abilities". [CR 605.1a, 605.1b]
+    LoseButMana,
     /// "Loses this ability": the one that says so.
     LoseThis,
     /// The same, once it is known which one that is.
@@ -2199,10 +2215,7 @@ pub enum When {
     },
     /// "At the beginning of [whose] [second] main phase", counting those of this turn, whatever
     /// kind they are. [CR 505.1b]
-    MainPhase {
-        whose: Ref,
-        nth: usize,
-    },
+    MainPhase { whose: Ref, nth: usize },
     /// "Whenever [who] casts [what]". [CR 601.2i]
     Casts {
         who: Ref,
@@ -2240,10 +2253,7 @@ pub enum When {
         what: Vec<Filter>,
     },
     /// "Whenever [who] sacrifices [what]". [CR 603.10a, 701.21]
-    Sacrifices {
-        who: Ref,
-        what: Vec<Filter>,
-    },
+    Sacrifices { who: Ref, what: Vec<Filter> },
     /// "Whenever [what] is countered". [CR 603.10e, 701.6]
     Countered {
         what: Vec<Filter>,
@@ -2253,9 +2263,7 @@ pub enum When {
     },
     /// "Whenever [what] becomes unattached from a permanent", also because one of them leaves
     /// the battlefield. The other party is what it was attached to. [CR 603.10c, 701.3d]
-    Unattached {
-        what: Vec<Filter>,
-    },
+    Unattached { what: Vec<Filter> },
     /// "Whenever [what] becomes attached to [to]", also as it enters. The other party is what it is
     /// attached to now. [CR 303.4f, 701.3a, 701.3b]
     Attached {
@@ -2333,9 +2341,7 @@ pub enum When {
         exactly: Option<u32>,
     },
     /// "Whenever [what] attacks and isn't blocked". [CR 508.3f, 509.3g]
-    Unblocked {
-        what: Vec<Filter>,
-    },
+    Unblocked { what: Vec<Filter> },
     /// "Whenever [what] becomes the target of [by]". [CR 601.2c]
     Targeted {
         what: Vec<Filter>,
@@ -2344,23 +2350,19 @@ pub enum When {
     },
     /// "When [who] loses control of [what]", also because it leaves the battlefield. The
     /// player this is about is the one who lost it. [CR 603.10d]
-    LosesControl {
-        who: Ref,
-        what: Vec<Filter>,
-    },
-    /// "Whenever [what] is turned face up". [CR 708.8]
+    LosesControl { who: Ref, what: Vec<Filter> },
+    /// "Whenever [what] is turned face up", or "whenever [who] turns [what] face up", as a special
+    /// action or with an effect of theirs. The latter not of the past. [CR 708.8]
     TurnedFaceUp {
         what: Vec<Filter>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        who: Option<Ref>,
     },
     /// "Whenever [what] mutates". [CR 702.140d]
-    Mutates {
-        what: Vec<Filter>,
-    },
+    Mutates { what: Vec<Filter> },
     /// "Whenever [what] transforms", or "transforms into [what]": what it is afterwards.
     /// [CR 701.27f]
-    Transforms {
-        what: Vec<Filter>,
-    },
+    Transforms { what: Vec<Filter> },
     /// "Whenever [what] is tapped for mana". [CR 106.12a]
     TappedForMana {
         what: Vec<Filter>,
@@ -2405,11 +2407,13 @@ pub enum When {
         combat: Option<bool>,
     },
     /// "Whenever damage that would be dealt to [to] is prevented". [CR 615.13]
-    Prevented {
-        to: Vec<Filter>,
-    },
+    Prevented { to: Vec<Filter> },
     GainsLife {
         who: Ref,
+        /// "Whenever [a white instant spell] causes [who] to gain life", with its costs or its
+        /// instructions. Not of the past.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        by: Option<Vec<Filter>>,
     },
     LosesLife {
         who: Ref,
@@ -2419,6 +2423,9 @@ pub enum When {
     },
     Draws {
         who: Ref,
+        /// "Draws [a card with the chosen name]". Not of the past, and not with the other two.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        what: Vec<Filter>,
         /// "Except the first one they draw in each of their draw steps". Not of the past.
         #[serde(default, skip_serializing_if = "is_false")]
         but_first: bool,
@@ -2427,9 +2434,7 @@ pub enum When {
         only_first: bool,
     },
     /// "Whenever [who] searches their library".
-    Searches {
-        who: Ref,
-    },
+    Searches { who: Ref },
     /// "Whenever [who] flips a coin", or wins or loses a flip. [CR 705.2]
     Flips {
         who: Ref,
@@ -2450,10 +2455,7 @@ pub enum When {
         face: Option<crate::planes::PlanarFace>,
     },
     /// "Whenever [who] expends [n]". [CR 700.14]
-    Expends {
-        who: Ref,
-        n: u32,
-    },
+    Expends { who: Ref, n: u32 },
     /// "Whenever [who] puts a sticker on [that]", of this kind if it says so. [CR 123.3]
     PutsSticker {
         who: Ref,
@@ -2463,17 +2465,11 @@ pub enum When {
         on: Vec<Filter>,
     },
     /// "Whenever [who] shuffles their library". [CR 701.24e]
-    Shuffles {
-        who: Ref,
-    },
+    Shuffles { who: Ref },
     /// "Whenever [what] phases out". [CR 603.10b]
-    PhasesOut {
-        what: Vec<Filter>,
-    },
+    PhasesOut { what: Vec<Filter> },
     /// "Whenever [what] phases in".
-    PhasesIn {
-        what: Vec<Filter>,
-    },
+    PhasesIn { what: Vec<Filter> },
     /// "Whenever [what] becomes tapped". [CR 603.2e]
     Tapped {
         what: Vec<Filter>,
@@ -2483,9 +2479,7 @@ pub enum When {
     },
     /// "Whenever [what] becomes untapped", which is what inspired abilities are about.
     /// [CR 207.2c, 603.2e]
-    Untapped {
-        what: Vec<Filter>,
-    },
+    Untapped { what: Vec<Filter> },
     /// "Whenever one or more [kind] counters are put on [what]", or on a player.
     /// [CR 122.6]
     CountersPut {
@@ -2524,10 +2518,7 @@ pub enum When {
     /// "Whenever day becomes night or night becomes day". [CR 732.1a]
     TimeChanges,
     /// "Whenever [who] becomes the monarch", "whenever [who] takes the initiative".
-    Takes {
-        who: Ref,
-        title: Title,
-    },
+    Takes { who: Ref, title: Title },
     /// What a room of a dungeon has: "when you move your venture marker into this room". The
     /// first one is the topmost room. [CR 309.4, 309.4c]
     Room {
@@ -2536,14 +2527,9 @@ pub enum When {
         leads_to: Vec<Arc<str>>,
     },
     /// "Whenever [who] completes a dungeon". [CR 309.7]
-    CompletesDungeon {
-        who: Ref,
-    },
+    CompletesDungeon { who: Ref },
     /// "When [what] becomes level N". [CR 717.2a]
-    BecomesLevel {
-        what: Vec<Filter>,
-        n: u32,
-    },
+    BecomesLevel { what: Vec<Filter>, n: u32 },
     /// "Whenever one or more [kind] counters are removed from [what]", also by damage and to pay
     /// costs. The amount is how many. [CR 120.3c, 606.4]
     CountersRemoved {
@@ -2563,10 +2549,7 @@ pub enum When {
     },
     /// "Whenever [this]'s cumulative upkeep is paid", or isn't. `TriggeringMana` counts what mana
     /// was spent. [CR 702.24a]
-    UpkeepPaid {
-        what: Vec<Filter>,
-        paid: bool,
-    },
+    UpkeepPaid { what: Vec<Filter>, paid: bool },
     /// "Whenever [who] [does a keyword action]", or "whenever [what] explores". The amount is
     /// the number. (CR 701)
     Does {
@@ -2614,6 +2597,9 @@ pub enum When {
     },
     /// A state trigger. [CR 603.8, 704.1a]
     State(Condition),
+    /// "Whenever [a creature] has [four or more fuse counters on it]": for each of them by itself,
+    /// which is `Triggering`. [CR 603.8]
+    StateOf(Vec<Filter>),
     /// "Whenever [event] causes a triggered ability to trigger". [CR 603.3b]
     Triggers(Box<When>),
     /// "Whenever a creature [entering] causes a triggered ability of that creature to trigger".
@@ -3819,6 +3805,9 @@ pub enum Effect {
         /// What the new target has to be, if the effect says so.
         #[serde(default)]
         to: Option<Ref>,
+        /// "The spell's controller may choose new targets for it": who chooses, if not you.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        by: Option<Ref>,
     },
     If {
         cond: Condition,
@@ -4154,8 +4143,7 @@ pub enum SpecialCost {
 impl SpecialCost {
     /// Whether what is said about this one is about that one.
     pub(crate) fn covers(self, that: Self) -> bool {
-        self == that
-            || self == Self::TurnFaceUp && matches!(that, Self::Morph | Self::Manifested)
+        self == that || self == Self::TurnFaceUp && matches!(that, Self::Morph | Self::Manifested)
     }
 }
 /// Something other than mana that was used to activate an ability or cast a spell.
@@ -5090,6 +5078,8 @@ pub enum Filter {
     BlockedByWhat(Ref),
     /// It was declared as an attacker this turn.
     Attacked,
+    /// It could have been declared as an attacker at some time this turn. [CR 508.1a, 508.1c]
+    CouldAttack,
     /// The same, as attacking one of these, whatever it attacks now. [CR 508.6, 508.7a]
     AttackedWhom(Ref),
     /// The player who has this. [CR 726.1, 727.1]

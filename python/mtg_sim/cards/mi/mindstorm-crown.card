@@ -1,0 +1,20 @@
+// Mindstorm Crown | 3faed9d2
+(name: "Mindstorm Crown", mana_cost: "{3}", types: [Artifact], abilities: [Triggered(when: Step(step: Upkeep, whose: You), body: (effects: [If(cond: AsTurnBegan(Compare(HandSize(You), Eq, N(0))), then: [Draw(who: You)], or_else: [Damage(to: You, amount: N(1))])]))])
+
+- two of them and no cards in hand
+me: 2 Mindstorm Crown
+me library: 4 Shock
+start: opp end
+to my upkeep
+resolve
+= me hand 2 Shock
+= me life 20
+
+- a card in hand
+me: Mindstorm Crown
+me hand: Shock
+start: opp end
+to my upkeep
+resolve
+= me hand Shock
+= me life 19
