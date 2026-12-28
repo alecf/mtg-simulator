@@ -276,7 +276,7 @@ function el(tag, cls, text) {
   return e;
 }
 
-const options = () => (game.question?.options ?? []).map((o, index) => ({ ...o, index }));
+const options = () => (game.question?.options ?? []).map((o, i) => ({ ...o, index: game.question.places?.[i] ?? i }));
 
 /** What it does, in the words of the card, or else as far as the engine can say. */
 function describe(c) {
@@ -841,7 +841,7 @@ function awaitMore() {
   waiting = setTimeout(async () => {
     const before = game;
     try {
-      const r = await fetch("/api/state", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+      const r = await fetch("/api/state", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sought: $("find").value }) });
       const out = await r.json();
       const news = JSON.stringify(out.game) !== JSON.stringify(before);
       if (news && game === before && !busy && out.game) { game = out.game; now = out.now; draw(); }
@@ -1087,17 +1087,20 @@ function draw(plain = false) {
   const all_at_once = el("button", "main", whole?.text);
   all_at_once.onclick = () => whole.act();
   // Any card can be named, for example: thousands of buttons are of no use.
-  const most = 60, many = !game.question?.pairs && shown.length > most, sought = $("find").value.trim().toLowerCase();
+  // Of all names, the server only sends the first with what is typed.
+  const sent = game.question?.places && game.question.found;
+  const most = 60, many = !game.question?.pairs && (sent !== undefined || shown.length > most), sought = $("find").value.trim().toLowerCase();
   $("find").hidden = !many;
-  const found = many ? shown.filter(o => o.text.toLowerCase().includes(sought)) : shown;
-  if (many) found.sort((a, b) => b.text.toLowerCase().startsWith(sought) - a.text.toLowerCase().startsWith(sought));
+  const found = many && sent === undefined ? shown.filter(o => o.text.toLowerCase().includes(sought)) : shown;
+  if (many && sent === undefined) found.sort((a, b) => b.text.toLowerCase().startsWith(sought) - a.text.toLowerCase().startsWith(sought));
   $("options").replaceChildren(...(whole && menu === null ? [all_at_once] : []), ...(game.question?.pairs ? attackOptions() : found.slice(0, most)).map(o => {
     const main = o.index !== undefined && o.index === quick;
     const b = el("button", main ? "main" : "", (main && game.question.passing) || o.text);
     b.onclick = o.act ?? (() => call("pick", { index: o.index }));
     return b;
   }));
-  if (many && found.length > most) $("options").append(el("p", "hint", `and ${found.length - most} more`));
+  const more = (sent ?? found.length) - Math.min(found.length, most);
+  if (many && more) $("options").append(el("p", "hint", `and ${more} more`));
   if (many && !found.length) $("options").append(el("p", "hint", "Nothing is called that"));
   if (menu !== null) {
     const b = el("button", "", "Back"); b.onclick = () => { menu = null; draw(); };
@@ -1191,7 +1194,16 @@ function undo() {
   if (game.question?.pairs && attack.size !== game.question.must.length) { attackFor = ""; draw(); } else call("undo");
 }
 $("undo").onclick = undo;
-$("find").oninput = () => draw();
+$("find").oninput = async () => {
+  if (!game.question?.places) return draw();
+  const sought = $("find").value;
+  try {
+    const r = await fetch("/api/state", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sought }) });
+    const out = await r.json();
+    // Unless more has been typed, or something picked, since then.
+    if (out.now === now && out.game && sought === $("find").value) { game = out.game; draw(); }
+  } catch { /* The next click says so. */ }
+};
 $("again").onclick = () => call("restart");
 $("same").onclick = () => call("restart", { same_shuffle: true });
 function closeViewer() { viewing = null; shrink(); $("viewer").close(); }
