@@ -380,10 +380,8 @@ def piles(t: Text, m: re.Match[str]) -> list[str]:
     by = "by: Opponents, " if them else ""
     who = "" if chooser == "You" else f"chooser: {chooser}, "
     if chooser == "Opponents":
-        # You say which one. The text has it after the piles, but `Piles` needs to know it. Nobody
-        # else does or learns anything between these two choices of yours. [CR 608.2c, 608.2d]
-        first = [*first, 'Choose(from: [Opponent], slot: "whose pile")']
-        who = 'chooser: Slot("whose pile"), '
+        # You say which one, once there are piles. [CR 608.2c]
+        who = "chooser: Opponents, "
     t.unclear = t.gone = True
     return [*first, f'Piles(what: {what}, {by}{who}slot: "one", other: "two")', *does]
 
@@ -416,12 +414,30 @@ def brought(t: Text, p: str) -> list[str]:
     raise Refused(p)
 
 
+def piles_of_all(who: str, what: str) -> list[str]:
+    """Each of these players separates their own into two: all the first piles, and all the others."""
+    own = f'Separate(what: All({what}, ControlledBy(Slot("p"))]), by: Slot("p"), slot: "one", other: "two")'
+    keep = 'Note(what: Each([Slot("first"), Slot("one")]), slot: "first"), Note(what: Each([Slot("second"), Slot("two")]), slot: "second")'
+    return [f'ForEach(what: {who}, slot: "p", do: [{own}, {keep}])']
+
+
+def pile_of(who: str, chooser: str = "") -> str:
+    a, b = (f'Those(Slot("{x}"), [ControlledBy(Slot("{who}"))])' for x in ("first", "second"))
+    return f'ChoosePile(of: ({a}, {b}), {chooser}slot: "one", other: "two")'
+
+
 @rule(
-    r"each (?:opponent|player) separates (?:.+?) they control into two piles\. For each (?:opponent|player), .+"
+    r"each opponent separates the creatures they control into two piles\. For each opponent, you "
+    r"choose one of their piles\. Each opponent sacrifices the creatures in their chosen pile"
 )
 def piles_of_each(t: Text, m: re.Match[str]) -> list[str]:
-    """All of them separate before the first pile is chosen, and `Piles` is both. [CR 608.2c]"""
-    raise Refused("several players who separate before one chooses")
+    # All have separated theirs before the first pile is chosen. [CR 101.4, 608.2c]
+    keep = f'Note(what: Each([Slot("gone"), {A}]), slot: "gone")'
+    return [
+        *piles_of_all("Opponents", "[Type(Creature)"),
+        f'ForEach(what: Opponents, slot: "p", do: [{pile_of("p")}, {keep}])',
+        'Sacrifice(who: Opponents, what: [Among(Slot("gone"))], count: N(1000))',
+    ]
 
 
 # ---- Cards that somebody else chooses ----

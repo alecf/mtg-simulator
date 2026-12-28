@@ -82,6 +82,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/bonding_keywords.rs::the_token_has_to_attack",
+  "crates/cards/tests/rules/by_whom.rs::in_their_next_combat_phase",
   "crates/cards/tests/rules/combat_corners.rs::attacking_again_if_able",
   "crates/cards/tests/rules/combat_corners.rs::the_most_requirements_for_attackers",
   "crates/cards/tests/rules/conditional_combat.rs::attacks_on_a_condition",
@@ -427,11 +428,13 @@ code = [
   "crates/engine/src/card.rs::you",
   "crates/engine/src/combat.rs::defended_by",
   "crates/engine/src/combat.rs::defender_of",
+  "crates/engine/src/layers.rs::is_fixed",
   "crates/engine/src/state.rs::before",
   "crates/engine/src/state.rs::plan",
 ]
 tests = [
   "crates/cards/tests/rules/battles.rs::blocking_for_a_battle",
+  "crates/cards/tests/rules/by_whom.rs::a_number_that_combat_decides",
   "crates/cards/tests/rules/combat_corners.rs::the_defending_player_of_a_dead_attacker",
   "crates/cards/tests/rules/conditional_combat.rs::attacks_on_a_condition",
   "crates/cards/tests/rules/declaring.rs::only_against_someone_with_an_island",

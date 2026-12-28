@@ -130,7 +130,7 @@ tests = [
 hash = "32aafc08b0d0"
 status = "implemented"
 code = [
-  "crates/engine/src/event.rs::simple_move",
+  "crates/engine/src/event.rs::paid_with",
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::an_ability_in_the_graveyard",

@@ -5,8 +5,11 @@ hash = "2866097d901f"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/event.rs::paid_with",
+  "crates/engine/src/trigger.rs::moved_by",
 ]
 tests = [
+  "crates/cards/tests/rules/by_whom.rs::a_cost_is_no_ability_that_exiles",
   "crates/cards/tests/rules/counters.rs::a_counter_as_a_cost",
   "crates/cards/tests/rules/wanted_costs.rs::life_for_black_mana_in_other_costs",
 ]
@@ -35,6 +38,8 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::exiling_cards_from_the_graveyard",
+  "crates/cards/tests/rules/as_it_began.rs::a_cost_repeated_to_activate",
+  "crates/cards/tests/rules/as_it_began.rs::counters_on_what_an_opponent_controls_as_a_cost",
   "crates/cards/tests/rules/casting.rs::an_unpaid_spell_is_taken_back",
   "crates/cards/tests/rules/casting.rs::cards_that_cannot_be_paid_for_are_not_offered",
   "crates/cards/tests/rules/corners.rs::a_payment_that_is_not_completed",

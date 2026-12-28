@@ -357,6 +357,7 @@ impl Predefined {
                     what: vec![Filter::This],
                     from: Some(Zone::Battlefield),
                     to: Some(Zone::Graveyard),
+                    by: None,
                 };
                 let lose = Effect::LoseLife {
                     who: Ref::Opponents,
@@ -395,6 +396,7 @@ impl Predefined {
                     face_down: None,
                     transformed: false,
                     counters: vec![],
+                    counters_of: None,
                     random: false,
                     attached: None,
                     what: Ref::Top { of: Box::new(Ref::You), count: Box::new(Value::N(1)) },
@@ -420,6 +422,7 @@ impl Predefined {
                         paying: None,
                         word: None,
                         any_mana: false,
+                        colorless_as_any: false,
                         name: None,
                     }))],
                     until: Until::EndOfTurn,
@@ -452,6 +455,7 @@ impl Predefined {
                     face_down: None,
                     transformed: false,
                     counters: vec![],
+                    counters_of: None,
                     random: false,
                     attached: None,
                     what: Ref::Slot("it".into()),

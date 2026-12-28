@@ -126,10 +126,22 @@ def whose_hand_went(t: Text, m: re.Match[str]) -> str:
     return f'Those(Slot("did"), [{m[1].title()}])'
 
 
-@last_rule(r"each (?:opponent|player) may investigate\..*")
+@last_rule(
+    r"each (opponent|player) may investigate\. Each \1 who doesn't loses (\d+) life"
+    r"(?:\. You investigate X times, where X is one plus the number of \1s who investigated this way)?"
+)
 def investigates_or_loses(t: Text, m: re.Match[str]) -> list[str]:
-    """The engine creates the Clues of one player after those of another. [CR 608.2f]"""
-    raise Refused("several players who investigate at the same time")
+    """Everybody can, so whoever wants to does. [CR 101.4]"""
+    who = m[1].title()
+    out = [
+        f'ForEach(what: {who}s, slot: "p", do: [May(who: Slot("p"), then: ['
+        'Note(what: Each([Slot("did"), Slot("p")]), slot: "did")])])',
+        'Act(act: Investigate, who: Slot("did"))',
+        f'LoseLife(who: Those({who}s, [{who}, Not(Among(Slot("did")))]), amount: N({m[2]}))',
+    ]
+    if "You investigate X" in m[0]:
+        out.append('Act(act: Investigate, count: Sum([N(1), Count(Slot("did"))]))')
+    return out
 
 
 @more("condition", r"one of their opponents was dealt damage this turn")

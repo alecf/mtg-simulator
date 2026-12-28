@@ -125,9 +125,9 @@ hash = "8916ff8db3bd"
 status = "implemented"
 code = [
   "crates/engine/src/decision.rs",
+  "crates/engine/src/event.rs::paid_with",
   "crates/engine/src/event.rs::protectors",
   "crates/engine/src/event.rs::settle_host",
-  "crates/engine/src/event.rs::simple_move",
 ]
 tests = [
   "crates/cards/tests/rules/battles.rs::casting_a_siege",

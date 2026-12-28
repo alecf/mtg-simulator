@@ -84,11 +84,13 @@ code = [
   "crates/engine/src/card.rs::def",
   "crates/engine/src/card.rs::hand",
   "crates/engine/src/limits.rs::allows_any_mana",
+  "crates/engine/src/limits.rs::allows_colorless",
   "crates/engine/src/state.rs::cast_with",
   "crates/engine/src/total.rs::loosen",
   "crates/engine/src/total.rs::spends_any_mana",
 ]
 tests = [
+  "crates/cards/tests/rules/by_whom.rs::colorless_as_though_it_were_colored",
   "crates/cards/tests/rules/each_of_them.rs::any_mana_for_what_is_cast_like_this",
   "crates/cards/tests/rules/most_played.rs::any_color_for_the_given_abilities",
   "crates/cards/tests/rules/most_played.rs::only_mana_of_the_chosen_color",

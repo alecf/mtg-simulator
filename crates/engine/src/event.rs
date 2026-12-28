@@ -1535,6 +1535,18 @@ impl Game {
     /// Work out the characteristics of everything again, before anything sees what has
     /// happened. [CR 611.3c, 613.5]
     fn refresh(&mut self) -> Vec<Event> {
+        let mut changed = vec![];
+        loop {
+            let fighting = self.turn.fighting();
+            changed.extend(self.refresh_once());
+            // What has left combat because of that, or attacks nobody any more, can matter to them
+            // again. It never comes back this way, so this ends. [CR 506.4, 506.4c, 611.3a]
+            if self.turn.fighting() == fighting {
+                return changed;
+            }
+        }
+    }
+    fn refresh_once(&mut self) -> Vec<Event> {
         let objects = &self.objects;
         let there = |o: &ObjId| objects.get(*o).is_some_and(|o| o.departed.is_none());
         let delayed = &self.delayed;
@@ -1662,6 +1674,7 @@ impl Game {
         match e {
             Event::TurnBegins { player, skips, extra, with } => {
                 self.delayed.append(with);
+                self.remember_dawn();
                 self.record_turn(*player);
                 // Forget last-known information that nothing can refer to.
                 let keep = self.remembered();
@@ -1786,6 +1799,14 @@ impl Game {
                     let next = e.lasts == Lasts::NextStep(*step) && e.marker == marker;
                     !next && !theirs
                 });
+                // [CR 506.1, 507.1]
+                if *step == Step::BeginCombat {
+                    for e in &mut self.lasting {
+                        if matches!(e.lasts, Lasts::DuringCombatOf(p) if team.contains(&p)) {
+                            e.lasts = Lasts::DuringPhase(*phase);
+                        }
+                    }
+                }
                 self.turn.begun.push(Planned { step: *step, phase: *phase });
             }
             // The most recently added ones come first. [CR 500.8]
@@ -1829,12 +1850,14 @@ impl Game {
             }
             Event::Move(m) => {
                 let (allowed, used) = (self.cast_this_way(m), self.uses_up(m));
-                let any = m.controller.filter(|_| m.cause == MoveCause::Cast);
-                let any = any.is_some_and(|p| self.allows_any_mana(p, m.obj));
+                let by = m.controller.filter(|_| m.cause == MoveCause::Cast);
+                let any = by.is_some_and(|p| self.allows_any_mana(p, m.obj));
+                let colorless = by.is_some_and(|p| self.allows_colorless(p, m.obj));
                 m.became = self.move_object(m);
                 if let Some(new) = m.became {
                     self.find_on_stack(&allowed, m.obj, new);
-                    self.objects.get_mut(new).any_mana = any;
+                    let spell = self.objects.get_mut(new);
+                    (spell.any_mana, spell.colorless_as_any) = (any, colorless);
                     used.into_iter().for_each(|at| self.has_used_up(at));
                     self.join_combat(new, &mut m.joins);
                 }
@@ -2138,7 +2161,8 @@ impl Game {
                 self.count_use(*obj, *ability);
                 self.turn.done_once.extend(done.map(|p| (*obj, *ability, p)));
                 let spent = &mut self.objects.aside(*obj).spent;
-                if *once && !spent.contains(ability) {
+                // As often as it has been: something may let it be activated again.
+                if *once {
                     spent.push(*ability);
                 }
             }
@@ -3008,6 +3032,11 @@ pub(crate) fn simple_move(obj: ObjId, to: Zone, cause: MoveCause) -> Event {
     Event::Move(Move::new(obj, to, cause))
 }
 
+/// The same to pay a cost. [CR 118.1]
+pub(crate) fn paid_with(obj: ObjId, to: Zone, cause: MoveCause) -> Event {
+    Event::Move(Move { as_cost: true, ..Move::new(obj, to, cause) })
+}
+
 /// How something enters combat other than by being declared. `None` inside until it has
 /// been chosen.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
@@ -3078,6 +3107,9 @@ pub struct Move {
     /// Who controls the spell or ability that has a player discard it, or that destroys it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub caused_by: Option<PlayerId>,
+    /// It pays a cost, so that no spell or ability has done it. [CR 118.1]
+    #[serde(default, skip_serializing_if = "crate::card::is_false")]
+    pub as_cost: bool,
     /// "Only creatures can be enchanted this way": what an Aura that enters can enchant.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub onto: Option<Arc<[Filter]>>,
@@ -3158,6 +3190,7 @@ impl Move {
             cause,
             by: None,
             caused_by: None,
+            as_cost: false,
             onto: None,
             shown: false,
             remembers: Slots::new(),
