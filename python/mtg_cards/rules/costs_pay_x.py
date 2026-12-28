@@ -40,11 +40,6 @@ def pay_so_much(t: Text, m: re.Match[str]) -> list[str]:
     return [f'Remember(slot: "{slot}", value: {much})', f"MayPay(cost: [{cost}], then: {then})"]
 
 
-@rule(r"you may pay (\{X\}|X life)\. If you do, ([^.]+)\. X can't be greater than ([^.]+)")
-def pay_at_most(t: Text, m: re.Match[str]) -> list[str]:
-    return pay_up_to(t, m[1], m[3], m[2])
-
-
 def pay_up_to(t: Text, cost: str, most: str, then: str) -> list[str]:
     if "{X}" in then or t.has_x or "target" in then:
         raise Refused("what X is")
@@ -72,14 +67,6 @@ def one_of(t: Text, p: str) -> list[str]:
     if p.startswith("another "):
         return [*t.filters(p.removeprefix("another ")), "Other"]
     return t.filters(p)
-
-
-@more("cost", r"Sacrifice an? (\w+), (\w+), or (\w+)")
-def sacrifice_one_of_three(t: Text, m: re.Match[str]) -> Costs:
-    found = [t.filters(x) for x in m.groups()]
-    if any(len(f) != 1 for f in found):
-        raise Refused(m[0])
-    return [f"Sacrifice(what: [OneOf({listing(f for [f] in found)})])"], HERE
 
 
 @more("cost", r"Sacrifice another (\w+) or an? (\w+)( token)?")
@@ -121,11 +108,6 @@ def named_like_it(t: Text, m: re.Match[str], zone: str | None) -> list[str]:
     if m[1] == "cards in all graveyards":
         return ["In(Graveyard)", "NameOf(Triggering)"]
     return [*t.filters(m[1] + m[2], zone), "NameOf(Triggering)"]
-
-
-@more("value", r"the total life lost by all players this turn")
-def everyones_losses(t: Text, m: re.Match[str]) -> str:
-    return "LifeLost(Players)"
 
 
 @more("cost", r"Put (an?|two|three) (\+\d/\+\d|-\d/-\d) counters? on an? (.+)")

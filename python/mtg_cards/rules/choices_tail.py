@@ -95,11 +95,6 @@ def turns(t: Text, m: re.Match[str]) -> list[str]:
 # ---- Conniving ----
 
 
-@rule(r"you may have (it|that creature|target .+) connive")
-def may_connive(t: Text, m: re.Match[str]) -> list[str]:
-    return [f"May(then: {listing(t.clause(f'{m[1]} connives'))})"]
-
-
 @rule(r"(.+ connives?)\. When it connives this way, (.+)")
 def connived(t: Text, m: re.Match[str]) -> list[str]:
     """It connives even if it has left. [CR 603.12, 701.50c]"""
@@ -107,30 +102,6 @@ def connived(t: Text, m: re.Match[str]) -> list[str]:
     if len(found) != 1 or not found[0].startswith("Act(act: Connive") or t.targets:
         raise Refused(m[0])
     return [*found, f"Reflexive(body: {reflexive(t, m[2].rstrip('.'))})"]
-
-
-@rule(r"(it|that creature|~) connives X, where X is (.+)")
-def connives_so_much(t: Text, m: re.Match[str]) -> list[str]:
-    n = t.value(m[2])
-    [found] = t.clause(f"{m[1]} connives 2")
-    if found.count("N(2)") != 1:
-        raise Refused(m[0])
-    return [found.replace("N(2)", n)]
-
-
-# ---- Plotting ----
-
-
-@rule(r"(exile .+)\. It becomes plotted")
-def is_plotted(t: Text, m: re.Match[str]) -> list[str]:
-    """[CR 702.170c]"""
-    found = t.effects(m[1] + ".")
-    n = re.fullmatch(r"Move\(what: (.+), to: Exile(?:, slot: \"([\w ]+)\")?\)", found[-1])
-    if not n or "Slot(" not in n[1] and "Target(" not in n[1]:
-        raise Refused(m[0])
-    slot = n[2] or t.new_slot()
-    last = found[-1] if n[2] else f'{found[-1][:-1]}, slot: "{slot}")'
-    return [*found[:-1], last, f'Act(act: BecomePlotted, what: Slot("{slot}"))']
 
 
 # ---- Planes ----
@@ -145,7 +116,6 @@ def planar(t: Text, m: re.Match[str]) -> list[str]:
 # ---- One more ----
 
 
-@rule(r"(draw|put|create) another ([^.]+?) if ([^.]+)")
 def one_more(t: Text, m: re.Match[str]) -> list[str]:
     """ "Draw another card if you've completed a dungeon"."""
     if m[1] != "draw" or m[2] != "card":
@@ -209,10 +179,3 @@ def everybody_flips(t: Text, m: re.Match[str]) -> list[str]:
         'FlipCoin(who: Players, uncalled: true, slot: "flip")',
         found[0].replace("who: Players", f"who: {who}"),
     ]
-
-
-@rule(r"return that spell to its owner's hand")
-def take_back(t: Text, m: re.Match[str]) -> list[str]:
-    if not t.when.startswith("Casts(") or t.targets or t.it not in ("Triggering", "This", None):
-        raise Refused(m[0])
-    return ["Move(what: Triggering, to: Hand)"]

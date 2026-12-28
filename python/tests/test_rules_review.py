@@ -35,3 +35,31 @@ def test_them_are_both() -> None:
         "Creature — Goblin",
     )
     assert 'Lasting(what: Each([This, All([Subtype("Goblin")' in ron
+
+
+# ---- What general rules say better than the rule of one card did ----
+
+
+def test_nothing_to_exile_is_nothing_that_was_cast() -> None:
+    """Chandra, Torch of Defiance: "If you don't" holds as well if the library is empty. [CR 608.2c]"""
+    exiles = "Exile the top card of your library. You may cast that card."
+    ron = meaning(f"{exiles} If you don't, ~ deals 2 damage to each opponent.", "Sorcery")
+    assert "Not(Is(" in ron and "Exists(" in ron
+
+
+def test_a_face_down_card_has_no_warp() -> None:
+    ron = meaning(
+        "Put target exiled card with warp on the bottom of its owner's library.", "Sorcery"
+    )
+    assert "Not(FaceDown)" in ron
+
+
+def test_only_a_card_that_is_still_there_comes_back() -> None:
+    """Watcher for Tomorrow, Exclusion Ritual: a card that has left exile is another object. [CR 400.7]"""
+    for text in (
+        "When ~ enters, exile target creature.\nWhen ~ leaves the battlefield, put the exiled card into its "
+        "owner's hand.",
+        "When ~ enters, exile target nonland permanent.\nPlayers can't cast spells with the same name as the "
+        "exiled card.",
+    ):
+        assert 'All([In(Exile), Among(Linked("exiled"))])' in meaning(text, "Enchantment")

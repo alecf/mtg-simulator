@@ -37,13 +37,6 @@ def as_worthy(t: Text, m: re.Match[str]) -> list[str]:
     return [*t.filters(m[1]), f"{m[2].title().replace(' ', '')}(Eq, {n})"]
 
 
-@more("filters", r"(.+?) that didn't attack or (enter|come under your control) this turn")
-def quiet(t: Text, m: re.Match[str]) -> list[str]:
-    if m[2] != "enter":
-        raise Refused(m[0])
-    return [*t.filters(m[1]), "Not(Attacked)", "Not(EnteredNow)"]
-
-
 @more("filters", r"(.+?) except for ~")
 def but_this(t: Text, m: re.Match[str]) -> list[str]:
     return [*t.filters(m[1]), "Not(This)"]
@@ -90,25 +83,6 @@ def more_than_they(t: Text, m: re.Match[str]) -> str:
 def on_them(t: Text, m: re.Match[str]) -> str:
     who = t.player("that player")
     return f"Count(All({listing([*t.filters(m[1]), f'AttachedTo([Among({who})])'])}))"
-
-
-@more("each", r"(?:of your )?opponents? who lost life this turn")
-def who_lost(t: Text, m: re.Match[str]) -> str:
-    return "Count(All([Opponent, Happened(when: LosesLife(who: Players), to: Player)]))"
-
-
-@more("each", r"(?:of your )?opponents? who has (less|more) life than you")
-def who_has(t: Text, m: re.Match[str]) -> str:
-    return f"Count(All([Opponent, Life({'Lt' if m[1] == 'less' else 'Gt'}, Life(You))]))"
-
-
-@rule(r"each opponent loses life equal to the number of creatures attacking them")
-def for_their_attackers(t: Text, m: re.Match[str]) -> list[str]:
-    """[CR 508.6]"""
-    n = 'Count(All([Type(Creature), AttackingWhom(Slot("each"))]))'
-    return [
-        f'ForEach(what: Opponents, slot: "each", do: [LoseLife(who: Slot("each"), amount: {n})])'
-    ]
 
 
 # ---- Whose "its" ----
@@ -182,17 +156,6 @@ def of_your_choice(t: Text, m: re.Match[str]) -> list[str]:
 # ---- For each of them ----
 
 
-@more("each", r"(card named ~) in each graveyard")
-def in_any_graveyard(t: Text, m: re.Match[str]) -> str:
-    return t.each(f"{m[1]} in all graveyards")
-
-
-@rule(r"investigate for each ([^.,\"]+)")
-def clues(t: Text, m: re.Match[str]) -> list[str]:
-    """[CR 701.16a]"""
-    return [f"Act(act: Investigate, count: {t.each(m[1])})"]
-
-
 @rule(r"for each (attacking [^.,\"]+), (create an? [^.\"]+)")
 def as_many_tokens(t: Text, m: re.Match[str]) -> list[str]:
     if re.search(r"\b(?:that|those|it|its|copy|copies)\b", m[2]):
@@ -227,17 +190,6 @@ def who_attacks(t: Text, m: re.Match[str]) -> str:
     if not t.when.startswith("AttacksWith("):
         raise Refused(m[0])
     return "TriggeringPlayer"
-
-
-@rule(r"that attacking player ([^\"]+)")
-def the_attacker_does(t: Text, m: re.Match[str]) -> list[str]:
-    who = t.player("that attacking player")
-    if re.search(r"\bthat player\b", m[1]):
-        raise Refused(m[0])
-    was, t.that_player = t.that_player, who
-    does = t.clause(f"that player {m[1]}")
-    t.that_player = was
-    return does
 
 
 def its_host(t: Text, event: str, effect: str) -> None:

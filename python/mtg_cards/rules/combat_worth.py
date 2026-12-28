@@ -6,7 +6,7 @@ from __future__ import annotations
 import re
 
 from ..parse import Refused, Text, listing, more, rule
-from .combat import QUANTITY, aim, quantity
+from .combat import QUANTITY, quantity
 
 WHOSE = r"(?:that|the) [a-z]+'s controller|target [^.,\"]+?'s controller"
 #: "They" are the player who was named.
@@ -16,14 +16,6 @@ THEY = (
     (r"\btheir\b", "that player's"),
     (r"\bthe (artifact|creature|permanent|land|spell|enchantment)'s\b", r"that \1's"),
 )
-
-
-@more("player", r"target ([^.,\"]+?)'s controller")
-def whose_target(t: Text, m: re.Match[str]) -> str:
-    what = aim(t, f"target {m[1]}")
-    if t.players[-1]:
-        raise Refused(m[0])
-    return f"Controller({what})"
 
 
 @rule(rf"(~|it) deals damage to ({WHOSE}) equal to ([^\"]+)")
@@ -112,8 +104,3 @@ def they_answer(t: Text, m: re.Match[str]) -> list[str]:
     if len(t.targets) != 1 or t.players[0] or "Type(Creature)" not in t.targets[0] or t.gone:
         raise Refused(m[0])
     return ['Damage(source: Target(0), to: This, amount: Power(Slot("source")))']
-
-
-@rule(r"you ((?:scry|surveil|investigate|proliferate|discover) ?[^.\"]*)")
-def you_do(t: Text, m: re.Match[str]) -> list[str]:
-    return t.clause(m[1])

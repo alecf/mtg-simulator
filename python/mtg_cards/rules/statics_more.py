@@ -168,15 +168,6 @@ def for_life_once(p: Parser, m: re.Match[str]) -> list[str]:
     return [may_pay(p, spells, ["Life(ManaValue(This))"], only_once(m[1]))]
 
 
-@clause(r"you may (?:cast (.*?spells(?: .+?)?) from your hand without paying their mana costs?)")
-def free_from_hand(p: Parser, m: re.Match[str]) -> list[str]:
-    spells = Spells(p, m[1])
-    if spells.zones:
-        raise Refused(m[0])
-    spells.zones = ["Hand"]
-    return [may_pay(p, spells, [], "")]
-
-
 @clause(
     rf"(?:{ONCE})?you may (?:(play a )(.+?) or )?cast (.*?spells?(?: .+?)?) from (your graveyard|the top of your library)"
     r"(?: by (.+?) in addition to(?: paying)? (?:its|their) other costs)?"
@@ -209,11 +200,6 @@ def enter_untapped(p: Parser, m: re.Match[str]) -> list[str]:
     if "~" in m[1] or "," in m[1]:
         raise Refused(m[0])
     return [f"Replace(would: Enter(what: {listing(those_who_enter(p, m[1]))}), does: [Untapped])"]
-
-
-@clause(r"([^\".,]+?) enters? untapped")
-def enters_untapped(p: Parser, m: re.Match[str]) -> list[str]:
-    return enter_untapped(p, m)
 
 
 def those_who_enter(p: Parser, said: str) -> list[str]:
@@ -360,26 +346,9 @@ def harmless(t: Text, m: re.Match[str]) -> str:
     return f"Is({t.the(m[1])}, [Not(HasDealtDamage)])"
 
 
-@more("condition", rf"(an opponent|a player) lost (?:({NUM}) or more )?life this turn")
-def one_lost_life(t: Text, m: re.Match[str]) -> str:
-    who = "Opponent" if m[1] == "an opponent" else "Player"
-    return f"Exists([{who}, LostLife(Ge, {number(m[2]) if m[2] else 'N(1)'})])"
-
-
-@more("condition", r"a player other than you lost life this turn")
-def other_lost_life(t: Text, m: re.Match[str]) -> str:
-    return "Exists([Player, Not(Among(You)), LostLife(Ge, N(1))])"
-
-
-@more("condition", r"you gained (and|or) lost life this turn")
 def both_ways(t: Text, m: re.Match[str]) -> str:
     many = "AllOf" if m[1] == "and" else "AnyOf"
     return f"{many}([Happened(when: GainsLife(who: You)), Compare(LifeLost(You), Ge, N(1))])"
-
-
-@more("each", rf"(opponent|of your opponents) who lost (?:({NUM}) or more )?life this turn")
-def losers(t: Text, m: re.Match[str]) -> str:
-    return f"Count(All([Opponent, LostLife(Ge, {number(m[2]) if m[2] else 'N(1)'})]))"
 
 
 @more("condition", r"it wasn't cast")
@@ -531,14 +500,6 @@ TOGETHER.append(with_notes)
 # ---- What an attacker doesn't do ----
 
 
-@rule(r"(~|[Ii]t|that creature|enchanted creature) assigns no combat damage this turn")
-def deals_none(t: Text, m: re.Match[str]) -> list[str]:
-    """That isn't prevention. [CR 510.1a]"""
-    who = t.the(m[1].lower())
-    what = "This" if who == "This" else f"Among({who})"
-    return [f"Rules(rules: [Cant(what: AssignCombatDamage([{what}]))])"]
-
-
 @rule(r"add two mana of different colors")
 def two_different(t: Text, m: re.Match[str]) -> list[str]:
     return ["AddManaOf(choices: AnyColor, count: N(2), different: true)"]
@@ -581,18 +542,6 @@ def for_a_time(t: Text, m: re.Match[str]) -> list[str]:
     return [f"Rules(rules: {listing(found)}{until})"]
 
 
-@more("cost", rf"[Rr]emove ({NUM}|X) (?:({COUNTERS}) )?counters from among (.+)")
-def counters_among(t: Text, m: re.Match[str]) -> tuple[list[str], str]:
-    """They can be on any of these, and of any kinds if none is said."""
-    kinds = f'kinds: ["{m[2]}"], ' if m[2] else ""
-    what = listing(t.filters(m[3]))
-    if "In(" in what or not re.search(r"ControlledBy\(You\)", what):
-        raise Refused(m[0])
-    return [
-        f"RemoveCounters({kinds}count: {number(m[1])}, from: {what}, among: true)"
-    ], "Battlefield"
-
-
 @more("event", r"you cast or copy (an? .+? spell)")
 def cast_or_copy(t: Text, m: re.Match[str]) -> str:
     """Once for each copy. [CR 707.10]"""
@@ -609,10 +558,3 @@ def once_a_turn(p: Parser, m: re.Match[str]) -> list[str]:
     if len(found) != 1 or not found[0].startswith("Named("):
         raise Refused(m[0])
     return [f"{found[0][:-1]}, per_turn: 1)"]
-
-
-@clause(
-    r"rather than pay the mana cost for a spell, its controller may discard a card that shares a color with that spell"
-)
-def dreamed(p: Parser, m: re.Match[str]) -> list[str]:
-    return ["MayPayFor(who: Players, cost: [Discard(what: [SharesColor(This)])])"]

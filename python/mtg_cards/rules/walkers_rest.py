@@ -5,7 +5,6 @@ opponents, "the chosen permanents", and a copy of a card that was taken from a h
 import re
 
 from ..parse import Parser, Text, line_rule, listing, more, rule
-from .library import kind_of
 from .statics_newer import those
 
 
@@ -49,32 +48,3 @@ def chosen_turn(t: Text, m: re.Match[str]) -> list[str]:
         f"Untap(Those({each}, [ControlledBy(You)]))",
         f"Tap(Those({each}, [Not(ControlledBy(You))]))",
     ]
-
-
-# ---- What an object has exiled from hands, and turns into ----
-
-
-@rule(
-    r"each opponent reveals their hand\. For each opponent, exile (an? [^.]+? card) they revealed this way "
-    r"until ~ leaves the battlefield"
-)
-def one_of_each_hand(t: Text, m: re.Match[str]) -> list[str]:
-    """All of them at once, and those that got there are linked. [CR 607.2a, 610.3]"""
-    like = ["In(Hand)", 'OwnedBy(Slot("each"))', *kind_of(t, m[1].split(" ", 1)[1])]
-    choose = [
-        f'Choose(from: {listing(like)}, slot: "theirs")',
-        'Note(what: Each([Slot("taken"), Slot("theirs")]), slot: "taken")',
-    ]
-    return [
-        "Reveal(what: All([In(Hand), OwnedBy(Opponents)]))",
-        f'ForEach(what: Opponents, slot: "each", do: {listing(choose)})',
-        'ExileUntilLeaves(what: Slot("taken"))',
-        'Note(what: Those(Now(Slot("taken")), [In(Exile)]), slot: "exiled")',
-        'Link("exiled")',
-    ]
-
-
-@rule(r"choose (an? [^.]+? card exiled with ~ with mana value X)\. ~ becomes a copy of that card")
-def copy_of_exiled(t: Text, m: re.Match[str]) -> list[str]:
-    what = t.filters(m[1].split(" ", 1)[1])
-    return [f'Choose(from: {listing(what)}, slot: "model")', 'BecomeCopy(of: Slot("model"))']

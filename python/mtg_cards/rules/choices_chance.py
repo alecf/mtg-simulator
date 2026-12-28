@@ -75,16 +75,6 @@ def sentences(text: str) -> list[str]:
     return re.split(r"(?<=[.\"]) ", text)
 
 
-@rule(r"when you (win|lose) the flip, (.+)")
-def when_won(t: Text, m: re.Match[str]) -> list[str]:
-    """[CR 603.12]"""
-    if t.targets or ". When you" in m[2]:
-        raise Refused(m[0])
-    cond = t.condition(f"you {m[1]} the flip")
-    body = reflexive(t, m[2])
-    return [f"If(cond: {cond}, then: [Reflexive(body: {body})])"]
-
-
 def reflexive(t: Text, text: str) -> str:
     """What happens in an ability of its own, which knows what this one is about."""
     own = Text(t.cards, it=t.it, that_player=t.that_player, moved=t.moved, unclear=t.unclear)
@@ -98,11 +88,6 @@ def for_each(t: Text, m: re.Match[str]) -> list[str]:
     if not re.fullmatch(r"flip you (?:won|win|lost|lose)|.+ vote", m[1]) or "where X" in m[2]:
         raise Refused(m[0])
     return t.clause(f"{m[2]} for each {m[1]}")
-
-
-@line_rule(r"If you would flip a coin, instead flip two coins and ignore one\.")
-def two_coins(p: Parser, m: re.Match[str]) -> list[str]:
-    return ["Replace(would: FlipCoin(who: You), does: [TwoCoins])"]
 
 
 @line_rule(
@@ -149,14 +134,6 @@ def result_is(t: Text, m: re.Match[str]) -> str:
     return f'Compare(Stored("roll"), {how}, N({m[1]}))'
 
 
-@more("condition", r"the result is (equal to|less than|greater than|equal to or less than) (.+)")
-def result_against(t: Text, m: re.Match[str]) -> str:
-    if t.notes.get("roll") != "one":
-        raise Refused("which result")
-    how = {"equal to": "Eq", "less than": "Lt", "greater than": "Gt"}.get(m[1], "Le")
-    return f'Compare(Stored("roll"), {how}, {t.value(m[2])})'
-
-
 @rule(r"when you do, (.+?)(?:, where X is the result)?")
 def when_rolled(t: Text, m: re.Match[str]) -> list[str]:
     """After "roll a d20", which is always done."""
@@ -199,14 +176,6 @@ def rolls(t: Text, m: re.Match[str]) -> str:
 @more("event", r"you roll an? (\d+)")
 def rolls_this(t: Text, m: re.Match[str]) -> str:
     return f"Rolls(who: You, result: {m[1]})"
-
-
-@line_rule(
-    r"If you would roll one or more dice, instead roll that many dice plus one and ignore the "
-    r"lowest roll\."
-)
-def extra_die(p: Parser, m: re.Match[str]) -> list[str]:
-    return ["Replace(would: RollDice(who: You), does: [ExtraDie])"]
 
 
 @line_rule(
