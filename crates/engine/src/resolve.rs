@@ -2,6 +2,7 @@
 //! (CR 608), whose state is data like everything else.
 
 use crate::{
+    bounds::{Capped, add_capped},
     actions::{Act, Block, Group},
     announce::{Permit, targets_of_each, uses_x, ways},
     card::{
@@ -533,7 +534,8 @@ impl Game {
                     _ => 0,
                 });
                 // Besides what was dealt to others instead.
-                *f.scope.numbers.entry(slot).or_default() += all.sum::<i32>();
+                let so_far = f.scope.numbers.entry(slot).or_default();
+                *so_far = so_far.saturating_add(all.capped_sum());
             }
             Doing::Total(slot) => {
                 let all = self.committed.iter().map(|e| match e {
@@ -541,7 +543,7 @@ impl Game {
                     Event::PutCounters { count, .. } => *count as i32,
                     _ => 0,
                 });
-                f.scope.numbers.insert(slot, all.sum());
+                f.scope.numbers.insert(slot, all.capped_sum());
             }
             Doing::CountDamage(total, whom) => {
                 let dealt = self.committed.iter().filter_map(|e| match e {
@@ -549,7 +551,7 @@ impl Game {
                     _ => None,
                 });
                 let (whom_all, all): (Vec<_>, Vec<_>) = dealt.unzip();
-                f.scope.numbers.insert(total, all.into_iter().sum());
+                f.scope.numbers.insert(total, all.into_iter().capped_sum());
                 f.scope.slots.extend(whom.map(|slot| (slot, whom_all)));
             }
             Doing::Dealt(slot) => {
@@ -1076,7 +1078,7 @@ impl Game {
                 };
                 let elsewhere = excess_to.as_ref().map(|r| self.refs(r, s));
                 let mut dealt: Vec<(ObjId, u32)> = vec![];
-                let mut over = 0;
+                let mut over: i32 = 0;
                 let from_others = *source != Ref::This;
                 for source in self.refs(source, s).into_iter().filter_map(Entity::object) {
                     let mut own = Cow::Borrowed(s);
@@ -1099,7 +1101,7 @@ impl Game {
                             let so_far = dealt.iter().filter(|d| d.0 == o).map(|d| d.1).sum();
                             let kept = amount.min(most.saturating_sub(so_far));
                             others.iter().for_each(|e| deal(source, *e, amount - kept));
-                            over += (amount - kept) as i32;
+                            over = over.saturating_add((amount - kept) as i32);
                             amount = kept;
                             dealt.push((o, kept));
                         }
@@ -1643,7 +1645,7 @@ impl Game {
                 let whose = counters_of.iter().flat_map(|r| self.refs(r, s));
                 for o in whose.filter_map(Entity::object) {
                     for (kind, n) in &self.obj(o).counters {
-                        *with.entry(kind.clone()).or_insert(0) += *n;
+                        add_capped(with.entry(kind.clone()).or_default(), *n);
                     }
                 }
                 // [CR 401.7]

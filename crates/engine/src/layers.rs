@@ -6,6 +6,7 @@
 //! effect exists, what it applies to, and what it does.
 
 use crate::{
+    bounds::Capped,
     calm::Looks,
     card::{
         Ability, Affected, Cant, Chosen, Condition, Cost, Except, Filter, HandSize, Keyword,
@@ -643,21 +644,22 @@ impl Game {
         }
         on.filter(|(o, _)| self.chars(*o).subtypes.contains(&*EQUIPMENT))
             .map(|(_, n)| n as i32)
-            .sum()
+            .capped_sum()
     }
     fn apply_counters(&mut self, id: ObjId) {
         let counters = &self.obj(id).counters;
-        let (mut p, mut t) = (0, 0);
+        let (mut p, mut t) = (0i32, 0i32);
         for (kind, n) in counters {
             let (a, b) = kind.power_toughness().unwrap_or((0, 0));
-            (p, t) = (p + a * *n as i32, t + b * *n as i32);
+            let by = |each: i32| each.saturating_mul(*n as i32);
+            (p, t) = (p.saturating_add(by(a)), t.saturating_add(by(b)));
         }
-        p += self.honed(id);
+        p = p.saturating_add(self.honed(id));
         if (p, t) != (0, 0) {
             let c = self.working_on(id);
             c.keep_base();
-            c.power = Some(c.power.unwrap_or(0) + p);
-            c.toughness = Some(c.toughness.unwrap_or(0) + t);
+            c.power = Some(c.power.unwrap_or(0).saturating_add(p));
+            c.toughness = Some(c.toughness.unwrap_or(0).saturating_add(t));
         }
     }
     fn apply_layer(
@@ -1336,7 +1338,9 @@ impl Game {
             }
             Modify::Multiply { power, toughness } => {
                 let c = self.chars(on);
-                let more = |now: Option<i32>, by: u32| Value::N(now.unwrap_or(0) * (by as i32 - 1));
+                let more = |now: Option<i32>, by: u32| {
+                    Value::N(now.unwrap_or(0).saturating_mul(by as i32 - 1))
+                };
                 Modify::Boost {
                     power: more(c.power, *power),
                     toughness: more(c.toughness, *toughness),
@@ -1690,7 +1694,6 @@ fn is_one_number(v: &Value) -> bool {
         Value::Sum(all) | Value::Max(all) | Value::Min(all) | Value::Product(all) => {
             all.iter().all(is_one_number)
         }
-        Value::If(_, a, b) => is_one_number(a) && is_one_number(b),
         Value::Times(_, v) | Value::Half { of: v, .. } | Value::Share { of: v, .. } => {
             is_one_number(v)
         }
@@ -1905,8 +1908,8 @@ impl Chars {
             }
             Modify::Boost { power, toughness } => {
                 self.keep_base();
-                self.power = Some(self.power.unwrap_or(0) + n(power));
-                self.toughness = Some(self.toughness.unwrap_or(0) + n(toughness));
+                self.power = Some(self.power.unwrap_or(0).saturating_add(n(power)));
+                self.toughness = Some(self.toughness.unwrap_or(0).saturating_add(n(toughness)));
             }
             Modify::Switch => {
                 self.keep_base();
