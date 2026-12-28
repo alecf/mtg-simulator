@@ -1669,6 +1669,7 @@ impl Hash for Game {
             quiet,
             stir,
             stand_in,
+            crowned,
             result,
             decisions: _,
             steps: _,
@@ -1680,7 +1681,7 @@ impl Hash for Game {
         (players, objects, battlefield, phased_out, stack, exile, ante, command, turn).hash(h);
         (next_obj, clock, rng, shufflers, frames, pending, answer, committed, paid, result).hash(h);
         (chosen, triggered, delayed, returns, lasting, unseen, first_drawn, quiet, stir).hash(h);
-        stand_in.hash(h);
+        (stand_in, crowned).hash(h);
         (time, titles, in_control, to_control, afterwards, resolving, main).hash(h);
         (markers, at_marker, owed).hash(h);
     }

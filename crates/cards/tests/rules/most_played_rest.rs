@@ -3,7 +3,7 @@
 
 use Step::*;
 use mtg_cards::scenario::*;
-use mtg_engine::types::CounterKind;
+use mtg_engine::{decision::Reason, types::CounterKind};
 
 const CARDS: &str = r#"[
   (name: "Bear", types: [Creature], power: 2, toughness: 2),
@@ -35,16 +35,16 @@ const CARDS: &str = r#"[
   (name: "Keeper", types: [Enchantment], abilities: [
     Cant(what: TriggersRemove(by: You, what: [In(Battlefield), Type(Creature), ControlledBy(You)]))]),
   (name: "Toll", types: [Enchantment], abilities: [
-    Triggered(when: Step(step: Upkeep), body: (effects: [
+    Triggered(when: Step(step: Upkeep, whose: Players), body: (effects: [
       Sacrifice(who: Players, what: [Type(Creature)])]))]),
   (name: "Altar", types: [Artifact], abilities: [
-    Activated(cost: [Sacrifice([Type(Creature)])], body: (effects: [GainLife(who: You, amount: N(1))]))]),
+    Activated(cost: [Sacrifice(what: [Type(Creature)])], body: (effects: [GainLife(who: You, amount: N(1))]))]),
   (name: "Eater", types: [Artifact], abilities: [
     Triggered(when: Moves(what: [Type(Artifact), Not(This)], to: Battlefield), body: (
       targets: [(what: [Type(Creature)])],
       effects: [Move(what: Target(0), to: Exile, slot: "exiled"), Link("exiled")])),
     Static(what: [This], does: [
-      Types(types: [Creature], keep: true),
+      CardTypes(types: [Creature], keep: true),
       Base(power: Power(Last(All([In(Exile), Type(Creature), Among(Linked("exiled"))]))),
         toughness: Toughness(Last(All([In(Exile), Type(Creature), Among(Linked("exiled"))])))),
       CreatureTypesOf(Last(All([In(Exile), Type(Creature), Among(Linked("exiled"))])))],
@@ -113,7 +113,7 @@ fn it_attacks_alone() {
 fn the_player_it_attacks_is_left_with_one() {
     let s = three().battlefield(A, "Hermit").start(A, DeclareAttackers);
     let mut s = s;
-    s.attack_at(&[("Hermit", "C")]).to(DeclareBlockers).resolve();
+    s.attack_at(&[("Hermit", "C")]).to(DeclareBlockers).priority(A).resolve();
     s.to(PostcombatMain);
     assert_eq!((s.life(A), s.life(B), s.life(C)), (20, 20, 1));
 }
@@ -173,6 +173,7 @@ fn who_destroyed_it() {
 fn counters_that_stay() {
     for with in [false, true] {
         let s = scene().battlefield(A, if with { "Lasting Stun; Giant" } else { "Giant" });
+        let s = s.library(A, "9 Bear").library(B, "9 Bear");
         let s = s.battlefield(B, "Bear").hand(A, "2 Stun").start(A, PrecombatMain);
         let mut s = s;
         s.cast_at(A, "Stun", "Bear").resolve().cast_at(A, "Stun", "Giant").resolve();
@@ -229,6 +230,7 @@ fn mana_for_colors_only() {
 #[test]
 fn who_attacked_last_turn() {
     let s = three().battlefield(A, "Watcher").battlefield(B, "Bear").battlefield(C, "Giant");
+    let s = s.library(A, "9 Box").library(B, "9 Box").library(C, "9 Box");
     let mut s = s.start(B, DeclareAttackers);
     s.attack_at(&[("Bear", "A")]);
     s.to_turn(C, DeclareAttackers);
@@ -248,7 +250,11 @@ fn who_attacked_last_turn() {
 fn onto_creatures_only() {
     let s = scene().battlefield(A, "Bear; Box").graveyard(A, "Charm; Coat; Ties").hand(A, "Back");
     let mut s = s.start(A, PrecombatMain);
-    s.cast(A, "Back").resolve();
+    s.cast(A, "Back").pass().pass();
+    while s.decision().reason == Reason::Enchant {
+        assert_eq!(s.candidates(), ["Bear"]);
+        s.select(&["Bear"]);
+    }
     let on = |s: &Play, name: &str| s.game.object(s.permanent(name)).unwrap().attached;
     let bear = Some(s.permanent("Bear").into());
     assert_eq!((on(&s, "Charm"), on(&s, "Coat")), (bear, bear));
@@ -263,8 +269,8 @@ fn onto_creatures_only() {
 fn whose_ability_was_countered() {
     let s = scene().battlefield(A, "Tapper; Tap Box").hand(B, "2 Quiet").start(A, PrecombatMain);
     let mut s = s;
-    s.activate("Tapper").pass().cast_at(B, "Quiet", "Tapper").resolve();
-    s.activate("Tap Box").pass().cast_at(B, "Quiet", "Tap Box").resolve();
+    s.activate("Tapper").pass().cast_at(B, "Quiet", "Tapper ability").resolve();
+    s.activate("Tap Box").pass().cast_at(B, "Quiet", "Tap Box ability").resolve();
     let has = |s: &Play, name: &str| !s.game.chars(s.permanent(name)).abilities.is_empty();
     assert_eq!((s.life(A), has(&s, "Tapper"), has(&s, "Tap Box")), (20, false, true));
 }
