@@ -1,0 +1,25 @@
+// The Pandorica | 86402b1c
+(name: "The Pandorica", mana_cost: "{2}{W}", supertypes: [Legendary], types: [Artifact], abilities: [MayStayTapped([This]), Activated(cost: [Mana("{1}{W}"), Tap], sorcery_speed: true, body: (targets: [(what: [Not(Type(Land)), Other])], effects: [Untap(Target(0)), Note(what: Target(0), slot: "it"), Phase(out: Slot("it")), Rules(rules: [Cant(what: PhaseIn([Among(Slot("it"))]))], until: While(Exists([This, Tapped]))), Delayed(next: true, ability: (when: AnyOf([Untapped(what: [This]), Moves(what: [This], from: Battlefield)]), body: (effects: [Phase(back: [Among(Slot("it"))])])))]))])
+
+- away as long as it stays tapped
+me: The Pandorica; Memnite
+opp: Craw Wurm
+activate The Pandorica -> Craw Wurm
+= opp board none
+to opp main
+= opp board none
+to my main -> The Pandorica
+= opp board none
+to opp main
+to my main -> none
+= opp board Craw Wurm
+
+- back when it is destroyed
+me: The Pandorica; Memnite
+me hand: Shatter
+opp: Craw Wurm (tapped)
+activate The Pandorica -> Craw Wurm
+= opp board none
+cast Shatter -> The Pandorica
+= opp board Craw Wurm
+= Craw Wurm untapped
