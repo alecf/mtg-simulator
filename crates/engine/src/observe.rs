@@ -284,7 +284,8 @@ impl Game {
                 chars: self.chars_arc(*id),
                 face_down: o.face_down.is_some(),
                 side: o.side,
-                names: (o.linked.values().flat_map(|l| l.words.values()))
+                names: (o.linked.values())
+                    .flat_map(|l| l.older.values().flatten().chain(l.words.values()))
                     .filter(|_| o.face_down.is_none() || o.known_by.contains(viewer))
                     .filter_map(|w| if let Chosen::Named(n) = w { Some(n.clone()) } else { None })
                     .collect(),

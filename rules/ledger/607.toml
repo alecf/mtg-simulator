@@ -74,6 +74,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/hidden_keywords.rs::spiders_man",
+  "crates/cards/tests/rules/leftovers.rs::linked_again",
 ]
 
 ["607.2a"]
@@ -137,6 +138,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/conspiracies.rs::hidden_agenda",
+  "crates/cards/tests/rules/each_of_them.rs::all_names_that_were_chosen",
   "crates/cards/tests/rules/entering.rs::cloned_automaton",
   "crates/cards/tests/rules/entering.rs::hall_of_triumph",
   "crates/cards/tests/rules/entering.rs::metamorphic_alteration",
