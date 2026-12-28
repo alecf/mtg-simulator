@@ -274,3 +274,20 @@ fn a_planeswalker_without_loyalty() {
     let s = s.library(A, "Forest").library(B, "Forest").start(A, Step::Upkeep);
     assert_eq!(s.names(A, Zone::Graveyard), ["Nobody"]);
 }
+
+// "If you're not the starting player, you may": the one who begins isn't even asked. [CR 103.6]
+#[test]
+fn an_action_that_the_starting_player_may_not_take() {
+    let card = r#"[(name: "Second", types: [Land], abilities: [OpeningHand(effects: [
+        If(cond: Not(TurnOf(You)), then: [Move(what: This, to: Battlefield)])])])]"#;
+    let hand = "Second; 6 Forest";
+    let s = Scenario::with(|c| c.first = First::Player(B)).define(card);
+    let mut s = s.library(A, hand).library(B, hand).new_game();
+    s.yes_no(B, Reason::Mulligan, false).yes_no(A, Reason::Mulligan, false);
+    s.expects(A, Reason::OpeningHand);
+    let i = s.options().iter().position(|c| matches!(c, Choice::OpeningHand { .. })).unwrap();
+    let c = s.options()[i];
+    s.choose(c);
+    assert_eq!(s.names(A, Zone::Battlefield), ["Second"]);
+    s.expects(B, Reason::Priority);
+}

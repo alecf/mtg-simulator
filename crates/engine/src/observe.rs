@@ -3,7 +3,7 @@
 use crate::stickers::{Sticker, Stuck};
 use crate::{
     card::{Ability, Chosen, Slot},
-    decision::{Decision, Kind},
+    decision::{Choice, Decision, Kind},
     layers::Lasting,
     state::*,
     types::{CardType, Counters, Entity, ManaType, ObjId, PlayerId, Sector, TimeOfDay, Title},
@@ -244,9 +244,14 @@ pub struct AbilitiesBehind {
     /// Those that have triggered and that the viewer controls, by their positions in
     /// `Choice::Trigger`. [CR 603.3b]
     pub waiting: BTreeMap<usize, Ability>,
-    /// The sources of all these that aren't there anymore, as they last were, and what else the
-    /// viewer has to choose from. [CR 113.7a]
+    /// The sources and targets of all these that aren't there anymore, as they last were, and what
+    /// else the viewer has to choose from. Also what is about to enter, if they are asked about it.
+    /// [CR 113.7a]
     pub gone: BTreeMap<ObjId, Arc<Chars>>,
+    /// Whose vote it is, if the viewer chooses one. [CR 701.38a]
+    pub voter: Option<PlayerId>,
+    /// What each `Choice::ChangeTarget` is a target now, if the viewer has those. [CR 115.7b]
+    pub targets: Vec<Entity>,
 }
 
 /// The part of a saved game that can tell permanents apart that look the same.
@@ -303,20 +308,36 @@ impl Game {
             _ => None,
         });
         // "One of those sorcery spells" has been in a public zone.
-        let asked = self.decision().filter(|d| d.player == viewer).map(|d| &d.kind);
-        let options = match asked {
-            Some(Kind::Select { from, .. }) => &from[..],
-            _ => &[],
+        let asked = self.decision().filter(|d| d.player == viewer);
+        let effect = |c: &Choice| match c {
+            Choice::EndEffect(effect) | Choice::Offer { effect, .. } => {
+                Some(self.lasting[*effect].scope.source)
+            }
+            _ => None,
         };
-        let options = options.iter().filter_map(|e| match e {
-            Entity::Object(o) => Some(*o),
-            Entity::Player(_) => None,
-        });
+        let options: Vec<_> = match asked.map(|d| &d.kind) {
+            Some(Kind::Select { from, .. }) => from.iter().filter_map(|e| e.object()).collect(),
+            Some(Kind::Choose { options, .. }) => options.iter().filter_map(effect).collect(),
+            _ => vec![],
+        };
+        let announced = self.stack.iter().filter_map(|id| self.obj(*id).announced.as_ref());
+        let targets = announced.flat_map(|a| a.parts.iter().flat_map(|p| p.targets.iter()));
+        let targets = targets.flatten().filter_map(|e| e.object());
+        // What is about to enter counts as gone until it is there.
+        let about = asked.and_then(|d| d.about);
+        let (voter, changed) = asked.map_or((None, vec![]), |_| self.behind_question());
         AbilitiesBehind {
-            gone: (own.map(|t| t.ability.source).chain(on_stack).chain(options))
-                .filter(|id| self.obj(*id).departed.is_some())
-                .map(|id| (id, self.chars_arc(id)))
-                .collect(),
+            voter,
+            targets: changed,
+            gone: (own
+                .map(|t| t.ability.source)
+                .chain(on_stack)
+                .chain(options)
+                .chain(targets)
+                .chain(about))
+            .filter(|id| self.obj(*id).departed.is_some())
+            .map(|id| (id, self.chars_arc(id)))
+            .collect(),
             stack: (self.stack.iter())
                 .filter_map(|id| match &self.obj(*id).kind {
                     ObjKind::Ability(a) => Some((*id, a.whole.clone()?)),
