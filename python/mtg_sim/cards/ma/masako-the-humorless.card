@@ -1,0 +1,16 @@
+// Masako the Humorless | c218a98c
+(name: "Masako the Humorless", mana_cost: "{2}{W}", supertypes: [Legendary], types: [Creature], subtypes: ["Human", "Advisor"], power: 2, toughness: 1, abilities: [Keyword(Flash), BlockTapped([Type(Creature), Tapped, ControlledBy(You)])])
+
+- tapped creatures of its controller only
+me: Masako the Humorless; Hill Giant (tapped)
+opp: Gray Ogre
+start: opp main
+opp attack Gray Ogre | Hill Giant blocks Gray Ogre
+= opp graveyard Gray Ogre
+
+- tapped flying is no help
+me: Masako the Humorless; Hill Giant (tapped)
+opp: Wind Drake
+start: opp main
+opp attack Wind Drake | Hill Giant cant block Wind Drake
+= me life 18

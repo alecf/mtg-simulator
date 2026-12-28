@@ -1,0 +1,8 @@
+// Commander's Insight | ea1c6532
+(name: "Commander's Insight", mana_cost: "{X}{U}{U}{U}", types: [Instant], abilities: [Spell(targets: [(what: [Player])], effects: [Draw(who: Target(0), count: Sum([X, CommanderCastsOf(Target(0))]))])])
+
+- no commander was cast
+me hand: Commander's Insight
+me library: 3 Shock
+cast Commander's Insight -> 2; me
+= me hand 2 Shock

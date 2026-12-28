@@ -86,6 +86,23 @@ const CARDS: &str = r#"[
       Rules(rules: [MayPlay(what: Slot("e"))], until: Forever), NoteManaSpent("mana")])),
     Activated(cost: [Tap], body: (effects: [
       AddNotedMana(slot: "mana", only: [Cast([Among(Last(Linked("e")))])])]))]),
+  // What a die shows, seen from the graveyard.
+  (name: "Lucky", mana_cost: "{0}", types: [Instant], abilities: [
+    Triggered(when: Rolls(who: You, natural: Some(20)), zone: Graveyard, body: (effects: [
+      Move(what: This, to: Hand)]))]),
+  (name: "Roll", mana_cost: "{0}", types: [Instant], abilities: [
+    Spell(effects: [RollDice(sides: 20, count: N(1), plus: N(1), slot: "n")])]),
+  // Whoever has the best card may change targets, which isn't a choice for the same ability.
+  (name: "Battle", types: [Enchantment], abilities: [
+    Triggered(when: TargetsChosen(new_but_by: Some([Named("Battle")])), body: (effects: [
+      Note(what: Top(of: Players), slot: "cards"), Reveal(what: Slot("cards")),
+      Note(what: Those(Slot("cards"),
+        [ManaValue(Eq, Highest(ManaValue, Slot("cards")))]), slot: "best"),
+      If(cond: Compare(Count(Slot("best")), Eq, N(1)), then: [
+        May(who: Owner(Slot("best")), then: [
+          ChangeTargets(what: Triggering, how: All, by: Owner(Slot("best")))])])]))]),
+  (name: "Zing", mana_cost: "{0}", types: [Instant], abilities: [
+    Spell(targets: [(what: [Opponent])], effects: [Damage(to: Target(0), amount: N(1))])]),
 ]"#;
 fn scene() -> Scenario {
     Scenario::new().define(CARDS).library(A, "20 Forest").library(B, "20 Forest")
@@ -293,4 +310,47 @@ fn noted_mana() {
     assert!(s.offers("Two") && !s.offers("Three"));
     s.cast_and_resolve(A, "Two");
     assert!(s.names(A, Zone::Battlefield).contains(&"Two".to_string()));
+}
+
+// Whatever is added to it. [CR 706.2]
+#[test]
+fn a_natural_twenty() {
+    for (shows, back) in [(20, 1), (19, 0), (1, 0)] {
+        let mut s = scene().graveyard(A, "Lucky").hand(A, "Roll").start(A, PrecombatMain);
+        s.dice(20, &[shows]);
+        s.cast_and_resolve(A, "Roll");
+        settle(&mut s);
+        assert_eq!(hand(&s, A), back, "{shows}");
+    }
+}
+fn battle(tops: [&str; 3]) -> Play {
+    let mut s = Scenario::of(3).define(CARDS).battlefield(B, "Battle").hand(A, "Zing");
+    for (p, top) in [A, B, C].into_iter().zip(tops) {
+        s = s.library(p, &format!("{top}; 5 Forest"));
+    }
+    let mut s = s.start(A, PrecombatMain);
+    s.cast_at(A, "Zing", "B").pass().pass().pass();
+    s
+}
+// The one with the greatest mana value changes the target, once. [CR 115.7a, 202.3]
+#[test]
+fn who_changes_the_targets() {
+    let mut s = battle(["Two", "Forest", "Three"]);
+    assert_eq!(s.decision().decider, C);
+    s.answer(Answer::YesNo(true));
+    while s.decision().reason != Reason::Priority {
+        assert_eq!(s.decision().decider, C);
+        s.select(&["C"]);
+    }
+    assert_eq!(s.stack().len(), 1, "that isn't a choice for the same ability");
+    settle(&mut s);
+    assert_eq!([A, B, C].map(|p| s.life(p)), [20, 20, 19]);
+}
+// Two that are tied for the greatest. [CR 115.7a]
+#[test]
+fn nobody_changes_the_targets() {
+    let mut s = battle(["Three", "Two", "Three"]);
+    assert_eq!((s.decision().reason, s.stack().len()), (Reason::Priority, 1));
+    settle(&mut s);
+    assert_eq!([A, B, C].map(|p| s.life(p)), [20, 19, 20]);
 }

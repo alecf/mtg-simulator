@@ -147,7 +147,7 @@ def comes_to_fight(t: Text, m: re.Match[str]) -> list[str]:
         raise Refused(m[0])
     top, new = t.new_slot(), t.new_slot()
     forget(t)
-    where = "combat: Some(Attacking(whom: Some(Each([Defender, All([Type(Planeswalker), ControlledBy(Defender)])]))))"
+    where = "combat: Some(AttackingEach(Defender))"  # Whom of them is asked then.
     return [
         f'Note(what: Top(), slot: "{top}")',
         f'Reveal(what: Slot("{top}"))',

@@ -1,0 +1,30 @@
+// Snowfall | 1b9e23f1
+(name: "Snowfall", mana_cost: "{2}{U}", types: [Enchantment], abilities: [Named(word: CumulativeUpkeep, cost: [Mana("{U}")]), Triggered(when: TappedForMana(what: [Subtype("Island")]), body: (effects: [If(cond: Is(Triggering, [Supertype(Snow)]), then: [May(who: Controller(Triggering), then: [AddManaOf(who: Controller(Triggering), choices: These([Blue]), count: N(2), only: [Upkeep])])], or_else: [May(who: Controller(Triggering), then: [AddManaOf(who: Controller(Triggering), choices: These([Blue]), only: [Upkeep])])])]))])
+
+- three age counters, paid with two Islands
+me: Snowfall (age 2)
+me lands: Snow-Covered Island; Swamp
+start: opp end
+to my main -> yes; yes
+= me board has Snowfall
+= Swamp untapped
+
+- two age counters, paid with an Island that isn't snow
+me: Snowfall (age 1)
+me lands: Island
+start: opp end
+to my main -> yes; yes
+= me board has Snowfall
+
+- four are too many for a snow one
+me: Snowfall (age 3)
+me lands: Snow-Covered Island; Swamp
+start: opp end
+to my main
+= me graveyard Snowfall
+
+- not for a spell
+me: Snowfall
+me lands: Island
+me hand: Hedron Crawler
+= me cant cast Hedron Crawler

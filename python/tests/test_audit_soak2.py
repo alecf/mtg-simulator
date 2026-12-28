@@ -11,6 +11,9 @@ from test_audit_settle import Fair, fair
 
 from mtg_cards import Parser, rules
 from mtg_playtest import script
+from mtg_playtest.decks import Imported
+from mtg_playtest.session import Session
+from mtg_sim import Position, Side
 
 PARSER = Parser([])
 
@@ -1525,6 +1528,122 @@ PLAYS = """\
   cast The Fall of Lord Konda
   = opp board Runeclaw Bear
   = opp exile Craw Wurm
+// Backs and halves that random play never saw working, and that no test had.
+- Conduit of Storms
+  me lands: none
+  me: Conduit of Storms
+  me hand: Shock
+  attack Conduit of Storms
+  cast Shock -> opp
+  = opp life 16
+- Conduit of Storms, without an attack
+  me lands: none
+  me: Conduit of Storms
+  me hand: Shock
+  to main2
+  = me cant cast Shock
+- Bearer of Overwhelming Truths
+  me: Daring Sleuth (transformed)
+  attack Bearer of Overwhelming Truths
+  = me count Clue 1
+- Bearer of Overwhelming Truths, blocked
+  me: Daring Sleuth (transformed)
+  opp: Wall of Stone
+  attack Bearer of Overwhelming Truths | Wall of Stone blocks Bearer of Overwhelming Truths
+  = me count Clue 0
+- Widow's Walk
+  me hand: Derelict Attic
+  me lands: 8 Swamp
+  me: Hill Giant; Craw Wurm
+  cast Widow's Walk
+  attack Hill Giant
+  = opp life 16
+  = Hill Giant has deathtouch
+- Widow's Walk, two attackers
+  me hand: Derelict Attic
+  me lands: 8 Swamp
+  me: Hill Giant; Craw Wurm
+  cast Widow's Walk
+  attack Hill Giant; Craw Wurm
+  = opp life 11
+  = Hill Giant lacks deathtouch
+- Defaced Gallery
+  me hand: Painter's Studio
+  me lands: 8 Mountain
+  me: Hill Giant; Craw Wurm; Memnite
+  cast Defaced Gallery
+  attack Hill Giant; Craw Wurm
+  = opp life 9
+  = Memnite 1/1
+- Tovolar's Packleader
+  me: Tovolar's Huntmaster (transformed); Russet Wolves
+  opp: Runeclaw Bear
+  = me activate Tovolar's Packleader targets Russet Wolves
+  activate Tovolar's Packleader
+  = opp graveyard Runeclaw Bear
+  = me board Tovolar's Packleader; Russet Wolves
+  attack Tovolar's Packleader
+  = me count Wolf 3
+- Wedding Crasher
+  me: Wolfkin Outcast (transformed); Russet Wolves; Hill Giant
+  me hand: 2 Doom Blade
+  cast Doom Blade -> Hill Giant
+  = me hand Doom Blade
+  cast Doom Blade -> Russet Wolves
+  = me hand Wastes
+- Ballista Wielder
+  me: Ballista Watcher (transformed)
+  opp: Hill Giant; Craw Wurm
+  activate Ballista Wielder -> Hill Giant
+  = Hill Giant damage 1
+  attack Ballista Wielder | Hill Giant cant block Ballista Wielder
+  = opp life 15
+- Ballista Wielder, a player
+  me: Ballista Watcher (transformed)
+  opp: Hill Giant
+  activate Ballista Wielder -> opp
+  attack Ballista Wielder | Hill Giant blocks Ballista Wielder
+  = opp life 19
+- Ghost-Spider
+  me: Gwen Stacy (transformed) (+1/+1 2)
+  me library: Shock; Memnite
+  activate Ghost-Spider
+  = Ghost-Spider +1/+1 0
+  = me exile Shock
+  cast Shock -> opp
+  = opp life 18
+  = Ghost-Spider +1/+1 1
+  = me cant activate Ghost-Spider
+- Cooking Campsite
+  me: Sidequest: Catch a Fish (transformed); Ornithopter; Hill Giant; Mind Stone
+  opp: Craw Wurm
+  activate Cooking Campsite -> Mind Stone
+  = me graveyard Mind Stone
+  = Hill Giant 4/4
+  = Ornithopter 1/3
+  = Craw Wurm 6/4
+- Spires of Orazca
+  me: Thaumatic Compass (transformed); Memnite
+  opp: Hill Giant; Craw Wurm
+  start: opp main
+  opp attack Hill Giant ...
+  activate Spires of Orazca
+  to opp main2
+  = me life 20
+  = Hill Giant untapped
+- The First Doctor, a spell with cascade
+  me: The First Doctor; Hill Giant
+  me lands: 2 Mountain; 2 Forest
+  me hand: Bloodbraid Elf
+  me library: Memnite
+  cast Bloodbraid Elf -> Hill Giant
+  = Hill Giant +1/+1 1
+- The First Doctor, a spell without cascade
+  me: The First Doctor; Hill Giant
+  me lands: 2 Mountain; 2 Forest
+  me hand: Hill Giant
+  cast Hill Giant
+  = Hill Giant +1/+1 0
 """
 
 
@@ -1544,6 +1663,41 @@ def test_no_line_is_forgotten() -> None:
     assert len(lines) > 500
     empty = [line for line in empty if "Contraption" not in line]
     assert empty == []
+
+
+@pytest.mark.parametrize(
+    ("name", "words"),
+    [
+        ("Truth or Consequences", ["Truth", "Consequences"]),
+        ("Elrond of the White Council", ["Fellowship", "Aid"]),
+        # Not in secret, as before.
+        ("Coercive Portal", ["Carnage", "Homage"]),
+    ],
+)
+def test_a_vote_says_what_it_is_for(name: str, words: list[str]) -> None:
+    """A secret one was for "Mode 1" or "Mode 2"."""
+    side = Side(
+        ["Island"] * 4 + ["Mountain"] * 4 + ["Forest"] * 4, hand=[name], library="20 Island"
+    )
+    if name == "Coercive Portal":
+        side = Side([name], library="20 Island")
+    s = Session(
+        Imported(),
+        ("human", "human"),
+        seed=1,
+        position=Position([side, Side([], library="20 Island")]),
+    )
+    for _ in range(40):
+        decision = s._decision()
+        assert decision is not None
+        who = decision["decider"]
+        options = [o["text"] for o in s.view(who)["question"]["options"]]
+        if decision["reason"] == "Vote":
+            assert sorted(options) == sorted(words)
+            return
+        wanted = [i for i, o in enumerate(options) if name in o]
+        s.pick(who, wanted[0] if wanted else 0)
+    raise AssertionError("nobody voted")
 
 
 # ---- With more players ----

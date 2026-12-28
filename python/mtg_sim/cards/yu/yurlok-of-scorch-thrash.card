@@ -1,0 +1,26 @@
+// Yurlok of Scorch Thrash | 58f9f486
+(name: "Yurlok of Scorch Thrash", mana_cost: "{1}{B}{R}{G}", supertypes: [Legendary], types: [Creature], subtypes: ["Lizard", "Shaman"], power: 4, toughness: 4, abilities: [Keyword(Vigilance), ManaBurns(Players), Activated(cost: [Mana("{1}"), Tap], body: (effects: [ForEach(what: Players, slot: "they", do: [AddManaTo(who: Slot("they"), mana: [Black, Red, Green])])]))])
+
+- mana that nobody spends
+me: Yurlok of Scorch Thrash
+activate Yurlok of Scorch Thrash
+to my main2
+= me life 17
+= opp life 17
+
+- two of them are one rule, and what is spent isn't lost
+me: Yurlok of Scorch Thrash; Mirror Gallery; Yurlok of Scorch Thrash
+me hand: Shock
+me lands: 1 Wastes
+activate Yurlok of Scorch Thrash
+cast Shock -> opp
+to my main2
+= me life 18
+= opp life 15
+
+- it is gone before the step ends
+me: Yurlok of Scorch Thrash; Omnath, Locus of Mana
+activate Yurlok of Scorch Thrash
+to my main2
+= me life 18
+= opp life 17

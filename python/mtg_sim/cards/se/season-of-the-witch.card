@@ -1,0 +1,12 @@
+// Season of the Witch | d8cfa4b5
+(name: "Season of the Witch", mana_cost: "{B}{B}{B}", types: [Enchantment], abilities: [Triggered(when: Step(step: Upkeep, whose: You), body: (effects: [MayPay(cost: [Life(N(2))], or_else: [Sacrifice(who: You, what: [This])])])), Triggered(when: Step(step: End, whose: Players), body: (effects: [Destroy(All([Type(Creature), Untapped, Not(Attacked), CouldAttack]))]))])
+
+- those that attacked or couldn't are left
+me: Season of the Witch; Hill Giant; Gray Ogre; Memnite (sick); Wall of Stone; Ornithopter (tapped)
+opp: Grizzly Bears
+attack Hill Giant
+to my end
+to opp upkeep
+= me board Season of the Witch; Hill Giant; Memnite; Wall of Stone; Ornithopter
+= me graveyard Gray Ogre
+= opp board Grizzly Bears

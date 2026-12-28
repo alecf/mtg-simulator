@@ -4,7 +4,7 @@
 hash = "ca9565fd4bec"
 status = "implemented"
 code = [
-  "crates/engine/src/state.rs::before",
+  "crates/engine/src/state.rs::is_never",
 ]
 tests = [
   "crates/cards/tests/rules/planes.rs::starting_a_game",

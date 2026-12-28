@@ -14,7 +14,9 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/card.rs::holds",
+  "crates/engine/src/decision.rs",
   "crates/engine/src/event.rs",
+  "crates/engine/src/face_down.rs::masked",
   "crates/engine/src/face_down.rs::put_face_down",
   "crates/engine/src/game.rs",
   "crates/engine/src/state.rs::base_chars",
@@ -75,13 +77,17 @@ hash = "77851770162e"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::propose_object",
+  "crates/engine/src/card.rs::any",
+  "crates/engine/src/decision.rs",
   "crates/engine/src/event.rs::move_object",
   "crates/engine/src/event.rs::paid_with",
+  "crates/engine/src/face_down.rs::masked",
   "crates/engine/src/face_down.rs::with_form",
 ]
 tests = [
   "crates/cards/tests/rules/face_down.rs::morph",
   "crates/cards/tests/rules/face_down.rs::what_applies_to_a_face_down_spell",
+  "crates/cards/tests/rules/single_cards.rs::face_down_for_the_mana_that_was_spent",
 ]
 
 ["708.5"]
@@ -151,6 +157,8 @@ tests = [
   "crates/cards/tests/rules/face_down.rs::what_stays",
   "crates/cards/tests/rules/face_down.rs::zoetic_cavern",
   "crates/cards/tests/rules/last_words.rs::a_copy_as_it_is_turned_up",
+  "crates/cards/tests/rules/last_words_more.rs::whoever_turns_it_face_up",
+  "crates/cards/tests/rules/single_cards.rs::turned_face_up_by_what_would_happen_to_it",
   "python/tests/test_rules_statics_last.py::test_an_aura_that_was_a_creature",
 ]
 

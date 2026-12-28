@@ -403,6 +403,7 @@ impl Game {
                 let (Would::Enter { what: of, .. }
                 | Would::TurnFaceUp { what: of }
                 | Would::Transform { what: of }
+                | Would::Attach { what: of, .. }
                 | Would::PutCounters { on: of, entering: true, .. }) = &what.would
                 else {
                     continue;
@@ -646,7 +647,10 @@ impl Game {
             (Would::Step { step, whose }, Event::StepBegins { step: now, .. }) if step == now => {
                 self.active_players().into_iter().find_map(|p| theirs(whose, p, 1))
             }
-            (Would::GainLife { who }, Event::GainLife { player, amount, .. }) if *amount > 0 => {
+            (Would::GainLife { who, by_own }, Event::GainLife { player, amount, .. })
+                if *amount > 0
+                    && (!by_own || self.at_work().is_some_and(|(_, by)| by == *player)) =>
+            {
                 theirs(who, *player, *amount)
             }
             (Would::Mill { who }, Event::Mill { player, count }) if *count > 0 => {
@@ -735,6 +739,19 @@ impl Game {
             | (Would::TurnFaceUp { what }, Event::TurnFaceUp { obj, .. })
             | (Would::Transform { what }, Event::Transform { obj }) => {
                 is(*obj, what).then(|| object(*obj))
+            }
+            (Would::Attach { what, to }, Event::Attach { obj, to: host, .. }) => {
+                (is(*obj, what) && on(*host, to)).then(|| object(*obj))
+            }
+            // [CR 301.5b, 614.12]
+            (
+                Would::Attach { what, to },
+                Event::Move(Move { entry: Some(x), attached: Some(host), .. })
+                | Event::CreateToken { entry: Some(x), attached: Some(host), .. },
+            ) => {
+                let you = x.under.or(self.obj(x.id).controller)?;
+                let fits = is(x.id, what) && on(*host, to) && self.can_attach(x.id, *host, you);
+                fits.then(|| object(x.id))
             }
             (Would::Enter { what, from, cast, played }, e) if self.enters(e) => {
                 let (x, zone) = match e {
@@ -1310,7 +1327,7 @@ impl Game {
                     if !self.obj(obj).tapped {
                         more.push(open(Event::Tap { obj, by: None }));
                     }
-                    more.push(open(Event::RemoveFromCombat { obj }));
+                    more.push(open(Event::RemoveFromCombat { obj, unblocks: false }));
                     more.push(open(Event::Regenerated { obj }));
                 }
                 // They are done one after another, so what is paid for one is gone for the next.
@@ -1400,6 +1417,15 @@ impl Game {
                     used = 1;
                     if let Event::FlipCoin { heads, .. } = &mut item.event {
                         *heads = true;
+                    }
+                }
+                Instead::AttachedTo(r) => {
+                    used = 1;
+                    let host = self.refs(r, &scope).first().copied();
+                    if let Event::Move(Move { attached, .. })
+                    | Event::CreateToken { attached, .. } = &mut item.event
+                    {
+                        *attached = host.or(*attached);
                     }
                 }
                 Instead::ExtraDie => {
@@ -1502,6 +1528,9 @@ impl Game {
                     let Some(p) = self.ref_players(who, &scope).first().copied() else { continue };
                     if let Event::Move(m) = &mut item.event {
                         m.controller = Some(p);
+                    } else if let Event::CreateTokens { by, .. } = &mut item.event {
+                        // Then it is about another player, whose own effects can apply. [CR 616.1f]
+                        *by = p;
                     } else if let Some(x) = entry_of(&mut item.event) {
                         x.under = Some(p);
                     }
@@ -1791,7 +1820,7 @@ impl Game {
 /// Whether it is about how things enter, or gives something an ability that is.
 fn about_entering(a: &Ability) -> bool {
     match a {
-        Ability::Replace(r) => matches!(r.would, Would::Enter { .. }),
+        Ability::Replace(r) => matches!(r.would, Would::Enter { .. } | Would::Attach { .. }),
         Ability::Cant { what: Cant::Enter { .. }, .. } => true,
         Ability::Static(s) => gains_entering(&s.does),
         a => a.means().iter().any(about_entering),

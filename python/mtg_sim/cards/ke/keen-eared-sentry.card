@@ -1,0 +1,9 @@
+// Keen-Eared Sentry | 324e5542
+// untested: an opponent who ventures twice: test_rules_engine4_1
+// despite: it says so by itself
+(name: "Keen-Eared Sentry", mana_cost: "{1}{W}", types: [Creature], subtypes: ["Human", "Soldier"], power: 2, toughness: 1, abilities: [PlayersHave(have: [Keyword(Hexproof)]), Cant(what: VentureMoreThan(who: Opponents, each_turn: 1))])
+
+- they can't target you
+opp: Keen-Eared Sentry
+me hand: Shock
+= cast Shock targets me; Keen-Eared Sentry

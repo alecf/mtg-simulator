@@ -179,6 +179,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/fine_points.rs::the_next_time_it_can_be_prevented",
   "crates/cards/tests/rules/interactions.rs::shield_counters_and_lethal_damage",
+  "crates/cards/tests/rules/last_words_four.rs::a_rule_for_an_extra_turn",
   "crates/cards/tests/rules/preventing.rs::a_shield_that_isnt_reduced",
   "crates/cards/tests/rules/preventing.rs::damage_that_cant_be_prevented",
 ]

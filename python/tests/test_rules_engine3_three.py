@@ -17,7 +17,7 @@ class Three(Trio):
     """The same game, with what each of them has in hand, graveyard and library."""
 
     def __init__(
-        self, mine: str, step: Any = "PrecombatMain", **more: tuple[str, str, str]
+        self, mine: str, step: Any = "PrecombatMain", seed: int = 1, **more: tuple[str, str, str]
     ) -> None:
         self.asked, self.lines = [], []
         known: dict[str, mtg_sim.Permanent] = {}
@@ -33,7 +33,12 @@ class Three(Trio):
         ]
         position = mtg_sim.Position(sides, active=0, step=step, ordered=True)
         self.session = Session(
-            Imported(), ("human",) * 3, seed=1, position=position, stop_always=True, ask_all=True
+            Imported(),
+            ("human",) * 3,
+            seed=seed,
+            position=position,
+            stop_always=True,
+            ask_all=True,
         )
 
     def cards_in(self, zone: str) -> list[list[str]]:

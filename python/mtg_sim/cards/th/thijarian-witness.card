@@ -1,0 +1,23 @@
+// Thijarian Witness | 8d0f78aa
+(name: "Thijarian Witness", mana_cost: "{1}{G}", types: [Creature], subtypes: ["Alien", "Cleric"], power: 0, toughness: 4, abilities: [Keyword(Flash), Triggered(when: Moves(what: [Type(Creature), Other], from: Battlefield, to: Graveyard), only_if: Is(Triggering, [OneOf([AttackingAlone, BlockingAlone])]), body: (effects: [Move(what: Now(Triggering), to: Exile), Act(act: Investigate)]))])
+
+- it blocked alone
+me: Thijarian Witness; Hill Giant; Memnite
+opp: Grizzly Bears
+attack Hill Giant; Memnite | Grizzly Bears blocks Hill Giant
+= opp exile Grizzly Bears
+= me count Clue 1
+
+- two attackers
+me: Thijarian Witness; Runeclaw Bear; Memnite
+opp: Hill Giant; Craw Wurm
+attack Runeclaw Bear; Memnite | Hill Giant blocks Runeclaw Bear; Craw Wurm blocks Memnite
+= me graveyard Runeclaw Bear; Memnite
+= opp exile none
+
+- not in combat
+me: Thijarian Witness
+me hand: Shock
+opp: Memnite
+cast Shock -> Memnite
+= opp graveyard Memnite
