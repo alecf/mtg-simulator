@@ -119,6 +119,7 @@ tests = [
   "crates/cards/tests/rules/auras.rs::an_aura_enters_without_being_cast",
   "crates/cards/tests/rules/keeping.rs::tokens_that_are_attached",
   "crates/cards/tests/rules/more_ways.rs::a_creature_that_comes_back_as_an_aura",
+  "crates/cards/tests/rules/most_played_rest.rs::onto_creatures_only",
 ]
 
 ["303.4g"]
@@ -132,6 +133,7 @@ tests = [
   "crates/cards/tests/rules/conditional_combat.rs::an_aura_stays_in_hand",
   "crates/cards/tests/rules/keeping.rs::tokens_that_are_attached",
   "crates/cards/tests/rules/more_ways.rs::a_creature_that_comes_back_as_an_aura",
+  "crates/cards/tests/rules/most_played_rest.rs::onto_creatures_only",
 ]
 
 ["303.4h"]

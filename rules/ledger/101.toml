@@ -30,6 +30,7 @@ code = [
   "crates/engine/src/limits.rs::cant_play_land",
   "crates/engine/src/limits.rs::cants",
   "crates/engine/src/limits.rs::searchable",
+  "crates/engine/src/limits.rs::triggers_spare",
   "crates/engine/src/resolve.rs::carry_out",
   "crates/engine/src/resolve.rs::zones_to_search",
 ]
@@ -50,6 +51,8 @@ tests = [
   "crates/cards/tests/rules/more_ways.rs::life_only_for_mana_abilities",
   "crates/cards/tests/rules/most_played_more.rs::an_ability_that_is_not_copied",
   "crates/cards/tests/rules/most_played_more.rs::not_countered_by_blue_spells",
+  "crates/cards/tests/rules/most_played_rest.rs::counters_that_stay",
+  "crates/cards/tests/rules/most_played_rest.rs::what_triggered_abilities_spare",
   "crates/cards/tests/rules/permissions.rs::paying_to_ignore_an_effect",
   "crates/cards/tests/rules/schemes.rs::schemes_that_cannot_be_set_in_motion",
   "crates/cards/tests/rules/spell_keywords.rs::split_second_and_casting_for_free",

@@ -139,7 +139,7 @@ enum Doing {
     CountDamage(Slot, Option<Slot>),
     /// Something was just exiled until this leaves the battlefield. [CR 610.3]
     PhasedUntil(ObjId, bool),
-    ExiledUntil(ObjId),
+    ExiledUntil(ObjId, Vec<PlayerId>),
     /// They will pay and are about to choose X. [CR 107.3f]
     ChoosingX,
     /// New targets are being chosen, for copies about to be made (with what they
@@ -557,11 +557,11 @@ impl Game {
                     _ => None,
                 });
                 let phased = phased.collect();
-                let back = Return { host, objects: vec![], phased, tapped };
+                let back = Return { host, objects: vec![], phased, tapped, crowned: vec![] };
                 return self.go_on(f, vec![Event::CreateReturn(back)]);
             }
             // If that has left as well, they return at once.
-            Doing::ExiledUntil(host) => {
+            Doing::ExiledUntil(host, crowned) => {
                 let moves = self.committed.iter().filter_map(|e| match e {
                     Event::Move(m) => Some(m),
                     _ => None,
@@ -575,6 +575,7 @@ impl Game {
                         objects,
                         phased: vec![],
                         tapped: false,
+                        crowned,
                     })],
                 );
             }
@@ -1569,6 +1570,7 @@ impl Game {
                 tied_to,
                 tapped,
                 attached,
+                onto,
                 combat,
                 being,
                 face_down,
@@ -1618,6 +1620,7 @@ impl Game {
                             tapped: *tapped,
                             counters: with.clone(),
                             attached: host.flatten(),
+                            onto: onto.clone(),
                             tied,
                             being: self
                                 .begin_lasting(vec![obj], being, &Until::Forever, s)
@@ -3300,8 +3303,23 @@ impl Game {
                 f.scope.slots.insert(slot.clone(), chosen);
                 self.frames.push(Frame::Run(f));
             }
-            // [CR 610.3a, 610.3b]
-            // [CR 610.3, 610.3a]
+            // Not if it has happened since the ability triggered. [CR 610.3, 610.3b]
+            Effect::ExileUntilMonarch { what, who } => {
+                let crowned = self.ref_players(who, s);
+                let since = f.obj.map_or(0, |o| self.obj(o).timestamp);
+                let over = self.crowned.iter().any(|(p, at)| *at > since && crowned.contains(p));
+                let moves = |o| {
+                    let to = Move::new(o, Zone::Exile, MoveCause::Effect);
+                    Event::Move(Move { by: Some(you), ..to })
+                };
+                let all = self.ref_objects(what, s).into_iter().filter(|_| !over);
+                let events: Vec<_> = all.map(moves).collect();
+                if !events.is_empty() {
+                    f.doing = Doing::ExiledUntil(s.source, crowned);
+                }
+                self.go_on(f, events);
+            }
+            // [CR 610.3, 610.3a, 610.3b]
             Effect::ExileUntilLeaves { what, host } => {
                 let on_field =
                     |o: &ObjId| self.present(*o).is_some_and(|o| o.zone == Zone::Battlefield);
@@ -3312,7 +3330,7 @@ impl Game {
                 };
                 let events: Vec<_> = self.ref_objects(what, s).into_iter().map(moves).collect();
                 if let Some(host) = host.filter(|_| !events.is_empty()) {
-                    f.doing = Doing::ExiledUntil(host);
+                    f.doing = Doing::ExiledUntil(host, vec![]);
                     return self.go_on(f, events);
                 }
                 self.frames.push(Frame::Run(f));
