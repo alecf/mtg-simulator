@@ -50,6 +50,12 @@ const CARDS: &str = r#"[
       MoveCounters(count: N(1), from: Target(0), onto: This, lacking: true)]))]),
   (name: "Charge", mana_cost: "{0}", types: [Instant], abilities: [
     Spell(targets: [(what: [Type(Creature)])], effects: [PutCounters(kind: "charge", on: Target(0), count: N(2))])]),
+  (name: "Mirror", mana_cost: "{0}", types: [Instant], abilities: [
+    Spell(targets: [(what: [Type(Creature)])], effects: [
+      Rules(rules: [Replace(would: Enter(what: [Type(Creature)]), next: Time, does: [CopyOf(of: Target(0))])])])]),
+  (name: "Pair", mana_cost: "{0}", types: [Instant], abilities: [
+    Spell(effects: [Create(token: New(types: [Creature], subtypes: ["Soldier"], power: N(1), toughness: N(1)), count: N(2))])]),
+  (name: "Bear Now", mana_cost: "{0}", types: [Creature], power: 2, toughness: 2),
   (name: "Exchanger", mana_cost: "{0}", types: [Creature], power: 5, toughness: 3, abilities: [
     Replace(would: Enter(), does: [First([
       Choose(from: [Type(Creature), Other], min: N(0), slot: "it"), Change([ExchangeText(Slot("it"))])])]),
@@ -87,7 +93,8 @@ fn counters(s: &Play, on: &str, kind: &str) -> u32 {
 #[test]
 fn an_attack_on_somebody_else() {
     let s = three().battlefield(A, "Bear; Giant; Ogre").hand(B, "Gambit");
-    let mut s = s.library(A, "9 Bear").library(B, "9 Bear").library(C, "9 Bear").start(A, DeclareAttackers);
+    let mut s =
+        s.library(A, "9 Bear").library(B, "9 Bear").library(C, "9 Bear").start(A, DeclareAttackers);
     s.attack_at(&[("Bear", "B"), ("Giant", "C")]).to(DeclareBlockers);
     s.priority(B).cast(B, "Gambit").resolve();
     assert!(!s.tapped("Bear") && !s.tapped("Giant"));
@@ -141,7 +148,12 @@ fn the_sum_of_their_creatures() {
     }
     s.select(&["Giant"]);
     let mine = |s: &Play| {
-        let id = s.game.battlefield().iter().copied().find(|o| s.game.chars(*o).controller == Some(A));
+        let id = s
+            .game
+            .battlefield()
+            .iter()
+            .copied()
+            .find(|o| s.game.object(*o).unwrap().controller == Some(A));
         let c = s.game.chars(id.unwrap());
         (c.power, c.toughness, c.subtypes.iter().map(ToString::to_string).collect::<Vec<_>>())
     };
@@ -154,22 +166,31 @@ fn the_sum_of_their_creatures() {
 // use it up. [CR 601.2f, 602.2b]
 #[test]
 fn the_first_one_costs_less() {
-    let s = scene().battlefield(A, "Hojo; Blesser; Bear").battlefield(B, "Giant");
+    let s = scene().battlefield(A, "Hojo; Blesser; Bear; 2 Island").battlefield(B, "Giant");
     let mut s = s.library(A, "9 Bear").library(B, "9 Bear").start(A, PrecombatMain);
-    s.activate("Blesser");
-    assert_eq!(s.candidates(), ["Bear"]);
-    s.target(&["Bear"]).resolve();
+    let tapped = |s: &Play| ["Island#1", "Island#2"].map(|n| s.tapped(n));
+    let mut other = s.clone();
+    s.activate("Blesser").target(&["Bear"]).resolve();
+    assert_eq!((s.life(A), tapped(&s)), (21, [false; 2]));
+    s.activate("Blesser").target(&["Bear"]).pay().resolve();
+    assert_eq!((s.life(A), tapped(&s)), (22, [true; 2]));
     assert!(!s.can_activate("Blesser"));
     s.to_turn(B, PrecombatMain).priority(A);
     assert!(!s.can_activate("Blesser"));
     s.to_turn(A, PrecombatMain);
     assert!(s.can_activate("Blesser"));
+    other.activate("Blesser").target(&["Giant"]).pay().resolve();
+    assert_eq!((other.life(A), tapped(&other)), (21, [true; 2]));
+    other.activate("Blesser").target(&["Bear"]).resolve();
+    assert_eq!(other.life(A), 22);
 }
 
 // [CR 508.3d]
 #[test]
 fn with_that_much_power() {
-    for (with, life) in [(vec!["Ogre"], 20), (vec!["Ogre", "Bear"], 21), (vec!["Giant", "Bear"], 20)] {
+    for (with, life) in
+        [(vec!["Ogre"], 20), (vec!["Ogre", "Bear"], 21), (vec!["Giant", "Bear"], 20)]
+    {
         let mut s = scene().battlefield(A, "Banner; Ogre; Giant; Bear").start(A, DeclareAttackers);
         s.attack(&with).to(DeclareBlockers);
         assert_eq!(s.life(A), life, "{with:?}");
@@ -191,6 +212,19 @@ fn one_of_each_kind() {
     has.activate("Nymph").target(&["Bear"]).resolve();
     assert_eq!((counters(&has, "Nymph", "+1/+1"), counters(&has, "Nymph", "charge")), (1, 1));
     assert_eq!((counters(&has, "Bear", "+1/+1"), counters(&has, "Bear", "charge")), (2, 1));
+}
+
+// All that enter together, but nothing that comes later. [CR 614.12, 614.3]
+#[test]
+fn the_next_ones_to_enter() {
+    let s =
+        scene().battlefield(A, "Ogre").hand(A, "Mirror; Pair; Bear Now").start(A, PrecombatMain);
+    let mut s = s;
+    s.cast_at(A, "Mirror", "Ogre").resolve().cast(A, "Pair").resolve();
+    s.cast(A, "Bear Now").resolve();
+    let mut all = s.names(A, Zone::Battlefield);
+    all.sort_unstable();
+    assert_eq!(all, ["Bear Now", "Ogre", "Ogre", "Ogre"]);
 }
 
 // The controller of the creature that has the words now is "you". [CR 612.5, 109.5]

@@ -22,6 +22,7 @@ tests = [
   "crates/cards/tests/rules/hidden_keywords.rs::garzas_assassin",
   "crates/cards/tests/rules/mana.rs::half_rounded_up",
   "crates/cards/tests/rules/more_ways.rs::damage_divided_evenly",
+  "crates/cards/tests/rules/most_played_two.rs::both_learn_from_it",
   "crates/cards/tests/rules/new_games.rs::shahrazad",
   "crates/cards/tests/rules/wanted_ways.rs::a_third",
 ]

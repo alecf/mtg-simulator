@@ -211,7 +211,9 @@ tests = [
 hash = "73e1e9bf2a22"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/decks.rs::size",
+  "crates/engine/src/limits.rs::companions",
 ]
 tests = [
   "crates/cards/tests/rules/decks.rs::commander_decks",
