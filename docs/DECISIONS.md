@@ -695,17 +695,13 @@ decklist) until a card has been brought in without being shown.
 
 ## Where the engine falls short
 Known, and left as it is, because it is rare or would cost much:
-- **What the targets of one instruction have to be together**, such as "controlled by the same player", isn't looked at
-  when one of them is changed (115.7). As the spell resolves, they are compared.
 - **Something may be offered that can't be paid for** (601.2h). The search for a way to pay ends after a number of tries, and
   then says yes. That also goes for targets that change the cost, and for an X that nothing fits. The action is
-  taken back (734.1).
-- **If several effects let a player cast one card**, and nobody has to be asked which, each of them counts as the one used.
+  taken back (734.1), and the playtester says so.
+- **"Costs more unless it targets ..."** counts in full before there are targets (601.2c, 601.2f), so a spell that could be
+  paid for with the right target may not be offered. Mavinda, the only such card, says {8} more for each spell and {8} less
+  with such a target, for which the search is hopeful.
 - **A companion that asks for a larger deck** (Yorion) takes the smallest deck to be 60 cards, also in a Limited game.
-- **Relentless Dead** offers to pay the mana value of its target rather than an X that the player chooses.
-- **"A spell or ability you control exiles"** leaves out what is exiled to pay its costs.
-- **Autotap spends mana that is there first**, so with Doubling Cube, whose cost should come from lands, it has to be
-  turned off.
 - **Work that is too much ends the game** (`bounds.rs`) as `Aborted`, though by the rules it would go on.
 
 ## What has happened this turn
