@@ -920,10 +920,7 @@ PARTS: Table = {
         ["(what: [Opponent])"],
         [
             'Move(what: Top(of: Target(0), count: {X}), to: Exile, slot: "it")',
-            rules(
-                f"MayPlay(what: Those({IT}, [{LAND}]))",
-                f"MayPlay(what: Those({IT}, [Not({LAND})]), paying: Some([Life(ManaValue(This))]))",
-            ),
+            rules(f"MayPlay(what: {IT}, paying: Some([Life(ManaValue(This))]))"),
         ],
     ),
     # Capital Punishment

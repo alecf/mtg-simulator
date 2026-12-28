@@ -3,6 +3,7 @@
 use crate::{
     card::Keyword,
     event::Event,
+    frame::Frame,
     kinds::{Has, Kinds},
     state::Game,
     types::{ObjId, PlayerId, TimeOfDay},
@@ -29,9 +30,23 @@ impl Game {
             _ => None,
         }
     }
-    /// What daybound and nightbound do any time something is so. A permanent that has one of them
-    /// is turned without anything that could replace that. [CR 702.145c, 702.145d, 702.145f, 702.145g]
+    /// What daybound and nightbound do any time something is so, except where something is said about
+    /// how it transforms: `turning_specially`. [CR 702.145c, 702.145d, 702.145f, 702.145g]
     pub(crate) fn day_and_night(&self) -> Vec<Event> {
+        let mut all = self.due_to_the_time();
+        all.retain(|e| !self.says_how_it_turns(e));
+        all
+    }
+    /// "As this permanent transforms into [this], attach it to a player": somebody chooses while it
+    /// does. Not again for what is on its way. [CR 701.27i, 702.145c, 702.145f]
+    pub(crate) fn turning_specially(&self) -> Vec<Event> {
+        let mut all = self.due_to_the_time();
+        all.retain(|e| self.says_how_it_turns(e));
+        let on_its_way = |e: &Event| self.frames.iter().any(|f| matches!(f, Frame::Events(f) if f.has(e)));
+        all.retain(|e| !on_its_way(e));
+        all
+    }
+    fn due_to_the_time(&self) -> Vec<Event> {
         if self.time.is_none() && !self.kinds_at_work().meets(Kinds::these(&[Has::Keyword])) {
             return vec![];
         }
