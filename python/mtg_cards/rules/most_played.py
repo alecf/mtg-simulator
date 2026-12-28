@@ -333,9 +333,7 @@ def copy_with_x(p: Parser, m: re.Match[str]) -> list[str]:
 
 @line_rule(r"\{X\}\{X\}, \{T\}: Copy target activated or triggered ability you control X times\. You may choose new targets for the copies\. This ability can't be copied and X can't be 0\.")  # fmt: skip
 def gogo(p: Parser, m: re.Match[str]) -> list[str]:
-    target = (
-        "(what: [In(Stack), OneOf([ActivatedAbility, TriggeredAbility]), ControlledBy(You)])"
-    )
+    target = "(what: [In(Stack), OneOf([ActivatedAbility, TriggeredAbility]), ControlledBy(You)])"
     copy = "Copy(what: Target(0), count: X, new_targets: true)"
     cost = '[Mana("{X}{X}"), Tap, XIs(Ge, N(1))]'
     body = f"(targets: [{target}], effects: [{copy}], uncopiable: true)"
