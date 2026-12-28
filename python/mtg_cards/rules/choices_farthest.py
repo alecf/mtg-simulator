@@ -8,6 +8,7 @@ from ..parse import Parser, Refused, Text, line_rule, rule
 from .choices_far import ANY_NUMBER, ONE, THEM
 from .choices_lines import CREATURE, IT, MINE, activated, one_more, rules, triggered
 from .choices_lone import Table, any_of, as_said, when
+from .choices_more import pile_of, piles_of_all
 
 NONTOKEN = f"{CREATURE}, Not(Token)"
 TWO = 'Slot("two")'
@@ -119,8 +120,9 @@ PARTS: Table = {
         "",
         [],
         [
+            *piles_of_all("Players", "[Type(Land), Not(Token)"),
             f'ForEach(what: Players, slot: "them", do: [Choose(who: {THEM}, from: [Player, Among(OpponentsOf({THEM}))], slot: "they"), '
-            f'Piles(what: All([Type(Land), Not(Token), ControlledBy({THEM})]), by: {THEM}, chooser: Slot("they"), slot: "one", other: "two"), '
+            f'{pile_of("them", 'chooser: Slot("they"), ')}, '
             f'{one_more("gone", ONE)}, {one_more("rest", TWO)}])',
             'Destroy(Slot("gone"))',
             'Tap(Slot("rest"))',

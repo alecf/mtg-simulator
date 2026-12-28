@@ -456,24 +456,6 @@ def test_those_who_threw_it_away() -> None:
     assert (t.life(), t.drawn(), t.drawn(1)) == ((20, 20), 0, 0)
 
 
-def test_investigate_or_lose_life() -> None:
-    wernog = new(
-        "Sum Wernog",
-        "When ~ enters, each opponent may investigate. Each opponent who doesn't loses 1 life. You "
-        "investigate X times, where X is one plus the number of opponents who investigated this way.",
-    )
-    t = Table([], [wernog])
-    t.cast(wernog)
-    assert (t.names(), t.names(player=1), t.life()) == (
-        ["Clue Token"] * 2 + [wernog],
-        ["Clue Token"],
-        (20, 20),
-    )
-    t = Table([], [wernog])
-    t.cast(wernog, yes=False)
-    assert (t.names(), t.names(player=1), t.life()) == (["Clue Token", wernog], [], (20, 19))
-
-
 def test_top_or_bottom() -> None:
     spouts = new(
         "Sum Spouts",

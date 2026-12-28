@@ -1,5 +1,5 @@
 // Twinflame | 84d478ba
-(name: "Twinflame", mana_cost: "{1}{R}", types: [Sorcery], abilities: [CostChange(of: This, by: More([Mana("{2}{R}")]), times: Sum([Targets, N(-1)])), Spell(targets: [(what: [Type(Creature), ControlledBy(You)], min: N(0), max: N(99))], effects: [ForEach(what: Target(0), slot: "it", do: [Create(token: CopyOf(of: Slot("it"), except: [Is([Gain([Keyword(Haste)])])]), slot: "one"), Note(what: Each([Slot("they"), Slot("one")]), slot: "they")]), Delayed(ability: (when: Step(step: End, whose: Players), body: (effects: [Move(what: Slot("they"), to: Exile)])))])])
+(name: "Twinflame", mana_cost: "{1}{R}", types: [Sorcery], abilities: [CostChange(of: This, by: More([Mana("{2}{R}")]), times: Sum([Targets, N(-1)])), Spell(targets: [(what: [Type(Creature), ControlledBy(You)], min: N(0), max: N(99))], effects: [Create(token: CopyOf(of: Target(0), except: [Is([Gain([Keyword(Haste)])])]), slot: "they"), Delayed(ability: (when: Step(step: End, whose: Players), body: (effects: [Move(what: Slot("they"), to: Exile)])))])])
 
 - one
 me: Hill Giant

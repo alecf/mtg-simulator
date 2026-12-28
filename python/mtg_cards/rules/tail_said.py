@@ -640,14 +640,6 @@ SAID: list[tuple[str, list[str], list[str]]] = [
         ],
     ),
     (
-        r"each player who controls the most creatures investigates",
-        [],
-        [
-            "Act(act: Investigate, who: All([Player, Controls([Type(Creature)], Ge, Most(of: Players, "
-            'each: Count(All([Type(Creature), ControlledBy(Slot("it"))]))))]))'
-        ],
-    ),
-    (
         r"exile target attacking creature\. Create a token that's a copy of that creature\. "
         r"Exile it at the beginning of the next end step",
         ["(what: [Type(Creature), Attacking])"],
