@@ -277,6 +277,12 @@ impl Game {
             Frame::Pay(f) => matches!(f.stage, PayStage::Window) && f.player == d.player,
             _ => false,
         };
+        // Which mana is left is the point of it, so that isn't for others to say.
+        let pays = [Reason::ManaAbilities, Reason::SpendMana].contains(&d.reason);
+        let several = matches!(&d.kind, Kind::Choose { options, .. } if options.len() > 1);
+        if pays && several && !self.player(d.player).mana.is_empty() && self.counts_what_is_left() {
+            return None;
+        }
         // The lowest is what all of this is for.
         let base = self.frames.iter().position(window).map(|i| i + 1);
         match d.reason {
@@ -330,6 +336,15 @@ impl Game {
         }
     }
 
+    /// Whether this pays for an ability that makes as much mana as there is then: "double the amount
+    /// of each type of unspent mana you have". [CR 701.10f]
+    fn counts_what_is_left(&self) -> bool {
+        let mut frames = self.frames.iter().rev().skip_while(|f| !matches!(f, Frame::Pay(_)));
+        let Some(Frame::ManaAbility(m)) = frames.nth(1) else { return false };
+        m.ability.body.effects.iter().any(
+            |e| matches!(e, Effect::AddManaOf { count: Value::Unspent(_, who), .. } if *who == Ref::You),
+        )
+    }
     /// Whether what is being paid for could still be paid for after this answer.
     fn is_in_sight(&self, i: usize) -> bool {
         let mut then = self.clone();
