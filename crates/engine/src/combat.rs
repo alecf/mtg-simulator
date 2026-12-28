@@ -83,6 +83,10 @@ pub struct CombatDamage {
     pub(crate) owed: Vec<(Entity, u32)>,
     /// Whether the one assigning now does so as though it weren't blocked, once settled.
     pub(crate) through: Option<bool>,
+    /// Among whom it divides its damage rather than among those it fights, once settled. None of
+    /// them if it doesn't.
+    #[serde(default)]
+    pub(crate) elsewhere: Option<Vec<Entity>>,
 }
 
 /// An ability that is about who can, must, or has to pay to attack or block.
@@ -945,7 +949,7 @@ impl Game {
         p.settle();
         p
     }
-    /// How many creatures this one can block.
+    /// How many attacking creatures this one can block. [CR 509.1a]
     fn most_blocks(&self, rules: &[Rule], b: ObjId) -> u32 {
         let more = rules.iter().map(|r| match r.ability {
             Ability::MoreBlocks { what, n, times } if self.is_like(b, what, &r.scope) => {
@@ -1214,6 +1218,7 @@ impl Game {
             events: vec![],
             owed: vec![],
             through: None,
+            elsewhere: None,
         }));
         if self.may_change_assigning() {
             let does = |o: &ObjId| self.to_assign(*o) > 0 && !self.recipients(*o, false).is_empty();
@@ -1305,7 +1310,7 @@ impl Game {
         for o in &f.left[..f.left.len() - 1] {
             // It might not assign any to those that block it.
             let attacks = self.turn.attackers.iter().any(|a| a.obj == *o);
-            if !attacks || self.may_assign_as_unblocked(*o) {
+            if !attacks || self.may_assign_as_unblocked(*o) || !self.elsewhere(*o).0.is_empty() {
                 continue;
             }
             let power = self.to_assign(*o);
@@ -1439,6 +1444,87 @@ impl Game {
                     && target.map_or(whom.is_none(), there)
             })
     }
+    /// Whom this attacking creature could deal its combat damage to instead of those it fights, and
+    /// whether to several of them. [CR 510.1c]
+    fn elsewhere(&self, o: ObjId) -> (Vec<Entity>, bool) {
+        let Some(a) = self.turn.attackers.iter().find(|a| a.obj == o) else {
+            return (vec![], false);
+        };
+        let theirs = || {
+            let all = self.controlled_by(a.defender);
+            all.filter(|o| self.chars(*o).is(CardType::Creature)).map(Entity::Object)
+        };
+        for w in self.working(&[Has::AssignsElsewhere]) {
+            let Ability::AssignsElsewhere { what, divided } = w.ability else { continue };
+            if !self.is_like(o, what, &w.scope()) {
+                continue;
+            }
+            let blocked = a.blocked == Some(true);
+            // Without a blocker that is left, a blocked creature assigns none at all.
+            if *divided && !(blocked && a.blockers.is_empty()) {
+                return ([a.defender.into()].into_iter().chain(theirs()).collect(), true);
+            }
+            if !divided && !blocked && theirs().next().is_some() {
+                return (theirs().collect(), false);
+            }
+        }
+        (vec![], false)
+    }
+    /// How two attacking or two blocking creatures exchange what they are blocked by or what they
+    /// block, if each could. See `Effect::SwapBlocks`. [CR 506.4, 509.1b, 509.1g]
+    pub(crate) fn swapped_blocks(&self, a: ObjId, b: ObjId) -> Vec<Event> {
+        let join = |obj: ObjId, attacker: ObjId| {
+            let joins = Joins::Block { attacker: Some(attacker), unblocked: false, fresh: false };
+            Event::Join { obj, joins: Some(joins) }
+        };
+        let all = &self.turn.attackers;
+        let blockers = |o| all.iter().find(|x| x.obj == o).map(|x| x.blockers.clone());
+        if let (Some(of_a), Some(of_b)) = (blockers(a), blockers(b)) {
+            let could = |o, by: &[ObjId]| by.iter().all(|x| self.could_block(*x, &[o]));
+            if !could(a, &of_b) || !could(b, &of_a) {
+                return vec![];
+            }
+            let mut events = vec![];
+            for (from, by, to, others) in [(a, &of_a, b, &of_b), (b, &of_b, a, &of_a)] {
+                for &blocker in by.iter().filter(|x| !others.contains(x)) {
+                    events.push(Event::StopsBlocking { blocker, attacker: from });
+                    events.push(join(blocker, to));
+                }
+            }
+            return events;
+        }
+        let blocks = |o: ObjId| {
+            let those = all.iter().filter(|x| x.blockers.contains(&o));
+            those.map(|x| x.obj).collect::<Vec<_>>()
+        };
+        let (by_a, by_b) = (blocks(a), blocks(b));
+        let blocking = |o| self.turn.blockers.contains(&o);
+        if !blocking(a)
+            || !blocking(b)
+            || !self.could_block(a, &by_b)
+            || !self.could_block(b, &by_a)
+        {
+            return vec![];
+        }
+        let out = [a, b].map(|obj| Event::RemoveFromCombat { obj, unblocks: false });
+        let now = by_b.into_iter().map(|x| join(a, x)).chain(by_a.into_iter().map(|x| join(b, x)));
+        out.into_iter().chain(now).collect()
+    }
+    /// Whether this creature could block all of these attacking creatures together. [CR 509.1a,
+    /// 509.1b]
+    fn could_block(&self, b: ObjId, attackers: &[ObjId]) -> bool {
+        let Some(p) = self.obj(b).controller else { return false };
+        let rules = self.rules();
+        let each = |o: &ObjId| {
+            let mut all = self.turn.attackers.iter();
+            all.find(|x| x.obj == *o).is_some_and(|x| {
+                self.same_side(x.defender, p) && !self.cant_block(&rules, b, *o, x.defender)
+            })
+        };
+        self.is_up_to_block(b)
+            && attackers.len() <= self.most_blocks(&rules, b) as usize
+            && attackers.iter().all(each)
+    }
     fn may_assign_as_unblocked(&self, o: ObjId) -> bool {
         self.turn.attackers.iter().any(|a| a.obj == o && a.blocked == Some(true))
             && self.working(&[Has::AssignsAsUnblocked]).any(|w| {
@@ -1458,8 +1544,33 @@ impl Game {
             return;
         };
         let amount = self.to_assign(source);
+        let settled = f.elsewhere.clone();
+        let (others, divided) =
+            if settled.is_none() && amount > 0 { self.elsewhere(source) } else { (vec![], false) };
+        if !others.is_empty() {
+            // An answer says whether it does, or whom it is to be dealt to.
+            f.elsewhere = if divided {
+                self.take_yes().map(|yes| if yes { others.clone() } else { vec![] })
+            } else {
+                self.take_entities()
+            };
+            let asks = f.elsewhere.is_none();
+            self.frames.push(Frame::CombatDamage(f));
+            if asks {
+                let player = self.obj(source).controller.expect("it is a permanent");
+                let kind = if divided {
+                    Kind::YesNo
+                } else {
+                    Kind::Select { from: others, min: 0, max: 1, ordered: false }
+                };
+                self.ask_about(player, Reason::Elsewhere, kind, Some(source));
+            }
+            return;
+        }
+        let elsewhere = settled.unwrap_or_default();
         let through = match f.through {
             Some(through) => through,
+            None if !elsewhere.is_empty() => false,
             None if amount == 0 || !self.may_assign_as_unblocked(source) => false,
             None => {
                 f.through = self.take_yes();
@@ -1474,8 +1585,15 @@ impl Game {
                 return;
             }
         };
-        let to = if amount > 0 { self.recipients(source, through) } else { vec![] };
-        let (ranks, shared) = self.limits(source, &to, &f);
+        let to = if !elsewhere.is_empty() {
+            elsewhere.iter().map(|e| (*e, 0)).collect()
+        } else if amount > 0 {
+            self.recipients(source, through)
+        } else {
+            vec![]
+        };
+        let (ranks, shared) =
+            if elsewhere.is_empty() { self.limits(source, &to, &f) } else { (vec![], None) };
         let amounts = match to.len() {
             0 => vec![],
             1 => vec![amount],
@@ -1483,7 +1601,8 @@ impl Game {
                 Some(v) => v,
                 None => {
                     let own = self.obj(source).controller.expect("it is a permanent");
-                    let player = self.divided_by_other(source).unwrap_or(own);
+                    let other = self.divided_by_other(source).filter(|_| elsewhere.is_empty());
+                    let player = other.unwrap_or(own);
                     self.frames.push(Frame::CombatDamage(f));
                     let among = to.into_iter().map(|(e, _)| e).collect();
                     let kind = Kind::Divide {
@@ -1515,6 +1634,7 @@ impl Game {
         }));
         f.left.pop();
         f.through = None;
+        f.elsewhere = None;
         self.frames.push(Frame::CombatDamage(f));
     }
 

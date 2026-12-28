@@ -1323,7 +1323,7 @@ impl Game {
                 // What it doesn't mention can be out of range. [CR 801.7]
                 if (*combat || !combat_only)
                     && asked.is_none_or(|c| c == *combat)
-                    && (source.is_empty() || is(*by, source))
+                    && self.is_source_like(*by, source, s)
                     && (to.is_empty() || self.has_qualities(*target, to, s))
                 {
                     out.push(Cause {
