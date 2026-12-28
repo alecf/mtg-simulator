@@ -33,7 +33,7 @@ def read(line: str, name: str = "Test Card") -> str:
          "GainsLife(who: You), provided: "
          "Compare(HowOften(when: GainsLife(who: You), during: Earlier), Eq, N(0)), per_turn: 1"),
         ("you cast an Aura spell from your graveyard",
-         'Casts(who: You, what: [Subtype("Aura"), CastFrom(Graveyard)])'),
+         'Casts(who: You, what: [Subtype("Aura"), CastFrom(Graveyard), OwnedBy(You)])'),
         ("you cast a spell that targets a creature you control",
          "Casts(who: You, what: "
          "[Targets([In(Battlefield), Type(Creature), ControlledBy(You)])])"),

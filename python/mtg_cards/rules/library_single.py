@@ -164,7 +164,7 @@ def finale(t: Text, m: re.Match[str]) -> list[str]:
 def for_energy(t: Text, m: re.Match[str]) -> list[str]:
     ref = t.thing("that card")
     forget(t)
-    return [f"CastFor(what: {ref}, cost: [Energy(ManaValue({ref}))])"]
+    return [f"CastFor(what: {ref}, cost: [Energy(ManaValue(This))])"]
 
 
 @first_rule(r"you may cast it from your graveyard")
