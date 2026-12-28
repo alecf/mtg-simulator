@@ -7324,7 +7324,9 @@ class Parser(Card):
         effect, some_x = NOT_ZERO.subn("", effect)
         t = Text(self)
         if modes := re.fullmatch(r"(Choose [^.]+\.) (Activate [^\n]+)\n(.+)", effect, re.S):
-            _, extra = limits(t, f"{modes[1]} {modes[2]}")
+            said, extra = limits(t, f"{modes[1]} {modes[2]}")
+            if said.strip() != modes[1]:
+                raise Refused(f"when it can be activated: {modes[2]!r}")
             effect = f"{modes[1]}\n{modes[3]}"
         else:
             effect, extra = limits(t, effect)
