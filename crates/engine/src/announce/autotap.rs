@@ -8,8 +8,9 @@ use std::{cmp::Reverse, collections::BTreeSet};
 
 /// Losing this is worse than what is sacrificed for two Treasures, and better than three.
 const STAYS_TAPPED: i32 = 5;
-/// How many copies of the game may be tried out for one answer.
-const TRIES: usize = 500;
+/// How many copies of the game may be tried out for one answer, with those that show what a source
+/// makes: on a full board, that is nearly all of the time.
+const TRIES: usize = 1000;
 
 /// One thing that a source can do for a cost.
 #[derive(Clone)]
@@ -65,6 +66,8 @@ struct Purse<'a> {
     wants: Vec<(Scope, Vec<Cost>)>,
     /// There are abilities that this can't plan with.
     unclear: bool,
+    /// How many copies of the game it took to find out what the sources make.
+    copies: usize,
 }
 
 impl Purse<'_> {
@@ -359,7 +362,13 @@ impl Game {
     /// The option to take while mana abilities can be activated, or whether it is worth trying out
     /// what these can do together.
     fn next_source(&self) -> Result<usize, bool> {
+        let mut left = usize::MAX;
+        self.next_source_counted(&mut left)
+    }
+    /// The same, taking the copies this needs from those that are left.
+    fn next_source_counted(&self, left: &mut usize) -> Result<usize, bool> {
         let (purse, pay) = self.purse().ok_or(false)?;
+        *left = left.saturating_sub(purse.copies);
         let Some((plan, _)) = purse.plan(&mut self.no_means()) else { return Err(purse.unclear) };
         let Some(Frame::Pay(f)) = self.frames.last() else { return Err(false) };
         let ways = || plan.iter().map(|(s, w)| (s, &purse.sources[*s].ways[*w]));
@@ -408,6 +417,7 @@ impl Game {
         let changes = self.more_mana_than_it_says();
         let (taken, about) = (self.taken_by_others(f), self.what_it_is_about(f));
         let mut unclear = !taken.is_empty();
+        let mut copies = 0;
         let mut sources: Vec<Source> = vec![];
         let mut known = Producers::new();
         for (i, c) in options.iter().enumerate() {
@@ -429,6 +439,7 @@ impl Game {
                 Some(made) => vec![(made, 0)],
                 None => match self.outcomes(self.frames.len(), Answer::Choose(i)) {
                     Some(all) => {
+                        copies += all.len();
                         let before = &self.player(p).mana;
                         let one = |g: &Game| {
                             let mut made = g.player(p).mana.clone();
@@ -440,6 +451,7 @@ impl Game {
                         all.iter().map(one).collect()
                     }
                     None => {
+                        copies += 1;
                         unclear = true;
                         continue;
                     }
@@ -517,6 +529,7 @@ impl Game {
             sources,
             wants: vec![],
             unclear,
+            copies,
         };
         Some((Purse { wants: self.wanted(&purse), ..purse }, options.len() - 1))
     }
@@ -737,7 +750,7 @@ impl Game {
         for guided in [true, false] {
             let mut tries = TRIES;
             'deeper: for depth in 1..=if guided { 4 } else { 6 } {
-                for a in self.steps(base, guided) {
+                for a in self.steps(base, guided, &mut tries) {
                     if self.leads_there(a.clone(), base, depth, guided, &mut tries) {
                         return Some(a);
                     }
@@ -803,15 +816,15 @@ impl Game {
         }
         let paying = d.reason == Reason::ManaAbilities;
         // It can be paid with what there is, or it is clear how to go on.
-        if paying && g.frames.len() == base && g.next_source().is_ok() {
+        if paying && g.frames.len() == base && g.next_source_counted(tries).is_ok() {
             return true;
         }
         let costs = usize::from(paying && (!guided || g.frames.len() == base));
-        let mut steps = if depth > costs { g.steps(base, guided) } else { vec![] }.into_iter();
-        steps.any(|a| g.leads_there(a, base, depth - costs, guided, tries))
+        let steps = if depth > costs { g.steps(base, guided, tries) } else { vec![] };
+        steps.into_iter().any(|a| g.leads_there(a, base, depth - costs, guided, tries))
     }
     /// The answers that are worth trying: the options that differ, the least missed first.
-    fn steps(&self, base: usize, guided: bool) -> Vec<Answer> {
+    fn steps(&self, base: usize, guided: bool, tries: &mut usize) -> Vec<Answer> {
         let Some(d) = self.decision() else { return vec![] };
         let Kind::Choose { options, reverses } = &d.kind else { return vec![] };
         let known = [Reason::ManaAbilities, Reason::ManaColor, Reason::SpendMana, Reason::HowToPay];
@@ -820,7 +833,8 @@ impl Game {
         }
         let guided = guided && d.reason == Reason::ManaAbilities;
         if guided && self.frames.len() > base {
-            return self.next_source().ok().map(Answer::Choose).into_iter().collect();
+            let next = self.next_source_counted(tries);
+            return next.ok().map(Answer::Choose).into_iter().collect();
         }
         let costs_mana = |o: ObjId, n: u32| {
             let cost = &self.activated(o, n as usize).cost;
@@ -891,6 +905,7 @@ impl Game {
             sources: vec![],
             wants: vec![],
             unclear: false,
+            copies: 0,
         };
         let wants = self.wanted(&purse);
         let mut score = |c: &Choice| match c {
