@@ -928,6 +928,15 @@ GAMES = {
         = me cant cast Hill Giant
         = me board Craw Wurm; Marshland Bloodcaster
     """,
+    "Marshland Bloodcaster in a turn without a spell": """
+        me: Marshland Bloodcaster
+        me hand: Craw Wurm
+        me lands: 2 Swamp
+        activate Marshland Bloodcaster
+        to opp main
+        to my main
+        = me cant cast Craw Wurm
+    """,
     "Rootwater Shaman": """
         me: Rootwater Shaman
         me hand: Holy Strength; Wild Growth; Hill Giant
@@ -1085,7 +1094,7 @@ GAMES = {
         me: Oath of Lim-Dûl; Hill Giant; Memnite
         me lands: 1 Mountain
         me hand: 2 Lightning Bolt
-        cast Lightning Bolt -> me; 1; Hill Giant; Memnite
+        cast Lightning Bolt -> me; yes; Hill Giant; Memnite
         = me hand none
         = me board Oath of Lim-Dûl
         = me untapped 0

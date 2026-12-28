@@ -5,27 +5,32 @@ What is expected here was written from the texts and the rules, not from the def
 """
 
 import test_rules_tail_single_five as five
+import test_rules_tail_single_six as six
 from test_rules_tail_three_players import Trio
 
 import mtg_sim
+from mtg_cards import Parser
 from mtg_playtest import script
 from mtg_sim import _native
+
+CARDS = five.CARDS | six.CARDS
+PARSER = Parser(sorted({*five.KINDS, *six.KINDS}))
 
 
 def known(name: str) -> None:
     """The engine gets this card, if it doesn't know it."""
     if name not in mtg_sim.card_names():
-        types, cost, size, text = five.CARDS[name]
+        types, cost, size, text = CARDS[name]
         power, _, toughness = size.partition("/")
         c = {"name": name, "layout": "normal", "type_line": types, "mana_cost": cost}
         c |= {"oracle_text": text}
         c |= {"power": power, "toughness": toughness} if toughness else {}
-        _native.add_cards(f"[{five.PARSER.card(c)}]")
+        _native.add_cards(f"[{PARSER.card(c)}]")
 
 
 def trio(*boards: str, hand: str = "", **more: str | int) -> Trio:
     said = "\n".join([*boards, hand])
-    for name in five.CARDS:
+    for name in CARDS:
         if name in said:
             known(name)
     return Trio(*boards, hand=hand, **more)  # type: ignore[arg-type]
@@ -111,3 +116,22 @@ def test_smoke_teller() -> None:
     for line in t.lines:
         t.do(line)
     assert "Battering Craghorn" in str(t.view(0))
+
+
+def test_admiral_beckett_brass() -> None:
+    """Only what is controlled by the player whom three Pirates have hit."""
+    crew = ["Admiral Beckett Brass", "Daring Saboteur", "Dire Fleet Captain"]
+    t = trio("; ".join(crew), "Craw Wurm; Memnite", "Serra Angel")
+    t.attack_with(*((c, "left") for c in crew), picks=("no",))
+    t.until("End", "Craw Wurm")
+    assert t.board("me") == sorted([*crew, "Craw Wurm"])
+    assert (t.board("left"), t.board("right")) == (["Memnite"], ["Serra Angel"])
+
+
+def test_admiral_beckett_brass_hits_two() -> None:
+    """Three Pirates, but not one player."""
+    crew = ["Admiral Beckett Brass", "Daring Saboteur", "Dire Fleet Captain"]
+    t = trio("; ".join(crew), "Memnite", "Ornithopter")
+    t.attack_with((crew[0], "left"), (crew[1], "right"), (crew[2], "left"), picks=("no",))
+    t.until("End")
+    assert (t.board("left"), t.board("right")) == (["Memnite"], ["Ornithopter"])
