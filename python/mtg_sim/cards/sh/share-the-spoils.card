@@ -1,0 +1,29 @@
+// Share the Spoils | 5edf4526
+// despite: lands are among the cards that are played
+(name: "Share the Spoils", mana_cost: "{1}{R}", types: [Enchantment], abilities: [Triggered(when: AnyOf([Moves(what: [This], to: Battlefield), Loses(who: [Opponent])]), body: (effects: [Move(what: Top(of: Players), to: Exile, slot: "exiled"), Link("exiled")])), MayPlayFrom(from: Exile, what: [Among(Linked("exiled"))], whose: Players, who: Players, once: true, any_mana: true, colors_only: true), Triggered(when: PlaysThisWay(who: Players), body: (effects: [Move(what: Top(of: TriggeringPlayer), to: Exile, slot: "exiled"), Link("exiled")]))])
+
+- one each turn
+me hand: Share the Spoils
+me lands: 9 Mountain
+me library: Hill Giant; Memnite; Ornithopter
+opp library: Counterspell; Merfolk Looter
+cast Share the Spoils
+= me exile Hill Giant
+= opp exile Counterspell
+cast Hill Giant
+= me board Share the Spoils; Hill Giant
+= me exile Memnite
+= me cant cast Memnite
+to opp main
+opp cast Memnite
+= opp board Memnite
+= opp exile Counterspell; Wastes
+= me board Share the Spoils; Hill Giant
+
+- a land
+me hand: Share the Spoils; Forest
+me library: Command Tower
+cast Share the Spoils
+play Command Tower
+= me exile Wastes
+= me cant play Forest
