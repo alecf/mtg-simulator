@@ -179,10 +179,7 @@ SOLO: Table = {
     "for each Rat you control, create a Wicked Role token attached to that Rat": (
         "also",
         [],
-        [
-            'ForEach(what: All([Subtype("Rat"), ControlledBy(You)]), slot: "rat", do: ['
-            'Create(token: Named(WickedRole), attached: Slot("rat"))])'
-        ],
+        ['Create(token: Named(WickedRole), attached: All([Subtype("Rat"), ControlledBy(You)]))'],
     ),
     "you may have target opponent gain control of target permanent you control. When you do, create a 1/1 white Ally creature token. "
     "Put a +1/+1 counter on that token for each permanent you own that your opponents control": (

@@ -117,7 +117,7 @@
     (name: "Stormwild Capridor", mana_cost: "{2}{W}", types: [Creature],
      subtypes: ["Bird", "Goat"], power: 1, toughness: 3, abilities: [
         Keyword(Flying),
-        Replace(would: Damage(to: [This], combat: false), does: [
+        Replace(would: Damage(to: [This], combat: false, whole: true), does: [
             Prevent(None),
             Also([PutCounters(kind: "+1/+1", count: Stored("prevented"), on: This)]),
         ]),
@@ -162,7 +162,7 @@
     ]),
     (name: "Phytohydra", mana_cost: "{2}{G}{W}{W}", types: [Creature],
      subtypes: ["Plant", "Hydra"], power: 1, toughness: 1, abilities: [
-        Replace(would: Damage(to: [This]), does: [
+        Replace(would: Damage(to: [This], whole: true), does: [
             Do([PutCounters(kind: "+1/+1", count: TriggeringAmount, on: This)]),
         ]),
     ]),

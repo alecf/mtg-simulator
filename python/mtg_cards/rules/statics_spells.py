@@ -4,6 +4,7 @@ where they may be cast, and what they have."""
 from __future__ import annotations
 
 import re
+from copy import copy
 
 from mtg_cards.parse import (
     COLORS,
@@ -658,6 +659,37 @@ CAST_WORDS = (
 )  # fmt: skip
 
 
+#: Keywords with an ability that triggers as the spell becomes cast. If what gave them has left by then,
+#: perhaps to pay for that very spell, they are gone too, whatever was paid. [CR 611.3a, 601.2i]
+AT_LAST = (
+    "Cascade", "Storm", "Gravestorm", "Ripple", "Demonstrate", "Conspire", "Casualty", "Replicate",
+)  # fmt: skip
+
+
+def have_as_cast(spells: Spells, have: list[str], first: int | None = None) -> str:
+    """Spells that you cast have this, or only the first, the second .. of them each turn."""
+    if not all(re.match(rf"(?:Keyword\(|Named\(word: )(?:{'|'.join(AT_LAST)})\b", h) for h in have):
+        return f"AsCast(of: {spells.affected()}, gain: [Gain({listing(have)})])"
+    if spells.by != "You":
+        raise Refused("whose spells have that")
+    if any("word: Replicate" in h and "ManaCostOf(" in h for h in have):
+        raise Refused("a replicate cost that is its mana cost: the engine never offers that")
+    controlled = copy(spells)
+    controlled.controlled = True
+    what = ["In(Stack)", *controlled.on_the_stack()]
+    if first is not None:
+        # Before it is cast, how many were cast already, and then how many of those came before it.
+        before = f"Compare(HowOften(when: {spells.cast('You')}), Eq, N({first}))"
+        like = listing(f for f in what[2:] if f != "ControlledBy(You)")
+        earlier = (
+            f'Compare(EarlierCasts(of: Slot("candidate"), who: You, what: {like}), Eq, N({first}))'
+        )
+        what.append(
+            f"OneOf([AllOf([Not(WasCast(You)), Where({before})]), AllOf([WasCast(You), Where({earlier})])])"
+        )
+    return f"Static(what: {listing(what)}, does: [Gain({listing(have)})])"
+
+
 @clause(r"(.*?spells?(?: .+?)?) (?:have|has) (.+)")
 def spells_have(p: Parser, m: re.Match[str]) -> list[str]:
     """Those that you cast have it as you cast them, and those that you control as long as this is so."""
@@ -675,7 +707,7 @@ def spells_have(p: Parser, m: re.Match[str]) -> list[str]:
         re.match(rf"(?:Keyword\(|Named\(word: )(?:{'|'.join(CAST_WORDS)})\b", h) for h in have
     ):
         raise Refused(m[0])
-    return [f"AsCast(of: {spells.affected()}, gain: [Gain({listing(have)})])"]
+    return [have_as_cast(spells, have)]
 
 
 # ---- This card from somewhere else ----

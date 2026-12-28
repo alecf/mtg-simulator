@@ -205,7 +205,7 @@ def holodeck(p: Parser, m: re.Match[str]) -> list[str]:
 def wished(t: Text, m: re.Match[str]) -> list[str]:
     """Which one is chosen as it is played. [CR 400.11]"""
     cards = "All([In(Outside), OwnedBy(You)])"
-    return [f"Rules(rules: [MayPlay(what: {cards}, from: Outside, once: true)])"]
+    return [f"Rules(rules: [MayPlay(what: {cards}, from: Outside, most: 1)])"]
 
 
 @line_rule(r"During your main phase, each card in your graveyard has beam me up\. The beam me up cost is equal to that spell's mana cost\. ~ can't be beamed up to cast a spell this way\.")  # fmt: skip
