@@ -608,7 +608,8 @@ impl Game {
     }
     /// The word chosen, if there is one. [CR 607.2d, 607.5a]
     pub(crate) fn chosen<'a>(&'a self, slot: &Slot, s: &'a Scope) -> Option<&'a Chosen> {
-        s.words.get(slot).or_else(|| self.links(s)?.words.get(slot))
+        let paid = || self.obj(s.source).announced.as_ref()?.words.get(slot);
+        s.words.get(slot).or_else(|| self.links(s)?.words.get(slot)).or_else(paid)
     }
     /// Those chosen before the last one, if all of them count.
     pub(crate) fn chosen_before<'a>(&'a self, slot: &Slot, s: &'a Scope) -> &'a [Chosen] {

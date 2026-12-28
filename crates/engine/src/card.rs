@@ -3052,6 +3052,13 @@ pub enum Cost {
     AddMana(Vec<ManaType>),
     /// "Choose an opponent". [CR 702.174a]
     ChooseOpponent(Slot),
+    /// "Choose a creature type and behold two creatures of that type": a type that everything in the
+    /// slot `of` has, which a cost before this one put there. It is `Filter::Chosen` for the spell.
+    /// [CR 601.2b]
+    ChooseSharedType {
+        of: Slot,
+        slot: Slot,
+    },
     /// "[cost] for each ...": all of it that many times. [CR 702.24a]
     Repeat(Value, Vec<Cost>),
     /// "Flip a coin", "gain control of a land you don't control", "roll a d8": what the player who
@@ -3869,6 +3876,10 @@ pub enum Effect {
         /// "Only [creatures] can be enchanted this way": what else an Aura can enter attached to.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         onto: Option<Arc<[Filter]>>,
+        /// "Puts it onto the stack as a copy of the original spell": with all that was announced
+        /// for that, though it isn't cast. [CR 707.2, 707.10]
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        as_spell: Option<Ref>,
         #[serde(default)]
         slot: Option<Slot>,
     },
@@ -3880,6 +3891,10 @@ pub enum Effect {
         does: Vec<Modify>,
         #[serde(default)]
         until: Until,
+        /// What is stored in these slots is `Linked` to the abilities that they get.
+        /// [CR 607.2a]
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        remembers: Vec<Slot>,
         /// "You may pay [cost] to end this effect", any time you have priority.
         /// [CR 116.2c]
         #[serde(default)]

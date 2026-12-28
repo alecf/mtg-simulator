@@ -4,9 +4,9 @@
 use crate::{
     actions::Act,
     card::{
-        Ability, Activated, Adjust, Affected, Body, Cant, Cmp, Condition, Cost, Effect, Filter,
-        HasteUse, Instead, Keyword, Modify, OtherNumber, Palette, Payment, Pick, PowerUse, Ref,
-        Slot, Spending, Stat, Target, Until, Value, When, Would,
+        Ability, Activated, Adjust, Affected, Body, Cant, Chosen, Cmp, Condition, Cost, Effect,
+        Filter, HasteUse, Instead, Keyword, Modify, OtherNumber, Palette, Payment, Pick, PowerUse,
+        Ref, Slot, Spending, Stat, Target, Until, Value, When, Would,
     },
     decision::{Answer, Choice, Decision, Form, Kind, Reason},
     eval::{Paying, Producers, Scope},
@@ -22,9 +22,10 @@ use crate::{
     total::{Changers, Reduction, cheapest, order_matters, pad},
     types::{
         CardType, Color, CounterKind, ENERGY, Entity, EnumSet, Flag, LOYALTY, ManaCost, ManaSymbol,
-        ManaType, ObjId, PlayerId,
+        ManaType, ObjId, PlayerId, Subtype, SubtypeKind,
     },
     view::AbilityId,
+    words::Word,
 };
 use serde::{Deserialize, Serialize};
 use std::{borrow::Cow, collections::BTreeMap, ops::Range, sync::Arc};
@@ -2000,6 +2001,7 @@ impl Game {
                 f.announced.spent = receipt.spent;
                 f.announced.on_x = receipt.on_x;
                 f.announced.slots.extend(receipt.slots);
+                f.announced.words.extend(receipt.words);
                 f.announced.numbers.extend(receipt.numbers);
                 // How things are once it has been cast. [CR 601.2i]
                 if let What::Cast { .. } = f.what {
@@ -3375,6 +3377,30 @@ impl Game {
                         f.receipt.slots.insert(slot.clone(), vec![chosen.into()]);
                         vec![]
                     }
+                    Cost::ChooseSharedType { of, slot } => {
+                        let of = f.receipt.slots.get(of).cloned().unwrap_or_default();
+                        let of: Vec<_> = of.into_iter().filter_map(Entity::object).collect();
+                        let all =
+                            |t: &Subtype| of.iter().all(|o| self.chars(*o).subtypes.contains(t));
+                        let from: Vec<_> =
+                            Subtype::all(SubtypeKind::Creature).filter(all).collect();
+                        let chosen = match (&from[..], self.take_choice()) {
+                            ([], _) => None,
+                            ([one], _) => Some(*one),
+                            (_, Some(i)) => Some(from[i]),
+                            _ => {
+                                f.stage = PayStage::Other { part: *part, left };
+                                self.frames.push(Frame::Pay(f));
+                                let options = from.into_iter().map(Word::Subtype);
+                                let options = options.map(Choice::Word).collect();
+                                let kind = Kind::Choose { options, reverses: None };
+                                return self.ask(player, Reason::ChooseWord, kind);
+                            }
+                        };
+                        let word = chosen.map(|t| Chosen::Word(Word::Subtype(t)));
+                        f.receipt.words.extend(word.map(|w| (slot.clone(), w)));
+                        vec![]
+                    }
                     Cost::Unattach(what) => {
                         let what = self.ref_objects(what, &f.scope).into_iter();
                         what.map(|obj| Event::Unattach { obj, from: None }).collect()
@@ -3778,6 +3804,8 @@ impl Game {
         match cost {
             Cost::Mana(_) | Cost::Waterbend(_) => true,
             Cost::AddMana(_) => true,
+            // What they are chosen by says that they share one.
+            Cost::ChooseSharedType { .. } => true,
             Cost::ChooseOpponent(_) => self.opponents_of(p).any(|o| self.in_range(p, o.into())),
             // [CR 121.3]
             Cost::Draw(n) => {
@@ -4856,6 +4884,7 @@ pub(crate) fn uses_x(c: &Cost) -> bool {
         | Cost::Forage
         | Cost::XIs(..)
         | Cost::Unattach(_)
+        | Cost::ChooseSharedType { .. }
         | Cost::ChooseOpponent(_) => false,
     }
 }
