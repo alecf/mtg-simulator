@@ -43,10 +43,12 @@ hash = "18074d7ac113"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::turn_up_to_play",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/face_down.rs::casts_as",
   "crates/engine/src/face_down.rs::comes_up",
   "crates/engine/src/face_down.rs::put_face_down",
   "crates/engine/src/limits.rs::as_played",
+  "crates/engine/src/singular.rs::note_exiled",
 ]
 tests = [
   "crates/cards/tests/rules/face_down.rs::bane_alley_broker",

@@ -55,6 +55,7 @@ impl Event {
                 | Event::SpendMana { .. }
                 | Event::EmptyMana { .. }
                 | Event::DrawCards { .. }
+                | Event::Assigns { .. }
                 | Event::SeeDrawn { .. }
                 | Event::CreateTokens { .. }
                 | Event::Find { .. }
@@ -373,6 +374,25 @@ impl Game {
         all.sort();
         all.dedup();
         all.len() as i32
+    }
+    /// What it happened to, each once and in this order.
+    pub(crate) fn happened_to(&self, when: &When, during: &During, s: &Scope) -> Vec<Entity> {
+        let mut out: Vec<Entity> = vec![];
+        for (c, _) in self.times(when, during, s) {
+            for o in c.objects {
+                if !out.contains(&o.into()) {
+                    out.push(o.into());
+                }
+            }
+        }
+        out
+    }
+    /// Who controlled this when that last happened to it this turn.
+    pub(crate) fn controller_then(&self, o: ObjId, when: &When, s: &Scope) -> Option<PlayerId> {
+        let all = self.times(when, &During::Turn, s);
+        let (_, past) = all.iter().rfind(|(c, _)| c.objects.contains(&o))?;
+        let then = past.objects.iter().find(|x| x.id == o).map(|x| &**x);
+        then.or_else(|| self.object(o))?.controller
     }
     /// `of_one`: only what the one that did the most of it did, and `to_one`: to one other.
     pub(crate) fn amount_happened(

@@ -214,6 +214,8 @@ pub enum Reason {
 pub enum Form {
     /// With its morph or disguise ability. [CR 702.37c, 702.168b]
     FaceDown,
+    /// Face down as a 2/2 creature spell, because an effect says so. [CR 708.2, 708.4]
+    Masked,
     /// As an Aura. [CR 702.103a, 702.103b]
     Bestowed,
     /// As the nth of its other sets of characteristics (`Chars::other`): with its back face up, as

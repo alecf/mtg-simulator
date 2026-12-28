@@ -1138,6 +1138,7 @@ impl Game {
                 all = first;
             }
         }
+        let assigning = all.clone();
         all.reverse();
         self.frames.push(Frame::CombatDamage(CombatDamage {
             left: all,
@@ -1146,6 +1147,12 @@ impl Game {
             through: None,
             elsewhere: None,
         }));
+        if self.may_change_assigning() {
+            let does = |o: &ObjId| self.to_assign(*o) > 0 && !self.recipients(*o, false).is_empty();
+            let each = assigning.into_iter().filter(does).map(|obj| Event::Assigns { obj });
+            let each = each.collect();
+            self.propose(each);
+        }
     }
 
     /// Whom this creature can assign combat damage to, each with its rank. Those of lower

@@ -63,6 +63,7 @@ struct Counts {
     hurt: u32,
     life_lost: u32,
     drawn_in_step: u32,
+    would_draw: Option<Vec<crate::replace::Applied>>,
     planar_rolls: u32,
 }
 impl Counts {
@@ -78,6 +79,7 @@ impl Counts {
         swap(&mut self.hurt, &mut p.hurt);
         swap(&mut self.life_lost, &mut p.life_lost);
         swap(&mut self.drawn_in_step, &mut p.drawn_in_step);
+        swap(&mut self.would_draw, &mut p.would_draw);
         swap(&mut self.planar_rolls, &mut p.planar_rolls);
     }
 }

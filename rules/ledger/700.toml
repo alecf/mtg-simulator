@@ -158,14 +158,17 @@ tests = [
 hash = "e6abd96a39b7"
 status = "implemented"
 code = [
+  "crates/engine/src/actions.rs",
   "crates/engine/src/card.rs::any",
   "crates/engine/src/decision.rs",
   "crates/engine/src/observe.rs",
   "crates/engine/src/resolve.rs",
   "crates/engine/src/resolve.rs::piles",
+  "crates/engine/src/singular.rs::grouped",
 ]
 tests = [
   "crates/cards/tests/rules/multiplayer.rs::fact_or_fiction",
+  "crates/cards/tests/rules/single_cards.rs::spells_that_made_piles_or_had_somebody_guess",
   "crates/cards/tests/rules/terms.rs::an_opponent_chooses_a_pile",
   "crates/cards/tests/rules/terms.rs::fact_or_fiction",
   "crates/cards/tests/rules/terms.rs::make_an_example",

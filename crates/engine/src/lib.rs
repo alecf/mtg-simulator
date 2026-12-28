@@ -61,6 +61,7 @@ pub mod rounds;
 mod sagas;
 mod sectors;
 mod shared;
+mod singular;
 pub mod state;
 pub mod stickers;
 mod subtypes;

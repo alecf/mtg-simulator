@@ -576,6 +576,9 @@ pub struct Object {
     /// [CR 111.2, 114.1]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) maker: Option<Arc<str>>,
+    /// The greatest mana value that `Ability::NotesExiled` has noted, and in which turn.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) noted: Option<(u32, i32)>,
     /// The number of the turn in which it was drawn. A new object hasn't been.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) drawn: Option<u32>,
@@ -706,6 +709,7 @@ impl Object {
             spent: vec![],
             modes_chosen: vec![],
             maker: None,
+            noted: None,
             drawn: None,
             attacked_at: 0,
             blocked_at: 0,
@@ -1091,6 +1095,10 @@ pub struct Player {
     pub(crate) hurt_by: std::collections::BTreeSet<Arc<str>>,
     /// Life they have lost this turn.
     pub(crate) life_lost: u32,
+    /// Set once they would have drawn a card this turn, apart from the first one in their draw
+    /// step: what was applied to it if something else happened instead, or else nothing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) would_draw: Option<Vec<crate::replace::Applied>>,
     /// Cards drawn since the current step began.
     pub(crate) drawn_in_step: u32,
     pub mulligans: u32,

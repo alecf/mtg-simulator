@@ -101,6 +101,7 @@ mod reviewed_instances;
 mod reviewed_keywords;
 mod ring;
 mod setup;
+mod single_cards;
 mod skipping;
 mod small_words;
 mod spell_keywords;

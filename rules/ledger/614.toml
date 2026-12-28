@@ -37,6 +37,7 @@ tests = [
   "crates/cards/tests/rules/replacing.rs::losing_life_instead",
   "crates/cards/tests/rules/replacing.rs::rest_in_peace",
   "crates/cards/tests/rules/replacing.rs::worship",
+  "crates/cards/tests/rules/single_cards.rs::turned_face_up_by_what_would_happen_to_it",
   "crates/cards/tests/rules/unnoticed.rs::two_mana_at_once_are_replaced",
   "crates/cards/tests/rules/wanted_costs.rs::a_spell_that_is_exiled_after_it_was_cast",
   "crates/cards/tests/rules/wanted_extra.rs::copies_instead_of_tokens",
@@ -144,6 +145,7 @@ code = [
   "crates/engine/src/frame.rs",
   "crates/engine/src/replace.rs",
   "crates/engine/src/replace.rs::applicable",
+  "crates/engine/src/replace.rs::first_to_draw",
 ]
 tests = [
   "crates/cards/tests/rules/actions.rs::topography_tracker",
@@ -154,6 +156,7 @@ tests = [
   "crates/cards/tests/rules/replacing.rs::a_thief_each",
   "crates/cards/tests/rules/replacing.rs::drawing_twice_as_many",
   "crates/cards/tests/rules/replacing.rs::twice_as_many_tokens",
+  "crates/cards/tests/rules/single_cards.rs::two_that_change_the_first_draw",
   "crates/cards/tests/rules/wanted_too.rs::one_token_of_each",
 ]
 examples = [
@@ -314,6 +317,7 @@ hash = "1dde906cb33a"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::def",
+  "crates/engine/src/replace.rs::first_to_draw",
   "crates/engine/src/replace.rs::would",
 ]
 tests = [
@@ -321,6 +325,8 @@ tests = [
   "crates/cards/tests/rules/replacing.rs::drawing_from_an_empty_library",
   "crates/cards/tests/rules/replacing.rs::drawing_twice_as_many",
   "crates/cards/tests/rules/replacing.rs::notion_thief",
+  "crates/cards/tests/rules/single_cards.rs::the_first_draw_apart_from_that_of_the_step",
+  "crates/cards/tests/rules/single_cards.rs::the_first_draw_of_a_turn",
 ]
 
 ["614.11a"]
