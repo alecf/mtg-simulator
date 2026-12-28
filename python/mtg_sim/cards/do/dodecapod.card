@@ -1,0 +1,15 @@
+// Dodecapod | 12db6e31
+(name: "Dodecapod", mana_cost: "{4}", types: [Artifact, Creature], subtypes: ["Golem"], power: 3, toughness: 3, abilities: [Replace(would: Move(what: [This], to: Graveyard, discard: true, caused_by: Opponents), zone: Hand, does: [To(zone: Battlefield), Counters(kind: "+1/+1", count: N(2))])])
+
+- as they say
+me hand: Dodecapod
+opp hand: Mind Rot
+start: opp main
+opp cast Mind Rot -> me
+= me board Dodecapod
+= Dodecapod 5/5
+
+- as you say
+me hand: Dodecapod; Mind Rot
+cast Mind Rot -> me
+= me graveyard has Dodecapod

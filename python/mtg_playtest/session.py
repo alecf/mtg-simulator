@@ -253,13 +253,13 @@ def digest(j: Json) -> str:
     return hashlib.blake2b(json.dumps(j, sort_keys=True).encode(), digest_size=8).hexdigest()
 
 
-def bound(saved: Json) -> dict[int, list[Json]]:
+def bound(ties: Json) -> dict[int, list[Json]]:
     """What holds for single permanents and can't be seen on them: that one can't block this turn, or
     is sacrificed at the end of it, has used an ability, or what was chosen for it.
 
     All of this is public, and only says which of them are not the same."""
     out: dict[int, list[Json]] = {}
-    for e in [*saved["lasting"], *saved["delayed"]]:
+    for e in [*ties["lasting"], *ties["delayed"]]:
         kinds = ("does", "rules", "next", "becomes", "lasts", "ability", "this_turn", "controller")
         what = json.dumps([e.get(k) for k in kinds], sort_keys=True)
         scope = e.get("scope", e)
@@ -272,14 +272,11 @@ def bound(saved: Json) -> dict[int, list[Json]]:
                 for i in {t["Object"] for t in things if "Object" in t}:
                     told = [role, what, scope.get("words"), scope.get("numbers"), scope.get("x")]
                     out.setdefault(i, []).append(told)
-    there = set(saved["battlefield"])
-    for o in saved["objects"]:
-        if not o or o["id"] not in there:
-            continue
+    for o in ties["objects"]:
         used = [[bool(a["at"]), a["n"], n] for a, n in o["used"]]
         chosen = [[k["words"], k.get("older"), k["numbers"]] for k in o["linked"].values()]
         more = [used, o["spent"], o["paired"], o["level"], o.get("stickers"), chosen]
-        if o["face_down"] is None and any(more):
+        if any(more):
             out.setdefault(o["id"], []).append(more)
     return out
 
@@ -756,7 +753,7 @@ class Session:
                 seen["emblem"] = self._emblem(seen, makers[seen["id"]])
         zones = ("battlefield", "stack", "exile", "command", "phased_out")
         drawn = {z: draw(o[z]) for z in zones}
-        ties = bound(json.loads(self._game.save()))
+        ties = bound(json.loads(self._game.ties()))
         for c in drawn["battlefield"]:
             if c["id"] in ties:
                 c["like"] = digest([c["like"], sorted(map(json.dumps, ties[c["id"]]))])

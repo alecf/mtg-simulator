@@ -1,0 +1,32 @@
+// Lightstall Inquisitor | 149c0eb4
+(name: "Lightstall Inquisitor", mana_cost: "{W}", types: [Creature], subtypes: ["Angel", "Wizard"], power: 2, toughness: 1, abilities: [Keyword(Vigilance), Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [ForEach(what: Opponents, slot: "they", do: [Choose(who: Slot("they"), from: [In(Hand), OwnedBy(Slot("they"))], slot: "one"), Note(what: Each([Slot("all"), Slot("one")]), slot: "all")]), Move(what: Slot("all"), to: Exile, slot: "gone"), ForEach(what: Opponents, slot: "they", do: [Rules(who: Slot("they"), rules: [MayPlayFrom(from: Exile, what: [Among(Slot("gone")), OwnedBy(Slot("they")), Type(Land)], gains: [Gain([Replace(would: Enter(), does: [Tapped])])]), MayPlayFrom(from: Exile, what: [Among(Slot("gone")), OwnedBy(Slot("they")), Not(Type(Land))], plus: [Mana("{1}")])], until: Forever)])]))])
+
+- a spell
+me hand: Lightstall Inquisitor
+opp hand: Shock; Memnite
+opp exile: Opt
+cast Lightstall Inquisitor -> Memnite
+= opp exile Opt; Memnite
+to opp main
+= opp cant cast Opt
+opp cast Memnite
+= opp board Memnite
+= opp untapped 19
+
+- a land
+me hand: Lightstall Inquisitor
+opp hand: Command Tower
+cast Lightstall Inquisitor
+to opp main
+opp play Command Tower
+= Command Tower tapped
+= opp exile none
+
+- the land on the back
+me hand: Lightstall Inquisitor
+opp hand: Bala Ged Recovery
+cast Lightstall Inquisitor
+= opp exile Bala Ged Recovery
+to opp main
+opp play Bala Ged Recovery
+= Bala Ged Sanctuary tapped

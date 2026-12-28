@@ -1,0 +1,29 @@
+// Fabrication Foundry | 2d3155c6
+(name: "Fabrication Foundry", mana_cost: "{1}{W}", types: [Artifact], abilities: [Activated(cost: [Tap], body: (effects: [AddManaOf(choices: These([White]), only: [Cast([Type(Artifact)]), Activate([Type(Artifact)])])])), Activated(cost: [Mana("{2}{W}"), Tap, Exile(what: [Type(Artifact), ControlledBy(You), Other], count: OrMore(N(1)), early: true, slot: "paid")], sorcery_speed: true, body: (targets: [(what: [Type(Artifact), In(Graveyard), OwnedBy(You), ManaValue(Le, ManaValue(Slot("paid")))])], effects: [Move(what: Target(0), to: Battlefield)]))])
+
+- two of them
+me: Fabrication Foundry; Mind Stone; Steel Overseer; Ornithopter
+me graveyard: Juggernaut; Wurmcoil Engine; Shock
+activate Fabrication Foundry -> Mind Stone; Steel Overseer; none; Juggernaut
+= me board Fabrication Foundry; Ornithopter; Juggernaut
+= me exile Mind Stone; Steel Overseer
+
+- one
+me: Fabrication Foundry; Mind Stone
+me graveyard: Ornithopter
+activate Fabrication Foundry
+= me board Fabrication Foundry; Ornithopter
+= me exile Mind Stone
+
+- too little
+me: Fabrication Foundry; Mind Stone; Ornithopter
+me graveyard: Juggernaut
+= me cant activate Fabrication Foundry #2
+
+- only for artifacts
+me: Fabrication Foundry
+me lands: 1 Island
+me hand: Think Twice; Mind Stone
+= me cant cast Think Twice
+cast Mind Stone
+= me board Fabrication Foundry; Mind Stone

@@ -1,0 +1,21 @@
+// Psychic Purge | 55407274
+(name: "Psychic Purge", mana_cost: "{U}", types: [Sorcery], abilities: [Spell(targets: [(what: [AnyTarget])], effects: [Damage(to: Target(0), amount: N(1))]), Triggered(when: Discards(who: You, what: [This], caused_by: Opponents), body: (effects: [LoseLife(who: TriggeringOther, amount: N(5))]))])
+
+- as they say
+me hand: Psychic Purge
+opp hand: Mind Rot
+start: opp main
+opp cast Mind Rot -> me
+= opp life 15
+= me graveyard Psychic Purge
+
+- as you say
+me hand: Psychic Purge; Mind Rot
+cast Mind Rot -> me
+= opp life 20
+= me life 20
+
+- cast
+me hand: Psychic Purge
+cast Psychic Purge -> opp
+= opp life 19
