@@ -856,13 +856,13 @@ impl Game {
         let extra = self.turn.extra.pop();
         // Even if it is then skipped, that was this player's turn. [CR 614.10]
         let is_extra = extra.is_some();
-        let ExtraTurn { player, skips, with } = extra.unwrap_or_else(|| {
+        let ExtraTurn { player, skips, with, rules } = extra.unwrap_or_else(|| {
             if first {
                 self.turn.regular = self.turn.active;
             } else {
                 self.turn.regular = self.next_regular();
             }
-            ExtraTurn { player: self.turn.regular, skips: vec![], with: vec![] }
+            ExtraTurn { player: self.turn.regular, skips: vec![], with: vec![], rules: vec![] }
         });
         // It is the turn of the whole team if it shares its turns. [CR 805.4, 805.8]
         let player = self.primary(player);
@@ -874,7 +874,7 @@ impl Game {
             return self.turn_passes(player);
         }
         self.turn.rounds.begin(player, is_extra);
-        self.propose(vec![Event::TurnBegins { player, skips, extra: is_extra, with }]);
+        self.propose(vec![Event::TurnBegins { player, skips, extra: is_extra, with, rules }]);
     }
 
     /// What other players untap during this untap step, because abilities of theirs say so. What
@@ -1094,15 +1094,12 @@ impl Game {
                             || !matches!(s.step, Step::DeclareBlockers | Step::CombatDamage)
                     });
                 }
-                let mut events: Vec<_> = self
-                    .apnap()
-                    .filter(|p| {
-                        let changes =
-                            |m: &Mana| self.mana_after(*p, m.clone(), step).as_ref() != Some(m);
-                        self.player(*p).mana.iter().any(changes)
-                    })
-                    .map(|player| Event::EmptyMana { player, after: Some(step) })
-                    .collect();
+                let changes = |p: &PlayerId| {
+                    let after = |m: &Mana| self.mana_after(*p, m.clone(), step);
+                    self.player(*p).mana.iter().any(|m| after(m).as_ref() != Some(m))
+                };
+                let who = self.apnap().filter(changes);
+                let mut events: Vec<_> = who.flat_map(|p| self.empty_mana(p, Some(step))).collect();
                 if step == Step::EndCombat {
                     events.push(Event::CombatEnds);
                 }
@@ -1393,7 +1390,7 @@ impl Game {
             }
             // [CR 116.2b, 701.40b, 702.37e]
             Choice::TurnFaceUp { obj, way } => {
-                let (cost, mega) = self.ways_up(obj).swap_remove(way);
+                let (cost, mega, of) = self.ways_up(obj).swap_remove(way);
                 let mut events = vec![Event::TurnFaceUp { obj, x: None, by: Some(player) }];
                 // As it is turned face up. [CR 702.37b, 708.11]
                 if mega {
@@ -1411,7 +1408,7 @@ impl Game {
                 self.special(
                     player,
                     cost,
-                    Scope::new(obj, player).paying(Paying::Special(SpecialCost::TurnFaceUp)),
+                    Scope::new(obj, player).paying(Paying::Special(of)),
                     events.into(),
                     special.expect("just made"),
                 );
@@ -1692,7 +1689,7 @@ impl Game {
             let Object { damage, touched, .. } = *self.obj(obj);
             if toughness <= 0 {
                 out.push(to_graveyard(MoveCause::ZeroToughness));
-            } else if (touched || damage >= toughness as u32)
+            } else if (touched || damage >= self.lethal_to(obj))
                 && !self.cant_happen(&Event::Destroy { obj, by: DestroyedBy::Damage })
             {
                 // [CR 702.2b, 702.12b, 704.5g, 704.5h]

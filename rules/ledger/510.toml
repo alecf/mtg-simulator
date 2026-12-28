@@ -4,12 +4,15 @@
 hash = "933f1f00d37c"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/combat.rs::begin_combat_damage",
   "crates/engine/src/combat.rs::step_combat_damage",
+  "crates/engine/src/event.rs",
 ]
 tests = [
   "crates/cards/tests/rules/combat.rs::dividing_damage_among_blockers",
   "crates/cards/tests/rules/multiplayer.rs::combat_damage_in_turn_order",
+  "crates/cards/tests/rules/single_cards.rs::turned_face_up_by_what_would_happen_to_it",
 ]
 
 ["510.1a"]
@@ -52,6 +55,8 @@ hash = "7ba70a7ee67e"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::def",
+  "crates/engine/src/combat.rs::assigned_by_attacked",
+  "crates/engine/src/combat.rs::lethal_to",
   "crates/engine/src/combat.rs::recipients",
   "crates/engine/src/combat.rs::step_combat_damage",
   "crates/engine/src/decision.rs",
@@ -67,6 +72,7 @@ tests = [
   "crates/cards/tests/rules/damage.rs::the_blocker_is_gone",
   "crates/cards/tests/rules/entering_combat.rs::curtain_of_light",
   "crates/cards/tests/rules/examples.rs::dividing_combat_damage",
+  "crates/cards/tests/rules/last_words_five.rs::the_one_who_is_attacked_divides_damage",
 ]
 examples = [
   { hash = "0e88c870231a", tests = ["crates/cards/tests/rules/examples.rs::dividing_combat_damage"] },

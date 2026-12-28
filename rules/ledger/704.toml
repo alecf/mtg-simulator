@@ -146,6 +146,8 @@ tests = [
 hash = "be0a6e67b4c7"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/combat.rs::lethal_to",
   "crates/engine/src/event.rs",
   "crates/engine/src/frame.rs::state_based_actions",
 ]
@@ -154,6 +156,7 @@ tests = [
   "crates/cards/tests/rules/combat.rs::earlier_damage_adds_up",
   "crates/cards/tests/rules/face_down.rs::what_stays",
   "crates/cards/tests/rules/interactions.rs::shield_counters_and_lethal_damage",
+  "crates/cards/tests/rules/last_words_more.rs::lethal_by_power",
   "crates/cards/tests/rules/planeswalkers.rs::keeping_a_dying_legend",
 ]
 

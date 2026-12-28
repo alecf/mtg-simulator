@@ -1,0 +1,17 @@
+// Storm of Forms | acba155b
+// despite: new targets are only offered
+(name: "Storm of Forms", mana_cost: "{3}{U}", types: [Instant], abilities: [Triggered(when: Casts(who: You, what: [This]), zone: Stack, body: (effects: [Copy(what: This, count: CounterKinds(All([ControlledBy(You)])), new_targets: true)])), Spell(targets: [(what: [Not(Type(Land))])], effects: [Move(what: Target(0), to: Hand)])])
+
+- two kinds, though there are three permanents with counters
+me: Hill Giant (+1/+1 2); Memnite (+1/+1 1); Mind Stone (charge 1)
+opp: Sol Ring (oil 1); Grizzly Bears; Runeclaw Bear
+me hand: Storm of Forms
+cast Storm of Forms -> Sol Ring; Grizzly Bears; Runeclaw Bear
+= opp board none
+
+- no counters
+me: Hill Giant
+opp: Sol Ring; Grizzly Bears
+me hand: Storm of Forms
+cast Storm of Forms -> Sol Ring
+= opp board Grizzly Bears

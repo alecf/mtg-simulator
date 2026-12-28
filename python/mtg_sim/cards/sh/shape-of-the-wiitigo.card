@@ -1,0 +1,22 @@
+// Shape of the Wiitigo | 91274af4
+(name: "Shape of the Wiitigo", mana_cost: "{3}{G}{G}{G}", types: [Enchantment], subtypes: ["Aura"], abilities: [Enchant([Type(Creature)]), Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [PutCounters(kind: "+1/+1", count: N(6), on: Host(This))])), Triggered(when: Step(step: Upkeep, whose: You), body: (effects: [If(cond: Is(Host(This), [SinceUpkeep(attacked: true, blocked: true)]), then: [PutCounters(kind: "+1/+1", on: Host(This))], or_else: [RemoveCounters(kind: "+1/+1", count: N(1), from: Host(This))])]))])
+
+- six counters, and one more for attacking
+me: Memnite
+me hand: Shape of the Wiitigo
+cast Shape of the Wiitigo -> Memnite
+= Memnite 7/7
+attack Memnite
+to my main
+= Memnite 8/8
+to opp main
+to my main
+= Memnite 7/7
+
+- being blocked isn't blocking, but attacking is
+me: Hill Giant; Shape of the Wiitigo (on Hill Giant)
+opp: Grizzly Bears
+start: opp main
+opp attack Grizzly Bears | Hill Giant blocks Grizzly Bears
+to my main
+= Hill Giant 4/4

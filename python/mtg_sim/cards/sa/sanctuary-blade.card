@@ -1,0 +1,23 @@
+// Sanctuary Blade | 5ae21d7a
+(name: "Sanctuary Blade", mana_cost: "{2}", types: [Artifact], subtypes: ["Equipment"], abilities: [Replace(would: Attach(to: [Type(Creature)]), does: [First([ChooseWord(from: Any(Color), slot: "color"), Link("color")])]), Static(what: [Among(Host(This))], does: [Boost(power: N(2)), Gain([Named(word: Protection, what: [Chosen("color")])])]), Named(word: Equip, cost: [Mana("{3}")])])
+
+- each time it becomes attached, but not to what it is on already
+me: Sanctuary Blade; Hill Giant; Memnite
+me hand: Shock; Shock
+activate Sanctuary Blade -> Hill Giant; red
+= Hill Giant 5/3
+= cast Shock targets me; opp; Memnite
+activate Sanctuary Blade -> Memnite; black
+= Memnite 3/1
+= Hill Giant 3/3
+= cast Shock targets me; opp; Memnite; Hill Giant
+cast Shock -> Memnite
+= me graveyard Memnite; Shock
+
+- attached without a color, as this position has it
+me: Hill Giant; Sanctuary Blade (on Hill Giant)
+opp hand: Shock
+= Hill Giant 5/3
+activate Sanctuary Blade -> Hill Giant
+opp cast Shock -> Hill Giant
+= Hill Giant damage 2

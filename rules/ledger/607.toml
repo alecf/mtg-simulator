@@ -10,7 +10,7 @@ code = [
   "crates/engine/src/keywords.rs::told_apart",
   "crates/engine/src/resolve.rs::carry_out",
   "crates/engine/src/state.rs::cast_with",
-  "crates/engine/src/state.rs::is_paid_as",
+  "crates/engine/src/state.rs::count",
   "crates/engine/src/state.rs::paid_as",
   "crates/engine/src/view.rs::is_first",
 ]
@@ -76,6 +76,8 @@ code = [
 tests = [
   "crates/cards/tests/rules/hidden_keywords.rs::spiders_man",
   "crates/cards/tests/rules/leftovers.rs::linked_again",
+  "crates/cards/tests/rules/single_cards.rs::mana_values_noted_for_a_permanent",
+  "crates/cards/tests/rules/single_cards.rs::noted_mana",
 ]
 
 ["607.2a"]
@@ -105,7 +107,7 @@ hash = "179e65ef03dc"
 status = "implemented"
 code = [
   "crates/engine/src/resolve.rs::carry_out",
-  "crates/engine/src/state.rs::is_paid_as",
+  "crates/engine/src/state.rs::count",
   "crates/engine/src/view.rs::tap_for",
 ]
 tests = [
@@ -132,14 +134,16 @@ hash = "017aaed3dd23"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/card.rs::holds",
   "crates/engine/src/card.rs::itself",
   "crates/engine/src/card.rs::lets_from",
+  "crates/engine/src/card.rs::you",
   "crates/engine/src/decision.rs",
   "crates/engine/src/eval.rs::chosen",
   "crates/engine/src/layers.rs::bound",
   "crates/engine/src/resolve.rs::carry_out",
-  "crates/engine/src/state.rs::is_paid_as",
+  "crates/engine/src/state.rs::count",
   "crates/engine/src/words.rs::bind",
   "crates/engine/src/words.rs::knowing",
 ]
@@ -152,6 +156,7 @@ tests = [
   "crates/cards/tests/rules/entering.rs::shifting_sky",
   "crates/cards/tests/rules/entering.rs::the_chosen_player",
   "crates/cards/tests/rules/last_words.rs::protection_from_who_was_chosen",
+  "crates/cards/tests/rules/last_words_five.rs::creature_types_that_were_noted",
   "crates/cards/tests/rules/leftovers.rs::garth_chooses_each_name_once",
   "crates/cards/tests/rules/making.rs::cavern_of_souls",
   "crates/cards/tests/rules/more_ways.rs::whether_a_color_was_chosen",
@@ -362,6 +367,7 @@ tests = [
   "crates/cards/tests/rules/examples.rs::abilities_gained_together_are_linked",
   "crates/cards/tests/rules/gaps.rs::activated_abilities_of_a_leveler",
   "crates/cards/tests/rules/gaps.rs::what_a_given_ability_exiled_comes_back",
+  "crates/cards/tests/rules/last_words_five.rs::all_activated_abilities_but_mana_abilities",
   "crates/cards/tests/rules/library_costs.rs::a_kept_ability_stays_linked",
   "crates/cards/tests/rules/reviewed_instances.rs::bargain_given",
   "crates/cards/tests/rules/reviewed_instances.rs::blitz_printed_and_given",

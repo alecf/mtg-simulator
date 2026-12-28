@@ -658,6 +658,71 @@ put on the stack (601.2a), and the spell keeps the ability when what gave it has
 | "Spend only mana of the chosen color to activate this ability" | `Activated(.., only_mana: "color")` |
 | "It has all activated abilities of [those]. You may spend mana as though it were mana of any color to activate those abilities" | `Static(what: [This], does: [GainActivated(..)])`, `AnyMana(of: Some(OwnGiven), colors_only: true)` |
 | "A triggered ability of an emblem you own" | `[Emblem, OwnedBy(You)]` |
+| "Take an extra turn. During that turn, damage can't be prevented" | `ExtraTurn(rules: [Cant(what: PreventDamage())])` |
+| "Can attack your opponents as though they had haste" | `AsThoughHaste(what: [..], to: [Attack], whom: Opponents)` |
+| "Each controls the other during their next turn" | `ControlNextTurn(who: .., by: ..)` |
+| "A player losing unspent mana causes that player to lose that much life" | `ManaBurns(Players)` |
+| "Whenever a creature you control explores a land card" | `Does(act: Explore, what: [..], to: [Type(Land)])` |
+| "If an opponent would create tokens, they are created under your control instead" | `Replace(would: CreateTokens(who: Opponents), does: [Under(You)])` |
+| "Doesn't untap during its controller's next two untap steps" | `until: AfterUntapsOf(Target(0), N(2))` |
+| "Whenever you roll a die's highest natural result", "if a result was 10 or higher" | `Rolls(who: You, highest: true)`, `Compare(TriggeringMost, Ge, N(10))` |
+| "As this becomes attached to a creature, choose a color" | `Replace(would: Attach(to: [Type(Creature)]), does: [First([..])])`; "it enters attached to that creature" is `Change([AttachedTo(..)])` |
+| "Its name is the chosen name" | `ChosenName("name")` |
+| "The number of times you chose a mode for that spell" | `ModesOf(Triggering)`: 0 if it isn't modal |
+| "Has all activated abilities of [those] except mana abilities" | `GainNonmana(..)` |
+| "Remove it from combat. Creatures it was blocking that had become blocked by only that creature become unblocked" | `Unblock(..)`, and `Join(what: .., combat: Blocking(what: ..))` has it block another one |
+| "Those creatures are now attacking that player" | `Reselect(what: .., to: ..)`; "you may reselect which player it is attacking" is `Reselect(what: .., players: true)` |
+| "The next spell they cast this turn has cascade" | `NextSpell(who: .., does: [Gain([Keyword(Cascade)])])` |
+| "It has 'return the exiled card'", on a token | `LinkTo("card", Slot("tokens"))`, and `Linked("card")` in the ability that the token has |
+| "For each 1 life they paid this way" | `Remember(slot: "paid", by: Slot("they"), value: ..)`, then `NumberOf("paid", Slot("them"))` |
+| "Tapped creatures you control can block as though they were untapped" | `BlockTapped([Type(Creature), ControlledBy(You)])` |
+| "The attacking player chooses how each creature blocks" | `ChoosesCombat(who: Those(Players, [Player, ActivePlayer]), blocks: true)` |
+| "Rather than the attacking player, you assign the combat damage of each creature attacking you" | `AssignsForAttackers` |
+| "A backup ability", "a modular triggered ability" | `[OfWord(Backup)]`, `[OfWord(Modular), TriggeredAbility]` |
+| "Note one of its creature types that hasn't been noted" | `ChooseWord(from: CreatureTypesOf(Triggering), other_than: ["type"], slot: "type"), LinkAlso("type")`; how many there are is `WordsNoted("type", This)` |
+| "When you gain control of this from another player" | `GainsControl(who: You, what: [This])` |
+| "Whenever a mana ability of this creature resolves" | `AddsMana(what: [This], ability: true)` |
+| "For each player who has lost the game" | `PlayersLost` |
+| "The number of times that player has cast their commander from the command zone this game" | `CommanderCastsOf(Target(0))` |
+| "That attacked during its controller's last turn" | `Happened(when: Attacks(..), during: LastTurnOf(Controller(..)))` |
+| "If this creature blocked or became blocked since your last upkeep" | `[SinceUpkeep(blocked: true, was_blocked: true)]`: any of these |
+| "A player that ~ didn't attack during your last combat" | `[Opponent, Not(AttackedLastCombat(This))]` |
+| "For each point of bushido it has" | `KeywordNumber(Bushido, Slot("it"))` |
+| "The number of times that spell was kicked" | `TimesPaidFor("Kicker", Triggering)` |
+| "If this ability has been activated four or more times this turn", for a mana ability too | `Compare(TimesActivated, Ge, N(4))` |
+| "For each kind of counter among permanents you control" | `CounterKinds(All([ControlledBy(You)]))` |
+| "The greatest amount of damage dealt by a source to a permanent or player this turn" | `HowMuch(when: Damage(source: []), to_one: true)` |
+| "The total power of the creatures that died this turn" | `TotalOf(stat: Power, when: Moves(what: [Type(Creature)], from: Battlefield, to: Graveyard))` |
+| "The controller of the last red spell that dealt damage to you this turn" | `Controller(Latest(when: Damage(source: [Spell, Color(Red)], to: [Among(You)])))` |
+| "If it was attacking or blocking alone" | `[OneOf([AttackingAlone, BlockingAlone])]` |
+| "A creature without a name" | `[Nameless]` |
+| "Can't become the monarch", "can't become suspected" | `Cant(what: Take(You, Monarch))`, `Cant(what: Become([..], Suspected))` |
+| "Your opponents can't venture into the dungeon more than once each turn" | `Cant(what: VentureMoreThan(who: Opponents, each_turn: 1))` |
+| "Other players can't gain control of them" | `Cant(what: GainControl(who: .., what: [..]))` |
+| "Can't activate abilities that aren't mana abilities or loyalty abilities" | `Cant(what: Use(Abilities(.., mana: false, but_loyalty: true)))` |
+| "Cumulative upkeep—[do something]", "Ward—[do something]", "{6}, Roll a d8:" | the cost `Do(does: [..])`; `needs: [..]` is what there has to be for it, and with `uses_up: true` another one each time |
+| "You may pay {0} rather than pay the echo cost" | `MayPayEcho(of: [..], cost: [Mana("{0}")])` |
+| "Rather than pay {2} for each previous time you've cast this spell from the command zone, pay 2 life" | `CommanderTax([Life(N(2))])` |
+| "You may pay {R}{G}. Spend only mana produced by Treasures" | `AlternativeCost(cost: [..], name: "..", only_from: [Subtype("Treasure")])` |
+| "For each mana in this ability's activation cost, you may tap an untapped creature rather than pay that mana" | `Activated(.., instead: [Type(Creature), Untapped, ControlledBy(You)])` |
+| "Spend this mana only on costs that contain {C}", "only on cumulative upkeep", "only to turn creatures face up" | `only: [ForColorless]`, `only: [Upkeep]`, `only: [Special(of: Manifested), Special(of: Morph)]` |
+| "If life was paid to activate it", "if you removed two or more loyalty counters", "if permanents were sacrificed" | `Compare(PaidOn(TriggeringOther, Life), Ge, N(1))`, `Loyalty`, `Sacrificed` |
+| "If {S} of any of that spell's colors was spent" | `Compare(SpentFrom(of: Triggering, snow: true, colors_of: Triggering), Ge, N(1))` |
+| "Whenever its cumulative upkeep is paid", "for each {B} or {R} spent this way" | `UpkeepPaid(what: [This], paid: true)`, `TriggeringMana([Black, Red])` |
+| "For each black mana symbol in their activation costs" | `times: ActivationSymbols([Black])` in a `CostChange` |
+| "A color of the mana spent on this activation" | `ChooseWord(from: ColorsSpent, slot: "c")` |
+| "Tapped to pay for its abilities", "tapped to pay a teamwork cost" | `TapUntapped(.., act: TapFor)` with `Does(act: TapFor, what: [..], to: [This])`; `Does(act: Teamwork, what: [This])` |
+| "Whenever a [white instant] causes you to gain life" | `GainsLife(who: You, by: [Spell, ..])` |
+| "If a spell or ability would cause its controller to gain life" | `Replace(would: GainLife(who: Players, by_own: true), ..)` |
+| "Whenever a creature has four or more fuse counters on it" | `StateOf([Type(Creature), Where(..)])`, for each of them by itself |
+| "As long as this is on the stack, spells that target it cost {2} more" | `CostChange(of: Spells(what: [Targets([This])]), by: .., on_stack: true)` |
+| "Loses all abilities except mana abilities" | `LoseButMana` |
+| "You can't choose an untapped creature as this spell's target as you cast it" | `EnchantAsCast([Not(Untapped)])` besides `Enchant` |
+| "Lethal damage dealt to creatures you control is determined by their power" | `LethalByPower([Type(Creature), ControlledBy(You)])` |
+| "The spell's controller may choose new targets for it" | `ChangeTargets(what: Target(0), how: New, by: Controller(Target(0)))` |
+| "Reveals each card they draw", "when they draw a card with the chosen name" | `RevealsDrawn(REF)`, `Draws(who: REF, what: [Chosen("name")])` |
+| "Except for creatures that couldn't attack" | `CouldAttack` in the description of the others |
+| "If this leaves the battlefield, this effect continues until end of turn" | the same `Static` in `Rules(rules: [..])`, in a `Replace` of leaving with `Also` |
 | "If a creature an opponent controls attacks, all creatures that opponent controls attack if able" (508.1d) | `Must(what: Attack(what: [Type(Creature), ControlledBy(Opponents)], if_attacks: [Type(Creature), ControlledBy(Controller(Slot("it")))]))` |
 | "This must be blocked by exactly one creature if able", "by two or more", "by an Eldrazi" | `Must(what: BeBlocked(what: [This], exactly: true))`, `BeBlocked(.., least: 2)`, `BeBlocked(.., by: [Subtype("Eldrazi")])` |
 | "This can block an additional creature each combat for each Equipment attached to it" | `MoreBlocks(what: [This], n: 1, times: Count(..))` |
@@ -951,6 +1016,17 @@ These do nothing in a game. The deck checker (`decks.rs`) reads them.
 | "assigns combat damage equal to its toughness rather than its power and stations permanents using its toughness" | `UsesToughness(what: .., to: [AssignDamage, Station])` |
 | "with toughness greater than its power" | the filter `TougherThanStrong` |
 | "lose life from radiation" (729.1a) | `LoseLife(who: You, radiation: true)` as what would happen |
+| "The first time you would draw a card each turn except the first card you draw during each of your draw steps" | `Replace(would: Draw(who: You, first_other: true), ..)` |
+| "If a cycling ability of another nonland card would cause you to draw a card, instead ..." | `Replace(would: Draw(who: You, cycled: Some([Not(Type(Land))])), ..)`; the cycled card is `Triggering` |
+| "Whenever you solve a Case", "whenever a spell or ability causes a player to guess or to group cards into a pile" | `Does(act: Solve, who: You)`, `Does(act: Guess, ..)`, `Does(act: Pile, ..)`. `Separate` is a pile already; other effects say it with `Did(act: Pile, who: You)` |
+| "Note the mana value of each card as it's put into exile", "the greatest number noted this turn" | `NotesExiled`, `GreatestNoted` |
+| "one of those sorcery spells", what something has happened to this turn | `Among(Past(when: Casts(who: .., what: [Type(Sorcery)])))` |
+| "the player who controlled that creature the last time it became blocked by that Wall" (608.2i) | `ControllerThen(of: Slot("it"), when: BecomesBlocked(.., each: true))` |
+| "Whenever a player chooses one or more targets", but not because of permanents with this name | `TargetsChosen(new_but_by: Some([Named("Psychic Battle")]))` |
+| "When you roll a natural 20" (706.2) | `Rolls(who: You, natural: Some(20))` |
+| "Note the type and amount of mana spent to pay this activation cost", "add its last noted type and amount of mana" | `NoteManaSpent("mana")`, `AddNotedMana(slot: "mana", only: [Cast([Among(Last(Linked("card")))])])` |
+| "a creature card whose mana cost could be paid by the mana you spent on {X}", "cast it face down as a 2/2 creature spell" | the filter `PaidByX`, `CastFree(.., masked: true)` |
+| "If it would assign or deal damage, be dealt damage, or become tapped, instead it's turned face up and ..." | `Replace(would: Assign(what: ..), does: [First([TurnFaceUp(..)])])`, likewise `Damage(..)` and `Tap(what: ..)` |
 
 ### Stickers
 
@@ -969,6 +1045,7 @@ cost first. `mtg_cards::sticker_sheets()` finds them, and they are given to a ga
 | "three or more words in its name" | `WordsInName(Ge, N(3))` |
 | "the number of o's on name stickers on it" | `StickerLetters(letters: "o", on: ..)` |
 | "the number of unique vowels on that sticker" | `UniqueVowels("it")` after `PutSticker(.., slot: "it")` |
+| "for each name sticker on it with seven or fewer letters" | `Stickers(on: This, letters: Some(7))` |
 | "has all abilities of ability stickers on [those]" | `GainStickers(..)` in a `Static` |
 | the total power, or toughness, of stickers on [those] | `StickerPower(..)`, `StickerToughness(..)` |
 | "Sticker kicker {1}" (702.33h) | `Named(word: StickerKicker, cost: [..])` |

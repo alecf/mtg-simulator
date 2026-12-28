@@ -1,0 +1,17 @@
+// Suffocation | 3d542504
+// parts: 2
+(name: "Suffocation", mana_cost: "{1}{U}", types: [Instant], abilities: [CastOnlyIf(Happened(when: Damage(source: [Spell, Color(Red), OneOf([Type(Instant), Type(Sorcery)])], to: [Among(You)]))), Spell(effects: [Damage(to: Controller(Latest(when: Damage(source: [Spell, Color(Red), OneOf([Type(Instant), Type(Sorcery)])], to: [Among(You)]))), amount: N(4)), Delayed(ability: (when: Step(step: Upkeep, whose: Players), body: (effects: [Draw(who: You)])))])])
+
+- back at them
+me hand: Suffocation
+me library: Forest
+opp hand: Shock
+start: opp main
+= me cant cast Suffocation
+opp cast Shock -> me
+cast Suffocation
+= opp life 16
+= me hand none
+to my upkeep
+resolve
+= me hand Forest

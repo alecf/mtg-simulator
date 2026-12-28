@@ -121,3 +121,31 @@ def test_last_voyage_of_the() -> None:
     assert t.the(giant).power == 3 + 2 * few
     [aura] = [c for c in t.cards() if word in c.name]
     assert "Aura" in aura.subtypes
+
+
+def test_critical_hit() -> None:
+    """Back with a natural 20, which the third card shows as well, and with nothing else."""
+    seen = set()
+    for seed in range(1, 80):
+        hands = ("Contact Other Plane", "", "")
+        t = Three("", seed=seed, hand=hands, graveyard=("Critical Hit", "", ""))
+        t.act("me", "cast", "Contact Other Plane")
+        hand = t.cards_in("hand")[0]
+        back = "Critical Hit" in hand
+        assert back == (hand.count("Wastes") == 3), (seed, hand)
+        seen.add(back)
+        if len(seen) == 2:
+            break
+    assert seen == {True, False}
+
+
+@pytest.mark.parametrize("tops", [("Opt", "Shock", "Hill Giant"), ("Opt", "Hill Giant", "Gray Ogre")])
+def test_psychic_battle(tops: tuple[str, str, str]) -> None:
+    """Whoever reveals the best card may choose, also when neither has anything to do with it."""
+    t = Three("", board=("", "Psychic Battle", ""), hand=("Lava Spike", "", ""), library=tops)
+    if tops[2] == "Hill Giant":
+        t.act("me", "cast", "Lava Spike", "left", "yes", "me")
+        assert t.life() == [17, 20, 20]
+    else:
+        t.act("me", "cast", "Lava Spike", "left")
+        assert t.life() == [20, 17, 20]
