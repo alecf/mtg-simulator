@@ -861,7 +861,7 @@ way are an `AsCast` nevertheless, as what can be cast is otherwise not found fro
 | "For each land destroyed this way, its controller may search ... for a basic land card" | `ThisWay("gone")`, then `Search(who: Controller(Slot("gone")), optional: "searched", max: Count(Those(Slot("gone"), [ControlledBy(Slot("them"))])), ..)`: one search each, all at once |
 | "If you had no cards in hand at the beginning of this turn" | `Compare(AsTurnBegan(Hand, You), Eq, N(0))`; also `AsTurnBegan(Life, ..)` and `AsTurnBegan(UntappedLands, ..)` |
 | "If this started the turn untapped" | `Is(This, [BeganTurnUntapped])` |
-| "Search your library and/or graveyard" | words to choose from, without the library unless `CanSearchLibrary` holds |
+| "Search your library and/or graveyard" | words to choose from, without the library unless `CanSearchLibrary` holds; `CanSearchTheirs(Target(0))` if a target player searches theirs |
 | "Activated abilities with {T} in their costs can't be activated" | `Cant(what: Use(Abilities(of: [..], tap: true)))` |
 | "If a spell or ability that targets it would cause a source to deal damage to it" | `Replace(would: Damage(to: [Among(Target(0))], caused_by: [Targets([Among(Target(0))])]), does: [Prevent(None)])` |
 | "Black and/or red permanents and spells are colorless sources of damage" | `ColorlessSources([OneOf([Color(Black), Color(Red)]), OneOf([In(Battlefield), Spell])])` |

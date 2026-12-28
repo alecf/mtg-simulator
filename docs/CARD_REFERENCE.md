@@ -600,6 +600,7 @@ See [Cmp](#cmp), [Filter](#filter), [ManaType](#manatype), [Pick](#pick), [Ref](
 | `NotedWord(text, text)` | They noted this word as they drafted cards with this name. [CR 905.2b] |
 | `WholePool` | "Every card in your card pool started the game in your library or in the command zone." [CR 905.1d] |
 | `CanSearchLibrary` | No effect stops you from searching your library. [CR 101.2, 608.2d] |
+| `CanSearchTheirs(Ref)` | The same for this player and their library, when you have them search. |
 | `WouldDestroy(spell: Ref, which: [Filter])` | "If [spell] would destroy [a land you control]": if it did so by itself when it resolved right now, whatever anybody chose and however lucky they were. |
 | `WasCast(Ref)` | "If you cast it", of this object or the spell it was: it was cast, by them. [CR 400.7d] |
 | `Happened(when: When, during?: During)` | "If [you gained life] this turn": something has happened, whatever has become of what it happened to. See `Value::HowOften`. [CR 608.2i] |
