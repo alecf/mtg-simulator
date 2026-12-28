@@ -174,8 +174,6 @@ def behind_a_greater(p: Parser, m: re.Match[str]) -> list[str]:
 
 # ---- Types ----
 
-BASIC = ("Plains", "Island", "Swamp", "Mountain", "Forest")
-
 
 def quoted(words: tuple[str, ...]) -> str:
     return listing(f'"{w}"' for w in words)

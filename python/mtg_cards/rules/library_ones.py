@@ -11,20 +11,16 @@ from .library import (
     Place,
     chooses,
     first_rule,
+    forget,
     free_plays,
     kind_of,
     known,
     put,
-    remember,
     seen,
 )
 
 MINE = ["In(Hand)", "OwnedBy(You)"]
 BURIED = ["In(Graveyard)", "OwnedBy(You)"]
-
-
-def forget(t: Text) -> None:
-    remember(t, pile=None, taken=(), one=None)
 
 
 # ---- Somebody who isn't named ----

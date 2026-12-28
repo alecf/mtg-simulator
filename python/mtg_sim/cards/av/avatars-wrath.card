@@ -1,5 +1,5 @@
 // Avatar's Wrath | 5cde516c
-(name: "Avatar's Wrath", mana_cost: "{2}{W}{W}", types: [Sorcery], abilities: [Spell(targets: [(what: [Type(Creature)], min: N(0))], effects: [Act(act: Airbend, what: All([Type(Creature), Not(Among(Target(0)))])), Rules(rules: [Cant(what: Use(Spells(cast_by: Opponents, from: [Library, Graveyard, Exile, Command])))], until: NextTurn(You)), Move(what: This, to: Exile)])])
+(name: "Avatar's Wrath", mana_cost: "{2}{W}{W}", types: [Sorcery], abilities: [Spell(targets: [(what: [Type(Creature)], min: N(0))], effects: [Act(act: Airbend, what: All([Type(Creature), Not(Among(Target(0)))])), Rules(rules: [Cant(what: Use(Spells(cast_by: Opponents, from: [Library, Graveyard, Exile, Command, Outside])))], until: NextTurn(You)), Move(what: This, to: Exile)])])
 
 - nobody chosen
 me: Memnite
@@ -29,3 +29,12 @@ to my main
 to opp main
 opp cast Craw Wurm
 = opp board Craw Wurm; Mind Stone
+
+- from outside the game
+me hand: Avatar's Wrath
+opp hand: Wish
+opp outside: Shock
+cast Avatar's Wrath
+to opp main
+opp cast Wish
+= opp cant cast Shock

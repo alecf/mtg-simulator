@@ -7226,6 +7226,24 @@ STILL_THERE = re.compile(
     r"Target\(\d+\)), \[In\(Exile\)"
 )
 
+#: Somebody chooses what one Aura or Equipment is attached to.
+CHOSEN_HOST = re.compile(
+    r'(from: \[)((?:[^\[\]]|\[[^\[\]]*\])*\](?:, min: N\(0\))?, slot: ("[^"]+")\), '
+    r'Attach\(what: (Giver|Slot\("(?:it|one|new)"\)), to: Slot\(\3\)\))'
+)
+
+
+def host_that_can(m: re.Match[str]) -> str:
+    """Nobody can choose what is impossible, such as a creature with protection from it. [CR 608.2d]
+
+    `HostFor` is about permanents, not about players.
+    """
+    return (
+        m[0]
+        if m[2].startswith(("Player", "Opponent")) or "HostFor(" in m[2]
+        else f"{m[1]}HostFor({m[4]}), {m[2]}"
+    )
+
 
 class Parser(Card):
     """Needs to know all subtypes, to tell Elves from Merfolk."""
@@ -7344,7 +7362,9 @@ class Parser(Card):
         effect, some_x = NOT_ZERO.subn("", effect)
         t = Text(self)
         if modes := re.fullmatch(r"(Choose [^.]+\.) (Activate [^\n]+)\n(.+)", effect, re.S):
-            _, extra = limits(t, f"{modes[1]} {modes[2]}")
+            said, extra = limits(t, f"{modes[1]} {modes[2]}")
+            if said.strip() != modes[1]:
+                raise Refused(f"when it can be activated: {modes[2]!r}")
             effect = f"{modes[1]}\n{modes[3]}"
         else:
             effect, extra = limits(t, effect)
@@ -7576,7 +7596,8 @@ class Parser(Card):
     def card(self, c: Json) -> str:
         """The definition of a card, given as Scryfall has it, in RON."""
         # `Those` asks each one where it was last: what has left exile would still count.
-        return STILL_THERE.sub(r"All([In(Exile), Among(\1)", self.whole_card(c))
+        text = STILL_THERE.sub(r"All([In(Exile), Among(\1)", self.whole_card(c))
+        return CHOSEN_HOST.sub(host_that_can, text)
 
     def whole_card(self, c: Json) -> str:
         self.exiles_first = False

@@ -1,6 +1,5 @@
 // Kytheon, Hero of Akros | 8d684957
-// untested: whose turn it is matters only if another opponent gains control of the creature; all else was left out in turn
-(name: "Kytheon, Hero of Akros", mana_cost: "{W}", supertypes: [Legendary], types: [Creature], subtypes: ["Human", "Soldier"], power: 2, toughness: 1, abilities: [Triggered(when: Step(step: EndCombat, whose: Players), only_if: AllOf([Is(This, [Happened(when: Attacks(what: []), during: Combat)]), Compare(HowMany(when: Attacks(what: [Other]), during: Combat), Ge, N(2))]), body: (effects: [Move(what: This, to: Exile, slot: "it"), Move(what: Slot("it"), to: Battlefield, under: Owner, transformed: true)])), Activated(cost: [Mana("{2}{W}")], body: (effects: [Lasting(what: This, does: [Gain([Keyword(Indestructible)])])]))], other: Back(name: "Gideon, Battle-Forged", color_indicator: [White], supertypes: [Legendary], types: [Planeswalker], subtypes: ["Gideon"], loyalty: 3, abilities: [Activated(cost: [Loyalty(N(2))], body: (targets: [(what: [Type(Creature), ControlledBy(Opponents)], min: N(0))], effects: [Rules(rules: [Must(what: Attack(what: [Among(Target(0))], whom: Some(This)), only_if: TurnOf(Controller(Target(0))))], until: EndOfNextTurn(Controller(Target(0))))])), Activated(cost: [Loyalty(N(1))], body: (targets: [(what: [Type(Creature)])], effects: [Lasting(what: Target(0), does: [Gain([Keyword(Indestructible)])], until: NextTurn(You)), Untap(Target(0))])), Activated(cost: [Loyalty(N(0))], body: (effects: [Lasting(what: This, does: [CardTypes(types: [Creature], keep: true), Subtypes(types: ["Human", "Soldier"], keep: true), Base(power: N(4), toughness: N(4)), Gain([Keyword(Indestructible)])]), Rules(rules: [Replace(would: Damage(to: [This]), does: [Prevent(None)])])]))]))
+(name: "Kytheon, Hero of Akros", mana_cost: "{W}", supertypes: [Legendary], types: [Creature], subtypes: ["Human", "Soldier"], power: 2, toughness: 1, abilities: [Triggered(when: Step(step: EndCombat, whose: Players), only_if: AllOf([Happened(when: Attacks(what: [This]), during: Combat), Compare(HowOften(when: Attacks(what: [Type(Creature), Other]), during: Combat), Ge, N(2))]), body: (effects: [Move(what: This, to: Exile, slot: "gone"), Move(what: Slot("gone"), to: Battlefield, under: Owner, transformed: true)])), Activated(cost: [Mana("{2}{W}")], body: (effects: [Lasting(what: This, does: [Gain([Keyword(Indestructible)])])]))], other: Back(name: "Gideon, Battle-Forged", color_indicator: [White], supertypes: [Legendary], types: [Planeswalker], subtypes: ["Gideon"], loyalty: 3, abilities: [Activated(cost: [Loyalty(N(2))], body: (targets: [(what: [Type(Creature), ControlledBy(Opponents)], min: N(0))], effects: [Rules(until: DuringNextTurn(Controller(Target(0))), rules: [Must(what: Attack(what: [Among(Target(0)), Not(Attacked)], whom: Some(This)))])])), Activated(cost: [Loyalty(N(1))], body: (targets: [(what: [Type(Creature)])], effects: [Lasting(what: Target(0), does: [Gain([Keyword(Indestructible)])], until: NextTurn(You)), Untap(Target(0))])), Activated(cost: [Loyalty(N(0))], body: (effects: [Lasting(what: This, does: [CardTypes(types: [Creature], keep: true), Subtypes(types: ["Human", "Soldier"], keep: true), Base(power: N(4), toughness: N(4)), Gain([Keyword(Indestructible)])]), Rules(rules: [Replace(would: Damage(to: [This]), does: [Prevent(None)])])]))]))
 
 - with two others
 me: Kytheon, Hero of Akros; Hill Giant; Runeclaw Bear
@@ -34,3 +33,14 @@ me: Kytheon, Hero of Akros; Hill Giant; Runeclaw Bear
 opp: Craw Wurm
 attack Kytheon, Hero of Akros; Hill Giant; Runeclaw Bear | Craw Wurm blocks Hill Giant
 = me board Gideon, Battle-Forged; Runeclaw Bear
+
+- once is enough
+me: Kytheon, Hero of Akros (transformed) (loyalty 4)
+opp: Runeclaw Bear
+opp hand: Relentless Assault
+activate Gideon, Battle-Forged #1 -> Runeclaw Bear
+to opp main2
+= Gideon, Battle-Forged loyalty 4
+opp cast Relentless Assault
+to opp end
+= Gideon, Battle-Forged loyalty 4

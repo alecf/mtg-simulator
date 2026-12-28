@@ -450,11 +450,10 @@ def chooses_card(t: Text, m: re.Match[str]) -> list[str]:
     return found
 
 
-@rule(rf"the owner of (target [^.]+?) (shuffles it into their library|puts it {PLACE})")
-def its_owner_does(t: Text, m: re.Match[str]) -> list[str]:
-    cards = Cards(t.target(m[1]))
-    owner = f"Owner({cards.ref})"
-    t.subject = owner
-    if m[2].startswith("shuffles"):
-        return [f"Move(what: {cards.ref}, to: Library)", f"Shuffle(who: {owner})"]
-    return put(t, cards, place(t, m[2].removeprefix("puts it "), owner), owner)
+@rule(rf"put (?:enchanted|equipped) (?:creature|permanent|artifact|land) ({PLACE})")
+def host_goes(t: Text, m: re.Match[str]) -> list[str]:
+    """Anywhere in its owner's library."""
+    to = place(t, m[1], "You")
+    if to.zone != "Library" or "owner's library" not in m[1]:
+        raise Refused(m[0])
+    return put(t, Cards("Host(This)"), to)

@@ -6,10 +6,10 @@ from __future__ import annotations
 import re
 
 from ..parse import Parser, Refused, Text, line_rule, rule
+from ..words import DIES, HITS
 from .choices_lines import (
     CARDS,
     CREATURE,
-    DIES,
     ENTERS,
     HAND,
     IT,
@@ -19,7 +19,7 @@ from .choices_lines import (
     rules,
     some,
     triggered,
-)  # fmt: skip
+)
 from .choices_lone import Table, any_of, as_said, when
 from .choices_solo import token
 
@@ -28,7 +28,6 @@ STEP = "Step(step: {0}, whose: {1})"
 MY_UPKEEP, MY_END, MY_COMBAT = (STEP.format(s, "You") for s in ("Upkeep", "End", "BeginCombat"))
 ATTACKS = "Attacks(what: [This])"
 YOU_ATTACK = "AttacksWith(who: You)"
-HITS = "Damage(source: [This], to: [Player], combat: true)"
 STAY = ", until: Forever"
 SECOND = "Compare(HowOften(when: Casts(who: You)), Eq, N(2))"
 AURA_LIKE = "OneOf([Type(Enchantment), Type(Instant), Type(Sorcery)])"

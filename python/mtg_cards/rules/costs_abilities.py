@@ -3,7 +3,7 @@ legendary creature you control"."""
 
 import re
 
-from ..parse import Parser, Refused, Text, line_rule, listing
+from ..parse import Parser, Refused, Text, all_of, line_rule, listing
 
 OWN = r"This ability costs (\{[^.\n\"]+?)\."
 #: What is said of the only thing that the ability targets. [CR 602.2b, 601.2f]
@@ -17,7 +17,7 @@ ITS_TARGET = (
 
 def own_change(p: Parser, said: str) -> str:
     """A `CostChange` that is about this ability, wherever the card is."""
-    from .costs_change import how_much, if_all, targeted
+    from .costs_change import how_much, targeted
 
     t, times, only = Text(p, it="This"), "", ""
     for pattern, _, value in ITS_TARGET:
@@ -35,7 +35,7 @@ def own_change(p: Parser, said: str) -> str:
     if times or change.times:
         parts.append(f"times: {times or change.times}")
     if conditions:
-        parts.append(f"only_if: {if_all(conditions)}")
+        parts.append(f"only_if: {all_of(conditions)}")
     return f"({', '.join(parts)})"
 
 
