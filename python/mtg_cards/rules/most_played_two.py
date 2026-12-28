@@ -105,21 +105,6 @@ def life_for_mana(p: Parser, m: re.Match[str]) -> list[str]:
     return ["CostChange(of: Abilities(of: [This], only_mana: true), by: More([Life(N(1))]))"]
 
 
-@line_rule(r"\{T\}: Add \{G\}\. When you spend this mana to cast a Dragon creature spell, it enters with an additional \+1/\+1 counter on it and gains hexproof until your next turn\.")  # fmt: skip
-def dragon_mana(p: Parser, m: re.Match[str]) -> list[str]:
-    """The spell gains it, and the permanent that it becomes keeps it. [CR 400.7a, 702.11b]"""
-    enters = 'Replace(would: Enter(what: [Among(Triggering)]), next: Time, does: [Counters(kind: "+1/+1")])'
-    does = [
-        f"Rules(rules: [{enters}], until: Forever)",
-        "Lasting(what: Triggering, does: [Gain([Keyword(Hexproof)])], until: NextTurn(You))",
-    ]
-    on = f'Cast([Subtype("Dragon"), {CREATURE}])'
-    spent = f"when_spent: (on: {on}, body: (effects: {listing(does)}))"
-    return [
-        f"Activated(cost: [Tap], body: (effects: [AddManaOf(choices: These([Green]), {spent})]))"
-    ]
-
-
 @line_rule(r"\{1\}\{U\}, \{T\}, Exile seven cards from your graveyard: Add \{U\}\. When you spend this mana to cast a spell or activate an ability, copy that spell or ability\. You may choose new targets for the copy\.")  # fmt: skip
 def palace_mana(p: Parser, m: re.Match[str]) -> list[str]:
     """[CR 106.6, 707.10]"""
@@ -178,17 +163,6 @@ def relentless(p: Parser, m: re.Match[str]) -> list[str]:
     return [f"Triggered(when: {DIES}, body: (targets: [{target}], effects: [{pay}]))"]
 
 
-@line_rule(r"\{T\}: Until end of turn, target creature gains \"If ~ would deal combat damage to a player, prevent that damage\. ~'s controller and that player each draw half that many cards, rounded down\.\"")  # fmt: skip
-def dialogue(p: Parser, m: re.Match[str]) -> list[str]:
-    """[CR 121.2, 615.5]"""
-    many = 'Half(of: Stored("prevented"))'
-    draw = f"Draw(who: Each([You, TriggeringPlayer]), count: {many})"
-    would = "Damage(by: [This], to: [Player], combat: Some(true))"
-    has = f"Replace(would: {would}, does: [Prevent(None), Also([{draw}])])"
-    does = f"Lasting(what: Target(0), does: [Gain([{has}])])"
-    return [f"Activated(cost: [Tap], body: (targets: [(what: [{CREATURE}])], effects: [{does}]))"]
-
-
 @line_rule(r"Equipped creature has \"\{1\}\{R\}, \{T\}, Unattach ([^:\"]+): It deals 3 damage to any target\. Return \1 to its owner's hand\.\"")  # fmt: skip
 def thrown(p: Parser, m: re.Match[str]) -> list[str]:
     """The Equipment is what deals the damage, by the ruling."""
@@ -233,28 +207,6 @@ def dancers(p: Parser, m: re.Match[str]) -> list[str]:
     ask = f'{either}, If(cond: Chose("way", "return a card"), then: [{back}], or_else: [{door}])'
     does = f"If(cond: AllOf([Exists({card}), Exists({room})]), then: [{ask}], or_else: [{back}, {door}])"  # fmt: skip
     return [f"Triggered(when: {ENTERS}, body: (effects: [{does}]))"]
-
-
-@line_rule(r"When you cast this spell, for each opponent, choose a creature that player controls\. Create a token that's a copy of one of those creatures, except its power is equal to the total power of those creatures, its toughness is equal to the total toughness of those creatures, and it's a colorless Eldrazi creature\.")  # fmt: skip
-def anomaly(p: Parser, m: re.Match[str]) -> list[str]:
-    """[CR 707.9b]"""
-    those = 'Slot("those")'
-    pick = f'Choose(from: [In(Battlefield), {CREATURE}, ControlledBy(Slot("they"))], slot: "it")'
-    each = f'ForEach(what: Opponents, slot: "they", do: [{pick}, Note(what: Each([{those}, Slot("it")]), slot: "those")])'
-    like = [
-        f"Base(power: Power({those}), toughness: Toughness({those}))",
-        "Colors(colors: [])",
-        "CardTypes(types: [Creature])",
-        'Subtypes(types: ["Eldrazi"])',
-    ]
-    does = [
-        each,
-        f'Choose(from: [Among({those})], slot: "one")',
-        f'Create(token: CopyOf(of: Slot("one"), except: [Is({listing(like)})]))',
-    ]
-    return [
-        f"Triggered(when: Casts(who: You, what: [This]), zone: Stack, body: (effects: {listing(does)}))"
-    ]
 
 
 # ---- Combat ----
