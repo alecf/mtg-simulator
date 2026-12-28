@@ -6,6 +6,8 @@ import re
 from copy import deepcopy
 
 from ..parse import COUNTERS, NUM, Refused, Text, listing, more, rule
+from ..ron import Node, Tree, nodes, read, write
+from ..several import at_once, for_all
 from .library import (
     Cards,
     first_rule,
@@ -231,8 +233,18 @@ def each_of_them(t: Text, m: re.Match[str]) -> list[str]:
     return each_does(t, f"Target({those[0]})", re.sub(r"^(\w+?)s\b", r"\1", m[1]))
 
 
+def unnamed(e: Tree, does: list[Tree]) -> Tree:
+    """Without the name of what they discard, if nothing else that they do is about that."""
+    name = e.get("slot") if isinstance(e, Node) else None
+    if name is None or Node("Slot", [("", name)]) in nodes(does):
+        return e
+    assert isinstance(e, Node)
+    return Node(e.name, [f for f in e.fields or [] if f[0] != "slot"])
+
+
 def each_does(t: Text, who: str, does: str) -> list[str]:
-    slot = t.new_slot()
+    """At the same time, if it can be told that way. [CR 101.4]"""
+    slot = "they"
     u = deepcopy(t)
     u.that_player, u.subject = f'Slot("{slot}")', None
     u.targets, u.players = [], []
@@ -241,6 +253,9 @@ def each_does(t: Text, who: str, does: str) -> list[str]:
         raise Refused(does)
     t.slots, t.used_x = u.slots, u.used_x
     remember(t, pile=None, one=None, taken=())
+    theirs = [read(e) for e in found]
+    if at_once([unnamed(e, theirs) for e in theirs]):
+        return [write(for_all(e, read(who))) for e in theirs]
     return [f'ForEach(what: {who}, slot: "{slot}", do: {listing(found)})']
 
 
@@ -279,20 +294,23 @@ def also_does(t: Text, m: re.Match[str]) -> list[str]:
     return t.clause(f"{m[1]} {m[2]}")
 
 
+@first_rule(
+    r"(you may )exile an? ([^.,]*?card)( at random)? from each (graveyard|opponent's graveyard|player's graveyard)"
+)
 @rule(
-    r"exile an? ([^.,]*?card)( at random)? from each (graveyard|opponent's graveyard|player's graveyard)"
+    r"(you may )?exile an? ([^.,]*?card)( at random)? from each (graveyard|opponent's graveyard|player's graveyard)"
 )
 def one_from_each(t: Text, m: re.Match[str]) -> list[str]:
-    """You choose, one after the other, and then all go at once."""
+    """You choose, one after the other, and then all go at once. If you may, you may for each of them."""
     who, one, all_ = t.new_slot(), t.new_slot(), t.new_slot()
-    f = listing(["In(Graveyard)", f'OwnedBy(Slot("{who}"))', *kind_of(t, m[1])])
-    group = "Opponents" if m[3].startswith("opponent") else "Players"
+    f = listing(["In(Graveyard)", f'OwnedBy(Slot("{who}"))', *kind_of(t, m[2])])
+    group = "Opponents" if m[4].startswith("opponent") else "Players"
     remember(t, pile=None, one=None, taken=())
     cards = Cards(f'Slot("{all_}")', True, "Exile", "", "exiled")
     remember(t, pile=cards, one=cards, taken=(), chosen=False)
     return [
         f'ForEach(what: {group}, slot: "{who}", do: ['
-        f'Choose(from: {f}, {"random: true, " if m[2] else ""}slot: "{one}"), '
+        f'Choose(from: {f}, {"min: N(0), " if m[1] else ""}{"random: true, " if m[3] else ""}slot: "{one}"), '
         f'Note(what: Each([Slot("{all_}"), Slot("{one}")]), slot: "{all_}")])',
         f'Move(what: Slot("{all_}"), to: Exile, slot: "{all_}")',
     ]

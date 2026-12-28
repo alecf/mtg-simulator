@@ -2942,7 +2942,7 @@ class Text(State):
                 what.append(f"Targets({listing(['In(Battlefield)', *those])})")
         if m := re.fullmatch(r"(.+?) from (.+)", p):
             zones = {
-                "your graveyard": ["CastFrom(Graveyard)"], "a graveyard": ["CastFrom(Graveyard)"],
+                "your graveyard": ["CastFrom(Graveyard)", "OwnedBy(You)"], "a graveyard": ["CastFrom(Graveyard)"],
                 "exile": ["CastFrom(Exile)"], "your hand": ["CastFrom(Hand)"],
                 "anywhere other than your hand": ["Not(CastFrom(Hand))"],
                 "anywhere other than their hand": ["Not(CastFrom(Hand))"],
