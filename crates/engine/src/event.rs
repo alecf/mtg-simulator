@@ -3,6 +3,7 @@
 use crate::combat::With;
 use crate::{
     actions::Act,
+    bounds::add_capped,
     card::{Ability, Cant, Chosen, Condition, Filter, Keyword, Modify, Phase, Ref, Slot},
     decision::{Choice, Kind, Reason},
     dungeons::Marker,
@@ -1408,7 +1409,8 @@ impl Game {
         self.log = log;
         g.apply(&mut e.clone());
         for (kind, n) in entry.counters.iter().chain(&entry.with_copy) {
-            *g.objects.get_mut(entry.id).counters.entry(kind.clone()).or_default() += n;
+            let o = g.objects.get_mut(entry.id);
+            add_capped(o.counters.entry(kind.clone()).or_default(), *n);
         }
         g.apply_layers();
         let chars = g.chars_arc(entry.id);
@@ -1430,7 +1432,8 @@ impl Game {
     fn entering_counters(&self, x: &Entry) -> Vec<Event> {
         let (o, mut all) = (self.obj(x.id), x.counters.clone());
         let own = self.base_chars(o);
-        let mut add = |kind: &CounterKind, n: u32| *all.entry(kind.clone()).or_default() += n;
+        let mut add =
+            |kind: &CounterKind, n: u32| add_capped(all.entry(kind.clone()).or_default(), n);
         x.with_copy.iter().for_each(|(kind, n)| add(kind, *n));
         let starting = [
             (CardType::Planeswalker, &*LOYALTY, own.loyalty),
@@ -2141,7 +2144,7 @@ impl Game {
                 self.apply(e);
             }
             Event::Damage { source, target: Entity::Player(p), amount, combat } => {
-                self.players[p.index()].hurt += *amount;
+                add_capped(&mut self.players[p.index()].hurt, *amount);
                 if *combat && *amount > 0 {
                     self.note_leader_damage(*source, *p, *amount);
                     let c = self.chars_arc(*source);
@@ -2182,7 +2185,7 @@ impl Game {
                 for on in self.sharing(*on, kind) {
                     let n = self.counters_mut(on).entry(kind.clone()).or_default();
                     *had = *n;
-                    *n += *count;
+                    add_capped(n, *count);
                 }
                 // [CR 613.7c]
                 if let Entity::Object(o) = on
@@ -3071,8 +3074,6 @@ impl Game {
         }
     }
 
-    /// Only the player who does it knows which card is where, so they become new objects
-    /// to everybody else, as when shuffling.
     /// What becomes of this mana as a step ends, if it isn't lost. [CR 106.4, 500.5]
     pub(crate) fn mana_after(&self, p: PlayerId, mut m: Mana, step: Step) -> Option<Mana> {
         if !m.wears_off(step) {
@@ -3114,6 +3115,8 @@ impl Game {
         }
         out
     }
+    /// Only the player who does it knows which card is where, so they become new objects
+    /// to everybody else, as when shuffling.
     fn arrange(&mut self, player: PlayerId, by: PlayerId, cards: &[ObjId]) {
         // Everybody can follow which card is which. [CR 404.2]
         if cards.first().is_some_and(|c| self.obj(*c).zone == Zone::Graveyard) {

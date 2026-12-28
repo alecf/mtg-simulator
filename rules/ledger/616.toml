@@ -104,6 +104,7 @@ status = "implemented"
 code = [
   "crates/engine/src/replace.rs::applicable",
   "crates/engine/src/replace.rs::apply_to",
+  "crates/engine/src/replace.rs::become_tokens",
   "crates/engine/src/replace.rs::replace_all",
 ]
 tests = [
@@ -116,6 +117,7 @@ tests = [
   "crates/cards/tests/rules/replacing.rs::drawing_twice_as_many",
   "crates/cards/tests/rules/replacing.rs::twice_as_many_counters",
   "crates/cards/tests/rules/replacing.rs::twice_as_much_life",
+  "crates/cards/tests/rules/reviewed.rs::only_some_of_the_tokens",
 ]
 examples = [
   { hash = "2cb822e6b94d", tests = ["crates/cards/tests/rules/replacing.rs::exile_or_library"] },
