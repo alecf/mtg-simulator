@@ -4880,6 +4880,8 @@ pub enum Filter {
     /// An ability on the stack.
     TriggeredAbility,
     ActivatedAbility,
+    /// [CR 606.1]
+    LoyaltyAbility,
     ControlledBy(Ref),
     /// A battle that one of these players protects. [CR 310.9e]
     ProtectedBy(Ref),

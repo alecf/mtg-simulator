@@ -1746,6 +1746,10 @@ impl Game {
             }
             Filter::Spell => o.zone == Zone::Stack && !is_ability,
             Filter::TriggeredAbility => matches!(&o.kind, ObjKind::Ability(a) if a.triggered),
+            Filter::LoyaltyAbility => {
+                let loyalty = |a: &Option<Ability>| matches!(a, Some(Ability::Activated(a)) if a.is_loyalty());
+                matches!(&o.kind, ObjKind::Ability(a) if loyalty(&a.whole))
+            }
             Filter::ActivatedAbility => matches!(&o.kind, ObjKind::Ability(a) if !a.triggered),
             Filter::ControlledBy(r) => {
                 o.controller.is_some_and(|p| self.ref_players(r, s).contains(&p))
