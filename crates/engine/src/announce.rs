@@ -283,7 +283,8 @@ impl Need {
         match self {
             Need::Type(t) => m.kind == t,
             Need::Snow => m.snow,
-            Need::Like(_) | Need::Water | Need::Any => true,
+            Need::Like(_) => true,
+            Need::Water | Need::Any => !m.is_picky(),
             Need::Nothing => false,
         }
     }
@@ -1361,6 +1362,7 @@ impl Game {
                     options.push(Choice::AllModes);
                 }
                 let enough = n >= min
+                    || m.optional && n == 0
                     || other.as_ref().is_some_and(|(o, ..)| n >= o.min) && with_cost(chosen);
                 if !enough && options.is_empty() {
                     return self.fail(*f);
@@ -1390,6 +1392,10 @@ impl Game {
                     if choice == Choice::AllModes {
                         f.announced.modes = every;
                         f.announced.paid.extend(all_for.map(|name| (name, 1)));
+                    }
+                    // [CR 603.3c, 700.2b]
+                    if m.optional && f.announced.modes.is_empty() {
+                        return self.fail(*f);
                     }
                     // Carried out in printed order. [CR 700.2d, 608.2c, 702.42b]
                     f.announced.modes.sort_unstable();
@@ -1797,13 +1803,32 @@ impl Game {
             }
             // [CR 601.2d]
             Stage::Divide(p, t) => {
+                let slot: crate::card::Slot = format!("#total {p} {t}").as_str().into();
                 let part = &mut f.announced.parts[p];
                 let among = part.targets[t].clone();
+                let spec = &part.body.targets[t];
+                // "Up to that many": the number comes first.
+                let most = spec.divide.as_ref().filter(|_| spec.up_to && !among.is_empty());
+                if let Some(most) = most
+                    && !f.announced.numbers.contains_key(&slot)
+                {
+                    let (min, max) = (among.len() as u32, self.count(most, &scope) as u32);
+                    let n = if min >= max { Some(min) } else { self.take_number() };
+                    f.stage = Stage::Divide(p, t);
+                    if let Some(n) = n {
+                        f.announced.numbers.insert(slot, n as i32);
+                        return self.frames.push(Frame::Announce(f));
+                    }
+                    self.frames.push(Frame::Announce(f));
+                    let kind = Kind::Number { min, max };
+                    return self.ask(player, Reason::Amount, kind);
+                }
                 let shares = match &part.body.targets[t].divide {
                     Some(total) if !among.is_empty() => match self.take_division() {
                         Some(shares) => shares,
                         None => {
-                            let total = self.count(total, &scope) as u32;
+                            let fixed = f.announced.numbers.get(&slot).map(|n| *n as u32);
+                            let total = fixed.unwrap_or_else(|| self.count(total, &scope) as u32);
                             self.frames.push(Frame::Announce(f));
                             let kind = Kind::Divide {
                                 total,
@@ -1865,6 +1890,10 @@ impl Game {
                     let noted = self.chars(obj).abilities.iter().filter_map(|a| match a {
                         Ability::NotesAsCast { name, only_if } if self.holds(only_if, &scope) => {
                             Some((crate::eval::noted_as_cast(name), 1))
+                        }
+                        Ability::NotesNumber { name, number } => {
+                            let number = self.value(number, &scope, None);
+                            Some((crate::eval::noted_as_cast(name), number))
                         }
                         _ => None,
                     });
@@ -2719,7 +2748,7 @@ impl Game {
                 for m in spent.iter() {
                     pool.remove(pool.iter().position(|x| x == m).expect("it is still there"));
                 }
-                pool.retain(|m| self.may_spend(m, &f.scope));
+                pool.retain(|m| Need::Any.met_by(m) && self.may_spend(m, &f.scope));
                 pool.sort_by_key(|m| (m.kind, m.source, m.snow));
                 pool.dedup_by(|a, b| (a.kind, a.snow, &a.rider) == (b.kind, b.snow, &b.rider));
                 if spent.len() < generic && !pool.is_empty() {
@@ -4621,8 +4650,9 @@ pub(crate) fn covers(cost: &[Need], sources: &[Vec<Mana>], helpers: &[Helper]) -
     if cost.len() > all {
         return false;
     }
-    // Without helpers, anything pays for generic mana.
-    let picky = |n: &Need| *n != Need::Any || !helpers.is_empty();
+    // Without helpers, nearly any mana pays for generic mana.
+    let all_pay = helpers.is_empty() && !sources.iter().flatten().any(Mana::is_picky);
+    let picky = |n: &Need| *n != Need::Any || !all_pay;
     let table = Table { cost: cost.iter().copied().filter(picky).collect(), sources, helpers };
     let mut used = vec![None; all];
     (0..table.cost.len()).all(|p| table.assign(p, &mut used, &mut vec![false; all]))

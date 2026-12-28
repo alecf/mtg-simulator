@@ -51,9 +51,11 @@ hash = "02445a4d5ca0"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::step_announce",
+  "crates/engine/src/card.rs::is_none_given",
 ]
 tests = [
   "crates/cards/tests/rules/limits.rs::an_effect_says_someone_loses",
+  "crates/cards/tests/rules/most_played_more.rs::two_modes_or_none",
   "crates/cards/tests/rules/terms.rs::the_mode_of_a_trigger",
   "crates/cards/tests/rules/triggers.rs::a_modal_trigger",
   "crates/cards/tests/rules/wanted.rs::a_mode_not_chosen_this_turn",
