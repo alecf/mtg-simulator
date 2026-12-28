@@ -215,13 +215,22 @@
             body: (effects: [Move(what: This, to: Hand), Venture()]),
         ),
         Triggered(when: Attacks(what: [This]), body: (effects: [
-            ForEach(what: Opponents, slot: "p", do: [MayPay(
-                who: Slot("p"), cost: [Sacrifice(what: [Type(Creature)])],
-                or_else: [Create(token: New(
-                    colors: [Black], types: [Creature], subtypes: ["Zombie"],
-                    power: N(2), toughness: N(2),
-                ))],
+            // They choose in turn order, then all is sacrificed at once, and then the tokens are made at once.
+            ForEach(what: Opponents, slot: "p", do: [May(who: Slot("p"), then: [
+                Choose(who: Slot("p"), from: [Type(Creature), ControlledBy(Slot("p"))], slot: "one"),
+                Note(what: Each([Slot("all"), Slot("one")]), slot: "all"),
+            ])]),
+            Sacrifice(who: Opponents, what: [Among(Slot("all"))], count: N(1000), slot: "gone"),
+            ForEach(what: Opponents, slot: "p", do: [If(
+                cond: Compare(Count(Those(Slot("gone"), [ControlledBy(Slot("p"))])), Ge, N(1)),
+                then: [Note(what: Each([Slot("did"), Slot("p")]), slot: "did")],
             )]),
+            Create(
+                count: Count(Those(Opponents, [Player, Not(Among(Slot("did")))])),
+                token: New(
+                    colors: [Black], types: [Creature], subtypes: ["Zombie"], power: N(2), toughness: N(2),
+                ),
+            ),
         ])),
     ]),
 
