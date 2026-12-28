@@ -579,6 +579,7 @@ impl Game {
                     dealt_by: Default::default(),
                     drawn: 0,
                     hurt: 0,
+                    hurt_by: Default::default(),
                     life_lost: 0,
                     drawn_in_step: 0,
                     discarded: false,

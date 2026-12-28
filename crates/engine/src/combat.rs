@@ -10,7 +10,7 @@ use crate::{
     frame::Frame,
     kinds::Has,
     lethal::{Later, Need, Shared},
-    pairing::{Least, Most, Pair, Pairing},
+    pairing::{If, Least, Most, Pair, Pairing, Want},
     state::*,
     types::{CardType, Entity, ObjId, PlayerId},
 };
@@ -246,7 +246,7 @@ impl Game {
             });
             v
         };
-        let (mut most, mut least, mut wants) = (vec![], vec![], vec![]);
+        let (mut most, mut least, mut wants, mut ifs) = (vec![], vec![], vec![], vec![]);
         for r in &rules {
             let holds = |c: &Option<Condition>| {
                 let whoever = |d: &PlayerId| Scope { defender: Some(*d), ..r.scope.clone() };
@@ -292,10 +292,18 @@ impl Game {
                     }
                     _ => {}
                 },
-                Ability::Must { what: Must::Attack { what, whom }, only_if } if holds(only_if) => {
+                Ability::Must { what: Must::Attack { what, whom, if_attacks }, only_if }
+                    if holds(only_if) =>
+                {
                     for c in creatures() {
                         let like = |x, s: &Scope| x == c && self.is_like(x, what, s);
-                        wants.push(matching(r, &like, whom.as_ref()));
+                        let want = Want::from(matching(r, &like, whom.as_ref()));
+                        if if_attacks.is_empty() {
+                            wants.push(want);
+                            continue;
+                        }
+                        let trigger = |x, _: &Scope| self.starts(r, x, if_attacks, c);
+                        ifs.push(If { if_any: matching(r, &trigger, None), wants: vec![want] });
                     }
                 }
                 Ability::Must { what: Must::AttackWithOne { who, whom }, only_if }
@@ -304,7 +312,7 @@ impl Game {
                     let who = self.ref_players(who, &r.scope);
                     for p in team.iter().filter(|p| who.contains(p)) {
                         let theirs = |c, _: &Scope| self.controls(*p, c);
-                        wants.push(matching(r, &theirs, whom.as_ref()));
+                        wants.push(matching(r, &theirs, whom.as_ref()).into());
                     }
                 }
                 _ => {}
@@ -318,12 +326,18 @@ impl Game {
                 attacks.retain(|i| p.pairs[*i].0 == c);
                 let mut elsewhere = attacks.clone();
                 elsewhere.retain(|i| p.pairs[*i].1.player().is_some_and(|p| p != goader));
-                wants.extend([attacks, elsewhere]);
+                wants.extend([attacks.into(), elsewhere.into()]);
             }
         }
-        p = Pairing { most, least, wants, ..p };
+        p = Pairing { most, least, wants, ifs, ..p };
         p.settle();
         p
+    }
+    /// Whether the attack of `x` makes this rule ask that `c` attacks. [CR 508.1d]
+    fn starts(&self, r: &Rule, x: ObjId, if_attacks: &[Filter], c: ObjId) -> bool {
+        let mut s = r.scope.clone();
+        s.slots.insert("it".into(), vec![c.into()]);
+        self.is_like(x, if_attacks, &s)
     }
     /// [CR 609.4]
     fn attacks_as_though(
@@ -511,7 +525,7 @@ impl Game {
     fn attack_with(&mut self, chosen: Vec<(ObjId, Entity)>, bands: Vec<Vec<ObjId>>) {
         self.frames.push(Frame::Attack(Declare::Choose));
         let rules = self.rules();
-        let had_to = chosen.iter().map(|x| x.0).filter(|o| self.has_to_attack(&rules, *o));
+        let had_to = chosen.iter().map(|x| x.0).filter(|o| self.has_to_attack(&rules, *o, &chosen));
         let had_to = had_to.collect();
         let with = With { had_to, bands };
         let left = self.optional_attack_costs(&chosen);
@@ -637,14 +651,18 @@ impl Game {
         true
     }
     /// Whether some effect requires it to attack. [CR 506.7]
-    fn has_to_attack(&self, rules: &[Rule], o: ObjId) -> bool {
+    fn has_to_attack(&self, rules: &[Rule], o: ObjId, chosen: &[(ObjId, Entity)]) -> bool {
         self.chars(o).goaded_by != PlayerSet::NONE
             || rules.iter().any(|r| {
-                let Ability::Must { what: Must::Attack { what, .. }, only_if } = r.ability else {
+                let Ability::Must { what: Must::Attack { what, if_attacks, .. }, only_if } =
+                    r.ability
+                else {
                     return false;
                 };
+                let mut others = chosen.iter().map(|x| x.0);
                 only_if.as_ref().is_none_or(|c| self.holds(c, &r.scope))
                     && self.is_like(o, what, &r.scope)
+                    && (if_attacks.is_empty() || others.any(|x| self.starts(r, x, if_attacks, o)))
             })
     }
     /// Find out what something that enters combat by an effect attacks or blocks. False if
@@ -807,8 +825,9 @@ impl Game {
         blockers.dedup();
         for &b in &blockers {
             let more = rules.iter().map(|r| match r.ability {
-                Ability::MoreBlocks { what, n } if self.is_like(b, what, &r.scope) => {
-                    n.unwrap_or(u32::MAX)
+                Ability::MoreBlocks { what, n, times } if self.is_like(b, what, &r.scope) => {
+                    let times = self.count(times, &r.scope) as u32;
+                    n.map_or(u32::MAX, |n| n.saturating_mul(times))
                 }
                 _ => 0,
             });
@@ -863,11 +882,15 @@ impl Game {
                 Ability::Must { what, only_if } if holds(only_if) => match what {
                     Must::Block { what, whom } => {
                         for b in blockers.iter().copied().filter(|b| like(*b, what)) {
-                            wants.push(matching(&|x, a| x == b && like(a, whom)));
+                            wants.push(Want::from(matching(&|x, a| x == b && like(a, whom))));
                         }
                     }
-                    Must::BeBlocked { what } => {
-                        wants.extend(attacks(&what[..]).map(|a| matching(&|_, x| x == a)));
+                    Must::BeBlocked { what, by, least, exactly } => {
+                        wants.extend(attacks(&what[..]).map(|a| Want {
+                            of: matching(&|b, x| x == a && like(b, by)),
+                            least: *least,
+                            most: exactly.then_some(*least),
+                        }));
                     }
                     _ => {}
                 },

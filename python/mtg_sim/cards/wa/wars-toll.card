@@ -1,0 +1,25 @@
+// War's Toll | 1928402d
+(name: "War's Toll", mana_cost: "{3}{R}", types: [Enchantment], abilities: [Triggered(when: TappedForMana(what: [Type(Land), ControlledBy(Opponents)]), body: (effects: [Tap(All([Type(Land), ControlledBy(TriggeringPlayer)]))])), Must(what: Attack(what: [Type(Creature), ControlledBy(Opponents)], if_attacks: [Type(Creature), ControlledBy(Controller(Slot("it")))]))])
+
+- theirs attack together
+me: War's Toll
+opp: Juggernaut; Memnite
+to opp main2
+= me life 14
+
+- mine don't
+me: War's Toll; Juggernaut; Memnite
+to main2
+= opp life 15
+
+- lands
+me: War's Toll
+me hand: Shock
+opp hand: Shock
+opp: Mox Emerald
+cast Shock -> opp
+= me untapped 19
+opp cast Shock -> me
+= opp untapped 0
+= me untapped 19
+= Mox Emerald untapped

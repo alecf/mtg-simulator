@@ -221,6 +221,7 @@ impl Predefined {
                 to_all: false,
                 least: None,
                 per_turn: None,
+                once: false,
                 do_once: false,
                 provided: None,
             }))
@@ -389,6 +390,7 @@ impl Predefined {
                 let exile = Effect::Move {
                     onto: None,
                     remembers: vec![],
+                    flipped: false,
                     tied_to: None,
                     still: false,
                     combat: None,
@@ -448,6 +450,7 @@ impl Predefined {
                 let put = Effect::Move {
                     onto: None,
                     remembers: vec![],
+                    flipped: false,
                     tied_to: None,
                     still: false,
                     combat: None,

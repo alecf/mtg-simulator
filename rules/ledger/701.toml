@@ -153,6 +153,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::countering_an_ability",
+  "crates/cards/tests/rules/last_words.rs::the_last_chapter_countered",
   "crates/cards/tests/rules/most_played_rest.rs::whose_ability_was_countered",
   "crates/cards/tests/rules/spells.rs::countering_a_spell",
   "crates/cards/tests/rules/triggers.rs::a_spell_is_countered",
@@ -588,10 +589,13 @@ note = "The heading; 701.15a-d hold the rules about goading."
 hash = "3309a176f224"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::any",
   "crates/engine/src/card.rs::itself",
+  "crates/engine/src/event.rs",
 ]
 tests = [
   "crates/cards/tests/rules/doing.rs::jeering_homunculus",
+  "crates/cards/tests/rules/last_words.rs::not_goaded_any_more",
 ]
 
 ["701.15b"]
@@ -782,6 +786,7 @@ hash = "a9eaba726cb9"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/event.rs",
   "crates/engine/src/replace.rs::apply_to",
   "crates/engine/src/replace.rs::itself",
@@ -789,6 +794,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/interactions.rs::a_regeneration_shield_ends",
+  "crates/cards/tests/rules/last_words.rs::when_it_regenerates",
   "crates/cards/tests/rules/replacing.rs::regenerating",
   "crates/cards/tests/rules/replacing.rs::regenerating_in_combat",
   "crates/cards/tests/rules/replacing.rs::regenerating_others",
@@ -1876,6 +1882,7 @@ hash = "cd5588db6fc6"
 status = "definitional"
 note = "The heading of the rules for voting, 701.38a to 701.38d."
 code = [
+  "crates/engine/src/event.rs",
   "crates/engine/src/resolve.rs",
 ]
 tests = [
@@ -1893,6 +1900,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/by_whom.rs::a_vote_for_nothing",
   "crates/cards/tests/rules/by_whom.rs::votes_for_players",
+  "crates/cards/tests/rules/last_words.rs::votes_for_up_to_one",
   "crates/cards/tests/rules/newer.rs::plea_for_power",
 ]
 
@@ -1905,6 +1913,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/by_whom.rs::votes_for_players",
+  "crates/cards/tests/rules/last_words.rs::votes_for_players",
   "crates/cards/tests/rules/newer.rs::capital_punishment",
   "crates/cards/tests/rules/newer.rs::councils_judgment",
   "crates/cards/tests/rules/newer.rs::plea_for_power",
@@ -1924,10 +1933,16 @@ tests = [
 hash = "19093fc14ee7"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/card.rs::def",
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/eval.rs::quality",
   "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/state.rs::is_paid_as",
 ]
 tests = [
+  "crates/cards/tests/rules/last_words.rs::for_each_vote_the_voter",
+  "crates/cards/tests/rules/last_words.rs::who_voted_like_you",
   "crates/cards/tests/rules/newer.rs::an_optional_vote",
   "crates/cards/tests/rules/newer.rs::capital_punishment",
 ]

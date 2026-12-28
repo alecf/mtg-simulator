@@ -1,0 +1,42 @@
+// Quicksilver Elemental | dbcb2db9
+// despite: how mana is spent is always the player's choice
+(name: "Quicksilver Elemental", mana_cost: "{3}{U}{U}", types: [Creature], subtypes: ["Elemental"], power: 3, toughness: 4, abilities: [Activated(cost: [Mana("{U}")], body: (targets: [(what: [Type(Creature)])], effects: [Lasting(what: This, does: [GainActivated(Target(0))])])), AnyMana(of: Some(Abilities(activated_by: You, of: [This])), colors_only: true, spent: [Blue])])
+
+- the ability of another one
+me: Quicksilver Elemental
+opp: Prodigal Sorcerer
+activate Quicksilver Elemental -> Prodigal Sorcerer
+= me untapped 19
+activate Quicksilver Elemental #2 -> opp
+= opp life 19
+= Quicksilver Elemental tapped
+to opp main
+to my main
+= me cant activate Quicksilver Elemental #2
+
+- blue mana for it
+me: Quicksilver Elemental
+me lands: 3 Island
+me hand: Shock
+opp: Shivan Dragon
+activate Quicksilver Elemental -> Shivan Dragon
+= Quicksilver Elemental lacks flying
+= me cant cast Shock
+activate Quicksilver Elemental #2
+= Quicksilver Elemental 4/4
+= me untapped 1
+
+- no other mana
+me: Quicksilver Elemental
+me lands: Island; Plains
+opp: Shivan Dragon
+activate Quicksilver Elemental -> Shivan Dragon
+= me cant activate Quicksilver Elemental #2
+
+- not as colorless mana
+me: Quicksilver Elemental
+me lands: 5 Island
+opp: Endbringer
+activate Quicksilver Elemental -> Endbringer
+= me can activate Quicksilver Elemental #2
+= me cant activate Quicksilver Elemental #3

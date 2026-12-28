@@ -1,0 +1,29 @@
+// Blessing of Frost | ecd92620
+// despite: {S} is mana from a snow source
+(name: "Blessing of Frost", mana_cost: "{3}{G}", supertypes: [Snow], types: [Sorcery], abilities: [Spell(effects: [Remember(slot: "x", value: SpentFrom(of: This, from: [Supertype(Snow)])), Choose(from: [Type(Creature), ControlledBy(You)], min: N(0), max: Stored("x"), slot: "c"), Divide(total: Stored("x"), among: Slot("c"), slot: "c"), PutCounters(kind: "+1/+1", count: AmountFor("c", Slot("them")), on: Slot("c")), Draw(who: You, count: Count(All([Type(Creature), ControlledBy(You), Power(Ge, N(4))])))])])
+
+- three snow mana
+me: Hill Giant; Runeclaw Bear; Memnite
+me lands: 3 Snow-Covered Forest; Forest
+me hand: Blessing of Frost
+opp: Juggernaut
+cast Blessing of Frost -> Hill Giant; Runeclaw Bear; 1 to Hill Giant
+= Hill Giant 4/4
+= Runeclaw Bear 4/4
+= Memnite 1/1
+= me hand 2 Wastes
+
+- without snow
+me: Hill Giant; Juggernaut
+me hand: Blessing of Frost
+cast Blessing of Frost
+= Hill Giant 3/3
+= me hand Wastes
+
+- among none
+me: Hill Giant
+me lands: 4 Snow-Covered Forest
+me hand: Blessing of Frost
+cast Blessing of Frost
+= Hill Giant 3/3
+= me hand none

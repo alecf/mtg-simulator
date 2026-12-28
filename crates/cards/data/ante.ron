@@ -87,6 +87,50 @@
         )),
     ]),
 
+    (name: "Amulet of Quoz", mana_cost: "{6}", types: [Artifact], abilities: [
+        DeckRule(OnlyForAnte),
+        Activated(
+            cost: [Tap, Sacrifice(what: [This])],
+            only_if: AllOf([TurnOf(You), During(Upkeep)]),
+            body: (targets: [(what: [Opponent])], effects: [
+                May(who: Target(0), then: [
+                    Act(act: Ante, who: Target(0), what: TopOf(Library, Target(0)), slot: "card"),
+                ]),
+                // Without a card there they can't, whatever they say.
+                If(cond: Compare(Count(Slot("card")), Eq, N(0)), then: [
+                    FlipCoin(who: You, slot: "flip"),
+                    If(
+                        cond: Compare(Stored("flip"), Ge, N(1)),
+                        then: [LoseGame(Target(0))], or_else: [LoseGame(You)],
+                    ),
+                ]),
+            ]),
+        ),
+    ]),
+    (name: "Timmerian Fiends", mana_cost: "{1}{B}{B}", types: [Creature], subtypes: ["Horror"],
+     power: 1, toughness: 1, abilities: [
+        DeckRule(OnlyForAnte),
+        Activated(cost: [Mana("{B}{B}{B}"), Sacrifice(what: [This])], body: (
+            targets: [(what: [Type(Artifact)])],
+            effects: [
+                Note(what: Owner(Target(0)), slot: "them"),
+                May(who: Slot("them"), then: [
+                    Act(act: Ante, who: Slot("them"), what: TopOf(Library, Slot("them")), slot: "card"),
+                ]),
+                If(cond: Compare(Count(Slot("card")), Eq, N(0)), then: [
+                    Note(what: Owner(This), slot: "owner"),
+                    // "From anywhere": it may have gone on from the graveyard.
+                    Note(what: Now(Now(Now(This))), slot: "this"),
+                    // Each of them goes to the graveyard of its new owner.
+                    Own(who: Slot("owner"), what: Target(0)),
+                    Own(who: Slot("them"), what: Slot("this")),
+                    Move(what: Target(0), to: Graveyard),
+                    Move(what: Slot("this"), to: Graveyard),
+                ]),
+            ],
+        )),
+    ]),
+
     // ---- Cards set aside before the game ----
     (name: "Arcane Savant", mana_cost: "{3}{U}{U}", types: [Creature], subtypes: ["Human", "Wizard"],
      power: 3, toughness: 3, abilities: [
