@@ -1,0 +1,35 @@
+// The Fourth Doctor | 7bf388fe
+// parts: 2
+// despite: a historic land is a historic card
+(name: "The Fourth Doctor", mana_cost: "{2}{G}{U}", supertypes: [Legendary], types: [Creature], subtypes: ["Time Lord", "Doctor"], power: 4, toughness: 4, abilities: [Shows(what: Top(), to: You), MayPlayFrom(from: Library, what: [Historic], once: true, any_turn: true), Triggered(when: PlaysThisWay(), body: (effects: [Create(token: Named(Food))]))])
+
+- a historic spell
+me: The Fourth Doctor
+me library: Memnite; Ornithopter
+cast Memnite
+= me board The Fourth Doctor; Memnite; Food
+= me cant cast Ornithopter
+
+- a legendary land
+me: The Fourth Doctor
+me library: Urborg, Tomb of Yawgmoth
+play Urborg, Tomb of Yawgmoth
+= me count Food 1
+
+- not another one
+me: The Fourth Doctor
+me library: Hill Giant
+= me cant cast Hill Giant
+
+- not for one from the hand
+me: The Fourth Doctor
+me hand: Memnite
+cast Memnite
+= me count Food 0
+
+- in their turn
+me: The Fourth Doctor
+me library: Memnite; Wastes; Shimmer Myr
+cast Memnite
+to opp main
+= me cant cast Shimmer Myr
