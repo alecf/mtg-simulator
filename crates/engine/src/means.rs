@@ -337,7 +337,8 @@ impl<'a> Search<'a> {
                 if way.needs.is_empty() || self.times[i] >= way.times {
                     continue;
                 }
-                if tried.iter().any(|t| t.is_like(way)) {
+                let any = self.game.makers_of(self.scope).is_none();
+                if tried.iter().any(|t| t.is_like(way) && (any || t.maker == way.maker)) {
                     continue;
                 }
                 tried.push(way);

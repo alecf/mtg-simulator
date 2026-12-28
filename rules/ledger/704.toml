@@ -5,6 +5,7 @@ hash = "ba238baf0732"
 status = "implemented"
 code = [
   "crates/engine/src/frame.rs::state_based_actions",
+  "crates/engine/src/trigger.rs::moved_by",
 ]
 tests = [
   "crates/cards/tests/rules/terms.rs::actions_of_the_game_itself",

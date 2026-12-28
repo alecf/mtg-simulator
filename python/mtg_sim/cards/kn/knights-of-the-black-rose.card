@@ -1,0 +1,19 @@
+// Knights of the Black Rose | 0963485b
+(name: "Knights of the Black Rose", mana_cost: "{3}{W}{B}", types: [Creature], subtypes: ["Human", "Knight"], power: 4, toughness: 4, abilities: [Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [Take(who: You, title: Monarch)])), Triggered(when: Takes(who: Opponents, title: Monarch), only_if: Held(You, Monarch), body: (effects: [LoseLife(who: TriggeringPlayer, amount: N(2)), GainLife(who: You, amount: N(2))]))])
+
+- they take it from me
+me hand: Knights of the Black Rose
+opp hand: Palace Sentinels
+cast Knights of the Black Rose
+to opp main
+opp cast Palace Sentinels
+= opp life 18
+= me life 22
+
+- nobody had it
+start: opp main
+me: Knights of the Black Rose
+opp hand: Palace Sentinels
+opp cast Palace Sentinels
+= opp life 20
+= me life 20

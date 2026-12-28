@@ -1516,6 +1516,15 @@ PLAYS = """\
   cast The Fall of Lord Konda
   = opp board Runeclaw Bear
   = opp exile Craw Wurm
+
+- Baneclaw Marauder, and whoever blocks it dies
+  me hand: Baneblade Scoundrel
+  opp: Wall of Wood; Ornithopter
+  cast Baneblade Scoundrel
+  to my main
+  attack Baneclaw Marauder | Wall of Wood blocks Baneclaw Marauder
+  = opp graveyard Wall of Wood
+  = opp life 19
 """
 
 

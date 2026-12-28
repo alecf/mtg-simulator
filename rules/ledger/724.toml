@@ -91,6 +91,7 @@ code = [
   "crates/engine/src/ending.rs::decider",
 ]
 tests = [
+  "crates/cards/tests/rules/by_whom.rs::another_player_leads_their_next_combat",
   "crates/cards/tests/rules/ending_turns.rs::control_a_player",
   "crates/cards/tests/rules/layout_examples.rs::attacking_for_them",
   "crates/cards/tests/rules/layout_examples.rs::casting_for_them",

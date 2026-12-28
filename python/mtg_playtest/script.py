@@ -23,12 +23,13 @@ Json = Any
 
 GUIDE = """\
 A test is `- title`, then lines. Lists use `;`. `me` is the player with the card, `opp` the other one.
-Set up, before anything else (zones: board hand graveyard exile library):
+Set up, before anything else (zones: board hand graveyard exile library outside):
   me: Hill Giant; Shock Aura (on Hill Giant); Elf (tapped)   the battlefield; also (sick) (damage 2) (+1/+1 3) (transformed) (commander)
   opp hand: Shock; 2 Island      me library: Shock; Island   top card first, then 30 Wastes
   me life: 5      me lands: 2 Island   instead of 4 of each basic, untapped      start: opp upkeep   instead of my main phase
 Do. All of it resolves, unless the line ends with ` ...`; then `resolve` does:
   cast X    cast X -> A; opp; 3; yes    activate X    activate X #2 -> A (its second one)    cast Ice   (of Fire // Ice; so with a back or an Adventure)    play X    opp cast Shock -> Hill Giant
+  pay    opp pay   (what a player can pay at any time to end an effect or to ignore one)
   attack X; Y    attack X | Wall blocks X   (or Wall cant block X)    attack X at Jace    to end   (also: my/opp upkeep draw main combat blocks main2 end)
 After `->` come the answers to all questions, in order: a name, me, opp, yes, no, a number (X), mode 2, kicked, alt
 (another cost), red, or words of the option. Not given: yes to "may", the least of anything else, no kicker.
@@ -41,7 +42,7 @@ Check:
 """
 
 BASICS = ("Plains", "Island", "Swamp", "Mountain", "Forest")
-ZONES = ("board", "hand", "graveyard", "exile", "library")
+ZONES = ("board", "hand", "graveyard", "exile", "library", "outside")
 STEPS = {
     "upkeep": "Upkeep",
     "draw": "Draw",
@@ -148,7 +149,10 @@ class Table:
             life = setup.get((p, "life"))
             top = listed(setup.get((p, "library"), ""))
             # What is on top can't be told by a mapping if a card is there twice, apart.
-            library = _Ordered([*top, *["Wastes"] * 30])
+            cards = _Ordered([*top, *["Wastes"] * 30])
+            library: mtg_sim.Deck = cards
+            if outside := listed(setup.get((p, "outside"), "")):
+                library = mtg_sim.DeckWithSideboard(cards, sideboard=Counter(outside))
             sides.append(
                 mtg_sim.Side(
                     [*lands, *board], library=library, life=int(life) if life else None, **zones
@@ -438,6 +442,14 @@ class Table:
             self.submit({"Choose": found[nth]})
             (self.announce if hold else self.settle)(picks)
         elif verb == "resolve":
+            self.settle(picks)
+        elif what == "pay":
+            self.turn_to(player)
+            options = self.decision()["kind"]["Choose"]["options"]
+            ways = [i for i, o in enumerate(options) if variant(o)[0] in ("EndEffect", "Ignore")]
+            if not ways:
+                raise Wrong("there is nothing to pay for")
+            self.submit({"Choose": ways[0]})
             self.settle(picks)
         elif verb == "to":
             self.go(rest, picks)

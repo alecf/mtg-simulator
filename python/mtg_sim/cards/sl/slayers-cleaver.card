@@ -1,0 +1,17 @@
+// Slayer's Cleaver | 4c070775
+// parts: 2
+(name: "Slayer's Cleaver", mana_cost: "{3}", types: [Artifact], subtypes: ["Equipment"], abilities: [Static(what: [Among(Host(This))], does: [Boost(power: N(3), toughness: N(1))]), Must(what: BeBlocked(what: [Among(Host(This))], by: [Subtype("Eldrazi")])), Named(word: Equip, cost: [Mana("{4}")])])
+
+- an Eldrazi has to
+me: Hill Giant; Slayer's Cleaver (on Hill Giant); Memnite
+opp: Eldrazi Devastator; Gray Ogre
+= Hill Giant 6/4
+attack Hill Giant; Memnite
+= opp life 19
+= Eldrazi Devastator damage 6
+
+- others don't
+me: Hill Giant; Slayer's Cleaver (on Hill Giant)
+opp: Gray Ogre
+attack Hill Giant
+= opp life 14

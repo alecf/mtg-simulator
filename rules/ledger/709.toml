@@ -38,7 +38,7 @@ tests = [
 hash = "6054528599b3"
 status = "implemented"
 code = [
-  "crates/engine/src/event.rs::simple_move",
+  "crates/engine/src/event.rs::paid_with",
   "crates/engine/src/face_down.rs::casts_as",
 ]
 tests = [
