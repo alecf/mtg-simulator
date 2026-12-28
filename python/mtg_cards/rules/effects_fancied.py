@@ -220,19 +220,6 @@ def risen(t: Text, m: re.Match[str]) -> list[str]:
 
 
 @rule(
-    r"each player shuffles the cards from their hand into their library, then draws that many cards"
-)
-def winds_of_change(t: Text, m: re.Match[str]) -> list[str]:
-    """How many each of them had is counted before anybody draws."""
-    held = f"HandSize({THEY})"
-    return [
-        f'ForEach(what: Players, slot: "they", do: [Remember(slot: "held", value: {held}), '
-        f"Move(what: All([In(Hand), OwnedBy({THEY})]), to: Library), Shuffle(who: {THEY}), "
-        f'Draw(who: {THEY}, count: Stored("held"))])'
-    ]
-
-
-@rule(
     r"untap all creatures you control and all creatures target opponent controls\. You and that opponent each gain control of "
     r"all creatures the other controls until end of turn\. Those creatures gain haste until end of turn"
 )

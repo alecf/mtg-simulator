@@ -453,7 +453,9 @@ def two_and_two(t: Text, m: re.Match[str]) -> list[str]:
     r"than or equal to the difference, puts those cards onto the battlefield tapped, then shuffles"
 )
 def up_to_the_most_lands(t: Text, m: re.Match[str]) -> list[str]:
+    """One after the other finds cards, and then all of these enter at the same time. [CR 101.4]"""
     most, one, found = t.new_slot(), t.new_slot(), t.new_slot()
+    all_, fewer = t.new_slot(), t.new_slot()
     who = f'Slot("{one}")'
     lands = "Count(All([Type(Land), ControlledBy({})]))"
     least = f'Sum([Stored("{most}"), Times(-1, {lands.format(who)})])'
@@ -461,9 +463,13 @@ def up_to_the_most_lands(t: Text, m: re.Match[str]) -> list[str]:
     each = lands.format('Slot("it")')
     return [
         f'Remember(slot: "{most}", value: Most(of: Players, each: {each}))',
-        f'ForEach(what: Those(Players, [Player, Controls([Type(Land)], Lt, Stored("{most}"))]), slot: "{one}", do: ['
+        f'Note(what: Those(Players, [Player, Controls([Type(Land)], Lt, Stored("{most}"))]), slot: "{fewer}")',
+        f'Note(what: Each([]), slot: "{all_}")',
+        f'ForEach(what: Slot("{fewer}"), slot: "{one}", do: ['
         f'Search(who: {who}, what: [Type(Land), Supertype(Basic)], max: {least}, slot: "{found}"), '
-        f'Move(what: Slot("{found}"), to: Battlefield, tapped: true, under: Owner), Shuffle(who: {who})])',
+        f'Note(what: Each([Slot("{all_}"), Slot("{found}")]), slot: "{all_}")])',
+        f'Move(what: Slot("{all_}"), to: Battlefield, tapped: true, under: Owner)',
+        f'Shuffle(who: Slot("{fewer}"))',
     ]
 
 

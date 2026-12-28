@@ -171,9 +171,11 @@ def loyalty(t: Text, m: re.Match[str]) -> Costs:
 
 @more("cost", rf"Pay ({MANA}) for each (.+)")
 def mana_for_each(t: Text, m: re.Match[str]) -> Costs:
-    if "X" in m[1]:
+    """As one amount: nothing repeats in the cost to activate an ability."""
+    if not (n := re.fullmatch(r"\{(\d+)\}", m[1])):
         raise Refused(m[0])
-    return [f'Repeat({t.each(m[2])}, [Mana("{m[1]}")])'], HERE
+    each = t.each(m[2])
+    return [f"Generic({each if n[1] == '1' else f'Times({n[1]}, {each})'})"], HERE
 
 
 @more("cost", r"Pay (\d+) life for each (.+)")
