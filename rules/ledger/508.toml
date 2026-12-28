@@ -62,6 +62,7 @@ tests = [
   "crates/cards/tests/rules/declaring.rs::only_against_someone_with_an_island",
   "crates/cards/tests/rules/declaring.rs::two_that_cant_attack_alone",
   "crates/cards/tests/rules/most_played_rest.rs::it_attacks_alone",
+  "crates/cards/tests/rules/most_played_two.rs::an_attack_on_somebody_else",
   "crates/cards/tests/rules/second_look.rs::one_attacker_each_turn",
   "crates/engine/src/pairing.rs::agrees_with_trying_everything",
   "python/tests/test_rules_statics_newer.py::test_one_condition_within_another",
@@ -95,6 +96,7 @@ tests = [
   "crates/cards/tests/rules/last_cards.rs::joining_for_a_price",
   "crates/cards/tests/rules/last_cards.rs::one_that_joins_and_one_that_leads",
   "crates/cards/tests/rules/more_ways.rs::only_in_their_next_turn",
+  "crates/cards/tests/rules/most_played_two.rs::an_attack_on_somebody_else",
   "crates/engine/src/pairing.rs::agrees_with_trying_everything",
   "crates/engine/src/pairing.rs::conditions_agree_with_trying_everything",
   "crates/engine/src/pairing.rs::costs_are_not_required",
@@ -312,6 +314,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/entering_combat.rs::cards_that_trigger_on_attacks",
   "crates/cards/tests/rules/entering_combat.rs::whenever_a_player_attacks",
+  "crates/cards/tests/rules/most_played_two.rs::with_that_much_power",
   "crates/cards/tests/rules/unnoticed.rs::whom_they_attacked",
 ]
 

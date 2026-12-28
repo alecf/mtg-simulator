@@ -213,6 +213,7 @@ mod more_ways;
 mod most_played;
 mod most_played_more;
 mod most_played_rest;
+mod most_played_two;
 mod schemes;
 mod second_look;
 mod settled_doubts;

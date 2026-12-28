@@ -5978,6 +5978,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/gaps.rs::a_companion_in_hand",
+  "crates/cards/tests/rules/later_keywords.rs::a_companion_of_large_decks",
   "crates/cards/tests/rules/later_keywords.rs::choosing_a_companion",
   "crates/cards/tests/rules/later_keywords.rs::using_a_companion",
 ]
@@ -7583,7 +7584,7 @@ hash = "25bd4cb50ed4"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::is_spent",
-  "crates/engine/src/card.rs::hand",
+  "crates/engine/src/card.rs::lets_from",
   "crates/engine/src/event.rs",
   "crates/engine/src/keywords.ron",
   "crates/engine/src/state.rs::cast_with",
