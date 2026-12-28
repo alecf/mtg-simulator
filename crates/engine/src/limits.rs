@@ -262,8 +262,10 @@ impl Game {
     pub(crate) fn hidden_from(&self, s: &Scope) -> Vec<Bar<'_>> {
         // [CR 609.4, 702.11e]
         let though = self.working(&[Has::TargetAsThough]).filter_map(|w| match w.ability {
-            Ability::TargetAsThough { what, lacks } if w.scope().you == s.you => {
-                Some((w.scope(), &what[..], *lacks))
+            Ability::TargetAsThough { what, lacks, by } => {
+                let scope = w.scope();
+                let theirs = self.ref_players(by, &scope).contains(&s.you);
+                theirs.then_some((scope, &what[..], *lacks))
             }
             _ => None,
         });
@@ -1236,8 +1238,15 @@ impl Game {
             }
             Event::Counter { obj, .. } => {
                 let is = |(s, c): (Scope, &Cant)| {
-                    matches!(c, Cant::BeCountered(what)
-                        if self.has_qualities((*obj).into(), what, &s))
+                    let is = |o: ObjId, what: &[_]| self.has_qualities(o.into(), what, &s);
+                    match c {
+                        Cant::BeCountered(what) => is(*obj, what),
+                        // What does it is resolving.
+                        Cant::BeCounteredBy { what, by } => {
+                            is(*obj, what) && self.resolving.is_some_and(|o| is(o, by))
+                        }
+                        _ => false,
+                    }
                 };
                 let says = |a: &Announced| a.parts.iter().any(|p| p.body.uncounterable);
                 if self.obj(*obj).announced.as_deref().is_some_and(says) {
@@ -1253,6 +1262,10 @@ impl Game {
     }
     /// "This spell can't be copied." [CR 101.2, 113.6g]
     pub(crate) fn cant_be_copied(&self, spell: ObjId) -> bool {
+        let says = |a: &Announced| a.parts.iter().any(|p| p.body.uncopiable);
+        if self.obj(spell).announced.as_deref().is_some_and(says) {
+            return true;
+        }
         let is = |(s, c): (Scope, &Cant)| matches!(c, Cant::BeCopied(what) if self.has_qualities(spell.into(), what, &s));
         let own = self.abilities_of(spell);
         let mut own = own.filter_map(|(o, _, a)| self.cant(a, || self.own_scope(o)));

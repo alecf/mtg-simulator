@@ -5,7 +5,7 @@ Each is read as a whole, word for word.
 
 import re
 
-from ..parse import Parser, Text, line_rule, listing, rule
+from ..parse import Parser, Refused, Text, line_rule, listing, rule
 from .choices_latest import EXILES
 
 #: What can be on the battlefield, apart from lands.
@@ -235,3 +235,199 @@ def reversal(p: Parser, m: re.Match[str]) -> list[str]:
         f'Table(of: Stored("roll"), rows: {rows})',
     ]
     return [f"Spell(targets: [(what: [In(Stack), TargetCount(Ge, 1)])], effects: {listing(does)})"]
+
+
+# ---- Counters ----
+
+ANOTHER = 'PutCounters(kind: "=kind", count: N(1), on: Target(0))'
+
+
+def any_counter(where: str = "Target(0)") -> str:
+    return f'ChooseWord(from: CountersOn({where}), slot: "kind")'
+
+
+@rule(r"choose a counter on target permanent( or player)?\. (?:Put an additional|Give that permanent(?: or player)? another) counter of that kind(?: on that permanent)?")  # fmt: skip
+def one_more_counter(t: Text, m: re.Match[str]) -> list[str]:
+    """[CR 122.1]"""
+    if t.targets:
+        raise Refused(m[0])
+    t.targets.append("(what: [OneOf([In(Battlefield), Player])])" if m[1] else "(what: [])")
+    t.players.append(False)
+    return [any_counter(), ANOTHER]
+
+
+@rule(r"choose a counter on target permanent or suspended card\. Remove that counter from that permanent or card or put another of those counters on it")  # fmt: skip
+def clockspinning(t: Text, m: re.Match[str]) -> list[str]:
+    waits = 'AllOf([In(Exile), Has(Suspend), HasCounter("time")])'
+    t.targets.append(f"(what: [OneOf([In(Battlefield), {waits}])])")
+    t.players.append(False)
+    less = 'RemoveCounters(kind: "=kind", count: N(1), from: Target(0))'
+    return [
+        any_counter(),
+        'ChooseWord(from: Named(["remove", "put"]), slot: "way")',
+        f'If(cond: Chose("way", "remove"), then: [{less}], or_else: [{ANOTHER}])',
+    ]
+
+
+@rule(r"put ~'s counters on that creature and attach an Equipment that was attached to ~ to that creature")  # fmt: skip
+def all_that_zack_had(t: Text, m: re.Match[str]) -> list[str]:
+    """[CR 608.2h]"""
+    if len(t.targets) != 1:
+        raise Refused(m[0])
+    from_ = '[Among(AttachedTo(This)), In(Battlefield), Subtype("Equipment")]'
+    return [
+        "SameCounters(of: This, on: Target(0))",
+        f'Choose(from: {from_}, slot: "worn")',
+        'Attach(what: Slot("worn"), to: Target(0))',
+    ]
+
+
+@line_rule(r"Whenever an enchanted creature dies, draw a card for each Aura you controlled that was attached to it\.")  # fmt: skip
+def auras_it_had(p: Parser, m: re.Match[str]) -> list[str]:
+    when = 'Moves(what: [Type(Creature), Among(Host(All([Subtype("Aura")])))], from: Battlefield, to: Graveyard)'
+    those = 'Those(AttachedTo(Triggering), [Subtype("Aura"), ControlledBy(You)])'
+    return [f"Triggered(when: {when}, body: (effects: [Draw(who: You, count: Count({those}))]))"]
+
+
+@line_rule(r"Whenever ~ attacks, for each creature you control with power greater than that creature's base power, put a number of \+1/\+1 counters on that creature equal to the difference\.")  # fmt: skip
+def as_much_again(p: Parser, m: re.Match[str]) -> list[str]:
+    """[CR 208.4b]"""
+    more = 'Sum([Power(Slot("them")), Times(-1, BasePower(Slot("them")))])'
+    on = "All([Type(Creature), ControlledBy(You), Pumped])"
+    put = f'PutCounters(kind: "+1/+1", count: {more}, on: {on})'
+    return [f"Triggered(when: Attacks(what: [This]), body: (effects: [{put}]))"]
+
+
+@line_rule(r"At the beginning of each end step, if you gained life this turn, distribute up to that many \+1/\+1 counters among any number of other target creatures\.")  # fmt: skip
+def life_to_counters(p: Parser, m: re.Match[str]) -> list[str]:
+    """How many there will be is announced with the targets. [CR 601.2d, 603.3d]"""
+    gained = "GainsLife(who: You)"
+    many = f"HowMuch(when: {gained})"
+    target = f"(what: [Type(Creature), Other], min: N(0), max: {many}, divide: {many}, up_to: true)"
+    put = 'PutCounters(kind: "+1/+1", count: Divided, on: Target(0))'
+    return [
+        f"Triggered(when: {STEP.format('End')}, only_if: Happened(when: {gained}), "
+        f"body: (targets: [{target}], effects: [{put}]))"
+    ]
+
+
+# ---- X ----
+
+
+@line_rule(r"Whenever you cast a permanent spell with a mana cost that contains \{X\}, double the value of X\.")  # fmt: skip
+def twice_x(p: Parser, m: re.Match[str]) -> list[str]:
+    what = "[Not(OneOf([Type(Instant), Type(Sorcery)])), HasX]"
+    return [
+        f"Triggered(when: Casts(who: You, what: {what}), body: (effects: [DoubleX(Triggering)]))"
+    ]
+
+
+@line_rule(r"Whenever you cast an instant or sorcery spell or activate an ability, if that spell's mana cost or that ability's activation cost contains \{X\}, copy that spell or ability\. You may choose new targets for the copy\.")  # fmt: skip
+def copy_with_x(p: Parser, m: re.Match[str]) -> list[str]:
+    """What is activated is the other party to that, and its source is what it is about."""
+    when = "AnyOf([Casts(who: You, what: [OneOf([Type(Instant), Type(Sorcery)])]), Activates(who: You)])"
+    it = "Each([Those(Triggering, [Spell]), TriggeringOther])"
+    copy = f"Copy(what: {it}, new_targets: true)"
+    return [f"Triggered(when: {when}, only_if: Is({it}, [HasX]), body: (effects: [{copy}]))"]
+
+
+@line_rule(r"\{X\}\{X\}, \{T\}: Copy target activated or triggered ability you control X times\. You may choose new targets for the copies\. This ability can't be copied and X can't be 0\.")  # fmt: skip
+def gogo(p: Parser, m: re.Match[str]) -> list[str]:
+    target = (
+        "(what: [In(Stack), OneOf([ActivatedAbility, TriggeredAbility]), ControlledBy(You)])"
+    )
+    copy = "Copy(what: Target(0), count: X, new_targets: true)"
+    cost = '[Mana("{X}{X}"), Tap, XIs(Ge, N(1))]'
+    body = f"(targets: [{target}], effects: [{copy}], uncopiable: true)"
+    return [f"Activated(cost: {cost}, body: {body})"]
+
+
+@line_rule(r"Draw X cards, where X is the greatest power among creatures you controlled as you cast this spell\. If this spell was cast from exile, you gain twice X life\.")  # fmt: skip
+def as_strong_as_then(p: Parser, m: re.Match[str]) -> list[str]:
+    """[CR 601.2i]"""
+    power = "Highest(Power, All([Type(Creature), ControlledBy(You)]))"
+    x = 'AsCast("power")'
+    life = f"GainLife(who: You, amount: Times(2, {x}))"
+    does = [
+        f"Draw(who: You, count: {x})",
+        f"If(cond: Is(This, [CastFrom(Exile)]), then: [{life}])",
+    ]
+    return [f'NotesNumber(name: "power", number: {power})', f"Spell(effects: {listing(does)})"]
+
+
+# ---- What can't be done, and what is done anyway ----
+
+
+@line_rule(r"When ~ enters, exchange control of ~ and up to one target creature an opponent controls\. If you don't or can't make an exchange, sacrifice ~\. This ability still resolves if its target becomes illegal\.")  # fmt: skip
+def gilded_drake(p: Parser, m: re.Match[str]) -> list[str]:
+    """[CR 608.2b, 701.12b]"""
+    target = "(what: [Type(Creature), ControlledBy(Opponents)], min: N(0))"
+    does = [
+        'ExchangeControl(what: Each([This, Target(0)]), slot: "both")',
+        'If(cond: Compare(Count(Slot("both")), Eq, N(0)), then: [Sacrifice(who: You, what: [This])])',
+    ]
+    body = f"(targets: [{target}], effects: {listing(does)}, always_resolves: true)"
+    return [f"Triggered(when: Moves(what: [This], to: Battlefield), body: {body})"]
+
+
+@line_rule(r"Creatures your opponents control can be the targets of spells and abilities as though they didn't have hexproof\. Ward abilities of those creatures don't trigger\.")  # fmt: skip
+def nowhere_to_run(p: Parser, m: re.Match[str]) -> list[str]:
+    """Anybody's spells and abilities. [CR 603.2f, 702.11e]"""
+    theirs = "[Type(Creature), ControlledBy(Opponents)]"
+    return [
+        f"TargetAsThough(what: {theirs}, lacks: Hexproof, by: Players)",
+        f"Cant(what: TriggerWord(word: Ward, of: {theirs}))",
+    ]
+
+
+@rule(r"spells you control can't be countered by blue or black spells this turn, and creatures you control can't be the targets of blue or black spells this turn")  # fmt: skip
+def autumns_veil(t: Text, m: re.Match[str]) -> list[str]:
+    by = "[Spell, OneOf([Color(Blue), Color(Black)])]"
+    rules = [
+        f"Cant(what: BeCounteredBy(what: [Spell, ControlledBy(You)], by: {by}))",
+        f"Cant(what: BeTargeted(what: [Type(Creature), ControlledBy(You)], from: {by}))",
+    ]
+    return [f"Rules(rules: {listing(rules)})"]
+
+
+@line_rule(r"\{1\}, \{T\}: Untap target creature that has an activated ability with \{T\} in its cost\.")  # fmt: skip
+def magewright(p: Parser, m: re.Match[str]) -> list[str]:
+    target = "(what: [Type(Creature), HasActivatedAbility(tap: true)])"
+    body = f"(targets: [{target}], effects: [Untap(Target(0))])"
+    return [f'Activated(cost: [Mana("{{1}}"), Tap], body: {body})']
+
+
+# ---- Several at once ----
+
+
+@line_rule(r"((?:.+ — )?Whenever one or more lands) enter under (an opponent's|your) control without being played, (.+)")  # fmt: skip
+def unplayed_lands(p: Parser, m: re.Match[str]) -> list[str]:
+    """[CR 305.4]"""
+    out = p.abilities(f"{m[1]} enter under {m[2]} control, {m[3]}", False, False)
+    if str(out).count("to: Battlefield), ") != 1:
+        raise Refused(m[0])
+    return [x.replace("to: Battlefield), ", "to: Battlefield, unplayed: true), ") for x in out]
+
+
+PIRATES = 'Damage(source: [Subtype("Pirate"), ControlledBy(You)], to: [Opponent])'
+
+
+@line_rule(r"Whenever one or more Pirates you control deal damage to your opponents, you create a Treasure token for each opponent dealt damage\.")  # fmt: skip
+def malcolm(p: Parser, m: re.Match[str]) -> list[str]:
+    """Once, however many players it is. [CR 603.2c]"""
+    does = ["Create(count: Count(TriggeringPlayers), token: Named(Treasure))"]
+    return [
+        f"Triggered(when: {PIRATES}, together: true, to_all: true, body: (effects: {listing(does)}))"
+    ]
+
+
+@line_rule(r"Whenever one or more Pirates you control deal damage to your opponents, exile the top card of each of those opponents' libraries\. You may play those cards this turn, and you may spend mana as though it were mana of any color to cast those spells\.")  # fmt: skip
+def breeches(p: Parser, m: re.Match[str]) -> list[str]:
+    cast = 'Spells(cast_by: Some(You), what: [Among(Now(Slot("it")))])'
+    does = [
+        'Move(what: Top(of: TriggeringPlayers), to: Exile, slot: "it")',
+        f'Rules(rules: [MayPlay(what: Slot("it")), AnyMana(of: Some({cast}), colors_only: true)])',
+    ]
+    return [
+        f"Triggered(when: {PIRATES}, together: true, to_all: true, body: (effects: {listing(does)}))"
+    ]
