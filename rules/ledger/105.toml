@@ -23,6 +23,7 @@ tests = [
   "crates/cards/tests/rules/casting.rs::dryad_arbor",
   "crates/cards/tests/rules/permissions.rs::colors_among_permanents",
   "crates/cards/tests/rules/spells.rs::destroying_all_white_creatures",
+  "crates/cards/tests/rules/the_rest.rs::not_the_color_of_the_last_spell",
   "crates/cards/tests/rules/triggers.rs::counting_colors",
   "crates/cards/tests/rules/wanted_last.rs::exactly_two_colors",
   "crates/engine/src/types.rs::colors_come_from_mana_symbols",

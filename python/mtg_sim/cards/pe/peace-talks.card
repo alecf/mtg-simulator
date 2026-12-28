@@ -1,0 +1,32 @@
+// Peace Talks | 1fbd072e
+// despite: it says what can't be targeted, and has no targets
+(name: "Peace Talks", mana_cost: "{1}{W}", types: [Sorcery], abilities: [Spell(effects: [Rules(rules: [Cant(what: Attack(what: [Type(Creature)])), Cant(what: BeTargeted(what: [OneOf([Player, In(Battlefield)])], not_triggered: true))], until: EndOfFollowingTurn)])])
+
+- this turn
+me: Hill Giant
+me hand: Peace Talks; Shock
+cast Peace Talks
+= me cant cast Shock
+to combat
+= me cant attack Hill Giant
+
+- the next turn, but not after
+me hand: Peace Talks
+me: Rod of Ruin; Hill Giant
+opp: Grizzly Bears; Rod of Ruin
+cast Peace Talks
+= me cant activate Rod of Ruin
+to opp main
+= opp cant activate Rod of Ruin
+= opp cant attack Grizzly Bears
+to my main
+= me can activate Rod of Ruin
+= me can attack Hill Giant
+
+- triggered abilities still can, and so can spells be targets
+me hand: Peace Talks; Quarry Hauler; Shock
+me: Hill Giant (+1/+1 1)
+opp hand: Counterspell
+cast Peace Talks
+cast Quarry Hauler -> Hill Giant; put another
+= Hill Giant +1/+1 2

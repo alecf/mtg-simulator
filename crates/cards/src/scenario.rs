@@ -227,7 +227,10 @@ impl Scenario {
     pub fn notes(mut self, p: PlayerId, card: &str, notes: &str) -> Self {
         let notes = notes.split(';').map(str::trim).map(|n| DraftNote {
             card: card.into(),
-            noted: n.parse().map_or_else(|_| Noted::Word(n.into()), Noted::Number),
+            noted: match player_named(n) {
+                Some(p) => Noted::Player(p),
+                None => n.parse().map_or_else(|_| Noted::Word(n.into()), Noted::Number),
+            },
         });
         self.builder = self.builder.notes(p, notes);
         self
@@ -490,6 +493,10 @@ impl Play {
     #[track_caller]
     pub fn word(&mut self, p: PlayerId, chosen: &str) -> &mut Self {
         self.expects(p, Reason::ChooseWord);
+        if let Kind::Name { names } = &self.decision().kind {
+            let i = names.iter().position(|n| **n == *chosen);
+            return self.answer(Answer::Choose(i.expect("one of the words")));
+        }
         self.choose(Choice::Word(word(chosen)))
     }
 

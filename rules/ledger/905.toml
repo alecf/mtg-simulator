@@ -24,9 +24,11 @@ note = "What players may look at and show each other while they draft. It happen
 hash = "ca332e2e7537"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::holds",
   "crates/engine/src/decks.rs",
 ]
 tests = [
+  "crates/cards/tests/rules/conspiracies.rs::no_sideboard",
   "crates/cards/tests/rules/decks.rs::limited_decks",
 ]
 
@@ -34,6 +36,9 @@ tests = [
 hash = "ac62e203d567"
 status = "definitional"
 note = "Introduces 905.2a to 905.2c. What such abilities leave behind for the game is in 607.2n and 905.2b."
+tests = [
+  "crates/cards/tests/rules/ante.rs::what_drafted_cards_remember",
+]
 
 ["905.2a"]
 hash = "91378f890a7f"
@@ -45,10 +50,12 @@ hash = "00f6755f78cf"
 status = "implemented"
 code = [
   "crates/cards/src/scenario.rs::notes",
+  "crates/engine/src/card.rs::any",
   "crates/engine/src/card.rs::holds",
   "crates/engine/src/card.rs::you",
   "crates/engine/src/drafts.rs",
   "crates/engine/src/drafts.rs::highest_noted",
+  "crates/engine/src/drafts.rs::noted_player",
   "crates/engine/src/drafts.rs::words_noted",
   "crates/engine/src/game.rs::new",
   "crates/engine/src/game.rs::notes",
@@ -56,7 +63,10 @@ code = [
   "crates/engine/src/state.rs::wears_off",
 ]
 tests = [
+  "crates/cards/tests/rules/ante.rs::a_name_from_hand_or_library",
+  "crates/cards/tests/rules/ante.rs::a_player_noted_in_a_draft",
   "crates/cards/tests/rules/ante.rs::numbers_noted_in_a_draft",
+  "crates/cards/tests/rules/ante.rs::what_drafted_cards_remember",
   "crates/cards/tests/rules/ante.rs::words_noted_in_a_draft",
   "crates/sim/tests/properties.rs::games_for_ante_keep_every_promise",
 ]
@@ -80,11 +90,14 @@ tests = [
 hash = "40f9b44d8b56"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/casual.rs::conspiracies",
   "crates/engine/src/casual.rs::conspire",
   "crates/engine/src/frame.rs::step_setup",
 ]
 tests = [
+  "crates/cards/tests/rules/conspiracies.rs::lands_from_the_sideboard",
+  "crates/cards/tests/rules/conspiracies.rs::no_sideboard",
   "crates/cards/tests/rules/conspiracies.rs::putting_conspiracies_into_the_command_zone",
   "crates/sim/tests/properties.rs::games_with_conspiracies_keep_every_promise",
 ]

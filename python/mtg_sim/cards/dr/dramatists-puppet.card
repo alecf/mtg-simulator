@@ -1,0 +1,16 @@
+// Dramatist's Puppet | 5495bb50
+(name: "Dramatist's Puppet", mana_cost: "{4}", types: [Artifact, Creature], subtypes: ["Construct"], power: 2, toughness: 4, abilities: [Triggered(when: Moves(what: [This], to: Battlefield), body: (targets: [(what: [])], effects: [ForEachKind(of: Target(0), slot: "kind", do: [ChooseWord(from: Named(["put another", "remove one"]), slot: "way"), If(cond: Chose("way", "put another"), then: [PutCounters(kind: "=kind", on: Target(0))], or_else: [RemoveCounters(kind: "=kind", from: Target(0), count: N(1))])])]))])
+
+- each kind its own way
+me hand: Dramatist's Puppet
+opp: Hill Giant (+1/+1 2) (charge 1)
+cast Dramatist's Puppet -> Hill Giant; put another; remove one
+= Hill Giant +1/+1 3
+= Hill Giant charge 0
+
+- the other way round
+me hand: Dramatist's Puppet
+me: Mind Stone (charge 3) (time 1)
+cast Dramatist's Puppet -> Mind Stone; remove one; put another
+= Mind Stone charge 2
+= Mind Stone time 2

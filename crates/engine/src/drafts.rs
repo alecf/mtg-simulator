@@ -21,8 +21,9 @@ pub struct DraftNote {
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub enum Noted {
     Number(u32),
-    /// The name of a card, a creature type, or a color.
+    /// The name of a card, a creature type, a color, or a keyword.
     Word(Arc<str>),
+    Player(PlayerId),
 }
 
 impl Game {
@@ -38,6 +39,11 @@ impl Game {
     /// The words they noted for cards named [card]. [CR 905.2b]
     pub(crate) fn words_noted(&self, p: PlayerId, card: &str) -> impl Iterator<Item = &Arc<str>> {
         self.notes(p, card).filter_map(|n| if let Noted::Word(w) = n { Some(w) } else { None })
+    }
+
+    /// Whether they noted this player for cards named [card]. [CR 905.2b]
+    pub(crate) fn noted_player(&self, p: PlayerId, card: &str, whom: PlayerId) -> bool {
+        self.notes(p, card).any(|n| *n == Noted::Player(whom))
     }
 
     /// The next card of their deck, from this place on, that lets them set aside cards they drafted.
