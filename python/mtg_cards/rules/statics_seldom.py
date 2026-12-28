@@ -258,7 +258,7 @@ def all_alike(p: Parser, m: re.Match[str]) -> list[str]:
 
 @clause(r"equipment named ([A-Z][\w' ]+), ~, and ([A-Z][\w' ]+) have indestructible")
 def set_of_three(p: Parser, m: re.Match[str]) -> list[str]:
-    names = f'OneOf([NameOf(This), Named("{m[1]}"), Named("{m[2]}")])'
+    names = f'OneOf([Named("{p.name}"), Named("{m[1]}"), Named("{m[2]}")])'
     return [
         f'Static(what: [Subtype("Equipment"), {names}], does: [Gain([Keyword(Indestructible)])])'
     ]

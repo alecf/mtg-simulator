@@ -211,7 +211,7 @@ SINGLE: dict[str, tuple[list[str], list[str]]] = {
     "then shuffle": (
         [],
         [
-            'May(then: [Search(what: [Not(NameOf(This))], max: N(2), together: [DifferentNames], slot: "top"), '
+            'May(then: [Search(what: [Not(Named("Burning-Rune Demon"))], max: N(2), together: [DifferentNames], slot: "top"), '
             # Either two are found or none.
             f"If(cond: Compare(Count({TOP}), Eq, N(2)), then: [Reveal(what: {TOP}), {OPPONENT}, "
             f"{pick(least=1, who=PLAYER)}, Move(what: {ONE}, to: Hand), "
