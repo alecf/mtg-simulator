@@ -897,7 +897,9 @@ impl Game {
                 };
                 all.map(|e| of(e).values().sum::<u32>() as i32).sum()
             }
-            Value::Stickers { letters: Some(n), on, .. } => objects(on, &|o| self.short_names(o, *n)),
+            Value::Stickers { letters: Some(n), on, .. } => {
+                objects(on, &|o| self.short_names(o, *n))
+            }
             Value::Stickers { kind, on, letters: None } => objects(on, &|o| {
                 let of =
                     |k: &StickerKind| self.stickers_on(o).filter(|s| s.what.kind() == *k).count();

@@ -25,8 +25,7 @@ use crate::{
     token::{Token, TokenDef},
     types::{
         CardType, Color, CounterKind, Counters, Designation, Entity, Flag, ManaSymbol, ManaType,
-        ObjId, POISON,
-        PlayerId, Sector, Title,
+        ObjId, POISON, PlayerId, Sector, Title,
     },
     view::{AbilityId, Chars},
     words::{Word, WordKind},
