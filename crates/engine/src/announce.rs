@@ -908,11 +908,7 @@ impl Game {
     }
 
     /// The same, and what else can be paid instead. [CR 118.9, 602.2b]
-    fn activation_costs<'a>(
-        &self,
-        a: &'a Activated,
-        s: &Scope,
-    ) -> Vec<(Choice, Cow<'a, [Cost]>)> {
+    fn activation_costs<'a>(&self, a: &'a Activated, s: &Scope) -> Vec<(Choice, Cow<'a, [Cost]>)> {
         let own = self.activation_cost(a, s).map(|cost| (Choice::NormalCost, cost));
         let instead = |w: Working| {
             let Ability::MayPayToActivate { of, cost, only_if } = w.ability else { return None };
