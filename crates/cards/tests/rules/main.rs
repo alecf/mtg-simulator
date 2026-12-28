@@ -48,6 +48,7 @@ mod for_a_time;
 mod found_reading;
 mod frames;
 mod gaps;
+mod given_spells;
 mod halves;
 mod hidden_keywords;
 mod insets;

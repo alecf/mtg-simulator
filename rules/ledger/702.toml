@@ -893,10 +893,13 @@ hash = "d6a3c4f3a459"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::zero",
+  "crates/engine/src/eval.rs::could_host",
   "crates/engine/src/event.rs::shakes_off",
   "crates/engine/src/keywords.ron",
 ]
 tests = [
+  "crates/cards/tests/rules/given_spells.rs::a_host_for_all_of_them",
+  "crates/cards/tests/rules/given_spells.rs::a_player_as_a_host",
   "crates/cards/tests/rules/protecting.rs::mother_of_runes",
   "crates/cards/tests/rules/protecting.rs::protection_from_black",
 ]
@@ -906,6 +909,7 @@ hash = "bac455ecb69e"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::zero",
+  "crates/engine/src/eval.rs::could_host",
   "crates/engine/src/event.rs::shakes_off",
   "crates/engine/src/keywords.ron",
 ]
@@ -2839,6 +2843,7 @@ code = [
   "crates/engine/src/keywords.ron",
 ]
 tests = [
+  "crates/cards/tests/rules/given_spells.rs::convoke_from_what_is_sacrificed",
   "crates/cards/tests/rules/library_words.rs::cast_without_mana",
   "crates/cards/tests/rules/more_ways.rs::nothing_is_tapped_twice_for_one_cost",
   "crates/cards/tests/rules/spell_keywords.rs::convoke_and_colors",
@@ -3042,9 +3047,14 @@ code = [
 hash = "cb9e937bf677"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::optional_costs",
   "crates/engine/src/keywords.ron",
 ]
 tests = [
+  "crates/cards/tests/rules/given_spells.rs::replicate_for_its_mana_cost",
+  "crates/cards/tests/rules/given_spells.rs::replicate_with_x",
+  "crates/cards/tests/rules/given_spells.rs::replicate_without_a_mana_cost",
+  "crates/cards/tests/rules/given_spells.rs::replicated_permanents",
   "crates/cards/tests/rules/spell_keywords.rs::replicate",
 ]
 
@@ -6326,10 +6336,12 @@ hash = "189d33018a19"
 status = "implemented"
 code = [
   "crates/engine/src/daytime.rs::day_and_night",
+  "crates/engine/src/daytime.rs::turning_specially",
   "crates/engine/src/keywords.rs::written",
   "crates/engine/src/merged.rs::is_back_up",
 ]
 tests = [
+  "crates/cards/tests/rules/given_spells.rs::the_day_attaches_it",
   "crates/cards/tests/rules/reviewed_cards.rs::a_merged_werewolf",
   "crates/cards/tests/rules/turning.rs::copies_stay_as_they_are",
   "crates/cards/tests/rules/turning.rs::day_and_night",
@@ -6363,10 +6375,12 @@ hash = "9d33461ad614"
 status = "implemented"
 code = [
   "crates/engine/src/daytime.rs::day_and_night",
+  "crates/engine/src/daytime.rs::turning_specially",
   "crates/engine/src/keywords.rs::written",
   "crates/engine/src/merged.rs::is_back_up",
 ]
 tests = [
+  "crates/cards/tests/rules/given_spells.rs::the_day_attaches_it",
   "crates/cards/tests/rules/reviewed_cards.rs::a_merged_werewolf",
   "crates/cards/tests/rules/turning.rs::day_and_night",
   "crates/cards/tests/rules/turning.rs::night_becomes_day",

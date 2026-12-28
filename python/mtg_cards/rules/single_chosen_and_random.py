@@ -1019,7 +1019,8 @@ SINGLE: dict[str, tuple[list[str], list[str]]] = {
         [],
         [
             'Choose(from: [Subtype("Dwarf"), ControlledBy(You)], slot: "two"), If(cond: Is(Slot("two"), []), then: ['
-            f'Choose(from: [Subtype("Equipment"), ControlledBy(You)], min: N(0), max: {MANY}, slot: "one"), '
+            'Choose(from: [Subtype("Equipment"), ControlledBy(You), Where(Is(Slot("two"), '
+            f'[HostFor(Slot("candidate"))]))], min: N(0), max: {MANY}, slot: "one"), '
             f'Attach(what: {ONE}, to: Slot("two"))])',
         ],
     ),

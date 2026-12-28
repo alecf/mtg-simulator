@@ -6151,7 +6151,9 @@ def given_static(cards: Parser, line: str) -> list[str]:
         if cond or not {k[8:-1] for k in have} <= PAYS:
             raise Refused(line)
         kind = kept(cards, m[1][:1].lower() + m[1][1:], True)
-        return [f"AsCast(of: {your_spells(t, kind)}, gain: [Gain({listing(have)})])"]
+        return [
+            f"AsCast(of: {your_spells(t, kind)}, gain: [Gain({listing(have)})], meanwhile: true)"
+        ]
     if m := re.fullmatch(r"[Yy]ou may cast (.*?)spells as though they had flash", shown):
         only = f", only_if: {cond}" if cond else ""
         return [f"AsThoughFlash(of: {your_spells(t, m[1])}{only})"]

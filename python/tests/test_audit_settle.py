@@ -163,6 +163,21 @@ def test_only_a_library_that_was_searched_is_shuffled(
     assert sorted(t.library(1)) == sorted(before) and (t.library(1) != before) == shuffled
 
 
+@pytest.mark.parametrize("kept", ["Leonin Arbiter", "Grizzly Bears"])
+def test_a_library_that_cant_be_searched_is_not_offered(kept: str) -> None:
+    """Auditore Ambush has a target player search: they can't choose their library either, if
+    nobody can search. [CR 101.2, 608.2d]"""
+    deck = {**dict.fromkeys(BASICS, 6), EZIO: 1}
+    sides = {"graveyards": [[], [EZIO]], "libraries": [FOREST, deck], "ordered": True}
+    t = Round([], [GIANT, kept], hands=[["Auditore Ambush"]], **sides)  # type: ignore[arg-type]
+    before = t.library(1)
+    # With the Arbiter there is nothing to choose.
+    where = [] if kept == "Leonin Arbiter" else [Mode(0), EZIO]
+    t.cast("Auditore Ambush", Mode(1), T.Player(1), *where)
+    assert t.names("hand", 1) == [EZIO]
+    assert (t.names("graveyard", 1) == []) == (t.library(1) == before) == (not where)
+
+
 def test_ajani_in_the_graveyard_only() -> None:
     a, w = "Ajani's Aid", "Ajani, Valiant Protector"
     deck = {**dict.fromkeys(BASICS, 6), w: 1}

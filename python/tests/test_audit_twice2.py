@@ -7,7 +7,7 @@ import re
 
 import pytest
 from several_players import Several, side
-from test_rules_choices import all_printed, meaning, new, refused
+from test_rules_choices import all_printed, meaning, new
 
 import mtg_sim
 from mtg_playtest import script
@@ -86,11 +86,31 @@ cast Shock -> opp
 """)
 
 
-def test_what_has_no_place_in_the_engine() -> None:
-    """An additional cost that is the spell's own mana cost is never offered there."""
-    refused(
-        "Instant and sorcery spells you cast have replicate. The replicate cost is equal to its mana cost."
-    )
+def test_replicate_for_the_mana_cost() -> None:
+    """[CR 107.3a, 702.56a]"""
+    plays("""
+- instants
+me: [Djinn Illuminatus]
+me hand: Shock
+cast Shock -> Optional cost 3; Optional cost 3; Done; opp; opp; opp
+= opp life 14
+- the same X for both
+me: [Djinn Illuminatus]
+me hand: Blaze
+cast Blaze -> Optional cost 3; Done; 2; opp; opp
+= opp life 16
+- a Sliver becomes tokens, and what is none has no replicate
+me: [Hatchery Sliver]
+me hand: Metallic Sliver; Memnite
+cast Memnite
+cast Metallic Sliver -> Optional cost 2; Optional cost 2; Done
+= me count Metallic Sliver 3
+- a Saga
+me: [Ian Chesterton]
+me hand: History of Benalia
+cast History of Benalia -> Optional cost 8
+= me count History of Benalia 2
+""")
 
 
 # ---- As it enters ----

@@ -170,7 +170,7 @@ LINES: dict[str, list[str]] = {
             when(
                 some(IT),
                 [
-                    'Choose(from: [Opponent], slot: "player")',
+                    f'Choose(from: [Opponent, HostFor({IT})], slot: "player")',
                     f'Attach(what: {IT}, to: Slot("player"))',
                     when(
                         f'Is({IT}, [AttachedTo([Player, Among(Slot("player"))])])',

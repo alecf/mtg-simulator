@@ -578,8 +578,10 @@ LINES: dict[str, list[str]] = {
         triggered(
             ENTERS,
             [
-                'Choose(from: [ControlledBy(Controller(Target(0))), Not(Among(Target(0)))], slot: "one")',
-                f'Attach(what: All([Subtype("Aura"), AttachedTo([Among(Target(0))])]), to: {ONE})',
+                'Note(what: All([Subtype("Aura"), AttachedTo([Among(Target(0))])]), slot: "all")',
+                "Choose(from: [ControlledBy(Controller(Target(0))), Not(Among(Target(0))), "
+                'HostForAll(Slot("all"))], slot: "one")',
+                f'Attach(what: Slot("all"), to: {ONE})',
             ],
             "(what: [])",
         )

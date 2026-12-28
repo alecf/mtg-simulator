@@ -735,7 +735,6 @@ impl Game {
         let (MoveCause::Cast | MoveCause::PlayLand, Some(p)) = (m.cause, m.controller) else {
             return None;
         };
-        let land = m.cause == MoveCause::PlayLand;
         let all = self.working(&[Has::MayPlay]).filter_map(|w| match w.ability {
             Ability::MayPlay(may)
                 if self.lets_play(&w, may, p, m.obj)
@@ -743,7 +742,7 @@ impl Game {
                         w.lasting.is_some_and(|e| t.effects.contains(&e.timestamp))
                     }) =>
             {
-                Some((may.once && !land || may.most.is_some(), w.lasting?.timestamp))
+                Some((may.once || may.most.is_some(), w.lasting?.timestamp))
             }
             _ => None,
         });
@@ -1072,16 +1071,17 @@ impl Game {
             if as_usual && m.name.is_some() {
                 continue; // One of the `permits_of_effects`.
             }
-            // "Play that card without paying its mana cost": a land has none. [CR 118.9, 305.1]
-            let free = m.paying.as_ref().is_some_and(Vec::is_empty) && !as_usual;
-            if (m.paying.is_none() || free) && m.word.is_none() {
+            // "Play that card without paying its mana cost", or for another: a land has none. It is
+            // simply played. [CR 118.9, 305.1]
+            let lands = m.paying.is_some();
+            if !(lands && as_usual) && m.word.is_none() {
                 let of = |z: Zone| self.apnap().flat_map(move |q| self.zone(z, q)).copied();
                 let others =
                     [m.from, Zone::Graveyard].into_iter().take(if m.milled { 2 } else { 1 });
                 let others = others.filter(|z| *z != Zone::Exile);
                 let exiled = self.exile.iter().copied().filter(|_| m.lets_from(Zone::Exile));
                 let cards = exiled.chain(others.flat_map(of));
-                let cards = cards.filter(|c| !free || self.chars(*c).is(CardType::Land));
+                let cards = cards.filter(|c| !lands || self.chars(*c).is(CardType::Land));
                 out.extend(cards.filter(|c| self.lets_play(&w, m, p, *c)));
             }
         }
@@ -1133,8 +1133,8 @@ impl Game {
         let land = self.chars(card).is(CardType::Land);
         let all = self.working(&[Has::MayPlay]).filter_map(|w| match w.ability {
             Ability::MayPlay(m) if self.lets_play(&w, m, p, card) => {
-                // A land has no mana cost to be played without.
-                let paying = m.paying.as_ref().is_some_and(|v| !land || !v.is_empty());
+                // A land has no mana cost to be played without, or for another cost.
+                let paying = m.paying.is_some() && !land;
                 Some((w, &**m, paying || m.word.is_some() || m.name.is_some()))
             }
             _ => None,
@@ -1182,8 +1182,7 @@ impl Game {
         if zone == Zone::Hand {
             return vec![];
         }
-        let land = self.chars(card).is(CardType::Land);
-        let once = |m: &MayPlay| m.once && !land || m.most.is_some();
+        let once = |m: &MayPlay| m.once || m.most.is_some();
         let letting = self.letting(p, card);
         let more = |(w, m, _): &(Working, &MayPlay, bool)| {
             w.lasting.is_some_and(|e| once(m) || self.says_more(e, card))
@@ -1679,6 +1678,11 @@ impl Game {
     /// up what isn't there. [CR 121.2b, 121.3, 121.3a, 608.2d]
     pub(crate) fn may_choose(&self, effects: &[Effect], s: &Scope) -> bool {
         let there = match effects.first() {
+            // "You may discard your hand", whatever is in it. [CR 608.2d]
+            Some(Effect::Discard { these: Some(Ref::All(_)), .. }) => true,
+            Some(Effect::Discard { these: Some(these), .. }) => {
+                self.ref_objects(these, s).iter().any(|o| self.present(*o).is_some())
+            }
             Some(Effect::Discard { who, count, .. }) => {
                 let n = self.count(count, s);
                 self.ref_players(who, s).into_iter().all(|p| n <= self.player(p).hand.len())
