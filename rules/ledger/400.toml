@@ -139,7 +139,7 @@ tests = [
   "crates/cards/tests/rules/wanted_costs.rs::a_card_that_costs_more_no_longer",
   "python/tests/test_audit_read4.py::test_a_returned_creature_is_another_one",
   "python/tests/test_audit_read4.py::test_only_what_was_exiled_comes_back",
-  "python/tests/test_rules_tail.py::test_living_and_dead_change_places",
+  "python/tests/test_rules_instructions_in_play.py::test_living_and_dead_change_places",
   "python/tests/test_rules_triggers.py::test_the_rest_goes_before_what_is_put_back",
   "python/tests/test_rules_triggers.py::test_what_was_moved_is_what_is_there",
 ]
@@ -166,7 +166,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/leftovers.rs::a_spell_cast_with_serra_paragon",
-  "python/tests/test_rules_statics_last.py::test_it_comes_attached",
+  "python/tests/test_rules_statics_becoming.py::test_it_comes_attached",
 ]
 
 ["400.7c"]
