@@ -66,6 +66,9 @@ pub struct TokenDef {
     pub chosen_type: Option<Slot>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub abilities: Vec<Ability>,
+    /// "With all triggered abilities of [those]", which are its own from then on. [CR 111.4]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub triggered_of: Option<Ref>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub power: Option<Value>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -171,6 +174,7 @@ impl Predefined {
             types: CardTypes::of(&[CardType::Artifact]),
             loyalty: None,
             chosen_type: None,
+            triggered_of: None,
             subtypes: vec![subtype.parse().expect("the CR lists it")],
             abilities: vec![ability],
             power: None,
@@ -247,6 +251,7 @@ impl Predefined {
                 types: CardTypes::of(&[CardType::Enchantment]),
                 loyalty: None,
                 chosen_type: None,
+                triggered_of: None,
                 subtypes: ["Aura", "Role"].map(|s| s.parse().expect("the CR lists it")).to_vec(),
                 abilities: own.into_iter().chain(more).collect(),
                 power: None,
@@ -269,6 +274,7 @@ impl Predefined {
                 types: CardTypes::of(&[CardType::Creature]),
                 loyalty: None,
                 chosen_type: None,
+                triggered_of: None,
                 subtypes: vec!["Zombie".parse().expect("the CR lists it")],
                 abilities: vec![],
                 power: Some(Value::N(2)),
@@ -389,6 +395,7 @@ impl Predefined {
             Predefined::Junk => {
                 let exile = Effect::Move {
                     onto: None,
+                    as_spell: None,
                     remembers: vec![],
                     flipped: false,
                     tied_to: None,
@@ -450,6 +457,7 @@ impl Predefined {
                 };
                 let put = Effect::Move {
                     onto: None,
+                    as_spell: None,
                     remembers: vec![],
                     flipped: false,
                     tied_to: None,
