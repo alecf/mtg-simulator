@@ -156,7 +156,7 @@ LINES: dict[str, list[str]] = {
             f'Choose(from: [{YARD}, {CARDS}], random: true, slot: "one")',
             'Move(what: Slot("one"), to: Exile, slot: "it")',
             rules(
-                f"MayPlay(what: {IT})",
+                f"MayPlay(what: Those({IT}, [Not(Type(Land))]))",
                 f"Replace(would: Move(what: [Among(Now({IT}))], from: Stack, " + SPELLBOUND.format(""),
             ),
         )

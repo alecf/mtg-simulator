@@ -75,6 +75,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/hidden_keywords.rs::spiders_man",
+  "crates/cards/tests/rules/leftovers.rs::linked_again",
 ]
 
 ["607.2a"]

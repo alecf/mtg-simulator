@@ -251,6 +251,9 @@ def cast_from_among(t: Text, m: re.Match[str]) -> list[str]:
     _, base, pile = source_of(t, f"card from {m['where']}", "You")
     if not pile or pile is not s.pile:
         raise Refused(m[0])
+    if "those nonland cards" in m["where"] and s.one and s.one.many:
+        # Without the lands that were exiled on the way: one with an Adventure has a spell too.
+        pile = s.one
     f = which(t, m["what"], m["q"], m["r"])
     only = f", only: {listing(f)}" if f else ""
     n = (m["n"] or "any number of").strip()

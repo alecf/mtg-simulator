@@ -1420,7 +1420,7 @@ def out_of_graveyards(parser: Parser, abilities: list[str]) -> list[str]:
                 if depth < 0 or depth == 0 and text[end] == ",":
                     break
             what = text[m.end() : end]
-            if text[end:].startswith(", milled: true"):
+            if text[end:].startswith((", milled: true", ", from: ")):
                 continue
             if not (said := is_buried(what, text[: m.start()])):
                 continue
@@ -1431,7 +1431,11 @@ def out_of_graveyards(parser: Parser, abilities: list[str]) -> list[str]:
             like = f"Among({what})"
             if those := re.fullmatch(r'Those\((Slot\("[^"]+"\)), \[(.+)\]\)', what):
                 like = f"{those[2]}, Among({those[1]})"
-            text = f"{text[: m.start()]}MayPlayFrom(from: Graveyard, what: [{like}]{text[end:]}"
+            rule = f"MayPlayFrom(from: Graveyard, what: [{like}]{how[0]}"
+            if said == "OwnedBy(You)" and what != "This":
+                # What was milled is found in exile as well, if it went there instead. [CR 701.17c]
+                rule += f", MayPlay(what: {what}{how[0]}"
+            text = f"{text[: m.start()]}{rule}{text[end + how.end() :]}"
         out.append(text)
     return out
 

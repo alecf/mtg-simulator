@@ -188,12 +188,8 @@ def foretells(t: Text, m: re.Match[str]) -> str:
 
 @more("event", r"an? (.+?) explores a (land|nonland) card")
 def explores_such(t: Text, m: re.Match[str]) -> str:
-    what, land = t.filters(m[1]), "Type(Land)"
-    t.it = "Triggering"
-    return (
-        f"Does(act: Explore, what: {listing(what)}, "
-        f"to: [{land if m[2] == 'land' else f'Not({land})'}])"
-    )
+    """The engine doesn't say yet which card was explored, so that this would never trigger."""
+    raise Refused(m[0])
 
 
 @more("event", r"an? (.+?) exploits a non-Human creature")

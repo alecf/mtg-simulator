@@ -2149,6 +2149,7 @@ impl Game {
                 if *anew {
                     things.clear();
                 }
+                // What is remembered already isn't remembered twice, or it would be destroyed twice.
                 for e in what {
                     if !things.contains(e) {
                         things.push(*e);

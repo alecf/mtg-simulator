@@ -221,6 +221,7 @@ code = [
   "crates/engine/src/event.rs::lower",
 ]
 tests = [
+  "crates/cards/tests/rules/leftovers.rs::linked_again",
   "crates/cards/tests/rules/spells.rs::destroying_all_creatures",
   "crates/cards/tests/rules/wanted_more.rs::what_was_destroyed_this_way",
 ]

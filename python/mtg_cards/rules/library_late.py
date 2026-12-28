@@ -349,11 +349,14 @@ def half_hidden(t: Text, m: re.Match[str]) -> list[str]:
         raise Refused(m[0])
     cards, up, pile, them = (t.new_slot() for _ in range(4))
     out: list[str] = []
+    #: What is done when the piles are there.
+    then: list[str] = []
     if m[1] and m[1].endswith("opponent"):
         them_ref = t.player("target opponent")
     else:
         them_ref = f'Slot("{them}")'
-        out.append(f'Choose(from: [Opponent], slot: "{them}")')
+        asks = f'Choose(from: [Opponent], slot: "{them}")'
+        (then if m[3] else out).append(asks)
     by, chooser = ("You", them_ref) if m[3] else (them_ref, "You")
     top = f'Those(Slot("{cards}"), [Not(Among(Slot("{up}")))])'
     remember(t, pile=None, one=None, taken=())
@@ -368,6 +371,7 @@ def half_hidden(t: Text, m: re.Match[str]) -> list[str]:
         f'Reveal(what: Slot("{cards}"), to: {by})',
         f'Choose(who: {by}, from: [In(Library), Among(Slot("{cards}"))], min: N(0), max: {ANY_NUMBER}, slot: "{up}")',
         f'Reveal(what: Slot("{up}"))',
+        *then,
         f'ChooseWord(who: {chooser}, from: Named(["face-up pile", "face-down pile"]), slot: "{pile}")',
         f'If(cond: Chose("{pile}", "face-up pile"), then: {listing(ways[0][::-1])}, or_else: {listing(ways[1])})',
     ]

@@ -196,6 +196,14 @@ def is_plotted(t: Text, m: re.Match[str]) -> list[str]:
 
 
 @first_rule(
+    r"(you may exile an? [^.]*?card from among them\. If you do, it becomes plotted\.) (Put the rest [^.]+)"
+)
+def plotted_from_among(t: Text, m: re.Match[str]) -> list[str]:
+    """The rest is put there whether one was exiled or not."""
+    return [*t.effects(m[1][0].upper() + m[1][1:]), *t.effects(f"{m[2]}.")]
+
+
+@first_rule(
     r"put (two) cards from your hand both on top of your library or both on the bottom of your library"
 )
 def both_there(t: Text, m: re.Match[str]) -> list[str]:
@@ -595,8 +603,8 @@ def first_of_the_game(p: Parser, m: re.Match[str]) -> list[str]:
 def countered_to_cast(t: Text, m: re.Match[str]) -> list[str]:
     ref, slot = t.target(m[1]), t.new_slot()
     card = f'Slot("{slot}")'
-    # What is countered is a spell, so it is no land.
-    what = f"Those({card}, [Not(Type(Land))])"
+    # "Cast" isn't for the land on the back of a modal card, "play" is. [CR 701.18b, 712.8]
+    what = card if m[2] == "play" else f"Those({card}, [Not(Type(Land))])"
     remember(t, pile=None, one=None, taken=())
     return [
         f"CounterTo(what: {ref}, to: Exile)",
