@@ -2,10 +2,12 @@
 
 import json
 import random
+import re
 import threading
 import typing
 import urllib.error
 import urllib.request
+from typing import Any
 
 import pytest
 
@@ -15,6 +17,7 @@ from mtg_playtest.server import App, make_server
 from mtg_playtest.session import QUESTIONS, Session, label
 from mtg_playtest.wording import is_just_mana
 from mtg_sim import _native
+from mtg_sim.types import Player
 
 BURN = "20 Mountain\n4 Raging Goblin\n8 Lightning Bolt\n8 Hill Giant"
 
@@ -359,6 +362,15 @@ def test_what_was_noted_in_a_draft() -> None:
     assert app.handle("new", {"deck": cards + "\nDraft notes\nRegicide: Red\nLurking Automaton: 0"})[
         "remarks"
     ] == []  # fmt: skip
+    tracker = "20 Cogwork Tracker\n40 Wastes"
+    [remark] = app.handle("new", {"deck": tracker})["remarks"]
+    assert "“opponent”" in remark
+    deck = read(tracker + "\nDraft notes\nCogwork Tracker: opponent")
+    s = Session(deck, ("human", "human"))
+    seen = mtg_sim.types.observation_from_json(json.loads(s._game.observe(0)))
+    assert [p.notes[0][1] for p in seen.players] == [Player(1), Player(0)]
+    with pytest.raises(ValueError, match="Cogwork Tracker: opponent"):
+        read(tracker + "\nDraft notes\nCogwork Tracker: 2")
     with pytest.raises(ValueError, match="Hill Giant: 3"):
         read(cards + "\nDraft notes\nHill Giant: 3")
 
@@ -369,6 +381,45 @@ def test_what_was_noted_in_a_draft() -> None:
 def test_every_question_is_in_plain_words() -> None:
     worked_out = {"ChooseObjects"}
     assert set(typing.get_args(mtg_sim.types.Reason)) == QUESTIONS.keys() | worked_out
+
+
+#: One of each kind, as the engine writes them.
+CHOICES: list[Any] = [
+    "Pass", "Pay", "Done", "AllModes", "NormalCost", "PayLife",
+    *({k: 5} for k in (
+        "PlayLand", "PlayBack", "Cast", "Instead", "Splice", "Object", "Undo", "Keep",
+    )),
+    *({k: 0} for k in (
+        "Player", "Mode", "EndEffect", "AlternativeCost", "OptionalCost", "PayGeneric", "PayWith",
+        "PayPart", "Sticker", "Pile",
+    )),
+    *({k: {"obj": 5, "ability": 0}} for k in (
+        "Activate", "Special", "OpeningHand", "Ignore", "Because",
+    )),
+    {"CastAs": {"card": 5, "form": "Bestowed"}}, {"CastAs": {"card": 5, "form": {"Side": 1}}},
+    {"TurnFaceUp": {"obj": 5, "way": 0}}, {"Door": {"obj": 5, "half": 0}},
+    {"Spend": {"kind": "Red", "source": 5, "snow": False, "special": False}},
+    {"Offer": {"effect": 0, "rule": 0}}, {"RollPlanarDie": {"cost": 1}},
+    {"Hand": {"from": 0, "to": 7}}, {"CastWith": {"by": 0, "cost": 1}}, {"PayMana": "Red"},
+    {"AfterRoll": {"obj": 5, "ability": 0, "die": 0, "result": 3, "change": 1}},
+    {"Reroll": {"die": 0, "result": 3}}, {"IgnoreRoll": {"die": 0, "result": 3}},
+    {"ExchangeRoll": {
+        "obj": 5, "ability": 0, "die": 0, "result": 3, "power": True, "number": 2,
+    }},
+    {"IgnoreFace": {"die": 0, "face": "Chaos"}}, {"Sector": "Alpha"}, {"ToZone": "Graveyard"},
+    {"Counter": {"on": 5, "kind": 0}}, {"Reduce": {"source": 5, "ability": 0}},
+    {"Replace": {"source": 5, "nth": 0, "on": None}}, {"Trigger": {"source": 5, "waiting": 0}},
+    {"Mana": "Red"}, {"Word": {"Color": "Red"}}, {"LifeTotal": {"player": 0, "of": 1}},
+    {"ChangeTarget": {"part": 0, "target": 0, "nth": 0}},
+]  # fmt: skip
+
+
+def test_no_choice_is_in_the_words_of_the_engine() -> None:
+    kinds = {type(mtg_sim.types._choice(c)) for c in CHOICES}
+    assert kinds == set(typing.get_args(mtg_sim.types.Choice)), "one is missing here"
+    for c in CHOICES:
+        said = str(label({"Choose": c}, {}, 0)["text"])
+        assert not re.search(r'["\[\]_]|\{\w\w|[a-z][A-Z]|None|True|False', said), said
 
 
 def test_choices_in_plain_words() -> None:
