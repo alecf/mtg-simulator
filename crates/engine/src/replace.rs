@@ -700,7 +700,7 @@ impl Game {
             | (Would::Transform { what }, Event::Transform { obj }) => {
                 is(*obj, what).then(|| object(*obj))
             }
-            (Would::Enter { what, from, cast }, e) if self.enters(e) => {
+            (Would::Enter { what, from, cast, played }, e) if self.enters(e) => {
                 let (x, zone) = match e {
                     Event::Move(m) => (m.entry.as_ref()?, Some(self.obj(m.obj).zone)),
                     Event::CreateToken { entry, .. } => (entry.as_ref()?, None),
@@ -710,7 +710,17 @@ impl Game {
                 let was_cast =
                     zone == Some(Zone::Stack) && matches!(self.obj(x.id).kind, ObjKind::Card(_));
                 let fits = (from.is_empty() || zone.is_some_and(|z| from.contains(&z)))
-                    && cast.is_none_or(|c| c == was_cast);
+                    && cast.is_none_or(|c| c == was_cast)
+                    && played.as_ref().is_none_or(|by| {
+                        let who = match e {
+                            Event::Move(m) if m.cause == MoveCause::PlayLand => m.controller,
+                            _ if was_cast => {
+                                self.obj(x.id).announced.as_ref().and_then(|a| a.cast_by)
+                            }
+                            _ => None,
+                        };
+                        who.is_some_and(|p| self.ref_players(by, s).contains(&p))
+                    });
                 // "If a creature enters this way": the effect knows it as the card that it is until
                 // then. [CR 614.12]
                 let known = |f: &Filter| {
@@ -837,10 +847,11 @@ impl Game {
         *by != DestroyedBy::ForGood && !self.cants().into_iter().any(forbids)
     }
     /// [CR 615.12]
-    fn unpreventable(&self, source: ObjId, combat: bool) -> bool {
+    fn unpreventable(&self, source: ObjId, target: Entity, combat: bool) -> bool {
         self.cants().into_iter().any(|(s, c)| {
-            matches!(c, Cant::PreventDamage { by, combat: when }
-                if when.is_none_or(|w| w == combat)
+            matches!(c, Cant::PreventDamage { by, combat: when, to }
+                if (to.is_empty() || self.has_qualities(target, to, &s))
+                    && when.is_none_or(|w| w == combat)
                     && (by.is_empty() || self.has_qualities(source.into(), by, &s)))
         })
     }
@@ -1158,7 +1169,7 @@ impl Game {
                     };
                     let most = most.as_ref().map_or(*amount, |v| self.count(v, &scope) as u32);
                     let mut n = most.min(*amount).min(left);
-                    if self.unpreventable(*source, *combat) {
+                    if self.unpreventable(*source, *target, *combat) {
                         n = 0;
                     }
                     *amount -= n;
@@ -1175,6 +1186,16 @@ impl Game {
                 Instead::Redirect(to) => {
                     let to = self.refs(to, &scope).first().copied();
                     let to = to.filter(|e| self.can_be_dealt_damage(*e));
+                    // [CR 101.2]
+                    let stays = |at: Entity| {
+                        self.cants().into_iter().any(|(s, c)| {
+                            matches!(c, Cant::RedirectDamage(what)
+                                if self.has_qualities(at, what, &s))
+                        })
+                    };
+                    if matches!(&item.event, Event::Damage { target, .. } if stays(*target)) {
+                        continue;
+                    }
                     let (Some(to), Event::Damage { source, target, combat, .. }) =
                         (to, &mut item.event)
                     else {
@@ -1563,7 +1584,7 @@ impl Game {
         let Some(at) = self.frames.iter().rposition(above) else { return };
         let Frame::Events(mut f) = self.frames.remove(at) else { unreachable!("just seen") };
         let i = f.during.expect("just seen");
-        let would = Would::Enter { what: itself(), from: vec![], cast: None };
+        let would = Would::Enter { what: itself(), from: vec![], cast: None, played: None };
         let by = Shield {
             id: f.items[i].applied.last().expect("the effect that this is a part of").clone(),
             scope: s.clone(),

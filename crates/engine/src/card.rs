@@ -380,6 +380,9 @@ pub enum Ability {
     },
     /// "Untap [what] during each other player's untap step." [CR 502.3]
     AlsoUntaps(Vec<Filter>),
+    /// "During your untap step, as you untap your permanents, return [what] to its owner's hand",
+    /// whether or not it can untap. [CR 502.3]
+    ReturnsAsUntaps(Vec<Filter>),
     /// "You draw a card during each [opponent]'s draw step": as that player does, without a
     /// trigger. [CR 504.1]
     AlsoDraws {
@@ -483,6 +486,9 @@ pub enum Ability {
     /// that is only the top card. [CR 601.3]
     MayPlayFrom {
         from: Zone,
+        /// "From outside the game or from your graveyard": also from there.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        or_from: Option<Zone>,
         what: Vec<Filter>,
         /// "From any graveyard": whose cards. Theirs can be cast for their usual costs only, not
         /// for what they say themselves of being cast from there. [CR 601.3]
@@ -891,6 +897,9 @@ pub enum Would {
         /// Whether it was cast.
         #[serde(default)]
         cast: Option<bool>,
+        /// Played by one of these players, as a land or as a spell. [CR 701.18b]
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        played: Option<Ref>,
     },
     /// "As [this] is turned face up". [CR 614.1e]
     TurnFaceUp {
@@ -1391,6 +1400,9 @@ pub enum Until {
     /// "That combat": during the phase after this one, which `Effect::Extra` has just added. It does
     /// nothing before that. Only for `Rules`. [CR 500.8]
     DuringNextPhase,
+    /// "During [their] next combat phase": the first one of theirs to begin after this, whatever turn
+    /// it is in. It does nothing before that. Only for `Rules`. [CR 500.11, 611.2a]
+    DuringNextCombat(Ref),
     /// "For as long as". What the effect affects is `Slot("#those")`, be it a spell or the
     /// permanent it becomes. [CR 611.2b]
     While(Condition),
@@ -1449,7 +1461,13 @@ pub enum Cant {
         by: Vec<Filter>,
         #[serde(default)]
         combat: Option<bool>,
+        /// "Damage that would be dealt to [this]".
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        to: Vec<Filter>,
     },
+    /// "Damage that would be dealt to [that] can't be dealt instead to another permanent or
+    /// player." [CR 101.2, 614.9]
+    RedirectDamage(Vec<Filter>),
     /// [CR 701.19c]
     BeRegenerated(Vec<Filter>),
     /// "[what] can't transform", which goes for converting as well. [CR 701.28g]
@@ -1759,6 +1777,8 @@ pub enum InCombat {
         #[serde(default)]
         what: Option<Ref>,
     },
+    /// For tokens that are copies of attacking creatures: each is "blocking that creature".
+    BlockingCopied,
 }
 
 /// The part of a spell or ability that is announced and then carried out.
@@ -2069,6 +2089,10 @@ pub struct MayPlay {
     /// "And mana of any type can be spent to cast it." [CR 609.4b]
     #[serde(default, skip_serializing_if = "is_false")]
     pub any_mana: bool,
+    /// "And you may spend colorless mana as though it were mana of any color to cast it."
+    /// [CR 609.4b]
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub colorless_as_any: bool,
     /// Whether it was cast like this is asked with `Condition::Paid(name)`, also in the
     /// `paid` of `Affected::Spells`: "a spell cast this way costs {2} more".
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -2200,6 +2224,9 @@ pub enum When {
         /// "Without being played", of a land. [CR 305.4]
         #[serde(default, skip_serializing_if = "is_false")]
         unplayed: bool,
+        /// "[Whose] spell or ability" does it, rather than the rules or somebody who pays a cost.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        by: Option<Ref>,
     },
     /// "At the beginning of [whose] [step]". [CR 603.2b, 703.1a]
     Step {
@@ -2682,6 +2709,8 @@ pub enum Cost {
     /// "Waterbend [cost]": artifacts and creatures can be tapped for its generic mana.
     /// [CR 701.67a, 701.67b]
     Waterbend(ManaCost),
+    /// "Waterbend {X}, where X is [that]". [CR 701.67a]
+    WaterbendX(Value),
     /// "Collect evidence N". [CR 701.59a, 701.59b]
     CollectEvidence(Value),
     /// "Forage". [CR 701.61a]
@@ -2871,7 +2900,16 @@ pub enum Ballot {
     /// `Value::Stored("death")` is the number of death votes, and `Slot("death")` who cast them.
     Words(Vec<Slot>),
     /// "Votes for a [what]": those with the most votes, or tied for most, are in `slot`.
-    Objects { what: Vec<Filter>, slot: Slot },
+    Objects {
+        what: Vec<Filter>,
+        slot: Slot,
+        /// "Votes for up to one [what]".
+        #[serde(default, skip_serializing_if = "is_false")]
+        optional: bool,
+    },
+    /// "Votes for a player" from among those: who has the most votes is in `slot`, and how many
+    /// each has received is `Value::NumberOf(slot, ..)`.
+    Players { who: Ref, slot: Slot },
 }
 
 /// "[count] [what]", chosen while paying. They can be referred to as `slot`.
@@ -2946,6 +2984,8 @@ pub enum Words {
     /// "Choose a counter on [these]": one of their kinds. What puts or removes counters of the kind
     /// `"=slot"` is about the chosen one. [CR 122.1]
     CountersOn(Ref),
+    /// "Choose a card type shared among [these]": one that at least two of them have. [CR 205.2a]
+    SharedCardTypes(Ref),
     /// "The type of mana spent to pay this activation cost", one of them if there are several. Mana
     /// of it is `Palette::Chosen`. [CR 106.1b, 602.2b]
     ManaSpent,
@@ -3464,6 +3504,9 @@ pub enum Effect {
         /// They enter the battlefield with these counters. [CR 122.6]
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         counters: Vec<(CounterKind, Value)>,
+        /// "With the noted number and kind of counters on it": what this has, or had as it left.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        counters_of: Option<Ref>,
         /// They enter the battlefield attacking or blocking.
         #[serde(default)]
         combat: Option<InCombat>,
@@ -5076,6 +5119,8 @@ pub enum Filter {
     LitUp(Value),
     /// With the same name as this. [CR 201.2]
     NameOf(Ref),
+    /// "With the same name as a card spliced onto [that spell]". [CR 702.47c]
+    NamedAsSplicedOnto(Ref),
     /// With a different name than each of these. Something without a name has none that is
     /// different. [CR 201.2c]
     OtherNameThan(Ref),
@@ -5222,6 +5267,7 @@ impl Filter {
             Filter::ControlledBy(r)
             | Filter::OwnedBy(r)
             | Filter::NameOf(r)
+            | Filter::NamedAsSplicedOnto(r)
             | Filter::OtherNameThan(r)
             | Filter::Among(r)
             | Filter::CouldTarget(r)

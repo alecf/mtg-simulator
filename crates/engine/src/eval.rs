@@ -1736,6 +1736,11 @@ impl Game {
                 let same = |o| self.chars(o).names().any(|n| c.names().any(|m| m == n));
                 c.names().next().is_some() && !others.any(same)
             }
+            Filter::NamedAsSplicedOnto(r) => {
+                let of = self.ref_objects(r, s).into_iter();
+                let mut of = of.filter_map(|o| self.obj(o).announced.as_ref());
+                of.any(|a| c.names().any(|n| a.spliced_names.iter().any(|m| **m == *n)))
+            }
             Filter::NameOf(r) => {
                 let names = self.refs(r, s).into_iter().filter_map(Entity::object);
                 names.into_iter().any(|o| self.chars(o).names().any(|n| c.names().any(|m| m == n)))

@@ -365,12 +365,16 @@
             ),
             Note(what: Each([Slot("#rest"), Slot("#mine")]), slot: "#rest"),
         ]),
-        Move(what: Slot("#away"), to: Graveyard),
+        Move(what: Slot("#away"), to: Graveyard, slot: "#down"),
         ForEach(what: Slot("#who"), slot: "#p", do: [
             Arrange(Those(Slot("#rest"), [OwnedBy(Slot("#p"))])),
         ]),
+        // With those that this has put into the graveyard: "you've surveilled this turn".
         ForEach(what: Slot("#who"), slot: "#p", do: [
-            Did(act: Surveil, who: Slot("#p"), count: Stored("#n")),
+            Did(
+                act: Surveil, who: Slot("#p"), count: Stored("#n"),
+                what: Those(Slot("#down"), [In(Graveyard), OwnedBy(Slot("#p"))]),
+            ),
         ]),
     ])],
 

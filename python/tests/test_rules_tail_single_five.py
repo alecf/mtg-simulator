@@ -993,13 +993,15 @@ GAMES = {
     """,
     "Uphill Battle": """
         me: Uphill Battle
-        opp hand: Hill Giant; Raise the Alarm
+        opp hand: Hill Giant; Raise the Alarm; Dryad Arbor
         me hand: Memnite
         cast Memnite
         = Memnite untapped
         to opp main
         opp cast Hill Giant
         = Hill Giant tapped
+        opp play Dryad Arbor
+        = Dryad Arbor tapped
         opp cast Raise the Alarm
         = Soldier untapped
     """,
