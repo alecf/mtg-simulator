@@ -3882,7 +3882,7 @@ pub enum Effect {
         /// Who puts them onto the battlefield, if it isn't you: "that player puts it onto the
         /// battlefield". `Slot("it")` is the card. [CR 110.2a]
         #[serde(default, skip_serializing_if = "Option::is_none")]
-        put_by: Option<Ref>,
+        put_by: Option<Box<Ref>>,
         /// "Exile it haunting [that]", or "encoded on [that]". [CR 702.55a, 702.99a]
         #[serde(default, skip_serializing_if = "Option::is_none")]
         tied_to: Option<Ref>,
