@@ -12,6 +12,7 @@ from mtg_cards.parse import (
     MANA,
     NUM,
     NUMBERS,
+    PAYS,
     PLAIN,
     Parser,
     Refused,
@@ -582,11 +583,12 @@ AT_LAST = (
 def have_as_cast(spells: Spells, have: list[str], first: int | None = None) -> str:
     """Spells that you cast have this, or only the first, the second .. of them each turn."""
     if not all(re.match(rf"(?:Keyword\(|Named\(word: )(?:{'|'.join(AT_LAST)})\b", h) for h in have):
-        return f"AsCast(of: {spells.affected()}, gain: [Gain({listing(have)})])"
+        # What has to be known from the hand on, and is gone if this is sacrificed for mana. [CR 611.3a]
+        pays = all(h[len("Keyword(") : -1] in PAYS for h in have)
+        meanwhile = ", meanwhile: true" if pays else ""
+        return f"AsCast(of: {spells.affected()}, gain: [Gain({listing(have)})]{meanwhile})"
     if spells.by != "You":
         raise Refused("whose spells have that")
-    if any("word: Replicate" in h and "ManaCostOf(" in h for h in have):
-        raise Refused("a replicate cost that is its mana cost: the engine never offers that")
     controlled = copy(spells)
     controlled.controlled = True
     what = ["In(Stack)", *controlled.on_the_stack()]

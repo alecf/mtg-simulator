@@ -144,6 +144,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/gaps.rs::ashling_twice",
+  "crates/cards/tests/rules/given_spells.rs::convoke_from_what_is_sacrificed",
   "crates/cards/tests/rules/odds.rs::ashling_the_limitless",
   "crates/cards/tests/rules/odds.rs::ashling_the_limitless_elsewhere",
   "crates/sim/tests/properties.rs::games_with_odds_and_ends",

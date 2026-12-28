@@ -373,6 +373,10 @@ impl Game {
         let gone = |o: &Object| o.departed.as_ref().is_some_and(|d| d.became.is_none());
         self.objects.get(o).is_some_and(|o| o.zone == Zone::Battlefield && gone(o))
     }
+    /// Whether the face that something will have says something about how it transforms.
+    pub(crate) fn says_how_it_turns(&self, e: &Event) -> bool {
+        matches!(e, Event::Transform { .. }) && !self.own_shields(e).is_empty()
+    }
     /// Those that come with the object that an event is about.
     fn own_shields(&self, e: &Event) -> Vec<Shield> {
         // How something enters is said by what it will be. [CR 113.6h, 614.12]

@@ -8,7 +8,6 @@ from test_audit_hand1 import play
 from test_audit_settle import BEAR, ELF, GIANT, Round, until_turn
 from test_rules_choices import all_printed, new
 
-from mtg_cards import Refused
 from mtg_sim import Permanent
 from mtg_sim import types as T
 
@@ -314,12 +313,12 @@ def test_only_what_is_no_land(name: str) -> None:
     ("name", "said"),
     [
         ("Quest for the Holy Relic", True),
-        ("Lynde, Cheerful Tormentor", False),
+        ("Lynde, Cheerful Tormentor", True),
         ("Maddening Hex", False),
     ],
 )
 def test_only_what_it_can_be_attached_to(name: str, said: bool) -> None:
-    """Nobody can choose what is impossible. It is about permanents, not players. [CR 608.2d]"""
+    """Nobody can choose what is impossible. What is chosen at random may be. [CR 608.2d]"""
     cards, parser = all_printed()
     assert ("HostFor(" in parser.card(cards[name])) == said
 
@@ -348,11 +347,23 @@ def test_it_moves_on(name: str) -> None:
     play(PLAYED[name])
 
 
-def test_what_the_day_turns_is_attached_to_nobody() -> None:
-    """[CR 701.27i, 702.145f]"""
-    cards, parser = all_printed()
-    with pytest.raises(Refused):
-        parser.card(cards["Curse of Leeches"])
+def test_what_the_day_turns_is_attached() -> None:
+    """[CR 701.27i, 702.145c, 702.145f]"""
+    play("""
+        me: Curse of Leeches (on me)
+        me hand: Memnite
+        opp hand: Shock; Shock
+        to opp main
+        = Leeching Lurker 4/4
+        opp cast Shock -> me
+        opp cast Shock -> me
+        to my main -> opp
+        = me board Curse of Leeches
+        = me life 16
+        cast Memnite
+        to opp main
+        = opp life 19
+        = me life 17""")
 
 
 def test_a_creature_with_protection_from_equipment() -> None:

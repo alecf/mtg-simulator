@@ -467,7 +467,8 @@ An effect can put what it did into a named `slot` for later ones (`Slot("name")`
 what gave it has left: right for what a spell gains as it is cast. "Spells you cast have cascade" is a
 static ability instead (611.3a), `Static(what: [In(Stack), Spell, ControlledBy(You)], ..)`, so that a
 giver that was sacrificed to pay for the spell gives nothing. Convoke, delve, and improvise given that
-way are an `AsCast` nevertheless, as what can be cast is otherwise not found from the hand.
+way are an `AsCast` nevertheless, as what can be cast is otherwise not found from the hand. With
+`meanwhile: true` they end when what gave them stops doing so.
 
 ### Several things together, and other fine print
 
@@ -860,7 +861,7 @@ way are an `AsCast` nevertheless, as what can be cast is otherwise not found fro
 | "For each land destroyed this way, its controller may search ... for a basic land card" | `ThisWay("gone")`, then `Search(who: Controller(Slot("gone")), optional: "searched", max: Count(Those(Slot("gone"), [ControlledBy(Slot("them"))])), ..)`: one search each, all at once |
 | "If you had no cards in hand at the beginning of this turn" | `Compare(AsTurnBegan(Hand, You), Eq, N(0))`; also `AsTurnBegan(Life, ..)` and `AsTurnBegan(UntappedLands, ..)` |
 | "If this started the turn untapped" | `Is(This, [BeganTurnUntapped])` |
-| "Search your library and/or graveyard" | words to choose from, without the library unless `CanSearchLibrary` holds |
+| "Search your library and/or graveyard" | words to choose from, without the library unless `CanSearchLibrary` holds; `CanSearchTheirs(Target(0))` if a target player searches theirs |
 | "Activated abilities with {T} in their costs can't be activated" | `Cant(what: Use(Abilities(of: [..], tap: true)))` |
 | "If a spell or ability that targets it would cause a source to deal damage to it" | `Replace(would: Damage(to: [Among(Target(0))], caused_by: [Targets([Among(Target(0))])]), does: [Prevent(None)])` |
 | "Black and/or red permanents and spells are colorless sources of damage" | `ColorlessSources([OneOf([Color(Black), Color(Red)]), OneOf([In(Battlefield), Spell])])` |
@@ -1271,6 +1272,9 @@ Some have code of their own:
 | "With a name originally printed in the Homelands expansion" (206.3) | the filter `FirstPrintedIn(Homelands)`; also `ArabianNights`, `Antiquities` |
 | "Players can't play lands with ..." | `Cant(what: PlayLandsLike([...]))` |
 | "As this Aura is turned face up, you may attach it to a creature" (303.4k) | `Replace(would: TurnFaceUp(), does: [Also([Choose(from: [Type(Creature), HostFor(This)], min: N(0), slot: "it"), Attach(to: Slot("it"))])])` |
+| "As this permanent transforms into [this], attach it to a player" (701.27i) | the same with `would: Transform(what: [This])` and `from: [Player, HostFor(This)]`, on the face it transforms into |
+| "Attach them to another creature" | `Choose(from: [Type(Creature), HostForAll(Slot("all"))], slot: "host")`: one that can have all of them |
+| "It blocks an attacking creature of your choice" | `Choose(from: [Type(Creature), AttackingSideOf(Target(0))], slot: "whom")`, then `Join(.., combat: Blocking(what: Slot("whom")))` |
 | "As this is turned face up, you may choose another creature. If you do, until this is turned face down, it becomes a copy of it" | `Replace(would: TurnFaceUp(), does: [First([Choose(from: [Type(Creature), Other], min: N(0), slot: "it"), Change([CopyOf(of: Slot("it"), until: While(Not(Is(This, [FaceDown]))))])])])` |
 | "[It] gains protection from the chosen player" (702.16k) | `Note(what: Linked("foe"), slot: "foe")`, then `Gain([Named(word: Protection, what: [BelongsTo(Slot("foe"))])])`: the ability is given with who that is |
 | "All damage already dealt to it is healed" | `Heal(Target(0))` |

@@ -301,6 +301,28 @@ def test_what_was_not_paid_for_is_undone() -> None:
     assert not s.view(0)["failed"]
 
 
+@pytest.mark.parametrize("sold", ["Memnite", "Chief Engineer"])
+def test_convoke_until_what_gives_it_is_sacrificed(sold: str) -> None:
+    """The ruling on Party Thrasher: the spell doesn't have convoke when its costs are paid.
+    [CR 601.2h, 611.3a]"""
+    field = ["Chief Engineer", "Memnite", "Ornithopter", "Phyrexian Altar", "Phyrexian Walker"]
+    s = at(field, ["Darksteel Ingot"])
+    s.configure(autotap=False)
+    click(s, "Cast Darksteel Ingot")
+    click(s, "Phyrexian Altar")
+    click(s, f"Choose {sold}")
+    click(s, "{R}")
+    # Others can pay the {2} left by being tapped only if it still has convoke. If not, two have
+    # to be sacrificed as well.
+    assert ("Pay" in texts(s)) == (sold == "Memnite")
+    while "Pass" not in texts(s):
+        click(s, "Pay" if "Pay" in texts(s) else texts(s)[0])
+    names = [c["name"] for c in s.view(0)["battlefield"]]
+    assert "Darksteel Ingot" in names
+    # Of the four creatures.
+    assert len(names) - 2 == (3 if sold == "Memnite" else 1)
+
+
 # ---- Attacking ----
 
 

@@ -821,6 +821,10 @@ pub struct EventsFrame {
 }
 
 impl EventsFrame {
+    /// Whether this is one of those that something may still change.
+    pub(crate) fn has(&self, e: &Event) -> bool {
+        self.items.iter().any(|i| i.event == *e) || self.events.contains(e)
+    }
     /// Events to which these replacement effects have already been applied.
     pub fn new(events: Vec<Event>, applied: &[Applied]) -> Self {
         let item = |event| Item::new(event, applied.to_vec());
@@ -1020,7 +1024,8 @@ impl Game {
             }
         }
         self.begin_aftermath(f.after);
-        let back = self.take_returning();
+        let mut back = self.take_returning();
+        back.extend(self.turning_specially());
         if !back.is_empty() {
             // Whoever proposed these events still has to see them.
             self.frames.push(Frame::Committed(self.committed.clone()));
