@@ -581,6 +581,9 @@ decklist) until a card has been brought in without being shown.
 - **Which printing**: set and number, else the set, else the oldest one (Scryfall's `prefer:oldest`, which
   counts promos). So a set that can't be read or doesn't have the card gives the oldest. The engine doesn't
   tell copies of a card apart, so the first printing in the list stands for all of them.
+- **Tokens are in one pile if they look the same**: name, size, abilities, state and picture, whatever made them,
+  as on Arena. Two of the same kind with different pictures are in two piles, and so are those that something
+  is only true of one of (`bound` in `session.py`: it can't block this turn, or is sacrificed later).
 - **Which token card**: one of the set of the printing of the card that made it, or of what came out with that
   set; else the nearest by date. Scryfall names a token for each printing, but the newest one where it knows
   none of the set, so its answer only chooses among those of one set. A token is known by name, types, colors,
