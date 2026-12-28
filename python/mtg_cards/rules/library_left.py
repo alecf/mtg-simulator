@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from ..parse import MILLED_TO, Parser, Refused, Text, listing, more, rule
+from ..parse import Parser, Refused, Text, listing, more, rule
 from .library import (
     ANY_NUMBER,
     Cards,
@@ -261,7 +261,7 @@ def only_for_a_god(t: Text, m: re.Match[str]) -> list[str]:
     who = f"Controller({ref})"
     search = (
         f'Search(of: {who}, zones: [Graveyard, Hand, Library], what: [NameOf(Slot("{gone}"))], '
-        f'max: {ANY_NUMBER}, slot: "{found}")'
+        f'max: {ANY_NUMBER}, up_to: true, slot: "{found}")'
     )
     does = [search, f'Move(what: Slot("{found}"), to: Exile)', f"Shuffle(who: {who})"]
     return [
@@ -585,11 +585,12 @@ def borrowed(t: Text, m: re.Match[str]) -> list[str]:
     there = f'Those(Slot("{gone}"), [In(Exile)])'
     back = f"Move(what: {there}, to: Hand)"
     f = f"In(Hand), OwnedBy({ref}), OneOf([Type(Instant), Type(Sorcery)])"
+    cast = f'Those(Slot("{gone}"), [Not(Type(Land))])'
     return [
         f"Reveal(what: {HAND.format(ref)})",
         f'Choose(from: [{f}], slot: "{one}")',
         f'Move(what: Slot("{one}"), to: Exile, slot: "{gone}")',
-        f'Rules(rules: [MayPlay(what: Slot("{gone}"))], until: Forever)',
+        f"Rules(rules: [MayPlay(what: {cast})], until: Forever)",
         f"Delayed(ability: (when: Step(step: End, whose: Players), body: (effects: [{back}])))",
     ]
 
@@ -666,10 +667,17 @@ def one_of_the_milled(t: Text, m: re.Match[str]) -> list[str]:
     then = u.effects(m[1][:1].upper() + m[1][1:] + ".")
     if u.targets or 'Slot("' in str(then):
         raise Refused(m[1])
+    # They are in graveyards, or all of them in exile if something puts them there instead. [CR 701.17c]
+    # For some of each, only the first: together, both rules would let two spells be cast.
+    buried, gone = (
+        f'Rules(rules: [MayPlay(what: Those(Slot("{slot}"), [Not(Type(Land))]), from: {zone}, once: true)])'
+        for zone in ("Graveyard", "Exile")
+    )
+    there = f'Is(Those(Slot("{slot}"), [In(Graveyard), Not(Type(Land))]), [])'
     return [
         f'Mill(who: Players, slot: "{slot}")',
         f'If(cond: Is(Those(Slot("{slot}"), [Type(Land)]), []), then: {listing(then)})',
-        f'Rules(rules: [MayPlay(what: Those(Slot("{slot}"), [{MILLED_TO}, Not(Type(Land))]), once: true)])',
+        f"If(cond: {there}, then: [{buried}], or_else: [{gone}])",
     ]
 
 
@@ -828,17 +836,16 @@ def fewer_for_theirs(t: Text, m: re.Match[str]) -> list[str]:
 def for_what_was_theirs(t: Text, m: re.Match[str]) -> list[str]:
     """As they were on the battlefield, and only those that are in a graveyard now. [CR 608.2h]"""
     ref = t.target(m[1])
-    gone, who, one = slots(t, 3)
+    gone, fell, one = slots(t, 3)
     forget(t)
     there = f'Is(Now(Slot("{one}")), [In(Graveyard)])'
-    mine = f'Those(Slot("{gone}"), [ControlledBy(Slot("{who}"))])'
-    more_ = 'Remember(slot: "fell", value: Sum([Stored("fell"), N(1)]))'
-    count = f'ForEach(what: {mine}, slot: "{one}", do: [If(cond: {there}, then: [{more_}])])'
-    hurt = f'Damage(to: Slot("{who}"), amount: Stored("fell"))'
+    more_ = f'Note(what: Each([Slot("{fell}"), Slot("{one}")]), slot: "{fell}")'
+    mine = f'Those(Slot("{fell}"), [ControlledBy(Slot("them"))])'
     return [
         f"Destroy({ref})",
         f'ThisWay("{gone}")',
-        f'ForEach(what: Players, slot: "{who}", do: [Remember(slot: "fell", value: N(0)), {count}, {hurt}])',
+        f'ForEach(what: Slot("{gone}"), slot: "{one}", do: [If(cond: {there}, then: [{more_}])])',
+        f"Damage(to: Players, amount: Count({mine}))",
     ]
 
 

@@ -223,6 +223,8 @@ def one_spell(t: Text, p: str) -> str:
     elif m2 := re.fullmatch(r"from (your graveyard|exile|your hand)", rest):
         zone = {"your graveyard": "Graveyard", "exile": "Exile", "your hand": "Hand"}[m2[1]]
         what.append(f"CastFrom({zone})")
+        if m2[1] == "your graveyard":
+            what.append("OwnedBy(You)")
     elif m2 := re.fullmatch(r"(?:with|that has|that have) ([a-z ]+)", rest):
         what.append(has(m2[1]))
     elif rest:

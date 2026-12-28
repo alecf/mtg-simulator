@@ -37,13 +37,15 @@ RESIDUE: Table = {
     "until end of turn, you may cast a creature spell from among cards exiled with ~": (
         "",
         [],
-        [f"Rules(rules: [MayPlay(what: {cards(IMPRINTED, 'In(Exile)', CREATURE)}, once: true)])"],
+        [
+            f"Rules(rules: [MayPlay(what: {cards(IMPRINTED, 'In(Exile)', CREATURE, f'Not({LAND})')}, once: true)])"
+        ],
     ),
     "until end of turn, you may cast a creature spell from among cards exiled with ~ without paying its mana cost": (
         "",
         [],
         [
-            f"Rules(rules: [MayPlay(what: {cards(IMPRINTED, 'In(Exile)', CREATURE)}, once: true, paying: Some([]))])"
+            f"Rules(rules: [MayPlay(what: {cards(IMPRINTED, 'In(Exile)', CREATURE, f'Not({LAND})')}, once: true, paying: Some([]))])"
         ],
     ),
     "exile it and choose target creature an opponent controls. When that creature leaves the battlefield, return this card from exile "

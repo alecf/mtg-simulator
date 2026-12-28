@@ -94,9 +94,8 @@ def and_more_to_those(t: Text, m: re.Match[str]) -> list[str]:
     r"(?:~|it) deals (\d+) damage to each creature for each (Aura|Equipment) attached to (?:it|that creature)"
 )
 def for_what_it_wears(t: Text, m: re.Match[str]) -> list[str]:
-    worn = f'Count(All([Subtype("{m[2]}"), AttachedTo([Among(Slot("one"))])]))'
-    hit = f'Damage(to: Slot("one"), amount: Times({m[1]}, {worn}))'
-    return [f'ForEach(what: All([Type(Creature)]), slot: "one", do: [{hit}])']
+    worn = f'Count(All([Subtype("{m[2]}"), AttachedTo([Among(Slot("them"))])]))'
+    return [f"Damage(to: All([Type(Creature)]), amount: Times({m[1]}, {worn}))"]
 
 
 @rule(r"(~ deals [^.,\"]+?) or (~ deals [^.,\"]+)")
