@@ -1593,6 +1593,7 @@ impl Game {
                 tapped,
                 attached,
                 onto,
+                as_spell,
                 combat,
                 being,
                 face_down,
@@ -1605,6 +1606,8 @@ impl Game {
             } => {
                 let tied = tied_to.as_ref().and_then(|r| self.ref_objects(r, s).first().copied());
                 let joins = self.joins(combat.as_ref(), s);
+                let like = as_spell.iter().flat_map(|r| self.refs(r, s));
+                let like = like.filter_map(Entity::object).next();
                 let number =
                     |(kind, n): &(CounterKind, Value)| (kind.clone(), self.count(n, s) as u32);
                 let mut with: Counters = counters.iter().map(number).collect();
@@ -1661,7 +1664,9 @@ impl Game {
                                 )
                                 .filter(|_| !being.is_empty()),
                             joins: joins.filter(|_| *to == Zone::Battlefield),
-                            controller: (*to == Zone::Battlefield).then_some(controller),
+                            controller: (*to == Zone::Battlefield || like.is_some())
+                                .then_some(controller),
+                            as_spell: like,
                             by: Some(you),
                             face_down: face_down.as_ref().map(|f| self.put_face_down(f, *to, s)),
                             shown: s.shown.contains(&obj),

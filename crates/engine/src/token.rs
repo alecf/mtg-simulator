@@ -395,6 +395,7 @@ impl Predefined {
             Predefined::Junk => {
                 let exile = Effect::Move {
                     onto: None,
+                    as_spell: None,
                     remembers: vec![],
                     flipped: false,
                     tied_to: None,
@@ -456,6 +457,7 @@ impl Predefined {
                 };
                 let put = Effect::Move {
                     onto: None,
+                    as_spell: None,
                     remembers: vec![],
                     flipped: false,
                     tied_to: None,

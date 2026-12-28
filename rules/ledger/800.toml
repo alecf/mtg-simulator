@@ -206,12 +206,14 @@ tests = [
 hash = "bcafe6cf25d2"
 status = "implemented"
 code = [
+  "crates/engine/src/combat.rs::attacks",
   "crates/engine/src/leaving.rs",
   "crates/engine/src/leaving.rs::turn_passes",
   "crates/engine/src/markers.rs::pass_marker",
 ]
 tests = [
   "crates/cards/tests/rules/leaving_corners.rs::until_a_turn_that_never_begins",
+  "crates/cards/tests/rules/multiplayer.rs::goaded_by_somebody_who_has_left",
   "crates/cards/tests/rules/multiplayer.rs::until_a_turn_that_never_begins",
 ]
 

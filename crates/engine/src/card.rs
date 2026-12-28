@@ -3717,6 +3717,10 @@ pub enum Effect {
         /// "Only [creatures] can be enchanted this way": what else an Aura can enter attached to.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         onto: Option<Arc<[Filter]>>,
+        /// "Puts it onto the stack as a copy of the original spell": with all that was announced
+        /// for that, though it isn't cast. [CR 707.2, 707.10]
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        as_spell: Option<Ref>,
         #[serde(default)]
         slot: Option<Slot>,
     },
