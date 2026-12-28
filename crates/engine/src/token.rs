@@ -66,6 +66,9 @@ pub struct TokenDef {
     pub chosen_type: Option<Slot>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub abilities: Vec<Ability>,
+    /// "With all triggered abilities of [those]", which are its own from then on. [CR 111.4]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub triggered_of: Option<Ref>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub power: Option<Value>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
