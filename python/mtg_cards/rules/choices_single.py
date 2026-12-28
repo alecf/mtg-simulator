@@ -804,6 +804,19 @@ SINGLE: dict[str, tuple[list[str], list[str]]] = {
             f'Move(what: Each([Top(of: Target(0)), {ONE}, Slot("two")]), to: Exile, slot: "it"), CastFree(what: {IT})',
         ],
     ),
+    # First all of them choose, then you draw, and then the creatures are returned together, as its ruling says. [CR 101.4]
+    # Nobody can have you draw if you can't. [CR 121.3a]
+    "for each opponent, choose up to one target creature that player controls, then return that creature to its owner's hand "
+    "unless its controller has you draw a card": (
+        ["(what: [Type(Creature)], min: N(0), each: Opponents)"],
+        [
+            'ForEach(what: Opponents, slot: "they", do: [If(cond: Exists([Among(Target(0)), ControlledBy(Slot("they"))]), then: '
+            '[May(who: Slot("they"), then: [Note(what: Each([Slot("paid"), Slot("they")]), slot: "paid"), '
+            'Draw(who: You, count: If(Is(Slot("they"), [Among(Slot("paid"))]), N(0), N(1)))])])])',
+            'Draw(who: You, count: Count(Slot("paid")))',
+            'Move(what: Those(Target(0), [Not(ControlledBy(Slot("paid")))]), to: Hand)',
+        ],
+    ),
     "for each opponent, choose up to one target artifact or enchantment that player controls. For each permanent chosen this way, "
     "its controller may exile it. Then if one or more of the chosen permanents are still on the battlefield, you search your "
     "library for up to that many land cards, put them onto the battlefield tapped, then shuffle": (

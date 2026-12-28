@@ -4,6 +4,7 @@ text. What is expected here was written from the text and the rules."""
 import pytest
 from test_rules_choices import Chooser, Mode, meaning, new, refused
 
+from mtg_playtest import script
 from mtg_sim import types as T
 
 BEAR, GIANT, ELF = "Runeclaw Bear", "Hill Giant", "Llanowar Elves"
@@ -227,16 +228,20 @@ def test_modes_that_are_not_understood(head: str) -> None:
 # ---- Counters of any kind ----
 
 
-def test_counters_of_any_kind() -> None:
+def played(lines: str) -> None:
+    [test] = script.tests_in(f"- game\n{lines}")
+    assert script.run(test) is None
+
+
+@pytest.mark.parametrize("picks", [0, 1, 2])
+def test_counters_of_any_kind(picks: int) -> None:
     name = new("Test Act", "Remove up to two counters from target creature.", "Instant")
-    ready = new("Test Growth 2", "Put two +1/+1 counters on target creature.", "Instant")
-    t = Chooser([BEAR], [ready, name, name])
-    t.cast(ready, BEAR)
-    assert t.size(BEAR) == (4, 4)
-    t.cast(name, BEAR, yes=False)
-    assert t.size(BEAR) == (4, 4)
-    t.cast(name, BEAR)
-    assert t.size(BEAR) == (2, 2)
+    played(f"""
+      me hand: {name}
+      me: Hill Giant (+1/+1 3); Runeclaw Bear
+      cast {name} -> {"; ".join(["Hill Giant"] * (picks + 1))}
+      = Hill Giant +1/+1 {3 - picks}
+    """)
 
 
 def test_a_counter_that_must_go() -> None:
@@ -256,20 +261,21 @@ def test_for_each_counter_that_went() -> None:
         "{X}{G}: Remove up to X counters from target permanent. For each counter removed this way, this "
         "creature gets +1/+0 until end of turn.",
     )
-    ready = new("Test Growth 4", "Put two +1/+1 counters on target creature.", "Instant")
-    t = Chooser([name, BEAR], [ready])
-    t.cast(ready, BEAR)
-    t.activate(name, 3, BEAR)
-    assert t.size(BEAR) == (2, 2) and t.size(name) == (4, 2)
+    played(f"""
+      me: {name}; Hill Giant (+1/+1 2)
+      activate {name} -> 3; Hill Giant; Hill Giant; Hill Giant
+      = Hill Giant 3/3
+      = {name} 4/2
+    """)
 
 
 def test_any_number_of_counters() -> None:
     name = new("Test Rhys", "{1}: Remove any number of counters from target creature you control.")
-    ready = new("Test Growth 5", "Put three +1/+1 counters on target creature.", "Instant")
-    t = Chooser([name, BEAR], [ready])
-    t.cast(ready, BEAR)
-    t.activate(name, BEAR)
-    assert t.size(BEAR) == (2, 2)
+    played(f"""
+      me: {name}; Hill Giant (+1/+1 3)
+      activate {name} -> Hill Giant; Hill Giant; Hill Giant; Hill Giant
+      = Hill Giant 3/3
+    """)
 
 
 def test_players_lose_counters() -> None:

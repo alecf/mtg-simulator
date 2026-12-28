@@ -449,7 +449,7 @@ LINES: dict[str, list[str]] = {
     "Whenever you activate an ability of an artifact, if it isn't a mana ability, you may pay {R}. If you do, copy that ability. You may "
     "choose new targets for the copy.": [
         triggered(
-            "Activates(who: You, what: [Type(Artifact)])",
+            "Activates(who: You, what: [In(Battlefield), Type(Artifact)])",
             'MayPay(cost: [Mana("{R}")], then: [Copy(what: TriggeringOther, new_targets: true)])',
         )
     ],
@@ -513,7 +513,7 @@ LINES: dict[str, list[str]] = {
             ENTERS,
             'Note(what: Owner(Target(0)), slot: "they")',
             'Move(what: Target(0), to: Exile, slot: "first")',
-            'Search(of: Slot("they"), zones: [Library, Graveyard, Hand], what: [NameOf(Target(0))], max: N(999), slot: "more")',
+            'Search(of: Slot("they"), zones: [Library, Graveyard, Hand], what: [NameOf(Target(0))], max: N(999), up_to: true, slot: "more")',
             'Move(what: Slot("more"), to: Exile, slot: "rest")',
             'Shuffle(who: Slot("they"))',
             'Note(what: Each([Slot("first"), Slot("rest")]), slot: "all")',
@@ -1451,7 +1451,7 @@ LINES: dict[str, list[str]] = {
             when(
                 f"Compare(TypesAmong(All([{YARD}])), Ge, N(4))",
                 [
-                    f"Search(of: Target(0), zones: [Library, Graveyard, Hand], what: [NameOf({IT})], max: N(999), slot: \"more\")",
+                    f"Search(of: Target(0), zones: [Library, Graveyard, Hand], what: [NameOf({IT})], max: N(999), up_to: true, slot: \"more\")",
                     'Move(what: Slot("more"), to: Exile)',
                     "Shuffle(who: Target(0))",
                 ],
