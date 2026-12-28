@@ -234,9 +234,9 @@ def python_tests(uv, code, quick):
         return [run(f"python tests: {test.stem}", cmd, key, better,
                     PYTHONPATH=str(ROOT / "rules"), MTG_INPUTS=reads, **env)]
 
-    # Most hold the whole library, half a gigabyte each. Those that take longest begin first.
+    # Many hold the whole library, up to a gigabyte each. Those that take longest begin first.
     tests = sorted(files("python/tests/test_*.py"), key=lambda t: (t.stem not in alone, t.stem != "test_playtest"))
-    return together(*(lambda t=t: one(t) for t in tests), at_once=min(8, os.cpu_count() or 1))
+    return together(*(lambda t=t: one(t) for t in tests), at_once=min(6, os.cpu_count() or 1))
 
 
 def cards(uv, code):
