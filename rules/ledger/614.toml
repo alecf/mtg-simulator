@@ -142,6 +142,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/actions.rs::topography_tracker",
+  "crates/cards/tests/rules/last_words_four.rs::tokens_under_another_players_control",
   "crates/cards/tests/rules/preventing.rs::doubled_twice",
   "crates/cards/tests/rules/preventing.rs::two_giants",
   "crates/cards/tests/rules/replacing.rs::a_thief_each",

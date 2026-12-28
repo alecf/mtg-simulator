@@ -348,6 +348,11 @@ pub enum Ability {
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         land: Vec<Filter>,
     },
+    /// "Tapped [creatures] can block as though they were untapped." [CR 509.1a, 609.4]
+    BlockTapped(Vec<Filter>),
+    /// "Rather than the attacking player, you assign the combat damage of each creature attacking
+    /// you", divided among the creatures blocking it as you like. [CR 510.1c]
+    AssignsForAttackers,
     /// "Damage [by these sources] is dealt as though its source had [has]". [CR 609.4]
     DamageAsThough {
         #[serde(default)]
@@ -403,6 +408,9 @@ pub enum Ability {
         #[serde(default = "itself")]
         what: Vec<Filter>,
         to: Vec<HasteUse>,
+        /// "Can attack your opponents and planeswalkers they control": only these, as in `AttackAsThough`.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        whom: Option<Ref>,
     },
     /// "Untap [what] during each other player's untap step." [CR 502.3]
     AlsoUntaps(Vec<Filter>),
@@ -459,6 +467,9 @@ pub enum Ability {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         only_if: Option<Condition>,
     },
+    /// "A player losing unspent mana causes that player to lose that much life." Said by several
+    /// permanents, it is the same rule. [CR 106.4, 500.5]
+    ManaBurns(Ref),
     /// "You don't lose unspent [green] mana as steps and phases end", or with `becomes`, "if you
     /// would lose unspent mana, that mana becomes colorless instead". [CR 106.4, 500.5]
     KeepsMana {
@@ -592,6 +603,9 @@ pub enum Ability {
     /// those creatures block": for each player. They still pay for it themselves.
     /// [CR 508.1, 509.1]
     ChoosesCombat {
+        /// "The attacking player chooses".
+        #[serde(default = "you", skip_serializing_if = "is_you")]
+        who: Ref,
         #[serde(default, skip_serializing_if = "is_false")]
         attacks: bool,
         #[serde(default, skip_serializing_if = "is_false")]
@@ -951,6 +965,14 @@ pub enum Would {
         #[serde(default = "itself")]
         what: Vec<Filter>,
     },
+    /// "As [what] becomes attached to [to]", when it enters attached to it as well. Not if it is
+    /// attached to that already. [CR 614.1c, 701.3a]
+    Attach {
+        #[serde(default = "itself")]
+        what: Vec<Filter>,
+        #[serde(default)]
+        to: Vec<Filter>,
+    },
     /// "As [this] transforms". [CR 701.27i]
     Transform {
         #[serde(default = "itself")]
@@ -997,6 +1019,8 @@ pub enum Instead {
     Heads,
     /// "Roll that many dice plus one and ignore the lowest roll". [CR 706.6]
     ExtraDie,
+    /// "It enters attached to that creature", if it can be. [CR 301.5b]
+    AttachedTo(Ref),
     /// It enters tapped.
     Tapped,
     /// It enters prepared, if it has a prepare spell. [CR 723.3a]
@@ -1324,6 +1348,8 @@ pub enum Modify {
         #[serde(default)]
         keep: bool,
     },
+    /// Its name is the chosen one. Nothing if none was chosen. [CR 607.2d, 607.5a, 612.8]
+    ChosenName(Slot),
     /// Its subtypes are the chosen one, or it has that in addition if `keep`. Nothing if none
     /// was chosen. [CR 607.2d, 607.5a]
     ChosenType {
@@ -1382,6 +1408,8 @@ pub enum Modify {
     GainActivatedOnce(Ref),
     /// "Has all triggered abilities of [those]". [CR 603.1, 607.5]
     GainTriggered(Ref),
+    /// "Has all activated abilities of [those] except mana abilities". [CR 605.1a, 607.5]
+    GainNonmana(Ref),
     /// "Has all loyalty abilities of [those]". [CR 606.1]
     GainLoyalty(Ref),
     LoseAbilities,
@@ -1450,6 +1478,9 @@ pub enum Until {
     /// Until [their] next untap step has ended. Together with `Cant::UntapInStep` and
     /// `TurnOf` that is "it doesn't untap during your next untap step". [CR 701.43a]
     AfterUntap(Ref),
+    /// Until so many untap steps of this object's controller have ended, whoever that is each time:
+    /// "it doesn't untap during its controller's next two untap steps".
+    AfterUntapsOf(Ref, Value),
     /// "Until the end of [their] next turn".
     EndOfNextTurn(Ref),
     /// "Until end of combat on [their] next turn", or until the end of that turn if there is none.
@@ -2445,6 +2476,9 @@ pub enum When {
     /// "When [who] loses control of [what]", also because it leaves the battlefield. The
     /// player this is about is the one who lost it. [CR 603.10d]
     LosesControl { who: Ref, what: Vec<Filter> },
+    /// "When [who] gains control of [what] from another player". The player this is about is the
+    /// one who has it now. [CR 603.2]
+    GainsControl { who: Ref, what: Vec<Filter> },
     /// "Whenever [what] is turned face up", or "whenever [who] turns [what] face up", as a special
     /// action or with an effect of theirs. The latter not of the past. [CR 708.8]
     TurnedFaceUp {
@@ -2481,6 +2515,9 @@ pub enum When {
         /// "Of the chosen color".
         #[serde(default, skip_serializing_if = "Option::is_none")]
         chosen: Option<Slot>,
+        /// "Whenever a mana ability of [what] resolves", and not another spell or ability.
+        #[serde(default, skip_serializing_if = "is_false")]
+        ability: bool,
     },
     /// "Whenever [source] deals [combat] damage to [to]", or to anything if it is empty.
     /// The amount is `Value::TriggeringAmount`. [CR 120.9]
@@ -2542,6 +2579,9 @@ pub enum When {
         who: Ref,
         #[serde(default)]
         result: Option<i32>,
+        /// "A die's highest natural result": what the die shows, whatever is added to it. [CR 706.2]
+        #[serde(default, skip_serializing_if = "is_false")]
+        highest: bool,
     },
     /// "Whenever [who] rolls [face] on the planar die". [CR 901.8]
     RollsPlanarDie {
@@ -3051,6 +3091,8 @@ pub enum Words {
     AnySector,
     /// "Choose a [nonland] card name": of a card like this. [CR 201.4, 201.4a]
     CardNames(Vec<Filter>),
+    /// "One of its creature types". [CR 205.3m]
+    CreatureTypesOf(Ref),
     /// "Choose a counter on [these]": one of their kinds. What puts or removes counters of the kind
     /// `"=slot"` is about the chosen one. [CR 122.1]
     CountersOn(Ref),
@@ -3209,9 +3251,11 @@ pub enum Effect {
     /// "End the turn", or "end the combat phase". [CR 725.1, 725.2]
     EndTurn,
     EndCombatPhase,
-    /// "You control [who] during that player's next turn." [CR 724.1]
+    /// "You control [who] during that player's next turn", or [by] does. [CR 724.1]
     ControlNextTurn {
         who: Ref,
+        #[serde(default = "you")]
+        by: Ref,
         /// "After that turn, that player takes an extra turn." [CR 500.7]
         #[serde(default, skip_serializing_if = "is_false")]
         extra: bool,
@@ -3646,6 +3690,9 @@ pub enum Effect {
     /// a continuous effect. In `rules`, it is `Affected::Next` or `Slot("it")`.
     /// [CR 611.2f]
     NextSpell {
+        /// Whose spell: "the next spell they cast".
+        #[serde(default = "you")]
+        who: Ref,
         #[serde(default)]
         what: Vec<Filter>,
         #[serde(default)]
@@ -3887,6 +3934,9 @@ pub enum Effect {
     Remember {
         slot: Slot,
         value: Value,
+        /// A number of this player's own, which is `Value::NumberOf`: "the life they paid".
+        #[serde(default)]
+        by: Option<Ref>,
     },
     /// Choose a number and remember it. [CR 107.1c]
     ChooseNumber {
@@ -4034,6 +4084,10 @@ pub enum Effect {
     /// The same for a word, with those remembered under this name before: "a name chosen for
     /// this" is any of them. [CR 607.2d]
     LinkAlso(Slot),
+    /// The same as `Link`, for the abilities of another object, those that it was given as it was
+    /// created: "create a token that's a copy of it, except it has 'When this token leaves the
+    /// battlefield, return the exiled card'". [CR 607.2]
+    LinkTo(Slot, Ref),
     /// Change the event that an `Instead::First` is about.
     Change(Vec<Instead>),
     /// "Exile [what] until [host] leaves the battlefield." If it already has, nothing
@@ -4165,6 +4219,9 @@ pub enum Effect {
         /// "At the beginning of that turn's end step, ...", once.
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         with: Vec<Arc<Triggered>>,
+        /// "During that turn, ...". [CR 611.2c]
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        rules: Vec<Ability>,
     },
     /// "[what] is attacking" or "blocks [that creature]". [CR 508.4, 509.1g]
     Join {
@@ -4175,6 +4232,9 @@ pub enum Effect {
     BecomeBlocked(Ref),
     /// [CR 506.4]
     RemoveFromCombat(Ref),
+    /// "Remove [it] from combat. Creatures it was blocking that had become blocked by only that
+    /// creature this combat become unblocked." [CR 506.4, 509.1h]
+    Unblock(Ref),
     /// "[out] phase out", and at the same time all phased-out permanents like `back` phase in.
     /// [CR 702.26]
     Phase {
@@ -4197,6 +4257,12 @@ pub enum Effect {
         #[serde(default = "you")]
         who: Ref,
         what: Ref,
+        /// "Which player": it can't be a permanent.
+        #[serde(default)]
+        players: bool,
+        /// "[They] are now attacking [that player]", without a choice.
+        #[serde(default)]
+        to: Option<Ref>,
     },
     /// "The game is a draw." [CR 104.4c]
     DrawGame,
@@ -4678,6 +4744,12 @@ pub enum Value {
     /// How many times an optional cost was paid for another spell: "the number of times that spell
     /// was kicked". A multikicker cost counts each time. [CR 702.33c]
     TimesPaidFor(Slot, Ref),
+    /// How many words were noted for it under this name with `LinkAlso`: "for each creature type
+    /// noted for [that permanent]". [CR 607.2d]
+    WordsNoted(Slot, Ref),
+    /// How many modes were chosen for a spell, and the same one each time that it was chosen.
+    /// [CR 700.2, 700.2d]
+    ModesOf(Ref),
     /// How many times this ability has been activated this turn, this time too. Mana abilities
     /// count as well. [CR 602.5b, 605.3]
     TimesActivated,
@@ -4817,6 +4889,9 @@ pub enum Value {
     MostOfOneName(Ref),
     /// The amount of the trigger event: damage dealt, life gained.
     TriggeringAmount,
+    /// The greatest of these amounts, if there are several at once: "if any of those results was 10
+    /// or higher".
+    TriggeringMost,
     /// In a replacement effect about losing life: what that player's life total would be after
     /// everything else that happens at the same time. [CR 120.4d]
     LifeOtherwise,
@@ -5330,6 +5405,9 @@ pub enum Filter {
     TougherThanStrong,
     /// It is in the sector chosen as this. [CR 702.158d, 702.158e]
     InSector(Slot),
+    /// An ability on the stack that is one of this keyword: "a modular triggered ability".
+    /// [CR 702.1a]
+    OfWord(Keyword),
     /// It is legendary, an artifact, or a Saga. [CR 700.6]
     Historic,
     /// It has counters, is equipped, or is enchanted by an Aura of its controller's. [CR 700.9]

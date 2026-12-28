@@ -64,6 +64,7 @@ tests = [
   "crates/cards/tests/rules/declaring.rs::needing_a_stronger_companion",
   "crates/cards/tests/rules/declaring.rs::only_against_someone_with_an_island",
   "crates/cards/tests/rules/declaring.rs::two_that_cant_attack_alone",
+  "crates/cards/tests/rules/last_words_four.rs::as_though_it_had_haste_against_some",
   "crates/cards/tests/rules/last_words_more.rs::what_could_have_attacked",
   "crates/cards/tests/rules/most_played_rest.rs::it_attacks_alone",
   "crates/cards/tests/rules/most_played_two.rs::an_attack_on_somebody_else",
@@ -489,6 +490,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/entering_combat.rs::reselecting",
+  "crates/cards/tests/rules/last_words_five.rs::who_is_attacked_instead",
 ]
 
 ["508.7a"]
@@ -503,6 +505,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/entering_combat.rs::reselecting",
   "crates/cards/tests/rules/entering_combat.rs::whom_a_creature_attacked",
+  "crates/cards/tests/rules/last_words_five.rs::who_is_attacked_instead",
 ]
 
 ["508.7b"]
@@ -525,6 +528,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/combat_corners.rs::battles_to_attack",
   "crates/cards/tests/rules/entering_combat.rs::reselecting",
+  "crates/cards/tests/rules/last_words_five.rs::who_is_attacked_instead",
 ]
 
 ["508.7d"]

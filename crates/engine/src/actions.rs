@@ -308,7 +308,7 @@ impl Game {
         // Some give a number instead of objects.
         let note = |slot: Slot| {
             let number = Value::Stored("#number".into());
-            let number = Effect::Remember { slot: slot.clone(), value: number };
+            let number = Effect::Remember { slot: slot.clone(), value: number, by: None };
             [Effect::Note { what: Ref::Slot("#out".into()), slot, by: None }, number]
         };
         let after = Block::new(slot.into_iter().flat_map(note).collect());
