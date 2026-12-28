@@ -1,0 +1,20 @@
+// Skyway Robber | ec441408
+// untested: if it did not escape, nothing is exiled with it, so nothing could be cast either
+// despite: what is cast free is only offered
+(name: "Skyway Robber", mana_cost: "{3}{U}", types: [Creature], subtypes: ["Bird", "Rogue"], power: 3, toughness: 3, abilities: [Keyword(Flying), Named(word: Escape, cost: [Mana("{3}{U}"), Exile(what: [In(Graveyard), OwnedBy(You), Other], count: N(5), slot: "robbed")]), Static(what: [This], only_if: Paid("Escape"), does: [Gain([Triggered(when: Damage(source: [This], to: [Player], combat_only: true), body: (effects: [CastFree(what: Those(Now(PaidWith("robbed")), [In(Exile)]), only: [OneOf([Type(Artifact), Type(Instant), Type(Sorcery)])])]))])])])
+
+- escaped
+me graveyard: Skyway Robber; Shock; Memnite; Hill Giant; Opt; Forest
+cast Skyway Robber
+to opp main
+to my main
+attack Skyway Robber -> Memnite
+= opp life 17
+= me board Skyway Robber; Memnite
+
+- not escaped
+me: Skyway Robber
+me exile: Memnite
+= Skyway Robber has flying
+attack Skyway Robber
+= me board Skyway Robber
