@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 
 from ..parse import Refused, Text, all_of, listing, more, one_of, rule
+from ..tucking import tuck
 from .library import (
     ANY_NUMBER,
     PLACE,
@@ -122,7 +123,10 @@ def half_of_a_library(t: Text, m: re.Match[str]) -> list[str]:
 def buried_below(t: Text, m: re.Match[str]) -> list[str]:
     who = t.target(m[1])
     return [
-        f"Move(what: All([In(Graveyard), OwnedBy({who})]), to: Library, bottom: true, random: true)"
+        tuck(
+            f"All([In(Graveyard), OwnedBy({who})])",
+            "on the bottom of their library in a random order",
+        )
     ]
 
 

@@ -455,6 +455,8 @@ fn a_number_before_the_first_hand() {
         let mut s = s.sideboard(A, "Emissary's Ploy").new_game();
         s.expects(A, Reason::Conspiracies).select(&["Emissary's Ploy"]);
         assert!(s.names(A, Zone::Hand).is_empty() && s.names(B, Zone::Hand).is_empty());
+        let about = s.decision().about.expect("nothing on the stack says what asks");
+        assert_eq!(s.name(about), "Emissary's Ploy");
         s.answer(Answer::Number(n));
         keep(&mut s);
         s.to(PrecombatMain).cast_and_resolve(A, "Rock").cast_and_resolve(A, "Rock");

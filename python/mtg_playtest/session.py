@@ -21,17 +21,19 @@ from typing import Any, Literal
 
 import mtg_sim
 from mtg_sim import _native
-from mtg_sim.types import outcome_from_json
+from mtg_sim.types import Player, outcome_from_json
 
-from .decks import Imported
+from .decks import OPPONENT, Imported
 from .images import Images
 from .oracle import Texts
 from .wording import (
     LETTERS,
     Told,
+    cost_text,
     emblem_text,
     emblem_told,
     emblems,
+    gained,
     given,
     is_just_mana,
     keyword_of,
@@ -389,12 +391,18 @@ class Session:
     def restart(self, seed: int | None = None, *, same_shuffle: bool = False) -> None:
         if not same_shuffle:
             self.seed = random.getrandbits(63) if seed is None else seed
-        cards = mtg_sim.DeckWithSideboard(
-            self.deck.main,
-            sideboard=self.deck.side,
-            commanders=self.deck.commanders,
-            notes=self.deck.notes,
-        )
+        cards = [
+            mtg_sim.DeckWithSideboard(
+                self.deck.main,
+                sideboard=self.deck.side,
+                commanders=self.deck.commanders,
+                notes={
+                    card: [Player(1 - seat) if n == OPPONENT else n for n in noted]
+                    for card, noted in self.deck.notes.items()
+                },
+            )
+            for seat in range(len(self.seats))
+        ]
         self._undo: list[tuple[_native.Game, dict[int, bool], bool]] = []
         self._picks: list[int] = []
         #: The last decision as the engine gave it, and what it says.
@@ -426,7 +434,7 @@ class Session:
             return
         # An idle player only needs something to draw from.
         idle = mtg_sim.DeckWithSideboard({"Wastes": 100})
-        decks = [cards if s == "human" else idle for s in self.seats]
+        decks = [c if s == "human" else idle for c, s in zip(cards, self.seats, strict=True)]
         options = {"commander": "Commander"} if self.deck.commanders else {}
         self._game = mtg_sim.Game(
             decks, seed=self.seed, first=0, ask_graveyard_order=False, **options
@@ -845,7 +853,8 @@ class Session:
                 seen["emblem"] = self._emblem(seen, makers[seen["id"]])
         zones = ("battlefield", "stack", "exile", "command", "phased_out")
         drawn = {z: draw(o[z]) for z in zones}
-        ties = bound(json.loads(self._game.ties()))
+        in_force = json.loads(self._game.ties())
+        ties = bound(in_force)
         for c in drawn["battlefield"]:
             if c["id"] in ties:
                 c["like"] = digest([c["like"], sorted(map(json.dumps, ties[c["id"]]))])
@@ -860,19 +869,27 @@ class Session:
             # What an ability says, next to the name of its source.
             if c["id"] in on_stack:
                 source = cards.get(c["source"]) or gone.get(c["source"])
-                c["ability"] = ability_of(source, on_stack[c["id"]], self.texts)
-            # Also if that isn't there anymore.
+                c["ability"] = ability_of(source, on_stack[c["id"]], self.texts, cards)
+            # Also if that isn't there anymore, or what it targets.
             c["from"] = source_of(seen, cards, gone) if c["source"] is not None else None
+            c["at"] = [
+                ("you" if t["Player"] == player else "opponent")
+                if "Player" in t
+                else name_of(there)
+                if (there := cards.get(t["Object"]) or gone.get(t["Object"]))
+                else "a card"
+                for t in c["targets"]
+            ]
         d = o["decision"] and self._asked()
         question = None
         if d is not None:
-            about = cards.get(d["about"])
+            about = cards.get(d["about"]) or gone.get(d["about"])
             top = (
                 o["stack"][-1] if o["stack"] and d["reason"] in (*ANNOUNCING, "HowToPay") else None
             )
-            if d["about"] is not None and about is None and o["stack"]:
-                # What is about to enter can't be seen yet, but the spell that it was can.
-                top = o["stack"][-1]
+            if d["about"] is not None and d["about"] not in cards:
+                # What is about to enter can't be seen yet.
+                top = {"id": d["about"], **about} if about else (o["stack"] or [None])[-1]
             ask = Asked(
                 d,
                 top,
@@ -883,6 +900,8 @@ class Session:
                 gone,
                 [a["obj"] for a in o["combat"]],
                 [c["id"] for c in o["players"][player]["hand"]],
+                behind["targets"],
+                in_force["lasting"],
             )
             if about is None and top is not None and d["reason"] in ANNOUNCING:
                 about = cards.get((top["announced"] or {}).get("source") or top["id"])
@@ -894,6 +913,10 @@ class Session:
                 text = what_word(d["kind"])
             elif d["reason"] == "ChooseObjects":
                 text = how_many(d["kind"])
+            elif d["reason"] == "Vote" and d["kind"] == "YesNo":
+                text = "Vote once more?"
+            elif d["reason"] == "Vote" and behind["voter"] not in (None, player):
+                text = "What does the opponent vote for? You choose it"
             if d["reason"] == "Mulligan" and (real := self._decision())["reason"] != "Mulligan":
                 n = variant(real["kind"])[1]["min"]
                 text = f"Take another mulligan? If you keep, you put {n} card{'s' * (n > 1)} back"
@@ -1052,13 +1075,41 @@ def what_word(kind: Json) -> str:
     return WORDS.get(sorts.pop(), "Choose a word") if len(sorts) == 1 else "Choose a word"
 
 
-def ability_of(source: Json | None, ability: Json, texts: Texts | None) -> str:
+def ability_of(
+    source: Json | None, ability: Json, texts: Texts | None, cards: dict[int, Json]
+) -> str:
     """What the source of an ability says about it, or what the engine knows if it has changed."""
     told = told_of(source, texts) if source is not None else None
     i = None if told is None else told.find(ability)
     if told is not None and i is None:
         i = told.within(ability)
-    return Told([ability]).say(0) if told is None or i is None else told.say(i)
+    if told is None or i is None:
+        told, i = Told([ability]), 0
+    return say(told, i, cards, texts)
+
+
+@functools.lru_cache(maxsize=4096)
+def gifts(name: str, known: int) -> list[list[Json]]:
+    """The abilities that this card gives to something, with so many cards `known`."""
+    return gained(printed(name) or [])
+
+
+def say(told: Told, i: int, cards: dict[int, Json], texts: Texts | None) -> str:
+    """This ability in words. What an effect gives is in the text of what gives it."""
+    if not 0 <= i < len(told.abilities) or told.parents[i] is not None or told.lines[i]:
+        return told.say(i)
+    ability = told.abilities[i]
+    if keyword_of(ability) or variant(ability)[0] not in ("Activated", "Triggered"):
+        return told.say(i)
+    for name in dict.fromkeys((o["face"] or o["chars"])["name"] for o in cards.values()):
+        for those in gifts(name, _native.how_many()) if name else []:
+            if ability not in those:
+                continue
+            quoted = re.findall(r'"([^"]+)"', (texts.of(name) if texts else None) or "")
+            its = Told(those, "\n".join(quoted))
+            line = its.lines[those.index(ability)]
+            return line.split("\n")[0] if line else f"{told.say(i)} (from {name})"
+    return told.say(i)
 
 
 #: By name of a card or a face, and how many cards there were when this was read.
@@ -1149,6 +1200,10 @@ class Asked:
     attackers: list[int] = field(default_factory=list)
     #: The hand of the player who is asked.
     hand: list[int] = field(default_factory=list)
+    #: What each target is now that can be changed.
+    targets: list[Json] = field(default_factory=list)
+    #: The continuous effects in force, some of which can be ended or have an offer.
+    lasting: list[Json] = field(default_factory=list)
 
     def cost(self, i: int) -> str | None:
         """An ability of the spell that is being cast, such as its kicker."""
@@ -1240,7 +1295,10 @@ def label(pick: Json, cards: dict[int, Json], me: int, ask: Asked | None = None)
         o = cards[e]
         # What is face down has only the abilities that something gives it, whatever its owner sees.
         now = {**o, "face": None} if i < len(o["chars"]["abilities"]) else o
-        return told_of(now, texts).say(i)
+        return say(told_of(now, texts), i, cards, texts)
+
+    def source(effect: Json) -> str:
+        return name(effect["scope"]["source"])
 
     def result(text: str, *about: Json) -> Json:
         ids = [variant(a)[1] if isinstance(a, dict) else a for a in about if a is not None]
@@ -1329,6 +1387,7 @@ def label(pick: Json, cards: dict[int, Json], me: int, ask: Asked | None = None)
                     cards.get(v["source"]) or ask.gone.get(v["source"]),
                     ask.waiting[v["waiting"]],
                     texts,
+                    cards,
                 )
                 if ask and v["waiting"] in ask.waiting
                 else "triggered ability"
@@ -1352,7 +1411,9 @@ def label(pick: Json, cards: dict[int, Json], me: int, ask: Asked | None = None)
             return result("All of them")
         case "Player":
             return result(name({"Player": v}), {"Player": v})
-        case "Object" | "Instead" | "Splice" | "Undo" | "Keep":
+        case "Instead":
+            return result(f"Use {name(v)} to help pay", v)
+        case "Object" | "Splice" | "Undo" | "Keep":
             verb = "" if kind == "Object" else words(kind) + " "
             return result(verb + name(v), v)
         case "Mana" | "PayMana":
@@ -1381,8 +1442,23 @@ def label(pick: Json, cards: dict[int, Json], me: int, ask: Asked | None = None)
             )
         case "RollPlanarDie":
             return result("Roll the planar die" + (f" for {{{v['cost']}}}" if v["cost"] else ""))
+        case "EndEffect" if ask and v < len(ask.lasting):
+            e = ask.lasting[v]
+            return result(f"Pay {cost_text(e['end'])} to end the effect of {source(e)}")
         case "EndEffect":
-            return result(f"Pay to end one of your effects ({v + 1})")
+            return result(f"Pay to end an effect ({v + 1})")
+        case "Offer" if ask and v["effect"] < len(ask.lasting):
+            e = ask.lasting[v["effect"]]
+            cost = cost_text(e["rules"][v["rule"]]["Special"]["cost"])
+            return result(f"Pay {cost} for {source(e)}")
+        case "Offer":
+            return result(f"Pay for what an effect offers ({v['effect'] + 1})")
+        case "ChangeTarget":
+            at = variant(ask.decision["kind"])[1]["options"].index(pick["Choose"]) if ask else -1
+            if ask and 0 <= at < len(ask.targets):
+                now = ask.targets[at]
+                return result(f"Change the target that is now {name(now)}", now)
+            return result(f"Change target {v['target'] + v['nth'] + 1}")
         case "LifeTotal":
             whose = "your" if v["of"] == me else "the opponent's"
             gets = "you get" if v["player"] == me else "the opponent gets"
@@ -1391,14 +1467,12 @@ def label(pick: Json, cards: dict[int, Json], me: int, ask: Asked | None = None)
             to = f"{v['result']} into {v['result'] + v['change']}"
             what = f"turn {to}" if v["change"] else f"reroll the {v['result']}"
             return result(f"{name(v['obj'])} — {what}", v["obj"])
-        case "Mode" | "OptionalCost" | "AlternativeCost" | "PayWith" | "Pile":
+        case "CastWith":
+            return result(f"Alternative cost {v['cost'] + 1}")
+        case "Hand":
+            return result(f"Keep cards {v['from'] + 1} to {v['to']}")
+        case "Mode" | "OptionalCost" | "AlternativeCost" | "PayWith" | "Pile" | "Sticker":
             return result(f"{words(kind)} {v + 1}")
     if v is None:
         return result(words(kind))
-    about = next(
-        (v[k] for k in ("obj", "source", "card", "on") if isinstance(v, dict) and k in v), None
-    )
-    if about is not None:
-        rest = {k: x for k, x in v.items() if x != about}
-        return result(f"{words(kind)}: {name(about)} {json.dumps(rest)}", about)
-    return result(f"{words(kind)} {json.dumps(v)}")
+    return result(words(kind))

@@ -373,6 +373,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/abilities.rs::an_ability_whose_source_is_gone",
   "crates/cards/tests/rules/abilities.rs::the_card_is_no_longer_there",
+  "crates/cards/tests/rules/interface.rs::a_target_that_is_gone_has_a_name",
   "crates/cards/tests/rules/planeswalkers.rs::the_last_loyalty",
   "crates/cards/tests/rules/spells.rs::last_known_information",
   "crates/cards/tests/rules/zones.rs::what_is_on_the_stack",

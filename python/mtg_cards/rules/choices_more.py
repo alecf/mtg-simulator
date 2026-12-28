@@ -5,6 +5,7 @@ import re
 from copy import deepcopy
 
 from ..parse import AFTER, NUM, Refused, Text, listing, more, number, rule
+from ..tucking import tuck
 from .library import pick, remember, seen
 
 # ---- Several chosen targets ----
@@ -307,7 +308,7 @@ WITH_PILES: list[tuple[str, list[str]]] = [
     (r"put a card from the chosen pile into your hand, then put all other cards revealed this way "
      r"on the bottom of your library in any order",
      [f'Choose(from: [In(Library), Among({A})], slot: "it")', 'Move(what: Slot("it"), to: Hand)',
-      f'Move(what: Those(Each([{A}, {B}]), [In(Library)]), to: Library, bottom: true)']),
+      tuck(f'Those(Each([{A}, {B}]), [In(Library)])', "on the bottom of your library in any order")]),
 ]  # fmt: skip
 CARDS = r"those cards|them"
 

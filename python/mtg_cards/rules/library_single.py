@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 
 from ..parse import Parser, Refused, Text, line_rule, listing, more, rule
+from ..tucking import shuffled_in, tuck
 from .library import ANY_NUMBER, chooses, first_rule, forget, kind_of
 from .library_left import slots
 
@@ -150,7 +151,7 @@ def new_ones_for_them(t: Text, m: re.Match[str]) -> list[str]:
         f'Note(what: TopUntil(what: {kind}, count: {n}), slot: "{pile}")',
         f"Reveal(what: {those})",
         f"Move(what: Those({those}, {kind}), to: Battlefield)",
-        f"Move(what: Those({those}, [In(Library)]), to: Library, bottom: true, random: true)",
+        tuck(f"Those({those}, [In(Library)])", "on the bottom of your library in a random order"),
     ]
     return [
         f'Sacrifice(who: You, what: [Subtype("Zombie")], count: {t.x()}, slot: "{gone}")',
@@ -172,8 +173,7 @@ def begin_anew(t: Text, m: re.Match[str]) -> list[str]:
     f = ["In(Hand)", "OwnedBy(Players)", "Type(Land)"]
     return [
         f'Note(what: {ALL_THEIRS}, slot: "{all_}")',
-        f'Move(what: Slot("{all_}"), to: Library)',
-        "Shuffle(who: Players)",
+        *shuffled_in(f'Slot("{all_}")', "Players"),
         f'ForEach(what: Players, slot: "{who}", do: [Draw(who: Slot("{who}"), count: {n})])',
         chooses("Players", f, "N(0)", ANY_NUMBER, lands, False, False),
         f'Move(what: Slot("{lands}"), to: Battlefield, under: Owner)',

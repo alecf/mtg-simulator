@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 
 from ..parse import TOGETHER, Parser, Refused, Text, line_rule, more, rule
+from ..tucking import shuffled_in, tuck
 from ..words import COLOR_NAMES
 from .choices_lone import Table, any_of, as_said, when
 from .choices_solo import token
@@ -134,7 +135,7 @@ LEFT: Table = {
             f'Choose(from: [In(Library), Among({TOP})], slot: "one")',
             f"Move(what: {ONE}, to: Battlefield, face_down: (manifest: true))",
             f'Choose(from: [In(Library), Among({TOP}), Not(Among({ONE}))], min: N(0), slot: "under")',
-            'Move(what: Slot("under"), to: Library, bottom: true)',
+            tuck('Slot("under")', "on the bottom of your library"),
         ],
     ),
     "exile the top three cards of your library face down. You may look at those cards for as long as they remain exiled. Until your "
@@ -219,8 +220,7 @@ LEFT: Table = {
         [
             'Note(what: Owner(This), slot: "mine")',
             'Note(what: Owner(Target(0)), slot: "theirs")',
-            "Move(what: Each([This, Target(0)]), to: Library)",
-            'Shuffle(who: Each([Slot("mine"), Slot("theirs")]))',
+            *shuffled_in("Each([This, Target(0)])", 'Each([Slot("mine"), Slot("theirs")])'),
         ],
     ),
     "return up to one target creature card, up to one target Mount card, up to one target Vehicle card, and up to one target "

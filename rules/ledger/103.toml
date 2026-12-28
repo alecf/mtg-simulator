@@ -215,6 +215,7 @@ code = [
   "crates/engine/src/frame.rs::mulligan_penalty",
   "crates/engine/src/frame.rs::step_mulligan",
   "crates/engine/src/frame.rs::step_setup",
+  "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
   "crates/cards/tests/rules/conspiracies.rs::a_number_before_the_first_hand",
@@ -289,6 +290,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/setup.rs::a_leyline",
   "crates/cards/tests/rules/setup.rs::actions_with_cards_from_the_opening_hand",
+  "crates/cards/tests/rules/setup.rs::an_action_that_the_starting_player_may_not_take",
 ]
 
 ["103.6a"]
