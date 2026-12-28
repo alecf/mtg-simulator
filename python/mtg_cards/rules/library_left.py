@@ -275,13 +275,16 @@ def only_for_a_god(t: Text, m: re.Match[str]) -> list[str]:
     r"Then shuffle"
 )
 def who_cast_the_same(t: Text, m: re.Match[str]) -> list[str]:
-    found, one = slots(t, 2)
+    """They lose it at the same time."""
+    found, one, those = slots(t, 3)
     forget(t)
     cast = f'Happened(when: Casts(who: Slot("{one}"), what: [NameOf(Slot("{found}"))]))'
-    lose = f'LoseLife(who: Slot("{one}"), amount: N({m[1]}))'
+    note = f'Note(what: Each([Slot("{those}"), Slot("{one}")]), slot: "{those}")'
     return [
         f'Search(what: [Not(Type(Land))], reveal: true, slot: "{found}")',
-        f'If(cond: Is(Slot("{found}"), []), then: [ForEach(what: Opponents, slot: "{one}", do: [If(cond: {cast}, then: [{lose}])])])',
+        f'If(cond: Is(Slot("{found}"), []), then: [Note(what: Each([]), slot: "{those}"), '
+        f'ForEach(what: Opponents, slot: "{one}", do: [If(cond: {cast}, then: [{note}])]), '
+        f'LoseLife(who: Slot("{those}"), amount: N({m[1]}))])',
         "Shuffle()",
     ]
 

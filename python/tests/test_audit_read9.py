@@ -153,7 +153,7 @@ def test_from_your_graveyard() -> None:
         = me life 21
     """)
     text = "{T}: Add {R}. Spend this mana only to cast spells from your graveyard."
-    assert "Cast([CastFrom(Graveyard), OwnedBy(You)])" in meaning(text)
+    assert "Cast([OneOf([CastFrom(Graveyard), In(Graveyard)]), OwnedBy(You)])" in meaning(text)
 
 
 # ---- Cast, not play ----

@@ -48,7 +48,9 @@ SUNDRY: Table = {
             NOTHING.format('"all"'),
             'ForEach(what: Players, slot: "p", do: ['
             f'Choose(who: Slot("p"), from: [In(Hand), OwnedBy(Slot("p")), {CREATURE}], min: N(0), max: N(1000), slot: "one"), '
-            f'Reveal(what: {ONE}), Note(what: Each([{ALL}, {ONE}]), slot: "all")])',
+            f'Note(what: Each([{ALL}, {ONE}]), slot: "all")])',
+            # Nobody sees what the others reveal before having chosen. [CR 101.4a]
+            f"Reveal(what: {ALL})",
             'ForEach(what: Players, slot: "p", do: [Create(who: Slot("p"), '
             f"count: Count({cards(ALL, 'OwnedBy(Slot(#p#))')}), token: {token(2, 2, 'Green', 'Bear')})])".replace(
                 "#", '"'

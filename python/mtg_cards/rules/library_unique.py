@@ -47,10 +47,10 @@ UNIQUE: Table = {
         [],
         [
             f'Choose(from: [{MINE}], {ANY}, slot: "it")',
-            'Remember(slot: "many", value: Count(Slot("it")))',
             f"Move(what: {IT}, to: Library)",
+            'ThisWay("shuffled")',
             "Shuffle()",
-            'Draw(who: You, count: Stored("many"))',
+            'Draw(who: You, count: Count(Slot("shuffled")))',
         ],
     ),
     "shuffle a card from your hand into your library. If you do, draw two cards at the beginning of the next turn's upkeep": (
@@ -392,7 +392,8 @@ UNIQUE: Table = {
             f'Note(what: Each([{ALL}, {TOP}]), slot: "all")])',
             f'Choose(from: [In(Library), Among({ALL}), {CREATURE}], slot: "one")',
             f"Act(act: Assimilate, what: {ONE})",
-            UNDER.format(ALL),
+            # The chosen one isn't among the others, even if it couldn't enter.
+            UNDER.format(cards(ALL, f"Not(Among({ONE}))")),
         ],
     ),
     "reveal the top thirteen cards of your library. Put a random creature card from among them onto the battlefield. Put the rest "
