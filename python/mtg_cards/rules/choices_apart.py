@@ -38,7 +38,8 @@ APART: dict[str, tuple[str, list[str], list[str]]] = {
         "",
         ["(what: [Player])"],
         [
-            f'Move(what: All([In(Graveyard), OwnedBy(Target(0)), {CREATURE}]), to: Exile, face_down: (), slot: "it")',
+            "Did(act: Pile, who: You)",
+            f'Move(what: All([In(Graveyard), OwnedBy(Target(0)), {CREATURE}]), to: Exile, random: true, face_down: (), slot: "it")',
             'Move(what: Slot("it"), to: Battlefield, under: You, face_down: (manifest: true))',
         ],
     ),

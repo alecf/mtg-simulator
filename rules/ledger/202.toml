@@ -22,9 +22,12 @@ hash = "a0d4f20b463b"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::casting_costs",
+  "crates/engine/src/card.rs::holds",
+  "crates/engine/src/singular.rs::is_paid_by_x",
 ]
 tests = [
   "crates/cards/tests/rules/casting.rs::cards_that_cannot_be_paid_for_are_not_offered",
+  "crates/cards/tests/rules/single_cards.rs::face_down_for_the_mana_that_was_spent",
 ]
 
 ["202.1b"]
@@ -122,7 +125,9 @@ tests = [
 hash = "8bc4a4757680"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/card.rs::you",
+  "crates/engine/src/singular.rs::note_exiled",
   "crates/engine/src/trigger.rs::causes",
   "crates/engine/src/types.rs::mana_value",
   "crates/engine/src/view.rs::mana_value",
@@ -131,6 +136,8 @@ tests = [
   "crates/cards/tests/rules/layer_corners.rs::many_that_count_mana_symbols",
   "crates/cards/tests/rules/layer_corners.rs::many_that_look_into_graveyards",
   "crates/cards/tests/rules/more_ways.rs::how_much_was_cast",
+  "crates/cards/tests/rules/single_cards.rs::mana_values_noted_for_a_permanent",
+  "crates/cards/tests/rules/single_cards.rs::who_changes_the_targets",
   "crates/engine/src/types.rs::mana_value",
 ]
 examples = [

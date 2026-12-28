@@ -89,6 +89,7 @@
                 Create(token: Named(Treasure), count: N(2)),
                 Sacrifice(who: You, what: [This]),
                 Act(act: OpenAttraction),
+                Did(act: ClaimPrize, who: You, what: This),
             ]),
         ])),
     ]),

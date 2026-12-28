@@ -1,0 +1,19 @@
+// Rage Extractor | c1e9ec31
+// despite: PhyrexianCost is a cost with a Phyrexian symbol
+(name: "Rage Extractor", mana_cost: "{4}{R/P}", types: [Artifact], abilities: [Triggered(when: Casts(who: You, what: [PhyrexianCost]), body: (targets: [(what: [AnyTarget])], effects: [Damage(to: Target(0), amount: ManaValue(Triggering))]))])
+
+- with mana or with life
+me: Rage Extractor; Hill Giant
+me hand: Dismember
+cast Dismember -> Hill Giant; opp
+= opp life 17
+
+- not every spell, and only mine
+me: Rage Extractor
+me hand: Shock
+opp hand: Gitaxian Probe
+cast Shock -> opp
+= opp life 18
+to opp main
+opp cast Gitaxian Probe -> me
+= opp life 18

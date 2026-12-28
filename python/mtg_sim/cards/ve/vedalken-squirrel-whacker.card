@@ -1,0 +1,14 @@
+// Vedalken Squirrel-Whacker | 8d87751b
+// despite: ExchangesRoll asks whether to
+(name: "Vedalken Squirrel-Whacker", mana_cost: "{3}{U}", types: [Creature], subtypes: ["Vedalken", "Guest"], power: 0, toughness: 0, abilities: [Replace(would: Enter(), does: [First([RollDice(sides: 6, slot: "first"), RollDice(sides: 6, slot: "second"), Change([Being([Base(power: Stored("first"), toughness: Stored("second"))])])])]), ExchangesRoll(sides: 6)])
+
+- as it enters
+me hand: Vedalken Squirrel-Whacker
+cast Vedalken Squirrel-Whacker
+= Vedalken Squirrel-Whacker 4/3
+
+- another roll
+me hand: Vedalken Squirrel-Whacker; Clowning Around
+cast Vedalken Squirrel-Whacker
+cast Clowning Around -> 3
+= Vedalken Squirrel-Whacker 4/1

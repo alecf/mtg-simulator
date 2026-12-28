@@ -1,0 +1,31 @@
+// Q, Stacking the Deck | ca84c3fd
+// despite: CastPaying lets them cast it or not
+(name: "Q, Stacking the Deck", mana_cost: "{2}{R}{R}", supertypes: [Legendary], types: [Creature], subtypes: ["Q"], power: 4, toughness: 4, abilities: [Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [Shuffle(), ExileUntil(until: [Not(Type(Land))], slot: "it", all: "rest"), Lasting(what: Slot("it"), until: Forever, does: [Gain([Activated(zone: Exile, cost: [Exile(what: [In(Hand), OwnedBy(You)])], only_if: TurnOf(You), body: (effects: [CopyCard(what: This, slot: "c"), CastPaying(what: Slot("c"))]))])])]))])
+
+- a copy for a card
+me hand: Q, Stacking the Deck; Hill Giant; Opt
+me library: Shock
+cast Q, Stacking the Deck
+= me untapped 16
+activate Shock -> Hill Giant; Shock; opp
+= opp life 18
+= me untapped 15
+activate Shock -> Shock; opp
+= opp life 16
+= me hand none
+= me graveyard none
+= me count Shock 0
+
+- not in their turn
+me hand: Q, Stacking the Deck; Hill Giant
+me library: Shock
+cast Q, Stacking the Deck
+= me can activate Shock
+to opp main
+= me cant activate Shock
+
+- shuffled first
+me hand: Q, Stacking the Deck; Hill Giant
+me library: Shock; 60 Opt
+cast Q, Stacking the Deck
+= me can activate Opt

@@ -9,7 +9,7 @@ import pytest
 
 from mtg_playtest.decks import Imported, read
 from mtg_playtest.oracle import Texts
-from mtg_playtest.session import Session, label
+from mtg_playtest.session import Asked, Session, label
 from mtg_playtest.wording import Told, modes
 from mtg_sim import _native
 
@@ -180,3 +180,8 @@ def test_sentences_that_no_ability_fits_exactly_are_found_by_their_words() -> No
     assert set(told["Arcane Adaptation"][1:]) == {chosen[1]}
     assert texts["Aeon Chronicler"].split("\n")[0] in told["Aeon Chronicler"]
     assert told["Iridescent Angel"] == ["Flying", *["Protection from each color"] * 5]
+
+
+def test_one_of_several_opening_hands() -> None:
+    pick = {"Choose": {"Hand": {"from": 1, "to": 3}}}
+    assert label(pick, {}, 0, Asked({}, hand=[0, 1, 2]))["text"] == "Keep a card, a card"

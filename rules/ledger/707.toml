@@ -336,6 +336,7 @@ code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/card.rs::def",
+  "crates/engine/src/card.rs::you",
   "crates/engine/src/card.rs::zero",
   "crates/engine/src/event.rs",
   "crates/engine/src/event.rs::move_object",
@@ -371,6 +372,7 @@ tests = [
   "crates/cards/tests/rules/spells.rs::a_copy_keeps_the_division",
   "crates/cards/tests/rules/spells.rs::a_copy_refers_to_what_was_sacrificed",
   "crates/cards/tests/rules/spells.rs::copying_a_spell",
+  "crates/cards/tests/rules/the_rest.rs::what_x_was_paid_with",
   "crates/cards/tests/rules/triggers.rs::a_copied_linked_ability",
   "crates/cards/tests/rules/unnoticed.rs::a_copy_that_does_not_shuffle",
   "crates/cards/tests/rules/wanted_extra.rs::how_it_was_as_it_was_cast",
@@ -412,9 +414,11 @@ tests = [
 hash = "124cfaebb86f"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/decision.rs",
   "crates/engine/src/resolve.rs",
   "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/resolve.rs::note_new_targets",
 ]
 tests = [
   "crates/cards/tests/rules/copies.rs::fork",

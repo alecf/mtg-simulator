@@ -210,12 +210,16 @@ tests = [
 hash = "7d66915ea53f"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/decision.rs",
   "crates/engine/src/frame.rs::mulligan_penalty",
   "crates/engine/src/frame.rs::step_mulligan",
   "crates/engine/src/frame.rs::step_setup",
 ]
 tests = [
+  "crates/cards/tests/rules/conspiracies.rs::a_number_before_the_first_hand",
+  "crates/cards/tests/rules/conspiracies.rs::lands_from_the_sideboard",
+  "crates/cards/tests/rules/conspiracies.rs::several_hands",
   "crates/cards/tests/rules/leaving_corners.rs::leaving_as_the_game_is_set_up",
   "crates/cards/tests/rules/odds.rs::serum_powder_after_a_mulligan",
   "crates/cards/tests/rules/setup.rs::a_mulligan_gives_a_random_new_hand",

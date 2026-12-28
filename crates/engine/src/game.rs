@@ -569,6 +569,7 @@ impl Game {
                     planar_rolls: 0,
                     stickers: vec![],
                     notes: vec![],
+                    whole_pool: false,
                     mana: vec![],
                     lands_played: 0,
                     mulligans: 0,
@@ -586,6 +587,7 @@ impl Game {
                     hurt: 0,
                     hurt_by: Default::default(),
                     life_lost: 0,
+                    would_draw: None,
                     drawn_in_step: 0,
                     discarded: false,
                     flipped: false,
@@ -825,6 +827,7 @@ impl Game {
         g.forget(&mut rng);
         g.relabel(&Arc::new(table));
         g.guess_names(viewer, &mut rng);
+        g.guess_secrets(viewer, &mut rng);
         g
     }
     /// A sample that keeps a log of what happens in it, for finding out what an answer leads to.

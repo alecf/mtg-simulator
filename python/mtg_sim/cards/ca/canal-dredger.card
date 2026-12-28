@@ -1,2 +1,13 @@
 // Canal Dredger | 1ab0afa6
-needs: a draft: it does something while cards are drafted, or with cards that were drafted
+(name: "Canal Dredger", mana_cost: "{4}", types: [Artifact, Creature], subtypes: ["Construct"], power: 1, toughness: 5, abilities: [Activated(cost: [Tap], body: (targets: [(what: [In(Graveyard), OwnedBy(You)])], effects: [Move(what: Target(0), to: Library, bottom: true)]))])
+
+- a card of mine
+me: Canal Dredger
+me graveyard: Shock; Opt
+me library: 3 Hill Giant
+opp graveyard: Duress
+= activate Canal Dredger targets Shock; Opt
+activate Canal Dredger -> Shock
+= me graveyard Opt
+= me top Hill Giant
+= Canal Dredger tapped
