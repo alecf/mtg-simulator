@@ -17,7 +17,7 @@ tests = [
 hash = "bd19cf9ebc84"
 status = "implemented"
 code = [
-  "crates/engine/src/game.rs::run",
+  "crates/engine/src/game.rs::run_until",
   "crates/engine/src/observe.rs",
   "crates/engine/src/state.rs::default",
 ]

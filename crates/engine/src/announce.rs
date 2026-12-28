@@ -2824,6 +2824,13 @@ impl Game {
                     }
                     return;
                 }
+                // To find out again what could be chosen would take long.
+                if let Some(Choice::Activate { obj, ability }) = self.chosen.take() {
+                    self.answer = None;
+                    self.frames.push(Frame::Pay(f));
+                    let a = self.mana_ability(player, obj, ability);
+                    return self.frames.push(Frame::ManaAbility(a));
+                }
                 let mut options = self.mana_abilities(player);
                 options.push(Choice::Pay);
                 let helpers = self.helpers(player, &f.cost, &f.scope);
@@ -2835,7 +2842,7 @@ impl Game {
                 }
                 let enough =
                     covers(&left, &self.usable(&pool, &f.scope), &helpers) && payable(self);
-                match self.take_choice().map(|i| options[i]) {
+                match self.take_choice() {
                     None => {
                         // Abilities that cost only mana can be activated without end, and may never
                         // be enough. If there are no others, giving up is a choice like any other.
@@ -2852,11 +2859,6 @@ impl Game {
                         self.frames.push(Frame::Pay(f));
                         let kind = Kind::Choose { options, reverses };
                         self.ask(player, Reason::ManaAbilities, kind);
-                    }
-                    Some(Choice::Activate { obj, ability }) => {
-                        self.frames.push(Frame::Pay(f));
-                        let a = self.mana_ability(player, obj, ability);
-                        self.frames.push(Frame::ManaAbility(a));
                     }
                     Some(_) if enough => {
                         f.stage = match f.assisted_by {
@@ -3340,8 +3342,10 @@ impl Game {
         pick: &Pick,
         s: &Scope,
     ) -> Vec<ObjId> {
+        // Most often only one thing will do, whatever else there is.
+        let this = pick.what.contains(&Filter::This);
         // While a card is being cast, it is no longer in the hand.
-        let gone = self.obj(s.source).zone == Zone::Hand && !pick.what.contains(&Filter::This);
+        let gone = self.obj(s.source).zone == Zone::Hand && !this;
         // [CR 702.122d, 702.196b]
         let cants = pick.act.map(|_| self.cants()).unwrap_or_default();
         let barred = |o: ObjId| {
@@ -3351,7 +3355,8 @@ impl Game {
             })
         };
         let ok = |o: &ObjId| {
-            !barred(*o)
+            !(this && *o != s.source)
+                && !barred(*o)
                 && !(gone && *o == s.source)
                 && self.has_qualities(Entity::Object(*o), &pick.what, s)
                 && !self.is_moving(*o)
@@ -4054,6 +4059,9 @@ impl Game {
         kinds.sort();
         kinds.dedup();
         let mut more: Vec<Vec<Mana>> = vec![];
+        if self.delayed.is_empty() && !self.kinds_at_work().meets(Kinds::ADDS_MANA) {
+            return Some(more);
+        }
         for kind in kinds {
             let mut n = 0;
             for (a, s) in self.triggered_by_mana(p, obj, kind) {

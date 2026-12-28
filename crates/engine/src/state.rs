@@ -1602,7 +1602,8 @@ pub struct Game {
     pub(crate) frames: Vec<Frame>,
     pub(crate) pending: Option<Decision>,
     pub(crate) answer: Option<Answer>,
-    /// The action the answer stands for, if it is about what to do with priority.
+    /// The action the answer stands for, if it is about what to do with priority, or which mana
+    /// ability to activate.
     pub(crate) chosen: Option<Choice>,
     /// The batch most recently committed, for the frame that proposed it.
     pub(crate) committed: Vec<Event>,
@@ -1769,6 +1770,10 @@ impl Game {
     }
     pub fn log(&self) -> &[LogEntry] {
         &self.log
+    }
+    /// The same, and it is empty afterwards. A copy of this game keeps its own.
+    pub fn take_log(&mut self) -> crate::Shared<LogEntry> {
+        std::mem::take(&mut self.log)
     }
     /// Decisions made so far, automatic ones included.
     pub fn decisions(&self) -> u64 {
