@@ -1,0 +1,49 @@
+// Bounty of the Hunt | 05d88401
+// untested: three counters can't be divided among more than three
+(name: "Bounty of the Hunt", mana_cost: "{3}{G}{G}", types: [Instant], abilities: [AlternativeCost(cost: [Exile(what: [In(Hand), OwnedBy(You), Color(Green)])]), Spell(targets: [(what: [Type(Creature)], min: N(1), max: N(3), divide: N(3))], effects: [PutCounters(kind: "+1/+1", count: Divided, on: Target(0)), ThisWay("those"), Delayed(ability: (when: Step(step: Cleanup, whose: Players), body: (effects: [ForEach(what: Slot("those"), slot: "it", do: [RemoveCounters(kind: "+1/+1", from: Slot("it"), count: AmountFor("those", Slot("it")))])])))])])
+
+- all three on one, until the turn ends
+me hand: Bounty of the Hunt
+me: Hill Giant (+1/+1 1)
+cast Bounty of the Hunt -> Hill Giant
+= me untapped 15
+= Hill Giant 7/7
+to end
+= Hill Giant 7/7
+to opp main
+= Hill Giant 4/4
+
+- divided
+me hand: Bounty of the Hunt
+me: Hill Giant; Memnite
+opp: Grizzly Bears
+cast Bounty of the Hunt -> Hill Giant; Memnite; Grizzly Bears
+= Hill Giant 4/4
+= Memnite 2/2
+= Grizzly Bears 3/3
+to opp main
+= Hill Giant 3/3
+= Memnite 1/1
+= Grizzly Bears 2/2
+
+- for a green card
+me hand: Bounty of the Hunt; Craw Wurm; Shock
+me: Hill Giant
+me lands: none
+cast Bounty of the Hunt -> Hill Giant
+= me exile Craw Wurm
+= Hill Giant 6/6
+
+- only a green card
+me hand: Bounty of the Hunt; Shock
+me: Hill Giant
+me lands: none
+= me cant cast Bounty of the Hunt
+
+- only as many as were put there
+me hand: Bounty of the Hunt
+me: Hill Giant; Hardened Scales
+cast Bounty of the Hunt -> Hill Giant
+= Hill Giant 7/7
+to opp main
+= Hill Giant 3/3

@@ -155,15 +155,14 @@ impl Game {
         let mana = || Cost::Mana(ManaCost(vec![ManaSymbol::Generic(n)]));
         if n == 0 { vec![] } else { vec![mana()] }
     }
-    /// What this player rolls. [CR 901.3a]
-    pub(crate) fn planar_roll(&mut self, player: PlayerId, special: bool) -> Event {
-        let face = match self.rng.below(6) {
+    /// What comes up on a planar die. [CR 901.3a]
+    pub(crate) fn planar_face(&mut self) -> PlanarFace {
+        match self.rng.below(6) {
             0 => PlanarFace::Planeswalker,
             1 => PlanarFace::Chaos,
             _ if self.working(&[Has::BlankIsChaos]).next().is_some() => PlanarFace::Chaos,
             _ => PlanarFace::Blank,
-        };
-        Event::PlanarDie { player, face, special }
+        }
     }
     /// Chaos ensues if that symbol was rolled. For the other one there is an ability in `rules.ron`.
     /// [CR 311.7, 901.9a, 901.9b]

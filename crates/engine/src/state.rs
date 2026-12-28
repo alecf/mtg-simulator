@@ -264,6 +264,9 @@ pub struct Announced {
     pub for_life: u32,
     /// Mana spent on it.
     pub spent: Vec<Mana>,
+    /// What of that was spent on X, if the spell says what can be.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub on_x: Vec<ManaType>,
     /// Information the ability was created with.
     pub cause: Option<Cause>,
     pub slots: Slots,
@@ -281,6 +284,9 @@ pub struct Receipt {
     /// How much of that another player spent. [CR 702.132a]
     #[serde(default)]
     pub helped: u32,
+    /// The mana spent on X, if it could only be of some types.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub on_x: Vec<ManaType>,
     /// Objects used, by the name the cost gives them. [CR 608.2k]
     pub slots: Slots,
     /// Words chosen as a part of the cost.
@@ -510,6 +516,9 @@ pub struct Object {
     pub protector: Option<PlayerId>,
     /// [CR 120.6]
     pub damage: u32,
+    /// How much of that each source dealt. [CR 120.6]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) marked: Vec<(ObjId, u32)>,
     /// It has dealt damage since it came to where it is.
     #[serde(default, skip_serializing_if = "crate::card::is_false")]
     pub(crate) harmed: bool,
@@ -526,6 +535,12 @@ pub struct Object {
     /// The same for colorless mana as though it were of any color.
     #[serde(default, skip_serializing_if = "crate::card::is_false")]
     pub(crate) colorless_as_any: bool,
+    /// The same for mana from snow sources.
+    #[serde(default, skip_serializing_if = "crate::card::is_false")]
+    pub(crate) snow_as_any: bool,
+    /// It is in the command zone until the end of the turn. See `Effect::Emblem`.
+    #[serde(default, skip_serializing_if = "crate::card::is_false")]
+    pub(crate) this_turn: bool,
     /// A source with deathtouch has dealt damage to it since the last check of
     /// state-based actions. [CR 702.2b]
     pub(crate) touched: bool,
@@ -684,11 +699,14 @@ impl Object {
             set_aside: None,
             protector: None,
             damage: 0,
+            marked: vec![],
             harmed: false,
             fought: false,
             has_hurt: vec![],
             any_mana: None,
             colorless_as_any: false,
+            snow_as_any: false,
+            this_turn: false,
             touched: false,
             counters: Counters::new(),
             stamps: vec![],
@@ -723,6 +741,11 @@ impl Object {
 }
 
 impl Object {
+    /// Take away the damage that is marked on it. [CR 120.6, 514.2]
+    pub(crate) fn unmark(&mut self) {
+        self.damage = 0;
+        self.marked.clear();
+    }
     /// Whether abilities that work in `zone` do now. Those of dungeons and of what somebody
     /// controls in the command zone work there: emblems, planes, vanguards, schemes, conspiracies.
     /// [CR 113.6, 113.6p, 114.4, 309.4c, 311.4, 313.4, 314.4, 315.5, 901.7, 902.7, 904.8]
@@ -1124,6 +1147,10 @@ pub struct Player {
     /// What they noted while they drafted, which everybody may look at. [CR 905.2b]
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub notes: Vec<crate::drafts::DraftNote>,
+    /// None of their cards were anywhere but in their library or the command zone as the game
+    /// started. See `Condition::WholePool`.
+    #[serde(default, skip_serializing_if = "crate::card::is_false")]
+    pub(crate) whole_pool: bool,
     /// Tried to draw from an empty library since the last SBA check. [CR 704.5b]
     pub(crate) drew_from_empty: bool,
     pub lost: Option<LossReason>,
@@ -1224,6 +1251,9 @@ pub struct Turn {
     pub(crate) active_before: Option<PlayerId>,
     /// Who cast each of the spells of the turn before this one.
     pub(crate) cast_before: Vec<PlayerId>,
+    /// The colors of the spell most recently cast this turn, as it was then.
+    #[serde(default)]
+    pub(crate) last_colors: ColorSet,
     /// Who was the monarch, and so on, as this turn began.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub(crate) titles_before: BTreeMap<Title, PlayerId>,
@@ -1348,6 +1378,7 @@ impl Turn {
             step: Step::Untap,
             active_before: None,
             cast_before: vec![],
+            last_colors: ColorSet::default(),
             regular: player,
             extra: vec![],
             queue: VecDeque::new(),

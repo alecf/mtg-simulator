@@ -1,0 +1,20 @@
+// Errantry | c68e2e42
+// parts: 2
+(name: "Errantry", mana_cost: "{1}{R}", types: [Enchantment], subtypes: ["Aura"], abilities: [Enchant([Type(Creature)]), Static(what: [Among(Host(This))], does: [Boost(power: N(3))]), Cant(what: AttackBeside([Among(Host(This))]))])
+
+- alone
+me: Hill Giant; Errantry (on Hill Giant); Grizzly Bears
+= Hill Giant 6/3
+= Grizzly Bears 2/2
+attack Hill Giant
+= opp life 14
+
+- others can attack without it
+me: Hill Giant; Errantry (on Hill Giant); Grizzly Bears; Elvish Mystic
+attack Grizzly Bears; Elvish Mystic
+= opp life 17
+
+- it must attack, and so must another: only one of them can
+me: Juggernaut; Errantry (on Juggernaut); Berserkers of Blood Ridge
+attack Juggernaut
+= opp life 12

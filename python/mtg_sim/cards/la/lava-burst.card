@@ -1,0 +1,35 @@
+// Lava Burst | 9a1afb6e
+// parts: 3
+// despite: no damage of it can go anywhere else, so there is no other to describe
+(name: "Lava Burst", mana_cost: "{X}{R}", types: [Sorcery], abilities: [Cant(what: PreventDamage(by: [This], to: [Type(Creature)]), zone: Stack), Cant(what: RedirectDamageFrom(by: [This], to: [Type(Creature)]), zone: Stack), Spell(targets: [(what: [AnyTarget])], effects: [Damage(to: Target(0), amount: X)])])
+
+- to a creature, whatever would prevent it
+me hand: Lava Burst
+opp: Hill Giant
+opp hand: Safe Passage
+cast Lava Burst -> 3; Hill Giant ...
+opp cast Safe Passage
+resolve
+= opp graveyard has Hill Giant
+
+- to a player it can be prevented
+me hand: Lava Burst
+opp hand: Safe Passage
+cast Lava Burst -> 3; opp ...
+opp cast Safe Passage
+resolve
+= opp life 20
+
+- it can't be dealt to another instead
+me hand: Lava Burst
+opp: Hill Giant; Ancient Adamantoise
+cast Lava Burst -> 2; Hill Giant
+= Hill Giant damage 2
+= Ancient Adamantoise damage 0
+
+- to a player it can
+me hand: Lava Burst
+opp: Ancient Adamantoise
+cast Lava Burst -> 2; opp
+= opp life 20
+= Ancient Adamantoise damage 2

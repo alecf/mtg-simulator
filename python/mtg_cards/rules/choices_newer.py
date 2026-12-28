@@ -419,7 +419,7 @@ LINES: dict[str, list[str]] = {
     "Whenever you and/or at least one permanent you control becomes the target of a spell or ability an opponent controls, ~ deals 2 "
     "damage to that player.": [
         triggered(
-            f"Targeted(what: [OneOf([AllOf([Player, Among(You)]), {MINE}])], by: [ControlledBy(Opponents)])",
+            f"Targeted(what: [OneOf([AllOf([Player, Among(You)]), AllOf([In(Battlefield), {MINE}])])], by: [ControlledBy(Opponents)])",
             "Damage(to: Controller(TriggeringOther), amount: N(2))",
             more="together: true, ",
         )

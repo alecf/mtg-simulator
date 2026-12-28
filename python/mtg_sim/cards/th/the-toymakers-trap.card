@@ -1,2 +1,48 @@
 // The Toymaker's Trap | 593f60ce
-needs: a secret number that this permanent hasn't chosen before, and an opponent who guesses it
+(name: "The Toymaker's Trap", mana_cost: "{2}{B}", types: [Enchantment], abilities: [Triggered(when: Step(step: Upkeep, whose: You), body: (effects: [ChooseWord(secret: true, from: Fresh(["1", "2", "3", "4", "5"]), slot: "mine"), If(cond: Is(You, [OneOf([ChoseWord("mine", "1"), ChoseWord("mine", "2"), ChoseWord("mine", "3"), ChoseWord("mine", "4"), ChoseWord("mine", "5")])]), then: [Choose(from: [Opponent], slot: "foe"), ChooseWord(who: Slot("foe"), from: Named(["1", "2", "3", "4", "5"]), slot: "guess"), If(cond: Is(You, [ChoseWord("mine", "1")]), then: [Remember(slot: "1", value: N(1)), Link("1"), Remember(slot: "chosen", value: Stored("1"))]), If(cond: Is(You, [ChoseWord("mine", "2")]), then: [Remember(slot: "2", value: N(2)), Link("2"), Remember(slot: "chosen", value: Stored("2"))]), If(cond: Is(You, [ChoseWord("mine", "3")]), then: [Remember(slot: "3", value: N(3)), Link("3"), Remember(slot: "chosen", value: Stored("3"))]), If(cond: Is(You, [ChoseWord("mine", "4")]), then: [Remember(slot: "4", value: N(4)), Link("4"), Remember(slot: "chosen", value: Stored("4"))]), If(cond: Is(You, [ChoseWord("mine", "5")]), then: [Remember(slot: "5", value: N(5)), Link("5"), Remember(slot: "chosen", value: Stored("5"))]), If(cond: Chose("guess", "1"), then: [Remember(slot: "guessed", value: N(1))]), If(cond: Chose("guess", "2"), then: [Remember(slot: "guessed", value: N(2))]), If(cond: Chose("guess", "3"), then: [Remember(slot: "guessed", value: N(3))]), If(cond: Chose("guess", "4"), then: [Remember(slot: "guessed", value: N(4))]), If(cond: Chose("guess", "5"), then: [Remember(slot: "guessed", value: N(5))]), If(cond: Compare(Stored("guessed"), Eq, Stored("chosen")), then: [Sacrifice(who: You, what: [This])], or_else: [LoseLife(who: Slot("foe"), amount: Stored("guessed")), Draw(who: You)])])]))])
+
+- every number once, and always a wrong guess
+me: The Toymaker's Trap
+me library: 20 Shock
+start: opp main
+to my main -> 1; 2
+= opp life 18
+= me hand 2 Shock
+to opp main
+to my main -> 2; 3
+= opp life 15
+to opp main
+to my main -> 3; 4
+= opp life 11
+to opp main
+to my main -> 4; 5
+= opp life 6
+to opp main
+to my main -> 1
+= opp life 5
+to opp main
+to my main
+= opp life 5
+= me board The Toymaker's Trap
+
+- right the first time
+me: The Toymaker's Trap
+start: opp main
+to my main -> 1; 1
+= opp life 20
+= me graveyard The Toymaker's Trap
+= me hand Wastes
+
+- the others
+me: 4 The Toymaker's Trap
+start: opp main
+to my main -> 2; 2; 3; 3; 4; 4; 5; 5
+= me graveyard 4 The Toymaker's Trap
+
+- a number that has been chosen
+me: The Toymaker's Trap
+start: opp main
+to my main -> 1; 2
+to opp main
+to my main -> 2; 1
+= me board The Toymaker's Trap

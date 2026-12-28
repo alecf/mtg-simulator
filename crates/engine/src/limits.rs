@@ -315,8 +315,10 @@ impl Game {
         };
         let mut out = vec![];
         for ((bar, cant), word) in all {
-            let Cant::BeTargeted { what, from: by, of, abilities } = cant else { continue };
-            if *abilities && s.this.is_none() {
+            let Cant::BeTargeted { what, from: by, of, abilities, not_triggered } = cant else {
+                continue;
+            };
+            if *abilities && s.this.is_none() || *not_triggered && s.triggered {
                 continue;
             }
             if !of.as_ref().is_none_or(|r| self.ref_players(r, &bar).contains(&s.you))
@@ -663,6 +665,19 @@ impl Game {
                 if m.colorless_as_any && self.lets_play(&w, m, p, card))
         })
     }
+    /// The same for mana from snow sources. [CR 609.4b]
+    pub(crate) fn allows_snow(&self, p: PlayerId, card: ObjId) -> bool {
+        self.may_play_from(p).any(|w| {
+            let Ability::MayPlayFrom { from, what, whose, snow_as_any: true, .. } = w.ability
+            else {
+                return false;
+            };
+            let there = self.obj(card);
+            there.zone == *from
+                && self.is_one_of(p, there, whose, &w.scope())
+                && self.has_qualities(card.into(), what, &w.scope())
+        })
+    }
     /// "You may activate [equip] abilities any time you could cast an instant." [CR 602.5d]
     pub(crate) fn as_though_flash(&self, s: &Scope) -> bool {
         self.working(&[Has::AsThoughFlash]).any(|w| match w.ability {
@@ -899,10 +914,12 @@ impl Game {
                 {
                     false
                 }
-                Ability::Companion { each, is, .. } => self.player(p).library.iter().all(|c| {
-                    !self.has_qualities((*c).into(), each, &s)
-                        || self.has_qualities((*c).into(), is, &s)
-                }),
+                Ability::Companion { each, is, together, .. } => {
+                    let deck = self.player(p).library.iter().map(|c| Entity::from(*c));
+                    let those: Vec<_> = deck.filter(|c| self.has_qualities(*c, each, &s)).collect();
+                    those.iter().all(|c| self.has_qualities(*c, is, &s))
+                        && self.go_together(&those, together, &s)
+                }
                 _ => false,
             })
         };
@@ -958,11 +975,14 @@ impl Game {
                 (Zone::Library, cards) => &cards[cards.len().saturating_sub(1)..],
                 (_, cards) => cards,
             };
+            // All of exile is one zone, whoever owns the cards. [CR 400.1]
+            let owns =
+                |q: PlayerId| move |c: &&ObjId| *from != Zone::Exile || self.obj(**c).owner == q;
             let mut cards: Vec<ObjId> = match whose {
                 Ref::You => of(*from, p).to_vec(),
                 _ => {
                     let all = self.ref_players(whose, &s).into_iter();
-                    all.flat_map(|q| of(*from, q)).copied().collect()
+                    all.flat_map(|q| of(*from, q).iter().filter(owns(q))).copied().collect()
                 }
             };
             cards.extend(or_from.iter().flat_map(|z| of(*z, p)));

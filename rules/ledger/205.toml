@@ -70,6 +70,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/card_parts.rs::the_card_types",
+  "crates/cards/tests/rules/later_keywords.rs::a_companion_of_cards_that_go_together",
   "crates/cards/tests/rules/library_costs.rs::three_card_types_among_them",
   "crates/cards/tests/rules/wanted_too.rs::protection_from_a_card_type",
 ]

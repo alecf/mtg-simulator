@@ -697,7 +697,7 @@ LEFT: Table = {
             'Remember(slot: "turn", value: TurnsTaken(You))',
             "Delayed(ability: (when: Step(step: End, whose: You), "
             'provided: Compare(TurnsTaken(You), Gt, Stored("turn")), '
-            f"body: (effects: [Sacrifice(who: You, what: [Among({MADE})])])))",
+            f"body: (effects: [Sacrifice(who: You, what: [Among({MADE})], count: N(1000))])))",
         ],
     ),
 }
@@ -1132,7 +1132,7 @@ MORE_LINES: dict[str, tuple[str, list[str]]] = {
         [
             'Activated(cost: [Mana("{2}{R}"), Exile(what: [This])], zone: Graveyard, sorcery_speed: true, '
             'body: (effects: [Create(token: CopyOf(of: This), slot: "made"), '
-            + next_end(f"Sacrifice(who: You, what: [Among({MADE})])")
+            + next_end(f"Sacrifice(who: You, what: [Among({MADE})], count: N(1000))")
             + "]))"
         ],
     ),

@@ -1,0 +1,47 @@
+// Contractual Safeguard | 9873c0ab
+(name: "Contractual Safeguard", mana_cost: "{2}{W}", types: [Instant], abilities: [Spell(effects: [If(cond: AllOf([WasCast(You), TurnOf(You), AnyOf([During(PrecombatMain), During(PostcombatMain)])]), then: [Choose(from: [Type(Creature), ControlledBy(You)], slot: "s"), PutCounters(kind: "shield", on: Slot("s"))]), Choose(from: [Type(Creature), ControlledBy(You), HasCounter(None)], slot: "c"), ChooseWord(from: CountersOn(Slot("c")), slot: "kind"), PutCounters(kind: "=kind", on: All([Type(Creature), ControlledBy(You), Not(Among(Slot("c")))]))])])
+
+- in my main phase
+me hand: Contractual Safeguard
+me: Hill Giant; Grizzly Bears; Mind Stone (charge 1)
+opp: Elvish Mystic
+cast Contractual Safeguard -> Hill Giant
+= Hill Giant shield 1
+= Grizzly Bears shield 1
+= Elvish Mystic shield 0
+= Mind Stone shield 0
+
+- in the second main phase
+me hand: Contractual Safeguard
+me: Hill Giant
+start: main2
+cast Contractual Safeguard
+= Hill Giant shield 1
+
+- in another step
+me hand: Contractual Safeguard
+me: Hill Giant (+1/+1 2); Grizzly Bears
+opp: Elvish Mystic (flying 1)
+start: upkeep
+cast Contractual Safeguard
+= Hill Giant shield 0
+= Grizzly Bears shield 0
+= Hill Giant +1/+1 2
+= Grizzly Bears +1/+1 1
+
+- in their main phase
+me hand: Contractual Safeguard
+me: Hill Giant (+1/+1 2); Grizzly Bears
+start: opp main
+cast Contractual Safeguard
+= Hill Giant shield 0
+= Grizzly Bears +1/+1 1
+
+- any kind that is there
+me hand: Contractual Safeguard
+me: Hill Giant (+1/+1 1) (flying 1); Grizzly Bears
+start: opp upkeep
+cast Contractual Safeguard -> flying
+= Grizzly Bears flying 1
+= Grizzly Bears +1/+1 0
+= Hill Giant flying 1

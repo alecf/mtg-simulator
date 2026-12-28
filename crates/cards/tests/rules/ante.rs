@@ -459,3 +459,86 @@ fn words_noted_in_a_draft() {
     s.answer(Answer::YesNo(true)).select(&["Memnite"]);
     assert_eq!(s.names(A, Zone::Hand), ["Memnite"]);
 }
+// Cards with abilities for the draft can have others for the game, which use what was noted.
+// [CR 905.2, 905.2b]
+#[test]
+fn what_drafted_cards_remember() {
+    let power = |s: &Play, name: &str| s.game.chars(s.permanent(name)).power.unwrap();
+    // The highest number, or the only one.
+    let s = Scenario::new()
+        .notes(A, "Custodi Peacekeeper", "2; 3")
+        .battlefield(A, "Custodi Peacekeeper");
+    let s = s.battlefield(A, "Plains").battlefield(B, "Hill Giant; Craw Wurm; Memnite");
+    let mut s = s.start(A, PrecombatMain);
+    s.activate("Custodi Peacekeeper").expects(A, Reason::Targets);
+    let mut names = s.candidates();
+    names.sort();
+    assert_eq!(names, ["Custodi Peacekeeper", "Hill Giant", "Memnite"]);
+    let s = Scenario::new().notes(A, "Pyretic Hunter", "4; 6").notes(A, "Cogwork Grinder", "3");
+    let s = s.hand(A, "Pyretic Hunter; Cogwork Grinder").battlefield(A, "11 Mountain");
+    let mut s = s.start(A, PrecombatMain);
+    s.cast_and_resolve(A, "Pyretic Hunter").cast_and_resolve(A, "Cogwork Grinder");
+    assert_eq!((power(&s, "Pyretic Hunter"), power(&s, "Cogwork Grinder")), (6, 3));
+    // Without a correct guess nothing triggers.
+    for (notes, cards) in [("1", 1), ("0", 0)] {
+        let s = Scenario::new().notes(A, "Spire Phantasm", notes).library(A, "3 Memnite");
+        let s = s.hand(A, "Spire Phantasm").battlefield(A, "4 Island");
+        let mut s = s.start(A, PrecombatMain);
+        s.cast_and_resolve(A, "Spire Phantasm");
+        assert_eq!(s.stack().len(), cards);
+        if cards > 0 {
+            s.resolve();
+        }
+        assert_eq!(s.names(A, Zone::Hand).len(), cards);
+    }
+    // Colors.
+    let s = Scenario::new().notes(A, "Paliano, the High City", "Red; Green; Black");
+    let mut s = s.battlefield(A, "Paliano, the High City").start(A, PrecombatMain);
+    s.activate("Paliano, the High City");
+    assert_eq!(s.options().len(), 3);
+    s.choose(Choice::Mana(mtg_engine::types::ManaType::Green));
+    assert_eq!(s.mana(A), [mtg_engine::types::ManaType::Green]);
+    // Only the keywords that were noted.
+    use mtg_engine::card::Keyword;
+    let s = Scenario::new().notes(A, "Animus of Predation", "flying; first strike");
+    let s = s.notes(B, "Animus of Predation", "haste").battlefield(A, "Animus of Predation");
+    let s = s.start(A, PrecombatMain);
+    let c = s.game.chars(s.permanent("Animus of Predation"));
+    assert!(c.has(Keyword::Flying) && c.has(Keyword::FirstStrike) && !c.has(Keyword::Haste));
+    assert!(!c.has(Keyword::Reach));
+}
+// One of the players that were noted, if it can. [CR 508.1d, 905.2b]
+#[test]
+fn a_player_noted_in_a_draft() {
+    let s = Scenario::of(4).notes(A, "Cogwork Tracker", "C; D").battlefield(A, "Cogwork Tracker");
+    let mut s = s.start(A, DeclareAttackers);
+    let tracker = Entity::Object(s.permanent("Cogwork Tracker")).object().unwrap();
+    s.refuses(Answer::Attack(vec![]));
+    s.refuses(Answer::Attack(vec![(tracker, B.into())]));
+    s.answer(Answer::Attack(vec![(tracker, D.into())]));
+}
+// In the hand, in the library, or in both. The library is shuffled only if it was searched.
+// [CR 701.23, 905.2b]
+#[test]
+fn a_name_from_hand_or_library() {
+    let start = || {
+        let s = Scenario::new().notes(A, "Aether Searcher", "Memnite; Hill Giant");
+        let s = s.library(A, "Hill Giant; Forest; Island").battlefield(A, "7 Wastes");
+        let mut s = s.hand(A, "Aether Searcher; Memnite; Craw Wurm").start(A, PrecombatMain);
+        s.cast_and_resolve(A, "Aether Searcher").pass().pass();
+        s.answer(Answer::YesNo(true));
+        s
+    };
+    let mut s = start();
+    s.word(A, "hand and library").expects(A, Reason::Search);
+    let mut names = s.candidates();
+    names.sort();
+    assert_eq!(names, ["Hill Giant", "Memnite"]);
+    s.select(&["Hill Giant"]).select(&["Hill Giant"]).resolve();
+    assert_eq!(s.names(A, Zone::Battlefield).len(), 7 + 2);
+    let mut s = start();
+    s.word(A, "hand").expects(A, Reason::Search);
+    assert_eq!(s.candidates(), ["Memnite"]);
+    s.select(&["Memnite"]).select(&["Memnite"]).resolve();
+    assert_eq!(s.names(A, Zone::Library), ["Island", "Forest", "Hill Giant"]);
+}

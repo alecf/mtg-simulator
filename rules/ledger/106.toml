@@ -73,6 +73,7 @@ tests = [
   "crates/cards/tests/rules/gaps.rs::mana_that_stays",
   "crates/cards/tests/rules/last_words_four.rs::unspent_mana_burns",
   "crates/cards/tests/rules/newest_keywords.rs::firebending",
+  "crates/cards/tests/rules/the_rest.rs::white_whatever_is_added",
   "crates/cards/tests/rules/turns.rs::both_mana_pools_empty",
   "crates/cards/tests/rules/turns.rs::unspent_mana_empties_after_a_main_phase",
   "crates/cards/tests/rules/turns.rs::unspent_mana_empties_between_steps",
@@ -281,6 +282,7 @@ tests = [
 hash = "d72eb21d0ba3"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::add_instead",
   "crates/engine/src/announce.rs::means_among",
   "crates/engine/src/announce.rs::times_as_much",
   "crates/engine/src/card.rs::def",
@@ -297,6 +299,7 @@ tests = [
   "crates/cards/tests/rules/making.rs::mana_of_another_type",
   "crates/cards/tests/rules/making.rs::only_tapping_for_mana",
   "crates/cards/tests/rules/making.rs::twice_as_much_mana",
+  "crates/cards/tests/rules/the_rest.rs::colorless_instead_of_white",
   "crates/cards/tests/rules/unnoticed.rs::two_mana_at_once_are_replaced",
 ]
 
