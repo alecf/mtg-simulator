@@ -248,3 +248,32 @@ fn a_player_as_a_host() {
     s.answer(Answer::Select(vec![C.into()]));
     assert_eq!(s.game.object(s.permanent("Hex")).unwrap().attached, Some(C.into()));
 }
+
+// Mana that can't pay for generic mana costs has to pay for the colors, if the rest would be left with
+// nothing else: other mana isn't offered for them then, as nobody could go on. [CR 107.4b, 601.2h]
+#[test]
+fn colors_are_left_for_mana_that_pays_only_for_them() {
+    let cards = r#"[
+      (name: "Elk", types: [Creature], power: 1, toughness: 1, abilities: [
+        Activated(cost: [Tap], body: (effects: [
+          AddManaOf(choices: These([Black]), only: [NotGeneric])]))]),
+      (name: "Shade", mana_cost: "{1}{B}", types: [Creature], power: 2, toughness: 2),
+    ]"#;
+    for (field, ways) in [("Elk; Swamp", 1), ("Elk; Swamp; Mountain", 2)] {
+        let s = Scenario::new().define(cards).battlefield(A, field).hand(A, "Shade");
+        let mut s = s.start(A, PrecombatMain);
+        for name in field.split("; ") {
+            s.activate(name);
+        }
+        s.begin_cast(A, "Shade").choose(Choice::Pay).expects(A, Reason::SpendMana);
+        assert_eq!(s.options().len(), ways, "{field}");
+        // Whatever they take first, the rest can be paid for.
+        s.choose(*s.options().last().unwrap());
+        while s.decision().reason == Reason::SpendMana {
+            assert!(!s.options().is_empty(), "{field}");
+            s.answer(Answer::Choose(0));
+        }
+        s.resolve();
+        s.permanent("Shade");
+    }
+}
