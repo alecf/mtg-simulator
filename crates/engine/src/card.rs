@@ -5250,9 +5250,7 @@ impl Body {
             | Effect::Move { to: Zone::Library, .. } => true,
             Effect::Move { what, .. }
             | Effect::ExileUntilLeaves { what, .. }
-            | Effect::ExileUntilMonarch { what, .. } => {
-                what.is_in_library()
-            }
+            | Effect::ExileUntilMonarch { what, .. } => what.is_in_library(),
             Effect::Choose { from, .. } => from.contains(&Filter::In(Zone::Library)),
             _ => false,
         };

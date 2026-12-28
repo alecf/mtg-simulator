@@ -201,8 +201,8 @@ impl Game {
         turn.is_some_and(|(_, past)| {
             past.iter().any(|then| {
                 let by = |id: ObjId| {
-                    let as_it_was = then.objects.iter().find(|o| o.id == id);
-                    as_it_was.map_or(self.obj(id).controller, |o| o.controller)
+                    let as_it_was = then.objects.iter().find(|o| o.id == id).map(|o| &**o);
+                    as_it_was.or_else(|| self.object(id)).and_then(|o| o.controller)
                 };
                 then.events.iter().any(|e| match e {
                     Event::Attack { attackers, .. } => attackers.iter().any(|(id, at)| {
