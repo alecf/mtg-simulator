@@ -160,6 +160,8 @@ tests = [
   "crates/cards/tests/rules/mode_keywords.rs::overload_without_any_target",
   "crates/cards/tests/rules/newest_keywords.rs::cruel_alliance",
   "crates/cards/tests/rules/rare_keywords.rs::nothing_to_bestow_it_on",
+  "crates/cards/tests/rules/reviewed.rs::nothing_to_choose_at_random",
+  "crates/cards/tests/rules/reviewed.rs::targets_that_have_to_match",
   "crates/cards/tests/rules/second_look.rs::a_flagbearer_must_be_chosen",
   "crates/cards/tests/rules/second_look.rs::a_trigger_and_a_flagbearer",
   "crates/cards/tests/rules/second_look.rs::no_target_although_there_is_a_flagbearer",
@@ -582,6 +584,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/corners.rs::a_target_that_depends_on_another",
+  "crates/cards/tests/rules/reviewed.rs::targets_that_have_to_match",
   "crates/cards/tests/rules/totals.rs::cheaper_for_some_targets",
   "crates/engine/src/card.rs::targets_that_depend_on_other_targets",
 ]

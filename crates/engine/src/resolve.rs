@@ -4,6 +4,7 @@
 use crate::{
     actions::{Act, Block, Group},
     announce::{Permit, targets_of_each, uses_x, ways},
+    bounds::{Capped, add_capped},
     card::{
         Ability, After, Ballot, Body, Caused, Change, Chosen, Cost, Effect, Effects, Extra,
         InCombat, Keyword, Modify, Number, PutFaceDown, Ref, Slot, Triggered, Under, Until, Value,
@@ -19,6 +20,7 @@ use crate::{
     frame::Frame,
     kinds::Has,
     replace::{PLACED_AT_BOTTOM, PLACED_ON_TOP, REGENERATE},
+    rng::Rng,
     state::*,
     stickers::{self, Sticking},
     teams::TeamOrder,
@@ -533,7 +535,8 @@ impl Game {
                     _ => 0,
                 });
                 // Besides what was dealt to others instead.
-                *f.scope.numbers.entry(slot).or_default() += all.sum::<i32>();
+                let so_far = f.scope.numbers.entry(slot).or_default();
+                *so_far = so_far.saturating_add(all.capped_sum());
             }
             Doing::Total(slot) => {
                 let all = self.committed.iter().map(|e| match e {
@@ -541,7 +544,7 @@ impl Game {
                     Event::PutCounters { count, .. } => *count as i32,
                     _ => 0,
                 });
-                f.scope.numbers.insert(slot, all.sum());
+                f.scope.numbers.insert(slot, all.capped_sum());
             }
             Doing::CountDamage(total, whom) => {
                 let dealt = self.committed.iter().filter_map(|e| match e {
@@ -549,7 +552,7 @@ impl Game {
                     _ => None,
                 });
                 let (whom_all, all): (Vec<_>, Vec<_>) = dealt.unzip();
-                f.scope.numbers.insert(total, all.into_iter().sum());
+                f.scope.numbers.insert(total, all.into_iter().capped_sum());
                 f.scope.slots.extend(whom.map(|slot| (slot, whom_all)));
             }
             Doing::Dealt(slot) => {
@@ -700,6 +703,51 @@ impl Game {
         f.scope.slots.insert(each.slot.clone(), vec![next]);
         block.next = 0;
         self.frames.push(Frame::Run(f));
+    }
+
+    /// Other choices for what the others have chosen secretly so far: `viewer` doesn't know them.
+    /// Votes are cast again, after those that are missing. [CR 101.4]
+    pub(crate) fn guess_secrets(&mut self, viewer: PlayerId, rng: &mut Rng) {
+        let others: Vec<_> = self.apnap().filter(|p| *p != viewer).collect();
+        for i in 0..self.frames.len() {
+            let Frame::Run(f) = &self.frames[i] else { continue };
+            // Whoever asks has set the position back.
+            let at = f.blocks.last().map(|b| (b.effects.clone(), b.next));
+            let Some((effects, next)) = at else { continue };
+            let most = match effects.get(next) {
+                Some(Effect::ChooseNumber { max, secret: true, .. }) => self.count(max, &f.scope),
+                _ => 0,
+            };
+            // [CR 801.10]
+            let (you, source) = (f.scope.you, f.scope.source);
+            let near = others.iter().copied().filter(|p| self.reaches(you, source, (*p).into()));
+            let near: Vec<PlayerId> = near.collect();
+            let Frame::Run(f) = &mut self.frames[i] else { continue };
+            match (effects.get(next), &mut f.doing) {
+                (Some(Effect::ChooseNumber { min, secret: true, slot, .. }), _) => {
+                    let min = (*min as usize).min(most);
+                    for p in &others {
+                        if let Some(n) = f.scope.numbers.get_mut(&own_choice(slot, *p)) {
+                            *n = (min + rng.below(most - min + 1)) as i32;
+                        }
+                    }
+                }
+                (Some(Effect::ChooseWord { from: Words::Named(v), secret: true, slot, .. }), _) => {
+                    for p in &others {
+                        if let Some(word) = f.scope.words.get_mut(&own_choice(slot, *p)) {
+                            *word = Chosen::Named(v[rng.below(v.len())].clone());
+                        }
+                    }
+                }
+                (Some(Effect::Vote(Ballot::Secret(_))), Doing::Voting(left, votes)) => {
+                    // Also those who seem to have voted for nothing.
+                    let again: Vec<_> = near.iter().filter(|p| !left.contains(p)).collect();
+                    left.extend(again);
+                    votes.retain(|(p, _)| *p == viewer);
+                }
+                _ => {}
+            }
+        }
     }
 
     /// Carry out one instruction. It has already been counted as done, so going on
@@ -1085,7 +1133,7 @@ impl Game {
                 };
                 let elsewhere = excess_to.as_ref().map(|r| self.refs(r, s));
                 let mut dealt: Vec<(ObjId, u32)> = vec![];
-                let mut over = 0;
+                let mut over: i32 = 0;
                 let from_others = *source != Ref::This;
                 for source in self.refs(source, s).into_iter().filter_map(Entity::object) {
                     let mut own = Cow::Borrowed(s);
@@ -1108,7 +1156,7 @@ impl Game {
                             let so_far = dealt.iter().filter(|d| d.0 == o).map(|d| d.1).sum();
                             let kept = amount.min(most.saturating_sub(so_far));
                             others.iter().for_each(|e| deal(source, *e, amount - kept));
-                            over += (amount - kept) as i32;
+                            over = over.saturating_add((amount - kept) as i32);
                             amount = kept;
                             dealt.push((o, kept));
                         }
@@ -1660,7 +1708,7 @@ impl Game {
                 let whose = counters_of.iter().flat_map(|r| self.refs(r, s));
                 for o in whose.filter_map(Entity::object) {
                     for (kind, n) in &self.obj(o).counters {
-                        *with.entry(kind.clone()).or_insert(0) += *n;
+                        add_capped(with.entry(kind.clone()).or_default(), *n);
                     }
                 }
                 // [CR 401.7]
@@ -3400,7 +3448,6 @@ impl Game {
                 f.doing = Doing::Store(slot.clone());
                 self.go_on(f, done);
             }
-            // [CR 115.7]
             Effect::DoubleX(what) => {
                 let doubled = |obj| {
                     let mut announced = (**self.obj(obj).announced.as_ref()?).clone();
@@ -3415,6 +3462,7 @@ impl Game {
                 let events = self.ref_objects(what, s).into_iter().filter_map(doubled).collect();
                 self.go_on(f, events);
             }
+            // [CR 115.7]
             Effect::ChangeTargets { what, how, to, by } => {
                 let by = by.as_ref().and_then(|r| self.ref_players(r, s).first().copied());
                 let chooser = by.unwrap_or(you);
@@ -3675,7 +3723,6 @@ impl Game {
                 });
                 self.go_on(f, event.into_iter().collect());
             }
-            // [CR 603.7a, 603.7c, 603.7d, 603.7e, 603.7f, 107.3n]
             Effect::Divide { who, total, among, slot } => {
                 let among = self.refs(among, s);
                 let total = self.count(total, s) as u32;
@@ -3702,6 +3749,7 @@ impl Game {
                 f.scope.numbers.extend(each);
                 self.frames.push(Frame::Run(f));
             }
+            // [CR 603.7a, 603.7c, 603.7d, 603.7e, 603.7f, 107.3n]
             Effect::Delayed { ability, this_turn, next, always, until, unless } => {
                 let lasts = until.as_ref().map(|until| self.how_long(until, s));
                 if lasts == Some(None) {
@@ -4432,7 +4480,6 @@ impl Game {
         }
         self.go_on(f, events);
     }
-    /// The counters an instruction talks about, of one player or object.
     /// The kind itself, or the one chosen for this slot, if one could be. See `Words::CountersOn`.
     pub(crate) fn chosen_kind(&self, kind: &CounterKind, s: &Scope) -> Option<CounterKind> {
         let Some(slot) = kind.name().strip_prefix('=') else { return Some(kind.clone()) };
@@ -4446,6 +4493,7 @@ impl Game {
         let now = self.resolving.and_then(|o| self.present(o)?.announced.as_ref());
         now.map_or(&[], |a| &a.spent)
     }
+    /// The counters an instruction talks about, of one player or object.
     fn taken(
         &self,
         from: Entity,
@@ -4565,12 +4613,12 @@ fn stored(slots: &[Slot], s: &Scope) -> Slots {
     slots.iter().map(one).collect()
 }
 
-/// Where it is kept what has been chosen so far, one after the other.
 /// Without what the engine itself notes while something resolves.
 fn own<T: Clone>(all: &BTreeMap<Slot, T>) -> BTreeMap<Slot, T> {
     let mine = all.iter().filter(|(slot, _)| !slot.starts_with('#'));
     mine.map(|(slot, v)| (slot.clone(), v.clone())).collect()
 }
+/// Where it is kept what has been chosen so far, one after the other.
 const SO_FAR: &str = "#so far";
 
 /// How often a process has been repeated without anybody being asked anything, and how many
