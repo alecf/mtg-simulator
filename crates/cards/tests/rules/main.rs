@@ -58,6 +58,7 @@ mod keyword_costs;
 mod keywords;
 mod last_cards;
 mod last_words;
+mod last_words_one;
 mod later_keywords;
 mod layer_corners;
 mod layers;
@@ -213,11 +214,15 @@ fn flowerfoot_swordmaster() {
     }
 }
 mod conspiracies;
+mod last_words_five;
+mod last_words_four;
+mod last_words_more;
 mod more_ways;
 mod most_played;
 mod most_played_more;
 mod most_played_rest;
 mod most_played_two;
+mod paid_with;
 mod schemes;
 mod second_look;
 mod settled_doubts;

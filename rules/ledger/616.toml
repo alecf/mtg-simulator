@@ -54,6 +54,7 @@ tests = [
   "crates/cards/tests/rules/entering.rs::counters_from_the_new_controller",
   "crates/cards/tests/rules/entering.rs::gather_specimens",
   "crates/cards/tests/rules/entering.rs::gathered_tokens",
+  "crates/cards/tests/rules/last_words_four.rs::tokens_under_another_players_control",
 ]
 
 ["616.1c"]
@@ -98,11 +99,13 @@ hash = "bfceeb79484d"
 status = "implemented"
 code = [
   "crates/engine/src/replace.rs::applicable",
+  "crates/engine/src/replace.rs::apply_to",
   "crates/engine/src/replace.rs::replace_all",
 ]
 tests = [
   "crates/cards/tests/rules/entering.rs::essence_of_the_wild",
   "crates/cards/tests/rules/fine_points.rs::what_is_copied_is_chosen_at_once",
+  "crates/cards/tests/rules/last_words_four.rs::tokens_under_another_players_control",
   "crates/cards/tests/rules/making.rs::twice_as_much_mana",
   "crates/cards/tests/rules/preventing.rs::doubling_and_preventing",
   "crates/cards/tests/rules/preventing.rs::two_giants",

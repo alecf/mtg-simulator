@@ -45,12 +45,14 @@ tests = [
 hash = "45285e11930d"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/view.rs::spells",
 ]
 tests = [
   "crates/cards/tests/rules/auras.rs::an_aura_without_a_target",
   "crates/cards/tests/rules/auras.rs::casting_an_aura",
   "crates/cards/tests/rules/keeping.rs::gliding_licid",
+  "crates/cards/tests/rules/last_words_more.rs::what_can_be_chosen_as_it_is_cast",
   "crates/cards/tests/rules/library_costs.rs::an_aura_for_what_is_gone",
 ]
 

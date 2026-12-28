@@ -62,6 +62,8 @@ pub enum Event {
         extra: bool,
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         with: Vec<Delayed>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        rules: Vec<Lasting>,
     },
     /// The phases of a turn are numbered.
     PhaseBegins {
@@ -96,6 +98,8 @@ pub enum Event {
         skips: Vec<Step>,
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         with: Vec<Delayed>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        rules: Vec<Lasting>,
     },
     /// An object changes zones and becomes a new one.
     /// [CR 400.7, 400.8, 400.10, 403.4, 406.1, 406.2, 406.7, 701.13a]
@@ -256,6 +260,12 @@ pub enum Event {
         /// The permanent that is being tapped for mana. [CR 106.12b]
         tapped: Option<ObjId>,
     },
+    /// The cumulative upkeep of this has been paid, with this mana, or not. [CR 702.24a]
+    UpkeepPaid {
+        obj: ObjId,
+        player: PlayerId,
+        spent: Option<Vec<ManaType>>,
+    },
     /// A mana ability with {T} in its cost has resolved and made this. [CR 106.12a]
     TappedForMana {
         player: PlayerId,
@@ -264,6 +274,9 @@ pub enum Event {
         /// Not that: another spell or ability has. [CR 605.1b]
         #[serde(default, skip_serializing_if = "crate::card::is_false")]
         otherwise: bool,
+        /// Whether a mana ability did it. [CR 605.3b]
+        #[serde(default, skip_serializing_if = "crate::card::is_false")]
+        ability: bool,
     },
     SpendMana {
         player: PlayerId,
@@ -400,9 +413,6 @@ pub enum Event {
         /// They enter with these. [CR 122.6]
         #[serde(default, skip_serializing_if = "Counters::is_empty")]
         counters: Counters,
-        /// See `Effect::Create`.
-        #[serde(default, skip_serializing_if = "Slots::is_empty")]
-        remembers: Slots,
         /// And so many of these others, because of a replacement effect. [CR 701.7b]
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         more: Vec<(Arc<Chars>, u32)>,
@@ -417,8 +427,6 @@ pub enum Event {
         joins: Option<Joins>,
         #[serde(default, skip_serializing_if = "Counters::is_empty")]
         counters: Counters,
-        #[serde(default, skip_serializing_if = "Slots::is_empty")]
-        remembers: Slots,
         became: Option<ObjId>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         entry: Option<Box<Entry>>,
@@ -725,6 +733,9 @@ pub enum Event {
     },
     RemoveFromCombat {
         obj: ObjId,
+        /// What only it has blocked becomes unblocked.
+        #[serde(default)]
+        unblocks: bool,
     },
     /// Another choice of what a creature is attacking. [CR 508.7]
     Reselect {
@@ -1221,19 +1232,8 @@ impl Game {
                 (true, vec![Event::Move(Move { caused_by, ..m })])
             }
             // [CR 701.7a]
-            Event::CreateTokens {
-                token,
-                count,
-                by,
-                tapped,
-                attached,
-                joins,
-                counters,
-                remembers,
-                more,
-            } => {
-                let one = |token: &Arc<Chars>, remembers: &Slots| Event::CreateToken {
-                    remembers: remembers.clone(),
+            Event::CreateTokens { token, count, by, tapped, attached, joins, counters, more } => {
+                let one = |token: &Arc<Chars>| Event::CreateToken {
                     token: token.clone(),
                     by: *by,
                     tapped: *tapped,
@@ -1243,8 +1243,8 @@ impl Game {
                     became: None,
                     entry: None,
                 };
-                let mut all = vec![one(token, remembers); *count as usize];
-                all.extend(more.iter().flat_map(|(t, n)| vec![one(t, &Slots::new()); *n as usize]));
+                let mut all = vec![one(token); *count as usize];
+                all.extend(more.iter().flat_map(|(t, n)| vec![one(t); *n as usize]));
                 (false, all)
             }
             // Destroying is left to state-based actions. [CR 120.5]
@@ -1486,6 +1486,7 @@ impl Game {
     }
     fn carry_out_batch(&mut self, mut events: Vec<Event>, again: bool) {
         self.clock += 1;
+        self.turn.falling = Default::default();
         let before = self.before_events();
         // Whoever would both win and lose loses. [CR 104.3f]
         events.sort_by_key(|e| matches!(e, Event::WinGame { .. }));
@@ -1741,8 +1742,11 @@ impl Game {
         self.clock += 1;
         let now = self.clock;
         match e {
-            Event::TurnBegins { player, skips, extra, with } => {
+            Event::TurnBegins { player, skips, extra, with, rules } => {
                 self.delayed.append(with);
+                let marker = self.marker();
+                let begin = |e: Lasting| Lasting { timestamp: now, marker, ..e };
+                self.lasting.extend(std::mem::take(rules).into_iter().map(begin));
                 self.remember_dawn();
                 self.record_turn(*player);
                 // Forget last-known information that nothing can refer to.
@@ -1775,6 +1779,8 @@ impl Game {
                 self.turn.last_blocks.clear();
                 self.turn.fell_attacking.clear();
                 self.turn.fell_blocking.clear();
+                self.turn.fell_alone.clear();
+                self.turn.falling = Default::default();
                 self.turn.past_before = std::mem::take(&mut self.turn.past);
                 if earlier {
                     let (whose, past) = (self.turn.active, self.turn.past_before.clone());
@@ -1856,10 +1862,29 @@ impl Game {
                         p.last_upkeep_began = std::mem::replace(&mut p.upkeep_began, self.clock);
                     }
                 }
+                if *step == Step::BeginCombat {
+                    for p in &team {
+                        let p = &mut self.players[p.index()];
+                        p.attacks_before = std::mem::take(&mut p.attacks);
+                    }
+                }
                 if self.turn.step == Step::Untap {
-                    self.lasting.retain(
-                        |e| !matches!(e.lasts, Lasts::AfterUntapOf(p) if team.contains(&p)),
-                    );
+                    let objects = &self.objects;
+                    let whose = |o: ObjId| {
+                        let here = |o: &&Object| o.departed.is_none();
+                        objects.get(o).filter(here).map(|o| o.controller)
+                    };
+                    self.lasting.retain_mut(|e| match &mut e.lasts {
+                        Lasts::AfterUntapOf(p) => !team.contains(p),
+                        Lasts::AfterUntapsOf(o, n) => match whose(*o) {
+                            Some(p) => {
+                                *n -= p.is_some_and(|p| team.contains(&p)) as u32;
+                                *n > 0
+                            }
+                            None => false,
+                        },
+                        _ => true,
+                    });
                 }
                 (self.turn.step, self.turn.phase) = (*step, *phase);
                 self.players.iter_mut().for_each(|p| p.drawn_in_step = 0);
@@ -1903,9 +1928,9 @@ impl Game {
                     }
                 }
             }
-            Event::ExtraTurn { player, skips, with } => {
+            Event::ExtraTurn { player, skips, with, rules } => {
                 let (player, skips, with) = (*player, skips.clone(), with.clone());
-                self.turn.extra.push(ExtraTurn { player, skips, with });
+                self.turn.extra.push(ExtraTurn { player, skips, with, rules: rules.clone() });
             }
             Event::AddSteps { steps, before } => {
                 let queue = &mut self.turn.queue;
@@ -1941,11 +1966,24 @@ impl Game {
             Event::BecomeBlocked { obj } => {
                 for a in self.turn.attackers.iter_mut().filter(|a| a.obj == *obj) {
                     a.blocked = Some(true);
+                    a.blocked_anyway = true;
+                    self.objects.aside(*obj).was_blocked_at = now;
                 }
             }
             Event::PhaseOut { obj, with, held } => self.phase_out(*obj, *with, *held),
             Event::PhaseIn { obj, tapped } => self.phase_in(*obj, *tapped),
-            Event::RemoveFromCombat { obj } => self.remove_from_combat(*obj),
+            Event::RemoveFromCombat { obj, unblocks } => {
+                if *unblocks {
+                    let blocked = |a: &&mut Attacker| a.blockers.contains(obj);
+                    for a in self.turn.attackers.iter_mut().filter(blocked) {
+                        if a.blocked_by == [*obj] && !a.blocked_anyway {
+                            a.blocked = Some(false);
+                            a.blocked_by.clear();
+                        }
+                    }
+                }
+                self.remove_from_combat(*obj);
+            }
             // It hasn't attacked again. [CR 508.7a]
             Event::Reselect { obj, target } => {
                 if let Some(defender) = self.defended_by(*target) {
@@ -2132,28 +2170,14 @@ impl Game {
                 }
             }
             // [CR 111.2, 111.5]
-            Event::CreateToken {
-                token,
-                by,
-                tapped,
-                attached,
-                joins,
-                remembers,
-                became,
-                entry,
-                ..
-            } => {
+            Event::CreateToken { token, by, tapped, attached, joins, became, entry, .. } => {
                 let copy = entry.as_ref().and_then(|x| x.copy.as_ref());
                 if copy.unwrap_or(token).types.is_permanent() {
                     let id = became.unwrap_or_else(|| self.new_id());
-                    let mut linked = self.links_of(id);
-                    if !remembers.is_empty() {
-                        linked.entry(0).or_default().things.extend(remembers.clone());
-                    }
                     self.objects.insert(Object {
                         maker: self.maker(),
                         controller: entry.as_ref().and_then(|x| x.under).or(Some(*by)),
-                        linked,
+                        linked: self.links_of(id),
                         known_by: PlayerSet::ALL,
                         tapped: *tapped,
                         attached: *attached,
@@ -2370,6 +2394,7 @@ impl Game {
                 self.players[player.index()].mana = stays.collect();
             }
             Event::Tempted { player } => self.players[player.index()].tempted += 1,
+            Event::UpkeepPaid { .. } => {}
             Event::TimeOfDay { to, .. } => self.time = Some(*to),
             Event::Take { player, title } => {
                 self.titles.insert(*title, *player);
@@ -2492,6 +2517,10 @@ impl Game {
                     // One of the attacking players. [CR 805.10a, 805.10c]
                     let by = self.obj(obj).controller.unwrap_or(self.turn.active);
                     self.turn.attacked.push(Attacked { obj, by, target, phase, had_to });
+                    self.objects.aside(obj).attacked_at = now;
+                    if let Entity::Player(whom) = target {
+                        self.players[by.index()].attacks.push((obj, whom));
+                    }
                     self.now_attacks(obj, target, None);
                 }
                 for a in &mut self.turn.attackers {
@@ -2508,10 +2537,15 @@ impl Game {
                         }
                     }
                 }
+                for (b, a) in blocks.iter() {
+                    self.objects.aside(*b).blocked_at = now;
+                    self.objects.aside(*a).was_blocked_at = now;
+                }
                 let team = self.side(*by);
                 for a in self.turn.attackers.iter_mut().filter(|a| team.contains(&a.defender)) {
                     let blockers = blocks.iter().filter(|(_, x)| *x == a.obj).map(|(b, _)| *b);
-                    a.blockers.extend(blockers);
+                    a.blockers.extend(blockers.clone());
+                    a.blocked_by.extend(blockers);
                     a.blocked = Some(a.blocked == Some(true) || !a.blockers.is_empty());
                 }
                 self.turn.blockers.extend(blocks.iter().map(|(b, _)| *b));
@@ -2816,7 +2850,8 @@ impl Game {
         // While something is being cast or activated, nobody sees a card that is drawn.
         // [CR 121.8]
         let unseen = cause == MoveCause::Draw && self.is_announcing();
-        let known_by = if is_shown(0) { PlayerSet::ALL } else { known_by };
+        let shown = is_shown(0) || cause == MoveCause::Draw && self.reveals_drawn(owner);
+        let known_by = if shown { PlayerSet::ALL } else { known_by };
         let (known_by, face_down) = if unseen {
             self.unseen.push(new);
             let chars = Arc::new(Chars::none());
@@ -3000,6 +3035,24 @@ impl Game {
         }
         (kept || change.is_some()).then_some(m)
     }
+    /// This player loses their unspent mana, all of it or what isn't kept as this step ends.
+    pub(crate) fn empty_mana(&self, player: PlayerId, after: Option<Step>) -> Vec<Event> {
+        let mut out = vec![Event::EmptyMana { player, after }];
+        let burns = self.working(&[Has::ManaBurns]).any(|w| match w.ability {
+            Ability::ManaBurns(who) => self.ref_players(who, &w.scope()).contains(&player),
+            _ => false,
+        });
+        if burns {
+            let lost = |m: &&Mana| {
+                after.is_none_or(|step| self.mana_after(player, (*m).clone(), step).is_none())
+            };
+            let amount = self.player(player).mana.iter().filter(lost).count() as u32;
+            let lose =
+                Event::LoseLife { player, amount, damage: false, paid: false, radiation: false };
+            out.extend((amount > 0).then_some(lose));
+        }
+        out
+    }
     fn arrange(&mut self, player: PlayerId, by: PlayerId, cards: &[ObjId]) {
         // Everybody can follow which card is which. [CR 404.2]
         if cards.first().is_some_and(|c| self.obj(*c).zone == Zone::Graveyard) {
@@ -3118,7 +3171,7 @@ impl Game {
     pub(crate) fn can_take(&self, obj: ObjId, deathtouch: bool) -> Option<u32> {
         let c = self.chars(obj);
         let of = |t, n: Option<i32>| c.is(t).then_some(n.unwrap_or(0).max(0) as u32);
-        let toughness = of(CardType::Creature, c.toughness).map(|n| {
+        let toughness = c.is(CardType::Creature).then(|| self.lethal_to(obj)).map(|n| {
             let left = n.saturating_sub(self.obj(obj).damage);
             if deathtouch { left.min(1) } else { left }
         });
@@ -3139,6 +3192,8 @@ impl Game {
             walker,
             blocked,
             blockers: vec![],
+            blocked_by: vec![],
+            blocked_anyway: false,
             band: None,
         });
         self.turn.defenders.extend(target.map(|t| (obj, defender, t)));
@@ -3149,6 +3204,17 @@ impl Game {
     /// It leaves the battlefield. What it was doing is still known. [CR 506.4, 603.10a, 608.2h]
     fn fall(&mut self, id: ObjId) {
         let turn = &mut self.turn;
+        let attacks = turn.attackers.iter().any(|a| a.obj == id);
+        let blocks = turn.blockers.contains(&id);
+        // What left at the same time was there with it. [CR 506.5]
+        let first = turn.falling;
+        if attacks && turn.attackers.len() == 1 && first.attackers == 0
+            || blocks && turn.blockers.len() == 1 && first.blockers == 0
+        {
+            turn.fell_alone.push(id);
+        }
+        turn.falling.attackers += u32::from(attacks);
+        turn.falling.blockers += u32::from(blocks);
         turn.fell_attacking.extend(turn.attackers.iter().filter(|a| a.obj == id).cloned());
         turn.fell_blocking.extend(turn.blockers.contains(&id).then_some(id));
         self.remove_from_combat(id);

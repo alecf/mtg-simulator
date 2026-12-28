@@ -1,0 +1,14 @@
+// Blood Sun | a1469435
+(name: "Blood Sun", mana_cost: "{2}{R}", types: [Enchantment], abilities: [Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [Draw(who: You)])), Static(what: [Type(Land)], does: [LoseButMana])])
+
+- lands without anything but mana
+me: Blood Sun; Maze of Ith; Mutavault
+= me cant activate Maze of Ith
+= me can activate Mutavault
+= me cant activate Mutavault #2
+
+- a land that would enter tapped
+me: Blood Sun
+me hand: Boros Guildgate
+play Boros Guildgate
+= Boros Guildgate untapped

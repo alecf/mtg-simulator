@@ -14,6 +14,7 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/card.rs::def",
+  "crates/engine/src/event.rs::paid_with",
   "crates/engine/src/layers.rs::copiable",
   "crates/engine/src/replace.rs::turn_up_as",
   "crates/engine/src/resolve.rs::tokens_of",
@@ -25,6 +26,9 @@ tests = [
   "crates/cards/tests/rules/attractions.rs::copies_of_attractions",
   "crates/cards/tests/rules/copies.rs::a_copy_of_a_sacrificed_creature",
   "crates/cards/tests/rules/copies.rs::a_copy_of_an_animated_staff",
+  "crates/cards/tests/rules/copies.rs::a_face_down_spell_put_there_again",
+  "crates/cards/tests/rules/copies.rs::a_spell_goes_onto_the_stack_again",
+  "crates/cards/tests/rules/copies.rs::a_spell_put_there_again_as_it_was_announced",
   "crates/cards/tests/rules/copies.rs::cytoshape",
   "crates/cards/tests/rules/copies.rs::heat_shimmer_and_second_harvest",
   "crates/cards/tests/rules/copies.rs::mirrorweave",
@@ -64,6 +68,7 @@ hash = "4eaea60ac41b"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/event.rs::become_copy",
   "crates/engine/src/layers.rs::layer",
 ]
 tests = [
@@ -333,6 +338,8 @@ code = [
   "crates/engine/src/card.rs::def",
   "crates/engine/src/card.rs::zero",
   "crates/engine/src/event.rs",
+  "crates/engine/src/event.rs::move_object",
+  "crates/engine/src/event.rs::paid_with",
   "crates/engine/src/faces.rs::copied_side",
   "crates/engine/src/replace.rs::would",
   "crates/engine/src/resolve.rs::carry_out",
@@ -344,10 +351,13 @@ code = [
 tests = [
   "crates/cards/tests/rules/abilities.rs::copying_an_ability",
   "crates/cards/tests/rules/casting_keywords.rs::kicker",
+  "crates/cards/tests/rules/copies.rs::a_spell_goes_onto_the_stack_again",
+  "crates/cards/tests/rules/copies.rs::a_spell_put_there_again_as_it_was_announced",
   "crates/cards/tests/rules/copies.rs::fork",
   "crates/cards/tests/rules/details.rs::copying_an_opponents_ability",
   "crates/cards/tests/rules/fine_points.rs::the_copy_was_not_cast",
   "crates/cards/tests/rules/last_words.rs::whenever_targets_are_chosen",
+  "crates/cards/tests/rules/last_words_one.rs::counted_as_it_was_cast",
   "crates/cards/tests/rules/mode_keywords.rs::overload_copied_and_free",
   "crates/cards/tests/rules/most_played.rs::one_more_copy_of_a_spell",
   "crates/cards/tests/rules/most_played_more.rs::a_number_noted_as_it_was_cast",

@@ -6,26 +6,6 @@ import pytest
 from mtg_playtest import script
 
 PLAYS = """\
-// A copy of what died, and the card comes back to the graveyard with it.
-- Hofri Ghostforge
-  me: Hofri Ghostforge; Hill Giant
-  me hand: 2 Murder
-  cast Murder -> Hill Giant
-  = me exile Hill Giant
-  = Hill Giant 4/4
-  = Hill Giant has trample
-  = Hill Giant is Giant
-  cast Murder -> Hill Giant
-  = me exile none
-  = me graveyard 2 Murder; Hill Giant
-- Hofri Ghostforge, not itself, nor a creature of others
-  me: Hofri Ghostforge
-  me hand: 2 Murder
-  opp: Hill Giant
-  cast Murder -> Hill Giant
-  = opp graveyard Hill Giant
-  cast Murder -> Hofri Ghostforge
-  = me graveyard 2 Murder; Hofri Ghostforge
 - Timothar, Baron of Bats
   me: Timothar, Baron of Bats; Child of Night
   me hand: Murder
@@ -104,6 +84,23 @@ PLAYS = """\
   to opp upkeep
   = Hill Giant 3/3
   = opp exile none
+// Chosen as it enters attached, and again for each creature. The same creature isn't asked about twice.
+- Paleontologist's Pick-Axe
+  me: Paleontologist's Pick-Axe; Grizzly Bears; Ornithopter
+  me graveyard: Serra Angel; Hill Giant; Murder
+  me hand: Naturalize; Memnite
+  activate Paleontologist's Pick-Axe #2 -> Serra Angel; Hill Giant; Ornithopter; Serra Angel
+  = me exile Serra Angel; Hill Giant; Ornithopter
+  = me board Dinosaur Headdress; Serra Angel
+  = Serra Angel 4/4
+  = Serra Angel has flying
+  cast Memnite
+  activate Dinosaur Headdress -> Memnite; Hill Giant
+  = me board Dinosaur Headdress; Hill Giant; Grizzly Bears
+  = Hill Giant 3/3
+  cast Naturalize -> Dinosaur Headdress
+  = me board Grizzly Bears; Memnite
+  = me exile Serra Angel; Hill Giant; Ornithopter
 """
 TESTS = script.tests_in(PLAYS)
 

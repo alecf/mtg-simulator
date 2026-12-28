@@ -1,0 +1,25 @@
+// Seraph | bd357653
+(name: "Seraph", mana_cost: "{6}{W}", types: [Creature], subtypes: ["Angel"], power: 4, toughness: 4, abilities: [Keyword(Flying), Triggered(when: Moves(what: [Type(Creature), Happened(when: Damage(source: [This]), to: Other)], from: Battlefield, to: Graveyard), body: (effects: [Note(what: Now(Triggering), slot: "later"), Delayed(ability: (when: Step(step: End, whose: Players), body: (effects: [Move(what: Slot("later"), to: Battlefield, under: You, slot: "it"), Delayed(ability: (when: LosesControl(who: You, what: [This]), body: (effects: [Sacrifice(who: You, what: [Among(Slot("it"))])])))])))]))])
+
+- back at the end step, until Seraph is lost
+me: Seraph
+opp: Giant Spider
+me hand: Murder
+attack Seraph | Giant Spider blocks Seraph
+= opp graveyard Giant Spider
+to my end
+resolve
+= me board Giant Spider; Seraph
+to opp main
+cast Murder -> Seraph
+= me board none
+= opp graveyard Giant Spider
+
+- Seraph is gone before
+me: Seraph
+opp: Giant Spider
+me hand: Murder
+attack Seraph | Giant Spider blocks Seraph
+cast Murder -> Seraph
+to opp main
+= me board Giant Spider

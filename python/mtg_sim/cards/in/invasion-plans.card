@@ -1,0 +1,11 @@
+// Invasion Plans | 882b1c3e
+// untested: who arranges the blocks is in test_rules_engine4_2
+// despite: "each creature" is all that it says
+(name: "Invasion Plans", mana_cost: "{2}{R}", types: [Enchantment], abilities: [Must(what: Block(what: [Type(Creature)])), ChoosesCombat(who: Those(Players, [Player, ActivePlayer]), blocks: true)])
+
+- the attacker arranges the blocks
+me: Invasion Plans; Hill Giant; Memnite
+opp: Gray Ogre
+attack Hill Giant; Memnite | Gray Ogre blocks Memnite
+= opp life 17
+= me graveyard Memnite

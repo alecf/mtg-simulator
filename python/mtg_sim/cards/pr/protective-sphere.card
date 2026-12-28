@@ -1,0 +1,20 @@
+// Protective Sphere | 7193ce7c
+(name: "Protective Sphere", mana_cost: "{2}{W}", types: [Enchantment], abilities: [Activated(cost: [Mana("{1}"), Life(N(1))], body: (effects: [ChooseWord(from: ColorsSpent, slot: "c"), ChooseSource(what: [Chosen("c")], slot: "it"), Rules(rules: [Replace(would: Damage(by: [Among(Slot("it"))], to: [Among(You)]), does: [Prevent(None)])])]))])
+
+- red mana against a red creature
+opp: Hill Giant; Grizzly Bears
+me: Protective Sphere
+me lands: Mountain
+start: opp main
+activate Protective Sphere
+opp attack Hill Giant; Grizzly Bears
+= me life 17
+
+- colorless mana does nothing
+opp: Hill Giant
+me: Protective Sphere
+me lands: Wastes
+start: opp main
+activate Protective Sphere
+opp attack Hill Giant
+= me life 16

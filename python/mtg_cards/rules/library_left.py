@@ -612,7 +612,7 @@ def for_its_controller(t: Text, m: re.Match[str]) -> list[str]:
         f'Note(what: Top(of: TriggeringOther), slot: "{top}")',
         f'Reveal(what: Slot("{top}"), to: {who})',
         f'Move(what: Slot("{top}"), to: Exile, face_down: (), slot: "{gone}")',
-        f'Rules(who: {who}, rules: [MayPlay(what: Slot("{gone}"), any_mana: true)], until: Forever)',
+        f'Rules(who: {who}, rules: [Shows(what: Slot("{gone}"), to: You), MayPlay(what: Slot("{gone}"), any_mana: true)], until: Forever)',
     ]
 
 
@@ -633,8 +633,10 @@ def mind_meld(t: Text, m: re.Match[str]) -> list[str]:
             f'Reveal(what: Slot("{top}"), to: {who})',
             f'Move(what: Slot("{top}"), to: Exile, face_down: (), slot: "{gone}")',
         ]
+        # Who exiled a card may look at it: "You" moves both. [CR 406.3]
+        sees = "" if who == "You" else f'Shows(what: Slot("{gone}"), to: You), '
         ways.append(
-            f'Rules(who: {who}, rules: [MayPlay(what: Slot("{gone}"), any_mana: true)], until: Forever)'
+            f'Rules(who: {who}, rules: [{sees}MayPlay(what: Slot("{gone}"), any_mana: true)], until: Forever)'
         )
     return [*out, *ways]
 

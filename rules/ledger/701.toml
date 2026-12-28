@@ -34,6 +34,7 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/event.rs",
   "crates/engine/src/resolve.rs::carry_out",
   "crates/engine/src/state.rs::cast_with",
@@ -845,6 +846,7 @@ hash = "b07bf0d1d19e"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/event.rs",
   "crates/engine/src/resolve.rs::carry_out",
 ]
@@ -852,6 +854,7 @@ tests = [
   "crates/cards/tests/rules/corners.rs::activating_from_the_hand_reveals_the_card",
   "crates/cards/tests/rules/corners.rs::following_the_cards_of_a_hand",
   "crates/cards/tests/rules/fine_points.rs::seeing_what_is_put_into_a_library_instead",
+  "crates/cards/tests/rules/last_words_more.rs::a_card_like_this_is_drawn",
   "crates/cards/tests/rules/libraries.rs::a_found_card_revealed",
   "crates/cards/tests/rules/libraries.rs::revealing_cards_from_a_library",
   "crates/cards/tests/rules/wanted_more.rs::until_there_are_two",
@@ -925,6 +928,7 @@ hash = "fac1fbc15d2a"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::payment_candidates",
+  "crates/engine/src/card.rs::covers",
   "crates/engine/src/card.rs::zero",
   "crates/engine/src/limits.rs::cant_be_sacrificed",
   "crates/engine/src/resolve.rs::carry_out",
@@ -1946,7 +1950,7 @@ code = [
   "crates/engine/src/card.rs::holds",
   "crates/engine/src/eval.rs::quality",
   "crates/engine/src/resolve.rs::carry_out",
-  "crates/engine/src/state.rs::is_paid_as",
+  "crates/engine/src/state.rs::count",
 ]
 tests = [
   "crates/cards/tests/rules/last_words.rs::for_each_vote_the_voter",
@@ -2000,6 +2004,7 @@ tests = [
 hash = "2b96a1c63a4b"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::any",
   "crates/engine/src/face_down.rs::ways_up",
   "crates/engine/src/frame.rs::step_priority",
   "crates/engine/src/state.rs::new",
@@ -2213,6 +2218,7 @@ tests = [
   "crates/cards/tests/rules/actions.rs::a_map",
   "crates/cards/tests/rules/actions.rs::merfolk_branchwalker",
   "crates/cards/tests/rules/as_it_began.rs::which_card_was_explored",
+  "crates/cards/tests/rules/last_words_four.rs::what_was_explored",
 ]
 
 ["701.44b"]
@@ -2239,6 +2245,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/actions.rs::exploring_after_it_left",
+  "crates/cards/tests/rules/last_words_four.rs::what_was_explored",
 ]
 
 ["701.44d"]
@@ -2363,6 +2370,11 @@ status = "definitional"
 note = "Heading of the rules for venturing."
 code = [
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::zero",
+  "crates/engine/src/limits.rs::cant_venture",
+]
+tests = [
+  "crates/cards/tests/rules/last_words_one.rs::venturing_once",
 ]
 
 ["701.49a"]
@@ -2371,6 +2383,7 @@ status = "implemented"
 code = [
   "crates/engine/src/decision.rs",
   "crates/engine/src/dungeons.rs",
+  "crates/engine/src/past.rs::times_ventured",
 ]
 tests = [
   "crates/cards/tests/rules/dungeons.rs::through_a_dungeon",
@@ -2381,6 +2394,7 @@ hash = "7ae78f661933"
 status = "implemented"
 code = [
   "crates/engine/src/dungeons.rs",
+  "crates/engine/src/past.rs::times_ventured",
 ]
 tests = [
   "crates/cards/tests/rules/dungeons.rs::through_a_dungeon",
@@ -2391,6 +2405,7 @@ hash = "e2b57bac605a"
 status = "implemented"
 code = [
   "crates/engine/src/dungeons.rs",
+  "crates/engine/src/past.rs::times_ventured",
 ]
 tests = [
   "crates/cards/tests/rules/dungeons.rs::from_the_last_room",
@@ -2791,6 +2806,7 @@ hash = "ce29e2f40b12"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::holds",
+  "crates/engine/src/face_down.rs::ways_up",
   "crates/engine/src/game.rs",
   "crates/engine/src/state.rs::new",
   "crates/engine/src/view.rs::disguised",
@@ -2930,9 +2946,12 @@ status = "implemented"
 code = [
   "crates/engine/src/actions.ron",
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::zero",
   "crates/engine/src/event.rs",
+  "crates/engine/src/limits.rs::can_become",
 ]
 tests = [
+  "crates/cards/tests/rules/last_words_one.rs::never_suspected",
   "crates/cards/tests/rules/markers.rs::absolving_lammasu",
   "crates/cards/tests/rules/markers.rs::convenient_target",
 ]
