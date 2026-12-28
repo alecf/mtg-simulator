@@ -1201,7 +1201,7 @@ impl Game {
             }
             // Also what is paid while a keyword's triggered ability resolves, as for cumulative
             // upkeep. [CR 702.24a]
-            (Spending::Word(k), Paying::Else) => {
+            (Spending::Word(k), Paying::Else | Paying::Upkeep) => {
                 let c = self.object(s.source).map(|_| self.chars(s.source));
                 let word = c.and_then(|c| c.keyword_of(c.position(s.this?)?));
                 return word.is_some_and(|w| w.is(*k));
