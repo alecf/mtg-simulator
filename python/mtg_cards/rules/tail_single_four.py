@@ -860,51 +860,6 @@ LINES: dict[str, list[str]] = {
         )
     ],
     # ---- What becomes what ----
-    "When an opponent casts a creature spell, if ~ is an enchantment, ~ becomes a 4/4 Giant creature with protection from each of that "
-    "spell's colors.": [
-        triggered(
-            f"Casts(who: Opponents, what: [{CREATURE}])",
-            [
-                lasting(
-                    "This",
-                    "CardTypes(types: [Creature])",
-                    'Subtypes(types: ["Giant"])',
-                    "Base(power: N(4), toughness: N(4))",
-                    until="Forever",
-                ),
-                *(
-                    when(
-                        f"Is(Triggering, [Color({c})])",
-                        [
-                            lasting(
-                                "This",
-                                f"Gain([Named(word: Protection, what: [Color({c})])])",
-                                until="Forever",
-                            )
-                        ],
-                    )
-                    for c in COLORS
-                ),
-            ],
-            more_=OPAL,
-        )
-    ],
-    "When an opponent casts a spell, if ~ is an enchantment, ~ becomes an Illusion creature with power and toughness each equal to that "
-    "spell's mana value.": [
-        triggered(
-            "Casts(who: Opponents)",
-            [
-                lasting(
-                    "This",
-                    "CardTypes(types: [Creature])",
-                    'Subtypes(types: ["Illusion"])',
-                    "Base(power: ManaValue(Triggering), toughness: ManaValue(Triggering))",
-                    until="Forever",
-                )
-            ],
-            more_=OPAL,
-        )
-    ],
     "As ~ enters, sacrifice any number of creatures. ~'s power becomes the total power of those creatures and its toughness becomes their "
     "total toughness.": [
         f'Replace(would: Enter(), does: [First([Choose(from: [{CREATURE}, {MINE}], {MANY}, slot: "all"), '

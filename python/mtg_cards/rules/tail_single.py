@@ -172,17 +172,6 @@ LINES: dict[str, list[str]] = {
         'Replace(would: Enter(), does: [Counters(kind: "+1/+1", '
         'count: Times(2, Count(PaidWith("Convoke"))))])'
     ],
-    "Whenever you cast a creature spell, that creature enters with X additional +1/+1 counters on it, where X is the "
-    "number of colors of mana spent to cast it.": [
-        triggered(
-            f"Casts(who: You, what: [{CREATURE}])",
-            [
-                "Rules(rules: [Replace(would: Enter(what: [Among(Triggering)]), "
-                'does: [Counters(kind: "+1/+1", count: ColorsSpentOn(Triggering))])], '
-                "until: Forever)"
-            ],
-        )
-    ],
     "At the beginning of your upkeep, put a +1/+1 counter on each creature each opponent controls.": [
         triggered(UPKEEP, [put("+1/+1", f"All([{CREATURE}, {THEIRS}])")])
     ],
@@ -696,18 +685,6 @@ LINES: dict[str, list[str]] = {
         )
     ],
     # ---- Players ----
-    "{1}: Draw a card. Gain control of ~ and put a -1/-1 counter on it. Only your opponents may activate this ability and "
-    "only as a sorcery.": [
-        activated(
-            mana("{1}"),
-            [
-                "Draw(who: You)",
-                lasting("This", "Control(You)", until="Forever"),
-                put("-1/-1", "This"),
-            ],
-            more="anybody: true, sorcery_speed: true, only_if: Exists([This, ControlledBy(Opponents)]), ",
-        )
-    ],
     "~ can't attack or block, and its activated abilities can't be activated.": [
         "Cant(what: Attack(what: [This]))",
         "Cant(what: Block(what: [This]))",
@@ -733,9 +710,6 @@ LINES: dict[str, list[str]] = {
             ],
         )
     ],
-    "If you would begin your draw step, you may skip that step instead. If you do, you gain 2 life.": [
-        "Replace(would: Step(step: Draw, whose: You), may: true, does: [Do([GainLife(who: You, amount: N(2))])])"
-    ],
     # ---- Triggers ----
     "Room abilities of dungeons you own trigger an additional time.": [
         "TriggersAgain(of: [In(Command), Type(Dungeon), OwnedBy(You)])"
@@ -758,11 +732,6 @@ LINES: dict[str, list[str]] = {
         "CostChange(of: Abilities(activated_by: You, targets: [Type(Creature), ControlledBy(You)]), "
         'by: Less(mana: "{2}"), only_if: AllOf([TurnOf(You), Not(Happened(when: Targeted('
         "what: [Type(Creature), ControlledBy(You)], by: [In(Stack), ActivatedAbility, ControlledBy(You)]), during: Earlier))]))"
-    ],
-    "This spell costs {1} less to cast for each creature type among creatures you control. This effect can't reduce the "
-    "amount of mana this spell costs by more than {5}.": [
-        'CostChange(of: This, by: Less(mana: "{1}"), times: Min([N(5), '
-        "CreatureTypesAmong(All([Type(Creature), ControlledBy(You)]))]))"
     ],
     "Companion — Each permanent card in your starting deck has an activated ability.": [
         "Companion(each: [OneOf([Type(Artifact), Type(Battle), Type(Creature), Type(Enchantment), Type(Land), "

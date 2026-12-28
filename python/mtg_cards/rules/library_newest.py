@@ -406,13 +406,6 @@ LINES: dict[str, list[str]] = {
         "Spell(effects: [Delayed(this_turn: true, ability: (when: Discards(who: You, caused_by: Opponents), together: true, "
         f"body: (effects: [Move(what: Those({CARD}, [In(Graveyard)]), to: Hand)])))])"
     ],
-    # Marshland Bloodcaster
-    "{1}{B}, {T}: Rather than pay the mana cost of the next spell you cast this turn, you may pay life equal to that spell's mana value.": [
-        activated(
-            'Mana("{1}{B}"), Tap',
-            "NextSpell(what: [], rules: [MayPayFor(who: You, what: [], cost: [Life(ManaValue(This))])])",
-        )
-    ],
     # Hauntwoods Shrieker
     "{1}{G}: Reveal target face-down permanent. If it's a creature card, you may turn it face up.": [
         activated(

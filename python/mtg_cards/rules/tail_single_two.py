@@ -13,9 +13,7 @@ from .tail_single import (
     ARTIFACT,
     COMBAT,
     CREATURE,
-    DIES,
     ENTERS,
-    HERS,
     HOST,
     IT,
     LAND,
@@ -78,18 +76,6 @@ LINES: dict[str, list[str]] = {
             ]
         )
     ],
-    "When ~ dies, if it had one or more -1/-1 counters on it, its owner draws that many cards and each other player "
-    "loses that much life.": [
-        triggered(
-            DIES,
-            [
-                'Draw(who: Owner(Triggering), count: Counters("-1/-1", Triggering))',
-                "LoseLife(who: All([Player, Not(Among(Owner(Triggering)))]), "
-                'amount: Counters("-1/-1", Triggering))',
-            ],
-            more_='only_if: Compare(Counters("-1/-1", Triggering), Ge, N(1)), ',
-        )
-    ],
     "{2}, {T}: Draw a card and put a point counter on ~. Then if it has five or more point counters on it, sacrifice it "
     "and create a Treasure token.": [
         activated(
@@ -100,20 +86,6 @@ LINES: dict[str, list[str]] = {
                 when(
                     'Compare(Counters("point", This), Ge, N(5))',
                     ["Sacrifice(who: You, what: [This])", f"Create(token: {TREASURE})"],
-                ),
-            ],
-        )
-    ],
-    "At the beginning of combat on your turn, draw a card for every five creature types among non-Borg creatures you "
-    "control. If you draw three or more cards this way, put two +1/+1 counters on each creature you control.": [
-        triggered(
-            COMBAT,
-            [
-                "Draw(who: You, count: Quotient(CreatureTypesAmong(All("
-                f'[{CREATURE}, Not(Subtype("Borg")), {MINE}])), N(5)), slot: "drawn")',
-                when(
-                    'Compare(Count(Slot("drawn")), Ge, N(3))',
-                    [put("+1/+1", f"All([{CREATURE}, {MINE}])", "N(2)")],
                 ),
             ],
         )
@@ -162,28 +134,6 @@ LINES: dict[str, list[str]] = {
             more_="together: true, per_turn: 1, ",
         )
     ],
-    "Whenever you cast a spell that targets only a single creature, gain control of that creature until end of turn. If "
-    "it's your turn, untap that creature and it gains haste until end of turn.": [
-        triggered(
-            f"Casts(who: You, what: [TargetsOnly([{CREATURE}])])",
-            [
-                'Note(what: TargetsOf(Triggering), slot: "it")',
-                lasting(IT, "Control(You)"),
-                when(
-                    "TurnOf(You)",
-                    [f"Untap({IT})", lasting(IT, "Gain([Keyword(Haste)])")],
-                ),
-            ],
-        )
-    ],
-    "Whenever you cast a spell that has convoke, ~ deals 1 damage to each opponent and each battle they protect.": [
-        triggered(
-            "Casts(who: You, what: [Has(Convoke)])",
-            [
-                "Damage(to: Each([Opponents, All([Type(Battle), ProtectedBy(Opponents)])]), amount: N(1))"
-            ],
-        )
-    ],
     "Whenever you cast an instant or sorcery spell, creatures you control get +1/+0 until end of turn for each color of "
     "mana spent to cast that spell.": [
         triggered(
@@ -204,25 +154,6 @@ LINES: dict[str, list[str]] = {
                 + "])))"
             ],
         )
-    ],
-    "{T}: Add {U}. Spend this mana only to cast an instant or sorcery spell or a kicked spell.": [
-        activated("Tap", [add("Blue", f"Cast([{SPELLS}])", 'Cast([PaidFor("Kicker")])')])
-    ],
-    "{T}: Add {U}. Spend this mana only to cast an enchantment spell, unlock a door, or turn a permanent face up.": [
-        activated(
-            "Tap",
-            [
-                add(
-                    "Blue",
-                    "Cast([Type(Enchantment)])",
-                    "Special(of: Unlock)",
-                    "Special(of: TurnFaceUp)",
-                )
-            ],
-        )
-    ],
-    "{T}: Add {U}. Spend this mana only to pay a disturb cost or cast an instant or sorcery spell.": [
-        activated("Tap", [add("Blue", "Word(Disturb)", f"Cast([{SPELLS}])")])
     ],
     "{T}: Add {R}{R}. Spend this mana only to activate power-up abilities.": [
         activated("Tap", [add("Red", "Word(PowerUp)", count=2)])
@@ -363,15 +294,6 @@ LINES: dict[str, list[str]] = {
         triggered(
             ATTACKS,
             [f"Create(count: Visited(You), token: {SQUIRREL}, tapped: true, combat: Attacking())"],
-        )
-    ],
-    "Whenever equipped creature attacks, you may sacrifice a permanent other than that creature or ~. If you do, draw a "
-    "card.": [
-        triggered(
-            f"Attacks(what: [{HOST}])",
-            [
-                "MayPay(cost: [Sacrifice(what: [Not(Among(Triggering)), Not(This)])], then: [Draw(who: You)])"
-            ],
         )
     ],
     "Whenever ~ attacks, create TWIN, a legendary 3/4 red and green Human Warrior creature token. It enters tapped and "
@@ -554,19 +476,6 @@ LINES: dict[str, list[str]] = {
                 next_end(f"Sacrifice(who: You, what: [Among({ALL})], count: N(1000))"),
             ]
         )
-    ],
-    'As long as ~ is enchanted, equipped, and has a counter on it, ~ has "Whenever Kosei deals combat damage to an opponent, you '
-    'draw that many cards and Kosei deals that much damage to each other opponent."': [
-        'Static(what: [This], only_if: AllOf([Exists([Subtype("Aura"), AttachedTo([This])]), '
-        'Exists([Subtype("Equipment"), AttachedTo([This])]), Is(This, [HasCounter(None)])]), does: [Gain(['
-        + triggered(
-            "Damage(source: [This], to: [Opponent], combat: true)",
-            [
-                "Draw(who: You, count: TriggeringAmount)",
-                f"Damage(to: All([Opponent, Not(Among({HERS}))]), amount: TriggeringAmount)",
-            ],
-        )
-        + "])])"
     ],
     "Each power-up ability of permanents you control can be activated an additional time.": [
         f"MoreActivations(what: [{MINE}], word: PowerUp, n: 1)"

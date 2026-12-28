@@ -342,13 +342,6 @@ LINES: dict[str, list[str]] = {
         )
     ],
     # ---- The stack ----
-    "Whenever an opponent casts a spell, if it has a single target, change the target to enchanted creature if able.": [
-        triggered(
-            "Casts(who: Opponents)",
-            ["ChangeTargets(what: Triggering, how: All, to: Host(This))"],
-            more_="only_if: Is(Triggering, [TargetCount(Eq, 1)]), ",
-        )
-    ],
     "Whenever an opponent casts a white or blue instant or sorcery spell, ~ deals 2 damage to that player.": [
         triggered(
             f"Casts(who: Opponents, what: [{SPELLS}, OneOf([Color(White), Color(Blue)])])",
@@ -376,14 +369,6 @@ LINES: dict[str, list[str]] = {
                 f"cost: [OneOf([[{mana('{B}')}], [{mana('{3}')}]])], or_else: [Counter(Target(0))])"
             ],
             "(what: [In(Stack), Spell, Color(Black)])",
-        )
-    ],
-    "Whenever you cast a Spirit or Arcane spell, you may gain control of target creature with that spell's mana value until "
-    "end of turn.": [
-        triggered(
-            'Casts(who: You, what: [OneOf([Subtype("Spirit"), Subtype("Arcane")])])',
-            [f"May(then: [{lasting('Target(0)', 'Control(You)')}])"],
-            f"(what: [{CREATURE}, ManaValue(Eq, ManaValue(Triggering))])",
         )
     ],
     "{T}: Flip a coin. If you win the flip, draw a card. If you lose the flip, counter target artifact spell you control that "
@@ -790,9 +775,6 @@ LINES: dict[str, list[str]] = {
     "{T}: Destroy target creature if it shares a color with the most common color among all permanents or a color tied for most "
     "common. A creature destroyed this way can't be regenerated.": [
         activated("Tap", [when(COMMON, ["DestroyForGood(Target(0))"])], f"(what: [{CREATURE}])")
-    ],
-    "You may cast this spell as though it had flash if it's cast using teamwork.": [
-        'AsThoughFlash(of: This, only_if: Paid("Teamwork"))'
     ],
 }
 del LINES["~ enters with two +1/+1 counters and a trample counter on it and with haste."]
