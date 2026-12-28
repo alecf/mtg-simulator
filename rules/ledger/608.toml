@@ -130,6 +130,9 @@ tests = [
   "crates/cards/tests/rules/copies.rs::cytoshape",
   "crates/cards/tests/rules/corners.rs::choosing_to_discard_or_mill",
   "crates/cards/tests/rules/costs.rs::an_impossible_option_during_resolution",
+  "crates/cards/tests/rules/given_spells.rs::a_host_for_all_of_them",
+  "crates/cards/tests/rules/given_spells.rs::a_player_as_a_host",
+  "crates/cards/tests/rules/given_spells.rs::an_empty_hand_is_discarded",
   "crates/cards/tests/rules/last_words_five.rs::creature_types_that_were_noted",
   "crates/cards/tests/rules/multiplayer.rs::fact_or_fiction",
   "crates/cards/tests/rules/second_look.rs::an_option_with_nothing_to_choose",
@@ -467,6 +470,7 @@ code = [
   "crates/engine/src/merged.rs::merge",
 ]
 tests = [
+  "crates/cards/tests/rules/given_spells.rs::replicated_permanents",
   "crates/cards/tests/rules/tokens.rs::a_copy_of_a_permanent_spell",
 ]
 

@@ -90,10 +90,10 @@ def test_capricopian() -> None:
 @pytest.mark.parametrize(
     ("then", "life"),
     [
-        # It blocks another one, the same one again, or one that attacks another player.
+        # It blocks another one, or the same one again, but none that attacks another player.
+        # [CR 509.1a, 608.2d]
         ("Gray Ogre", [17, 20, 19]),
         ("Hill Giant", [18, 20, 19]),
-        ("Memnite", [15, 20, 19]),
     ],
 )
 def test_balduvian_warlord(then: str, life: list[int]) -> None:
@@ -103,6 +103,15 @@ def test_balduvian_warlord(then: str, life: list[int]) -> None:
     t.act("me", "activate", "Balduvian Warlord", "Wall of Stone", then)
     t.until("PostcombatMain")
     assert t.life() == life
+
+
+def test_balduvian_warlord_and_who_is_attacked() -> None:
+    """Memnite attacks another player, so the wall can't block it. [CR 509.1a, 608.2d]"""
+    t = Trio("Balduvian Warlord; Wall of Stone", "Hill Giant; Memnite", "", active=1)
+    attack(t, ("Hill Giant", "me"), ("Memnite", "right"))
+    block(t, ("Wall of Stone", "Hill Giant"))
+    with pytest.raises(AssertionError):
+        t.act("me", "activate", "Balduvian Warlord", "Wall of Stone", "Memnite")
 
 
 def test_balduvian_warlord_with_two_blockers() -> None:

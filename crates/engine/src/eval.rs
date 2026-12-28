@@ -1878,6 +1878,19 @@ impl Game {
         all.filter(move |a| a.obj == id)
     }
 
+    /// Whether this permanent or player could have what a filter says attached to it.
+    /// [CR 303.4j, 702.16c, 702.16d]
+    fn could_host(&self, host: Entity, f: &Filter, s: &Scope) -> bool {
+        let (Filter::HostFor(what) | Filter::HostForAll(what)) = f else { return false };
+        // "Enchant creature you control" is about whoever controls the Aura. [CR 109.5]
+        let by = |o| self.present(o).and_then(|o| o.controller).unwrap_or(s.you);
+        let can = |o: ObjId| self.can_attach(o, host, by(o));
+        let mut each = self.refs(what, s).into_iter().filter_map(Entity::object);
+        match f {
+            Filter::HostFor(_) => each.any(can),
+            _ => each.all(can),
+        }
+    }
     fn quality(&self, e: Entity, f: &Filter, s: &Scope) -> bool {
         match f {
             Filter::Where(c) => {
@@ -1927,6 +1940,7 @@ impl Game {
                         };
                         cmp.holds(n as i32, self.value(v, s, None))
                     }
+                    Filter::HostFor(_) | Filter::HostForAll(_) => self.could_host(e, f, s),
                     // Those that a team shares count for each of them. [CR 810.10a]
                     Filter::CounterCount(kind, cmp, v) => {
                         cmp.holds(self.counters_on(p.into(), kind) as i32, self.value(v, s, None))
@@ -2120,10 +2134,7 @@ impl Game {
                         && self.is_spell_named(s.source, name)
             }
             Filter::FirstPrintedIn(set) => c.names().any(|n| set.has(n)),
-            Filter::HostFor(r) => {
-                let mut what = self.refs(r, s).into_iter().filter_map(Entity::object);
-                what.any(|o| self.can_attach(o, id.into(), s.you))
-            }
+            Filter::HostFor(_) | Filter::HostForAll(_) => self.could_host(e, f, s),
             Filter::CouldEnchant(r) => {
                 c.is_aura() && self.refs(r, s).into_iter().any(|e| self.could_enchant(id, e, s.you))
             }

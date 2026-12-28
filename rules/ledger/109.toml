@@ -156,6 +156,7 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::holds",
   "crates/engine/src/eval.rs",
+  "crates/engine/src/eval.rs::could_host",
   "crates/engine/src/layers.rs::could_depend",
   "crates/engine/src/layers.rs::scope",
   "crates/engine/src/limits.rs::own_scope",

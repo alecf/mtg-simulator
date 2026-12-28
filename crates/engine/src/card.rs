@@ -2398,8 +2398,8 @@ pub struct MayPlay {
     /// "Its owner may", whoever says so.
     #[serde(default, skip_serializing_if = "is_false")]
     pub by_owner: bool,
-    /// "You may cast *a* spell from among those cards": one, and then this lets them cast no
-    /// other. For lasting effects.
+    /// "You may cast *a* spell from among those cards", or "play a card": one, and then this lets
+    /// them play no other. For lasting effects.
     #[serde(default, skip_serializing_if = "is_false")]
     pub once: bool,
     /// "You may play up to [n] of those cards", lands among them.
@@ -5909,6 +5909,8 @@ pub enum Filter {
     FirstPrintedIn(crate::expansions::Expansion),
     /// What this could be attached to. [CR 303.4k]
     HostFor(Ref),
+    /// What all of these could be attached to: "attach them to another creature". [CR 303.4j, 608.2d]
+    HostForAll(Ref),
     /// An Aura that could enchant one of these, wherever it is: "an Aura card that could enchant
     /// that creature". [CR 303.4f]
     CouldEnchant(Ref),
@@ -6168,6 +6170,7 @@ impl Filter {
             | Filter::AttackedLastTurn(r)
             | Filter::TappedFor(_, r)
             | Filter::HostFor(r)
+            | Filter::HostForAll(r)
             | Filter::MadeFor(r)
             | Filter::OlderThan(r) => r.about_targets(),
             Filter::Power(_, v)
