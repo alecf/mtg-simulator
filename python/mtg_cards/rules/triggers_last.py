@@ -6,6 +6,7 @@ import re
 
 from ..parse import COLORS, NUM, Parser, Refused, Text, line_rule, listing, more, number, rule
 from .library import exiled_before
+from .tail_halves import any_of
 from .triggers_conditions import settled
 
 AURA = 'Host(All([Subtype("Aura")]))'
@@ -187,12 +188,8 @@ def foretells(t: Text, m: re.Match[str]) -> str:
 
 @more("event", r"an? (.+?) explores a (land|nonland) card")
 def explores_such(t: Text, m: re.Match[str]) -> str:
-    what, land = t.filters(m[1]), "Type(Land)"
-    t.it = "Triggering"
-    return (
-        f"Does(act: Explore, what: {listing(what)}, "
-        f"to: [{land if m[2] == 'land' else f'Not({land})'}])"
-    )
+    """The engine doesn't say yet which card was explored, so that this would never trigger."""
+    raise Refused(m[0])
 
 
 @more("event", r"an? (.+?) exploits a non-Human creature")
@@ -616,10 +613,10 @@ def copy_of_one_targeted(t: Text, m: re.Match[str]) -> list[str]:
         or "it targets one or more other permanents you control" not in t.cards.about
     ):
         raise Refused(m[0])
-    slot = t.new_slot()
-    those = "Among(TargetsOf(Triggering)), ControlledBy(You), Other"
+    slot, those = t.new_slot(), t.new_slot()
     return [
-        f'Choose(from: [{those}], slot: "{slot}")',
+        f'Note(what: Those(TargetsOf(Triggering), [ControlledBy(You), Other]), slot: "{those}")',
+        any_of(t, slot, f'Slot("{those}")'),
         f'Create(token: CopyOf(of: Slot("{slot}")))',
     ]
 

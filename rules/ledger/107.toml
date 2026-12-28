@@ -21,6 +21,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/hidden_keywords.rs::garzas_assassin",
   "crates/cards/tests/rules/mana.rs::half_rounded_up",
+  "crates/cards/tests/rules/more_ways.rs::damage_divided_evenly",
   "crates/cards/tests/rules/new_games.rs::shahrazad",
   "crates/cards/tests/rules/wanted_ways.rs::a_third",
 ]
@@ -109,6 +110,7 @@ tests = [
   "crates/cards/tests/rules/face_down.rs::warbreak_trumpeter",
   "crates/cards/tests/rules/face_down.rs::x_in_a_disguise_cost",
   "crates/cards/tests/rules/layers.rs::numbers_are_settled_on_resolution",
+  "crates/cards/tests/rules/more_ways.rs::as_many_modes_as_x",
   "crates/cards/tests/rules/more_ways.rs::x_says_what_to_discard",
   "crates/cards/tests/rules/more_ways.rs::x_says_what_to_exile",
   "crates/cards/tests/rules/paying_instead.rs::waterbending_for_x",
@@ -289,10 +291,12 @@ hash = "db0403aee6bc"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::is_characteristic",
+  "crates/engine/src/total.rs::only_chosen",
   "crates/engine/src/types.rs::power_toughness",
 ]
 tests = [
   "crates/cards/tests/rules/corners.rs::rarer_hybrid_symbols",
+  "crates/cards/tests/rules/most_played.rs::only_mana_of_the_chosen_color",
 ]
 
 ["107.4a"]
@@ -355,6 +359,7 @@ tests = [
   "crates/cards/tests/rules/corners.rs::rarer_hybrid_symbols",
   "crates/cards/tests/rules/costs.rs::hybrid_mana",
   "crates/cards/tests/rules/costs.rs::monocolored_hybrid_mana",
+  "crates/cards/tests/rules/layer_corners.rs::many_that_count_mana_symbols",
   "crates/cards/tests/rules/second_look.rs::symbols_with_several_ways_in_what_makes_a_spell_cost_more",
   "crates/cards/tests/rules/wanted_costs.rs::life_for_black_mana",
   "crates/engine/src/types.rs::colors_come_from_mana_symbols",

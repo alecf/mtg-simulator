@@ -116,7 +116,7 @@ def done(t: Text, text: str) -> tuple[list[str], str | None]:
 
 def named(t: Text) -> str:
     """The name that `rules/library.py` has for what was just moved, or a new one."""
-    ref = t.seen.one.ref if t.seen and t.seen.one else ""
+    ref = (t.seen.did or t.seen.one.ref) if t.seen and t.seen.one else ""
     return ref[6:-2] if ref.startswith('Slot("then ') else t.new_slot()
 
 
@@ -290,8 +290,11 @@ DO = r"\. (If|When) you (?:do|pay), "
 def if_you_do(t: Text, m: re.Match[str]) -> list[str]:
     may = m[0].startswith("you may ")
     done_, text, or_else = m[1][:1].lower() + m[1][1:], m[3], ""
-    if n := re.fullmatch(r"(.+?)\. (?:If you don't|Otherwise), (.+)", text):
-        text, or_else = n[1], n[2]
+    if (n := re.fullmatch(r"(.+?)\. (?:If you don't|(Otherwise)), (.+)", text)) and not (
+        # "If it's a Goblin card, put it onto the battlefield. Otherwise, ..." is about the card.
+        n[2] and re.search(r"\. If [^.]+$", n[1])
+    ):
+        text, or_else = n[1], n[3]
     failed = None
     for way in (as_a_cost, as_an_action, as_two_sentences):
         state = deepcopy(t)

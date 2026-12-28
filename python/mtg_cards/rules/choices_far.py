@@ -159,6 +159,52 @@ CRASH = triggered(
 
 
 LINES: dict[str, list[str]] = {
+    # Arcum's Sleigh. Without an attacking creature that it is about, "defending player" is any one of them. [CR 508.5a]
+    "{2}, {T}: Target creature gains vigilance until end of turn. Activate only during combat and only if defending player controls a snow "
+    "land.": [
+        'Activated(cost: [Mana("{2}"), Tap], only_if: AllOf([Combat(during: true), '
+        "Exists([Type(Land), Supertype(Snow), ControlledBy(All([Defending]))])]), body: (targets: [(what: [Type(Creature)])], "
+        "effects: [Lasting(what: Target(0), does: [Gain([Keyword(Vigilance)])])]))"
+    ],
+    # Kjeldoran Guard
+    "{T}: Target creature gets +1/+1 until end of turn. When that creature leaves the battlefield this turn, sacrifice ~. Activate only "
+    "during combat and only if defending player controls no snow lands.": [
+        "Activated(cost: [Tap], only_if: AllOf([Combat(during: true), "
+        "Exists([Defending, Controls([Type(Land), Supertype(Snow)], Eq, N(0))])]), body: (targets: [(what: [Type(Creature)])], "
+        "effects: [Lasting(what: Target(0), does: [Boost(power: N(1), toughness: N(1))]), "
+        'Note(what: Target(0), slot: "watched"), Delayed(this_turn: true, ability: ('
+        'when: Moves(what: [Among(Slot("watched"))], from: Battlefield), '
+        "body: (effects: [Sacrifice(who: You, what: [This])])))]))"
+    ],
+    # Yare
+    "Target creature defending player controls gets +3/+0 until end of turn. That creature can block up to two additional creatures this "
+    "turn.": [
+        "Spell(targets: [(what: [Type(Creature), ControlledBy(All([Defending]))])], effects: ["
+        "Lasting(what: Target(0), does: [Boost(power: N(3))]), "
+        "Rules(rules: [MoreBlocks(what: [Among(Target(0))], n: 2)])])"
+    ],
+    # Stensia Uprising
+    "At the beginning of your end step, create a 1/1 red Human creature token. Then if you control exactly thirteen permanents, you may "
+    "sacrifice ~. When you do, it deals 7 damage to any target.": [
+        triggered(
+            "Step(step: End, whose: You)",
+            'Create(token: New(colors: [Red], types: [Creature], subtypes: ["Human"], power: N(1), toughness: N(1)))',
+            when(
+                "Compare(Count(All([ControlledBy(You)])), Eq, N(13))",
+                [
+                    "MayPay(cost: [Sacrifice(what: [This])], then: [Reflexive(body: ("
+                    "targets: [(what: [AnyTarget])], effects: [Damage(to: Target(0), amount: N(7))]))])"
+                ],
+            ),
+        )
+    ],
+    # Wick, the Whorled Mind
+    "{U}{B}{R}, Sacrifice a Snail: ~ deals damage equal to the sacrificed creature's power to each opponent. Then draw cards equal to the "
+    "sacrificed creature's power.": [
+        'Activated(cost: [Mana("{U}{B}{R}"), Sacrifice(what: [Subtype("Snail")], slot: "sacrificed")], body: (effects: ['
+        'Damage(to: Opponents, amount: Power(PaidWith("sacrificed"))), '
+        'Draw(who: You, count: Power(PaidWith("sacrificed")))]))'
+    ],
     # Messenger Jays
     "When ~ enters, starting with you, each player votes for feather or quill. Put a +1/+1 counter on ~ for each feather vote and draw a "
     "card for each quill vote. For each card drawn this way, discard a card.": [
@@ -403,7 +449,7 @@ LINES: dict[str, list[str]] = {
     "Whenever you activate an ability of an artifact, if it isn't a mana ability, you may pay {R}. If you do, copy that ability. You may "
     "choose new targets for the copy.": [
         triggered(
-            "Activates(who: You, what: [Type(Artifact)])",
+            "Activates(who: You, what: [In(Battlefield), Type(Artifact)])",
             'MayPay(cost: [Mana("{R}")], then: [Copy(what: TriggeringOther, new_targets: true)])',
         )
     ],
@@ -467,7 +513,7 @@ LINES: dict[str, list[str]] = {
             ENTERS,
             'Note(what: Owner(Target(0)), slot: "they")',
             'Move(what: Target(0), to: Exile, slot: "first")',
-            'Search(of: Slot("they"), zones: [Library, Graveyard, Hand], what: [NameOf(Target(0))], max: N(999), slot: "more")',
+            'Search(of: Slot("they"), zones: [Library, Graveyard, Hand], what: [NameOf(Target(0))], max: N(999), up_to: true, slot: "more")',
             'Move(what: Slot("more"), to: Exile, slot: "rest")',
             'Shuffle(who: Slot("they"))',
             'Note(what: Each([Slot("first"), Slot("rest")]), slot: "all")',
@@ -528,6 +574,18 @@ LINES: dict[str, list[str]] = {
             ),
         )
         + f', Reveal(what: Slot("all")), Move(what: {IT}, to: Hand), Move(what: Those(Slot("all"), [Not(Among({IT}))]), to: Library, bottom: true, random: true)])])'
+    ],
+    # Verazol, the Split Current
+    "Whenever you cast a kicked spell, you may remove two +1/+1 counters from ~. If you do, copy that spell. You may choose new targets for "
+    "the copy.": [
+        triggered(
+            'Casts(who: You, what: [PaidFor("Kicker")])',
+            'MayPay(cost: [RemoveCounters(kinds: ["+1/+1"], count: N(2))], then: [Copy(what: Triggering, new_targets: true)])',
+        )
+    ],
+    # Coralhelm Chronicler
+    "Whenever you cast a kicked spell, draw a card, then discard a card.": [
+        triggered('Casts(who: You, what: [PaidFor("Kicker")])', "Draw(who: You)", "Discard(who: You)")
     ],
     # Bloodbraid Marauder
     "This spell has cascade as long as there are four or more card types among cards in your graveyard.": [
@@ -1231,7 +1289,7 @@ LINES: dict[str, list[str]] = {
     "life. If you are one of those players, put two +1/+1 counters on ~.": [
         triggered(
             ENTERS,
-            'ChooseNumber(secret: true, who: Players, max: N(1000000), slot: "n")',
+            'ChooseNumber(secret: true, who: Players, max: N(9999), slot: "n")',
             f'Remember(slot: "most", value: Most(of: Players, each: NumberOf("n", {IT})))',
             'Note(what: All([Player, ChoseNumber("n", Eq, Stored("most"))]), slot: "they")',
             'LoseLife(who: Slot("they"), amount: Stored("most"))',
@@ -1316,7 +1374,7 @@ LINES: dict[str, list[str]] = {
     "of cards of the chosen color, you draw a card.": [
         activated(
             'Mana("{3}"), Tap',
-            'ChooseNumber(min: 1, max: N(1000000), slot: "n")',
+            'ChooseNumber(min: 1, max: N(9999), slot: "n")',
             'ChooseWord(from: Any(Color), slot: "color")',
             "Reveal(what: All([In(Hand), OwnedBy(Target(0))]))",
             when(
@@ -1393,7 +1451,7 @@ LINES: dict[str, list[str]] = {
             when(
                 f"Compare(TypesAmong(All([{YARD}])), Ge, N(4))",
                 [
-                    f"Search(of: Target(0), zones: [Library, Graveyard, Hand], what: [NameOf({IT})], max: N(999), slot: \"more\")",
+                    f"Search(of: Target(0), zones: [Library, Graveyard, Hand], what: [NameOf({IT})], max: N(999), up_to: true, slot: \"more\")",
                     'Move(what: Slot("more"), to: Exile)',
                     "Shuffle(who: Target(0))",
                 ],

@@ -175,13 +175,20 @@ def one_spell(t: Text, p: str) -> str:
         said = re.sub(r"^face-down\b ?", "", m[1])
         if said != m[1]:
             what.append("FaceDown")
+        if said == "monocolored":
+            what.append("ColorCount(Eq, N(1))")
+            said = ""
+        if said == "outlaw":
+            what.append("Outlaw")
+            said = ""
         if m2 := re.fullmatch(rf"({'|'.join(COLORS)}) ([a-z]+ or [a-z]+)", said):
             what.append(f"Color({COLORS[m2[1]]})")  # "Red instant or sorcery": both are red.
             said = m2[2]
         if said:
             if said.startswith("kicked"):
-                # `PaidFor` knows neither multikicker nor kickers that a card has two of. [CR 702.33c]
-                raise Refused("kicked spells")
+                # Also with multikicker, or with one of two kicker costs. [CR 702.33c, 702.33d]
+                what.append('PaidFor("Kicker")')
+                said = said.removeprefix("kicked").strip()
             if said.startswith("monocolored"):
                 what += ["Not(Colorless)", "Not(Multicolored)"]
                 said = said.removeprefix("monocolored").strip()
@@ -197,6 +204,8 @@ def one_spell(t: Text, p: str) -> str:
         what.append(f"ManaValue({how}, N({m2[1]}))")
     elif re.fullmatch(r"with \{X\} in (?:its|their) mana costs?", rest):
         what.append("HasX")
+    elif rest == "with no abilities":
+        what.append("NoAbilities")
     elif rest == "of that color":
         what.append(f'Chosen("{t.chosen("color")}")')
     elif rest == "from anywhere other than your hand":
@@ -207,11 +216,15 @@ def one_spell(t: Text, p: str) -> str:
         what.append("NoAbilities")
     elif rest == "that's one or more colors without {X} in its mana cost":
         what += ["Not(Colorless)", "Not(HasX)"]
+    elif rest == "with exactly three colors":
+        what.append("ColorCount(Eq, N(3))")
     elif rest == "you don't own":
         what.append("Not(OwnedBy(You))")
     elif m2 := re.fullmatch(r"from (your graveyard|exile|your hand)", rest):
         zone = {"your graveyard": "Graveyard", "exile": "Exile", "your hand": "Hand"}[m2[1]]
         what.append(f"CastFrom({zone})")
+        if m2[1] == "your graveyard":
+            what.append("OwnedBy(You)")
     elif m2 := re.fullmatch(r"(?:with|that has|that have) ([a-z ]+)", rest):
         what.append(has(m2[1]))
     elif rest:
@@ -243,8 +256,10 @@ def spells(t: Text, p: str) -> list[str]:
 
 
 def cast_filters(t: Text, p: str) -> list[str]:
-    """One `Cast` for each kind."""
-    return [f"Cast({listing(x for x in s.split('; ') if x)})" for s in spells(t, p)]
+    """One `Cast` for each kind. While it is worked out whether the spell can be paid for, its card is
+    still where it would be cast from. [CR 601.2a, 601.2g]"""
+    found = [f"Cast({listing(x for x in s.split('; ') if x)})" for s in spells(t, p)]
+    return [re.sub(r"CastFrom\((\w+)\)", r"OneOf([CastFrom(\1), In(\1)])", f) for f in found]
 
 
 def chosen_type(t: Text) -> str:
@@ -255,18 +270,27 @@ def activating(t: Text, p: str) -> str:
     """ "Abilities of artifacts", "an ability of an Elf source"."""
     if p in ("abilities", "an ability"):
         return "Activate([])"
+    if (m := re.fullmatch(r"an ([a-z-]+) ability|([a-z-]+) abilities", p)) and (
+        word := WITH_COST.get(m[1] or m[2])
+    ):
+        return f"Word({word})"
     m = re.fullmatch(
         r"(?:abilities|an ability) of (?:an? )?(.+?)( sources?)?( of the chosen type)?", p
     )
+    if m and m[3] and not m[2] and m[1] not in ("source", "sources"):
+        raise Refused(f"abilities {p!r}")
     if m and m[3]:
         # A source can be a card anywhere.
         kinds = [] if m[1] in ("source", "sources") else t.noun(m[1], card=bool(m[2]))
         return f"Activate({listing([*kinds, chosen_type(t)])})"
     if not m:
         raise Refused(f"abilities {p!r}")
+    if m[1] == "outlaw" and m[2]:
+        return "Activate([Outlaw])"
     if m[2] and (sort := kind_of(t, m[1])):
         return f"Activate({listing(sort)})"
-    return f"Activate({listing(t.filters(m[1]))})"
+    # "Of artifacts" is of permanents, unlike "of artifact sources". [CR 109.2, 109.2c]
+    return f"Activate({listing(['In(Battlefield)', *t.filters(m[1])])})"
 
 
 def spending(t: Text, p: str) -> list[str]:
@@ -283,6 +307,8 @@ def spending(t: Text, p: str) -> list[str]:
             out += cast_filters(t, what)
         elif verb == "activate":
             out.append(activating(t, what))
+        elif part == "unlock doors":
+            out.append("Special(of: Unlock)")
         else:
             raise Refused(f"spend it to {part!r}")
     return out

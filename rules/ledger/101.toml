@@ -4,12 +4,14 @@
 hash = "575d08c98bef"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::casting_costs",
   "crates/engine/src/game.rs::concede",
   "crates/engine/src/limits.rs::cant_happen",
 ]
 tests = [
   "crates/cards/tests/rules/ending.rs::conceding",
   "crates/cards/tests/rules/limits.rs::a_player_who_cant_lose",
+  "crates/cards/tests/rules/more_ways.rs::warp_from_a_graveyard",
 ]
 
 ["101.2"]
@@ -42,6 +44,8 @@ tests = [
   "crates/cards/tests/rules/limits.rs::one_card_each_turn",
   "crates/cards/tests/rules/limits.rs::one_spell_each_turn",
   "crates/cards/tests/rules/more_ways.rs::a_spell_that_cant_be_copied",
+  "crates/cards/tests/rules/more_ways.rs::abilities_cant_target_it_but_spells_can",
+  "crates/cards/tests/rules/more_ways.rs::life_only_for_mana_abilities",
   "crates/cards/tests/rules/permissions.rs::paying_to_ignore_an_effect",
   "crates/cards/tests/rules/schemes.rs::schemes_that_cannot_be_set_in_motion",
   "crates/cards/tests/rules/spell_keywords.rs::split_second_and_casting_for_free",
@@ -100,6 +104,8 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/corners.rs::two_actions_of_each_player",
+  "crates/cards/tests/rules/each_of_them.rs::a_copy_of_what_each_player_chose",
+  "crates/cards/tests/rules/each_of_them.rs::a_counter_from_each_player",
   "crates/cards/tests/rules/fine_points.rs::who_chooses_first_among_replacement_effects",
   "crates/cards/tests/rules/fine_points.rs::who_chooses_first_whatever_is_older",
   "crates/cards/tests/rules/interactions.rs::each_player_chooses",

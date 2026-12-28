@@ -31,7 +31,7 @@ PARSER = Parser(["Aura", "Bear", "Elf", "Goblin", "Human", "Soldier", "Warrior",
         ),
         (
             "Whenever you cast a multicolored instant or sorcery spell",
-            "what: [Multicolored, OneOf([Type(Instant), Type(Sorcery)])]",
+            "what: [OneOf([Type(Instant), Type(Sorcery)]), Multicolored]",
         ),
         (
             "Whenever you cast a noncreature or Otter spell",

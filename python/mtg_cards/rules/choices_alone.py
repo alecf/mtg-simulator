@@ -161,7 +161,7 @@ ALONE: dict[str, tuple[str, list[str], list[str]]] = {
             f"Destroy(All([{CREATURE}]))",
             'If(cond: Paid("extra"), then: [Choose(from: [In(Graveyard), OwnedBy(Opponents)], slot: "one"), '
             'Note(what: Owner(Slot("one")), slot: "whose"), Move(what: Slot("one"), to: Exile), '
-            'Search(of: Slot("whose"), zones: [Graveyard, Hand, Library], what: [NameOf(Slot("one"))], max: N(1000), '
+            'Search(of: Slot("whose"), zones: [Graveyard, Hand, Library], what: [NameOf(Slot("one"))], max: N(1000), up_to: true, '
             'slot: "them"), Remember(slot: "held", value: Count(Those(Slot("them"), [In(Hand)]))), '
             'Move(what: Slot("them"), to: Exile), Shuffle(who: Slot("whose")), '
             'Draw(who: Slot("whose"), count: Stored("held"))])',

@@ -688,15 +688,6 @@ CLAUSES |= {
             f"Move(what: {IT}, to: Battlefield)",
         ],
     ),
-    # Molten Psyche
-    "each player shuffles the cards from their hand into their library, then draws that many cards": (
-        [],
-        [
-            'ForEach(what: Players, slot: "p", do: [Remember(slot: "had", value: HandSize(Slot("p"))), '
-            'Move(what: All([In(Hand), OwnedBy(Slot("p"))]), to: Library), Shuffle(who: Slot("p")), '
-            'Draw(who: Slot("p"), count: Stored("had"))])'
-        ],
-    ),
     "if you control three or more artifacts, ~ deals damage to each opponent equal to the number of cards that player has "
     "drawn this turn": (
         [],
