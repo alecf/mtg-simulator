@@ -606,8 +606,8 @@ LINES: dict[str, list[str]] = {
         triggered(
             ATTACKED,
             'MayPay(cost: [Mana("{2}"), Sacrifice(what: [Subtype("Aura"), AttachedTo([This])], slot: "gone")], then: ['
-            f'Reflexive(body: (effects: [ForEach(what: All([{CREATURE}, Attacking, Other, {MINE}]), slot: "one", do: ['
-            f'Create(token: CopyOf(of: {GONE}), attached: Some(Slot("one")))])]))])',
+            'Reflexive(body: (effects: [Create('
+            f"token: CopyOf(of: {GONE}), attached: All([{CREATURE}, Attacking, Other, {MINE}]))]))])",
         )
     ],
     # Icewrought Sentry
@@ -952,7 +952,7 @@ PARTS: Table = {
         [],
         [
             'Move(what: Top(of: Opponents), to: Exile, slot: "it")',
-            rules(f"MayPlay(what: {IT}, once: true, {FREELY})"),
+            rules(f"MayPlay(what: {IT}, most: 1, {FREELY})"),
         ],
     ),
     # Illuna, Apex of Wishes
@@ -1262,7 +1262,10 @@ PARTS: Table = {
     "~ deals 7 damage to target creature you don't control and 7 damage to target creature of an opponent's choice you don't control": (
         "also",
         [f"(what: [{CREATURE}, Not({MINE})])", f"(what: [{CREATURE}, Not({MINE})], by: Opponents)"],
-        ["Damage(to: Each([Target(2), Target(3)]), amount: N(7))"],
+        [  # Both can be the same creature.
+            'Damage(to: Each([Target(2), Target(3)]), amount: Sum([If(Is(Slot("them"), [Among(Target(2))]), N(7), N(0)), '
+            'If(Is(Slot("them"), [Among(Target(3))]), N(7), N(0))]))'
+        ],
     ),
     # Too Evil to Stay Dead
     "choose target creature card in your graveyard with mana value 4 or less. If this spell was cast using teamwork, instead choose "

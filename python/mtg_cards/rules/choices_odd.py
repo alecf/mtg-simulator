@@ -7,6 +7,7 @@ import re
 
 from ..parse import AFTER, Refused, Text, listing, more, rule
 from .choices_chance import reflexive
+from .library import first_rule
 
 # ---- If, and otherwise ----
 
@@ -37,7 +38,7 @@ def this_often(t: Text, m: re.Match[str]) -> str:
 # ---- As something else ----
 
 
-@rule(r"(return it to the battlefield[^.]*)\. It's an enchantment")
+@first_rule(r"(return it to the battlefield[^.]*)\. It's an enchantment")
 def as_enchantment(t: Text, m: re.Match[str]) -> list[str]:
     """It enters as one, and is nothing else. [CR 205.1a, 611.2e]"""
     found = t.clause(m[1])
@@ -244,7 +245,7 @@ def damage_to_anybody(t: Text, m: re.Match[str]) -> list[str]:
 # ---- What convoked it ----
 
 
-@rule(r"each creature that convoked (?:~|this spell|it) ([a-z][^.]+)")
+@first_rule(r"each creature that convoked (?:~|this spell|it) ([a-z][^.]+)")
 def convokers(t: Text, m: re.Match[str]) -> list[str]:
     """[CR 702.51c]"""
     own = Text(t.cards, it='Slot("convoked")', spell=t.spell)

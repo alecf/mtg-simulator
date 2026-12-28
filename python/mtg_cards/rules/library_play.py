@@ -8,6 +8,7 @@ from dataclasses import replace
 from ..parse import NUM, Refused, Text, listing, more, rule
 from .library import (
     FROM_HAND,
+    KEPT,
     Cards,
     compared,
     free_plays,
@@ -227,6 +228,9 @@ def did_choose(t: Text, m: re.Match[str]) -> str:
     if not s.one or not s.chosen or not s.fresh:
         raise Refused(m[0])
     found = f"Is({s.did or s.one.ref}, [])"
+    if s.one.zone == "Hand" and s.kept and s.pile and s.one.ref == s.pile.ref:
+        # It was known before it was asked for: "you may reveal that card and put it into your hand".
+        found = f"Is({KEPT}, [])"
     if s.one.zone == "Battlefield":
         # An Aura that can't enchant what it would be attached to stays where it is. [CR 303.4i]
         found = f"Exists([Among(Now({s.one.ref}))])"

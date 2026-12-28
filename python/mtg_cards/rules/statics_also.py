@@ -22,7 +22,7 @@ from mtg_cards.parse import (
 
 from .statics import clause, one, top_level, when_so
 from .statics_combat import creatures
-from .statics_spells import CAST_WORDS, NTH, WHO, Spells, player
+from .statics_spells import CAST_WORDS, NTH, WHO, Spells, have_as_cast, player
 from .statics_types import EACH, chosen_slot
 from .statics_values import chosen_player
 
@@ -323,12 +323,12 @@ def all_but_these(p: Parser, m: re.Match[str]) -> list[str]:
 # ---- Spells ----
 
 
-def words_for_casting(p: Parser, text: str) -> str:
+def words_for_casting(p: Parser, text: str) -> list[str]:
     have = abilities_in(Text(p), text)
     pattern = rf"(?:Keyword\(|Named\(word: )(?:{'|'.join(CAST_WORDS)})\b"
     if not all(re.match(pattern, h) for h in have):
         raise Refused(text)
-    return listing(have)
+    return have
 
 
 @clause(
@@ -340,12 +340,15 @@ def nth_spell_has(p: Parser, m: re.Match[str]) -> list[str]:
     if spells.by is not None:
         raise Refused(m[0])
     spells.by = "You"
+    have = words_for_casting(p, m[5])
+    found = have_as_cast(spells, have, NTH[m[1]])
+    if found.startswith("Static("):
+        return [found] if m[4] == "each turn" else when_so([found], "TurnOf(You)")
     # The one that is being cast doesn't count yet. [CR 601.2i]
     cond = f"Compare(HowOften(when: {spells.cast('You')}), Eq, N({NTH[m[1]]}))"
     if m[4] != "each turn":
         cond = f"AllOf([TurnOf(You), {cond}])"
-    have = words_for_casting(p, m[5])
-    return when_so([f"AsCast(of: {spells.affected()}, gain: [Gain({have})])"], cond)
+    return when_so([found], cond)
 
 
 @clause(

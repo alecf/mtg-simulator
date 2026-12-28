@@ -204,6 +204,9 @@ def for_those(t: Text, those: str, kind: str, text: str) -> list[str]:
         does = ['Note(what: Each([]), slot: "paid")', *does]  # Whoever paid for the one before.
     if re.search(r'Each\(\[Slot\("(it[^"]*)"\), [^\]]*\]\), slot: "\1"', str(does)):
         raise Refused("what was chosen for the one before")
+    role = re.fullmatch(r'(Create\(token: Named\(\w+Role\), attached: )Slot\("one"\)\)', does[0])
+    if role and len(does) == 1:
+        return [f"{role[1]}{those})"]  # They are all created at once.
     if together := all_at_once(does):
         return [f'ForEach(what: {those}, slot: "one", do: {listing(together[0])})', *together[1]]
     return [f'ForEach(what: {those}, slot: "one", do: {listing(does)})']
