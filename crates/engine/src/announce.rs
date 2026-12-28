@@ -4,9 +4,9 @@
 use crate::{
     actions::Act,
     card::{
-        Ability, Activated, Adjust, Affected, Body, Cant, Cmp, Condition, Cost, Effect, Filter,
-        HasteUse, Instead, Keyword, Modify, OtherNumber, Palette, Pick, PowerUse, Ref, Slot,
-        Spending, Stat, Target, Until, Value, When, Would,
+        Ability, Activated, Adjust, Affected, Body, Cant, Chosen, Cmp, Condition, Cost, Effect,
+        Filter, HasteUse, Instead, Keyword, Modify, OtherNumber, Palette, Pick, PowerUse, Ref,
+        Slot, Spending, Stat, Target, Until, Value, When, Would,
     },
     decision::{Answer, Choice, Decision, Form, Kind, Reason},
     eval::{Paying, Producers, Scope},
@@ -22,9 +22,10 @@ use crate::{
     total::{Changers, Reduction, cheapest, order_matters, pad},
     types::{
         CardType, Color, CounterKind, ENERGY, Entity, EnumSet, LOYALTY, ManaCost, ManaSymbol,
-        ManaType, ObjId, PlayerId,
+        ManaType, ObjId, PlayerId, Subtype, SubtypeKind,
     },
     view::AbilityId,
+    words::Word,
 };
 use serde::{Deserialize, Serialize};
 use std::{borrow::Cow, collections::BTreeMap, ops::Range, sync::Arc};
@@ -3295,11 +3296,12 @@ impl Game {
                         vec![]
                     }
                     Cost::ChooseSharedType { of, slot } => {
-                        let of = self.ref_objects(of, &f.scope);
-                        let all = |t: &Subtype| {
-                            of.iter().all(|o| self.chars(*o).subtypes.contains(t))
-                        };
-                        let from: Vec<_> = Subtype::all(SubtypeKind::Creature).filter(all).collect();
+                        let of = f.receipt.slots.get(of).cloned().unwrap_or_default();
+                        let of: Vec<_> = of.into_iter().filter_map(Entity::object).collect();
+                        let all =
+                            |t: &Subtype| of.iter().all(|o| self.chars(*o).subtypes.contains(t));
+                        let from: Vec<_> =
+                            Subtype::all(SubtypeKind::Creature).filter(all).collect();
                         let chosen = match (&from[..], self.take_choice()) {
                             ([], _) => None,
                             ([one], _) => Some(*one),

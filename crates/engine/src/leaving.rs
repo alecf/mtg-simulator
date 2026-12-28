@@ -144,11 +144,18 @@ impl Game {
         }
         any
     }
-    /// Commit these without disturbing whoever has yet to look at what was committed before.
+    /// Commit these without disturbing whoever has yet to look at what was committed before. What was
+    /// exiled until something left that leaves now comes back before anything else happens.
+    /// [CR 610.3, 800.4a]
     fn commit_aside(&mut self, events: Vec<Event>) {
         let before = std::mem::take(&mut self.committed);
         self.commit(events);
+        let back = self.take_returning();
         self.committed = before;
+        if !back.is_empty() {
+            self.frames.push(Frame::Committed(self.committed.clone()));
+            self.propose(back);
+        }
     }
 
     /// What somebody who has lost was doing isn't finished, and their spells and abilities don't

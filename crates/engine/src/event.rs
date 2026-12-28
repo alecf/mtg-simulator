@@ -994,7 +994,7 @@ impl Game {
 
     /// Moves back of what was exiled until something left that has now left. They are
     /// simultaneous and happen at once. [CR 610.3, 610.3c, 610.3d]
-    fn take_returning(&mut self) -> Vec<Event> {
+    pub(crate) fn take_returning(&mut self) -> Vec<Event> {
         // Phasing out isn't leaving. [CR 702.26d]
         let there = |g: &Game, o| g.is_permanent(o);
         let all = std::mem::take(&mut self.returns);
@@ -2336,6 +2336,7 @@ impl Game {
                         marker,
                         end_by: end.as_ref().map(|x| x.0.clone()),
                         end: end.map(|x| x.1),
+                        knows: Slots::new(),
                     });
                 }
                 self.delayed.push(d);
