@@ -84,9 +84,9 @@ BY = r"( your opponents control| you control)?"
 WHOSE = {None: "", " your opponents control": "Opponents", " you control": "You"}
 
 
-def targeted_by(t: Text, said: str) -> list[tuple[list[str], str]]:
-    """ "White spells or abilities from white sources": what the sources are like, and whose they
-    are."""
+def targeted_by(t: Text, said: str) -> list[tuple[list[str], str, bool]]:
+    """ "White spells or abilities from white sources": what the sources are like, whose they are, and
+    whether it is about abilities only."""
     m = re.fullmatch(
         rf"(?:(.*?)\bspells{BY})?(?:(?:^| or )abilities(?: from (.+?) sources)?{BY})?", said
     )
@@ -101,18 +101,22 @@ def targeted_by(t: Text, said: str) -> list[tuple[list[str], str]]:
         # "Spells or abilities your opponents control" is about both.
         theirs = theirs or last
         if ones == others and theirs == last:
-            return [(ones, theirs)]
-    # Of spells alone: the source of "when you cast this spell" is a spell as well, though what has the
-    # target is an ability. Of abilities alone: a card that is still in a hand isn't a spell yet, would
-    # be taken for the source of an ability, and couldn't be cast. The engine doesn't tell them apart.
-    raise Refused(said)
+            return [(ones, theirs, False)]
+    out = []
+    if of_spells:
+        out.append((["Spell", *ones], theirs, False))
+    if of_abilities:
+        out.append((others, last, True))
+    return out
 
 
 def cant_be_targets(p: Parser, what: str, said: str) -> list[str]:
     out = []
-    for like, who in targeted_by(Text(p), said):
+    for like, who, abilities in targeted_by(Text(p), said):
         by = f", from: {listing(like)}" if like else ""
-        out.append(f"Cant(what: BeTargeted(what: {what}{by}{f', of: {who}' if who else ''}))")
+        by += f", of: {who}" if who else ""
+        by += ", abilities: true" if abilities else ""
+        out.append(f"Cant(what: BeTargeted(what: {what}{by}))")
     return out
 
 

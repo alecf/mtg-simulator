@@ -607,7 +607,7 @@ def test_protection_from_odd_or_even() -> None:
     three = new("Test Three 2", "Destroy target creature.", "Instant", mana_cost="{2}{B}")
     for word in ("odd", "even"):
         t = Table([ELVES], hand=[odd, three])
-        choosing(t, odd, f"index={int(word == 'even')}")
+        choosing(t, odd, word)
         t.settle()
         if word == "odd":
             t.cast(three)  # The Elves are the only target.
@@ -638,9 +638,9 @@ def test_haste_or_tapped_by_parity() -> None:
         "Each creature without mana value of the chosen quality enters tapped.",
         "Enchantment",
     )
-    for index, fast, slow in ((0, ELVES, GIANT), (1, GIANT, ELVES)):  # One mana, and four.
+    for word, fast, slow in (("odd", ELVES, GIANT), ("even", GIANT, ELVES)):  # One mana, and four.
         t = Table(hand=[rule, ELVES, GIANT])
-        choosing(t, rule, f"index={index}")
+        choosing(t, rule, word)
         t.settle()
         t.cast(ELVES)
         t.cast(GIANT)

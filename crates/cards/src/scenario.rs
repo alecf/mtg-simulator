@@ -373,6 +373,7 @@ impl Play {
     pub fn options(&self) -> Vec<Choice> {
         match &self.decision().kind {
             Kind::Choose { options, .. } => options.clone(),
+            Kind::Name { names } => (0..names.len()).map(Choice::Mode).collect(),
             k => panic!("not a choice from a list: {k:?}"),
         }
     }
@@ -726,10 +727,10 @@ impl Play {
     #[track_caller]
     pub fn activate_nth(&mut self, name: &str, n: usize) -> &mut Self {
         let who = self.decision().player;
-        let zones = [Zone::Battlefield, Zone::Hand, Zone::Graveyard, Zone::Command];
-        let found = zones
-            .into_iter()
-            .find_map(|z| self.find_opt(z, (z != Zone::Battlefield).then_some(who), name));
+        let own = [Zone::Hand, Zone::Graveyard, Zone::Command].map(|z| (z, Some(who)));
+        let zones = [(Zone::Battlefield, None)].into_iter().chain(own);
+        let found =
+            zones.chain([(Zone::Stack, None)]).find_map(|(z, whose)| self.find_opt(z, whose, name));
         let obj = found.unwrap_or_else(|| panic!("no {name}"));
         let options = self.options();
         let mut offered = options

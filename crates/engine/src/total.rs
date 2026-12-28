@@ -2,14 +2,15 @@
 
 use crate::{
     announce::{Need, reduce, split_cost},
-    card::{Ability, Adjust, Affected, Condition, Cost, CostChange, Value},
+    card::{Ability, Adjust, Affected, Chosen, Condition, Cost, CostChange, Slot, Value},
     eval::{Paying, Scope},
     kinds::Has,
-    state::{Game, Zone},
+    state::{Game, Zone, is_paid_as, paid_as},
     types::{ColorSet, Entity, EnumSet, ManaCost, ManaSymbol, ManaType, ObjId, PlayerId},
+    words::Word,
 };
 use serde::{Deserialize, Serialize};
-use std::sync::Arc;
+use std::{collections::BTreeMap, sync::Arc};
 
 /// An ability or effect that changes costs: its scope and which one it is.
 pub(crate) type Changer = (Scope, usize, Arc<CostChange>);
@@ -204,9 +205,23 @@ impl Game {
     }
     /// [CR 118.7, 601.2f]
     pub(crate) fn reductions(&self, all: &[Changer], s: &Scope, guess: bool) -> Vec<Reduction> {
+        // "Buyback costs cost {2} less" takes nothing from the rest, nor does "flashback costs"
+        // from what else is added to these. [CR 118.7, 118.7a]
+        let mut generic: BTreeMap<Slot, u32> = BTreeMap::new();
         let one = |((from, ability, c), n): (Changer, usize)| match &c.by {
             Adjust::Less { mana, colored_only, leaves_one } => {
-                let mana = std::iter::repeat_n(&mana.0, n).flatten().copied().collect();
+                let mut mana: Vec<_> = std::iter::repeat_n(&mana.0, n).flatten().copied().collect();
+                if let Affected::Spells { paid: Some(name), .. } = &c.of
+                    && let Some(all) = self.generic_in(name, s)
+                {
+                    let left = generic.entry(name.clone()).or_insert(all);
+                    for m in &mut mana {
+                        if let ManaSymbol::Generic(n) = m {
+                            *n = (*n).min(*left);
+                            *left -= *n;
+                        }
+                    }
+                }
                 let (colored_only, leaves_one) = (*colored_only, *leaves_one);
                 let source = from.source;
                 Some(Reduction { source, ability, mana: ManaCost(mana), colored_only, leaves_one })
@@ -225,6 +240,36 @@ impl Game {
             _ => None,
         };
         self.changes_for(all, s, guess).into_iter().filter_map(one).collect()
+    }
+    /// The generic mana in this additional or alternative cost of a spell, as often as it is paid.
+    /// `None` if the spell has no such cost.
+    fn generic_in(&self, name: &Slot, s: &Scope) -> Option<u32> {
+        let c = self.chars(s.source);
+        let paid = self.obj(s.source).announced.as_ref().map(|a| &a.paid);
+        let of_one = c.abilities.iter().enumerate().filter_map(|(i, a)| {
+            let (own, cost) = match a {
+                Ability::OptionalCost { name, cost, .. } => (name, cost),
+                Ability::AlternativeCost { name: Some(name), cost, .. }
+                | Ability::MayCastFrom { name: Some(name), paying: Some(cost), .. } => (name, cost),
+                _ => return None,
+            };
+            let own = paid_as(own, c.ability_id(i).link);
+            is_paid_as(&own, name).then(|| {
+                let times = paid.and_then(|p| p.get(&own)).copied().unwrap_or(0);
+                let times = times + u32::from(times == 0 && s.assumed.contains(&own));
+                let each =
+                    cost.iter().flat_map(|c| if let Cost::Mana(m) = c { &m.0[..] } else { &[] });
+                times
+                    * each
+                        .map(|m| match m {
+                            ManaSymbol::Generic(n) => *n,
+                            ManaSymbol::X => s.x.max(0) as u32,
+                            _ => 0,
+                        })
+                        .sum::<u32>()
+            })
+        });
+        of_one.fold(None, |sum, n| Some(sum.unwrap_or(0) + n))
     }
     /// "Each spell that would cost less than N mana costs N mana". Applied to the total
     /// cost after everything else. [CR 601.2f]
@@ -257,6 +302,7 @@ impl Game {
         self.settle_x_mana(&mut mana, s);
         mana = least_left(&mana, self.reductions(all, s, true));
         pad(&mut mana, self.least_mana(all, s, true));
+        self.only_chosen(&mut mana, s);
         if changers.any_mana || self.spends_any_mana(s) {
             self.loosen(&mut mana, s);
         }
@@ -285,6 +331,24 @@ impl Game {
                     *need = Need::Like(*t);
                 }
             }
+        }
+    }
+
+    /// "Spend only mana of the chosen color to activate this ability": what is generic in what it
+    /// costs in the end has to be that. [CR 602.1b, 107.4]
+    pub(crate) fn only_chosen(&self, mana: &mut [Need], s: &Scope) {
+        let (Paying::Activate { .. }, Some(this)) = (s.paying, s.this) else { return };
+        let c = self.chars(s.source);
+        let Some(Ability::Activated(a)) = c.position(this).map(|i| &c.abilities[i]) else {
+            return;
+        };
+        let Some(slot) = &a.only_mana else { return };
+        let only = match self.chosen(slot, &s.clone().given(this)) {
+            Some(Chosen::Word(Word::Color(c))) => Need::Type((*c).into()),
+            _ => Need::Nothing,
+        };
+        for need in mana.iter_mut().filter(|n| **n == Need::Any || only == Need::Nothing) {
+            *need = only;
         }
     }
 

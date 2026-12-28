@@ -243,12 +243,23 @@ pub struct AbilitiesBehind {
     /// Those that have triggered and that the viewer controls, by their positions in
     /// `Choice::Trigger`. [CR 603.3b]
     pub waiting: BTreeMap<usize, Ability>,
+    /// The sources of all these that aren't there anymore, as they last were. [CR 113.7a]
+    pub gone: BTreeMap<ObjId, Arc<Chars>>,
 }
 
 impl Game {
     /// Which abilities those on the stack are, and those that `viewer` puts there next.
     pub fn abilities_behind(&self, viewer: PlayerId) -> AbilitiesBehind {
+        let own = self.triggered.iter().filter(|t| t.controller == viewer);
+        let on_stack = self.stack.iter().filter_map(|id| match &self.obj(*id).kind {
+            ObjKind::Ability(a) => Some(a.source),
+            _ => None,
+        });
         AbilitiesBehind {
+            gone: (own.map(|t| t.ability.source).chain(on_stack))
+                .filter(|id| self.obj(*id).departed.is_some())
+                .map(|id| (id, self.chars_arc(id)))
+                .collect(),
             stack: (self.stack.iter())
                 .filter_map(|id| match &self.obj(*id).kind {
                     ObjKind::Ability(a) => Some((*id, a.whole.clone()?)),
@@ -273,7 +284,8 @@ impl Game {
                 chars: self.chars_arc(*id),
                 face_down: o.face_down.is_some(),
                 side: o.side,
-                names: (o.linked.values().flat_map(|l| l.words.values()))
+                names: (o.linked.values())
+                    .flat_map(|l| l.older.values().flatten().chain(l.words.values()))
                     .filter(|_| o.face_down.is_none() || o.known_by.contains(viewer))
                     .filter_map(|w| if let Chosen::Named(n) = w { Some(n.clone()) } else { None })
                     .collect(),

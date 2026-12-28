@@ -8,10 +8,11 @@ from copy import deepcopy
 
 from ..parse import MADE, NUM, Refused, Text, last_rule, listing, more, number, rule
 from ..ron import Node, nodes, read, write
+from ..several import THEY, everybody
 from .choices_players import who_chose
 from .for_each import DID, IN_TURN, THEIRS, those_done, times
 from .library import Cards, Seen, first_rule, name_later
-from .persons import ABOUT_THEM, THEY, as_you, they_each
+from .persons import ABOUT_THEM, as_you, they_each
 
 # ---- "Each opponent who controls more lands than you" ----
 
@@ -188,7 +189,7 @@ def for_each_of_these(t: Text, m: re.Match[str]) -> list[str]:
             "Damage",
         }:
             raise Refused(m[0])
-    return [f'ForEach(what: {who}, slot: "they", do: {listing(does)})']
+    return [write(e) for e in everybody(t, who, [read(e) for e in does])]
 
 
 # ---- "... that's tapped and attacking that player" ----
@@ -278,8 +279,8 @@ def each_with_its_player(t: Text, m: re.Match[str]) -> list[str]:
     t.players.append(False)
     t.slots, t.used_x, t.gone = one.slots, one.used_x, one.gone
     t.last = {"Target(0)"}
-    if len(found) == 1:
-        return found
+    if len(found) == 1 and not re.search(r"\b(?:May|MayPay|Choose\w*)\(", found[0]):
+        return found  # A choice is made for each of them.
     for e in found:
         node = read(e)
         if not isinstance(node, Node) or re.search(r"Delayed|Reflexive", e):
@@ -412,6 +413,7 @@ def all_may_search(t: Text, m: re.Match[str]) -> list[str]:
     def one(state: Text, who: str) -> list[str]:
         text = f"search their library for {m[1]}, put it onto the battlefield{m[2]}, then shuffle."
         said = text.replace("their", "your") if who == "You" else f"each opponent may {text}"
+        state.subject = None
         found = state.effects(said)
         if (
             len(found) != 3

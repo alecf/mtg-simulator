@@ -28,6 +28,7 @@ code = [
   "crates/engine/src/layers.rs::has_effects_elsewhere",
 ]
 tests = [
+  "crates/cards/tests/rules/layer_corners.rs::many_that_count_mana_symbols",
   "crates/cards/tests/rules/layer_corners.rs::many_that_count_names",
   "crates/cards/tests/rules/layer_corners.rs::many_that_look_into_graveyards",
   "crates/cards/tests/rules/layers.rs::abilities_that_define_characteristics",
@@ -91,7 +92,7 @@ status = "implemented"
 code = [
   "crates/engine/src/eval.rs",
   "crates/engine/src/eval.rs::all_refs",
-  "crates/engine/src/eval.rs::refs",
+  "crates/engine/src/eval.rs::is_past",
 ]
 tests = [
   "crates/cards/tests/rules/characteristics.rs::a_static_ability_about_something_gone",

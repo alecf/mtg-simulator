@@ -81,6 +81,7 @@ tests = [
 hash = "c30d876033ba"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::this_one",
   "crates/engine/src/layers.rs",
   "crates/engine/src/layers.rs::keyword_counters",
 ]
@@ -187,6 +188,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/layer_corners.rs::defined_before_set",
+  "crates/cards/tests/rules/layer_corners.rs::many_that_count_mana_symbols",
   "crates/cards/tests/rules/layer_corners.rs::many_that_count_names",
   "crates/cards/tests/rules/layer_corners.rs::many_that_look_into_graveyards",
   "crates/cards/tests/rules/layers.rs::a_star_without_its_ability",
@@ -499,6 +501,7 @@ tests = [
   "crates/cards/tests/rules/layer_corners.rs::depending_on_colors",
   "crates/cards/tests/rules/layer_corners.rs::depending_on_existence",
   "crates/cards/tests/rules/layer_corners.rs::depending_on_power",
+  "crates/cards/tests/rules/layer_corners.rs::many_that_count_mana_symbols",
   "crates/cards/tests/rules/layer_corners.rs::many_that_count_names",
   "crates/cards/tests/rules/layer_corners.rs::many_that_look_into_graveyards",
   "crates/cards/tests/rules/layer_corners.rs::one_clan_after_another",

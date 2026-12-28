@@ -2,7 +2,7 @@
 //! was about as they were then. Cards ask about it in the words of triggers: whatever an ability
 //! can trigger on, something can look back at. [CR 608.2i]
 
-use std::sync::Arc;
+use std::{collections::BTreeMap, sync::Arc};
 
 use serde::{Deserialize, Deserializer, Serialize};
 
@@ -70,7 +70,7 @@ impl Event {
             | Event::CopyCard { became, .. }
             | Event::CopyNamedCard { became, .. } => out.extend(became),
             Event::TurnFaceUp { obj, .. }
-            | Event::TurnFaceDown { obj }
+            | Event::TurnFaceDown { obj, .. }
             | Event::Transform { obj }
             | Event::ControlChanged { obj, .. }
             | Event::PutSticker { obj, .. }
@@ -134,7 +134,7 @@ impl When {
         match self {
             When::AnyOf(v) => v.iter().all(When::can_be_past),
             When::Attacks { first, .. } | When::Does { first, .. } => !first,
-            When::Draws { but_first, .. } => !but_first,
+            When::Draws { but_first, only_first, .. } => !but_first && !only_first,
             When::Blocks { exactly, .. } | When::BecomesBlocked { exactly, .. } => {
                 exactly.is_none()
             }
@@ -142,6 +142,7 @@ impl When {
             | When::MainPhase { .. }
             | When::State(_)
             | When::Triggers(_)
+            | When::TriggersOwn(_)
             | When::Room { .. }
             | When::UnlocksThis { .. } => false,
             _ => true,
@@ -196,19 +197,27 @@ impl Game {
     /// Each time that this happened, as it would have been for an ability that triggers on it.
     /// [CR 608.2i]
     fn times(&self, when: &When, during: During, s: &Scope) -> Vec<(Cause, &Past)> {
-        let all = match during {
-            During::LastTurn => &self.turn.past_before[..],
-            During::Turn => &self.turn.past[..],
+        let (now, of) = (&self.turn.past, &self.turn.past_of);
+        let whose = self.primary(s.you); // [CR 805.2, 805.4]
+        let all: Vec<&Arc<Past>> = match during {
+            During::LastTurn => self.turn.past_before.iter().collect(),
+            During::Turn => now.iter().collect(),
             During::YourLastTurn => {
-                let mine = self.turn.past_of.iter().find(|(p, _)| *p == s.you);
-                mine.map_or(&[][..], |(_, past)| &past[..])
+                let mine = of.iter().rfind(|(p, _)| *p == whose);
+                mine.map_or(vec![], |(_, past)| past.iter().collect())
             }
-            During::Earlier => self.turn.past.split_last().map_or(&[][..], |(_, before)| before),
+            During::SinceYourLastTurn => {
+                let from = of.iter().rposition(|(p, _)| *p == whose).map_or(0, |i| i + 1);
+                of[from..].iter().flat_map(|(_, past)| past.iter()).chain(now.iter()).collect()
+            }
+            During::Earlier => {
+                now.split_last().map_or(vec![], |(_, before)| before.iter().collect())
+            }
             During::Combat => {
                 let begins =
                     |e: &Event| matches!(e, Event::StepBegins { step: Step::BeginCombat, .. });
-                let from = self.turn.past.iter().rposition(|p| p.events.iter().any(begins));
-                &self.turn.past[from.unwrap_or(self.turn.past.len())..]
+                let from = now.iter().rposition(|p| p.events.iter().any(begins));
+                now[from.unwrap_or(now.len())..].iter().collect()
             }
         };
         let mut out = vec![];
@@ -240,8 +249,22 @@ impl Game {
         all.dedup();
         all.len() as i32
     }
-    pub(crate) fn amount_happened(&self, when: &When, during: During, s: &Scope) -> i32 {
-        self.times(when, during, s).iter().map(|(c, _)| c.amount).sum()
+    /// `of_one`: only what the one that did the most of it did.
+    pub(crate) fn amount_happened(
+        &self,
+        when: &When,
+        (during, of_one): (During, bool),
+        s: &Scope,
+    ) -> i32 {
+        let all = self.times(when, during, s);
+        if !of_one {
+            return all.iter().map(|(c, _)| c.amount).sum();
+        }
+        let mut each: BTreeMap<ObjId, i32> = BTreeMap::new();
+        for (c, _) in &all {
+            c.objects.iter().for_each(|o| *each.entry(*o).or_default() += c.amount);
+        }
+        each.into_values().max().unwrap_or(0)
     }
     /// Whether this is what it happened to. A card that was put somewhere then is still what it
     /// happened to while it is there. [CR 400.7]

@@ -759,8 +759,7 @@ def test_stampede() -> None:
 def test_psyche() -> None:
     psyche = new(
         "Test Psyche",
-        line("each player shuffles the cards from their hand")
-        + "\n"
+        "Each player shuffles the cards from their hand into their library, then draws that many cards.\n"
         + line("if you control three or more artifacts"),
         SORCERY,
     )

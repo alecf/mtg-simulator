@@ -1,0 +1,20 @@
+// The Phasing of Zhalfir | 3991885b
+(name: "The Phasing of Zhalfir", mana_cost: "{2}{U}{U}", types: [Enchantment], subtypes: ["Saga"], abilities: [Keyword(ReadAhead), Named(word: Chapter, n: N(1), ability: Spell(targets: [(what: [Not(Type(Land)), Other])], effects: [Phase(out: Target(0)), Rules(rules: [Cant(what: PhaseIn([Among(Target(0))]))], until: While(Exists([This, ControlledBy(You)])))])), Named(word: Chapter, n: N(2), ability: Spell(targets: [(what: [Not(Type(Land)), Other])], effects: [Phase(out: Target(0)), Rules(rules: [Cant(what: PhaseIn([Among(Target(0))]))], until: While(Exists([This, ControlledBy(You)])))])), Named(word: Chapter, n: N(3), ability: Spell(effects: [Note(what: All([Type(Creature)]), slot: "it"), Destroy(All([Type(Creature)])), Create(who: Players, count: Count(Those(Slot("it"), [Type(Creature), Not(Among(All([Among(Slot("it"))]))), ControlledBy(Slot("them"))])), token: New(colors: [Black], types: [Creature], subtypes: ["Phyrexian"], power: N(2), toughness: N(2)))]))])
+
+- all creatures, and tokens for each player at once
+me: Memnite; Hill Giant; Soul Warden
+opp: Goblin Piker; Darksteel Myr
+me hand: The Phasing of Zhalfir
+cast The Phasing of Zhalfir -> 3
+= me count Phyrexian 3
+= opp count Phyrexian 1
+= opp board has Darksteel Myr
+= me life 20
+
+- phased out for as long as the Saga is there
+opp: Hill Giant; Memnite
+me hand: The Phasing of Zhalfir
+cast The Phasing of Zhalfir -> 1; Hill Giant
+= opp board lacks Hill Giant
+to opp main
+= opp board lacks Hill Giant

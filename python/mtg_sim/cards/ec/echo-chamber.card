@@ -1,0 +1,12 @@
+// Echo Chamber | e85beb4f
+(name: "Echo Chamber", mana_cost: "{4}", types: [Artifact], abilities: [Activated(cost: [Mana("{4}"), Tap], sorcery_speed: true, opponent: "they", body: (targets: [(what: [Type(Creature), ControlledBy(Slot("they"))], by: Slot("they"))], effects: [Create(token: CopyOf(of: Target(0)), slot: "it"), Lasting(what: Slot("it"), does: [Gain([Keyword(Haste)])]), Delayed(ability: (when: Step(step: End, whose: Players), body: (effects: [Move(what: Slot("it"), to: Exile)])))]))])
+
+- a copy for a turn
+me: Echo Chamber
+opp: Craw Wurm; Hill Giant
+activate Echo Chamber -> Hill Giant
+= me board Echo Chamber; Hill Giant
+attack Hill Giant
+= opp life 17
+to opp main
+= me board Echo Chamber

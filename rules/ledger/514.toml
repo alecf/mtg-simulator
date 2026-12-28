@@ -26,6 +26,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/layers.rs::mutavault",
+  "crates/cards/tests/rules/most_played.rs::a_copy_until_the_turn_ends",
   "crates/cards/tests/rules/phasing.rs::effects_on_what_is_phased_out",
   "crates/cards/tests/rules/turns.rs::damage_wears_off_in_cleanup",
   "python/tests/test_rules_statics_players.py::test_damage_that_stays",
@@ -46,7 +47,7 @@ tests = [
 hash = "c9ab2d501b64"
 status = "implemented"
 code = [
-  "crates/engine/src/frame.rs",
+  "crates/engine/src/frame.rs::before",
   "crates/engine/src/frame.rs::step_step",
   "crates/engine/src/state.rs::plan",
 ]

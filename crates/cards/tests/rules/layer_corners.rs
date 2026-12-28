@@ -26,6 +26,12 @@ const CARDS: &str = r#"[
   (name: "Leech", types: [Creature], abilities: [
     Defines([Base(power: Highest(ManaValue, All([In(Graveyard), OwnedBy(You)])),
       toughness: Highest(ManaValue, All([In(Graveyard), OwnedBy(You)])))])]),
+  (name: "Stalker", mana_cost: "{B}{B}", types: [Creature], abilities: [
+    Defines([Base(power: ManaSymbols([Black], All([In(Graveyard), OwnedBy(You)])),
+      toughness: ManaSymbols([Black], All([Type(Creature), ControlledBy(You)])))])]),
+  (name: "Hoarder", types: [Creature], abilities: [
+    Defines([Base(power: ManaValue(All([In(Graveyard), OwnedBy(You)])),
+      toughness: Sum([N(1), Unspent(Green, You)]))])]),
   (name: "Nemesis", mana_cost: "{0}", types: [Creature], abilities: [
     Replace(would: Enter(), does: [First([Choose(from: [Player], slot: "player"), Link("player")])]),
     Defines([Base(power: Count(All([In(Graveyard), OwnedBy(Linked("player"))])),
@@ -239,6 +245,17 @@ fn many_that_look_into_graveyards() {
         s.cast(A, "Nemesis").pass().pass().select(&["B"]);
     }
     assert_eq!(pt(&s, "Nemesis"), (3, 3));
+}
+
+// Nor does anything here change mana costs or unspent mana.
+// [CR 107.4e, 202.1, 202.3, 604.3, 613.4a, 613.8a]
+#[test]
+fn many_that_count_mana_symbols() {
+    let s = scene("30 Stalker; 30 Hoarder; Forest").library(A, "50 Stalker; 50 Hoarder");
+    let mut s = s.graveyard(A, "2 Stalker; Craw Wurm").start(A, PrecombatMain);
+    assert_eq!((pt(&s, "Stalker"), pt(&s, "Hoarder")), ((4, 60), (10, 1)));
+    s.activate("Forest");
+    assert_eq!((pt(&s, "Stalker"), pt(&s, "Hoarder")), ((4, 60), (10, 2)));
 }
 
 // A chosen creature type takes no abilities, as that of a basic land would, and nothing here sets card

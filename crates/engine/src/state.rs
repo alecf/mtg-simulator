@@ -177,7 +177,8 @@ pub struct StackAbility {
     pub x: Option<Value>,
     /// See `Scope::given`.
     pub(crate) given: u64,
-    /// The ability itself, as the source had it. [CR 707.9a]
+    /// The ability itself, as the source had it, or the one that this is part of.
+    /// [CR 603.12, 707.9a]
     pub(crate) whole: Option<Ability>,
     pub(crate) chars: Arc<Chars>,
 }
@@ -219,7 +220,14 @@ pub(crate) fn paid_as(name: &Slot, link: u64) -> Slot {
 }
 /// Whether that is one with this name, whichever ability it belongs to.
 pub(crate) fn is_paid_as(paid: &Slot, name: &Slot) -> bool {
-    paid.strip_prefix(&**name).is_some_and(|rest| rest.is_empty() || rest.starts_with('@'))
+    let named = |name: &str| {
+        paid.strip_prefix(name).is_some_and(|rest| rest.is_empty() || rest.starts_with('@'))
+    };
+    // A multikicker cost is a kicker cost, and so is each if there are two. [CR 702.33c, 702.33d]
+    named(name)
+        || **name == *"Kicker"
+            && (named("Multikicker")
+                || paid.split('@').next().is_some_and(|n| n.ends_with(" kicker")))
 }
 
 /// What was announced for a spell or ability on the stack. [CR 601.2b, 601.2c, 601.2d]
@@ -294,6 +302,9 @@ pub struct Links {
     pub numbers: std::collections::BTreeMap<Slot, i32>,
     /// The last chosen. [CR 607.2d]
     pub words: std::collections::BTreeMap<Slot, Chosen>,
+    /// Those chosen before the last, if this says that all of them count. [CR 607.2d]
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub older: std::collections::BTreeMap<Slot, Vec<Chosen>>,
     /// Stored results: how many sides each die had, and its result. [CR 706.8a]
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub dice: Vec<(u32, i32)>,
@@ -1203,7 +1214,7 @@ pub struct Turn {
     pub(crate) past: Shared<Arc<crate::past::Past>>,
     #[serde(default)]
     pub(crate) past_before: Shared<Arc<crate::past::Past>>,
-    /// The same of the last turn that each player had.
+    /// The same of all turns since the last one of each player, that one too.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(crate) past_of: Vec<(PlayerId, Shared<Arc<crate::past::Past>>)>,
     /// Effects of static abilities that players ignore this turn. [CR 116.2d]
@@ -1526,6 +1537,9 @@ pub struct Game {
     /// the player who is controlled. [CR 724.1, 724.1a, 724.1b]
     /// The last number says when the effect was created.
     pub(crate) to_control: Vec<(PlayerId, PlayerId, u64)>,
+    /// Who takes an extra turn after their next turn. [CR 500.7]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) afterwards: Vec<PlayerId>,
     /// The spell or ability that began to resolve last. It has finished once it isn't there.
     pub(crate) resolving: Option<ObjId>,
     /// Who the monarch is and who has the initiative. [CR 726.1, 727.1]
@@ -1603,6 +1617,7 @@ impl Hash for Game {
             main,
             in_control,
             to_control,
+            afterwards,
             resolving,
             cards,
             players,
@@ -1649,7 +1664,7 @@ impl Hash for Game {
         (next_obj, clock, rng, shufflers, frames, pending, answer, committed, paid, result).hash(h);
         (chosen, triggered, delayed, returns, lasting, unseen, first_drawn, quiet, stir).hash(h);
         stand_in.hash(h);
-        (time, titles, in_control, to_control, resolving, main).hash(h);
+        (time, titles, in_control, to_control, afterwards, resolving, main).hash(h);
         (markers, at_marker, owed).hash(h);
     }
 }
@@ -1748,6 +1763,20 @@ impl Game {
     /// [CR 613.2b, 613.2c, 708.2, 708.10]
     pub(crate) fn base_chars<'a>(&'a self, o: &'a Object) -> &'a Arc<Chars> {
         o.face_down.as_ref().map_or_else(|| self.face_up_chars(o), |f| &f.chars)
+    }
+    /// The names of the doors of a Room that are unlocked. [CR 709.5c]
+    pub(crate) fn unlocked_names(&self, id: ObjId) -> Vec<String> {
+        let o = self.obj(id);
+        if o.zone != Zone::Battlefield || o.face_down.is_some() {
+            return vec![];
+        }
+        match self.before_status(o).other.as_deref() {
+            Some(Sides { layout: Layout::Room, each, .. }) => (0..2)
+                .filter(|i| o.doors >> i & 1 == 1)
+                .map(|i: usize| each[i].name.to_string())
+                .collect(),
+            _ => vec![],
+        }
     }
     /// The same if it were face up. [CR 708.8]
     pub(crate) fn face_up_chars<'a>(&'a self, o: &'a Object) -> &'a Arc<Chars> {

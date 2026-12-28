@@ -37,7 +37,9 @@ def more_of_them(t: Text, m: re.Match[str]) -> list[str]:
         this = re.sub(r"\b(reveal|put|exile) (?:it|that card)\b", r"\1 them", this)
         this = this.replace("without paying its mana cost", "without paying their mana costs")
         after = this + dot + rest
-    text = m[1][: at.start()] + n[0] + after
+    # They may still have only one: that they may have two instead is up to them, too.
+    few = "up to " if re.match(r"(?i)you may ", m[3]) and not n[0].startswith("up to ") else ""
+    text = m[1][: at.start()] + few + n[0] + after
     if t.targets:
         raise Refused(m[0])
     other = deepcopy(t)
