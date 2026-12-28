@@ -248,6 +248,21 @@ fn claiming_a_prize() {
         (1, vec!["Pick-a-Beeble".into()])
     );
 }
+// The prize is claimed as what comes after the dash is done, by whoever visits. [CR 702.159b]
+#[test]
+fn when_a_prize_is_claimed() {
+    let gamer = r#"[(name: "Gamer", types: [Enchantment], abilities: [Triggered(
+      when: Does(act: ClaimPrize, who: You), body: (effects: [GainLife(who: You, amount: N(5))]))])]"#;
+    let s = scene().define(gamer).battlefield(A, "Gamer").battlefield(B, "Gamer").library(A, "9 Forest");
+    let s = s.attractions(A, "Pick-a-Beeble (2 3 6); Clown Extruder").library(B, "9 Forest");
+    let mut s = s.hand(A, "Open").start(A, Upkeep);
+    s.cast(A, "Open").resolve().dice(6, &[3, 2]).to(PrecombatMain).resolve();
+    assert_eq!((s.life(A), s.life(B), s.stack().len()), (20, 20, 0));
+    s.to_turn(A, Upkeep).dice(6, &[2, 4]).to(PrecombatMain).resolve();
+    assert_eq!(s.stack(), ["Gamer ability"]);
+    s.resolve();
+    assert_eq!((s.life(A), s.life(B)), (25, 20));
+}
 // A copy has the same numbers lit up. Without its abilities there is no visit ability, but it has
 // been visited. [CR 718.1, 707.2]
 #[test]

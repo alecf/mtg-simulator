@@ -1,0 +1,25 @@
+// Mana Maze | 08992699
+(name: "Mana Maze", mana_cost: "{1}{U}", types: [Enchantment], abilities: [Cant(what: Use(Spells(what: [SharesColorWithLastSpell])))])
+
+- the color of the last spell
+me: Mana Maze
+me hand: 2 Shock; Opt; Sol Ring; Terminate
+opp: Hill Giant
+cast Shock -> opp
+= me cant cast Shock
+= me cant cast Terminate
+= me can cast Opt
+cast Opt
+= me can cast Shock
+cast Shock -> opp
+cast Sol Ring
+= me can cast Terminate
+
+- theirs as well, and a new turn
+opp: Mana Maze
+me hand: Shock
+opp hand: Lightning Bolt
+cast Shock -> opp
+= opp cant cast Lightning Bolt
+to opp main
+= opp can cast Lightning Bolt

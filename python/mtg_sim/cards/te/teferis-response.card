@@ -1,0 +1,42 @@
+// Teferi's Response | 9599ae37
+(name: "Teferi's Response", mana_cost: "{1}{U}", types: [Instant], abilities: [Spell(targets: [(what: [In(Stack), ControlledBy(Opponents), Targets([AllOf([Type(Land), ControlledBy(You)])])])], effects: [Counter(Target(0)), ThisWay("it"), Destroy(Those(SourceOf(Slot("it")), [In(Battlefield)])), Draw(who: You, count: N(2))])])
+
+- a spell
+me hand: Teferi's Response
+me library: Shock; Opt
+me: Wasteland
+opp hand: Stone Rain
+start: opp main
+opp cast Stone Rain -> Wasteland ...
+cast Teferi's Response
+= me board Wasteland
+= me hand Shock; Opt
+= opp graveyard Stone Rain
+
+- an ability of a permanent
+me hand: Teferi's Response
+me: Wasteland
+opp: Rishadan Port
+start: opp main
+opp activate Rishadan Port -> Wasteland ...
+cast Teferi's Response
+= opp graveyard Rishadan Port
+= opp board none
+
+- not what targets their own land, or mine that is no land
+me hand: Teferi's Response
+me: Wasteland; Hill Giant
+opp hand: Shock
+opp: Rishadan Port; Strip Mine
+start: opp main
+opp activate Rishadan Port -> Strip Mine ...
+= me cant cast Teferi's Response
+resolve
+opp cast Shock -> Hill Giant ...
+= me cant cast Teferi's Response
+
+- not my own
+me hand: Teferi's Response
+me: Wasteland; Rishadan Port
+activate Rishadan Port -> Wasteland ...
+= me cant cast Teferi's Response

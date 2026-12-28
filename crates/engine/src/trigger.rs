@@ -853,10 +853,11 @@ impl Game {
                 out.push(Cause { objects, player, amount, other, ..Cause::default() });
             }
             (
-                When::Activates { who, what, word, loyalty, mana },
-                Event::Activated { player, source, word: w, loyalty: l, on_stack },
+                When::Activates { who, what, word, loyalty, mana, tap },
+                Event::Activated { player, source, word: w, loyalty: l, tap: t, on_stack },
             ) if word.is_none_or(|word| w.is_some_and(|w| w.is(word)))
                 && (*l || !loyalty)
+                && tap.is_none_or(|tap| tap == *t)
                 // A mana ability doesn't go on the stack. [CR 605.3b]
                 && (*mana || on_stack.is_some())
                 && self.ref_players(who, s).contains(player)

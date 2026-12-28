@@ -1172,6 +1172,11 @@ def label(pick: Json, cards: dict[int, Json], me: int, ask: Asked | None = None)
             return result(f"To the {words(str(v)).lower()}")
         case "Reroll":
             return result(f"Reroll the {v['result']}")
+        case "ExchangeRoll":
+            to = f"{v['result']} for its base {'power' if v['power'] else 'toughness'}"
+            return result(f"{name(v['obj'])} — exchange the {to} of {v['number']}", v["obj"])
+        case "IgnoreRoll" | "IgnoreFace":
+            return result(f"Ignore the {v['result'] if 'result' in v else words(v['face']).lower()}")
         case "AfterRoll":
             to = f"{v['result']} into {v['result'] + v['change']}"
             what = f"turn {to}" if v["change"] else f"reroll the {v['result']}"

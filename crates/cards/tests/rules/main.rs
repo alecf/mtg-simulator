@@ -107,6 +107,7 @@ mod spells;
 mod stickers;
 mod teams;
 mod terms;
+mod the_rest;
 mod text;
 mod tokens;
 mod totals;
