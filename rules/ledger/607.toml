@@ -16,6 +16,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/entering.rs::an_ability_linked_to_itself",
+  "crates/cards/tests/rules/most_played.rs::the_same_object_remembered_by_each",
   "crates/cards/tests/rules/reviewed_instances.rs::impending_twice",
   "crates/cards/tests/rules/triggers.rs::exiled_until_it_leaves",
 ]
@@ -127,6 +128,7 @@ hash = "017aaed3dd23"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::hand",
   "crates/engine/src/card.rs::holds",
   "crates/engine/src/card.rs::itself",
   "crates/engine/src/decision.rs",

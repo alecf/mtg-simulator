@@ -13,6 +13,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/ending_turns.rs::control_a_player",
+  "crates/cards/tests/rules/most_played.rs::a_turn_after_a_controlled_one",
   "crates/cards/tests/rules/turn_markers.rs::controlling_one_of_two_turns",
   "crates/cards/tests/rules/two_headed.rs::controlling_a_team",
 ]
@@ -28,6 +29,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/ending_turns.rs::several_controllers",
   "crates/cards/tests/rules/leftovers.rs::an_agent_in_a_controlled_turn",
+  "crates/cards/tests/rules/most_played.rs::a_turn_for_each_of_two_effects",
 ]
 
 ["724.1b"]

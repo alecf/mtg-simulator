@@ -2,11 +2,12 @@
 
 use crate::{
     announce::{Need, reduce, split_cost},
-    card::{Ability, Adjust, Affected, Condition, Cost, CostChange, Slot, Value},
+    card::{Ability, Adjust, Affected, Chosen, Condition, Cost, CostChange, Slot, Value},
     eval::{Paying, Scope},
     kinds::Has,
     state::{Game, Zone, is_paid_as, paid_as},
     types::{ColorSet, Entity, EnumSet, ManaCost, ManaSymbol, ManaType, ObjId, PlayerId},
+    words::Word,
 };
 use serde::{Deserialize, Serialize};
 use std::{collections::BTreeMap, sync::Arc};
@@ -301,6 +302,7 @@ impl Game {
         self.settle_x_mana(&mut mana, s);
         mana = least_left(&mana, self.reductions(all, s, true));
         pad(&mut mana, self.least_mana(all, s, true));
+        self.only_chosen(&mut mana, s);
         if changers.any_mana || self.spends_any_mana(s) {
             self.loosen(&mut mana, s);
         }
@@ -329,6 +331,24 @@ impl Game {
                     *need = Need::Like(*t);
                 }
             }
+        }
+    }
+
+    /// "Spend only mana of the chosen color to activate this ability": what is generic in what it
+    /// costs in the end has to be that. [CR 602.1b, 107.4]
+    pub(crate) fn only_chosen(&self, mana: &mut [Need], s: &Scope) {
+        let (Paying::Activate { .. }, Some(this)) = (s.paying, s.this) else { return };
+        let c = self.chars(s.source);
+        let Some(Ability::Activated(a)) = c.position(this).map(|i| &c.abilities[i]) else {
+            return;
+        };
+        let Some(slot) = &a.only_mana else { return };
+        let only = match self.chosen(slot, &s.clone().given(this)) {
+            Some(Chosen::Word(Word::Color(c))) => Need::Type((*c).into()),
+            _ => Need::Nothing,
+        };
+        for need in mana.iter_mut().filter(|n| **n == Need::Any || only == Need::Nothing) {
+            *need = only;
         }
     }
 
