@@ -1,5 +1,5 @@
 // Reckless Rage | 449302db
-(name: "Reckless Rage", mana_cost: "{R}", types: [Instant], abilities: [Spell(targets: [(what: [Type(Creature), Not(ControlledBy(You))]), (what: [Type(Creature), ControlledBy(You)])], effects: [Damage(to: Target(0), amount: N(4)), Damage(to: Target(1), amount: N(2))])])
+(name: "Reckless Rage", mana_cost: "{R}", types: [Instant], abilities: [Spell(targets: [(what: [Type(Creature), Not(ControlledBy(You))]), (what: [Type(Creature), ControlledBy(You)])], effects: [Damage(to: Target(0), amount: N(4), and: [(Target(1), N(2))])])])
 
 - 4 and 2
 me: Hill Giant
