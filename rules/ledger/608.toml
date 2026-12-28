@@ -87,6 +87,7 @@ hash = "f4e5b1703ff8"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::step_announce",
+  "crates/engine/src/card.rs::any",
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
@@ -100,6 +101,8 @@ tests = [
   "crates/cards/tests/rules/spells.rs::choosing_two_modes",
   "crates/cards/tests/rules/spells.rs::last_known_information",
   "crates/cards/tests/rules/spells.rs::putting_cards_back",
+  "crates/cards/tests/rules/terms.rs::an_opponent_chooses_a_pile",
+  "crates/cards/tests/rules/terms.rs::piles_of_several_players",
   "python/tests/test_audit_read8.py::test_several_creatures_deal_their_damage_at_once",
 ]
 
@@ -123,6 +126,7 @@ tests = [
   "crates/cards/tests/rules/second_look.rs::an_option_with_nothing_to_choose",
   "crates/cards/tests/rules/spells.rs::divided_damage",
   "crates/cards/tests/rules/spells.rs::putting_cards_back",
+  "crates/cards/tests/rules/terms.rs::an_opponent_chooses_a_pile",
   "crates/cards/tests/rules/text.rs::which_words",
   "crates/cards/tests/rules/wanted.rs::one_of_each",
   "crates/cards/tests/rules/wanted.rs::sharing_a_creature_type",

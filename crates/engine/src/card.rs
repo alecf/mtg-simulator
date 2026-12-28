@@ -3094,6 +3094,24 @@ pub enum Effect {
         slot: Slot,
         other: Slot,
     },
+    /// Only the first half of it: "Each opponent separates the creatures they control into two
+    /// piles", one player after another in a `ForEach`, before any pile is chosen.
+    /// [CR 101.4, 608.2c, 700.3]
+    Separate {
+        what: Ref,
+        #[serde(default = "you")]
+        by: Ref,
+        slot: Slot,
+        other: Slot,
+    },
+    /// Only the second half: one of these two piles, which are shown to the player who chooses.
+    ChoosePile {
+        of: (Ref, Ref),
+        #[serde(default = "you")]
+        chooser: Ref,
+        slot: Slot,
+        other: Slot,
+    },
     /// "Put a sticker on" one of these that you own, which you choose, and "you may". `slot` is then
     /// what it was put on, and for `UniqueVowels` the sticker. [CR 123.3, 123.3b, 123.3c]
     PutSticker {
@@ -5428,6 +5446,8 @@ impl Effect {
                     | Effect::Discard { .. }
                     | Effect::Sacrifice { .. }
                     | Effect::Piles { .. }
+                    | Effect::Separate { .. }
+                    | Effect::ChoosePile { .. }
                     | Effect::CastFree { .. }
                     | Effect::CastFor { .. }
                     | Effect::CastPaying { .. }
