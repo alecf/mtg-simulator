@@ -20,6 +20,7 @@ hash = "018933941e07"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::step_announce",
+  "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/eval.rs::quality",
   "crates/engine/src/total.rs::symbols_to_activate",
 ]
@@ -28,6 +29,7 @@ tests = [
   "crates/cards/tests/rules/examples.rs::the_activation_cost",
   "crates/cards/tests/rules/most_played_more.rs::copies_of_what_has_an_x",
   "crates/cards/tests/rules/most_played_more.rs::with_a_tap_symbol_in_its_cost",
+  "crates/cards/tests/rules/the_rest.rs::abilities_without_the_tap_symbol",
   "crates/cards/tests/rules/wanted_last.rs::unattached_to_pay",
 ]
 examples = [
@@ -297,8 +299,10 @@ status = "implemented"
 code = [
   "crates/engine/src/announce.rs::instant_mana",
   "crates/engine/src/card.rs::lets_from",
+  "crates/engine/src/layers.rs::about_player",
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::only_as_an_instant",
   "crates/cards/tests/rules/corners.rs::instant_mana_that_cannot_be_used",
+  "crates/cards/tests/rules/the_rest.rs::only_you_may_activate_it",
 ]

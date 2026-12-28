@@ -9,6 +9,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/mana.rs::half_rounded_up",
+  "crates/cards/tests/rules/reviewed.rs::huge_numbers_together",
   "python/tests/test_rules_statics.py::test_toughness_that_is_one_more",
 ]
 
@@ -94,6 +95,7 @@ code = [
   "crates/engine/src/announce.rs::for_some_x",
   "crates/engine/src/announce.rs::has_x",
   "crates/engine/src/announce.rs::least_x",
+  "crates/engine/src/announce.rs::one_of_each",
   "crates/engine/src/announce.rs::pays_for",
   "crates/engine/src/announce.rs::step_announce",
   "crates/engine/src/announce.rs::step_mana_ability",
@@ -123,6 +125,8 @@ tests = [
   "crates/cards/tests/rules/spells.rs::choosing_x",
   "crates/cards/tests/rules/spells.rs::counter_unless_they_pay_x",
   "crates/cards/tests/rules/spells.rs::dividing_x",
+  "crates/cards/tests/rules/the_rest.rs::one_mana_of_each_color",
+  "crates/cards/tests/rules/the_rest.rs::what_x_was_paid_with",
   "crates/cards/tests/rules/tokens.rs::tokens_of_variable_size",
   "crates/cards/tests/rules/totals.rs::paying_less_than_x",
   "crates/cards/tests/rules/wanted.rs::x_cannot_be_zero",
@@ -152,13 +156,16 @@ hash = "904bbe1e8055"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::defines_x",
+  "crates/engine/src/announce.rs::opponent_for_x",
   "crates/engine/src/announce.rs::stack_scope",
   "crates/engine/src/announce.rs::step_mana_ability",
+  "crates/engine/src/announce.rs::x_limit_with",
   "crates/engine/src/card.rs::lets_from",
   "crates/engine/src/state.rs::new",
 ]
 tests = [
   "crates/cards/tests/rules/second_look.rs::an_opponent_chosen_for_x",
+  "crates/cards/tests/rules/single_cards.rs::x_is_what_the_chosen_opponent_has",
   "crates/cards/tests/rules/x.rs::x_defined_by_the_ability",
   "crates/cards/tests/rules/x.rs::x_defined_by_the_target",
 ]
@@ -204,6 +211,7 @@ code = [
   "crates/engine/src/eval.rs::mana_value",
   "crates/engine/src/eval.rs::x_of",
   "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/singular.rs::is_paid_by_x",
 ]
 tests = [
   "crates/cards/tests/rules/auras.rs::mana_equal_to_a_mana_cost",
@@ -394,6 +402,7 @@ code = [
   "crates/engine/src/announce.rs::settle_symbols",
   "crates/engine/src/announce.rs::step_announce",
   "crates/engine/src/announce.rs::ways",
+  "crates/engine/src/card.rs::holds",
   "crates/engine/src/state.rs::is_paid_as",
   "crates/engine/src/types.rs::colors",
 ]
@@ -414,12 +423,18 @@ examples = [
 hash = "775663f6e332"
 status = "definitional"
 note = "Reading aid for the symbol {H} in rules text; it stands for the symbols of 107.4f."
+code = [
+  "crates/engine/src/card.rs::holds",
+]
 
 ["107.4h"]
 hash = "496ab8bd2137"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::covers",
+  "crates/engine/src/announce.rs::is_characteristic",
+  "crates/engine/src/announce.rs::of_any_type",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/card.rs::you",
   "crates/engine/src/eval.rs::mana_from",
   "crates/engine/src/state.rs::retain",

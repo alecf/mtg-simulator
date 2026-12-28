@@ -121,11 +121,11 @@ def all_attacked(t: Text, m: re.Match[str]) -> str:
     r"((?:up to one )?target creature an opponent controls) attacks( ~)? during its controller's next turn if able"
 )
 def on_its_next_turn(t: Text, m: re.Match[str]) -> list[str]:
-    """Only once, if there are several combats."""
+    """Only once, if there are several combats, and not in this turn, if it is that player's."""
     ref = aim(t, m[1])
     whom = ", whom: Some(This)" if m[2] else ""
     must = f"Must(what: Attack(what: [Among({ref}), Not(Attacked)]{whom}))"
-    return [f"Rules(until: EndOfNextTurn(Controller({ref})), rules: [{must}])"]
+    return [f"Rules(until: DuringNextTurn(Controller({ref})), rules: [{must}])"]
 
 
 @rule(

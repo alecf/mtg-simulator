@@ -90,6 +90,8 @@ pub enum Act {
     ChooseRingBearer,
     /// "Open an Attraction". The object is the Attraction. [CR 701.51]
     OpenAttraction,
+    /// Claim the prize of an Attraction. [CR 702.159b]
+    ClaimPrize,
     /// "Roll to visit your Attractions". As something that triggers, once that has been done; the
     /// number is the result. [CR 701.52]
     RollToVisit,
@@ -145,6 +147,14 @@ pub enum Act {
     /// "Puts one or more cards on the bottom of their library while scrying". Only as something
     /// that triggers. The number is how many. [CR 701.22a]
     ScryAway,
+    /// "Guesses": whatever spell or ability is resolving has made [who] guess. Only as something
+    /// that triggers or has happened; the spell or ability is `Triggering`.
+    Guess,
+    /// "Groups cards or permanents into a pile" because of a spell or ability, likewise.
+    /// [CR 700.3]
+    Pile,
+    /// "Solves a Case": it becomes solved. Only as something that triggers. [CR 720.3a, 720.3b]
+    Solve,
     /// "Foretells a card": the special action. [CR 702.143c]
     Foretell,
     /// "[That] becomes foretold", of a card in exile. [CR 702.143d]

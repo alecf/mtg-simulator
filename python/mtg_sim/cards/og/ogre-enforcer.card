@@ -1,0 +1,35 @@
+// Ogre Enforcer | 0bf99e58
+(name: "Ogre Enforcer", mana_cost: "{3}{R}{R}", types: [Creature], subtypes: ["Ogre"], power: 4, toughness: 4, abilities: [Cant(what: DieOfManySources([This]))])
+
+- from two sources
+me: Ogre Enforcer
+me hand: 2 Lightning Bolt
+cast Lightning Bolt -> Ogre Enforcer
+cast Lightning Bolt -> Ogre Enforcer
+= Ogre Enforcer damage 6
+
+- from one
+me: Ogre Enforcer
+opp: Spined Wurm
+start: opp combat
+opp attack Spined Wurm | Ogre Enforcer blocks Spined Wurm
+= me graveyard Ogre Enforcer
+
+- deathtouch isn't lethal damage
+me: Ogre Enforcer
+opp: Typhoid Rats
+attack Ogre Enforcer | Typhoid Rats blocks Ogre Enforcer
+= me graveyard Ogre Enforcer
+
+- no toughness
+me: Ogre Enforcer
+me hand: Dismember
+cast Dismember -> Ogre Enforcer
+= me graveyard has Ogre Enforcer
+
+- another creature
+me: Ogre Enforcer; Spined Wurm
+me hand: 2 Lightning Bolt
+cast Lightning Bolt -> Spined Wurm
+cast Lightning Bolt -> Spined Wurm
+= me board Ogre Enforcer

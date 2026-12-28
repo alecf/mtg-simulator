@@ -304,13 +304,13 @@ def copy_of_this(t: Text, m: re.Match[str]) -> list[str]:
 
 @rule(r"add ((?:\{[WUBRGC]\})+) at the beginning of your next main phase this turn")
 def mana_later(t: Text, m: re.Match[str]) -> list[str]:
-    """After an attack, every main phase of the turn is a postcombat one. [CR 505.1a]"""
+    """A combat phase can come before the first main phase, which is a precombat one. [CR 505.1a]"""
     if not t.when.startswith("Attacks("):
         raise Refused(m[0])
     [add] = t.effects(f"Add {m[1]}.")
-    when = "Step(step: PostcombatMain, whose: You)"
+    when = ", ".join(f"Step(step: {x}, whose: You)" for x in ("PrecombatMain", "PostcombatMain"))
     return [
-        f"Delayed(this_turn: true, next: true, ability: (when: {when}, body: (effects: [{add}])))"
+        f"Delayed(this_turn: true, next: true, ability: (when: AnyOf([{when}]), body: (effects: [{add}])))"
     ]
 
 

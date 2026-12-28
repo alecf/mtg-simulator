@@ -197,11 +197,13 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::itself",
   "crates/engine/src/stickers.rs::add_word",
+  "crates/engine/src/stickers.rs::short_names",
   "crates/engine/src/stickers.rs::sticker_effects",
 ]
 tests = [
   "crates/cards/tests/rules/stickers.rs::a_word_in_a_name",
   "crates/cards/tests/rules/stickers.rs::different_names",
+  "crates/cards/tests/rules/stickers.rs::name_stickers_with_few_letters",
 ]
 
 ["123.6a"]

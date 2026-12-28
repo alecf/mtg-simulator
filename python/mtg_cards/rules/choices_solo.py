@@ -369,7 +369,8 @@ SOLO: Table = {
         "",
         [f"(what: [{CREATURE}, Not(Token), OwnedBy(You)])"],
         [
-            'Move(what: Each([Target(0), Top(count: N(2))]), to: Exile, face_down: (), slot: "it")',
+            "Did(act: Pile, who: You)",
+            'Move(what: Each([Target(0), Top(count: N(2))]), to: Exile, random: true, face_down: (), slot: "it")',
             f"Move(what: {IT}, to: Battlefield, under: You, tapped: true, face_down: (cloak: true))",
         ],
     ),
@@ -421,6 +422,7 @@ SOLO: Table = {
         "",
         [],
         [
+            "Did(act: Pile, who: You)",
             'Move(what: Top(count: N(4)), to: Exile, face_down: (), slot: "down")',
             'Move(what: Top(count: N(4)), to: Exile, slot: "up")',
             OPPONENT,

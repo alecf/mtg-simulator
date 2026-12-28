@@ -2,6 +2,7 @@
 
 use crate::{
     actions::Act,
+    bounds::Capped,
     card::{Ability, Cant, Filter, Ref, Triggered, When},
     eval::Scope,
     event::{Event, Joins, Move, MoveCause},
@@ -625,7 +626,7 @@ impl Game {
                 match merged.iter_mut().find(|(_, m)| same(m)) {
                     Some((from, m)) => {
                         from.extend(i);
-                        m.amount += c.amount;
+                        m.amount = m.amount.saturating_add(c.amount);
                         m.counters.extend(c.counters);
                     }
                     None => merged.push((i, c)),
@@ -659,7 +660,7 @@ impl Game {
                         from.extend(i);
                         m.objects.extend(c.objects);
                         m.most = Some(m.most.unwrap_or(m.amount).max(c.amount));
-                        m.amount += c.amount;
+                        m.amount = m.amount.saturating_add(c.amount);
                         m.counters.extend(c.counters);
                         // [CR 603.2c]
                         if a.to_all {
@@ -857,10 +858,11 @@ impl Game {
                 out.push(Cause { objects, player, amount, other, ..Cause::default() });
             }
             (
-                When::Activates { who, what, word, loyalty, mana },
-                Event::Activated { player, source, word: w, loyalty: l, on_stack },
+                When::Activates { who, what, word, loyalty, mana, tap },
+                Event::Activated { player, source, word: w, loyalty: l, tap: t, on_stack },
             ) if word.is_none_or(|word| w.is_some_and(|w| w.is(word)))
                 && (*l || !loyalty)
+                && tap.is_none_or(|tap| tap == *t)
                 // A mana ability doesn't go on the stack. [CR 605.3b]
                 && (*mana || on_stack.is_some())
                 && self.ref_players(who, s).contains(player)
@@ -1034,14 +1036,27 @@ impl Game {
                 out.push(Cause { player: Some(*controller), ..object(*copy) });
             }
             (
-                When::TargetsChosen { what },
-                Event::Announce { obj, targets, changed: false, .. },
-            ) if !targets.is_empty() && is(*obj, what) => out.push(object(*obj)),
+                When::TargetsChosen { what, new_but_by },
+                Event::Announce { obj, targets, changed, .. },
+            ) if !targets.is_empty() && is(*obj, what) => {
+                let by_that = |not: &Vec<Filter>| {
+                    let by = self.resolving.and_then(|o| match &self.present(o)?.kind {
+                        ObjKind::Ability(a) => Some(a.source),
+                        _ => Some(o),
+                    });
+                    by.is_some_and(|o| is(o, not))
+                };
+                if !changed || new_but_by.as_ref().is_some_and(|not| !by_that(not)) {
+                    out.push(object(*obj));
+                }
+            }
             // A copy has them from the start. [CR 707.10]
             (
-                When::TargetsChosen { what },
+                When::TargetsChosen { what, new_but_by },
                 Event::PutOnStack { announced, became: Some(copy), .. },
             ) if announced.parts.iter().any(|p| p.targets.iter().any(|t| !t.is_empty()))
+                && (new_but_by.is_none()
+                    || announced.numbers.contains_key(crate::resolve::NEW_TARGETS))
                 && is(*copy, what) =>
             {
                 out.push(object(*copy));
@@ -1186,7 +1201,7 @@ impl Game {
                     }
                     for (other, objects) in groups {
                         let sum =
-                            || objects.iter().filter_map(|o| self.chars(*o).power).sum::<i32>();
+                            || objects.iter().filter_map(|o| self.chars(*o).power).capped_sum();
                         if objects.len() >= *least as usize && power.is_none_or(|n| sum() >= n) {
                             let (player, amount) = (Some(active), objects.len() as i32);
                             out.push(Cause { objects, player, other, amount, ..Cause::default() });
@@ -1326,7 +1341,7 @@ impl Game {
                     };
                     let (objects, amounts): (Vec<_>, Vec<_>) = all.iter().map(of).unzip();
                     let (player, other) = (target.player(), Some(*target));
-                    let amount = amounts.iter().sum();
+                    let amount = amounts.into_iter().capped_sum();
                     out.push(Cause { objects, player, other, amount, ..Cause::default() });
                 }
             }
@@ -1369,10 +1384,12 @@ impl Game {
             }
             // [CR 706.2]
             (
-                When::Rolls { who, result: asked, highest },
+                When::Rolls { who, result: asked, highest, natural: shown },
                 Event::Die { player, result, natural, sides },
             ) => {
-                let fits = asked.is_none_or(|a| a == *result) && (!highest || natural == sides);
+                let fits = asked.is_none_or(|a| a == *result)
+                    && (!highest || natural == sides)
+                    && shown.is_none_or(|n| n == *natural);
                 if fits && self.ref_players(who, s).contains(player) {
                     let amount = *result;
                     out.push(Cause { player: Some(*player), amount, ..Cause::default() });
@@ -1380,7 +1397,7 @@ impl Game {
             }
             // It has no numerical result. [CR 706.7, 901.9d]
             (
-                When::Rolls { who, result: None, highest: false },
+                When::Rolls { who, result: None, highest: false, natural: None },
                 Event::PlanarDie { player, .. },
             ) if self.ref_players(who, s).contains(player) => {
                 out.push(Cause { player: Some(*player), ..Cause::default() });

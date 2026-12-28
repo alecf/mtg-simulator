@@ -180,7 +180,7 @@ PERMANENT = "Not(OneOf([Type(Instant), Type(Sorcery)]))"
 def bloodbender(p: Parser, m: re.Match[str]) -> list[str]:
     """[CR 118.9, 701.67a]"""
     card = f"[In(Graveyard), OwnedBy(Target(0)), Not({CREATURE}), Not(Type(Land))]"
-    may = 'MayPlay(what: Slot("it"), only_if: TurnOf(You), paying: [WaterbendX(ManaValue(This))])'
+    may = 'MayPlay(what: Those(Slot("it"), [Not(Type(Land))]), only_if: TurnOf(You), paying: [WaterbendX(ManaValue(This))])'
     does = [
         "Mill(who: Target(0), count: N(3))",
         f'Choose(from: {card}, min: N(0), slot: "one")',
