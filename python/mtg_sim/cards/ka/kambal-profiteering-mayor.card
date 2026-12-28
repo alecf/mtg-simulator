@@ -1,5 +1,5 @@
 // Kambal, Profiteering Mayor | f5a0d336
-(name: "Kambal, Profiteering Mayor", mana_cost: "{1}{W}{B}", supertypes: [Legendary], types: [Creature], subtypes: ["Human", "Advisor"], power: 2, toughness: 4, abilities: [Triggered(when: Moves(what: [Token, ControlledBy(Opponents)], to: Battlefield), together: true, per_turn: 1, body: (effects: [ForEach(what: Triggering, slot: "it", do: [Create(token: CopyOf(of: Slot("it")), tapped: true)])])), Triggered(when: Moves(what: [Token, ControlledBy(You)], to: Battlefield), together: true, body: (effects: [LoseLife(who: Opponents, amount: N(1)), GainLife(who: You, amount: N(1))]))])
+(name: "Kambal, Profiteering Mayor", mana_cost: "{1}{W}{B}", supertypes: [Legendary], types: [Creature], subtypes: ["Human", "Advisor"], power: 2, toughness: 4, abilities: [Triggered(when: Moves(what: [Token, ControlledBy(Opponents)], to: Battlefield), together: true, per_turn: 1, body: (effects: [Create(token: CopyOf(of: Triggering), tapped: true)])), Triggered(when: Moves(what: [Token, ControlledBy(You)], to: Battlefield), together: true, body: (effects: [LoseLife(who: Opponents, amount: N(1)), GainLife(who: You, amount: N(1))]))])
 
 - their Goblins
 me: Kambal, Profiteering Mayor
@@ -8,8 +8,8 @@ start: opp main
 opp cast Dragon Fodder
 = me board Kambal, Profiteering Mayor; Goblin; Goblin
 = Goblin tapped
-= me life 22
-= opp life 18
+= me life 21
+= opp life 19
 opp cast Dragon Fodder
 = me board Kambal, Profiteering Mayor; Goblin; Goblin
 

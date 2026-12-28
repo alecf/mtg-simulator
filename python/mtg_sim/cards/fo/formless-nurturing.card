@@ -1,0 +1,9 @@
+// Formless Nurturing | 7e06755a
+(name: "Formless Nurturing", mana_cost: "{3}{G}", types: [Sorcery], abilities: [Spell(effects: [Move(what: Top(), to: Battlefield, face_down: (manifest: true), slot: "it"), PutCounters(kind: "+1/+1", on: Slot("it"))])])
+
+- turned up
+me hand: Formless Nurturing
+me library: Memnite
+cast Formless Nurturing
+activate Memnite
+= Memnite 2/2

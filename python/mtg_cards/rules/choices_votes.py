@@ -114,7 +114,7 @@ def two_piles(t: Text, m: re.Match[str]) -> list[str]:
     return [
         f'Note(what: Top(count: {n}), slot: "cards")',
         'Reveal(what: Slot("cards"))',
-        # You say which opponent.
+        # You say which opponent: before the piles, as in `piles` (choices_more.py).
         *([] if theirs else ['Choose(from: [Opponent], slot: "whose pile")']),
         f'Piles(what: Slot("cards"), {who}, slot: "one", other: "two")',
         'Move(what: Slot("one"), to: Hand)',

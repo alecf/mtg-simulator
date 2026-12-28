@@ -257,7 +257,8 @@ CLAUSES |= {
         [],
         [
             'ForEach(what: Opponents, slot: "p", do: [Note(what: TopUntil(of: Slot("p"), what: [Type(Land)], count: X), '
-            'slot: "shown"), Reveal(what: Slot("shown")), Move(what: Slot("shown"), to: Graveyard)])'
+            'slot: "shown"), Reveal(what: Slot("shown")), Note(what: Each([Slot("all"), Slot("shown")]), slot: "all")])',
+            'Move(what: Slot("all"), to: Graveyard)',
         ],
     ),
     # Heartless Conscription

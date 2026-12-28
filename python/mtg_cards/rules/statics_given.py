@@ -111,6 +111,9 @@ def targeted_by(t: Text, said: str) -> list[tuple[list[str], str, bool]]:
 
 
 def cant_be_targets(p: Parser, what: str, said: str) -> list[str]:
+    """ "Creatures" are those on the battlefield: a creature spell can still be countered. [CR 109.2]"""
+    if not re.search(r"\bThis\b|\bIn\(|\bAmong\(", what):
+        what = what.replace("[", "[In(Battlefield), ", 1)
     out = []
     for like, who, abilities in targeted_by(Text(p), said):
         by = f", from: {listing(like)}" if like else ""

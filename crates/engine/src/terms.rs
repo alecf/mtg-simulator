@@ -69,6 +69,14 @@ impl Game {
         }
         most(&roles, &from)
     }
+    /// What is attached to it, or was as it left the battlefield. [CR 608.2h]
+    pub(crate) fn attached_to(&self, id: ObjId) -> Vec<ObjId> {
+        if let Some(d) = &self.obj(id).departed {
+            return d.had.clone();
+        }
+        let on_it = |x: &&ObjId| self.obj(**x).attached == Some(id.into());
+        self.battlefield.iter().filter(on_it).copied().collect()
+    }
     /// Whether it is, or was as it left the battlefield. [CR 700.9]
     pub(crate) fn is_modified(&self, id: ObjId) -> bool {
         let o = self.obj(id);
