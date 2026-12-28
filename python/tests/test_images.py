@@ -1,7 +1,9 @@
 """The pictures of cards in mtg_playtest: which printing is shown, and for how long they are kept."""
 
+import http.client
 import json
 import threading
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -177,6 +179,24 @@ def test_being_offline() -> None:
     view = Session(read("20 Mountain\n20 Shock"), seed=1, images=images).view(0)
     assert view["images"] == "failed"
     assert all(c["image"] is None for c in view["players"][0]["hand"])
+
+
+def test_a_picture_that_is_cut_short() -> None:
+    # This is no `OSError`. The page asked again every second, forever.
+    def cut(url: str, data: Any) -> bytes:
+        if url.startswith("https://img"):
+            raise http.client.IncompleteRead(b"RIFF")
+        return Scryfall()(url, data)
+
+    images = Images({"Shock": None}, cut)
+    images.load()
+    before = threading.active_count()
+    images._path_of("https://img/of/a/token")
+    for _ in range(100):
+        if threading.active_count() <= before:
+            break
+        time.sleep(0.02)
+    assert images.state == "failed"
 
 
 def test_closing_forgets_also_what_is_on_its_way() -> None:
