@@ -74,6 +74,8 @@ def lacks_counters(t: Text, m: re.Match[str]) -> list[str]:
 
 @more("filters", rf"(.+?) with ({COUNTERS}) counters on (?:it|them)")
 def has_counters(t: Text, m: re.Match[str]) -> list[str]:
+    if m[2] == "no":
+        raise Refused(m[0])
     return [*t.filters(m[1]), f'HasCounter("{m[2]}")']
 
 
