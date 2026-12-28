@@ -8,7 +8,7 @@ from copy import deepcopy
 
 from ..parse import LASTS, NUM, Refused, Text, describes, listing, more, number, rule
 from ..ron import Node, read, write
-from .effects_values import STATS
+from ..words import STATS
 
 # ---- Destroyed this way ----
 

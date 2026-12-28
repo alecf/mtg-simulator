@@ -360,7 +360,9 @@
         Spell(effects: [
             Mill(who: You, count: N(2), slot: "milled"),
             Choose(
-                from: [Among(Slot("milled")), In(Graveyard), Not(OneOf([Type(Instant), Type(Sorcery)]))],
+                from: [
+                    Among(Slot("milled")), OneOf([In(Graveyard), In(Exile)]),
+                    Not(OneOf([Type(Instant), Type(Sorcery)]))],
                 min: N(0), slot: "it",
             ),
             Move(what: Slot("it"), to: Hand),

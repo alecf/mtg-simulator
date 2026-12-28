@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 
 from ..parse import TOGETHER, Parser, Refused, Text, line_rule, more, rule
+from ..words import COLOR_NAMES
 from .choices_lone import Table, any_of, as_said, when
 from .choices_solo import token
 from .library_extra import BURIED_THEN, HERS, HOST, SPELL, one_more
@@ -24,7 +25,6 @@ from .library_unique import (
     is_,
 )
 
-COLORS = ("White", "Blue", "Black", "Red", "Green")
 #: What a spell can be. Lands aren't cast.
 SPELL_TYPES = (
     "Artifact",
@@ -75,8 +75,8 @@ def permanents(color: str) -> str:
 COMMON = "AnyOf([{}])".format(
     ", ".join(
         f"AllOf([Is(Target(0), [Color({c})]), Compare({permanents(c)}, Ge, "
-        f"Max([{', '.join(permanents(x) for x in COLORS)}]))])"
-        for c in COLORS
+        f"Max([{', '.join(permanents(x) for x in COLOR_NAMES)}]))])"
+        for c in COLOR_NAMES
     )
 )
 
@@ -395,7 +395,7 @@ LEFT: Table = {
                 [
                     f"AnyOf([Exists([In(Battlefield), Color({c}), ControlledBy(You)]), "
                     f"Happened(when: Casts(who: You, what: [Color({c})]))])"
-                    for c in COLORS
+                    for c in COLOR_NAMES
                 ]
             )
             + ")",
@@ -661,7 +661,7 @@ LEFT: Table = {
             'Move(what: Target(0), to: Exile, slot: "it")',
             f'PutCounters(kind: "discovery", on: {IT})',
             'Note(what: All([In(Exile), HasCounter("discovery")]), slot: "all")',
-            'Rules(rules: [MayPlay(what: Slot("all"), once: true)])',
+            'Rules(rules: [MayPlay(what: Slot("all"), most: 1)])',
         ],
     ),
     "target player exiles all cards from their hand face down. At the beginning of the end step of that player's next turn, that "

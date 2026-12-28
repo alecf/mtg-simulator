@@ -3,8 +3,7 @@
 import re
 
 from ..parse import Refused, Text, listing, more
-
-STATS = {"power": "Power", "toughness": "Toughness", "mana value": "ManaValue"}
+from ..words import STATS
 
 
 @more("value", r"the number of basic land types among (.+)")

@@ -250,12 +250,8 @@ class Change:
 
     def of(self, of: str) -> str:
         times = f", times: {self.times}" if self.times else ""
-        only = f", only_if: {if_all(self.conditions)}" if self.conditions else ""
+        only = f", only_if: {all_of(self.conditions)}" if self.conditions else ""
         return f"CostChange(of: {of}, by: {self.by}{times}{only})"
-
-
-def if_all(conditions: list[str]) -> str:
-    return conditions[0] if len(conditions) == 1 else f"AllOf({listing(conditions)})"
 
 
 LIMITS = {
@@ -369,7 +365,7 @@ def spells_change(t: Text, subject: str, change: Change) -> list[str]:
         f = listing(["In(Stack)", "Spell", *which.what, "ControlledBy(You)"])
         out.append(f"Cant(what: BeCountered({f}))")
     if change.flash:
-        out.append(f"AsThoughFlash(of: {which}, only_if: {if_all(change.conditions)})")
+        out.append(f"AsThoughFlash(of: {which}, only_if: {all_of(change.conditions)})")
         if not change.conditions:
             raise Refused(subject)
     return out

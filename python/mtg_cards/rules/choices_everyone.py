@@ -6,6 +6,7 @@ from __future__ import annotations
 import re
 
 from ..parse import NUM, Refused, Text, listing, number, rule
+from ..words import BASIC_LANDS
 from .choices_players import CHOSEN, EACH, from_you, singular
 
 ALL = "N(1000)"
@@ -60,15 +61,12 @@ def least(of: str) -> list[str]:
     ]
 
 
-BASICS = ("Plains", "Island", "Swamp", "Mountain", "Forest")
-
-
 @rule(r"each player chooses from the lands they control a land of each basic land type, then sacrifices the rest")  # fmt: skip
 def land_of_each_type(t: Text, m: re.Match[str]) -> list[str]:
     """One land can be chosen for several of its types."""
     does = [
         f'Choose(who: {EACH}, from: [Type(Land), Subtype("{x}"), ControlledBy({EACH})], slot: "theirs"), {SO_FAR}'
-        for x in BASICS
+        for x in BASIC_LANDS
     ]
     t.unclear = True
     return [
@@ -190,7 +188,7 @@ OATHS = {
     ),
     "have ~ deal 1 damage to the second player": ("Damage(to: Target(0), amount: N(1))",),
     "discard their hand and draw three cards": (
-        f"Discard(who: {FIRST}, these: All([In(Hand), OwnedBy({FIRST})]))",
+        f"Discard(who: {FIRST}, count: HandSize({FIRST}))",
         f"Draw(who: {FIRST}, count: N(3))",
     ),
 }

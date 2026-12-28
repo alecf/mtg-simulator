@@ -9,8 +9,7 @@ from .choices_lone import Table, any_of, as_said, when
 from .choices_single import look
 from .choices_solo import token
 from .combat import exile_instead
-from .library import first_rule
-from .library_left import forget
+from .library import first_rule, forget
 from .library_unique import (
     ALL,
     CREATURE,

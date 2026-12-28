@@ -5,13 +5,9 @@ from __future__ import annotations
 import re
 
 from ..parse import Parser, Refused, Text, line_rule, listing, more
-from .library import ANY_NUMBER, chooses, first_rule, kind_of, remember, seen
+from .library import ANY_NUMBER, chooses, first_rule, forget, kind_of, seen
 
 BOTTOM = "to: Library, bottom: true, random: true"
-
-
-def forget(t: Text) -> None:
-    remember(t, pile=None, taken=(), one=None)
 
 
 # ---- Hands ----
@@ -269,7 +265,7 @@ def one_of_the_two(t: Text, m: re.Match[str]) -> list[str]:
     return [
         f'Move(what: Now(This), to: Exile, slot: "{this}")',
         f'If(cond: Exists([In(Exile), Among(Slot("{this}"))]), then: [Move(what: Top(), to: Exile, slot: "{top}"), '
-        f"Rules(rules: [MayPlay(what: {both}, once: true)]{until})])",
+        f"Rules(rules: [MayPlay(what: {both}, most: 1)]{until})])",
     ]
 
 

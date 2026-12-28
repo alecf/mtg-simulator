@@ -189,8 +189,8 @@ def spells_but_not(t: Text, m: re.Match[str], zone: str | None) -> list[str]:
 @clause(r"spells you cast from your (hand) with mana value X or less have cascade, where X is (.+)")
 def cascade_up_to(p: Parser, m: re.Match[str]) -> list[str]:
     x = Text(p, it="This").value(m[2])
-    of = f"Spells(cast_by: You, from: [Hand], what: [ManaValue(Le, {x})])"
-    return [f"AsCast(of: {of}, gain: [Gain([Keyword(Cascade)])])"]
+    what = f"[In(Stack), Spell, ControlledBy(You), CastFrom(Hand), ManaValue(Le, {x})]"
+    return [f"Static(what: {what}, does: [Gain([Keyword(Cascade)])])"]
 
 
 @line_rule(

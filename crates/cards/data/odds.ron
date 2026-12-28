@@ -57,10 +57,10 @@
                         power: N(1), toughness: N(1),
                     )),
                     Mill(who: You, slot: "milled"),
-                    If(cond: Exists([In(Graveyard), Among(Slot("milled")), Subtype("Insect")]),
+                    If(cond: Compare(Count(Those(Slot("milled"), [Subtype("Insect")])), Ge, N(1)),
                         then: [PutCounters(kind: "loyalty", on: This)]),
                 ],
-                again: Exists([In(Graveyard), Among(Slot("milled")), Subtype("Insect")]),
+                again: Compare(Count(Those(Slot("milled"), [Subtype("Insect")])), Ge, N(1)),
             ),
         ])),
         Activated(cost: [Loyalty(N(-2))], body: (effects: [
@@ -207,9 +207,9 @@
             effects: [
                 Create(token: CopyOf(of: Triggering), slot: "token"),
                 Lasting(what: Slot("token"), does: [Gain([Keyword(Haste)])]),
-                Delayed(ability: (when: Step(step: End, whose: You), body: (effects: [
+                Delayed(next: true, ability: (when: Step(step: End, whose: You), body: (effects: [
                     MayPay(cost: [Mana("{W}{U}{B}{R}{G}")], or_else: [
-                        Sacrifice(who: You, what: [Among(Slot("token"))]),
+                        Sacrifice(who: You, what: [Among(Slot("token"))], count: N(1000)),
                     ]),
                 ]))),
             ],

@@ -6,6 +6,7 @@ from __future__ import annotations
 import re
 
 from ..parse import Parser, Refused, Text, destroyed, line_rule, rule
+from ..words import DIES
 from .choices_lone import Table, any_of, as_said, when
 from .choices_single import look
 from .choices_solo import token
@@ -15,7 +16,6 @@ YARD, HAND = "In(Graveyard), OwnedBy(You)", "In(Hand), OwnedBy(You)"
 CARDS = "OneOf([Type(Instant), Type(Sorcery)])"
 HERS, IT, ALL, TOP = "TriggeringPlayer", 'Slot("it")', 'Slot("all")', 'Slot("top")'
 EXILED = 'Linked("exiled")'
-DIES = "Moves(what: [This], from: Battlefield, to: Graveyard)"
 ENTERS = "Moves(what: [This], to: Battlefield)"
 #: From wherever: a copy that is put onto the stack wasn't cast.
 CAST = ", ".join(

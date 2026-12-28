@@ -6,15 +6,15 @@ import re
 
 from mtg_cards.parse import Refused, Text, listing, more, number, rule
 
+from ..words import STATS
 from .triggers import singular
 
-STAT = {"power": "Power", "toughness": "Toughness", "mana value": "ManaValue"}
-MOST = rf"(greatest|highest|least|lowest) ({'|'.join(STAT)})"
+MOST = rf"(greatest|highest|least|lowest) ({'|'.join(STATS)})"
 
 
 def the_most(found: list[str], which: str, stat: str, among: list[str]) -> list[str]:
     """These, if none of `among` has more of it, or less. What is tied for it has it as well."""
-    s = STAT[stat]
+    s = STATS[stat]
     cmp, how = ("Ge", "Highest") if which in ("greatest", "highest") else ("Le", "Lowest")
     # It is one of those that it is compared with.
     more = [f for f in among if f not in found]

@@ -114,8 +114,7 @@
         Spell(
             targets: [(what: [AnyTarget]), (what: [AnyTarget, Not(Among(Target(0)))])],
             effects: [
-                Damage(to: Target(0), amount: N(2)),
-                Damage(to: Target(1), amount: N(1)),
+                Damage(to: Target(0), amount: N(2), and: [(Target(1), N(1))]),
             ],
         ),
     ]),
@@ -278,7 +277,7 @@
     ]),
     (name: "Reverent Silence", mana_cost: "{3}{G}", types: [Sorcery], abilities: [
         AlternativeCost(
-            cost: [GainLife(who: OpponentsOf(You), amount: N(6))],
+            cost: [GainLife(who: All([Player, Not(Among(You))]), amount: N(6))],
             only_if: Exists([Subtype("Forest"), ControlledBy(You)]),
         ),
         Spell(effects: [Destroy(All([Type(Enchantment)]))]),
@@ -365,8 +364,11 @@
             ],
             effects: [
                 Destroy(Each([Target(0), Target(1)])),
-                Damage(to: Target(2), amount: N(7)),
-                Damage(to: Target(3), amount: N(7)),
+                // Both can be the same creature.
+                Damage(to: Each([Target(2), Target(3)]), amount: Sum([
+                    If(Is(Slot("them"), [Among(Target(2))]), N(7), N(0)),
+                    If(Is(Slot("them"), [Among(Target(3))]), N(7), N(0)),
+                ])),
             ],
         ),
     ]),
@@ -387,7 +389,7 @@
             targets: [(what: [Opponent])],
             effects: [
                 Move(what: Top(of: Target(0), count: X), to: Exile, slot: "cards"),
-                CastFree(what: All([In(Exile), Among(Slot("cards")), ManaValue(Le, X)]), any_number: true),
+                CastFree(what: Slot("cards"), any_number: true, only: [ManaValue(Le, X)]),
             ],
         ),
     ]),

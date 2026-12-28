@@ -24,7 +24,6 @@ from .triggers_delayed import done, kept
 #: Nothing is like this: with it, `AnyOf` counts everything that happens at once as one event,
 #: where damage alone would be one for each player who is dealt some.
 NEVER = "Casts(who: You, what: [Spell, Not(Spell)])"
-COLORS = ("White", "Blue", "Black", "Red", "Green")
 
 
 # ---- Kinds of things ----
@@ -218,14 +217,12 @@ def those_that_fought(t: Text, m: re.Match[str]) -> list[str]:
 # ---- One card each, but played often ----
 
 
-PERMANENTS = ("Artifact", "Battle", "Creature", "Enchantment", "Land", "Planeswalker")
-
-
 @more("condition", rf"it was crewed by exactly ({NUM}) creatures")
 def crewed_by(t: Text, m: re.Match[str]) -> str:
     if "BecomeCrewed" not in (t.when or ""):
         raise Refused(m[0])
-    return f"Compare(Count(All([Type(Creature), TappedFor(Crew, This)])), Eq, {number(m[1])})"
+    # As many as were tapped, wherever they are by now.
+    return f"Compare(TriggeringAmount, Eq, {number(m[1])})"
 
 
 def worn(t: Text, m: re.Match[str]) -> str:

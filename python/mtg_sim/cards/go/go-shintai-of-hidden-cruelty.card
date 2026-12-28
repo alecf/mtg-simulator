@@ -1,5 +1,6 @@
 // Go-Shintai of Hidden Cruelty | 6fa4160d
-(name: "Go-Shintai of Hidden Cruelty", mana_cost: "{3}{B}", supertypes: [Legendary], types: [Enchantment, Creature], subtypes: ["Shrine"], power: 2, toughness: 2, abilities: [Keyword(Deathtouch), Triggered(when: Step(step: End, whose: You), body: (effects: [MayPay(cost: [Mana("{1}")], then: [Reflexive(x: Count(All([Subtype("Shrine"), ControlledBy(You)])), body: (targets: [(what: [Type(Creature), Toughness(Le, X)])], effects: [Destroy(Target(0))]))])]))])
+// untested: that X is counted again as it resolves, which needs a response: python/tests/test_audit_twice1_cards.py has it
+(name: "Go-Shintai of Hidden Cruelty", mana_cost: "{3}{B}", supertypes: [Legendary], types: [Enchantment, Creature], subtypes: ["Shrine"], power: 2, toughness: 2, abilities: [Keyword(Deathtouch), Triggered(when: Step(step: End, whose: You), body: (effects: [MayPay(cost: [Mana("{1}")], then: [Reflexive(body: (targets: [(what: [Type(Creature), Toughness(Le, Count(All([Subtype("Shrine"), ControlledBy(You)])))])], effects: [Destroy(Target(0))]))])]))])
 
 - as many Shrines
 me: Go-Shintai of Hidden Cruelty; Honden of Cleansing Fire
