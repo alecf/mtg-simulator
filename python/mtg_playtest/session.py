@@ -744,7 +744,7 @@ class Session:
         cards = self._cards(o)
         behind = json.loads(self._game.abilities_behind(player))
         on_stack = {int(k): a for k, a in behind["stack"].items()}
-        gone = {int(k): {"face": None, "chars": c} for k, c in behind["gone"].items()}
+        gone = departed(behind)
 
         def draw(zone: list[Json]) -> list[Json]:
             return [card(c, self.texts, self.images) for c in zone]
@@ -1037,8 +1037,16 @@ def cast_as(form: Json, o: Json | None, texts: Texts | None) -> str:
     if kind == "FaceDown":
         how = next(iter(told.own_words("Morph", "Megamorph", "Disguise")), None)
         return f"{c['name']} face down for {{3}}" + (f" ({how})" if how else "")
+    if kind == "Masked":
+        return f"{c['name']} face down"
     how = next(iter(told.own_words("Bestow")), None)
     return f"{c['name']} — {how or words(kind)}"
+
+
+def departed(behind: Json) -> dict[int, Json]:
+    """What isn't there anymore but matters to abilities on the stack or can be chosen, as it last was."""
+    known = {"face": None, "token": False, "face_down": None, "controller": None, "owner": None}
+    return {int(k): {**known, "chars": c} for k, c in behind["gone"].items()}
 
 
 def label(pick: Json, cards: dict[int, Json], me: int, ask: Asked | None = None) -> Json:
@@ -1050,7 +1058,9 @@ def label(pick: Json, cards: dict[int, Json], me: int, ask: Asked | None = None)
             if kind == "Player":
                 return "you" if value == me else "the opponent"
             e = value
-        return card(cards[e])["name"] if e in cards else "a card"
+        if o := (ask.gone.get(e) if ask else None) or cards.get(e):
+            return str(card(o)["name"] if "id" in o else o["chars"]["name"])
+        return "a card"
 
     texts = ask.texts if ask else None
 

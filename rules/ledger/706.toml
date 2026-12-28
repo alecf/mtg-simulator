@@ -50,6 +50,7 @@ tests = [
   "crates/cards/tests/rules/chance.rs::several_changes",
   "crates/cards/tests/rules/last_words_four.rs::results_of_several_dice",
   "crates/cards/tests/rules/more_ways.rs::how_many_dice_show_that",
+  "crates/cards/tests/rules/single_cards.rs::a_natural_twenty",
   "crates/cards/tests/rules/the_rest.rs::exchanging_a_roll",
 ]
 
