@@ -655,6 +655,30 @@ put on the stack (601.2a), and the spell keeps the ability when what gave it has
 | "Spend only mana of the chosen color to activate this ability" | `Activated(.., only_mana: "color")` |
 | "It has all activated abilities of [those]. You may spend mana as though it were mana of any color to activate those abilities" | `Static(what: [This], does: [GainActivated(..)])`, `AnyMana(of: Some(OwnGiven), colors_only: true)` |
 | "A triggered ability of an emblem you own" | `[Emblem, OwnedBy(You)]` |
+| "Whenever one or more lands enter without being played" | `Moves(what: [Type(Land)], to: Battlefield, unplayed: true)` |
+| "Choose a counter on target permanent. Give it another counter of that kind", or remove it | `ChooseWord(from: CountersOn(Target(0)), slot: "kind")`, then `PutCounters(kind: "=kind", on: Target(0))` or `RemoveCounters(kind: "=kind", ..)` |
+| "For each Aura you controlled that was attached to it", also after it has left | `Count(Those(AttachedTo(Triggering), [ControlledBy(You), Subtype("Aura")]))` |
+| "Whenever one or more Pirates you control deal damage to your opponents, each of those opponents ..." | `together: true, to_all: true` with `TriggeringPlayers` |
+| "You may choose two" (modes; that many or none) | `modes: (optional: true, min: 2, max: 2, ..)` |
+| "Distribute up to that many counters among any number of target creatures" | a target with `divide: N(3), up_to: true`: how many is announced as well |
+| "Double the value of X" of a spell on the stack | `DoubleX(Triggering)` |
+| "This ability can't be copied"; "this ability still resolves if its target becomes illegal" | `uncopiable: true`; `always_resolves: true` in the body |
+| "Where X is the greatest power among creatures you controlled as you cast this spell" | `NotesNumber(name: "power", number: Highest(Power, ..))`, then `AsCast("power")` |
+| "Can't be countered by blue or black spells" | `Cant(what: BeCounteredBy(what: [Spell, ControlledBy(You)], by: [Spell, OneOf([Color(Blue), Color(Black)])]))` |
+| "Ward abilities of those creatures don't trigger" | `Cant(what: TriggerWord(word: Ward, of: [..]))` |
+| "Can be the targets of spells and abilities as though they didn't have hexproof", for everybody | `TargetAsThough(what: [..], lacks: Hexproof, by: Players)` |
+| "Has an activated ability with {T} in its cost" | `HasActivatedAbility(tap: true)` |
+| "Can only attack alone" | `Cant(what: AttackBeside([This]))` |
+| "Can attack players who attacked you during their last turn as though it didn't have defender" | `AttackAsThough(what: [This], lacks: Defender, whom: Those(Players, [AttackedLastTurn(You)]))` |
+| "Whenever a spell or ability an opponent controls destroys a permanent you control" | `Destroyed(what: [ControlledBy(You)], by: Opponents)`; the player is who controls that spell or ability |
+| "Exile target creature until an opponent becomes the monarch" | `ExileUntilMonarch(what: Target(0), who: Opponents)` |
+| "If an ability of a creature is countered this way, that permanent loses all abilities" | `Those(SourceOf(Slot("it")), [In(Battlefield), Type(Creature)])` after `ThisWay("it")` |
+| "Has the power, toughness, and creature types of the last creature card exiled with it" | `Last(Those(Linked("exiled"), [Type(Creature)]))` in `Base` and in `CreatureTypesOf(..)` |
+| "Triggered abilities you control can't cause you to sacrifice or exile creature tokens you control" | `Cant(what: TriggersRemove(by: You, what: [..]))` |
+| "Stun counters can't be removed from permanents your opponents control" | `Cant(what: RemoveCounters(kind: "stun", from: [ControlledBy(Opponents)]))` |
+| "Return each Aura card from your graveyard to the battlefield. Only creatures can be enchanted this way" | `Move(what: .., to: Battlefield, onto: Some([Type(Creature)]))` |
+| "This mana can't be spent to pay generic mana costs" | `AddManaOf(choices: .., only: [NotGeneric])` |
+| "More than one of the same mana symbol in its mana cost" | `RepeatedSymbol` |
 
 A delayed or reflexive ability knows the numbers and words that the effect which created it had
 found out (`Stored("n")`, `Chosen("type")`), and an emblem also what its maker is linked to.
