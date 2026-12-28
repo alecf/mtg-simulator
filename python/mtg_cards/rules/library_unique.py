@@ -234,7 +234,7 @@ UNIQUE: Table = {
         [],
         [
             'Move(what: Top(count: N(2)), to: Exile, slot: "it")',
-            play(IT, "NextStepOf(End, You)", "once: true"),
+            play(IT, "NextStepOf(End, You)", "most: 1"),
         ],
     ),
     "exile the top ten cards of your library. You may cast spells with exactly three colors from among them this turn": (
@@ -526,7 +526,7 @@ def one_of_the_two(t: Text, m: re.Match[str]) -> list[str]:
 def with_this(t: Text, m: re.Match[str]) -> list[str]:
     forget(t)
     mine = ["OwnedBy(You)"] if m[1] != "a card" else []
-    once = ", once: true" if m[1] == "a card" else ""
+    once = ", most: 1" if m[1] == "a card" else ""
     these = f'Those(Linked("exiled"), {listing(["In(Exile)", *mine])})'
     return [f"Rules(rules: [MayPlay(what: {these}{once})])"]
 

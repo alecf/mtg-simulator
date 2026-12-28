@@ -15,7 +15,7 @@
      types: [Creature], subtypes: ["Human"], power: 1, toughness: 1, abilities: [
         Named(word: PartnerWith, what: [Named("Toothy, Imaginary Friend")]),
         Replace(
-            would: PutCounters(on: [In(Battlefield), ControlledBy(You)]),
+            would: PutCounters(on: [ControlledBy(Each([You, All([Teammate])]))]),
             does: [Amount(Sum([TriggeringAmount, N(1)]))],
         ),
     ]),

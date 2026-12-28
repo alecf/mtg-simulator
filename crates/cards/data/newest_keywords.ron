@@ -57,15 +57,10 @@
     (name: "Momentum Breaker", mana_cost: "{1}{B}", types: [Enchantment], abilities: [
         Keyword(StartYourEngines),
         Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [
-            ForEach(what: Opponents, slot: "p", do: [If(
-                cond: Exists([
-                    ControlledBy(Slot("p")), OneOf([Type(Creature), Subtype("Vehicle")]),
-                ]),
-                then: [Sacrifice(
-                    who: Slot("p"), what: [OneOf([Type(Creature), Subtype("Vehicle")])],
-                )],
-                or_else: [Discard(who: Slot("p"))],
-            )]),
+            Sacrifice(
+                who: Opponents, what: [OneOf([Type(Creature), Subtype("Vehicle")])], slot: "gone",
+            ),
+            Discard(who: All([Opponent, Not(Among(Controller(Slot("gone"))))])),
         ])),
         Activated(
             cost: [Mana("{2}"), Sacrifice(what: [This])],

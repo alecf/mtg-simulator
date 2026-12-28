@@ -992,6 +992,8 @@ def just_gone(t: Text) -> str:
     """The creature that others are compared with: what was sacrificed or exiled just before."""
     if ref := t.notes.get("compared with"):
         return ref
+    if (one := seen(t).one) and one.was and one.how in ("exiled", "moved"):
+        return one.was  # As it was on the battlefield: it may have been a copy. [CR 608.2h]
     try:
         return t.thing("the sacrificed creature")
     except Refused:
