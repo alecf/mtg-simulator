@@ -94,7 +94,7 @@ def test_which_tokens_are_in_one_pile(texts: tuple[str, ...], piles: list[int]) 
 
 
 def test_what_is_sacrificed_later_is_not_like_the_others() -> None:
-    now: Json = {"lasting": [], "delayed": [], "battlefield": [7, 8], "objects": []}
+    now: Json = {"lasting": [], "delayed": [], "objects": []}
     assert bound(now) == {}
     ability = {"body": {"effects": [{"Sacrifice": {"what": [{"Among": {"Slot": "it"}}]}}]}}
     slots = {"it": [{"Object": 7}], "other": [{"Object": 8}]}
