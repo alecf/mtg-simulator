@@ -345,6 +345,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/casting.rs::cards_that_cannot_be_paid_for_are_not_offered",
   "crates/cards/tests/rules/casting.rs::choosing_which_mana_to_spend",
+  "crates/cards/tests/rules/given_spells.rs::colors_are_left_for_mana_that_pays_only_for_them",
   "crates/cards/tests/rules/most_played_rest.rs::mana_for_colors_only",
   "crates/engine/src/announce.rs::covering_a_cost",
 ]
