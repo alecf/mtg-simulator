@@ -1,0 +1,24 @@
+// Guardian Archon | 0751badc
+(name: "Guardian Archon", mana_cost: "{4}{W}{W}", types: [Creature], subtypes: ["Archon"], power: 5, toughness: 5, abilities: [Keyword(Flying), Replace(would: Enter(), does: [First([Choose(from: [Opponent], slot: "foe"), Link("foe"), Note(what: You, slot: "by"), Link("by")])]), Activated(cost: [], once: true, only_if: Exists([Player, Among(You), Among(Linked("by"))]), body: (targets: [(what: [ControlledBy(You)])], effects: [Note(what: Linked("foe"), slot: "foe"), Lasting(what: Target(0), does: [Gain([Named(word: Protection, what: [BelongsTo(Slot("foe"))])])]), Rules(rules: [PlayersHave(who: You, have: [Named(word: Protection, what: [BelongsTo(Slot("foe"))])])])]))])
+
+- from that player
+me: Memnite; Hill Giant
+me hand: Guardian Archon; Shock
+opp: Prodigal Sorcerer
+opp hand: Shock
+cast Guardian Archon
+activate Guardian Archon -> Memnite
+= me cant activate Guardian Archon
+= opp cast Shock targets opp; Prodigal Sorcerer; Hill Giant; Guardian Archon
+= opp activate Prodigal Sorcerer targets opp; Prodigal Sorcerer; Hill Giant; Guardian Archon
+= cast Shock targets me; opp; Prodigal Sorcerer; Memnite; Hill Giant; Guardian Archon
+to opp main
+= opp cast Shock targets me; opp; Prodigal Sorcerer; Memnite; Hill Giant; Guardian Archon
+
+- only for who chose
+me hand: Guardian Archon
+opp hand: Confiscate
+cast Guardian Archon
+to opp main
+opp cast Confiscate -> Guardian Archon
+= opp cant activate Guardian Archon

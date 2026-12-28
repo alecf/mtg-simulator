@@ -448,8 +448,13 @@ impl Game {
     /// For what `p` can cast this from its zone rather than for its mana cost, because an effect
     /// that is about the whole zone says so. [CR 118.9, 601.3]
     fn paid_permits(&self, p: PlayerId, card: ObjId) -> Vec<OwnPermit> {
-        type One<'a> =
-            (Option<&'a Vec<Cost>>, &'a [Cost], Option<Keyword>, Option<(ObjId, AbilityId)>, Option<Slot>);
+        type One<'a> = (
+            Option<&'a Vec<Cost>>,
+            &'a [Cost],
+            Option<Keyword>,
+            Option<(ObjId, AbilityId)>,
+            Option<Slot>,
+        );
         let mut out: Vec<One> = vec![];
         if self.chars(card).is(CardType::Land) {
             return vec![];

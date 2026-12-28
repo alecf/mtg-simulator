@@ -311,7 +311,9 @@ impl Helper {
         match need {
             Need::Any => self.any,
             Need::Water => self.any || self.water,
-            Need::Type(t) | Need::Like(t) | Need::Of(t, _) => self.colors.iter().any(|c| t == (*c).into()),
+            Need::Type(t) | Need::Like(t) | Need::Of(t, _) => {
+                self.colors.iter().any(|c| t == (*c).into())
+            }
             Need::Snow | Need::Nothing => false,
         }
     }

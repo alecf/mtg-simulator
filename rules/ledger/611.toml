@@ -44,6 +44,7 @@ tests = [
   "crates/cards/tests/rules/for_a_time.rs::explore",
   "crates/cards/tests/rules/for_a_time.rs::silence",
   "crates/cards/tests/rules/keeping.rs::junk_from_yesterday",
+  "crates/cards/tests/rules/last_words.rs::until_something_happens",
   "crates/cards/tests/rules/layers.rs::act_of_treason",
   "crates/cards/tests/rules/layers.rs::mutavault",
   "crates/cards/tests/rules/layers.rs::switching_power_and_toughness",
@@ -70,6 +71,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/keeping.rs::rubinia",
+  "crates/cards/tests/rules/last_words.rs::a_copy_as_it_is_turned_up",
   "crates/cards/tests/rules/layers.rs::an_island_while_it_has_a_counter",
   "crates/cards/tests/rules/layers.rs::control_changes_during_combat",
   "crates/cards/tests/rules/layers.rs::master_thief",

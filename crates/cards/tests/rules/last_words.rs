@@ -14,6 +14,22 @@ const CARDS: &str = r#"[
     abilities: [Replace(would: Enter(), does: [Counters(kind: "+1/+1", count: N(2)), Counters(kind: "charge")])]),
   (name: "Grow", mana_cost: "{0}", types: [Instant], abilities: [Spell(targets: [(what: [Type(Creature)])],
     effects: [PutCounters(kind: "+1/+1", on: Target(0), count: N(2))])]),
+  (name: "Refuge", mana_cost: "{0}", types: [Instant], abilities: [Spell(targets: [(what: [Player])], effects: [
+    Note(what: Target(0), slot: "foe"),
+    Lasting(what: All([Type(Creature), ControlledBy(You)]),
+      does: [Gain([Named(word: Protection, what: [BelongsTo(Slot("foe"))])])]),
+    Rules(rules: [PlayersHave(who: You, have: [Named(word: Protection, what: [BelongsTo(Slot("foe"))])])])])]),
+  (name: "Sting", mana_cost: "{0}", types: [Instant], abilities: [Spell(targets: [(what: [AnyTarget])],
+    effects: [Damage(to: Target(0), amount: N(1))])]),
+  (name: "Pretender", mana_cost: "{0}", types: [Creature], power: 0, toughness: 3, abilities: [
+    Morph(cost: [Mana("{0}")]),
+    Replace(would: TurnFaceUp(), does: [First([
+      Choose(from: [Type(Creature), Other], min: N(0), slot: "it"),
+      Change([CopyOf(of: Slot("it"), until: While(Not(Is(This, [FaceDown]))))])])])]),
+  (name: "Bloomer", types: [Creature], power: 2, toughness: 5, abilities: [
+    Triggered(when: TurnedFaceUp(what: [This]), body: (effects: [GainLife(who: You, amount: N(4))]))]),
+  (name: "Lie Low", mana_cost: "{0}", types: [Instant], abilities: [
+    Spell(targets: [(what: [Type(Creature)])], effects: [TurnFaceDown(Target(0))])]),
   (name: "Poll", mana_cost: "{0}", types: [Sorcery], abilities: [Spell(effects: [Vote(Words(["yes", "no"]))])]),
   (name: "Census", types: [Enchantment], abilities: [Triggered(when: Voted, body: (effects: [
     LoseLife(who: All([Opponent, VotedUnlike(You)]), amount: N(2)),
@@ -99,6 +115,10 @@ const CARDS: &str = r#"[
   (name: "Lynching", mana_cost: "{0}", types: [Sorcery], abilities: [Spell(effects: [
     Vote(Secret(Each(what: [Player, Not(Among(Slot("voter")))], slot: "v"))),
     Damage(to: Slot("v"), amount: AmountFor("v", Slot("them")))])]),
+  (name: "Dilemma", mana_cost: "{0}", types: [Sorcery], abilities: [Spell(effects: [
+    Vote(Secret(Each(what: [Type(Creature)], slot: "v", up_to: true))),
+    Remember(slot: "most", value: Most(of: Slot("v"), each: AmountFor("v", Slot("it")))),
+    Destroy(Those(Slot("v"), [Where(Compare(AmountFor("v", Slot("candidate")), Eq, Stored("most")))]))])]),
   (name: "Say Twice", types: [Enchantment], abilities: [MoreVotes()]),
   (name: "Tithe", mana_cost: "{0}", types: [Sorcery], abilities: [Spell(effects: [
     Vote(Words(["gold", "blood"])), ForEach(what: Slot("gold"), slot: "p", do: [LoseLife(who: Slot("p"), amount: N(1))])])]),
@@ -112,7 +132,7 @@ const CARDS: &str = r#"[
       body: (effects: [LoseLife(who: Slot("it"), amount: N(2))])))])]),
   (name: "Lure", types: [Enchantment], abilities: [
     MayPayFor(who: Players, what: [Type(Creature), ManaValue(Le, N(3))], cost: [], name: Some("Lure")),
-    AsThoughFlash((of: Spells(cast_by: Some(Players), what: [Type(Creature)], paid: Some("Lure"))))]),
+    AsThoughFlash(of: Spells(cast_by: Players, what: [Type(Creature)], paid: Some("Lure")))]),
   (name: "Curse", types: [Enchantment], subtypes: ["Aura"], abilities: [
     Cant(what: Attack(what: [Among(Host(This))]), only_if: Not(Ignores(Controller(Host(This)))),
       unless_paid: Some([Mana("{1}")]), paid_by: Some(Controller(Host(This)))),
@@ -388,7 +408,10 @@ fn only_mana_from_creatures() {
     let mut s = table("Forest; Elf", "").hand(A, "Grown").start(A, PrecombatMain);
     s.cast(A, "Grown").resolve();
     let left = s.mana(A).len();
-    assert_eq!((power(&s, "Grown"), s.tapped("Elf"), left), (5, true, usize::from(s.tapped("Forest"))));
+    assert_eq!(
+        (power(&s, "Grown"), s.tapped("Elf"), left),
+        (5, true, usize::from(s.tapped("Forest")))
+    );
 }
 
 // It comes back flipped. [CR 110.5b, 710.2]
@@ -476,6 +499,32 @@ fn votes_for_players() {
     assert_eq!([A, B, C].map(|p| s.life(p)), [19, 20, 18]);
 }
 
+// "Votes for up to one creature": they don't have to, and the ones with the most votes count. [CR 701.38a]
+#[test]
+fn votes_for_up_to_one() {
+    let start = |votes: &[&str]| {
+        let s = Scenario::of(3)
+            .define(CARDS)
+            .hand(A, "Dilemma")
+            .battlefield(A, "Memnite")
+            .battlefield(B, "Hill Giant");
+        let mut s = s.start(A, PrecombatMain);
+        s.cast(A, "Dilemma").pass().pass().pass();
+        for (p, vote) in [A, B, C].into_iter().zip(votes) {
+            let it = match *vote {
+                "" => Choice::Done,
+                name => Choice::Object(s.permanent(name)),
+            };
+            s.expects(p, Reason::Vote).choose(it);
+        }
+        [A, B].map(|p| s.names(p, Zone::Graveyard)).concat()
+    };
+    assert_eq!(start(&["", "", ""]), ["Dilemma"]);
+    assert_eq!(start(&["", "Memnite", ""]), ["Memnite", "Dilemma"]);
+    assert_eq!(start(&["Hill Giant", "Memnite", "Memnite"]), ["Memnite", "Dilemma"]);
+    assert_eq!(start(&["Hill Giant", "Memnite", ""]), ["Memnite", "Dilemma", "Hill Giant"]);
+}
+
 // "For each vote, the voter": twice for one who voted twice. [CR 701.38d]
 #[test]
 fn for_each_vote_the_voter() {
@@ -557,9 +606,9 @@ fn ignoring_all_of_an_effect() {
     let s = table("Elf; 2 Plains", "Curse (on Elf); 2 Plains");
     let mut s = s.start(A, PrecombatMain);
     assert!(!s.can_activate("Elf") && can(&s));
-    s.priority(B);
-    assert!(!can(&s));
-    s.priority(A);
+    let mut other = s.clone();
+    other.priority(B);
+    assert!(!can(&other));
     let it = s.options().into_iter().find(|c| matches!(c, Choice::Ignore { .. })).unwrap();
     s.choose(it).pay();
     assert!(s.can_activate("Elf") && !can(&s));
@@ -589,4 +638,46 @@ fn any_color_for_what_was_given() {
     assert_eq!(s.life(A), 30);
     let s = start("Plains");
     assert_eq!((can(&s, "Teacher"), can(&s, "Pupil")), (0, 0), "only blue mana");
+}
+
+// "You and [those] gain protection from the chosen player": from this one, although what gets the
+// ability knows nothing of the choice, and until the end of the turn. [CR 702.16k, 607.2d]
+#[test]
+fn protection_from_who_was_chosen() {
+    let s = Scenario::of(3).define(CARDS).hand(A, "Refuge; Sting").battlefield(A, "Memnite");
+    let mut s = s.hand(B, "Sting").hand(C, "Sting").library(B, "Memnite").start(A, PrecombatMain);
+    s.cast_at(A, "Refuge", "B").pass().pass().pass();
+    let can = |s: &Play, who| {
+        let mut s = s.clone();
+        s.begin_cast(who, "Sting");
+        let there = s.candidates();
+        ["A", "Memnite", "B"].map(|x| there.contains(&x.into()))
+    };
+    assert_eq!(can(&s, A), [true; 3]);
+    assert_eq!(can(&s, B), [false, false, true]);
+    assert_eq!(can(&s, C), [true; 3]);
+    s.to_turn(B, PrecombatMain);
+    assert_eq!(can(&s, B), [true; 3]);
+}
+
+// "As this is turned face up, you may choose another creature. If you do, until this is turned face
+// down, it becomes a copy of that creature": what triggers then is what it has copied, and face
+// down it is itself again. [CR 614.1e, 708.8, 707.2, 611.2b]
+#[test]
+fn a_copy_as_it_is_turned_up() {
+    let mut s =
+        table("Bloomer; 3 Island", "").hand(A, "Pretender; Lie Low").start(A, PrecombatMain);
+    s.cast_face_down(A, "Pretender").pay().resolve();
+    let it = s.permanent("Pretender");
+    let is = |s: &Play| {
+        let c = s.game.chars(it);
+        (c.power, c.toughness)
+    };
+    assert_eq!(is(&s), (Some(2), Some(2)));
+    s.turn_up("Pretender").select(&["Bloomer"]).pass().pass();
+    assert_eq!((is(&s), s.life(A)), ((Some(2), Some(5)), 24));
+    s.begin_cast(A, "Lie Low").answer(Answer::Select(vec![it.into()])).resolve();
+    assert_eq!(is(&s), (Some(2), Some(2)));
+    s.turn_up("Pretender").select(&[]);
+    assert_eq!((is(&s), s.life(A)), ((Some(0), Some(3)), 24));
 }

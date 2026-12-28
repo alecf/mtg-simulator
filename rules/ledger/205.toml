@@ -206,10 +206,13 @@ tests = [
 hash = "ff733da21850"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::you",
   "crates/engine/src/subtypes.rs",
+  "crates/engine/src/words.rs",
 ]
 tests = [
   "crates/cards/tests/rules/card_parts.rs::the_lists_of_subtypes",
+  "crates/cards/tests/rules/last_words.rs::as_many_times_as_types",
 ]
 
 ["205.3k"]

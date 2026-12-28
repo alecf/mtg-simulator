@@ -59,12 +59,16 @@ tests = [
 hash = "d8a0b4617f97"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/card.rs::holds",
   "crates/engine/src/card.rs::you",
   "crates/engine/src/sagas.rs::final_chapter",
+  "crates/engine/src/sagas.rs::is_final_chapter",
 ]
 tests = [
   "crates/cards/tests/rules/frames.rs::a_saga",
   "crates/cards/tests/rules/frames.rs::a_saga_without_chapters",
+  "crates/cards/tests/rules/last_words.rs::the_last_chapter",
 ]
 
 ["715.2e"]

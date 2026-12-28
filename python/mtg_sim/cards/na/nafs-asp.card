@@ -1,0 +1,28 @@
+// Nafs Asp | 92e55b80
+(name: "Nafs Asp", mana_cost: "{G}", types: [Creature], subtypes: ["Snake"], power: 1, toughness: 1, abilities: [Triggered(when: Damage(source: [This], to: [Player]), body: (effects: [Note(what: TriggeringOther, slot: "they"), Delayed(unless: (Slot("they"), [Mana("{1}")]), ability: (when: Step(step: Draw, whose: Slot("they")), body: (effects: [LoseLife(who: Slot("they"), amount: N(1))])))]))])
+
+- not paid
+me: Nafs Asp
+attack Nafs Asp
+= opp life 19
+to opp upkeep
+= opp life 19
+to opp main
+= opp life 18
+to my main
+to opp main
+= opp life 18
+
+- paid
+me: Nafs Asp
+attack Nafs Asp
+opp pay
+= opp untapped 19
+to opp main
+= opp life 19
+
+- damage that isn't combat damage
+me: Nafs Asp; Viridian Longbow (on Nafs Asp)
+activate Nafs Asp -> opp
+to opp main
+= opp life 18

@@ -1,0 +1,17 @@
+// Kemba's Legion | 161d439e
+// despite: only a creature can be blocked
+(name: "Kemba's Legion", mana_cost: "{5}{W}{W}", types: [Creature], subtypes: ["Cat", "Soldier"], power: 4, toughness: 6, abilities: [Keyword(Vigilance), MoreBlocks(what: [This], n: 1, times: Count(All([Subtype("Equipment"), AttachedTo([This])])))])
+
+- one Equipment
+start: opp main
+me: Kemba's Legion; Bonesplitter (on Kemba's Legion); Bonesplitter
+opp: Prized Unicorn; Prized Unicorn; Prized Unicorn
+opp attack Prized Unicorn; Prized Unicorn; Prized Unicorn
+= me life 18
+
+- none
+start: opp main
+me: Kemba's Legion; Bonesplitter
+opp: Prized Unicorn; Prized Unicorn; Prized Unicorn
+opp attack Prized Unicorn; Prized Unicorn; Prized Unicorn
+= me life 16

@@ -17,11 +17,13 @@ hash = "f61164c5098b"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::def",
+  "crates/engine/src/limits.rs::keeps_loyalty",
   "crates/engine/src/replace.rs::apply_to",
 ]
 tests = [
   "crates/cards/tests/rules/actions.rs::kenessos",
   "crates/cards/tests/rules/entering.rs::containment_priest",
+  "crates/cards/tests/rules/last_words.rs::the_last_loyalty_counter",
   "crates/cards/tests/rules/most_played.rs::one_more_copy_of_a_spell",
   "crates/cards/tests/rules/preventing.rs::counters_instead_of_damage",
   "crates/cards/tests/rules/preventing.rs::doubled_twice",
@@ -84,10 +86,12 @@ hash = "8c4367a1332a"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::def",
+  "crates/engine/src/replace.rs::turn_up_as",
 ]
 tests = [
   "crates/cards/tests/rules/entering.rs::aquamorph_entity",
   "crates/cards/tests/rules/entering.rs::hooded_hydra",
+  "crates/cards/tests/rules/last_words.rs::a_copy_as_it_is_turned_up",
 ]
 
 ["614.2"]

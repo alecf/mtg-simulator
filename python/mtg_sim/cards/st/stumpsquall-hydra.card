@@ -1,0 +1,45 @@
+// Stumpsquall Hydra | bdbd2d64
+(name: "Stumpsquall Hydra", mana_cost: "{X}{G}{G}{G}", types: [Creature], subtypes: ["Hydra"], power: 1, toughness: 1, abilities: [Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [If(cond: Compare(X, Ge, N(1)), then: [If(cond: Exists([Among(This)]), then: [Choose(from: [Commander, Other], min: N(0), max: Sum([X, N(-1)]), slot: "c"), Note(what: Each([This, Slot("c")]), slot: "c")], or_else: [Choose(from: [Commander], min: N(0), max: X, slot: "c")]), Divide(total: X, among: Slot("c"), slot: "c"), PutCounters(kind: "+1/+1", count: AmountFor("c", Slot("them")), on: Slot("c"))])]))])
+
+- itself and a commander
+me: Isamaru, Hound of Konda (commander); Memnite
+me hand: Stumpsquall Hydra
+cast Stumpsquall Hydra -> 4; Isamaru, Hound of Konda; 1 to Stumpsquall Hydra
+= Stumpsquall Hydra 2/2
+= Isamaru, Hound of Konda 5/5
+= Memnite 1/1
+
+- only itself
+me: Isamaru, Hound of Konda (commander)
+me hand: Stumpsquall Hydra
+cast Stumpsquall Hydra -> 3
+= Stumpsquall Hydra 4/4
+= Isamaru, Hound of Konda 2/2
+
+- without X
+me: Isamaru, Hound of Konda (commander)
+me hand: Stumpsquall Hydra
+cast Stumpsquall Hydra -> 0
+= Stumpsquall Hydra 1/1
+= Isamaru, Hound of Konda 2/2
+
+- one counter
+me: Isamaru, Hound of Konda (commander)
+me hand: Stumpsquall Hydra
+cast Stumpsquall Hydra -> 1
+= Stumpsquall Hydra 2/2
+
+- it is gone
+me: Isamaru, Hound of Konda (commander)
+me hand: Stumpsquall Hydra
+opp: Night of Souls' Betrayal
+cast Stumpsquall Hydra -> 3; Isamaru, Hound of Konda
+= me graveyard Stumpsquall Hydra
+= Isamaru, Hound of Konda 4/4
+
+- it is gone, and nobody gets any
+me: Isamaru, Hound of Konda (commander)
+me hand: Stumpsquall Hydra
+opp: Night of Souls' Betrayal
+cast Stumpsquall Hydra -> 3
+= Isamaru, Hound of Konda 1/1

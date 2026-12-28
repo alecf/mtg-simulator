@@ -1,0 +1,32 @@
+// Spiny Starfish | 4adca803
+// untested: without the condition no token would be created either
+(name: "Spiny Starfish", mana_cost: "{2}{U}", types: [Creature], subtypes: ["Starfish"], power: 0, toughness: 1, abilities: [Activated(cost: [Mana("{U}")], body: (effects: [Regenerate(This)])), Triggered(when: Step(step: End, whose: Players), only_if: Happened(when: Regenerates(what: [This])), body: (effects: [Create(count: HowOften(when: Regenerates(what: [This])), token: New(colors: [Blue], types: [Creature], subtypes: ["Starfish"], power: N(0), toughness: N(1)))]))])
+
+- twice
+me: Spiny Starfish
+opp hand: Shock; Shock
+activate Spiny Starfish
+activate Spiny Starfish
+opp cast Shock -> Spiny Starfish
+opp cast Shock -> Spiny Starfish
+to end
+= me board Spiny Starfish; Starfish; Starfish
+= Starfish 0/1
+= Starfish is blue
+to opp end
+= me count Starfish 3
+
+- on their turn
+start: opp main
+me: Spiny Starfish
+opp hand: Shock
+activate Spiny Starfish
+opp cast Shock -> Spiny Starfish
+to end
+= me board Spiny Starfish; Starfish
+
+- a shield alone isn't enough
+me: Spiny Starfish
+activate Spiny Starfish
+to end
+= me board Spiny Starfish

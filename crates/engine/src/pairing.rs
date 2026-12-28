@@ -626,9 +626,8 @@ mod tests {
         let lax = Pairing { needed: 0, ..p.clone() };
         let sets = subsets(&(0..p.pairs.len()).collect::<Vec<_>>());
         let sets = sets.into_iter().map(|v| {
-            let count = |w: &&Want| {
-                w.is_met_by(w.of.iter().filter(|i| v.contains(i)).count() as u32)
-            };
+            let count =
+                |w: &&Want| w.is_met_by(w.of.iter().filter(|i| v.contains(i)).count() as u32);
             let met = p.wants.iter().filter(count).count() as u32;
             (v.into_iter().map(|i| p.pairs[i]).collect::<Vec<_>>(), met)
         });
@@ -755,7 +754,8 @@ mod tests {
             p.most = vec![Most { pairs: some(2), n: 1 }];
             p.settle();
             let sets = subsets(&(0..all_pairs).collect::<Vec<_>>());
-            let free = Pairing { most: p.most.clone(), pairs: p.pairs.clone(), ..Pairing::default() };
+            let free =
+                Pairing { most: p.most.clone(), pairs: p.pairs.clone(), ..Pairing::default() };
             let named = |v: &Vec<usize>| v.iter().map(|i| p.pairs[*i]).collect::<Vec<_>>();
             let sets: Vec<_> = sets.into_iter().filter(|v| free.check(&named(v)).is_ok()).collect();
             let any = |v: &[usize], of: &[usize]| of.iter().any(|i| v.contains(i));
