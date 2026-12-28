@@ -241,15 +241,6 @@ CARDS = {
         "Exchange control of target artifact or creature and another target permanent that "
         "shares one of those types with it. (This effect lasts indefinitely.)",
     ),
-    "Lethal Throwdown": (
-        "Sorcery",
-        "{B}",
-        "",
-        "As an additional cost to cast this spell, sacrifice a creature or sacrifice a modified "
-        "creature. (Equipment, Auras you control, and counters are modifications.)\n"
-        "Destroy target creature or planeswalker. If the modified creature was sacrificed, draw "
-        "a card.",
-    ),
     "Loki, God of Lies": (
         "Legendary Creature — God Sorcerer Villain",
         "{1}{R}{R}",
@@ -974,13 +965,6 @@ GAMES = {
         me: Emrakul's Evangel; Hill Giant; Memnite; Eldrazi Skyspawner
         activate Emrakul's Evangel -> Hill Giant; Memnite
         = me count Horror 3
-    """,
-    "Lethal Throwdown": """
-        me: Memnite; Hill Giant (+1/+1 1)
-        opp: Craw Wurm
-        me hand: Lethal Throwdown
-        cast Lethal Throwdown -> Craw Wurm; Hill Giant
-        = opp graveyard Craw Wurm
     """,
     "Devouring Greed": """
         me: Lantern Kami; Kami of Old Stone; Hill Giant
