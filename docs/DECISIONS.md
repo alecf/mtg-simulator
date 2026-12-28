@@ -28,8 +28,8 @@ Interpretations of the CR and significant engineering choices, newest last.
 - **A draw by 104.4b** is declared when the same state comes back three times
   after 50 checks for priority in which nobody could do anything but pass. Choices
   that have to be made, such as targets, count as a way out only if they are one:
-  a copy of the game tries them all, up to 300 states, and if that isn't enough the
-  game goes on. A
+  a copy of the game tries them all, up to 300 states (more when the loop goes on,
+  up to 2,400), and if that isn't enough the game goes on. A
   mandatory loop in which something grows never repeats a state, so it ends at
   the decision limit, as `aborted`.
 - **Undoing an action** (734.1): a player decides for each mana ability whether to
