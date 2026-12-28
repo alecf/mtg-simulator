@@ -1,7 +1,8 @@
 # MTG rules engine
 
 A Magic: The Gathering rules engine in Rust with a Python API, built from the official
-Comprehensive Rules. It is unfinished: `docs/PROGRESS.md` says what works and what is next.
+Comprehensive Rules. It plays more than 99% of the 32,600 cards that tournaments know, and has a page in the
+browser to try out a deck. `docs/PROGRESS.md` says what is missing and what is next.
 
 ## Set up on a new computer
 
@@ -27,25 +28,30 @@ uv run mtg-playtest
 ```
 
 It opens a page in the browser where you paste a decklist and play it alone, against an opponent who
-does nothing. Only cards that the engine has can be played; it names the others. The first start
+does nothing. If the engine doesn't have a card, it is named, and the game doesn't start. The first start
 builds the engine, which takes some minutes. It also fetches the texts of all cards from Scryfall (26 MB),
 which are kept in `~/.cache/mtg-playtest`; without a connection, cards show less of what they do.
 
-If the engine doesn't have a card, the playtester tries to make it from its Oracle text. It does so only if
-it understands all of it, and otherwise says what it didn't understand. The cards it makes are kept in
-`python/mtg_sim/library.ron` for every later session and simulation, so commit that file.
+A click on a card plays it, space takes the yellow button, Z undoes, and R starts again. "Automations" says what is
+done without asking: paying mana, attacking with everything, ordering triggered abilities, and passing where
+there is nothing to do.
+
+If the engine doesn't have a card, such as one from a new set, the playtester tries to make it from its Oracle text.
+It does so only if it understands all of it, and otherwise says what it didn't understand. The cards it makes are kept
+in `python/mtg_sim/library.ron` for every later session and simulation, so commit that file.
 
 Cards that it refuses are for Claude: `/add-cards "Goblin Guide"` or `/add-cards deck.txt` in Claude Code
 writes and tests them.
 
 With "Use card images" checked, it gets the pictures of your deck's cards from Scryfall for that game: the
-printing in the list, such as `(M10) 146`, or else the oldest one, and the tokens of the same set. They are never
-saved to disk.
+printing in the list, such as `(M10) 146`, or else the oldest one, and its tokens from the same set if there are any.
+They are never saved to disk.
 
 ## Contribute cards
 
-Many of the 32,600 cards are still missing: `uv run mtg-cards status` counts them. In Claude Code, `/contribute`
-picks some that nobody is working on, writes and tests them, and opens a pull request. See `CONTRIBUTING.md`.
+About a hundred cards are still open, and new sets bring more: `uv run mtg-cards status` counts them, and says which
+need more from the engine. In Claude Code, `/contribute` picks some that nobody is working on, writes and tests
+them, and opens a pull request. See `CONTRIBUTING.md`.
 
 ## Experiments
 
