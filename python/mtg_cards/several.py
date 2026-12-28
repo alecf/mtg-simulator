@@ -542,7 +542,7 @@ def everybody(t: Text, who: str, found: list[Tree]) -> list[Tree]:
 
 #: A loop in which each player does one thing, with a number of their own.
 ONE_THING = re.compile(
-    r'ForEach\(what: (?:Players|Opponents|Target\(0\)|Those\((?:Players|Opponents), )[^"]*slot: "(\w+)", '
+    r'ForEach\(what: (?:Players|Opponents|Target\(0\)|Those\((?:Players|Opponents), )[^"]*slot: "([^"]+)", '
     r'do: \[(?:(?:LoseLife|GainLife|SetLife|Discard|Sacrifice|Mill|Create)\(who|Damage\(to): Slot\("\1"\)'
 )
 GROUPS = ("Players", "Opponents", "Those", "Target")

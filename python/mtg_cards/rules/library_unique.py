@@ -47,10 +47,10 @@ UNIQUE: Table = {
         [],
         [
             f'Choose(from: [{MINE}], {ANY}, slot: "it")',
-            'Remember(slot: "many", value: Count(Slot("it")))',
             f"Move(what: {IT}, to: Library)",
+            'ThisWay("shuffled")',
             "Shuffle()",
-            'Draw(who: You, count: Stored("many"))',
+            'Draw(who: You, count: Count(Slot("shuffled")))',
         ],
     ),
     "shuffle a card from your hand into your library. If you do, draw two cards at the beginning of the next turn's upkeep": (
@@ -224,7 +224,10 @@ UNIQUE: Table = {
     "exile the top card of your library. Until your next turn, you may cast it if it's an instant or sorcery spell": (
         "",
         [],
-        ['Move(what: Top(), to: Exile, slot: "it")', play(cards(IT, CARDS), "NextTurn(You)")],
+        [
+            'Move(what: Top(), to: Exile, slot: "it")',
+            play(cards(IT, CARDS, f"Not({LAND})"), "NextTurn(You)"),
+        ],
     ),
     "exile the top two cards of your library. Until your next end step, you may play one of those cards": (
         "",
@@ -260,7 +263,7 @@ UNIQUE: Table = {
                 is_("Now(Triggering)", CARDS, "In(Graveyard)"),
                 [
                     'Move(what: Now(Triggering), to: Exile, slot: "it")',
-                    play(IT, "EndOfNextTurn(You)"),
+                    play(cards(IT, f"Not({LAND})"), "EndOfNextTurn(You)"),
                 ],
             )
         ],
@@ -389,7 +392,8 @@ UNIQUE: Table = {
             f'Note(what: Each([{ALL}, {TOP}]), slot: "all")])',
             f'Choose(from: [In(Library), Among({ALL}), {CREATURE}], slot: "one")',
             f"Act(act: Assimilate, what: {ONE})",
-            UNDER.format(ALL),
+            # The chosen one isn't among the others, even if it couldn't enter.
+            UNDER.format(cards(ALL, f"Not(Among({ONE}))")),
         ],
     ),
     "reveal the top thirteen cards of your library. Put a random creature card from among them onto the battlefield. Put the rest "

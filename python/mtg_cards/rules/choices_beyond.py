@@ -91,7 +91,7 @@ LINES: dict[str, list[str]] = {
             # What is sacrificed doesn't see the other discard, as if it went at the same time.
             'Sacrifice(who: Each([You, Defender]), what: [Among(Slot("all"))], count: N(2))',
             'Discard(who: Each([You, Defender]), these: Slot("all"))',
-            'Draw(who: You, count: Count(All([In(Graveyard), Type(Land), Not(Among(Slot("before")))])))',
+            'Draw(who: You, count: Count(All([In(Graveyard), Type(Land), Not(Token), Not(Among(Slot("before")))])))',
         )
     ],
     # Obeka, Brute Chronologist
@@ -905,7 +905,7 @@ PARTS: Table = {
         "",
         ["(what: [In(Graveyard), Not(AllOf([Type(Land), Supertype(Basic)]))])"],
         [
-            "Search(of: Owner(Target(0)), zones: [Library, Graveyard, Hand], what: [NameOf(Target(0))], max: N(999), slot: \"it\")",
+            "Search(of: Owner(Target(0)), zones: [Library, Graveyard, Hand], what: [NameOf(Target(0))], max: N(999), up_to: true, slot: \"it\")",
             f"Move(what: {IT}, to: Exile)",
             "Shuffle(who: Owner(Target(0)))",
         ],

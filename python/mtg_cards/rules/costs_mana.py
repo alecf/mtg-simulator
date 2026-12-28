@@ -223,6 +223,8 @@ def one_spell(t: Text, p: str) -> str:
     elif m2 := re.fullmatch(r"from (your graveyard|exile|your hand)", rest):
         zone = {"your graveyard": "Graveyard", "exile": "Exile", "your hand": "Hand"}[m2[1]]
         what.append(f"CastFrom({zone})")
+        if m2[1] == "your graveyard":
+            what.append("OwnedBy(You)")
     elif m2 := re.fullmatch(r"(?:with|that has|that have) ([a-z ]+)", rest):
         what.append(has(m2[1]))
     elif rest:
@@ -254,8 +256,10 @@ def spells(t: Text, p: str) -> list[str]:
 
 
 def cast_filters(t: Text, p: str) -> list[str]:
-    """One `Cast` for each kind."""
-    return [f"Cast({listing(x for x in s.split('; ') if x)})" for s in spells(t, p)]
+    """One `Cast` for each kind. While it is worked out whether the spell can be paid for, its card is
+    still where it would be cast from. [CR 601.2a, 601.2g]"""
+    found = [f"Cast({listing(x for x in s.split('; ') if x)})" for s in spells(t, p)]
+    return [re.sub(r"CastFrom\((\w+)\)", r"OneOf([CastFrom(\1), In(\1)])", f) for f in found]
 
 
 def chosen_type(t: Text) -> str:
@@ -273,6 +277,8 @@ def activating(t: Text, p: str) -> str:
     m = re.fullmatch(
         r"(?:abilities|an ability) of (?:an? )?(.+?)( sources?)?( of the chosen type)?", p
     )
+    if m and m[3] and not m[2] and m[1] not in ("source", "sources"):
+        raise Refused(f"abilities {p!r}")
     if m and m[3]:
         # A source can be a card anywhere.
         kinds = [] if m[1] in ("source", "sources") else t.noun(m[1], card=bool(m[2]))
@@ -283,7 +289,8 @@ def activating(t: Text, p: str) -> str:
         return "Activate([Outlaw])"
     if m[2] and (sort := kind_of(t, m[1])):
         return f"Activate({listing(sort)})"
-    return f"Activate({listing(t.filters(m[1]))})"
+    # "Of artifacts" is of permanents, unlike "of artifact sources". [CR 109.2, 109.2c]
+    return f"Activate({listing(['In(Battlefield)', *t.filters(m[1])])})"
 
 
 def spending(t: Text, p: str) -> list[str]:

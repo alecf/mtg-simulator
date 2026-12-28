@@ -123,11 +123,11 @@ def lint(name: str, text: str, ron: str) -> list[str]:
         lacks("target", "targets:", "Named(", "Keyword(")
     if re.search(r"\bmay\b", low):
         lacks("may", "May", "min:", "anybody:", "AlternativeCost", "OptionalCost", "MoreLands",
-              "ptional", "AsThough", "Named(", "up_to", "Search")  # fmt: skip
+              "ptional", "AsThough", "Named(", "up_to", "Search", "repeat: true")  # fmt: skip
     if re.search(r"\bother\b|(?<!or )\banother\b", low):
         lacks("other", "Other", "Not(", "Named(", "ifferent", "Target(1)")
     if re.search(r"\bopponents?\b", low):
-        lacks("opponent", "Opponent", "Defend", "Not(You)", "Named(")
+        lacks("opponent", "Opponent", "Defend", "Not(You)", "Named(", "opponent: ")
     if "at random" in low:
         lacks("at random", "andom")
     if "once each turn" in low:
@@ -178,10 +178,10 @@ def dangling(ron: str) -> list[str]:
     for used, made in (
         (
             "Slot",
-            r'\b(?:slot|other|into|winners|as|called|dealt|excess|all|optional): (?:Some\()?"{}"'
+            r'\b(?:slot|other|into|winners|as|called|dealt|excess|all|optional|opponent): (?:Some\()?"{}"'
             r'|(?:ChooseOpponent|ThisWay)\("{}"\)|Vote\(Words\([^)]*"{}"',
         ),
-        ("Linked", r'Link\("{}"\)|link: "{}"'),
+        ("Linked", r'Link(?:Anew)?\("{}"\)|link: "{}"'),
     ):
         for name in set(re.findall(rf'\b{used}\("([^"]+)"\)', ron)):
             if used == "Linked" and f"word: {KEEPS.get(name)}," in ron:
@@ -219,6 +219,8 @@ def dangling(ron: str) -> list[str]:
                     and "Targets" not in body
                     and "AllTargets" not in body
                     and COMPARED not in body
+                    # "Choose target opponent who has more life than you do. You gain 3 life."
+                    and "as_chosen: [" not in body
                 ):
                     out.append(f"nothing happens to Target({n})")
     if (

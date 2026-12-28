@@ -53,6 +53,12 @@ const CARDS: &str = r#"[
       Destroy(Target(0)),
       Move(what: Now(Slot("it")), to: Hand),
       Move(what: Now(Target(0)), to: Exile)])]),
+  (name: "Stairwell", types: [Artifact], abilities: [
+    Activated(cost: [], body: (effects: [
+      Create(token: New(name: "Tombspawn", types: [Creature], power: N(2), toughness: N(2)), slot: "new"),
+      Note(what: Each([Linked("made"), Slot("new")]), slot: "made"), Link("made")])),
+    Activated(cost: [], body: (effects: [
+      DestroyForGood(Those(Now(Linked("made")), [In(Battlefield)]))]))]),
   (name: "Jailer", types: [Creature], power: 1, toughness: 1, abilities: [
     Activated(cost: [], body: (targets: [(what: [Type(Creature), Other])], effects: [
       Move(what: Target(0), to: Exile, slot: "jailed"), Link("jailed"), Transform(This)]))],
@@ -94,6 +100,17 @@ fn garth_one_eye() {
     let dragon = s.permanent("Shivan Dragon");
     assert!(matches!(s.game.object(dragon).unwrap().kind, ObjKind::Token(_)));
     assert!(s.tapped("Mountain") && s.tapped("Mountain#6"));
+}
+// What it made before is linked again with what is new. Each is still destroyed once, and its owner
+// puts each into the graveyard once. [CR 404.3, 607.2, 701.8a]
+#[test]
+fn linked_again() {
+    let mut s = scene().battlefield(A, "Stairwell").start(A, PrecombatMain);
+    for _ in 0..3 {
+        s.activate_nth("Stairwell", 0).resolve();
+    }
+    s.activate_nth("Stairwell", 1).pass().pass().expects(A, Reason::GraveyardOrder);
+    assert_eq!(s.candidates(), ["Tombspawn"; 3]);
 }
 // Each name once, for this one Garth. [CR 707.13, 607.2d]
 #[test]

@@ -14,7 +14,6 @@ from ..parse import (
     number,
     rule,
 )
-from .choices_again import repeated
 
 # ---- "Twice X" ----
 
@@ -55,10 +54,11 @@ def mills_x(t: Text, m: re.Match[str]) -> list[str]:
 # ---- Counters of any kind ----
 
 
-def of_any_kind(what: str, must: bool) -> str:
-    """Of which kind it is, is chosen for each of them, as for a cost. [CR 122.1]"""
-    how = "must: true, " if must else ""
-    return f"MayPay({how}cost: [RemoveCounters(from: [Among({what})])])"
+def of_any_kind(what: str, count: str, up_to: bool) -> str:
+    """Who removes them chooses the kinds. Not as for a cost: nobody can pay with the counters on
+    what somebody else controls. [CR 122.1, 118.3]"""
+    more = ", up_to: true" if up_to else ""
+    return f"RemoveCounters(count: {count}, from: {what}{more})"
 
 
 @rule(
@@ -68,22 +68,19 @@ def counters_of_any_kind(t: Text, m: re.Match[str]) -> list[str]:
     if re.search(r"\b(?:player|opponent)\b(?! controls)", m[3]) or m[1] and m[2] != "a":
         raise Refused(m[0])
     what = t.target(m[3])
-    may = bool(m[1]) or m[2].startswith(("up to", "any"))
-    one = of_any_kind(what, not may)
+    up_to = m[2].startswith(("up to", "any"))
     n = re.sub(r"^up to ", "", m[2])
     if n == "a":
-        return [one]
+        one = of_any_kind(what, "N(1)", False)
+        return [f"May(then: [{one}])" if m[1] else one]
     if n == "any number of":
-        slot = t.new_slot()
-        again = one[:-1] + f', then: [Remember(slot: "{slot}", value: N(1))])'
-        does = listing([f'Remember(slot: "{slot}", value: N(0))', again])
-        return [f'Process(does: {does}, again: Compare(Stored("{slot}"), Eq, N(1)))']
+        return [of_any_kind(what, f"AllCounters({what})", True)]
     if n == "X":
-        return repeated(t, [one], t.x())
+        return [of_any_kind(what, t.x(), up_to)]
     size = re.fullmatch(r"N\((\d+)\)", number(n))
     if not size:
         raise Refused(m[0])
-    return [one] * int(size[1])
+    return [of_any_kind(what, size[0], up_to)]
 
 
 @rule(

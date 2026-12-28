@@ -279,7 +279,7 @@ def taken_from_there(t: Text, m: re.Match[str]) -> list[str]:
     r"those cards onto the battlefield tapped, then shuffle"
 )
 def land_for_each(t: Text, m: re.Match[str]) -> list[str]:
-    """Each of them looks for as many as they have lost."""
+    """Each of them looks for as many as they have lost, and all of it enters at once."""
     what = t.thing(m[1])
     basic = "[Type(Land), Supertype(Basic)]"
     remember(t, pile=None, one=None, taken=())

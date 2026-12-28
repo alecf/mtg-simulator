@@ -2954,7 +2954,7 @@ class Text(State):
                 what.append(f"Targets({listing(['In(Battlefield)', *those])})")
         if m := re.fullmatch(r"(.+?) from (.+)", p):
             zones = {
-                "your graveyard": ["CastFrom(Graveyard)"], "a graveyard": ["CastFrom(Graveyard)"],
+                "your graveyard": ["CastFrom(Graveyard)", "OwnedBy(You)"], "a graveyard": ["CastFrom(Graveyard)"],
                 "exile": ["CastFrom(Exile)"], "your hand": ["CastFrom(Hand)"],
                 "anywhere other than your hand": ["Not(CastFrom(Hand))"],
                 "anywhere other than their hand": ["Not(CastFrom(Hand))"],
@@ -4534,7 +4534,11 @@ def paid_things(costs: list[str]) -> dict[str, str]:
 def with_slots(costs: str, body: str) -> str:
     """The costs, with the slots that the rest asks about."""
     for verb, word in DONE_TO.items():
-        if f'Slot("{word}")' in body and (m := re.search(rf"\b{verb}\(what: ", costs)):
+        if f'Slot("{word}")' not in body:
+            continue
+        # "Sacrifice a creature or sacrifice a modified creature": either of them.
+        paid = [*re.finditer(rf"\b{verb}\(what: ", costs)]
+        for m in reversed(paid if "OneOf([[" in costs else paid[:1]):
             end = closing(costs, m.start() + len(verb))
             costs = f'{costs[:end]}, slot: "{word}"{costs[end:]}'
     return costs

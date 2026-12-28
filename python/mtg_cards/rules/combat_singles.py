@@ -445,8 +445,10 @@ def beside_it(t: Text, m: re.Match[str]) -> list[str]:
     if t.when != "Attacks(what: [This])" or t.targets:
         raise Refused(m[0])
     does = t.clause(f"another target attacking creature gains {m[1]} until end of turn")
-    t.targets[0] = t.targets[0].replace("Attacking", "AttackingWhom(TriggeringOther)", 1)
-    if "AttackingWhom(TriggeringOther)" not in t.targets[0]:
+    # Whoever attacks a battle attacks no player or planeswalker. [CR 508.1b]
+    same = "AttackingWhom(Those(TriggeringOther, [OneOf([Player, Type(Planeswalker)])]))"
+    t.targets[0] = t.targets[0].replace("Attacking", same, 1)
+    if same not in t.targets[0]:
         raise Refused(m[0])
     return does
 
