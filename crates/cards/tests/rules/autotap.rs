@@ -100,6 +100,54 @@ fn rounds() {
     s.to_turn(B, Upkeep);
     assert_eq!(now(&s), (there.0 + 1, false));
 }
+// The colorless mana is for the Bog, its green mana for the Elf, and that makes the red mana.
+// [CR 601.2g, 605.3a, 605.3b]
+#[test]
+fn filters_that_pay_for_each_other() {
+    let more = r#"[
+      (name: "Rock", types: [Land], abilities: [
+        Activated(cost: [Tap], body: (effects: [AddMana([Colorless])]))]),
+      (name: "Bog", types: [Land], abilities: [
+        Activated(cost: [Mana("{1}"), Tap], body: (effects: [AddMana([Black, Green])]))]),
+      (name: "Nomad", types: [Creature], power: 2, toughness: 2, abilities: [
+        Activated(cost: [Mana("{1}{G}")], body: (effects: [AddManaOf(choices: AnyColor)]))]),
+      (name: "House", types: [Land], abilities: [
+        Activated(cost: [Tap], body: (effects: [AddMana([Colorless])])),
+        Activated(cost: [Mana("{U}{B}"), Tap], body: (effects: [Mill(who: You, count: N(1))]))]),
+      (name: "Cavern", types: [Land], abilities: [
+        Activated(cost: [Tap], body: (effects: [If(cond: Is(This, [HasCounter("luck")]),
+          then: [AddManaOf(choices: AnyColor)], or_else: [AddMana([Colorless])])]))]),
+      (name: "Labyrinth", types: [Land], abilities: [
+        Activated(cost: [Tap], body: (effects: [If(cond: Is(All([In(Exile), Among(Linked("exiled"))]), []),
+          then: [AddMana([Colorless, Colorless])], or_else: [AddMana([Colorless])])])),
+        Activated(cost: [Tap], body: (effects: [Move(what: All([In(Exile), Among(Linked("exiled"))]), to: Hand)]))]),
+      (name: "Three Colors", mana_cost: "{1}{U}{R}{W}", types: [Artifact]),
+    ]"#;
+    for rest in [
+        "3 Rock",
+        "2 Rock",
+        "2 Rock; House",
+        "2 Rock; Cavern",
+        "2 Rock; Labyrinth",
+        "Labyrinth; Cavern; House",
+        "Cavern; House",
+    ] {
+        for tapped_before in [false, true] {
+            let field = format!("Island; Plains; Bog; Nomad; {rest}");
+            let s = scene().define(more).battlefield(A, &field).hand(A, "Three Colors");
+            let mut s = s.start(A, PrecombatMain);
+            if tapped_before {
+                s.activate("Island");
+            }
+            s.begin_cast(A, "Three Colors");
+            while let Some(a) = s.game.autotap() {
+                s.answer(a);
+            }
+            let d = s.decision().reason;
+            assert_eq!((s.stack().len(), d), (1, Reason::Priority), "{rest}, {tapped_before}");
+        }
+    }
+}
 
 // Mana abilities that pay for each other, each begun during the one before, take as much to save each,
 // not twice as much as the last; and each can still be taken back by itself. [CR 605.3a, 734.1]

@@ -296,7 +296,7 @@ impl Game {
                 }
             }
         }
-        let note = |slot| Effect::Note { what: Ref::Slot("#out".into()), slot };
+        let note = |slot| Effect::Note { what: Ref::Slot("#out".into()), slot, by: None };
         let after = Block::new(slot.into_iter().map(note).collect());
         let meaning = |g| Block { group: Some(g), ..Block::new(act.meaning().clone()) };
         // [CR 701.32c]

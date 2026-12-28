@@ -302,6 +302,9 @@ pub struct Links {
     pub numbers: std::collections::BTreeMap<Slot, i32>,
     /// The last chosen. [CR 607.2d]
     pub words: std::collections::BTreeMap<Slot, Chosen>,
+    /// Those chosen before the last, if this says that all of them count. [CR 607.2d]
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub older: std::collections::BTreeMap<Slot, Vec<Chosen>>,
     /// Stored results: how many sides each die had, and its result. [CR 706.8a]
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub dice: Vec<(u32, i32)>,
