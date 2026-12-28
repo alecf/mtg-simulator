@@ -74,9 +74,8 @@ ALONE: dict[str, tuple[str, list[str], list[str]]] = {
             # All of them at once. [CR 101.4]
             'Create(who: Players, token: New(colors: [Green, Blue], types: [Creature], subtypes: ["Fractal"], power: N(0), '
             'toughness: N(0)), slot: "made")',
-            'ForEach(what: Players, slot: "p", do: ['
-            'PutCounters(kind: "+1/+1", count: Power(Those(Slot("gone"), [ControlledBy(Slot("p"))])), '
-            'on: Those(Slot("made"), [ControlledBy(Slot("p"))]))])',
+            'PutCounters(kind: "+1/+1", count: Power(Those(Slot("gone"), [ControlledBy(Controller(Slot("them")))])), '
+            'on: Slot("made"))',
         ],
     ),
     "create a 0/0 green Ooze creature token with trample. Put X +1/+1 counters on it, where X is two plus the total number of "
