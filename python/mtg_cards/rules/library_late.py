@@ -370,6 +370,7 @@ def half_hidden(t: Text, m: re.Match[str]) -> list[str]:
         f'Note(what: Top(count: {t.amount(m[2])}), slot: "{cards}")',
         f'Reveal(what: Slot("{cards}"), to: {by})',
         f'Choose(who: {by}, from: [In(Library), Among(Slot("{cards}"))], min: N(0), max: {ANY_NUMBER}, slot: "{up}")',
+        "Did(act: Pile, who: You)",
         f'Reveal(what: Slot("{up}"))',
         *then,
         f'ChooseWord(who: {chooser}, from: Named(["face-up pile", "face-down pile"]), slot: "{pile}")',

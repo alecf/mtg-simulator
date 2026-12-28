@@ -24,6 +24,12 @@ pub(crate) fn as_cast(card: &Chars) -> FaceDown {
     FaceDown { chars: Arc::new(chars), cast: true, manifested: false }
 }
 
+/// How a card is face down while it is cast because of an effect that says "as a 2/2 creature
+/// spell". [CR 708.2, 708.4]
+pub(crate) fn masked() -> FaceDown {
+    FaceDown { chars: Arc::new(Chars::face_down()), cast: true, manifested: false }
+}
+
 /// Whether it can be cast face down. [CR 702.37d, 702.168c]
 pub(crate) fn has_morph(c: &Chars) -> bool {
     c.abilities.iter().any(|a| matches!(a, Ability::Morph { .. }))
@@ -37,6 +43,7 @@ impl Game {
         let o = g.objects.get_mut(card);
         match form {
             Form::FaceDown => o.face_down = Some(as_cast(self.chars(card))),
+            Form::Masked => o.face_down = Some(masked()),
             Form::Bestowed => {
                 o.face_down = None;
                 let announced = Announced { bestowed: true, ..Announced::default() };

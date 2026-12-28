@@ -1048,6 +1048,17 @@ These do nothing in a game. The deck checker (`decks.rs`) reads them.
 | "assigns combat damage equal to its toughness rather than its power and stations permanents using its toughness" | `UsesToughness(what: .., to: [AssignDamage, Station])` |
 | "with toughness greater than its power" | the filter `TougherThanStrong` |
 | "lose life from radiation" (729.1a) | `LoseLife(who: You, radiation: true)` as what would happen |
+| "The first time you would draw a card each turn except the first card you draw during each of your draw steps" | `Replace(would: Draw(who: You, first_other: true), ..)` |
+| "If a cycling ability of another nonland card would cause you to draw a card, instead ..." | `Replace(would: Draw(who: You, cycled: Some([Not(Type(Land))])), ..)`; the cycled card is `Triggering` |
+| "Whenever you solve a Case", "whenever a spell or ability causes a player to guess or to group cards into a pile" | `Does(act: Solve, who: You)`, `Does(act: Guess, ..)`, `Does(act: Pile, ..)`. `Separate` is a pile already; other effects say it with `Did(act: Pile, who: You)` |
+| "Note the mana value of each card as it's put into exile", "the greatest number noted this turn" | `NotesExiled`, `GreatestNoted` |
+| "one of those sorcery spells", what something has happened to this turn | `Among(Past(when: Casts(who: .., what: [Type(Sorcery)])))` |
+| "the player who controlled that creature the last time it became blocked by that Wall" (608.2i) | `ControllerThen(of: Slot("it"), when: BecomesBlocked(.., each: true))` |
+| "Whenever a player chooses one or more targets", but not because of permanents with this name | `TargetsChosen(new_but_by: Some([Named("Psychic Battle")]))` |
+| "When you roll a natural 20" (706.2) | `Rolls(who: You, natural: Some(20))` |
+| "Note the type and amount of mana spent to pay this activation cost", "add its last noted type and amount of mana" | `NoteManaSpent("mana")`, `AddNotedMana(slot: "mana", only: [Cast([Among(Last(Linked("card")))])])` |
+| "a creature card whose mana cost could be paid by the mana you spent on {X}", "cast it face down as a 2/2 creature spell" | the filter `PaidByX`, `CastFree(.., masked: true)` |
+| "If it would assign or deal damage, be dealt damage, or become tapped, instead it's turned face up and ..." | `Replace(would: Assign(what: ..), does: [First([TurnFaceUp(..)])])`, likewise `Damage(..)` and `Tap(what: ..)` |
 
 ### Stickers
 
@@ -1066,6 +1077,7 @@ cost first. `mtg_cards::sticker_sheets()` finds them, and they are given to a ga
 | "three or more words in its name" | `WordsInName(Ge, N(3))` |
 | "the number of o's on name stickers on it" | `StickerLetters(letters: "o", on: ..)` |
 | "the number of unique vowels on that sticker" | `UniqueVowels("it")` after `PutSticker(.., slot: "it")` |
+| "for each name sticker on it with seven or fewer letters" | `Stickers(on: This, letters: Some(7))` |
 | "has all abilities of ability stickers on [those]" | `GainStickers(..)` in a `Static` |
 | the total power, or toughness, of stickers on [those] | `StickerPower(..)`, `StickerToughness(..)` |
 | "Sticker kicker {1}" (702.33h) | `Named(word: StickerKicker, cost: [..])` |

@@ -24,8 +24,8 @@ use crate::{
     teams::TeamOrder,
     token::{Token, TokenDef},
     types::{
-        CardType, Color, CounterKind, Counters, Entity, Flag, ManaSymbol, ManaType, ObjId, POISON,
-        PlayerId, Sector, Title,
+        CardType, Color, CounterKind, Counters, Designation, Entity, Flag, ManaSymbol, ManaType,
+        ObjId, POISON, PlayerId, Sector, Title,
     },
     view::{AbilityId, Chars},
     words::{Word, WordKind},
@@ -717,6 +717,14 @@ impl Game {
             Effect::AddMana(kinds) => {
                 let source = s.source;
                 let mana = kinds.iter().map(|k| self.mana_from(*k, source)).collect();
+                self.add_mana(f, vec![adds(you, mana)]);
+            }
+            Effect::NoteManaSpent(slot) => {
+                let noted = self.note_mana_spent(slot, s);
+                self.go_on(f, noted);
+            }
+            Effect::AddNotedMana { slot, only } => {
+                let mana = self.noted_mana(slot, only, s);
                 self.add_mana(f, vec![adds(you, mana)]);
             }
             Effect::AddManaTo { who, mana } => {
@@ -1862,6 +1870,10 @@ impl Game {
                 // Even if it has left since. [CR 701.44b, 701.50b]
                 let what = what.as_ref().map(|r| self.refs(r, s)).unwrap_or_default();
                 let what: Vec<_> = what.into_iter().filter_map(Entity::object).collect();
+                let what = match act {
+                    Act::Guess | Act::Pile => self.resolving.into_iter().collect(),
+                    _ => what,
+                };
                 let amount = self.value(count, s, None).max(0) as u32;
                 let players = self.ref_players(who, s).into_iter();
                 // Attractions are visited together, but one by one for what triggers on it.
@@ -2153,7 +2165,13 @@ impl Game {
             // [CR 611.2, 611.2c, 611.2d]
             Effect::Lasting { what, does, until, remembers, end } => {
                 let on = self.ref_objects(what, s);
+                let solved = if does.contains(&Modify::Become(Designation::Solved)) {
+                    self.solves(&on)
+                } else {
+                    vec![]
+                };
                 let mut events = self.begin_lasting(on, does, until, s);
+                events.extend(solved);
                 for e in &mut events {
                     if let Event::Lasting(e) = e {
                         e.knows = stored(remembers, s);
@@ -2405,6 +2423,7 @@ impl Game {
                 };
                 // Each is in one of them, in the order in which they were. [CR 700.3a, 700.3c]
                 let (a, b): (Vec<_>, Vec<_>) = all.into_iter().partition(|e| v.contains(e));
+                let grouped = self.grouped(by);
                 if *face_down {
                     let up: Vec<_> = v.iter().filter_map(|e| e.object()).collect();
                     self.show(&up, PlayerSet::ALL);
@@ -2421,9 +2440,10 @@ impl Game {
                     f.blocks.push(Block::new([one_of(chooser, "#chooser"), pile].into()));
                     f.scope.slots.insert(one, a);
                     f.scope.slots.insert(two, b);
-                    return self.frames.push(Frame::Run(f));
+                    return self.go_on(f, grouped);
                 }
                 self.frames.push(again(f, Doing::Piles([a, b])));
+                self.propose(grouped);
             }
             Effect::Separate { what, by, slot, other } => {
                 let all = self.refs(what, s);
@@ -2438,7 +2458,8 @@ impl Game {
                 let (a, b) = all.into_iter().partition(|e| v.contains(e));
                 f.scope.slots.insert(slot.clone(), a);
                 f.scope.slots.insert(other.clone(), b);
-                self.frames.push(Frame::Run(f));
+                let grouped = by.map(|by| self.grouped(by)).unwrap_or_default();
+                self.go_on(f, grouped);
             }
             Effect::ChoosePile { of: (a, b), chooser, slot, other } => {
                 let piles = [self.refs(a, s), self.refs(b, s)];
@@ -3358,6 +3379,7 @@ impl Game {
                     let (kind, mut r) = left.remove(0);
                     r.announced.spent.clear(); // Mana isn't an object. [CR 707.10]
                     r.announced.on_x.clear();
+                    r.note_new_targets();
                     self.settle_for_whom(&mut r.announced);
                     done.push(Event::PutOnStack {
                         kind: kind.expect("set above"),
@@ -3769,25 +3791,44 @@ impl Game {
                 }
                 let s = &f.scope;
                 let (what, permit, how) = match effect {
-                    Effect::CastFree { what, play, only, transformed, .. } => {
-                        let (play, transformed) = (*play, *transformed);
-                        (what, None, Offer { permit: None, play, transformed, only: (only, s) })
+                    Effect::CastFree { what, play, only, transformed, masked, .. } => {
+                        let (play, transformed, masked) = (*play, *transformed, *masked);
+                        let only = (&only[..], s);
+                        (what, None, Offer { permit: None, play, transformed, masked, only })
                     }
                     Effect::CastFor { what, cost, name, play, only, .. } => {
                         let name = name.as_ref().map(|n| paid_as(n, s.given));
                         let permit = Permit::only(cost.clone(), name);
                         let only = (&only[..], s);
-                        let how = Offer { permit: None, play: *play, transformed: false, only };
+                        let how = Offer {
+                            permit: None,
+                            play: *play,
+                            transformed: false,
+                            masked: false,
+                            only,
+                        };
                         (what, Some(permit), how)
                     }
                     Effect::CastPaying { what, play, word: Some(word), only, .. } => {
                         let only = (&only[..], s);
-                        let how = Offer { permit: None, play: *play, transformed: false, only };
+                        let how = Offer {
+                            permit: None,
+                            play: *play,
+                            transformed: false,
+                            masked: false,
+                            only,
+                        };
                         (what, Some(Permit::for_cost_of(*word)), how)
                     }
                     Effect::CastPaying { what, play, plus, only, .. } => {
                         let only = (&only[..], s);
-                        let how = Offer { permit: None, play: *play, transformed: false, only };
+                        let how = Offer {
+                            permit: None,
+                            play: *play,
+                            transformed: false,
+                            masked: false,
+                            only,
+                        };
                         (what, Some(Permit::with(plus)), how)
                     }
                     _ => unreachable!(),
@@ -4027,6 +4068,7 @@ impl Game {
             permit: Some(&Permit::USUAL),
             play: false,
             transformed: false,
+            masked: false,
             only: (&[], &run.scope.clone()),
         };
         // As what they cast it. [CR 702.37c, 709.3]
@@ -4390,7 +4432,7 @@ impl Game {
         }
     }
     /// The mana spent to pay for the spell or ability that is resolving.
-    fn spent_now(&self) -> &[Mana] {
+    pub(crate) fn spent_now(&self) -> &[Mana] {
         let now = self.resolving.and_then(|o| self.present(o)?.announced.as_ref());
         now.map_or(&[], |a| &a.spent)
     }
@@ -4591,7 +4633,17 @@ struct Retarget {
     extra: bool,
 }
 
+/// Under which number a copy remembers that other targets have been chosen for it.
+pub(crate) const NEW_TARGETS: &str = "#new targets";
+
 impl Retarget {
+    /// Only whether it is so for this copy, not for what it was copied from. [CR 707.10c]
+    fn note_new_targets(&mut self) {
+        self.announced.numbers.remove(NEW_TARGETS);
+        if self.announced.parts.iter().map(|p| &p.targets).ne(self.old.iter()) {
+            self.announced.numbers.insert(NEW_TARGETS.into(), 1);
+        }
+    }
     fn new(
         obj: ObjId,
         not: Option<ObjId>,

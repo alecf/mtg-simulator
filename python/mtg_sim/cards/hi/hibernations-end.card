@@ -1,0 +1,26 @@
+// Hibernation's End | ce3679d9
+(name: "Hibernation's End", mana_cost: "{4}{G}", types: [Enchantment], abilities: [Named(word: CumulativeUpkeep, cost: [Mana("{1}")]), Triggered(when: UpkeepPaid(what: [This], paid: true), body: (effects: [May(then: [Search(what: [Type(Creature), ManaValue(Eq, Counters("age", This))], slot: "it"), Move(what: Slot("it"), to: Battlefield), Shuffle()])]))])
+
+- as many as there are counters
+me: Hibernation's End
+me lands: Forest
+me library: Memnite; Llanowar Elves; Grizzly Bears
+start: my upkeep
+to main -> yes; yes; Llanowar Elves
+= me hand Wastes
+= me board Hibernation's End; Llanowar Elves
+
+- no
+me: Hibernation's End
+me lands: Forest
+me library: Memnite; Llanowar Elves; Grizzly Bears
+start: my upkeep
+to main -> yes; no
+= me board Hibernation's End
+
+- not paid
+me: Hibernation's End
+me library: Llanowar Elves
+start: my upkeep
+to main -> no
+= me board none

@@ -77,6 +77,8 @@ code = [
 tests = [
   "crates/cards/tests/rules/hidden_keywords.rs::spiders_man",
   "crates/cards/tests/rules/leftovers.rs::linked_again",
+  "crates/cards/tests/rules/single_cards.rs::mana_values_noted_for_a_permanent",
+  "crates/cards/tests/rules/single_cards.rs::noted_mana",
 ]
 
 ["607.2a"]
@@ -137,6 +139,7 @@ hash = "017aaed3dd23"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/card.rs::holds",
   "crates/engine/src/card.rs::itself",
   "crates/engine/src/card.rs::lets_from",

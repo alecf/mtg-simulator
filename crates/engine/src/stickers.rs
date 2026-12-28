@@ -281,6 +281,16 @@ impl Game {
         });
         all.map(|w| w.chars().filter(|c| letters.contains(*c)).count() as i32).sum()
     }
+    /// How many name stickers on it have so many letters or fewer. [CR 123.6]
+    pub(crate) fn short_names(&self, id: ObjId, most: u32) -> i32 {
+        let short = |s: &&Arc<Sticker>| match &s.what {
+            Printed::Name(word) => {
+                word.chars().filter(|c| c.is_alphabetic()).count() <= most as usize
+            }
+            _ => false,
+        };
+        self.stickers_on(id).filter(short).count() as i32
+    }
     /// The number of different vowels on this one, if it is a name sticker. [CR 123.6e]
     pub(crate) fn unique_vowels(&self, of: PlayerId, sticker: usize) -> i32 {
         let Some(Printed::Name(word)) = self.player(of).stickers.get(sticker).map(|s| &s.what)
