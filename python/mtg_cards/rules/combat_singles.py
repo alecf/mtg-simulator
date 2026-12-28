@@ -65,16 +65,6 @@ def and_you_gain_it(t: Text, m: re.Match[str]) -> list[str]:
     return [f'{does[0][:-1]}, slot: "lost")', 'GainLife(who: You, amount: Stored("lost"))']
 
 
-@rule(
-    rf"(target player|target opponent|each opponent|you) loses? ({NUM}) life plus ({NUM}) life for each ([^.\"]+)"
-)
-def some_and_more(t: Text, m: re.Match[str]) -> list[str]:
-    n = f"Sum([N({n_of(m[2])}), Times({n_of(m[3])}, {t.each(m[4])})])"
-    if re.search(r"\b(?:they|their)\b", m[4]):
-        raise Refused(m[0])
-    return [f"LoseLife(who: {t.player(m[1])}, amount: {n})"]
-
-
 def its_worth(t: Text, event: str, effect: str) -> None:
     """ "A spell with mana value equal to the number of counters on ~ ... deals that much damage"."""
     if t.when.startswith("Casts(") and re.search(
@@ -287,31 +277,6 @@ def to_the_chosen(t: Text, m: re.Match[str]) -> list[str]:
     return [does[0].replace("to: You", f"to: {ref}", 1)]
 
 
-@more("each", r"([a-z]+ card) put into your graveyard this way")
-def that_got_there(t: Text, m: re.Match[str]) -> str:
-    """After milling. Something may have sent them somewhere else."""
-    found = re.fullmatch(r"Count\(Those\((.+?), \[(.+)\]\)\)", t.each(f"{m[1]} milled this way"))
-    if not found:
-        raise Refused(m[0])
-    return f"Count(All([In(Graveyard), Among({found[1]}), {found[2]}]))"
-
-
-@last_rule(
-    r"(.+ damage to [^.\"]+\. If a creature is dealt damage this way, it loses indestructible until end of turn)"
-    r"\. If that creature would die this turn, exile it instead"
-)
-def for_good_measure(t: Text, m: re.Match[str]) -> list[str]:
-    does = t.effects(m[1] + ".")
-    hurt = 'Those(Slot("hurt"), [Type(Creature)])'
-    if hurt not in str(does):
-        raise Refused(m[0])
-    return [
-        *does,
-        f"Rules(rules: [Replace(would: Move(what: [Among({hurt})], from: Battlefield, to: Graveyard), "
-        "does: [To(zone: Exile)])])",
-    ]
-
-
 @last_rule(
     r"If (you have \d+ or less life), (tap all [^.,\"]+\. Those creatures don't untap during their controller's next untap step)"
 )
@@ -367,13 +332,6 @@ def or_suffer(t: Text, m: re.Match[str]) -> list[str]:
 # ---- May ----
 
 
-@last_rule(r"that player may pay (\d+) life\. If (?:they don't|the player doesn't), ([^.\"]+)")
-def life_or_else(t: Text, m: re.Match[str]) -> list[str]:
-    who = t.player("that player")
-    or_else = t.clause(m[2].replace("the player ", "they ", 1))
-    return [f"MayPay(who: {who}, cost: [Life(N({m[1]}))], or_else: {listing(or_else)})"]
-
-
 @last_rule(
     r"you may have it deal (\d+) damage to another creature you control\. If you do, ([^\"]+)"
 )
@@ -411,16 +369,6 @@ def returns_one(t: Text, m: re.Match[str]) -> list[str]:
     ]
 
 
-@last_rule(r"you may pay (\d+) life and exile it\. If you do, ([^\"]+)")
-def both_or_nothing(t: Text, m: re.Match[str]) -> list[str]:
-    """What isn't there any more can't be exiled. [CR 608.2d]"""
-    [does] = t.effects(f"You may exile it. If you do, {m[2].rstrip('.')}.")
-    inner = re.fullmatch(r"May\(then: (\[Move\(.+\])\)", does)
-    if not inner:
-        raise Refused(m[0])
-    return [f"MayPay(cost: [Life(N({m[1]}))], then: {inner[1]})"]
-
-
 # ---- Combat ----
 
 
@@ -451,24 +399,6 @@ def beside_it(t: Text, m: re.Match[str]) -> list[str]:
     if same not in t.targets[0]:
         raise Refused(m[0])
     return does
-
-
-@rule(r"((?:~ and )?[^.\"]+?), where X is the number of players being attacked")
-def by_those_attacked(t: Text, m: re.Match[str]) -> list[str]:
-    """[CR 508.6]"""
-    if not re.search(r"\bX\b", m[1]) or t.has_x:
-        raise Refused(m[0])
-    state = t.copy()
-    state.has_x = True
-    does = state.clause(m[1])
-    if state.targets != t.targets or not re.search(r"\bX\b", str(does)):
-        raise Refused(m[0])
-    hit = 'Exists([Type(Creature), AttackingWhom(Slot("p"))])'
-    noted = 'Note(what: Each([Slot("attacked"), Slot("p")]), slot: "attacked")'
-    return [
-        f'ForEach(what: Players, slot: "p", do: [If(cond: {hit}, then: [{noted}])])',
-        *(re.sub(r"\bX\b", 'Count(Slot("attacked"))', d) for d in does),
-    ]
 
 
 # ---- Prevention ----
@@ -512,22 +442,6 @@ def it_breaks(t: Text, m: re.Match[str]) -> list[str]:
     ref = aim(t, "target creature")
     would = f"Damage(to: [Among({ref})], whole: true)"
     return [f"Rules(rules: [Replace(would: {would}, next: Time, does: [Do([Destroy({ref})])])])"]
-
-
-@last_rule(
-    r"((?s:.+))\. If you attacked this turn, instead ~ deals (\d+) damage to that permanent or player and the damage can't be prevented"
-)
-def sure_if_raiding(t: Text, m: re.Match[str]) -> list[str]:
-    [first] = t.clause(m[1])
-    if not re.fullmatch(r"Damage\(to: Target\(0\), amount: N\(\d+\)\)", first):
-        raise Refused(m[0])
-    better = [
-        "Rules(rules: [Cant(what: PreventDamage(by: [This]))])",
-        f"Damage(to: Target(0), amount: N({m[2]}))",
-    ]
-    return [
-        f"If(cond: {t.condition('you attacked this turn')}, then: {listing(better)}, or_else: [{first}])"
-    ]
 
 
 @rule(

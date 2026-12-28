@@ -84,32 +84,6 @@ BACK = r"return that card to the battlefield under its owner's control"
 
 
 @first_rule(
-    rf"(exile (?:up to one )?(?:other )?target [^.]+)\. At ({TIME}), {BACK}\. "
-    r"If it entered under your control, ([^.\"]+)"
-)
-def back_and_yours(t: Text, m: re.Match[str]) -> list[str]:
-    found, slot = moved_to(t, m[1])
-    when = time(t, m[2])
-    u = Text(t.cards, slots=t.slots)
-    more = u.effects(m[3] + ".")
-    if u.targets:
-        raise Refused(m[0])
-    t.slots = u.slots
-    back = t.new_slot()
-    done(t)
-    return [
-        *found,
-        waits(
-            when,
-            [
-                f'Move(what: Slot("{slot}"), to: Battlefield, under: Owner, slot: "{back}")',
-                f'If(cond: Is(Slot("{back}"), [ControlledBy(You)]), then: {listing(more)})',
-            ],
-        ),
-    ]
-
-
-@first_rule(
     rf"(exile (?:up to one )?(?:other )?target [^.]+)\. At ({TIME}), you may pay ({MANA})\. If you don't, {BACK}"
 )
 def back_unless_paid(t: Text, m: re.Match[str]) -> list[str]:
@@ -118,31 +92,6 @@ def back_unless_paid(t: Text, m: re.Match[str]) -> list[str]:
     done(t)
     back = f'Move(what: Slot("{slot}"), to: Battlefield, under: Owner)'
     return [*found, waits(when, [f'MayPay(cost: [Mana("{m[3]}")], or_else: [{back}])'])]
-
-
-@first_rule(
-    rf"(exile (?:up to one )?(?:other )?target [^.]+)\. {BACK.capitalize()} at the beginning of that player's next end step"
-)
-def back_at_owners(t: Text, m: re.Match[str]) -> list[str]:
-    """ "That player" is its owner."""
-    found, slot = moved_to(t, m[1])
-    done(t)
-    back = f'Move(what: Slot("{slot}"), to: Battlefield, under: Owner)'
-    return [*found, waits(f'Step(step: End, whose: Owner(Slot("{slot}")))', [back])]
-
-
-@first_rule(
-    r"(return it to the battlefield (?:tapped )?under its owner's control) at the beginning of their next (upkeep|end step)"
-)
-def back_at_their(t: Text, m: re.Match[str]) -> list[str]:
-    found = t.effects(m[1] + ".")
-    who = re.search(r"what: (Now\(\w+\)|\w+(?:\(\"[^\"]+\"\))?),", found[0])
-    if len(found) != 1 or not who:
-        raise Refused(m[0])
-    step = "Upkeep" if m[2] == "upkeep" else "End"
-    notes, (when, body) = kept(t, f"Step(step: {step}, whose: Owner({who[1]}))", found[0])
-    done(t)
-    return [*notes, waits(when, [body])]
 
 
 @first_rule(
@@ -182,23 +131,6 @@ rule(rf"(return [^.]+?) at ({TIME})(\. That creature is [^.\"]+ in addition to i
 # ---- Sacrificed, exiled, or drawn for later ----
 
 
-@first_rule(rf"(.+)\. (Sacrifice the creature|Its controller sacrifices it) ({END})")
-def sacrificed_then(t: Text, m: re.Match[str]) -> list[str]:
-    """By you, or by whoever controls it then."""
-    found = t.effects(f"{m[1]}. Sacrifice that creature {m[3]}.")
-    if m[2][0] == "I":
-        late, n = re.subn(
-            r"Sacrifice\(who: You, what: \[Among\((Slot\(\"[^\"]+\"\))\)\](?:, count: N\(1000\))?\)",
-            r"Sacrifice(who: Controller(\1), what: [Among(\1)])",
-            found[-1],
-        )
-        if n != 1:
-            raise Refused(m[0])
-        found[-1] = late
-    done(t)
-    return found
-
-
 @first_rule(
     rf"(return (?:X|any number of) target [^.]+ to the battlefield)\. Sacrifice (?:those creatures|them) at ({TIME})"
 )
@@ -211,33 +143,6 @@ def sacrifice_those(t: Text, m: re.Match[str]) -> list[str]:
 
 def all_sacrificed(slot: str) -> str:
     return f'Sacrifice(who: You, what: [Among(Slot("{slot}"))], count: N(1000))'
-
-
-@first_rule(
-    rf"(any number of target [^.]+ you control become [^.\"]+)\. Sacrifice them at ({TIME})"
-)
-def changed_and_sacrificed(t: Text, m: re.Match[str]) -> list[str]:
-    found = t.effects(m[1] + ".")
-    if len(t.targets) != 1:
-        raise Refused(m[0])
-    when, slot = time(t, m[2]), t.new_slot()
-    done(t)
-    return [*found, f'Note(what: Target(0), slot: "{slot}")', waits(when, [all_sacrificed(slot)])]
-
-
-@first_rule(
-    rf"you may (create a token that's a copy of [^.\"]+)\. (Exile|Sacrifice) (?:that token|it) at ({TIME})"
-)
-def may_make_for_a_time(t: Text, m: re.Match[str]) -> list[str]:
-    found = t.effects(m[1] + ".")
-    if len(found) != 1 or not found[0].startswith("Create(token: "):
-        raise Refused(m[0])
-    found[0], slot = in_slot(t, found[0])
-    when = time(t, m[3])
-    done(t)
-    one = f'Slot("{slot}")'
-    gone = f"Move(what: {one}, to: Exile)" if m[2] == "Exile" else all_sacrificed(slot)
-    return [f"May(then: {listing([found[0], waits(when, [gone])])})"]
 
 
 @first_rule(
@@ -310,16 +215,3 @@ def if_it_dies(t: Text, m: re.Match[str]) -> list[str]:
         *found,
         f"If(cond: Is(Now(Target(0)), [In(Graveyard)]), then: {listing(more)})",
     ]
-
-
-@first_rule(
-    r"create (an? [^.\"]+ creature token)\. Its power is equal to that creature's power and its toughness is equal to "
-    r"that creature's toughness"
-)
-def token_as_big(t: Text, m: re.Match[str]) -> list[str]:
-    of = t.pronoun("that creature")
-    made = Text(t.cards).effects(f"create {re.sub('^an? ', 'a 0/0 ', m[1])}.")
-    if len(made) != 1 or made[0].count("power: N(0), toughness: N(0)") != 1:
-        raise Refused(m[0])
-    size = f"power: Power({of}), toughness: Toughness({of})"
-    return [made[0].replace("power: N(0), toughness: N(0)", size)]

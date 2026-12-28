@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import re
 
-from ..parse import COUNTERS, Parser, Refused, Text, line_rule, listing, more, rule
+from ..parse import COUNTERS, Refused, Text, listing, more, rule
 from ..ron import read, write
 from ..several import everybody
 from .effects_values import one
@@ -23,16 +23,6 @@ def all_others(t: Text, m: re.Match[str]) -> list[str]:
     return [
         f"Sacrifice(who: You, what: {listing([*t.filters(m[1] + ' you control'), 'Other'])}, {EVERY})"
     ]
-
-
-@rule(r"~ and up to one other target creature can't be blocked this turn")
-def both_get_through(t: Text, m: re.Match[str]) -> list[str]:
-    if t.targets:
-        raise Refused(m[0])
-    t.targets.append("(what: [Type(Creature), Other], min: N(0))")
-    t.players.append(False)
-    t.unclear = True
-    return ["Rules(rules: [Cant(what: Block(whom: [Among(Each([This, Target(0)]))]))])"]
 
 
 @rule(rf"put ({COUNTERS}) counters on ([^.\"]+?) equal to ([^.\"]+)")
@@ -167,37 +157,6 @@ def goes_over(t: Text, m: re.Match[str]) -> list[str]:
     ]
 
 
-@rule(
-    r"choose (another target [^.\"]+?) you control\. When (that creature) dies this turn, ([^\"]+)"
-)
-def another_one(t: Text, m: re.Match[str]) -> list[str]:
-    if not t.other_is_this() or t.targets:
-        raise Refused(m[0])
-    before = t.copy()
-    out = t.effects(
-        f"Choose {m[1].removeprefix('another ')} you control. When {m[2]} dies this turn, {m[3]}."
-    )
-    if len(t.targets) != 1 or before.targets:
-        raise Refused(m[0])
-    t.targets[0] = t.targets[0].replace("(what: [", "(what: [Other, ", 1)
-    return out
-
-
-@rule(
-    r"[Rr]eturn (X target [^.\"]+? cards from your graveyard) to the battlefield\. Sacrifice (?:those creatures|them) at the beginning of the next end step"
-)
-def wake(t: Text, m: re.Match[str]) -> list[str]:
-    [moved] = t.clause(f"return {m[1]} to the battlefield")
-    if not moved.startswith("Move(what: Target(0)") or 'slot: "' in moved:
-        raise Refused(m[0])
-    t.unclear = True
-    gone = f'Sacrifice(who: You, what: [Among(Slot("it"))], {EVERY})'
-    return [
-        f'{moved[:-1]}, slot: "it")',
-        f"Delayed(ability: (when: Step(step: End, whose: Players), body: (effects: [{gone}])))",
-    ]
-
-
 # ---- Or something worse ----
 
 
@@ -298,16 +257,6 @@ def twice_over(t: Text, m: re.Match[str]) -> list[str]:
     ]
 
 
-@line_rule(
-    rf"([^\"\n:]*\b[Rr]emove )any number of( ({COUNTERS}) counters from (?:~|this \w+)): ([^\"\n]*\bthat (?:many|much)\b[^\"\n]*)"
-)
-def as_many_as_removed(p: Parser, m: re.Match[str]) -> list[str]:
-    """How many is announced, as X is. [CR 107.3a, 602.2b]"""
-    if len(re.findall(r"\bthat (?:many|much)\b", m[4])) != 1 or re.search(r"\bX\b", m[0]):
-        raise Refused(m[0])
-    return p.activated(f"{m[1]}X{m[2]}: {re.sub(r'that (?:many|much)', 'X', m[4])}")
-
-
 # ---- What is done to the same ones ----
 
 
@@ -346,21 +295,6 @@ def on_this_if(t: Text, m: re.Match[str]) -> list[str]:
     return [f'PutCounters(kind: "{m[1]}", on: This)']
 
 
-@rule(r"[Cc]hoose another (target (?:creature|permanent|artifact)(?: you control)?)\. ([^\"]+)")
-def another_then(t: Text, m: re.Match[str]) -> list[str]:
-    if (
-        not t.other_is_this()
-        or t.targets
-        or re.search(r"\b(?:other|another|target|[Dd]o the same)\b", m[2])
-    ):
-        raise Refused(m[0])
-    out = t.effects(f"Choose {m[1]}. {m[2].removesuffix('.')}.")
-    if len(t.targets) != 1:
-        raise Refused(m[0])
-    t.targets[0] = t.targets[0].replace("(what: [", "(what: [Other, ", 1)
-    return out
-
-
 @rule(r"sacrifice it and (create a number of [^.\"]+? tokens) equal to its (power|toughness)")
 def makes_as_many(t: Text, m: re.Match[str]) -> list[str]:
     """As it last was. [CR 608.2h]"""
@@ -375,23 +309,3 @@ def makes_as_many(t: Text, m: re.Match[str]) -> list[str]:
 def all_home(t: Text, m: re.Match[str]) -> list[str]:
     where = "Battlefield, under: Owner" if "battlefield" in m[1] else "Hand"
     return [f"Move(what: All({listing(t.filters('cards exiled with ~'))}), to: {where})"]
-
-
-# ---- Numbers ----
-
-
-@more("value", r"the number of ([^.\"]+? you control) plus the number of ([^.\"]+? you control)")
-def both_numbers(t: Text, m: re.Match[str]) -> str:
-    return f"Sum([{t.value('the number of ' + m[1])}, {t.value('the number of ' + m[2])}])"
-
-
-@rule(
-    r"each player loses life and discards cards equal to the number of permanents they control but don't own"
-)
-def for_what_isnt_theirs(t: Text, m: re.Match[str]) -> list[str]:
-    who = 'Slot("they")'
-    n = f"Count(All([ControlledBy({who}), Not(OwnedBy({who}))]))"
-    return [
-        f'ForEach(what: Players, slot: "they", do: [LoseLife(who: {who}, amount: {n})])',
-        f'ForEach(what: Players, slot: "they", do: [Discard(who: {who}, count: {n})])',
-    ]

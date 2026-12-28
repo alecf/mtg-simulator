@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import re
 
-from ..parse import Refused, Text, listing, more, rule
+from ..parse import Refused, Text, more, rule
 
 FROM = {"the battlefield": "from: Battlefield, ", "anywhere": "", "": ""}
 GRAVEYARD = r"(?:in|from) (?:your|a|all|an opponent's|your opponents'|their|that player's) graveyards?|in graveyards"
@@ -71,27 +71,10 @@ def back_they_come(t: Text, m: re.Match[str]) -> list[str]:
     return [f"Move(what: {those}, to: Battlefield{under}{', tapped: true' if m[2] else ''})"]
 
 
-@rule(
-    r"each player returns to the battlefield all ([^.\"]+? cards) in their graveyard (that were put there [a-z ]+ this turn)"
-)
-def everybody_returns(t: Text, m: re.Match[str]) -> list[str]:
-    what = t.filters(f"{m[1]} in all graveyards {m[2]}")
-    return [f"Move(what: All({listing(what)}), to: Battlefield, under: Owner)"]
-
-
-@rule(r"[Rr]eturn (all [^.\"]+ this turn) to your hand")
-def all_back(t: Text, m: re.Match[str]) -> list[str]:
-    return back(t, m[1], "to your hand")
-
-
 def back(t: Text, who: str, where: str) -> list[str]:
     return t.clause(f"return {where} {who}")
 
 
-@rule(
-    r"[Cc]hoose (target [^.\"]+ this turn)\. (?:[Rr]eturn|[Pp]ut) (?:it|that card|them) (to your hand|(?:on)?to the "
-    r"battlefield(?: under your control)?)"
-)
 def that_one(t: Text, m: re.Match[str]) -> list[str]:
     """It can only be the card: that has just been chosen."""
     return back(t, m[1], m[2])
