@@ -3,7 +3,7 @@
 
 use crate::{
     announce::{Announce, ManaAbility, Pay, What},
-    card::{Ability, Cant, Keyword, SpecialCost},
+    card::{Ability, Cant, Keyword, SpecialCost, SpecialTime},
     combat::{CombatDamage, Declare},
     commanders::CommanderGame,
     decision::{Choice, Kind, Reason},
@@ -11,11 +11,13 @@ use crate::{
     eval::{Paying, Scope},
     event::{DestroyedBy, Event, EventsFrame, Move, MoveCause, simple_move},
     kinds::Has,
+    limits::Working,
     replace::{Aftermath, Applied},
     resolve::{Run, SpecialDoes},
     state::*,
     teams::TeamOrder,
     types::{CardType, CounterKind, Entity, ObjId, POISON, PlayerId, Sector, Supertype},
+    words::Word,
 };
 use serde::{Deserialize, Serialize};
 use std::{collections::BTreeMap, sync::Arc};
@@ -218,6 +220,9 @@ pub struct UntapFrame {
     /// How many players of the active team are done, and what they untap. [CR 805.4]
     done: usize,
     ready: Vec<ObjId>,
+    /// The types that this player has chosen, as all that they can untap.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    types: Vec<CardType>,
 }
 
 #[derive(Clone, Hash, Debug, Serialize, Deserialize)]
@@ -997,8 +1002,29 @@ impl Game {
             let back = back.map(|o| simple_move(o, Zone::Hand, MoveCause::Effect));
             return self.propose(events.chain(back).collect());
         };
+        let one_of = |w: Working<'_>| match w.ability {
+            Ability::UntapsOneOf { types, only_if }
+                if only_if.as_ref().is_none_or(|c| self.holds(c, &w.scope())) =>
+            {
+                Some(types.clone())
+            }
+            _ => None,
+        };
+        let nth = self.working(&[Has::UntapsOneOf]).filter_map(one_of).nth(f.types.len());
+        if let Some(types) = nth {
+            let chosen = self.take_choice().map(|i| types[i]);
+            f.types.extend(chosen);
+            self.frames.push(Frame::Untap(f));
+            if chosen.is_none() {
+                let options = types.into_iter().map(|t| Choice::Word(Word::CardType(t))).collect();
+                let kind = Kind::Choose { options, reverses: None };
+                self.ask(active, Reason::ChooseWord, kind);
+            }
+            return;
+        }
         let cants = self.cants();
         let mut all: Vec<_> = self.controlled_by(active).filter(|o| self.obj(*o).tapped).collect();
+        all.retain(|o| f.types.iter().all(|t| self.chars(*o).is(*t)));
         all.retain(|o| {
             !cants.iter().any(|(s, c)| {
                 matches!(c, Cant::UntapInStep(what) if self.has_qualities((*o).into(), what, s))
@@ -1059,6 +1085,7 @@ impl Game {
         f.ready.extend(free.into_iter().chain(left).chain(f.chosen.drain(..)));
         f.done += 1;
         f.staying = None;
+        f.types.clear();
         self.frames.push(Frame::Untap(f));
     }
 
@@ -1387,6 +1414,7 @@ impl Game {
             chosen,
             Choice::Ignore { .. }
                 | Choice::EndEffect(_)
+                | Choice::Offer { .. }
                 | Choice::Special { .. }
                 | Choice::TurnFaceUp { .. }
                 | Choice::Door { .. }
@@ -1429,6 +1457,15 @@ impl Game {
                 let cost = e.end.clone().expect("it was offered");
                 let scope = Scope { you: player, ..e.scope.clone() };
                 let does = vec![Event::EndEffect { at: e.timestamp }].into();
+                self.special(player, cost, scope, does, special.expect("just made"));
+            }
+            // [CR 116.2c]
+            Choice::Offer { effect, rule } => {
+                let e = &self.lasting[effect];
+                let Ability::Special(x) = &e.rules[rule] else { unreachable!("it was offered") };
+                let scope = Scope { you: player, ..e.scope.clone() };
+                let does = SpecialDoes::Effects(x.effects.clone());
+                let cost = self.concrete(&x.cost, &scope).expect("it was offered");
                 self.special(player, cost, scope, does, special.expect("just made"));
             }
             // [CR 116.2m, 709.5e]
@@ -1611,6 +1648,17 @@ impl Game {
                 && self.could_pay_with(p, cost, &Scope { you: p, ..e.scope.clone() }, &means)
             {
                 out.push(Choice::EndEffect(i));
+            }
+        }
+        for (effect, e) in self.lasting.iter().enumerate().filter(|(_, e)| e.scope.you == p) {
+            for (rule, a) in e.rules.iter().enumerate() {
+                if let Ability::Special(x) = a
+                    && x.when == SpecialTime::AnyTime
+                    && let Some(cost) = self.concrete(&x.cost, &e.scope)
+                    && self.could_pay_with(p, &cost, &e.scope, &means)
+                {
+                    out.push(Choice::Offer { effect, rule });
+                }
             }
         }
         out.extend(self.specials(p, &means));

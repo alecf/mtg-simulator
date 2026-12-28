@@ -148,6 +148,7 @@ hash = "b1c310349eb0"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/combat.rs::swapped_blocks",
   "crates/engine/src/event.rs::fall",
   "crates/engine/src/event.rs::leave_combat",
   "crates/engine/src/event.rs::refresh",
@@ -166,6 +167,7 @@ tests = [
   "crates/cards/tests/rules/keeping.rs::an_attacker_becomes_a_battle",
   "crates/cards/tests/rules/keeping.rs::the_protector_takes_the_siege",
   "crates/cards/tests/rules/last_words_five.rs::what_it_blocked_becomes_unblocked",
+  "crates/cards/tests/rules/last_words_six.rs::two_blocking_creatures_change_places",
   "crates/cards/tests/rules/layers.rs::control_changes_during_combat",
   "crates/cards/tests/rules/most_played_two.rs::an_attack_on_somebody_else",
   "crates/cards/tests/rules/multiplayer.rs::attacking_somebody_who_leaves",

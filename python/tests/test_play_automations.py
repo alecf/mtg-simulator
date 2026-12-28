@@ -282,6 +282,25 @@ def test_no_payment_that_is_possible_fails() -> None:
     assert not missed
 
 
+def test_what_was_not_paid_for_is_undone() -> None:
+    """And the page says so. [CR 734.1]"""
+    s = at(["Savannah", "Forest"], ["Watchwolf"])
+    s.configure(autotap=False)
+    before = s.view(0)
+    click(s, "Cast Watchwolf")
+    # With green mana from the only source of white mana, it can't be paid for any more.
+    click(s, "Savannah — {T}: Add {G}")
+    while "Pass" not in texts(s):
+        assert not s.view(0)["failed"]
+        click(s, "Undo" if texts(s)[0].startswith("Undo") else "Forest")
+    after = s.view(0)
+    assert after["failed"]
+    assert [after["stack"], texts(s)] == [[], [o["text"] for o in before["question"]["options"]]]
+    s.configure(autotap=True)
+    click(s, "Cast Watchwolf")
+    assert not s.view(0)["failed"]
+
+
 # ---- Attacking ----
 
 
