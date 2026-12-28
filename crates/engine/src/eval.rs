@@ -516,6 +516,7 @@ impl Game {
                 vec![by.unwrap_or(s.source).into()]
             }
             Ref::Maker(o) => self.objects.get(*o).map(|o| o.id.into()).into_iter().collect(),
+            Ref::Known(p) => vec![(*p).into()],
             // Each of them, if there are several. [CR 607.3]
             Ref::Linked(name) => {
                 let Some(own) = self.links(s) else { return vec![] };
@@ -1156,9 +1157,10 @@ impl Game {
         let from = |what: &Vec<Filter>| {
             self.object(m.source).is_some() && self.has_qualities(m.source.into(), what, s)
         };
-        self.makers_of(s).is_none_or(from) && m.rider
-            .as_ref()
-            .is_none_or(|r| r.only.is_empty() || r.only.iter().any(|on| self.is_spent_on(on, m, s)))
+        self.makers_of(s).is_none_or(from)
+            && m.rider.as_ref().is_none_or(|r| {
+                r.only.is_empty() || r.only.iter().any(|on| self.is_spent_on(on, m, s))
+            })
     }
 
     /// The types there are to choose among. [CR 106.5]
@@ -1659,7 +1661,8 @@ impl Game {
                     Filter::VotedLike(r) | Filter::VotedUnlike(r) => {
                         let who = self.ref_players(r, s);
                         let votes = &s.cause.votes;
-                        let theirs = |i: &u32| votes.iter().any(|v| v.1 == *i && who.contains(&v.0));
+                        let theirs =
+                            |i: &u32| votes.iter().any(|v| v.1 == *i && who.contains(&v.0));
                         let like = matches!(f, Filter::VotedLike(_));
                         votes.iter().any(|v| v.0 == p && theirs(&v.1) == like)
                     }

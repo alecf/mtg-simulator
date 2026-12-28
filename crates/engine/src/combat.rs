@@ -662,8 +662,7 @@ impl Game {
                 let mut others = chosen.iter().map(|x| x.0);
                 only_if.as_ref().is_none_or(|c| self.holds(c, &r.scope))
                     && self.is_like(o, what, &r.scope)
-                    && (if_attacks.is_empty()
-                        || others.any(|x| self.starts(r, x, if_attacks, o)))
+                    && (if_attacks.is_empty() || others.any(|x| self.starts(r, x, if_attacks, o)))
             })
     }
     /// Find out what something that enters combat by an effect attacks or blocks. False if

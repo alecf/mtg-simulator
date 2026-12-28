@@ -87,10 +87,13 @@ hash = "f4e5b1703ff8"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::step_announce",
+  "crates/engine/src/card.rs::any",
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
   "crates/cards/tests/rules/counters.rs::losing_poison_counters",
+  "crates/cards/tests/rules/last_words.rs::as_many_times_as_types",
+  "crates/cards/tests/rules/last_words.rs::distributed_as_it_resolves",
   "crates/cards/tests/rules/libraries.rs::revealing_cards_from_a_library",
   "crates/cards/tests/rules/limits.rs::a_spell_that_cant_be_countered",
   "crates/cards/tests/rules/most_played.rs::a_copy_of_each_for_its_controller",
@@ -337,9 +340,12 @@ tests = [
 hash = "91c4c434f20c"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/resolve.rs::leave_stack",
 ]
 tests = [
+  "crates/cards/tests/rules/last_words.rs::the_last_chapter",
+  "crates/cards/tests/rules/last_words.rs::the_last_chapter_countered",
   "crates/cards/tests/rules/odds.rs::the_third_time",
 ]
 

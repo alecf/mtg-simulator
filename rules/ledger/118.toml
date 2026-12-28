@@ -373,6 +373,7 @@ tests = [
   "crates/cards/tests/rules/each_of_them.rs::crewed_with_loyalty",
   "crates/cards/tests/rules/each_of_them.rs::cycling_for_nothing",
   "crates/cards/tests/rules/each_of_them.rs::the_first_equip_ability_for_nothing",
+  "crates/cards/tests/rules/last_words.rs::flash_that_comes_with_a_cost",
   "crates/cards/tests/rules/mana.rs::casting_a_spell_with_x_for_free",
   "crates/cards/tests/rules/more_ways.rs::a_land_that_is_played_for_nothing",
   "crates/cards/tests/rules/more_ways.rs::an_opponent_gains_life_as_a_cost",

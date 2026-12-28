@@ -278,9 +278,9 @@ impl Game {
             if p.ability.do_once && self.has_done(source, index, p.controller) {
                 return false;
             }
-            let once = c.position(index).is_some_and(
-                |i| matches!(&c.abilities[i], Ability::Triggered(a) if a.once),
-            );
+            let once = c
+                .position(index)
+                .is_some_and(|i| matches!(&c.abilities[i], Ability::Triggered(a) if a.once));
             if once {
                 let spent = &mut self.objects.aside(source).spent;
                 let first = !spent.contains(&index);
@@ -319,7 +319,8 @@ impl Game {
                     When::FinalChapterTriggers { of } => {
                         let is = |p: &&Pending| {
                             let saga = p.ability.source.into();
-                            self.is_final_chapter(&p.ability) && self.has_qualities(saga, of, &scope)
+                            self.is_final_chapter(&p.ability)
+                                && self.has_qualities(saga, of, &scope)
                         };
                         let all = found.iter().map(|(_, p, _)| p).filter(is);
                         for p in all.filter(|_| o.works_in(a.zone)) {
@@ -611,15 +612,13 @@ impl Game {
             }
         }
         // However many kinds of counters are put on it, that is once. [CR 603.2c]
-        let any_kind = |w: &&When| {
-            matches!(w, When::CountersPut { kind: None, nth: None, each: false, .. })
-        };
+        let any_kind =
+            |w: &&When| matches!(w, When::CountersPut { kind: None, nth: None, each: false, .. });
         if !a.together && all.len() > 1 && when.iter().all(any_kind) {
             let mut merged: Vec<(Vec<usize>, Cause)> = vec![];
             for (i, c) in all {
-                let same = |m: &Cause| {
-                    (&m.objects, m.player, m.other) == (&c.objects, c.player, c.other)
-                };
+                let same =
+                    |m: &Cause| (&m.objects, m.player, m.other) == (&c.objects, c.player, c.other);
                 match merged.iter_mut().find(|(_, m)| same(m)) {
                     Some((from, m)) => {
                         from.extend(i);

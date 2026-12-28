@@ -130,11 +130,13 @@ tests = [
 hash = "32aafc08b0d0"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::any",
   "crates/engine/src/event.rs::simple_move",
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::an_ability_in_the_graveyard",
   "crates/cards/tests/rules/halves.rs::a_flip_card",
+  "crates/cards/tests/rules/last_words.rs::returned_flipped",
   "crates/cards/tests/rules/tokens.rs::heartwood_tokens_enter_tapped",
 ]
 

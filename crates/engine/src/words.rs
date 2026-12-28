@@ -4,9 +4,9 @@
 //! be written out with serde, so that is how all of them are gone through at once: as a
 //! `Node`, in which each word is recognizable, and back.
 
-use crate::types::{CardType, Color, Flag, ObjId, Subtype, SubtypeKind};
+use crate::types::{CardType, Color, Flag, ObjId, PlayerId, Subtype, SubtypeKind};
 use crate::{
-    card::{Ability, Body, Filter, Modify, Ref},
+    card::{Ability, Body, Filter, Modify, Ref, Slot},
     keywords::Written,
 };
 use serde::{
@@ -104,6 +104,13 @@ pub(crate) fn bind(a: &Ability, chosen: &impl Fn(&str) -> Filter) -> Ability {
     }
     all.bind(chosen);
     Ability::deserialize(all).expect("it was one before")
+}
+
+/// An ability that is about "the chosen player", given by an effect that knows who that is: what gets
+/// it doesn't. [CR 607.2d, 702.16k]
+pub(crate) fn knowing(a: &Ability, slot: &Slot, who: PlayerId) -> Ability {
+    let node = |r| Filter::BelongsTo(r).serialize(Writer).expect("a filter can be written");
+    put_for(a, &node(Ref::Slot(slot.clone())), &node(Ref::Known(who)))
 }
 
 /// `t`, from the definition of a keyword, with what a card says in the place of each `Given`.

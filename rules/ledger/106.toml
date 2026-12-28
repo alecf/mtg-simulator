@@ -42,6 +42,7 @@ note = "Mana symbols are defined in 107.4."
 hash = "6adf732e06f4"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/card.rs::you",
   "crates/engine/src/eval.rs::mana_from",
   "crates/engine/src/state.rs::retain",
@@ -128,6 +129,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/found_reading.rs::whatever_kicks_it",
+  "crates/cards/tests/rules/last_words.rs::only_mana_from_creatures",
   "crates/cards/tests/rules/making.rs::boseiju",
   "crates/cards/tests/rules/making.rs::cavern_of_souls",
   "crates/cards/tests/rules/making.rs::cavern_of_souls_is_only_for_the_chosen_type",
