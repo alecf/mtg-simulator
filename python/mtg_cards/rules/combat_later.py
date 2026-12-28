@@ -5,7 +5,18 @@ from __future__ import annotations
 
 import re
 
-from ..parse import FINISH, Parser, Refused, Text, last_rule, line_rule, listing, more, rule
+from ..parse import (
+    FINISH,
+    Parser,
+    Refused,
+    Text,
+    found_for_each,
+    last_rule,
+    line_rule,
+    listing,
+    more,
+    rule,
+)
 from .combat import aim
 from .combat_singles import only_target
 
@@ -72,16 +83,7 @@ def another_for_it(t: Text, m: re.Match[str]) -> list[str]:
 )
 def new_land(t: Text, m: re.Match[str]) -> list[str]:
     first = destroyed(t, m[1])
-    who = 'Controller(Slot("one"))'
-    like = kind(t, m[2])
-    find = f'Search(who: {who}, what: {like}, slot: "it")'
-    put = f'Move(what: Slot("it"), to: Battlefield, under: Owner{", tapped: true" if m[3] else ""})'
-    note = f'Note(what: Each([Slot("searched"), {who}]), slot: "searched")'
-    return [
-        *first,
-        f'ForEach(what: {GONE}, slot: "one", do: [May(who: {who}, then: [{find}, {put}, {note}])])',
-        'Shuffle(who: Slot("searched"))',
-    ]
+    return [*first, *found_for_each(GONE, kind(t, m[2]), may=True, tapped=bool(m[3]))]
 
 
 @rule(

@@ -670,17 +670,11 @@ def one_of_the_milled(t: Text, m: re.Match[str]) -> list[str]:
     then = u.effects(m[1][:1].upper() + m[1][1:] + ".")
     if u.targets or 'Slot("' in str(then):
         raise Refused(m[1])
-    # They are in graveyards, or all of them in exile if something puts them there instead. [CR 701.17c]
-    # For some of each, only the first: together, both rules would let two spells be cast.
-    buried, gone = (
-        f'Rules(rules: [MayPlay(what: Those(Slot("{slot}"), [Not(Type(Land))]), from: {zone}, once: true)])'
-        for zone in ("Graveyard", "Exile")
-    )
-    there = f'Is(Those(Slot("{slot}"), [In(Graveyard), Not(Type(Land))]), [])'
+    # They are in graveyards, or in exile if something puts them there instead. [CR 701.17c]
     return [
         f'Mill(who: Players, slot: "{slot}")',
         f'If(cond: Is(Those(Slot("{slot}"), [Type(Land)]), []), then: {listing(then)})',
-        f"If(cond: {there}, then: [{buried}], or_else: [{gone}])",
+        f'Rules(rules: [MayPlay(what: Those(Slot("{slot}"), [Not(Type(Land))]), milled: true, once: true)])',
     ]
 
 

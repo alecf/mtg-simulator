@@ -9,6 +9,7 @@ use mtg_engine::{
 };
 
 const CARDS: &str = r#"[
+  (name: "Large Friend", types: [Creature], abilities: [Companion(larger: 20)]),
   (name: "Counterspell Now", mana_cost: "{0}", types: [Instant], abilities: [
     Spell(targets: [(what: [In(Stack)])], effects: [Counter(Target(0))])]),
   (name: "Kill", mana_cost: "{0}", types: [Instant], abilities: [
@@ -500,6 +501,15 @@ fn choosing_a_companion() {
     assert_eq!(offered("20 Forest; Shock"), [kaheera, obosh]);
     // Mana value 2, and a Goblin.
     assert_eq!(offered("20 Forest; Epochrasite"), Vec::<String>::new());
+}
+// "At least twenty cards more than the minimum deck size", which is 60. [CR 100.2a, 702.139a]
+#[test]
+fn a_companion_of_large_decks() {
+    for (deck, fits) in [("79 Forest", false), ("80 Forest", true)] {
+        let s = Scenario::with(|c| c.first = First::Player(A)).define(CARDS);
+        let s = s.library(A, deck).library(B, "20 Forest").sideboard(A, "Large Friend").new_game();
+        assert_eq!(s.decision().reason == Reason::Companion, fits, "{deck}");
+    }
 }
 // "Once during the game, any time you have priority and the stack is empty, but only during a main
 // phase of your turn, you may pay {3} and put that card into your hand."

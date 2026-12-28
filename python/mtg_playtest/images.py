@@ -229,10 +229,11 @@ class Images:
         if card and (found is None or card[1].distance(look) <= found.look.distance(look)):
             return self.path(look.name), False
         if found is None:
-            # Of a type that was chosen, or a copy of something without a picture.
+            # Of a type that was chosen, or a copy of something without a picture. That card
+            # doesn't say which.
             spare = [s for n in ("Any", "Copy") for s in self._tokens if s.look.name == n]
-            found = spare[0] if spare else None
-        return (self._path_of(found.url), found.stand_in) if found else (None, False)
+            return (self._path_of(spare[0].url), True) if spare else (None, False)
+        return self._path_of(found.url), found.stand_in
 
     def _nearest(self, look: Look, maker: str) -> Shown | None:
         def far(s: Shown) -> tuple[bool, bool, bool, int]:

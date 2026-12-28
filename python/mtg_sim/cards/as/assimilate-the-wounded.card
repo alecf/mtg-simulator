@@ -1,0 +1,13 @@
+// Assimilate the Wounded | f1cdf47f
+// untested: there is one target for each of them, whatever the most is
+(name: "Assimilate the Wounded", mana_cost: "{2}{B}", types: [Instant], abilities: [Spell(targets: [(what: [Type(Creature), In(Graveyard), Happened(when: Moves(from: Battlefield, to: Graveyard))], min: N(0), max: N(1), each: Opponents)], effects: [Act(act: Assimilate, what: Target(0))])])
+
+- one that died
+me hand: Assimilate the Wounded; Shock
+me: Ornithopter
+opp: Memnite
+opp graveyard: Hill Giant
+cast Shock -> Memnite
+= cast Assimilate the Wounded targets Memnite (0 to 1)
+cast Assimilate the Wounded -> Memnite
+= me board Ornithopter; Memnite
