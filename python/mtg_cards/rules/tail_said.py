@@ -11,6 +11,7 @@ from collections.abc import Callable
 
 from mtg_cards.parse import NUM, Refused, Text, number, rule
 
+from ..tucking import tuck
 from ..words import COLOR_NAMES, PERMANENT_TYPES
 
 HAND = "In(Hand), OwnedBy(Target(0))"
@@ -80,7 +81,10 @@ SAID: list[tuple[str, list[str], list[str]]] = [
     (
         r"shuffle all creature cards from target player's graveyard into that player's library",
         [PLAYER],
-        [f"Move(what: All([Type(Creature), {YARD}]), to: Library)", "Shuffle(who: Target(0))"],
+        [
+            tuck(f"All([Type(Creature), {YARD}])", "into that player's library"),
+            "Shuffle(who: Target(0))",
+        ],
     ),
     (
         r"exile all artifacts, creatures, and lands from the battlefield, all cards from all graveyards, "
@@ -214,7 +218,7 @@ SAID: list[tuple[str, list[str], list[str]]] = [
         [],
         [
             'Choose(from: [In(Hand), OwnedBy(You)], slot: "shuffled")',
-            'Move(what: Slot("shuffled"), to: Library)',
+            tuck('Slot("shuffled")', "into that player's library"),
             "Shuffle()",
         ],
     ),

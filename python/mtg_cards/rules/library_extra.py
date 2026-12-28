@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 
 from ..parse import Parser, Refused, Text, line_rule, listing, more, rule
+from ..tucking import tuck
 from .choices_lone import Table, any_of, as_said, when
 from .choices_single import look, pick
 from .choices_solo import token
@@ -152,7 +153,7 @@ EXTRA: Table = {
             pick(CREATURE),
             f'Move(what: {ONE}, to: Exile, slot: "it")',
             f'{REST}, ordered: true, slot: "all")',
-            f"Move(what: {ALL}, to: Library, bottom: true)",
+            tuck(ALL, "on the bottom of your library in any order"),
             f"Rules(rules: [MayPlay(what: Those({IT}, [Not({LAND})])), "
             f"AsCast(of: Spells(cast_by: You, what: [Among(Now({IT}))]), gain: [Gain([Keyword(Undaunted)])])], "
             "until: Forever)",
@@ -370,7 +371,7 @@ def for_an_exorcist(t: Text, m: re.Match[str]) -> list[str]:
 @first_rule(r"put the top card of your library on the bottom of your library")
 def next_one(t: Text, m: re.Match[str]) -> list[str]:
     forget(t)
-    return ["Move(what: Top(), to: Library, bottom: true)"]
+    return [tuck("Top()", "on the bottom of your library")]
 
 
 @first_rule(r"return target permanent you both own and control to your hand")

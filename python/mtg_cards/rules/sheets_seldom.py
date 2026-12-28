@@ -16,6 +16,7 @@ from mtg_cards.parse import (
 )
 
 from ..parse import all_of
+from ..tucking import shuffled_in, tuck
 from ..words import STATS
 from .library import kind_of
 
@@ -211,7 +212,7 @@ def from_outside(t: Text, m: re.Match[str]) -> list[str]:
     slot = t.new_slot()
     return [
         f'Choose(from: [In(Outside), OwnedBy(You)], {least}max: {n}, slot: "{slot}")',
-        f'Move(what: Slot("{slot}"), to: Library)',
+        tuck(f'Slot("{slot}")', "into your library"),
         *(["Shuffle()"] if "shuffle" in m[0] else []),
     ]
 
@@ -225,8 +226,7 @@ def some_of_each(t: Text, m: re.Match[str]) -> list[str]:
         f'ForEach(what: Players, slot: "{each}", do: [Choose(from: [In(Graveyard), '
         f'OwnedBy(Slot("{each}"))], min: {n}, max: {n}, slot: "{one}"), '
         f'Note(what: Each([Slot("{all_}"), Slot("{one}")]), slot: "{all_}")])',
-        f'Move(what: Slot("{all_}"), to: Library)',
-        f'Shuffle(who: Owner(Slot("{all_}")))',
+        *shuffled_in(f'Slot("{all_}")', f'Owner(Slot("{all_}"))'),
     ]
 
 

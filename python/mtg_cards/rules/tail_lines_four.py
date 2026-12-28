@@ -21,7 +21,6 @@ from mtg_cards.rules.tail_lines_two import ANY_END, IT, YOURS, later
 from ..words import DIES, HITS
 
 SILVER = 'In(Exile), OwnedBy(You), HasCounter("silver")'
-REST_BELOW = "to: Library, bottom: true, random: true"
 
 
 LINES |= {

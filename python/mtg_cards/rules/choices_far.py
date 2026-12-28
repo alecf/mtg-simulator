@@ -7,6 +7,7 @@ import re
 from itertools import combinations
 
 from ..parse import Parser, Refused, line_rule
+from ..tucking import tuck
 from ..words import COLOR_NAMES, DIES, HITS
 from .choices_lines import (
     CARDS,
@@ -571,7 +572,7 @@ LINES: dict[str, list[str]] = {
                 for word, what in (("land", LAND), ("nonland", f"Not({LAND})"))
             ),
         )
-        + f', Reveal(what: Slot("all")), Move(what: {IT}, to: Hand), Move(what: Those(Slot("all"), [Not(Among({IT}))]), to: Library, bottom: true, random: true)])])'
+        + (f', Reveal(what: Slot("all")), Move(what: {IT}, to: Hand), ' + tuck(f'Those(Slot("all"), [Not(Among({IT}))])', "on the bottom of your library in a random order") + '])])')
     ],
     # Verazol, the Split Current
     "Whenever you cast a kicked spell, you may remove two +1/+1 counters from ~. If you do, copy that spell. You may choose new targets for "
@@ -819,7 +820,7 @@ LINES: dict[str, list[str]] = {
         activated(
             'Mana("{3}{G}")',
             'RollDice(sides: 20, slot: "roll")',
-            'Table(of: Stored("roll"), rows: [(from: 1, to: 9, does: [Move(what: This, to: Library)]), '
+            'Table(of: Stored("roll"), rows: [(from: 1, to: 9, does: [' + tuck('This', "on top of your library") + ']), '
             "(from: 10, to: 19, does: [Move(what: This, to: Hand)]), (from: 20, to: 20, does: [Move(what: This, to: Battlefield, tapped: true)])])",
             more="zone: Graveyard, ",
         )
@@ -865,7 +866,7 @@ LINES: dict[str, list[str]] = {
             rules(
                 'Replace(would: Draw(who: You), next: Time, does: [Do([Note(what: Top(count: Stored("x")), slot: "all"), Reveal(what: Slot("all"), to: You), '
                 'Choose(from: [In(Library), Among(Slot("all"))], slot: "it"), '
-                f'Move(what: Those(Slot("all"), [Not(Among({IT}))]), to: Library, bottom: true, random: true), Draw(who: You)])])'
+                + tuck(f'Those(Slot("all"), [Not(Among({IT}))])', "on the bottom of your library in a random order") + ', Draw(who: You)])])'
             ),
         )
     ],
@@ -1093,7 +1094,7 @@ LINES: dict[str, list[str]] = {
                     f'Remember(slot: "toughness", value: Times(2, Toughness({IT})))',
                     'Lasting(what: This, does: [Base(power: Stored("power"), toughness: Stored("toughness"))], until: NextTurn(You))',
                 ]),
-            'Move(what: Slot("all"), to: Library, bottom: true, random: true)',
+            tuck('Slot("all")', "on the bottom of your library in a random order"),
         )
     ],
     # Eelectrocute

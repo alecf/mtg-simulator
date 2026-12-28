@@ -13,6 +13,7 @@ from mtg_cards.parse import (
     rule,
 )
 
+from ..tucking import shuffled_in
 from ..words import STATS
 from .library import kind_of, known
 from .library_play import DID, done_to
@@ -252,8 +253,7 @@ def owners_shuffle(t: Text, m: re.Match[str]) -> list[str]:
     slot = t.new_slot()
     return [
         f'Note(what: Owner({what}), slot: "{slot}")',
-        f"Move(what: {what}, to: Library)",
-        f'Shuffle(who: Slot("{slot}"))',
+        *shuffled_in(what, f'Slot("{slot}")'),
     ]
 
 

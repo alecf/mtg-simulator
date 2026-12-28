@@ -185,8 +185,10 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::slot",
   "crates/engine/src/decision.rs",
+  "crates/engine/src/observe.rs::is_none_there",
   "crates/engine/src/resolve.rs::all_others",
   "crates/engine/src/resolve.rs::change_one_target",
+  "crates/engine/src/resolve.rs::changeable",
 ]
 tests = [
   "crates/cards/tests/rules/settled_doubts.rs::one_target_changed_among_several",
