@@ -184,6 +184,9 @@ impl Game {
                     let this = o.zone == Zone::Stack || enters && c.objects == [source];
                     o.announced.as_ref().filter(|_| this).and_then(|a| a.x)
                 };
+                if self.is_mute(source, index) {
+                    continue;
+                }
                 let causes = self.all_causes(a, &when, events, &scope, &x, silence);
                 found.extend(causes.into_iter().map(|(from, cause)| {
                     let x = x(&cause);
@@ -413,6 +416,15 @@ impl Game {
             silence: self.silence(),
         }
     }
+    /// "Ward abilities of those creatures don't trigger." [CR 603.2f]
+    fn is_mute(&self, source: ObjId, index: usize) -> bool {
+        let word = self.chars(source).keyword_of(index);
+        let says = |(s, c): (Scope, &Cant)| {
+            matches!(c, Cant::TriggerWord { word: w, of }
+                if word == Some(*w) && self.has_qualities(source.into(), of, &s))
+        };
+        word.is_some() && self.cants().into_iter().any(says)
+    }
     fn silence(&self) -> Silence {
         let all = self.cants().into_iter().filter_map(|(s, c)| match c {
             Cant::Trigger { when, of } => Some((when.clone(), of.clone(), s)),
@@ -596,8 +608,15 @@ impl Game {
                         from.extend(i);
                         m.objects.extend(c.objects);
                         m.amount += c.amount;
+                        // [CR 603.2c]
+                        if a.to_all {
+                            m.players.extend(c.player.filter(|p| !m.players.contains(p)));
+                        }
                     }
-                    None => merged.push((i, c)),
+                    None => {
+                        let players = c.player.filter(|_| a.to_all).into_iter().collect();
+                        merged.push((i, Cause { players, ..c }));
+                    }
                 }
             }
             all = merged;
@@ -641,8 +660,9 @@ impl Game {
         let object = |o: ObjId| Cause { objects: vec![o], ..Cause::default() };
         let is = |o: ObjId, what: &[_]| self.has_qualities(Entity::Object(o), what, s);
         match (when, e) {
-            (When::Moves { what, from, to, resolving }, Event::Move(m))
-                if !resolving || m.cause == MoveCause::Done =>
+            (When::Moves { what, from, to, resolving, unplayed }, Event::Move(m))
+                if (!resolving || m.cause == MoveCause::Done)
+                    && (!unplayed || m.cause != MoveCause::PlayLand) =>
             {
                 let old = self.obj(m.obj);
                 let fits = |new: &ObjId| {
@@ -691,6 +711,13 @@ impl Game {
                 if by.is_some_and(|p| self.ref_players(who, s).contains(&p)) && is(m.obj, what) {
                     out.push(Cause { player: by, ..object(m.obj) });
                 }
+            }
+            (When::Destroyed { what, by }, Event::Move(m))
+                if m.cause == MoveCause::Destroy
+                    && is(m.obj, what)
+                    && by.as_ref().is_none_or(|r| self.is_caused_by(m, r, s)) =>
+            {
+                out.push(Cause { player: m.caused_by, ..object(m.obj) });
             }
             (When::Countered { what, by }, Event::Counter { obj, by: who, .. })
                 if is(*obj, what)

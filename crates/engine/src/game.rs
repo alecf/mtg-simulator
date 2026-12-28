@@ -628,6 +628,7 @@ impl Game {
             triggered: vec![],
             delayed: vec![],
             returns: vec![],
+            crowned: vec![],
             phased_out: vec![],
             time: None,
             titles: Default::default(),
