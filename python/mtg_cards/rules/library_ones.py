@@ -857,7 +857,7 @@ def only_what_stays(t: Text, m: re.Match[str]) -> list[str]:
     return [
         f"If(cond: Is({ref}, {lasting}), then: [CounterTo(what: {ref}, to: Exile), "
         f'Note(what: Those(Now({ref}), [In(Exile)]), slot: "{slot}"), '
-        f'Rules(rules: [MayPlay(what: Slot("{slot}"), paying: Some([]))], until: Forever)], '
+        f'Rules(rules: [MayPlay(what: Those(Slot("{slot}"), [Not(Type(Land))]), paying: Some([]))], until: Forever)], '
         f"or_else: [Counter({ref})])"
     ]
 

@@ -444,7 +444,7 @@ def one_of_these(t: Text, m: re.Match[str]) -> list[str]:
 
 @more("condition", r"there are five basic land types among lands you control")
 def every_type(t: Text, m: re.Match[str]) -> str:
-    return "Compare(BasicLandTypes(You), Ge, N(5))"
+    return "Compare(BasicLandTypes(All([Type(Land), ControlledBy(You)])), Ge, N(5))"
 
 
 @first_rule(

@@ -3,6 +3,8 @@
 import re
 
 from ..parse import MANA, Refused, Text, listing, more, rule
+from ..ron import Node, read, write
+from ..several import offered
 from .combat_counter import price
 
 THEM = (
@@ -87,11 +89,13 @@ def once_for_each_counter(t: Text, m: re.Match[str]) -> list[str]:
     left = t.new_slot()
     less = f'Remember(slot: "{left}", value: Sum([Stored("{left}"), N(-1)]))'
     again = f'Compare(Stored("{left}"), Ge, N(1))'
-    nobody = 'Note(what: Each([]), slot: "those")'
     found = t.clause(m[3])
-    if not found[0].startswith("ForEach(") or re.search(r'slot: "(?!those"|p")', str(found)):
+    if not found[0].startswith("ForEach("):
         raise Refused(m[0])
-    does = listing([nobody, *found, less])
+    # What was noted for the counter before is forgotten.
+    named = dict.fromkeys(re.findall(r'\bslot: "([^"]+)"', str(found)))
+    nobody = [f'Note(what: Each([]), slot: "{n}")' for n in named if n not in ("p", "they")]
+    does = listing([*nobody, *found, less])
     return [
         f'Remember(slot: "{left}", value: {much})',
         f"If(cond: {again}, then: [Process(does: {does}, again: {again})])",
@@ -106,6 +110,12 @@ def each_unless(t: Text, does: str, cost: list[str]) -> list[str]:
     if re.search(r"\b(?:Players|Opponents|slot|Slot)\b", asks):
         raise Refused("another number for each")
     note = 'Note(what: Each([Slot("those"), Slot("p")]), slot: "those")'
+    paying = read(f'MayPay(who: Slot("they"), cost: {listing(cost)})')
+    assert isinstance(paying, Node)
+    if paid := offered(t, who, paying, "paid"):
+        # What they sacrifice or discard goes at the same time, too.
+        left = f'Those({who}, [Player, Not(Among(Slot("paid")))])'
+        return [*(write(e) for e in paid), f"{verb}(who: {left}, {rest}"]
     return [
         f'ForEach(what: {who}, slot: "p", do: [MayPay(who: Slot("p"), cost: {listing(cost)}, '
         f"or_else: [{note}])])",

@@ -156,7 +156,8 @@ def many_values(t: Text, m: re.Match[str]) -> str:
 )
 def many_land_types(t: Text, m: re.Match[str]) -> str:
     who = "You" if m[2] == "you control" else t.player("that player")
-    return f"Compare(BasicLandTypes({who}), Ge, {number(m[1])})"
+    lands = f"All([Type(Land), ControlledBy({who})])"
+    return f"Compare(BasicLandTypes({lands}), Ge, {number(m[1])})"
 
 
 @more("condition", r"you control a creature with power greater than its base power")
