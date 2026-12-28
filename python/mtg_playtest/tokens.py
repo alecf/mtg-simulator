@@ -77,10 +77,14 @@ def keywords_in(text: str) -> tuple[frozenset[str], bool]:
             more = True
             continue
         for part in re.split(r"[,;] ", line):
-            word = re.split(r" (?=[\dX{]|from\b)|—", part)[0]
+            word = re.split(r" (?=[\dX{]|from\b)|—", part)[0].strip().lower()
+            # Which lands it walks on, and what it was called before, make no other token of it.
+            word = (
+                "umbra armor" if word == "totem armor" else re.sub(r"^\w+walk$", "landwalk", word)
+            )
             # An Aura says what it enchants, which no effect says of its token.
-            if not word.lower().startswith("enchant "):
-                found.add(word.strip().lower())
+            if not word.startswith("enchant "):
+                found.add(word)
     return frozenset(found), more
 
 
@@ -198,7 +202,20 @@ class Table:
             )
 
         # A set has it as it was called then.
-        return min((p for k in [kind, *self._older(kind)] for p in k.prints), key=far)
+        found = min((p for k in [kind, *self._older(kind)] for p in k.prints), key=far)
+        if self.root(found.set) == root:
+            return found
+        # Many token cards don't say that the token has haste, like the Satyr of Theros. Those
+        # of a Secret Lair can be from any year.
+        own = [p for p in self._without_haste(kind) if self.root(p.set) == root != "sld"]
+        return min(own, key=far, default=found)
+
+    def _without_haste(self, kind: Kind) -> list[Print]:
+        if "haste" not in kind.look.keywords:
+            return []
+        look = replace(kind.look, keywords=kind.look.keywords - {"haste"})
+        near = self._by_name.get(named(look.name), [])
+        return [p for k in near if k.look == look and not k.stand_in for p in k.prints]
 
     def _older(self, kind: Kind) -> list[Kind]:
         near = self._by_name.get(named(kind.look.name).removeprefix("phyrexian "), [])
