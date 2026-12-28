@@ -288,7 +288,36 @@ impl Scope {
             | Value::HandSize(r)
             | Value::AsTurnBegan(_, r)
             | Value::CardsIn(_, r)
+            | Value::Stickers { on: r, .. }
+            | Value::StickerLetters { on: r, .. }
+            | Value::StickerPower(r)
+            | Value::StickerToughness(r)
+            | Value::Visited(r)
+            | Value::TimesLed(r)
+            | Value::StationPower(r)
+            | Value::Devotion { who: r, .. }
+            | Value::Party(r)
+            | Value::Descended(r)
+            | Value::Dilemmas(r)
+            | Value::PaidOn(r, _)
+            | Value::SpentOn(r)
+            | Value::Level(r)
+            | Value::FinalChapter(r)
+            | Value::Speed(r)
+            | Value::TimesTempted(r)
+            | Value::DungeonsCompleted(r)
+            | Value::CastBefore(r)
+            | Value::EarlierCasts { of: r, .. }
+            | Value::ColorsSpentOn(r)
+            | Value::DamageTaken(r)
+            | Value::LifeLost(r)
+            | Value::AttackedWith(r)
+            | Value::Activations { who: r, .. }
+            | Value::NumberOf(_, r)
             | Value::Unspent(_, r) => self.about_lost(r),
+            Value::OrMore(v) => self.unknown(v),
+            Value::Product(all) => all.iter().any(|v| self.unknown(v)),
+            Value::If(c, a, b) => self.is_unknown(c) || self.unknown(a) && self.unknown(b),
             Value::Half { of, .. } | Value::Share { of, .. } | Value::Times(_, of) => {
                 self.unknown(of)
             }
@@ -297,6 +326,54 @@ impl Scope {
             Value::Quotient(a, b) => self.unknown(a) || self.unknown(b),
             // It couldn't be worked out before.
             Value::Stored(slot) => !self.numbers.contains_key(slot) && !self.lost.is_empty(),
+            // It isn't there, and that can be counted.
+            Value::Count(_)
+            | Value::UnlockedDoors(_)
+            | Value::DoorNames(_)
+            | Value::DifferentNames(_) => false,
+            // About no target.
+            Value::N(_)
+            | Value::Noted(_)
+            | Value::X
+            | Value::AsCast(_)
+            | Value::UniqueVowels(_)
+            | Value::MostStoredAlike
+            | Value::Rolled(..)
+            | Value::Given
+            | Value::TimesPaid(_)
+            | Value::ModesChosen
+            | Value::StartingLife
+            | Value::CommanderColors
+            | Value::CommanderCasts
+            | Value::PlayersLost
+            | Value::TimesActivated
+            | Value::Targets
+            | Value::GreatestNoted
+            | Value::TriggeringMana(_)
+            | Value::ActivationSymbols(_)
+            | Value::ManaSpent(_)
+            | Value::SpentOnX(_)
+            | Value::PaidWithLife
+            | Value::TimesResolved
+            | Value::Buried
+            | Value::ColorsSpent
+            | Value::TurnNumber
+            | Value::TriggeringAmount
+            | Value::TriggeringMost
+            | Value::LifeOtherwise
+            | Value::HowOften { .. }
+            | Value::HowMany { .. }
+            | Value::HowMuch { .. }
+            | Value::TotalOf { .. }
+            | Value::Divided => false,
+        }
+    }
+    /// Whether what a number depends on can't be told either.
+    fn is_unknown(&self, c: &Condition) -> bool {
+        match c {
+            Condition::Is(r, _) => self.about_lost(r),
+            Condition::Compare(a, _, b) => self.unknown(a) || self.unknown(b),
+            Condition::Not(c) => self.is_unknown(c),
             _ => false,
         }
     }
@@ -318,9 +395,38 @@ impl Scope {
             | Ref::PairedWith(r)
             | Ref::TargetsOf(r)
             | Ref::TiedTo(r)
+            | Ref::Top { of: r, .. }
+            | Ref::Bottom { of: r, .. }
+            | Ref::TopUntil { of: r, .. }
+            | Ref::TopOf(_, r)
+            | Ref::TopCards { of: r, .. }
+            | Ref::Those(r, _)
+            | Ref::WhomAttacked(r)
+            | Ref::ControllerThen { of: r, .. }
             | Ref::Host(r) => self.about_lost(r),
             Ref::Each(v) => v.iter().any(|r| self.about_lost(r)),
-            _ => false,
+            Ref::This
+            | Ref::You
+            | Ref::Opponents
+            | Ref::Team
+            | Ref::Players
+            | Ref::Commanders
+            | Ref::CraftedWith
+            | Ref::All(_)
+            | Ref::Triggering
+            | Ref::Latest { .. }
+            | Ref::PaidWith(_)
+            | Ref::TriggeringPlayer
+            | Ref::TriggeringPlayers
+            | Ref::Defender
+            | Ref::AttackingPlayer
+            | Ref::TriggeringOther
+            | Ref::Past { .. }
+            | Ref::Giver
+            | Ref::Maker(_)
+            | Ref::Known(_)
+            | Ref::Linked(_)
+            | Ref::Slot(_) => false,
         }
     }
     /// This recipient's share of a divided amount.

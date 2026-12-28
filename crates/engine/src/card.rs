@@ -14,7 +14,7 @@ use crate::{
         Subtype, SubtypeKind, Supertype, Supertypes, TimeOfDay, Title,
     },
     view::AbilityId,
-    words::{Word, WordKind},
+    words::{self, Word, WordKind},
 };
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
@@ -6013,234 +6013,10 @@ impl Default for Value {
     }
 }
 
-impl Ref {
-    /// Whether it depends on what the targets are.
-    pub(crate) fn about_targets(&self) -> bool {
-        match self {
-            Ref::Target(_) => true,
-            Ref::Controller(r)
-            | Ref::Owner(r)
-            | Ref::OpponentsOf(r)
-            | Ref::LeftOf(r)
-            | Ref::RightOf(r)
-            | Ref::Toward(_, r)
-            | Ref::ChosenBy(_, r)
-            | Ref::DefenderFor(r)
-            | Ref::Now(r)
-            | Ref::AttachedTo(r)
-            | Ref::Last(r)
-            | Ref::SourceOf(r)
-            | Ref::PairedWith(r)
-            | Ref::TargetsOf(r)
-            | Ref::TiedTo(r)
-            | Ref::TopOf(_, r)
-            | Ref::WhomAttacked(r)
-            | Ref::Host(r) => r.about_targets(),
-            Ref::TopUntil { of, what, count } | Ref::TopCards { of, count, until: what, .. } => {
-                of.about_targets()
-                    || count.about_targets()
-                    || what.iter().any(Filter::about_targets)
-            }
-            Ref::All(f) => f.iter().any(Filter::about_targets),
-            Ref::Top { of, count } | Ref::Bottom { of, count } => {
-                of.about_targets() || count.about_targets()
-            }
-            Ref::Those(r, f) => r.about_targets() || f.iter().any(Filter::about_targets),
-            Ref::Each(v) => v.iter().any(Ref::about_targets),
-            _ => false,
-        }
-    }
-}
-
-impl Value {
-    pub(crate) fn about_targets(&self) -> bool {
-        match self {
-            Value::Count(r)
-            | Value::DifferentNames(r)
-            | Value::UnlockedDoors(r)
-            | Value::DoorNames(r)
-            | Value::Power(r)
-            | Value::Toughness(r)
-            | Value::BasePower(r)
-            | Value::BaseToughness(r)
-            | Value::ManaValue(r)
-            | Value::Life(r)
-            | Value::HandSize(r)
-            | Value::AsTurnBegan(_, r)
-            | Value::CardsIn(_, r)
-            | Value::Counters(_, r)
-            | Value::AllCounters(r)
-            | Value::XOf(r)
-            | Value::Unspent(_, r)
-            | Value::ColorCount(r)
-            | Value::Highest(_, r)
-            | Value::Lowest(_, r)
-            | Value::Different(_, r)
-            | Value::MostOfOneType(r)
-            | Value::MostOfOneName(r)
-            | Value::TurnsTaken(r)
-            | Value::SoFar(r, _)
-            | Value::ManaSymbols(_, r)
-            | Value::TimesMutated(r)
-            | Value::BasicLandTypes(r)
-            | Value::CreatureTypesAmong(r)
-            | Value::PlaneswalkerTypesAmong(r)
-            | Value::CounterKinds(r)
-            | Value::AmountFor(_, r)
-            | Value::DifferentCosts(r)
-            | Value::TotalToxic(r)
-            | Value::Stickers { on: r, .. }
-            | Value::StickerLetters { on: r, .. }
-            | Value::StickerPower(r)
-            | Value::StickerToughness(r)
-            | Value::Visited(r)
-            | Value::CommanderCastsOf(r)
-            | Value::KeywordNumber(_, r)
-            | Value::TimesPaidFor(_, r)
-            | Value::WordsNoted(_, r)
-            | Value::ModesOf(r)
-            | Value::TimesLed(r)
-            | Value::StationPower(r)
-            | Value::Devotion { who: r, .. }
-            | Value::Party(r)
-            | Value::Descended(r)
-            | Value::Dilemmas(r)
-            | Value::TypesAmong(r)
-            | Value::PermanentTypesAmong(r)
-            | Value::PaidOn(r, _)
-            | Value::SpentOn(r)
-            | Value::Level(r)
-            | Value::FinalChapter(r)
-            | Value::Speed(r)
-            | Value::TimesTempted(r)
-            | Value::DungeonsCompleted(r)
-            | Value::CastBefore(r)
-            | Value::ColorsSpentOn(r)
-            | Value::DamageTaken(r)
-            | Value::LifeLost(r)
-            | Value::AttackedWith(r)
-            | Value::Activations { who: r, .. }
-            | Value::NumberOf(_, r)
-            | Value::ColorsAmong(r) => r.about_targets(),
-            Value::OrMore(v) => v.about_targets(),
-            Value::SpentFrom { of, .. } | Value::EarlierCasts { of, .. } => of.about_targets(),
-            Value::Most { of, each } => of.about_targets() || each.about_targets(),
-            Value::Sum(v) | Value::Max(v) | Value::Min(v) => v.iter().any(Value::about_targets),
-            Value::If(c, a, b) => c.about_targets() || a.about_targets() || b.about_targets(),
-            Value::Times(_, v) | Value::Half { of: v, .. } | Value::Share { of: v, .. } => {
-                v.about_targets()
-            }
-            Value::Product(all) => all.iter().any(Value::about_targets),
-            Value::Quotient(a, b) => a.about_targets() || b.about_targets(),
-            _ => false,
-        }
-    }
-}
-
-impl Filter {
-    pub(crate) fn about_targets(&self) -> bool {
-        match self {
-            Filter::ControlledBy(r)
-            | Filter::OwnedBy(r)
-            | Filter::NameOf(r)
-            | Filter::NamedAsSplicedOnto(r)
-            | Filter::OtherNameThan(r)
-            | Filter::Among(r)
-            | Filter::CouldTarget(r)
-            | Filter::CouldEnchant(r)
-            | Filter::Above { of: r, .. }
-            | Filter::BelongsTo(r)
-            | Filter::SharesColor(r)
-            | Filter::SharesCardType(r)
-            | Filter::SharesPermanentType(r)
-            | Filter::SharesCreatureType(r)
-            | Filter::SharesLandType(r)
-            | Filter::WasCast(r)
-            | Filter::HurtBy(r)
-            | Filter::VotedLike(r)
-            | Filter::VotedUnlike(r)
-            | Filter::ProtectedBy(r)
-            | Filter::AttackedLastCombat(r)
-            | Filter::BandedWith(r)
-            | Filter::AttackingWhom(r)
-            | Filter::AttackingSideOf(r)
-            | Filter::BlockingWhat(r)
-            | Filter::BlockedByWhat(r)
-            | Filter::AttackedWhom(r)
-            | Filter::ExiledBy(r)
-            | Filter::AttackedBy(r)
-            | Filter::AttackedLastTurn(r)
-            | Filter::TappedFor(_, r)
-            | Filter::HostFor(r)
-            | Filter::HostForAll(r)
-            | Filter::MadeFor(r)
-            | Filter::OlderThan(r) => r.about_targets(),
-            Filter::Power(_, v)
-            | Filter::Toughness(_, v)
-            | Filter::PowerAndToughness(_, v)
-            | Filter::BasePower(_, v)
-            | Filter::BaseToughness(_, v)
-            | Filter::Life(_, v)
-            | Filter::LostLife(_, v)
-            | Filter::HasCards(_, _, v)
-            | Filter::CounterCount(_, _, v)
-            | Filter::ColorCount(_, v)
-            | Filter::ChoseNumber(_, _, v)
-            | Filter::WordsInName(_, v)
-            | Filter::LitUp(v)
-            | Filter::ManaValue(_, v) => v.about_targets(),
-            Filter::Controls(f, _, v) => f.iter().any(Filter::about_targets) || v.about_targets(),
-            Filter::Where(c) => c.about_targets(),
-            Filter::Not(f) => f.about_targets(),
-            Filter::OneOf(v)
-            | Filter::AllOf(v)
-            | Filter::Targets(v)
-            | Filter::TargetsOnly(v)
-            | Filter::SourceIs(v)
-            | Filter::Topmost(v)
-            | Filter::Printed(v)
-            | Filter::Copiable(v)
-            | Filter::Bracketed(v)
-            | Filter::AttachedTo(v) => v.iter().any(Filter::about_targets),
-            _ => false,
-        }
-    }
-}
-
-impl Condition {
-    pub(crate) fn about_targets(&self) -> bool {
-        match self {
-            Condition::Compare(a, _, b) => a.about_targets() || b.about_targets(),
-            Condition::Is(r, f) => r.about_targets() || f.iter().any(Filter::about_targets),
-            Condition::Exists(f) | Condition::HasHit(f) => f.iter().any(Filter::about_targets),
-            Condition::Not(c) => c.about_targets(),
-            Condition::CanSearchTheirs(r)
-            | Condition::WasCast(r)
-            | Condition::TurnOf(r)
-            | Condition::Completed(r, _)
-            | Condition::Discarded(r)
-            | Condition::IsResolving(r)
-            | Condition::SorceryTime(r)
-            | Condition::HasDone(r, _)
-            | Condition::HasActivated(r, _)
-            | Condition::Ignores(r)
-            | Condition::Held(r, _) => r.about_targets(),
-            Condition::AllOf(v) | Condition::AnyOf(v) => v.iter().any(Condition::about_targets),
-            _ => false,
-        }
-    }
-}
-
 impl Target {
     /// Whether what is legal depends on the targets chosen before.
     pub(crate) fn depends(&self) -> bool {
-        self.what.iter().chain(&self.as_chosen).any(Filter::about_targets)
-            || self.min.about_targets()
-            || self.max.about_targets()
-            || self.together.iter().any(|t| match t {
-                Together::Total(_, _, v) => v.about_targets(),
-                _ => false,
-            })
+        words::about_targets(self)
     }
 }
 
@@ -6300,6 +6076,7 @@ impl Ref {
             Ref::Top { .. } | Ref::Bottom { .. } | Ref::TopUntil { .. } | Ref::TopCards { .. } => {
                 true
             }
+            Ref::TopOf(zone, _) => *zone == Zone::Library,
             Ref::All(what) => what.contains(&Filter::In(Zone::Library)),
             Ref::Each(v) => v.iter().any(Ref::is_in_library),
             Ref::Now(r) | Ref::Those(r, _) => r.is_in_library(),
