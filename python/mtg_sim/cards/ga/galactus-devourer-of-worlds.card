@@ -1,0 +1,25 @@
+// Galactus, Devourer of Worlds | 10f10771
+(name: "Galactus, Devourer of Worlds", mana_cost: "{10}", supertypes: [Legendary], types: [Creature], subtypes: ["Elder", "Alien"], power: 12, toughness: 12, abilities: [Keyword(Flying), Keyword(Trample), Keyword(Indestructible), Triggered(when: Moves(what: [This], to: Battlefield), body: (targets: [(what: [])], effects: [Move(what: Target(0), to: Exile)])), Must(what: Attack(what: [This], whom: All([Opponent, Life(Eq, Most(of: Opponents, each: Life(Slot("it"))))])), only_if: Not(Exists([Type(Creature), ControlledBy(You), Named("Silver Surfer, Galactus's Herald")])))])
+
+- it has to attack
+me: Galactus, Devourer of Worlds
+to my main2
+= opp life 8
+
+- not a planeswalker
+me: Galactus, Devourer of Worlds
+opp: Liliana of the Veil
+to my main2
+= opp life 8
+= Liliana of the Veil loyalty 3
+
+- unless the Herald is there
+me: Galactus, Devourer of Worlds; Silver Surfer, Galactus's Herald
+to my main2
+= opp life 20
+
+- theirs doesn't count
+me: Galactus, Devourer of Worlds
+opp: Silver Surfer, Galactus's Herald
+to my main2
+= opp life 8
