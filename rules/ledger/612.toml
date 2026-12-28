@@ -75,6 +75,7 @@ hash = "4e39efc93edd"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/card.rs::itself",
   "crates/engine/src/layers.rs::set_text",
   "crates/engine/src/layers.rs::texts_of",
@@ -82,6 +83,7 @@ code = [
   "crates/engine/src/view.rs::new",
 ]
 tests = [
+  "crates/cards/tests/rules/most_played_two.rs::words_that_changed_places",
   "crates/cards/tests/rules/text.rs::exchange_of_words",
   "crates/cards/tests/rules/text.rs::exchanging_with_a_land",
 ]

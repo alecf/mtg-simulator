@@ -514,7 +514,7 @@ LINES: dict[str, list[str]] = {
     "{T}: For as long as ~ remains tapped, gain control of target creature of an opponent's choice they control.": [
         activated(
             "Tap",
-            [lasting("Target(0)", "Control(You)", until="While(Is(This, [Tapped]))")],
+            [lasting("Target(0)", "Control(You)", until="While(Exists([This, Tapped]))")],
             f'(what: [{CREATURE}, ControlledBy(Slot("they"))], by: Slot("they"))',
             'opponent: "they", ',
         )
