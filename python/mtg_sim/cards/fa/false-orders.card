@@ -1,6 +1,6 @@
 // False Orders | 1d0c61e9
 // untested: after blocks, which a play here has no lines for: test_rules_engine4_2
-(name: "False Orders", mana_cost: "{R}", types: [Instant], abilities: [CastOnlyIf(During(DeclareBlockers)), Spell(targets: [(what: [Type(Creature), ControlledBy(All([Defending]))])], effects: [Unblock(Target(0)), May(then: [Choose(from: [Type(Creature), Attacking], slot: "whom"), Join(what: Target(0), combat: Blocking(what: Slot("whom")))])])])
+(name: "False Orders", mana_cost: "{R}", types: [Instant], abilities: [CastOnlyIf(During(DeclareBlockers)), Spell(targets: [(what: [Type(Creature), ControlledBy(All([Defending]))])], effects: [Unblock(Target(0)), May(then: [Choose(from: [Type(Creature), AttackingSideOf(Target(0))], slot: "whom"), Join(what: Target(0), combat: Blocking(what: Slot("whom")))])])])
 
 - not before blocks
 me: Hill Giant

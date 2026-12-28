@@ -567,18 +567,12 @@ impl Game {
             let mut either = vec![];
             let known = w.cost.iter_mut().all(|c| match c {
                 Cost::ManaCostOf { of: Ref::This, less, any_type } => {
-                    match &self.chars(card).mana_cost {
-                        Some(m) => {
-                            let mut m = m.clone();
-                            take_generic(&mut m, *less);
-                            if *any_type {
-                                either.extend(of_any_type(&mut m));
-                            }
-                            *c = Cost::Mana(m);
-                            true
-                        }
-                        None => false,
+                    let Some(mut m) = self.own_mana(card, *less) else { return false };
+                    if *any_type {
+                        either.extend(of_any_type(&mut m));
                     }
+                    *c = Cost::Mana(m);
+                    true
                 }
                 // "Where X is that spell's mana value". [CR 118.9]
                 Cost::Generic(n) => {
@@ -597,6 +591,12 @@ impl Game {
             known
         });
         out
+    }
+    /// The mana cost of what is being cast. The X in it is the one that will be chosen. [CR 107.3a]
+    fn own_mana(&self, card: ObjId, less: u32) -> Option<ManaCost> {
+        let mut m = self.chars(card).mana_cost.clone()?;
+        take_generic(&mut m, less);
+        Some(m)
     }
     /// With these modes. [CR 118.8, 118.9d, 700.2h]
     fn additional_costs(&self, card: ObjId, modes: &[usize], s: &Scope) -> Vec<Cost> {
@@ -2391,6 +2391,15 @@ impl Game {
             .filter_map(|(i, a)| match a {
                 Ability::OptionalCost { name, cost, repeat } => {
                     let name = paid_as(name, self.chars(obj).ability_id(i).link);
+                    // "The replicate cost is equal to its mana cost." Without one, it can't be
+                    // paid. [CR 118.6, 702.56a]
+                    let cost = cost.iter().map(|c| match c {
+                        Cost::ManaCostOf { of: Ref::This, less, .. } => {
+                            self.own_mana(obj, *less).map(Cost::Mana)
+                        }
+                        _ => Some(c.clone()),
+                    });
+                    let cost: Vec<_> = cost.collect::<Option<_>>()?;
                     let mut all = [&f.cost[..], &more[..]].concat();
                     if owed.as_ref().is_none_or(|(owed, _)| *owed != name) {
                         all.extend(cost.clone());
@@ -2399,7 +2408,7 @@ impl Game {
                     let able = (*repeat || !f.announced.paid.contains_key(&name))
                         && self.targets_exist_for(f, obj, &all, &assumed)
                         && self.could_pay(p, &all, &assumed);
-                    able.then(|| (i, name, cost.clone()))
+                    able.then_some((i, name, cost))
                 }
                 _ => None,
             })
