@@ -372,7 +372,7 @@ LINES: dict[str, list[str]] = {
         triggered(
             f"Damage(source: [{HOST}], to: [Player], combat: true)",
             [
-                f"MayPay(must: true, cost: [Sacrifice(what: [{HOST}])], then: ["
+                f"MayPay(must: true, cost: [Sacrifice(what: [Among(Triggering)])], then: ["
                 f'Choose(from: [{CREATURE}, {MINE}, HostFor(This)], slot: "host"), '
                 + when(
                     'Compare(Count(Slot("host")), Ge, N(1))',
