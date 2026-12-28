@@ -1035,9 +1035,10 @@ def activates_any(t: Text, who: str, m: re.Match[str]) -> str:
     if re.search(r"\b(?:card|source|that targets|activation)\b", m[1]):
         raise Refused(m[0])
     s = subject(t, m[1].removesuffix(" they control"))
-    # That it is theirs is what allows them to activate it, but for what anybody may.
+    # That it is theirs is what allows them to activate it, but for what anybody may. What the event
+    # is about isn't known yet while a trigger event is compared, so this is asked after it.
     if m[1].endswith(" they control"):
-        s.what.append("ControlledBy(TriggeringPlayer)")
+        t.provided.append("Is(Triggering, [ControlledBy(TriggeringPlayer)])")
     t.it = None
     return f"Activates(who: {who}, what: {listing(['In(Battlefield)', *s.what])}, mana: true)"
 
