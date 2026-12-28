@@ -58,6 +58,17 @@ const CARDS: &str = r#"[
     Activated(cost: [], body: (effects: [GainLife(who: You, amount: N(1))]))]),
   (name: "Tyrant", types: [Creature], power: 2, toughness: 4, abilities: [
     Static(what: [This], does: [GainNonmana(All([Type(Land), ControlledBy(Opponents)]))])]),
+  (name: "Ydwen Efreet", mana_cost: "{R}{R}{R}", types: [Creature], subtypes: ["Efreet"], power:
+    3, toughness: 6, abilities: [Triggered(when: Blocks(what: [This]), body: (effects:
+    [FlipCoin(slot: "won"), If(cond: Compare(Stored("won"), Lt, N(1)), then: [Unblock(This),
+    Rules(rules: [Cant(what: Block(what: [Among(This)]))])])]))]),
+  (name: "Risky Move", mana_cost: "{3}{R}{R}{R}", types: [Enchantment], abilities:
+    [Triggered(when: Step(step: Upkeep, whose: Players), body: (effects: [Lasting(what: This, does:
+    [Control(TriggeringPlayer)], until: Forever)])), Triggered(when: GainsControl(who: You, what:
+    [This]), body: (effects: [Choose(from: [Type(Creature), ControlledBy(You)], slot: "it"),
+    Choose(from: [Opponent], slot: "whom"), FlipCoin(slot: "won"), If(cond: Compare(Stored("won"),
+    Lt, N(1)), then: [Lasting(what: Slot("it"), does: [Control(Slot("whom"))], until:
+    Forever)])]))]),
 ]"#;
 
 fn scene() -> Scenario {
@@ -235,4 +246,32 @@ fn all_activated_abilities_but_mana_abilities() {
     assert_eq!(s.game.chars(tyrant).abilities.len(), 2);
     s.activate("Tyrant").resolve();
     assert_eq!(s.life(A), 21);
+}
+
+// If the flip is lost, what it blocked is unblocked, and it can't block again. [CR 705.2, 509.1h]
+#[test]
+fn a_coin_for_a_blocker() {
+    for (won, life, there) in [(true, 20, 1), (false, 18, 2)] {
+        let s = scene().battlefield(A, "Bear").battlefield(B, "Ydwen Efreet").hand(A, "Pull");
+        let mut s = s.start(A, BeginCombat);
+        s.coins(&[won]);
+        s.attack(&["Bear"]).block(&[("Ydwen Efreet", "Bear")]).to(EndCombat);
+        let left = s.names(A, Zone::Battlefield).len() + s.names(B, Zone::Battlefield).len();
+        assert_eq!((s.life(B), left), (life, there), "{won}");
+    }
+}
+
+// Whoever has it from another player chooses, and loses the creature with the flip. [CR 705.2]
+#[test]
+fn a_coin_for_a_creature() {
+    for won in [true, false] {
+        let s = scene().battlefield(A, "Risky Move").battlefield(B, "Bear; Elf").library(B, "Bear");
+        let mut s = s.start(A, PrecombatMain);
+        s.coins(&[won]);
+        s.to_turn(B, Upkeep);
+        ask(&mut s).select(&["Bear"]);
+        ask(&mut s).select(&["C"]);
+        assert_eq!(s.names(C, Zone::Battlefield).len(), usize::from(!won));
+        assert!(s.names(B, Zone::Battlefield).contains(&"Risky Move".to_string()));
+    }
 }
