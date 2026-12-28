@@ -139,11 +139,11 @@ def test_critical_hit() -> None:
     assert seen == {True, False}
 
 
-@pytest.mark.parametrize("tops", [("Opt", "Shock", "Hill Giant"), ("Opt", "Hill Giant", "Gray Ogre")])
+@pytest.mark.parametrize("tops", [("Opt", "Shock", "Hill Giant"), ("Opt", *["Hill Giant"] * 2)])
 def test_psychic_battle(tops: tuple[str, str, str]) -> None:
     """Whoever reveals the best card may choose, also when neither has anything to do with it."""
     t = Three("", board=("", "Psychic Battle", ""), hand=("Lava Spike", "", ""), library=tops)
-    if tops[2] == "Hill Giant":
+    if tops[1] == "Shock":
         t.act("me", "cast", "Lava Spike", "left", "yes", "me")
         assert t.life() == [17, 20, 20]
     else:
