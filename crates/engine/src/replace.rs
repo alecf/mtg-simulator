@@ -13,7 +13,7 @@ use crate::{
     eval::Scope,
     event::{DestroyedBy, Entry, Event, EventsFrame, Joins, Move, MoveCause, simple_move},
     frame::Frame,
-    kinds::Has,
+    kinds::{Has, Kinds},
     layers::Lasts,
     limits::Working,
     resolve::Run,
@@ -357,7 +357,10 @@ impl Game {
         self.has_shield(|w| matches!(w, Would::Find { .. }))
     }
     pub(crate) fn may_change_mana(&self) -> bool {
-        self.has_shield(|w| matches!(w, Would::Mana { .. }))
+        // What players have isn't among the kinds, nor is what effects have said for a time.
+        let some = Kinds::CHANGES_MANA.and(Kinds::these(&[Has::PlayersHave]));
+        (self.kinds_at_work().meets(some) || self.lasting.iter().any(|e| !e.rules.is_empty()))
+            && self.has_shield(|w| matches!(w, Would::Mana { .. }))
     }
     /// Whether this is what something that has yet to enter the battlefield will be.
     fn is_entering(&self, o: ObjId) -> bool {

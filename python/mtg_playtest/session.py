@@ -556,25 +556,12 @@ class Session:
 
     @staticmethod
     def _everything(d: Json, picks: list[int]) -> str:
-        def wish(pick: Json) -> int:
-            kind, value = variant(pick)
-            return 0 if kind != "Attack" else 2 if "Player" in value[1] else 1
-
-        chosen = list(picks)
-        while "Done" not in (step := json.loads(_native.next_picks(json.dumps(d), chosen))):
-            wishes = [wish(p) for p in step["Pick"]]
-            chosen.append(wishes.index(max(wishes)))
-        return json.dumps(step["Done"])
+        return json.dumps(json.loads(_native.attacks(json.dumps(d), picks))["Done"])
 
     @staticmethod
     def _attacks(d: Json, wish: list[Json]) -> list[Json]:
         """What comes nearest to these attacks and no others: some may be impossible, or needed."""
-        picks: list[int] = []
-        while "Done" not in (step := json.loads(_native.next_picks(json.dumps(d), picks))):
-            options = [variant(p) for p in step["Pick"]]
-            wanted = (i for i, (kind, v) in enumerate(options) if kind == "Attack" and v in wish)
-            left_out = (i for i, (kind, _) in enumerate(options) if kind == "Skip")
-            picks.append(next(wanted, next(left_out, 0)))
+        step = json.loads(_native.attacks(json.dumps(d), [], json.dumps(wish)))
         attacks: list[Json] = step["Done"]["Attack"]
         return attacks
 
@@ -597,10 +584,10 @@ class Session:
 
     def _picked(self, d: Json) -> list[Json]:
         """What has been picked so far for the answer to this question, except what is left out."""
-        out = []
-        for n, i in enumerate(self._picks):
-            step = json.loads(_native.next_picks(json.dumps(d), self._picks[:n]))
-            kind, v = variant(step["Pick"][i])
+        out: list[Json] = []
+        if not self._picks:
+            return out
+        for kind, v in map(variant, json.loads(_native.picked(json.dumps(d), self._picks))):
             if kind in ("Take", "Attack"):
                 e = v if kind == "Take" else {"Object": v[0]}
                 out.append({"kind": "attack" if kind == "Attack" else "take", "what": e})
