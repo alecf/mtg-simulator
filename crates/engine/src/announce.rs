@@ -10,7 +10,7 @@ use crate::{
     },
     decision::{Answer, Choice, Decision, Form, Kind, Reason},
     eval::{Paying, Producers, Scope},
-    event::{Event, Move, MoveCause, simple_move},
+    event::{Event, Move, MoveCause, paid_with},
     face_down::{MORPH, as_cast},
     frame::Frame,
     keywords,
@@ -270,6 +270,8 @@ pub(crate) enum Need {
     Type(ManaType),
     /// This type is asked for, but any mana will do.
     Like(ManaType),
+    /// This type is asked for, but colorless mana will do.
+    OrColorless(ManaType),
     Snow,
     /// Generic mana in a waterbend cost. [CR 701.67b]
     Water,
@@ -282,6 +284,7 @@ impl Need {
     pub(crate) fn met_by(self, m: &Mana) -> bool {
         match self {
             Need::Type(t) => m.kind == t,
+            Need::OrColorless(t) => m.kind == t || m.kind == ManaType::Colorless,
             Need::Snow => m.snow,
             Need::Like(_) => true,
             Need::Water | Need::Any => !m.is_picky(),
@@ -308,7 +311,7 @@ impl Helper {
         match need {
             Need::Any => self.any,
             Need::Water => self.any || self.water,
-            Need::Type(t) | Need::Like(t) => self.colors.iter().any(|c| t == (*c).into()),
+            Need::Type(t) | Need::Like(t) | Need::OrColorless(t) => self.colors.iter().any(|c| t == (*c).into()),
             Need::Snow | Need::Nothing => false,
         }
     }
@@ -507,6 +510,11 @@ impl Game {
                 Cost::Generic(n) => {
                     let n = self.count(n, scope) as u32;
                     *c = Cost::Mana(ManaCost(vec![ManaSymbol::Generic(n)]));
+                    true
+                }
+                Cost::WaterbendX(n) => {
+                    let n = self.count(n, scope) as u32;
+                    *c = Cost::Waterbend(ManaCost(vec![ManaSymbol::Generic(n)]));
                     true
                 }
                 _ => true,
@@ -904,7 +912,7 @@ impl Game {
     fn activation_cost<'a>(&self, a: &'a Activated, s: &Scope) -> Option<Cow<'a, [Cost]>> {
         if a.cost
             .iter()
-            .any(|c| matches!(c, Cost::ManaCostOf { .. } | Cost::Generic(_) | Cost::Repeat(..)))
+            .any(|c| matches!(c, Cost::ManaCostOf { .. } | Cost::Generic(_) | Cost::WaterbendX(_) | Cost::Repeat(..)))
         {
             return self.concrete(&a.cost, s).map(Cow::Owned);
         }
@@ -1436,6 +1444,8 @@ impl Game {
                 }
                 let cards: Vec<_> = f.spliced.iter().map(|(card, _)| *card).collect();
                 f.announced.spliced = self.texts_of(&cards).concat();
+                let names = cards.iter().flat_map(|c| self.chars(*c).names());
+                f.announced.spliced_names = names.map(Into::into).collect();
                 f.stage = Stage::Spliced;
                 let known = f.announced_so_far(obj);
                 self.frames.push(Frame::Announce(f));
@@ -2184,6 +2194,10 @@ impl Game {
             if let Cost::Generic(n) = c {
                 let n = self.count(n, s) as u32;
                 return Some(Cost::Mana(ManaCost(vec![ManaSymbol::Generic(n)])));
+            }
+            if let Cost::WaterbendX(n) = c {
+                let n = self.count(n, s) as u32;
+                return Some(Cost::Waterbend(ManaCost(vec![ManaSymbol::Generic(n)])));
             }
             let Cost::ManaCostOf { of, less } = c else { return Some(c.clone()) };
             let of = *self.ref_objects(of, s).first()?;
@@ -2951,6 +2965,7 @@ impl Game {
                     | Cost::Waterbend(_)
                     | Cost::ManaCostOf { .. }
                     | Cost::Generic(_)
+                    | Cost::WaterbendX(_)
                     | Cost::Repeat(..)
                     | Cost::Given => {
                         unreachable!("split off")
@@ -3238,7 +3253,7 @@ impl Game {
                             f.receipt.slots.entry(slot.clone()).or_default().extend(used);
                         }
                         let to = |z, cause| {
-                            chosen.iter().map(|o| simple_move(*o, z, cause)).collect::<Vec<_>>()
+                            chosen.iter().map(|o| paid_with(*o, z, cause)).collect::<Vec<_>>()
                         };
                         let act = pick.act;
                         let mut events = match cost {
@@ -3515,7 +3530,11 @@ impl Game {
                 let n = self.count(n, s) as u32;
                 n <= self.draws_left(p)
             }
-            Cost::ManaCostOf { .. } | Cost::Generic(_) | Cost::Repeat(..) | Cost::Given => false, // It should have been made concrete.
+            Cost::ManaCostOf { .. }
+            | Cost::Generic(_)
+            | Cost::WaterbendX(_)
+            | Cost::Repeat(..)
+            | Cost::Given => false, // It should have been made concrete.
             // [CR 107.5, 107.6, 118.3]
             Cost::Tap => source().is_some_and(|o| !o.tapped && self.may_tap_or_untap(o.id)),
             Cost::Untap => source().is_some_and(|o| o.tapped && self.may_tap_or_untap(o.id)),
@@ -3789,7 +3808,7 @@ impl Game {
                 Coin::Mana(m) => mana.push(m),
                 Coin::Help(h) => {
                     events.push(if h.exile {
-                        simple_move(h.obj, Zone::Exile, MoveCause::Effect)
+                        paid_with(h.obj, Zone::Exile, MoveCause::Effect)
                     } else {
                         Event::Tap { obj: h.obj, by: Some(f.player) }
                     });
@@ -4461,7 +4480,7 @@ pub(crate) fn uses_x(c: &Cost) -> bool {
     }
     match c {
         Cost::Mana(m) | Cost::Waterbend(m) => m.0.contains(&ManaSymbol::X),
-        Cost::ManaCostOf { .. } | Cost::Generic(_) | Cost::AddMana(_) | Cost::Given => false,
+        Cost::ManaCostOf { .. } | Cost::Generic(_) | Cost::WaterbendX(_) | Cost::AddMana(_) | Cost::Given => false,
         Cost::Repeat(n, all) => x(n) || all.iter().any(uses_x),
         Cost::Life(v) | Cost::Energy(v) | Cost::Loyalty(v) | Cost::Mill(v) | Cost::Draw(v) => x(v),
         Cost::OneOf(v) => v.iter().flatten().any(uses_x),
@@ -4533,7 +4552,7 @@ fn chosen_early(cost: &[Cost], i: usize, with: &[ObjId], s: &Scope) -> (Vec<Cost
 /// Whether mana is one way to pay it, or a part of one.
 pub(crate) fn has_mana(c: &Cost) -> bool {
     match c {
-        Cost::Mana(_) | Cost::Waterbend(_) => true,
+        Cost::Mana(_) | Cost::Waterbend(_) | Cost::WaterbendX(_) => true,
         Cost::OneOf(ways) => ways.iter().flatten().any(has_mana),
         _ => false,
     }

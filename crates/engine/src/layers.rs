@@ -142,6 +142,8 @@ pub enum Lasts {
     DuringTurnOf(PlayerId, u32),
     /// Only in the phase with this number of this turn.
     DuringPhase(u32),
+    /// In the next combat phase of this player: it becomes the one above as that begins.
+    DuringCombatOf(PlayerId),
     /// [CR 611.2b]
     While(Box<Condition>),
     /// Until another player than this one controls it. [CR 701.54a]
@@ -939,6 +941,7 @@ impl Game {
                 self.turn.number > after && self.active_players().contains(&p)
             }
             Lasts::DuringPhase(n) => self.turn.phase == n,
+            Lasts::DuringCombatOf(_) => false,
             _ => true,
         }
     }
@@ -976,6 +979,7 @@ impl Game {
                 let next = self.turn.queue.iter().find(|s| s.phase != self.turn.phase);
                 next.map(|s| Lasts::DuringPhase(s.phase))
             }
+            Until::DuringNextCombat(r) => who(r).map(Lasts::DuringCombatOf),
             Until::DuringNextTurn(r) => who(r).map(|p| Lasts::DuringTurnOf(p, self.turn.number)),
             Until::While(c) => self.holds(c, s).then(|| Lasts::While(Box::new(c.clone()))),
             Until::TakenFrom(r) => who(r).map(Lasts::TakenFrom),
@@ -1120,6 +1124,12 @@ impl Game {
             e.scope.slots.insert(IT.into(), vec![spell.into()]);
             e.does = e.does.iter().map(|m| self.settle(m, &e.scope, spell)).collect();
             e.timestamp = self.clock;
+            // Only this one can be cast for that, and no other later on.
+            for a in &mut e.rules {
+                if let Ability::MayPayFor { what, .. } = a {
+                    what.push(Filter::Among(Ref::Slot(IT.into())));
+                }
+            }
             (e.on, e.next) = (vec![spell], None);
             self.lasting[i] = e;
         }
@@ -1384,6 +1394,10 @@ impl Game {
                 // What an object gives itself is as good as printed on it. [CR 607.1a]
                 let own = e.scope.source == id && e.scope.this.is_some();
                 let mut from = AbilityId::given(at, (i * 100) as u16, e.scope.source);
+                // [CR 113.2c]
+                if let Key::Static(_, which) = e.key {
+                    from = which.gives(from);
+                }
                 if own {
                     from.link = e.scope.given;
                 }

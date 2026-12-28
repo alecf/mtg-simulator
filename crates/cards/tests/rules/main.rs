@@ -114,6 +114,7 @@ mod unnoticed;
 mod upheaval;
 mod x;
 mod zones;
+mod by_whom;
 
 /// The examples in the documentation are the fixture cards of the same names.
 #[test]

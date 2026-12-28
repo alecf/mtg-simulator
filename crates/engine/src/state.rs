@@ -256,6 +256,9 @@ pub struct Announced {
     /// The text that has been spliced onto it. [CR 702.47c]
     #[serde(default)]
     pub spliced: Vec<Ability>,
+    /// The names of the cards that it is from.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub spliced_names: Vec<Arc<str>>,
     /// Phyrexian mana symbols in its cost that life was paid for. [CR 107.4f]
     #[serde(default)]
     pub for_life: u32,
@@ -487,6 +490,9 @@ pub struct Object {
     /// Mana of any type can be spent to cast it, because of what lets it be cast. [CR 609.4b]
     #[serde(default, skip_serializing_if = "crate::card::is_false")]
     pub(crate) any_mana: bool,
+    /// The same for colorless mana as though it were of any color.
+    #[serde(default, skip_serializing_if = "crate::card::is_false")]
+    pub(crate) colorless_as_any: bool,
     /// A source with deathtouch has dealt damage to it since the last check of
     /// state-based actions. [CR 702.2b]
     pub(crate) touched: bool,
@@ -636,6 +642,7 @@ impl Object {
             damage: 0,
             harmed: false,
             any_mana: false,
+            colorless_as_any: false,
             touched: false,
             counters: Counters::new(),
             stamps: vec![],
@@ -1241,6 +1248,11 @@ pub struct Turn {
 }
 
 impl Turn {
+    /// How much there is in combat: attackers, what they attack, and blockers.
+    pub(crate) fn fighting(&self) -> usize {
+        let each = |a: &Attacker| 1 + a.blockers.len() + usize::from(a.target.is_some());
+        self.attackers.iter().map(each).sum::<usize>() + self.blockers.len()
+    }
     /// Before the first turn, which this player will have.
     pub(crate) fn before(player: PlayerId) -> Turn {
         Turn {
