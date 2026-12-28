@@ -4,6 +4,21 @@
 use crate::state::*;
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 
+/// The largest number there is. What is larger becomes this, rather than to begin again below zero.
+const MOST: u32 = i32::MAX as u32;
+
+/// Adding up numbers that can be huge.
+pub(crate) trait Capped: Iterator<Item = i32> + Sized {
+    fn capped_sum(self) -> i32 {
+        self.fold(0, i32::saturating_add)
+    }
+}
+impl<I: Iterator<Item = i32>> Capped for I {}
+
+pub(crate) fn add_capped(to: &mut u32, n: u32) {
+    *to = to.saturating_add(n).min(MOST);
+}
+
 /// Something was to be done more times than there is room for.
 #[derive(Default, Debug)]
 pub(crate) struct TooMuch(AtomicBool);

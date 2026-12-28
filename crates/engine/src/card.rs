@@ -306,6 +306,20 @@ pub enum Ability {
         #[serde(default, skip_serializing_if = "is_false")]
         once: bool,
     },
+    /// "If you would roll one or more [six]-sided dice, instead roll them and you may exchange one
+    /// result with this creature's base power or base toughness." [CR 706.2, 701.12g]
+    ExchangesRoll {
+        sides: u32,
+    },
+    /// "If you would roll one or more planar dice, instead roll that many planar dice plus one and
+    /// ignore one." [CR 901.3a, 706.6]
+    ExtraPlanarDie,
+    /// "Attacking doesn't cause [what] to tap [if ...]." [CR 508.1f]
+    AttacksUntapped {
+        what: Vec<Filter>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        only_if: Option<Condition>,
+    },
     /// "[what] can't block [whom] unless their controller pays [cost]."
     /// [CR 509.1c, 509.1d]
     BlockCost {
@@ -533,6 +547,9 @@ pub enum Ability {
         #[serde(default)]
         may: bool,
     },
+    /// "You choose how each player votes." Whether somebody votes an additional time is still up to
+    /// them. Of several of these, the one from the latest effect counts. [CR 701.38a, 613.7]
+    ChoosesVotes,
     /// "You may spend mana as though it were mana of any color to [of]", or of any type
     /// unless `colors_only`. For anything if `of` is absent. [CR 609.4b]
     AnyMana {
@@ -586,6 +603,10 @@ pub enum Ability {
         /// Together with `any_mana`: "as though it were mana of any color".
         #[serde(default, skip_serializing_if = "is_false")]
         colors_only: bool,
+        /// "And you may spend mana from snow sources as though it were mana of any color to cast
+        /// those spells." [CR 609.4b, 107.4h]
+        #[serde(default, skip_serializing_if = "is_false")]
+        snow_as_any: bool,
         /// "Once during each of your turns".
         #[serde(default, skip_serializing_if = "is_false")]
         once: bool,
@@ -651,8 +672,18 @@ pub enum Ability {
         #[serde(default, skip_serializing_if = "is_false")]
         blocks: bool,
     },
+    /// "Instead of declaring blockers, each defending player divides any number of creatures they
+    /// control into a number of piles equal to the number of attacking creatures. Assign each pile to
+    /// a different one of those at random. Each creature in a pile that can block that creature does
+    /// so." [CR 509.1]
+    BlocksInPiles,
     /// "Spend only [black] mana on X", for this spell or the abilities of this. [CR 107.3a, 601.2h]
     XOnly(ManaType),
+    /// "Spend only black and/or red mana on X": of any of these types. [CR 107.3a]
+    XOnlyAmong(Vec<ManaType>),
+    /// "Spend only colored mana on X. No more than one mana of each color may be spent this way."
+    /// [CR 107.3a]
+    XOneOfEach,
     /// "Spend only mana produced by [creatures] to cast this spell": what produced it is like this,
     /// or was when it was last there. [CR 106.3, 601.2h]
     OnlyManaFrom(Vec<Filter>),
@@ -730,6 +761,16 @@ pub enum Ability {
     BlankIsChaos,
     /// "You are the starting player." [CR 103.1c]
     StartingPlayer,
+    /// "Your starting deck can't have [these]": while there are any in it, this can't be put into
+    /// the command zone. [CR 905.4]
+    DeckWithout(Vec<Filter>),
+    /// "Your starting hand size is [five]." [CR 103.5]
+    StartingHand(u32),
+    /// "Before drawing your opening hand, [do this]." [CR 103.5]
+    BeforeHand(Arc<Body>),
+    /// "Draw an additional hand of [seven] cards as the game begins. Before taking mulligans,
+    /// shuffle all but one of your hands into your library." [CR 103.5]
+    ExtraHand(u32),
     /// "Hidden agenda", or "double agenda". What is chosen is `Chosen("name")`, and for the second one
     /// `Chosen("other name")`. [CR 702.106]
     HiddenAgenda {
@@ -745,6 +786,9 @@ pub enum Ability {
         /// "At least [twenty] cards more than the minimum deck size". [CR 100.2a, 100.2b, 903.5a]
         #[serde(default, skip_serializing_if = "is_zero")]
         larger: u32,
+        /// "Each [each] card has a different name", "shares a card type".
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        together: Vec<Together>,
     },
     /// "Before you shuffle your deck to start the game, you may reveal this card from your deck and
     /// exile" so many of these "you drafted that aren't in your deck." [CR 607.2n]
@@ -978,6 +1022,12 @@ pub enum Would {
         #[serde(default = "one")]
         at_least: u32,
     },
+    /// Spells and abilities [who] controls would add mana, whether or not something is tapped for it.
+    /// [CR 106.4, 106.3]
+    AddsMana {
+        #[serde(default = "you")]
+        who: Ref,
+    },
     /// [who] would begin a turn. Doing nothing instead is skipping it. [CR 614.10]
     Turn {
         who: Ref,
@@ -1081,6 +1131,9 @@ pub enum Instead {
     Heads,
     /// "Roll that many dice plus one and ignore the lowest roll". [CR 706.6]
     ExtraDie,
+    /// "Roll that many dice plus one and [who] chooses one of those rolls to ignore", having seen
+    /// all of them. [CR 706.6]
+    ExtraDieFor(Ref),
     /// "It enters attached to that creature", if it can be. [CR 301.5b]
     AttachedTo(Ref),
     /// It enters tapped.
@@ -1144,6 +1197,9 @@ pub enum Instead {
         of: Palette,
         #[serde(default)]
         count: Option<Value>,
+        /// "Colorless mana instead of white mana": only mana of these types becomes that.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        rather_than: Vec<ManaType>,
     },
     /// Do this before it happens: "as [this] enters, ...". `Effect::Change` in it is about the
     /// event, and `Effect::Link` remembers something for the abilities of what enters.
@@ -1168,7 +1224,9 @@ impl Instead {
         }
         let mut out = vec![];
         match self {
-            Instead::ManaOf { of, .. } => out.push((of, false)),
+            Instead::ManaOf { of, rather_than, .. } if rather_than.is_empty() => {
+                out.push((of, false));
+            }
             Instead::First(effects) => {
                 let picks = effects.iter().filter_map(|e| match e {
                     Effect::ChooseWord { from: Words::Any(WordKind::Color), slot, .. } => {
@@ -1570,6 +1628,8 @@ pub enum Until {
     Planeswalk,
     /// "Until a player planeswalks away from a plane", not only from a phenomenon. [CR 901.11]
     LeavesPlane,
+    /// "This turn and next turn", whoever's that is. [CR 514.2]
+    EndOfFollowingTurn,
     /// It says nothing about that. [CR 611.2a]
     Forever,
 }
@@ -1637,6 +1697,11 @@ pub enum Cant {
     /// "Damage that would be dealt to [that] can't be dealt instead to another permanent or
     /// player." [CR 101.2, 614.9]
     RedirectDamage(Vec<Filter>),
+    /// The same for damage from [by] only.
+    RedirectDamageFrom {
+        by: Vec<Filter>,
+        to: Vec<Filter>,
+    },
     /// [CR 701.19c]
     BeRegenerated(Vec<Filter>),
     /// "[what] can't transform", which goes for converting as well. [CR 701.28g]
@@ -1653,6 +1718,9 @@ pub enum Cant {
     PhaseOut(Vec<Filter>),
     /// "[what] can't be destroyed". [CR 702.12b]
     BeDestroyed(Vec<Filter>),
+    /// "[what] can't be destroyed by lethal damage unless lethal damage dealt by a single source is
+    /// marked on it." Deathtouch isn't lethal damage. [CR 704.5g, 704.5h]
+    DieOfManySources(Vec<Filter>),
     /// "[what] can't be the target of [from] spells or abilities from [from] sources [that [of]
     /// control]". `This` can be a player who has the ability. [CR 702.11b, 702.11d, 702.16b]
     BeTargeted {
@@ -1664,6 +1732,9 @@ pub enum Cant {
         /// Only of abilities, not of spells: "can't be the target of abilities".
         #[serde(default, skip_serializing_if = "is_false")]
         abilities: bool,
+        /// "Of spells or activated abilities": triggered ones still can. [CR 113.3b, 113.3c]
+        #[serde(default, skip_serializing_if = "is_false")]
+        not_triggered: bool,
     },
     /// "[to] can't be enchanted, equipped, or fortified by [what]". What is attached already
     /// and is like `spares`, if that says anything, stays. [CR 702.16c, 702.16d, 702.16n]
@@ -2855,6 +2926,9 @@ pub enum When {
         /// [CR 602.2, 605.3]
         #[serde(default, skip_serializing_if = "is_false")]
         mana: bool,
+        /// "Without {T} in its activation cost", or if this is true, with it. [CR 602.1a]
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        tap: Option<bool>,
     },
     /// "Whenever [who] plays [a land that is what]". Together with `Casts` that is "plays a
     /// card". [CR 305.1, 601.1a]
@@ -2896,6 +2970,10 @@ pub enum Cost {
         of: Ref,
         #[serde(default)]
         less: u32,
+        /// "You may spend mana as though it were mana of any type to pay that spell's mana cost", in
+        /// the cost of a `MayPayFor`. Other costs are paid as always. [CR 609.4b]
+        #[serde(default, skip_serializing_if = "is_false")]
+        any_type: bool,
     },
     /// "{X}, where X is" this. Only for `Effect::MayPay`. [CR 702.1b]
     Generic(Value),
@@ -4071,6 +4149,11 @@ pub enum Effect {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         name: Option<Arc<str>>,
         abilities: Vec<Ability>,
+        /// Not an emblem: "until end of turn, any time you could activate a mana ability, you may
+        /// [cost]. If you do, add {C}." It is there like one with that ability until the end of the
+        /// turn. [CR 118.12, 605.3a, 514.2]
+        #[serde(default, skip_serializing_if = "is_false")]
+        this_turn: bool,
     },
     /// "Each player ...", "for each of them ...": all of this for the first, then for the next.
     /// Players come in turn order. Of several objects, the first player in turn order who
@@ -4084,6 +4167,15 @@ pub enum Effect {
         /// last. [CR 101.4]
         #[serde(default, skip_serializing_if = "is_false")]
         after_you: bool,
+    },
+    /// "For each kind of counter on [of]": all of this for one kind, then for the next. A
+    /// `CounterKind` of "=" and `slot` in it is that kind, as after `Words::CountersOn`. Which kinds
+    /// there are is settled before the first. [CR 122.1]
+    ForEachKind {
+        of: Ref,
+        slot: Slot,
+        #[serde(rename = "do")]
+        does: Effects,
     },
     /// A keyword action: "scry 2" is `Act(act: Scry, count: N(2))`. If something does it or if
     /// it is done to something, as in "this creature explores", that is `what`. (CR 701)
@@ -4543,6 +4635,8 @@ pub enum Palette {
         #[serde(default)]
         colors_only: bool,
     },
+    /// "Any color chosen as you drafted cards named [this]". [CR 905.2b]
+    Noted(Arc<str>),
     /// "{U} or one mana of the chosen color": any of these.
     AnyOf(Vec<Palette>),
 }
@@ -5092,6 +5186,9 @@ pub enum Value {
     TotalToxic(Ref),
     /// How much of this mana was spent to cast this. [CR 601.2h]
     ManaSpent(ManaType),
+    /// How much of this mana was spent on X, if the spell says what can be: see `XOnly`. None for a
+    /// copy. [CR 601.2h, 707.10]
+    SpentOnX(ManaType),
     /// "The amount of mana spent to cast [that]", or activate it.
     SpentOn(Ref),
     /// How many Phyrexian mana symbols in the cost of the source were paid for with life.
@@ -5294,6 +5391,11 @@ pub enum Condition {
     Paid(Slot),
     /// What `Ability::NotesAsCast` has noted under this name.
     SoAsCast(Slot),
+    /// They noted this word as they drafted cards with this name. [CR 905.2b]
+    NotedWord(Arc<str>, Arc<str>),
+    /// "Every card in your card pool started the game in your library or in the command zone."
+    /// [CR 905.1d]
+    WholePool,
     /// No effect stops you from searching your library. [CR 101.2, 608.2d]
     CanSearchLibrary,
     /// "If you cast it", of this object or the spell it was: it was cast, by them. [CR 400.7d]
@@ -5451,6 +5553,11 @@ pub enum Filter {
     Colorless,
     /// "That shares a color with [it]".
     SharesColor(Ref),
+    /// "That shares a color with the spell most recently cast this turn", as that was when it was
+    /// cast. [CR 601.2i, 105.2]
+    SharesColorWithLastSpell,
+    /// "With {H} in its mana cost": with a Phyrexian mana symbol. [CR 107.4f, 107.4g]
+    PhyrexianCost,
     /// "That shares a card type with [it]", or with one of these. [CR 205.2a]
     SharesCardType(Ref),
     /// "That shares a permanent type with [it]". [CR 110.4]
@@ -5722,6 +5829,8 @@ pub enum Filter {
     NotedColor(Arc<str>),
     NotedName(Arc<str>),
     NotedType(Arc<str>),
+    /// "A player you noted for cards named [this]."
+    NotedPlayer(Arc<str>),
     /// A creature that is legendary, isn't a Villain, and is red or white. [CR 700.16]
     Worthy,
     /// It is "stickered", or has a sticker of this kind on it. [CR 123.4]
@@ -5815,7 +5924,14 @@ impl Ref {
             | Ref::PairedWith(r)
             | Ref::TargetsOf(r)
             | Ref::TiedTo(r)
+            | Ref::TopOf(_, r)
+            | Ref::WhomAttacked(r)
             | Ref::Host(r) => r.about_targets(),
+            Ref::TopUntil { of, what, count } | Ref::TopCards { of, count, until: what, .. } => {
+                of.about_targets()
+                    || count.about_targets()
+                    || what.iter().any(Filter::about_targets)
+            }
             Ref::All(f) => f.iter().any(Filter::about_targets),
             Ref::Top { of, count } | Ref::Bottom { of, count } => {
                 of.about_targets() || count.about_targets()
@@ -5864,11 +5980,44 @@ impl Value {
             | Value::AmountFor(_, r)
             | Value::DifferentCosts(r)
             | Value::TotalToxic(r)
+            | Value::Stickers { on: r, .. }
+            | Value::StickerLetters { on: r, .. }
+            | Value::StickerPower(r)
+            | Value::StickerToughness(r)
+            | Value::Visited(r)
+            | Value::CommanderCastsOf(r)
+            | Value::KeywordNumber(_, r)
+            | Value::TimesPaidFor(_, r)
+            | Value::WordsNoted(_, r)
+            | Value::ModesOf(r)
+            | Value::TimesLed(r)
+            | Value::StationPower(r)
+            | Value::Devotion { who: r, .. }
+            | Value::Party(r)
+            | Value::Descended(r)
+            | Value::Dilemmas(r)
+            | Value::TypesAmong(r)
+            | Value::PermanentTypesAmong(r)
+            | Value::PaidOn(r, _)
+            | Value::SpentOn(r)
+            | Value::Level(r)
+            | Value::FinalChapter(r)
+            | Value::Speed(r)
+            | Value::TimesTempted(r)
+            | Value::DungeonsCompleted(r)
+            | Value::CastBefore(r)
+            | Value::ColorsSpentOn(r)
+            | Value::DamageTaken(r)
+            | Value::LifeLost(r)
+            | Value::AttackedWith(r)
+            | Value::Activations { who: r, .. }
+            | Value::NumberOf(_, r)
             | Value::ColorsAmong(r) => r.about_targets(),
+            Value::OrMore(v) => v.about_targets(),
             Value::SpentFrom { of, .. } | Value::EarlierCasts { of, .. } => of.about_targets(),
             Value::Most { of, each } => of.about_targets() || each.about_targets(),
             Value::Sum(v) | Value::Max(v) | Value::Min(v) => v.iter().any(Value::about_targets),
-            Value::If(_, a, b) => a.about_targets() || b.about_targets(),
+            Value::If(c, a, b) => c.about_targets() || a.about_targets() || b.about_targets(),
             Value::Times(_, v) | Value::Half { of: v, .. } | Value::Share { of: v, .. } => {
                 v.about_targets()
             }
@@ -5892,15 +6041,55 @@ impl Filter {
             | Filter::CouldEnchant(r)
             | Filter::Above { of: r, .. }
             | Filter::BelongsTo(r)
+            | Filter::SharesColor(r)
+            | Filter::SharesCardType(r)
+            | Filter::SharesPermanentType(r)
+            | Filter::SharesCreatureType(r)
+            | Filter::SharesLandType(r)
+            | Filter::WasCast(r)
+            | Filter::HurtBy(r)
+            | Filter::VotedLike(r)
+            | Filter::VotedUnlike(r)
+            | Filter::ProtectedBy(r)
+            | Filter::AttackedLastCombat(r)
+            | Filter::BandedWith(r)
+            | Filter::AttackingWhom(r)
+            | Filter::BlockingWhat(r)
+            | Filter::BlockedByWhat(r)
+            | Filter::AttackedWhom(r)
+            | Filter::ExiledBy(r)
+            | Filter::AttackedBy(r)
+            | Filter::AttackedLastTurn(r)
+            | Filter::TappedFor(_, r)
+            | Filter::HostFor(r)
+            | Filter::MadeFor(r)
             | Filter::OlderThan(r) => r.about_targets(),
-            Filter::Power(_, v) | Filter::Toughness(_, v) | Filter::ManaValue(_, v) => {
-                v.about_targets()
-            }
+            Filter::Power(_, v)
+            | Filter::Toughness(_, v)
+            | Filter::PowerAndToughness(_, v)
+            | Filter::BasePower(_, v)
+            | Filter::BaseToughness(_, v)
+            | Filter::Life(_, v)
+            | Filter::LostLife(_, v)
+            | Filter::HasCards(_, _, v)
+            | Filter::CounterCount(_, _, v)
+            | Filter::ColorCount(_, v)
+            | Filter::ChoseNumber(_, _, v)
+            | Filter::WordsInName(_, v)
+            | Filter::LitUp(v)
+            | Filter::ManaValue(_, v) => v.about_targets(),
+            Filter::Controls(f, _, v) => f.iter().any(Filter::about_targets) || v.about_targets(),
+            Filter::Where(c) => c.about_targets(),
             Filter::Not(f) => f.about_targets(),
             Filter::OneOf(v)
             | Filter::AllOf(v)
             | Filter::Targets(v)
             | Filter::TargetsOnly(v)
+            | Filter::SourceIs(v)
+            | Filter::Topmost(v)
+            | Filter::Printed(v)
+            | Filter::Copiable(v)
+            | Filter::Bracketed(v)
             | Filter::AttachedTo(v) => v.iter().any(Filter::about_targets),
             _ => false,
         }
@@ -5912,8 +6101,18 @@ impl Condition {
         match self {
             Condition::Compare(a, _, b) => a.about_targets() || b.about_targets(),
             Condition::Is(r, f) => r.about_targets() || f.iter().any(Filter::about_targets),
-            Condition::Exists(f) => f.iter().any(Filter::about_targets),
+            Condition::Exists(f) | Condition::HasHit(f) => f.iter().any(Filter::about_targets),
             Condition::Not(c) => c.about_targets(),
+            Condition::WasCast(r)
+            | Condition::TurnOf(r)
+            | Condition::Completed(r, _)
+            | Condition::Discarded(r)
+            | Condition::IsResolving(r)
+            | Condition::SorceryTime(r)
+            | Condition::HasDone(r, _)
+            | Condition::HasActivated(r, _)
+            | Condition::Ignores(r)
+            | Condition::Held(r, _) => r.about_targets(),
             Condition::AllOf(v) | Condition::AnyOf(v) => v.iter().any(Condition::about_targets),
             _ => false,
         }
@@ -6158,6 +6357,11 @@ mod tests {
         ] {
             assert!(depends(of(v.clone())), "{v:?}");
         }
+        let same = Condition::Compare(power(), Cmp::Eq, Value::N(1));
+        assert!(depends(Filter::Where(Box::new(same.clone()))));
+        let one = || Box::new(Value::N(1));
+        assert!(depends(of(Value::If(Box::new(same), one(), one()))));
+        assert!(depends(Filter::SharesColor(target())));
         assert!(depends(Filter::Not(Box::new(Filter::Among(target())))));
         assert!(depends(Filter::OneOf(vec![Filter::Player, Filter::Among(target())])));
         for f in [Filter::Player, Filter::ControlledBy(Ref::You), of(Value::X), Filter::This] {

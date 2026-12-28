@@ -1,0 +1,48 @@
+// Martyrdom | 7d1f02e6
+(name: "Martyrdom", mana_cost: "{1}{W}{W}", types: [Instant], abilities: [Spell(targets: [(what: [Type(Creature), ControlledBy(You)])], effects: [Note(what: You, slot: "caster"), Lasting(what: Target(0), does: [Gain([Activated(cost: [Mana("{0}")], anybody: true, only_if: Is(You, [Among(Slot("caster"))]), body: (targets: [(what: [OneOf([Type(Creature), Type(Planeswalker), Player])])], effects: [Rules(rules: [Replace(would: Damage(to: [Among(Target(0))]), next: Damage(N(1)), does: [Redirect(This)])])]))])])])])
+
+- one of the damage each time
+me: Craw Wurm; Hill Giant
+me hand: Martyrdom
+opp hand: Shock
+start: opp main
+cast Martyrdom -> Craw Wurm
+activate Craw Wurm -> me
+opp cast Shock -> me
+= me life 19
+= Craw Wurm damage 1
+
+- both
+me: Craw Wurm; Hill Giant
+me hand: Martyrdom
+opp hand: Shock
+start: opp main
+cast Martyrdom -> Craw Wurm
+activate Craw Wurm -> Hill Giant
+activate Craw Wurm -> Hill Giant
+opp cast Shock -> Hill Giant
+= Hill Giant damage 0
+= Craw Wurm damage 2
+= me untapped 17
+
+- to a planeswalker, and only this turn
+me: Craw Wurm; Jace Beleren (loyalty 5)
+me hand: Martyrdom
+opp hand: Shock
+start: opp main
+cast Martyrdom -> Craw Wurm
+activate Craw Wurm -> Jace Beleren
+opp cast Shock -> Jace Beleren
+= Jace Beleren loyalty 4
+to my main
+= me cant activate Craw Wurm
+
+- not for the player who has it now
+me: Craw Wurm
+me hand: Martyrdom
+opp hand: Ray of Command
+start: opp main
+cast Martyrdom -> Craw Wurm
+opp cast Ray of Command -> Craw Wurm
+= opp cant activate Craw Wurm
+= me can activate Craw Wurm

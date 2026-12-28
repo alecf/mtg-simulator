@@ -189,6 +189,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/doing.rs::divine_visitation",
+  "crates/cards/tests/rules/reviewed.rs::only_some_of_the_tokens",
 ]
 
 ["701.7b"]
@@ -197,10 +198,14 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::def",
   "crates/engine/src/event.rs",
+  "crates/engine/src/replace.rs::become_tokens",
+  "crates/engine/src/replace.rs::is_about_token",
   "crates/engine/src/replace.rs::would",
 ]
 tests = [
   "crates/cards/tests/rules/doing.rs::divine_visitation",
+  "crates/cards/tests/rules/reviewed.rs::only_some_of_the_tokens",
+  "crates/cards/tests/rules/reviewed.rs::tokens_like_one_chosen_first",
   "crates/cards/tests/rules/wanted_too.rs::one_token_of_each",
   "python/tests/test_rules_statics_newer.py::test_tokens_besides_those",
 ]
@@ -501,11 +506,15 @@ hash = "35a5a550fdaf"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/card.rs::you",
+  "crates/engine/src/chance.rs::change_roll",
+  "crates/engine/src/decision.rs",
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
   "crates/cards/tests/rules/doing.rs::tree_of_perdition",
+  "crates/cards/tests/rules/the_rest.rs::exchanging_a_roll",
 ]
 
 ["701.12h"]
@@ -1017,6 +1026,7 @@ code = [
   "crates/engine/src/resolve.rs::from",
 ]
 tests = [
+  "crates/cards/tests/rules/ante.rs::a_name_from_hand_or_library",
   "crates/cards/tests/rules/details.rs::panglacial_wurm",
   "crates/cards/tests/rules/details.rs::the_player_and_the_amount",
   "crates/cards/tests/rules/leftovers.rs::opposition_agent",
@@ -1906,6 +1916,7 @@ hash = "50f4a0a6fc1f"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/decision.rs",
   "crates/engine/src/resolve.rs::carry_out",
 ]
@@ -1914,6 +1925,7 @@ tests = [
   "crates/cards/tests/rules/by_whom.rs::votes_for_players",
   "crates/cards/tests/rules/last_words.rs::votes_for_up_to_one",
   "crates/cards/tests/rules/newer.rs::plea_for_power",
+  "crates/cards/tests/rules/the_rest.rs::choosing_the_votes_of_others",
 ]
 
 ["701.38b"]
@@ -1957,6 +1969,7 @@ tests = [
   "crates/cards/tests/rules/last_words.rs::who_voted_like_you",
   "crates/cards/tests/rules/newer.rs::an_optional_vote",
   "crates/cards/tests/rules/newer.rs::capital_punishment",
+  "crates/cards/tests/rules/the_rest.rs::choosing_the_votes_of_others",
 ]
 
 ["701.39"]
