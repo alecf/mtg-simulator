@@ -6009,7 +6009,14 @@ impl Ref {
             | Ref::PairedWith(r)
             | Ref::TargetsOf(r)
             | Ref::TiedTo(r)
+            | Ref::TopOf(_, r)
+            | Ref::WhomAttacked(r)
             | Ref::Host(r) => r.about_targets(),
+            Ref::TopUntil { of, what, count } | Ref::TopCards { of, count, until: what, .. } => {
+                of.about_targets()
+                    || count.about_targets()
+                    || what.iter().any(Filter::about_targets)
+            }
             Ref::All(f) => f.iter().any(Filter::about_targets),
             Ref::Top { of, count } | Ref::Bottom { of, count } => {
                 of.about_targets() || count.about_targets()
@@ -6058,11 +6065,44 @@ impl Value {
             | Value::AmountFor(_, r)
             | Value::DifferentCosts(r)
             | Value::TotalToxic(r)
+            | Value::Stickers { on: r, .. }
+            | Value::StickerLetters { on: r, .. }
+            | Value::StickerPower(r)
+            | Value::StickerToughness(r)
+            | Value::Visited(r)
+            | Value::CommanderCastsOf(r)
+            | Value::KeywordNumber(_, r)
+            | Value::TimesPaidFor(_, r)
+            | Value::WordsNoted(_, r)
+            | Value::ModesOf(r)
+            | Value::TimesLed(r)
+            | Value::StationPower(r)
+            | Value::Devotion { who: r, .. }
+            | Value::Party(r)
+            | Value::Descended(r)
+            | Value::Dilemmas(r)
+            | Value::TypesAmong(r)
+            | Value::PermanentTypesAmong(r)
+            | Value::PaidOn(r, _)
+            | Value::SpentOn(r)
+            | Value::Level(r)
+            | Value::FinalChapter(r)
+            | Value::Speed(r)
+            | Value::TimesTempted(r)
+            | Value::DungeonsCompleted(r)
+            | Value::CastBefore(r)
+            | Value::ColorsSpentOn(r)
+            | Value::DamageTaken(r)
+            | Value::LifeLost(r)
+            | Value::AttackedWith(r)
+            | Value::Activations { who: r, .. }
+            | Value::NumberOf(_, r)
             | Value::ColorsAmong(r) => r.about_targets(),
+            Value::OrMore(v) => v.about_targets(),
             Value::SpentFrom { of, .. } | Value::EarlierCasts { of, .. } => of.about_targets(),
             Value::Most { of, each } => of.about_targets() || each.about_targets(),
             Value::Sum(v) | Value::Max(v) | Value::Min(v) => v.iter().any(Value::about_targets),
-            Value::If(_, a, b) => a.about_targets() || b.about_targets(),
+            Value::If(c, a, b) => c.about_targets() || a.about_targets() || b.about_targets(),
             Value::Times(_, v) | Value::Half { of: v, .. } | Value::Share { of: v, .. } => {
                 v.about_targets()
             }
@@ -6086,15 +6126,55 @@ impl Filter {
             | Filter::CouldEnchant(r)
             | Filter::Above { of: r, .. }
             | Filter::BelongsTo(r)
+            | Filter::SharesColor(r)
+            | Filter::SharesCardType(r)
+            | Filter::SharesPermanentType(r)
+            | Filter::SharesCreatureType(r)
+            | Filter::SharesLandType(r)
+            | Filter::WasCast(r)
+            | Filter::HurtBy(r)
+            | Filter::VotedLike(r)
+            | Filter::VotedUnlike(r)
+            | Filter::ProtectedBy(r)
+            | Filter::AttackedLastCombat(r)
+            | Filter::BandedWith(r)
+            | Filter::AttackingWhom(r)
+            | Filter::BlockingWhat(r)
+            | Filter::BlockedByWhat(r)
+            | Filter::AttackedWhom(r)
+            | Filter::ExiledBy(r)
+            | Filter::AttackedBy(r)
+            | Filter::AttackedLastTurn(r)
+            | Filter::TappedFor(_, r)
+            | Filter::HostFor(r)
+            | Filter::MadeFor(r)
             | Filter::OlderThan(r) => r.about_targets(),
-            Filter::Power(_, v) | Filter::Toughness(_, v) | Filter::ManaValue(_, v) => {
-                v.about_targets()
-            }
+            Filter::Power(_, v)
+            | Filter::Toughness(_, v)
+            | Filter::PowerAndToughness(_, v)
+            | Filter::BasePower(_, v)
+            | Filter::BaseToughness(_, v)
+            | Filter::Life(_, v)
+            | Filter::LostLife(_, v)
+            | Filter::HasCards(_, _, v)
+            | Filter::CounterCount(_, _, v)
+            | Filter::ColorCount(_, v)
+            | Filter::ChoseNumber(_, _, v)
+            | Filter::WordsInName(_, v)
+            | Filter::LitUp(v)
+            | Filter::ManaValue(_, v) => v.about_targets(),
+            Filter::Controls(f, _, v) => f.iter().any(Filter::about_targets) || v.about_targets(),
+            Filter::Where(c) => c.about_targets(),
             Filter::Not(f) => f.about_targets(),
             Filter::OneOf(v)
             | Filter::AllOf(v)
             | Filter::Targets(v)
             | Filter::TargetsOnly(v)
+            | Filter::SourceIs(v)
+            | Filter::Topmost(v)
+            | Filter::Printed(v)
+            | Filter::Copiable(v)
+            | Filter::Bracketed(v)
             | Filter::AttachedTo(v) => v.iter().any(Filter::about_targets),
             _ => false,
         }
@@ -6106,8 +6186,18 @@ impl Condition {
         match self {
             Condition::Compare(a, _, b) => a.about_targets() || b.about_targets(),
             Condition::Is(r, f) => r.about_targets() || f.iter().any(Filter::about_targets),
-            Condition::Exists(f) => f.iter().any(Filter::about_targets),
+            Condition::Exists(f) | Condition::HasHit(f) => f.iter().any(Filter::about_targets),
             Condition::Not(c) => c.about_targets(),
+            Condition::WasCast(r)
+            | Condition::TurnOf(r)
+            | Condition::Completed(r, _)
+            | Condition::Discarded(r)
+            | Condition::IsResolving(r)
+            | Condition::SorceryTime(r)
+            | Condition::HasDone(r, _)
+            | Condition::HasActivated(r, _)
+            | Condition::Ignores(r)
+            | Condition::Held(r, _) => r.about_targets(),
             Condition::AllOf(v) | Condition::AnyOf(v) => v.iter().any(Condition::about_targets),
             _ => false,
         }
@@ -6353,6 +6443,11 @@ mod tests {
         ] {
             assert!(depends(of(v.clone())), "{v:?}");
         }
+        let same = Condition::Compare(power(), Cmp::Eq, Value::N(1));
+        assert!(depends(Filter::Where(Box::new(same.clone()))));
+        let one = || Box::new(Value::N(1));
+        assert!(depends(of(Value::If(Box::new(same), one(), one()))));
+        assert!(depends(Filter::SharesColor(target())));
         assert!(depends(Filter::Not(Box::new(Filter::Among(target())))));
         assert!(depends(Filter::OneOf(vec![Filter::Player, Filter::Among(target())])));
         for f in [Filter::Player, Filter::ControlledBy(Ref::You), of(Value::X), Filter::This] {

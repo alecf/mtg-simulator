@@ -1,6 +1,7 @@
 //! The turn-based actions of the combat phase (CR 508.1, 509.1, 510.1, 510.2).
 
 use crate::{
+    bounds::Capped,
     card::{
         Ability, Body, Cant, Condition, Cost, Filter, HasteUse, Keyword, Must, PowerUse, Ref, Value,
     },
@@ -1270,12 +1271,12 @@ impl Game {
                 if rank == 0 && self.chars(*source).has(Keyword::Deathtouch) {
                     return 0;
                 }
-                there += amount;
+                there = u32::saturating_add(there, *amount);
             }
         }
         let c = self.chars(o);
         if rank == 0 {
-            return self.lethal_to(o).saturating_sub(there + self.obj(o).damage);
+            return self.lethal_to(o).saturating_sub(there.saturating_add(self.obj(o).damage));
         }
         (c.loyalty.unwrap_or(0).max(0) as u32).saturating_sub(there)
     }
@@ -1429,7 +1430,7 @@ impl Game {
             }
             _ => 0,
         });
-        c.power.unwrap_or(0) + more.sum::<i32>()
+        c.power.unwrap_or(0).saturating_add(more.capped_sum())
     }
     /// Whether the "summoning sickness" rule stops it doing this, or attacking this. [CR 302.6, 609.4]
     pub(crate) fn is_held_back(&self, o: ObjId, from: HasteUse, target: Option<Entity>) -> bool {

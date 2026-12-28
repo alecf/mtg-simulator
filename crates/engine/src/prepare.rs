@@ -20,9 +20,8 @@ impl Game {
         let o = self.present(obj).filter(|o| o.zone == Zone::Battlefield);
         o.is_some_and(|o| o.prepared.is_none()) && self.prepare_spell(obj).is_some()
     }
-    /// Create the copies for what has just become prepared, or has phased in prepared.
-    /// [CR 723.3a, 723.3c]
-    /// Whether there are any.
+    /// Create the copies for what has just become prepared, or has phased in prepared. Returns
+    /// whether there are any. [CR 723.3a, 723.3c]
     pub(crate) fn copy_prepare_spells(&mut self, events: &[Event]) -> bool {
         let may = |e: &Event| {
             matches!(
