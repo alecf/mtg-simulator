@@ -140,6 +140,7 @@ hash = "19a5a357b46e"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/card.rs::slot",
   "crates/engine/src/event.rs",
   "crates/engine/src/resolve.rs",
@@ -166,6 +167,8 @@ tests = [
   "crates/cards/tests/rules/permissions.rs::a_spell_that_targets_only_a_player",
   "crates/cards/tests/rules/second_look.rs::new_targets_for_each_player",
   "crates/cards/tests/rules/second_look.rs::targets_that_change_places",
+  "crates/cards/tests/rules/single_cards.rs::nobody_changes_the_targets",
+  "crates/cards/tests/rules/single_cards.rs::who_changes_the_targets",
   "crates/cards/tests/rules/spells.rs::a_target_that_cannot_be_changed_to_that",
   "crates/cards/tests/rules/spells.rs::changing_the_target",
   "crates/cards/tests/rules/spells.rs::no_other_legal_target",

@@ -5,7 +5,7 @@ use crate::{
     card::Ability,
     event::Event,
     state::{Announced, Game, Zone},
-    types::{CardType, Color, ColorSet, ObjId, PlayerId, Supertype},
+    types::{CardType, Color, ColorSet, Designation, ObjId, PlayerId, Supertype},
     view::Chars,
 };
 
@@ -90,6 +90,15 @@ impl Game {
                     let c = self.chars(*x);
                     c.is_a("Equipment") || c.is_a("Aura") && self.obj(*x).controller == o.controller
                 }))
+    }
+    /// Whoever controls these Cases solves them, if they aren't solved. [CR 720.3a]
+    pub(crate) fn solves(&self, on: &[ObjId]) -> Vec<Event> {
+        let one = |o: &ObjId| {
+            let new = !self.chars(*o).designations.contains(Designation::Solved);
+            let player = self.present(*o)?.controller.filter(|_| new)?;
+            Some(Event::Did { act: Act::Solve, player, what: vec![*o], to: None, amount: 1 })
+        };
+        on.iter().filter_map(one).collect()
     }
     /// What a player does, besides that, by casting or activating something or by putting an
     /// ability on the stack, which is `obj` now. [CR 700.13, 700.17]

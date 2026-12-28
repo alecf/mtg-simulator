@@ -22,21 +22,26 @@ tests = [
 hash = "4b47a31b693c"
 status = "implemented"
 code = [
+  "crates/engine/src/actions.rs",
   "crates/engine/src/keywords.rs::written",
+  "crates/engine/src/terms.rs::solves",
 ]
 tests = [
   "crates/cards/tests/rules/frames.rs::a_case",
+  "crates/cards/tests/rules/single_cards.rs::solving_a_case",
 ]
 
 ["720.3b"]
 hash = "ac006f829bf6"
 status = "implemented"
 code = [
+  "crates/engine/src/actions.rs",
   "crates/engine/src/types.rs::bit",
 ]
 tests = [
   "crates/cards/tests/rules/frames.rs::a_case",
   "crates/cards/tests/rules/reviewed_cards.rs::solved_for_good",
+  "crates/cards/tests/rules/single_cards.rs::solving_a_case",
 ]
 
 ["720.3c"]

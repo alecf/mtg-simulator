@@ -445,7 +445,7 @@ SINGLE: dict[str, tuple[list[str], list[str]]] = {
         [
             f'Choose(from: [In(Hand), {MINE}], slot: "it")',
             f"If(cond: Is({IT}, []), then: ["
-            'ChooseWord(who: TriggeringPlayer, from: Named(["greater than 4", "not greater than 4"]), slot: "guess"), '
+            'ChooseWord(who: TriggeringPlayer, from: Named(["greater than 4", "not greater than 4"]), slot: "guess"), Did(act: Guess, who: You), '
             f'If(cond: AnyOf([AllOf([Chose("guess", "greater than 4"), Is({IT}, [ManaValue(Le, N(4))])]), '
             f'AllOf([Chose("guess", "not greater than 4"), Is({IT}, [ManaValue(Gt, N(4))])])]), '
             f"then: [CastFree(what: {IT})])])",
@@ -621,7 +621,7 @@ SINGLE: dict[str, tuple[list[str], list[str]]] = {
         [
             f'Choose(from: [In(Hand), {MINE}], slot: "it"), Remember(slot: "much", value: {ARTIFACTS})',
             f"If(cond: Is({IT}, []), then: ["
-            'ChooseWord(who: Defender, from: Named(["greater", "not greater"]), slot: "guess"), '
+            'ChooseWord(who: Defender, from: Named(["greater", "not greater"]), slot: "guess"), Did(act: Guess, who: You), '
             f'If(cond: AnyOf([AllOf([Chose("guess", "greater"), Is({IT}, [ManaValue(Le, Stored("much"))])]), '
             f'AllOf([Chose("guess", "not greater"), Is({IT}, [ManaValue(Gt, Stored("much"))])])]), '
             f"then: [CastFree(what: {IT})])])",
@@ -637,7 +637,7 @@ SINGLE: dict[str, tuple[list[str], list[str]]] = {
             f"Choose(from: [In(Library), Among({TOP})], min: Count({TOP}), max: Count({TOP}), ordered: true, "
             f'slot: "all"), Arrange({ALL})',
             f'ChooseWord(from: Named(["land", "nonland"]), slot: "kind"), {OPPONENT}, '
-            f'ChooseWord(who: {PLAYER}, from: Named(["it is", "it is not"]), slot: "guess")',
+            f'ChooseWord(who: {PLAYER}, from: Named(["it is", "it is not"]), slot: "guess"), Did(act: Guess, who: You)',
             f'Note(what: Top(), slot: "it"), Reveal(what: {IT})',
             "If(cond: AnyOf(["
             + ", ".join(

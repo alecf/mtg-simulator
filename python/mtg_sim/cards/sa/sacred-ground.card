@@ -1,0 +1,29 @@
+// Sacred Ground | d0d1fe6d
+(name: "Sacred Ground", mana_cost: "{1}{W}", types: [Enchantment], abilities: [Triggered(when: Moves(what: [Type(Land), OwnedBy(You)], from: Battlefield, to: Graveyard, by: Some(Opponents)), body: (effects: [Move(what: Now(Triggering), to: Battlefield)]))])
+
+- destroyed by an opponent
+me: Sacred Ground; Command Tower
+opp hand: Stone Rain
+start: opp main
+opp cast Stone Rain -> Command Tower
+= me board Sacred Ground; Command Tower
+
+- not an effect of mine
+me: Sacred Ground; Command Tower
+me hand: Stone Rain
+cast Stone Rain -> Command Tower
+= me graveyard has Command Tower
+
+- nor another permanent
+me: Sacred Ground; Mox Ruby
+opp hand: Shatter
+opp cast Shatter -> Mox Ruby
+= me graveyard Mox Ruby
+
+- nor a land of theirs
+me: Sacred Ground
+opp: Command Tower
+opp hand: Stone Rain
+start: opp main
+opp cast Stone Rain -> Command Tower
+= opp graveyard has Command Tower
