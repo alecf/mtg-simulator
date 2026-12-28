@@ -29,31 +29,10 @@ def kinds(t: Text, said: str) -> list[str]:
     return t.filters(" or ".join(singular(s) for s in said.split(" or ")))
 
 
-@more("filters", rf"(.+?) with the {MOST}(?: among (.+))?")
-def with_the_most(t: Text, m: re.Match[str], zone: str | None) -> list[str]:
-    if zone not in (None, "Battlefield") or re.search(r"\b(?:cards?|spells?|commander)\b", m[1]):
-        raise Refused(m[0])
-    # "A creature an opponent controls": whether each opponent has their own isn't said.
-    if not m[4] and re.search(r"\b(?:opponent|player|other|another|they)\b", m[1]):
-        raise Refused(m[0])
-    if m[4] and "that player" in m[4]:
-        raise Refused(m[0])
-    found = t.filters(m[1])
-    return the_most(found, m[2], m[3], kinds(t, m[4]) if m[4] else found)
-
-
 ONE_OF_THEM = (
     r"If two or more [a-z]+ are tied for (?:the )?(greatest|least)(?: ([a-z ]+?))?, "
     r"you choose one of them"
 )
-
-
-@rule(rf"destroy the ([a-z]+) with the {MOST}(\. It can't be regenerated)?\. {ONE_OF_THEM}")
-def destroy_the_most(t: Text, m: re.Match[str]) -> list[str]:
-    said_twice(m, m[2], m[3], m[5], m[6])
-    slot = t.new_slot()
-    kill = "DestroyForGood" if m[4] else "Destroy"
-    return [chosen(t, m[1], m[2], m[3], slot), f'{kill}(Slot("{slot}"))']
 
 
 @rule(rf"~ deals (\d+) damage to the ([a-z]+) with the {MOST}\. {ONE_OF_THEM}")

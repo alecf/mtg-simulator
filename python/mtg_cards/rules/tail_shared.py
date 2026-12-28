@@ -12,24 +12,11 @@ KICKED = 'PaidFor("Kicker")'
 # ---- Kicked spells ----
 
 
-@more("event", r"you cast a kicked spell")
-def casts_kicked(t: Text, m: re.Match[str]) -> str:
-    t.it, t.that_player = "Triggering", "You"
-    return f"Casts(who: You, what: [{KICKED}])"
-
-
 @more("event", r"a player kicks a spell")
 def kicks(t: Text, m: re.Match[str]) -> str:
     """A player kicks a spell as they cast it. [CR 702.33d]"""
     t.it, t.that_player = "Triggering", "TriggeringPlayer"
     return f"Casts(who: Players, what: [{KICKED}])"
-
-
-@more("condition", r"that spell was kicked")
-def was_kicked(t: Text, m: re.Match[str]) -> str:
-    if not t.when.startswith("Casts("):
-        raise Refused(m[0])
-    return f"Is(Triggering, [{KICKED}])"
 
 
 # ---- Tickets and stickers ----
@@ -53,11 +40,6 @@ def sticker(t: Text, m: re.Match[str]) -> list[str]:
 
 
 # ---- Counting ----
-
-
-@more("value", r"the number of creature types among (.+)")
-def creature_types(t: Text, m: re.Match[str]) -> str:
-    return f"CreatureTypesAmong(All([{', '.join(t.filters(m[1]))}]))"
 
 
 @more("value", r"the number of unlocked doors among Rooms you control")
@@ -96,8 +78,6 @@ def used_up(p: Parser, m: re.Match[str]) -> list[str]:
 ENERGY = r"\{E\}"
 
 
-@more("value", rf"(?:the amount of )?{ENERGY} you've paid or lost this turn")
-@more("each", rf"{ENERGY} you've paid or lost this turn")
 def energy_gone(t: Text, m: re.Match[str]) -> str:
     return 'HowMuch(when: CountersRemoved(kind: "energy", what: [Among(You)]))'
 
@@ -113,18 +93,9 @@ def one_source(t: Text, m: re.Match[str]) -> str:
     return f"Compare(HowMuch(when: Damage(source: [ControlledBy(You)]), of_one: true), Ge, {number(m[1])})"
 
 
-@more("condition", r"you haven't been dealt combat damage since your last turn")
-def unharmed(t: Text, m: re.Match[str]) -> str:
-    return (
-        "Not(Happened(when: Damage(source: [], to: [Among(You)], combat: true), "
-        "during: SinceYourLastTurn))"
-    )
-
-
 # ---- What a creature did ----
 
 
-@more("condition", r"~ attacked during your last turn")
 @more("condition", r"it attacked during your last turn")
 def attacked_last_turn(t: Text, m: re.Match[str]) -> str:
     return "Happened(when: Attacks(what: [This]), during: YourLastTurn)"

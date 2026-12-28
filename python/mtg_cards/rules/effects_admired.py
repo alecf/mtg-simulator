@@ -13,22 +13,6 @@ ONE = 'Slot("one")'
 # ---- Cards that are exiled ----
 
 
-def about_one(t: Text, p: str, then: str) -> list[str]:
-    """One of these is chosen, and "it" in what follows is that card."""
-    cards = t.filters(p, "Exile")
-    if "In(Exile)" not in cards or t.targets or t.made:
-        raise Refused(p)
-    was, t.it = t.it, ONE
-    found = t.clause(then)
-    t.it = was
-    return [f'Choose(from: {listing(cards)}, slot: "one")', *found]
-
-
-@rule(r"create a token that's a copy of an? ((?:[a-z]+ )?card exiled with ~)(, except [^\"]+)?")
-def token_of_exiled(t: Text, m: re.Match[str]) -> list[str]:
-    return about_one(t, m[1], f"create a token that's a copy of it{m[2] or ''}")
-
-
 @rule(
     r"you may have ~ become a copy of an? ((?:[a-z]+ )?card exiled with )(?:~|it)( until end of turn)?"
 )

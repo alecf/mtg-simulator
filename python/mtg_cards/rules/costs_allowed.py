@@ -5,7 +5,6 @@ from __future__ import annotations
 import re
 
 from ..parse import Parser, Refused, Text, line_rule, listing, more, number
-from .costs import Costs
 
 
 @line_rule(
@@ -98,12 +97,6 @@ def any_mana_for_its_own(p: Parser, m: re.Match[str]) -> list[str]:
     return [f"AnyMana(of: Some(Abilities(activated_by: You, of: [This])){colors})"]
 
 
-@line_rule(r"~ is all colors\. This ability doesn't affect its color identity\.")
-def all_colors(p: Parser, m: re.Match[str]) -> list[str]:
-    """Color identity is what is printed. [CR 903.4]"""
-    return p.static("~ is all colors.")
-
-
 @line_rule(r"You may cast this card from your graveyard, but not from anywhere else\.")
 def only_from_the_graveyard(p: Parser, m: re.Match[str]) -> list[str]:
     return [
@@ -121,11 +114,6 @@ def of_the_monarch(t: Text, m: re.Match[str], zone: str | None) -> list[str]:
 @more("filters", r"cards? (you|your opponents) owns? in exile")
 def in_exile(t: Text, m: re.Match[str], zone: str | None) -> list[str]:
     return ["In(Exile)", f"OwnedBy({'You' if m[1] == 'you' else 'Opponents'})"]
-
-
-@more("cost", r"An opponent gains 1 life")
-def an_opponent_gains(t: Text, m: re.Match[str]) -> Costs:
-    return t.cost("Have an opponent gain 1 life")
 
 
 @line_rule(r"As long as (.+?), you may pay ((?:\{[^}]+\})+) to cast this spell\.")

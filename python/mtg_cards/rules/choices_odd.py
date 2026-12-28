@@ -23,35 +23,9 @@ def or_otherwise(t: Text, m: re.Match[str]) -> list[str]:
     return t.effects(f"If {m[2]}, {m[1]}. Otherwise, {m[3]}.")
 
 
-@more(
-    "condition", r"(?:it|this) is the (first|second|third) time this ability has resolved this turn"
-)
-@more("condition", r"it's the (first|second|third) time")
-def this_often(t: Text, m: re.Match[str]) -> str:
-    """[CR 603.7h]"""
-    if "time this ability has resolved this turn" not in t.cards.about:
-        raise Refused(m[0])
-    return f"Compare(TimesResolved, Eq, N({('first', 'second', 'third').index(m[1]) + 1}))"
-
-
-# ---- As something else ----
-
-
-@rule(r"(return it to the battlefield[^.]*)\. It's an enchantment")
-def as_enchantment(t: Text, m: re.Match[str]) -> list[str]:
-    """It enters as one, and is nothing else. [CR 205.1a, 611.2e]"""
-    found = t.clause(m[1])
-    if len(found) != 1 or not re.fullmatch(r"Move\(.*to: Battlefield.*\)", found[0]) or "being: " in found[0]:  # fmt: skip
-        raise Refused(m[0])
-    return [f"{found[0][:-1]}, being: [CardTypes(types: [Enchantment], keep: false)])"]
-
-
 # ---- The chosen cards ----
 
 
-@more(
-    "thing", r"the chosen (cards?|creatures?|permanents?|lands?|planeswalkers?|artifacts?|players?)"
-)
 def chosen_target(t: Text, m: re.Match[str]) -> str:
     """ "Choose target creature card in your graveyard. ... Return the chosen card": the target."""
     if len(t.targets) != 1 or "picked" in t.notes or 'slot: "chosen"' in str(t.notes):
@@ -69,48 +43,6 @@ def chosen_target(t: Text, m: re.Match[str]) -> str:
     if kind not in ("Card", "Permanent", "Player", *types):
         raise Refused(m[0])
     return "Target(0)"
-
-
-@rule(r"([^.]*)\bthe chosen (card|creature|permanent)(s?)\b([^.]*)")
-def about_the_chosen(t: Text, m: re.Match[str]) -> list[str]:
-    """Where "the chosen card" isn't expected, but "that card" is."""
-    chosen_target(t, re.match("the chosen (.+)", f"the chosen {m[2]}{m[3]}"))
-    if "the chosen" in m[1] + m[4]:
-        raise Refused(m[0])
-    if m[3]:
-        found = t.clause(f"{m[1]}those {m[2]}s{m[4]}")
-    elif m[2] == "card" and not m[4].startswith("'"):
-        found = t.clause(f"{m[1]}it{m[4]}")
-    else:
-        found = t.clause(f"{m[1]}that {m[2]}{m[4]}")
-    if "Target(0)" not in str(found):
-        raise Refused(m[0])
-    return found
-
-
-@rule(
-    r"(you may )?sacrifice (an? [^.]+|another [^.]+)\. If you do, ([^.]*\bthe chosen cards?\b[^.]*)"
-)
-def sacrifice_for_it(t: Text, m: re.Match[str]) -> list[str]:
-    [paid] = t.clause(f"sacrifice {m[2]}")
-    n = re.fullmatch(r"Sacrifice\(who: You, (what: \[.+\])\)", paid)
-    if not n:
-        raise Refused(m[0])
-    then = t.effects(m[3] + ".")
-    must = "" if m[1] else "must: true, "
-    return [f"MayPay({must}cost: [Sacrifice({n[1]})], then: {listing(then)})"]
-
-
-@rule(r"you may cast that card this turn")
-def cast_that_target(t: Text, m: re.Match[str]) -> list[str]:
-    """From where it is, for what it costs. It need not be a target any more."""
-    if len(t.targets) != 1 or t.players[0] or "In(Graveyard)" not in t.targets[0] or t.gone:
-        raise Refused(m[0])
-    if "max: " in t.targets[0] or "OwnedBy(You)" not in t.targets[0]:
-        raise Refused(m[0])
-    return [
-        "Rules(rules: [MayPlayFrom(from: Graveyard, what: [Among(Target(0)), Not(Type(Land))])])"
-    ]
 
 
 # ---- The amassed Army ----
@@ -145,13 +77,6 @@ def when_amassed(t: Text, m: re.Match[str]) -> list[str]:
     if not t.notes.get("army") or t.targets:
         raise Refused(m[0])
     return [f"Reflexive(body: {reflexive(t, m[1].rstrip('.'))})"]
-
-
-@rule(rf"{ARMY} deals damage equal to its power to (each .+)")
-def army_deals(t: Text, m: re.Match[str]) -> list[str]:
-    if not t.notes.get("army"):
-        raise Refused(m[0])
-    return [f'Damage(source: Slot("army"), to: {t.thing(m[1])}, amount: Power(Slot("army")))']
 
 
 # ---- A coin for each of several ----
@@ -227,28 +152,3 @@ def attach_to_anybody(t: Text, m: re.Match[str]) -> list[str]:
         'Choose(from: [Opponent, Not(Among(Host(This)))], random: true, slot: "next")',
         'Attach(what: This, to: Slot("next"))',
     ]
-
-
-@rule(
-    r"~ deals (\d+|X) damage to (?:an opponent|target opponent) chosen at random(?: from among your opponents)?"
-)
-def damage_to_anybody(t: Text, m: re.Match[str]) -> list[str]:
-    if m[0].count("target"):
-        raise Refused(m[0])
-    return [
-        'Choose(from: [Opponent], random: true, slot: "victim")',
-        f'Damage(to: Slot("victim"), amount: {t.amount(m[1])})',
-    ]
-
-
-# ---- What convoked it ----
-
-
-@rule(r"each creature that convoked (?:~|this spell|it) ([a-z][^.]+)")
-def convokers(t: Text, m: re.Match[str]) -> list[str]:
-    """[CR 702.51c]"""
-    own = Text(t.cards, it='Slot("convoked")', spell=t.spell)
-    found = own.clause(f"it {m[1]}")
-    if own.targets or 'Slot("convoked")' not in str(found):
-        raise Refused(m[0])
-    return ['Note(what: PaidWith("Convoke"), slot: "convoked")', *found]
