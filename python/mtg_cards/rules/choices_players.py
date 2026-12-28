@@ -43,7 +43,9 @@ def pick(t: Text, said: str, what: str, whose: str = "", who: str = "You") -> tu
     if "picked" in t.notes or re.search(r"\b(?:target|cards?|spells?|that|this way|them|those|hand|graveyard)\b", what):  # fmt: skip
         raise Refused(f"choose {what!r}")
     random = " at random" in what
-    what = singular(what.replace(" at random", "")).removeprefix("other ")
+    what = singular(what.replace(" at random", ""))
+    if what.startswith("other "):
+        raise Refused(f"other than what: {what!r}")
     if re.search(r"\b(?:different|total|same)\b", what):
         raise Refused(f"choose {what!r}")
     n, several = how_many(said, random)

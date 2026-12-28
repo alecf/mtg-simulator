@@ -19,6 +19,7 @@ from mtg_cards.parse import (
     rule,
 )
 
+from ..words import COLOR_NAMES
 from .costs_attached import is_giver
 from .if_done import reflexive
 from .library import EXILED, first_rule, kind_of, known
@@ -30,8 +31,6 @@ FROM_THE_STACK = (
     "Replace(would: Move(what: [Among({})], from: Stack, to: Graveyard), does: [To(zone: Exile)])"
 )
 
-COLORS = ("White", "Blue", "Black", "Red", "Green")
-PERMANENT = ("Artifact", "Battle", "Creature", "Enchantment", "Land", "Planeswalker")
 YOURS = "In(Graveyard), OwnedBy(You)"
 #: What this has exiled, and is in exile still.
 WITH_THIS = f"Those({EXILED}, [In(Exile)])"
@@ -394,7 +393,7 @@ def more_of_the_same(t: Text, m: re.Match[str]) -> list[str]:
     r"If you would create an? (\w+) token, create an? (\d+)/(\d+) (\w+) (\w+) creature token instead\.",
 )
 def another_token(p: object, m: re.Match[str]) -> list[str]:
-    if m[4].title() not in COLORS:
+    if m[4].title() not in COLOR_NAMES:
         raise Refused(m[4])
     return [
         f'Replace(would: CreateTokens(who: You, subtypes: ["{m[1]}"]), does: [Tokens(colors: [{m[4].title()}], '
@@ -702,11 +701,9 @@ def it_and_its_kind(t: Text, m: re.Match[str]) -> list[str]:
 
 @more("static", r"As ~ transforms into ~, attach it to a player\.")
 def sent_to_a_player(p: object, m: re.Match[str]) -> list[str]:
-    """[CR 701.27i]"""
-    return [
-        "Replace(would: Transform(what: [This]), does: [First([Choose(from: [Player], "
-        'slot: "player"), Attach(what: This, to: Slot("player"))])])'
-    ]
+    """Curse of Leeches, turned by the time of day, which the engine lets nothing replace. It would
+    be attached to nobody. [CR 701.27i, 702.145f]"""
+    raise Refused("attached as the day turns it")
 
 
 @more("filters", r"(artifact|creature) other than ([A-Z][^,.]+)")
@@ -720,7 +717,7 @@ def but_the_giver(t: Text, m: re.Match[str]) -> list[str]:
     r"Craft with (two|three|four|five) or more ([a-z]+) instant and/or sorcery cards ((?:\{[^}]+\})+)"
 )
 def crafted_with_spells(p: Parser, m: re.Match[str]) -> list[str]:
-    if m[2].title() not in COLORS:
+    if m[2].title() not in COLOR_NAMES:
         raise Refused(m[2])
     what = f"Color({m[2].title()}), OneOf([Type(Instant), Type(Sorcery)])"
     return [

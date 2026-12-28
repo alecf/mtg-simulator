@@ -33,6 +33,7 @@ from ..parse import (
     one_of,
     refers,
 )
+from ..words import BASIC_LANDS, NTH
 
 #: Who does something, at the beginning of a clause.
 WHO = (
@@ -102,6 +103,11 @@ def seen(t: Text) -> Seen:
 def remember(t: Text, **what: object) -> None:
     s = seen(t)
     t.seen = replace(s, **{"new": True, "did": "", "earlier": before(s), **what})  # type: ignore[arg-type]
+
+
+def forget(t: Text) -> None:
+    """No cards are spoken of any more."""
+    remember(t, pile=None, taken=(), one=None)
 
 
 def before(s: Seen) -> tuple[Cards, ...]:
@@ -684,7 +690,6 @@ def the_player(t: Text, m: re.Match[str]) -> str:
 
 # ---- Where to ----
 
-NTH = {"second": 2, "third": 3, "fourth": 4, "fifth": 5, "sixth": 6, "seventh": 7}
 IN_ORDER = r"(?: in (?:any|a random) order)?"
 ON_IT = (
     rf" with (?:an additional |an? |{NUM} (?:additional )?)(?:{COUNTERS}) counters?"
@@ -700,7 +705,8 @@ PLACE = (
     rf"(?:(?:in)?to {POSS} (?:hand|graveyard)s?|onto the battlefield{ENTERS}|to the battlefield{ENTERS}|"
     rf"(?:back )?(?:on|to)(?: the)? (?:top|bottom)(?: of (?:{POSS}|that) librar(?:y|ies))?{IN_ORDER}|"
     rf"on (?:your|their|its owner's) choice of the top or(?: the)? bottom of (?:{POSS}|that) library|"
-    rf"(?:back )?into {POSS} library (?:just )?(?:\w+ from the top|beneath the top card(?: of that library)?)|"
+    rf"(?:back )?into {POSS} library (?:just )?(?:\w+ from the top(?: or on the bottom)?|"
+    rf"beneath the top (?:card|(?:{NUM}) cards)(?: of that library)?)|"
     rf"back{IN_ORDER}|into exile)"
 )
 
@@ -711,6 +717,8 @@ class Place:
     #: Of a library: at the bottom, so many from the top, or whichever somebody wants.
     bottom: bool = False
     nth: int = 0
+    #: Beneath so many cards, where that isn't known before.
+    beneath: str = ""
     either: bool = False
     #: "any" or "random": how several cards are put there.
     order: str = ""
@@ -736,10 +744,12 @@ def place(t: Text, p: str, who: str, own: bool = True) -> Place:
         return Place("Graveyard")
     if "choice of the top or" in p:
         return Place("Library", either=True)
-    if m := re.search(r"library (?:just )?(?:(\w+) from the top|beneath the top card)", p):
+    if m := re.search(r"library (?:just )?beneath the top (.+) cards", p):
+        return Place("Library", beneath=t.amount(m[1]))
+    if m := re.search(r"library (?:just )?(?:(\w+) from the top( or)?|beneath the top card)", p):
         if m[1] and m[1] not in NTH:
             raise Refused(p)
-        return Place("Library", nth=NTH[m[1]] if m[1] else 2)
+        return Place("Library", nth=NTH[m[1]] if m[1] else 2, either=bool(m[2]))
     if m := re.match(r"(?:on|to)(?: the)? (top|bottom)\b", p):
         return Place("Library", bottom=m[1] == "bottom", order=order)
     if m := re.fullmatch(r"(?:on)?to the battlefield(.*)", p):
@@ -805,14 +815,16 @@ def put(t: Text, cards: Cards, to: Place, who: str = "You") -> list[str]:
         if cards.many:
             raise Refused("each of them on the top or the bottom")
         chooser = "" if who == "You" else f"who: {who}, "
-        top = put(t, cards, Place("Library"), who)
+        top = put(t, cards, Place("Library", nth=to.nth), who)
         return [
             f"May({chooser}then: {listing(top)}, or_else: [Move(what: {what}, to: Library, bottom: true)])"
         ]
-    if to.nth:
+    if to.nth or to.beneath:
         if cards.many:
             raise Refused("which one first")
-        return [f"Move(what: {what}, to: Library, nth: {to.nth})"]
+        # With fewer cards there, it goes to the bottom. [CR 401.7]
+        deep = f"beneath: {to.beneath}" if to.beneath else f"nth: {to.nth}"
+        return [f"Move(what: {what}, to: Library, {deep})"]
     if to.bottom:
         # The order of cards at the bottom isn't asked for.
         order = ", random: true" if to.order == "random" else ""
@@ -992,6 +1004,8 @@ def just_gone(t: Text) -> str:
     """The creature that others are compared with: what was sacrificed or exiled just before."""
     if ref := t.notes.get("compared with"):
         return ref
+    if (one := seen(t).one) and one.was and one.how in ("exiled", "moved"):
+        return one.was  # As it was on the battlefield: it may have been a copy. [CR 608.2h]
     try:
         return t.thing("the sacrificed creature")
     except Refused:
@@ -1033,8 +1047,7 @@ def named_like(t: Text, p: str) -> str:
     return t.thing(p)
 
 
-BASIC = ("Plains", "Island", "Swamp", "Mountain", "Forest")
-BASIC_TYPES = "OneOf([" + ", ".join(f'Subtype("{b}")' for b in BASIC) + "])"
+BASIC_TYPES = "OneOf([" + ", ".join(f'Subtype("{b}")' for b in BASIC_LANDS) + "])"
 
 
 def name_chosen(t: Text, chosen: bool) -> str:

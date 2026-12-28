@@ -2,15 +2,12 @@
 
 import re
 
-from ..parse import MANY, NUM, Refused, Text, listing, more, number, rule
+from ..parse import COLORS, MANY, NUM, Refused, Text, listing, more, number, rule
 
 HOW = {
     "greater than": "Gt", "less than": "Lt", "equal to": "Eq",
     "greater than or equal to": "Ge", "less than or equal to": "Le",
 }  # fmt: skip
-
-
-MANA_NAMES = {"white": "White", "blue": "Blue", "black": "Black", "red": "Red", "green": "Green"}
 
 
 def spell(t: Text, p: str) -> str:
@@ -49,7 +46,7 @@ def colors_were_spent(t: Text, m: re.Match[str]) -> str:
 def of_one_color(t: Text, m: re.Match[str]) -> str:
     if t.the(m[2]) != "This":
         raise Refused(m[0])
-    each = [f"Compare(ManaSpent({c}), Ge, {number(m[1])})" for c in MANA_NAMES.values()]
+    each = [f"Compare(ManaSpent({c}), Ge, {number(m[1])})" for c in COLORS.values()]
     return f"AnyOf([{', '.join(each)}])"
 
 

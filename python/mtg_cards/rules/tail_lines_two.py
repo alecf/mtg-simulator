@@ -19,11 +19,12 @@ from mtg_cards.rules.tail_lines import (
     triggered,
 )
 
+from ..words import HITS
+
 YOURS = "Type(Creature), ControlledBy(You)"
 END = "Step(step: End, whose: You)"
 ANY_END = "Step(step: End, whose: Players)"
 NONCOMBAT = "Damage(source: [ControlledBy(You)], to: [Opponent], combat: false)"
-HIT = "Damage(source: [This], to: [Player], combat: true)"
 ATTACKS = "Attacks(what: [This])"
 IT = 'Slot("it")'
 OPPONENT = aim("Opponent")
@@ -111,9 +112,10 @@ LINES |= {
     "Whenever ~ deals combat damage to a player, exile the top card of each player's library. Until end of turn, you may play "
     "one of those cards. If you cast a spell this way, pay life equal to its mana value rather than paying its mana cost.": [
         triggered(
-            HIT,
+            HITS,
             'Move(what: Top(of: Players), to: Exile, slot: "it")',
-            f"Rules(rules: [MayPlay(what: {IT}, once: true, paying: [Life(ManaValue(This))])])",
+            f"Rules(rules: [MayPlay(what: Those({IT}, [Type(Land)]), most: 1), "
+            f"MayPlay(what: Those({IT}, [Not(Type(Land))]), most: 1, paying: [Life(ManaValue(This))])])",
         )
     ],
     # Niv-Mizzet, Visionary
@@ -302,7 +304,7 @@ LINES |= {
     ],
     # Geode Golem
     "Whenever ~ deals combat damage to a player, you may cast your commander from the command zone without paying its mana cost.": [
-        triggered(HIT, "CastFree(what: All([Commander, In(Command), OwnedBy(You)]))")
+        triggered(HITS, "CastFree(what: All([Commander, In(Command), OwnedBy(You)]))")
     ],
     # Study Hall
     "{1}, {T}: Add one mana of any color. When you spend this mana to cast your commander, scry X, where X is the number of times "
@@ -417,7 +419,7 @@ LINES |= {
         triggered(
             ENTERS,
             'Move(what: Target(0), to: Exile, slot: "it")',
-            f"Rules(rules: [MayPlay(what: {IT}), {anything_for(IT)}])",
+            f"Rules(rules: [MayPlay(what: Those({IT}, [Not(Type(Land))])), {anything_for(IT)}])",
             f"Rules(rules: [Replace(would: Move(what: [Among(Now({IT}))], from: Stack, to: Graveyard), "
             "does: [To(zone: Exile)])])",
             targets=aim(INSTANT, "In(Graveyard)", "OwnedBy(Opponents)"),

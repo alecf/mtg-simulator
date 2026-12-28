@@ -5,13 +5,13 @@ from __future__ import annotations
 import re
 
 from ..parse import TOGETHER, Parser, Refused, Text, line_rule, more, rule
+from ..words import BASIC_LANDS, COLOR_NAMES, DIES
 from .choices_lone import when
-from .library_leftovers import COLORS, next_end, triggered
+from .library_leftovers import next_end, triggered
 from .tail_single import (
     ALL,
     ARTIFACT,
     CREATURE,
-    DIES,
     ENTERS,
     HERS,
     HOST,
@@ -39,7 +39,6 @@ NO_COMBAT_DAMAGE = "Rules(rules: [Cant(what: AssignCombatDamage([Among(@who)]))]
 SELF = "All([In(Stack), Topmost([])])"
 FROM_TREASURE = f'Compare(SpentFrom(of: {SELF}, from: [Subtype("Treasure")]), Ge, N(1))'
 WHILE_HERE = "While(Exists([This]))"
-LAND_TYPES = ("Plains", "Island", "Swamp", "Mountain", "Forest")
 OPAL = "only_if: Is(This, [Type(Enchantment)]), "
 COMMON_THERE = 'Not(Token), ControlledBy(Linked("player"))'
 #: The chosen color is on more of those permanents than any other.
@@ -48,7 +47,7 @@ MOST_COMMON = (
     + ", ".join(
         f'AnyOf([Chose("color", "{c}"), Compare(Count(All([Chosen("color"), {COMMON_THERE}])), Gt, '
         f"Count(All([Color({c}), {COMMON_THERE}])))])"
-        for c in COLORS
+        for c in COLOR_NAMES
     )
     + "])"
 )
@@ -105,7 +104,7 @@ LINES: dict[str, list[str]] = {
                     f'Is(Slot("gone"), [Subtype("{kind}")])',
                     [lasting("Target(0)", f'Gain([Landwalk([Subtype("{kind}")])])')],
                 )
-                for kind in LAND_TYPES
+                for kind in BASIC_LANDS
             ],
             f"(what: [{CREATURE}])",
         )
@@ -422,7 +421,7 @@ LINES: dict[str, list[str]] = {
             [
                 f"May(then: [ActivateMana(who: {HERS}, what: [{LAND}]), "
                 'Remember(slot: "many", value: Sum(['
-                + ", ".join(f"Unspent({c}, {HERS})" for c in (*COLORS, "Colorless"))
+                + ", ".join(f"Unspent({c}, {HERS})" for c in (*COLOR_NAMES, "Colorless"))
                 + f"])), TakeMana(from: {HERS}), {NO_COMBAT_DAMAGE.replace('@who', 'This')}, "
                 "Delayed(this_turn: true, next: true, ability: (when: AnyOf(["
                 "Step(step: PrecombatMain, whose: You), Step(step: PostcombatMain, whose: You)]), "
@@ -714,7 +713,7 @@ LINES: dict[str, list[str]] = {
                     "AllOf(["
                     + ", ".join(
                         f"Not(Compare(Count(Those(TargetsOf(This), [Color({c})])), Eq, N(1)))"
-                        for c in COLORS
+                        for c in COLOR_NAMES
                     )
                     + "])",
                     ["DestroyForGood(Target(0))"],
@@ -858,7 +857,7 @@ LINES: dict[str, list[str]] = {
             f"Static(what: [This], only_if: Exists([{CREATURE}, {THEIRS}, "
             f'Not(Named("Escaped Shapeshifter")), HasExactly({shield})]), '
             f"does: [Gain([{shield}])])"
-            for shield in (f"Named(word: Protection, what: [Color({c})])" for c in COLORS)
+            for shield in (f"Named(word: Protection, what: [Color({c})])" for c in COLOR_NAMES)
         ),
     ],
     # ---- Text ----

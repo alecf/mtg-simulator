@@ -6,6 +6,7 @@ from __future__ import annotations
 import re
 
 from ..parse import MILLED_TO, Refused, Text, found_for_each, listing, rule
+from ..words import COLOR_NAMES
 from .choices_players import from_you
 
 ONE, IT, TOP, ALL = 'Slot("one")', 'Slot("it")', 'Slot("top")', 'Slot("all")'
@@ -17,7 +18,6 @@ OPPONENT = 'Choose(from: [Opponent], slot: "player")'
 PLAYER = 'Slot("player")'
 #: The six types of permanents, and the others.
 TYPES = ("Artifact", "Battle", "Creature", "Enchantment", "Instant", "Land", "Planeswalker", "Sorcery")  # fmt: skip
-COLORS = ("White", "Blue", "Black", "Red", "Green")
 
 
 def look(n: str, who: str = "You", shown: str = ", to: You") -> str:
@@ -35,9 +35,9 @@ def pick(*what: str, slot: str = "one", least: int = 0, most: str = "", who: str
 def pairs() -> str:
     """A card that's exactly these two colors, for each pair."""
     out = []
-    for i, a in enumerate(COLORS):
-        for b in COLORS[i + 1 :]:
-            others = ", ".join(f"Not(Color({c}))" for c in COLORS if c not in (a, b))
+    for i, a in enumerate(COLOR_NAMES):
+        for b in COLOR_NAMES[i + 1 :]:
+            others = ", ".join(f"Not(Color({c}))" for c in COLOR_NAMES if c not in (a, b))
             out.append(pick(f"Color({a}), Color({b}), {others}"))
             out.append(f'Note(what: Each([Slot("chosen"), {ONE}]), slot: "chosen")')
     return ", ".join(out)
@@ -1230,10 +1230,10 @@ SINGLE: dict[str, tuple[list[str], list[str]]] = {
             'Remember(slot: "much", value: N(0))',
             *(
                 f"If(cond: Exists([Color({a}), Color({b}), "
-                + ", ".join(f"Not(Color({c}))" for c in COLORS if c not in (a, b))
+                + ", ".join(f"Not(Color({c}))" for c in COLOR_NAMES if c not in (a, b))
                 + ', ControlledBy(You)]), then: [Remember(slot: "much", value: Sum([Stored("much"), N(1)]))])'
-                for i, a in enumerate(COLORS)
-                for b in COLORS[i + 1 :]
+                for i, a in enumerate(COLOR_NAMES)
+                for b in COLOR_NAMES[i + 1 :]
             ),
             'Damage(to: Target(0), amount: Stored("much")), Draw(who: Target(1), count: Stored("much")), '
             'GainLife(who: You, amount: Stored("much"))',

@@ -8,8 +8,7 @@ from ..parse import Parser, Refused, Text, line_rule, listing, more, rule
 from .choices_lone import Table, any_of, as_said, when
 from .choices_single import look, pick
 from .choices_solo import token
-from .library import first_rule, free_plays
-from .library_left import forget
+from .library import first_rule, forget, free_plays
 from .library_unique import (
     ALL,
     CREATURE,
@@ -176,14 +175,6 @@ EXTRA: Table = {
             "Shuffle()",
             'Move(what: Top(count: Sum([N(1), HowOften(when: Casts(who: Players))])), to: Exile, slot: "it")',
             f"Rules(rules: {listing(free_plays(IT))})",
-        ],
-    ),
-    "put target creature into its owner's library just beneath the top X cards of that library, where X is the number of Plains you "
-    "control": (
-        ENTERS,
-        [f"(what: [{CREATURE}])"],
-        [
-            'Move(what: Target(0), to: Library, beneath: Some(Count(All([Subtype("Plains"), ControlledBy(You)]))))'
         ],
     ),
     "that player exiles the top four cards of their library. If two or more of those cards have the same name, repeat this process": (

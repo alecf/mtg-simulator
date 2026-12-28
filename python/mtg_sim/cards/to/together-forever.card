@@ -1,6 +1,6 @@
 // Together Forever | dd0ba2c7
-// untested: a third target would only be offered
-(name: "Together Forever", mana_cost: "{W}{W}", types: [Enchantment], abilities: [Triggered(when: Moves(what: [This], to: Battlefield), body: (targets: [(what: [Type(Creature)], min: N(0), max: N(2))], effects: [PutCounters(kind: "+1/+1", on: Target(0))])), Activated(cost: [Mana("{1}")], body: (targets: [(what: [Type(Creature), HasCounter(None)])], effects: [Note(what: Target(0), slot: "it"), Delayed(ability: (when: Moves(what: [Among(Slot("it"))], from: Battlefield, to: Graveyard), body: (effects: [Move(what: Now(Triggering), to: Hand)])), this_turn: true)]))])
+// untested: a third target would only be offered; whether it can be a target itself is in python/tests/test_audit_twice1_cards.py
+(name: "Together Forever", mana_cost: "{W}{W}", types: [Enchantment], abilities: [Triggered(when: Moves(what: [This], to: Battlefield), body: (targets: [(what: [Type(Creature), Other], min: N(0), max: N(2))], effects: [PutCounters(kind: "+1/+1", on: Target(0))])), Activated(cost: [Mana("{1}")], body: (targets: [(what: [Type(Creature), HasCounter(None)])], effects: [Note(what: Target(0), slot: "it"), Delayed(ability: (when: Moves(what: [Among(Slot("it"))], from: Battlefield, to: Graveyard), body: (effects: [Move(what: Now(Triggering), to: Hand)])), this_turn: true)]))])
 
 - both
 me: Hill Giant; Memnite; Ornithopter
