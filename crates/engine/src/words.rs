@@ -173,6 +173,19 @@ pub(crate) fn is_named(t: &Ability) -> bool {
     let all = t.serialize(Writer).expect("everything in an ability can be written");
     all.any(&|n| matches!(n, Node::Text(s) if s == "#name"))
 }
+/// Whether this word is anywhere in it: no part of the language can be forgotten here.
+fn says<T: Serialize>(t: &T, word: (&str, &str)) -> bool {
+    let all = t.serialize(Writer).expect("everything in an ability can be written");
+    all.any(&|n| matches!(n, Node::Variant { of, name, .. } if (*of, *name) == word))
+}
+/// Whether it depends on what the targets are.
+pub(crate) fn about_targets<T: Serialize>(t: &T) -> bool {
+    says(t, ("Ref", "Target"))
+}
+/// Whether X has to be chosen for it. [CR 107.3a]
+pub(crate) fn has_x<T: Serialize>(t: &T) -> bool {
+    says(t, ("Value", "X"))
+}
 struct Given {
     spares: Vec<Node>,
     cost: Vec<Node>,

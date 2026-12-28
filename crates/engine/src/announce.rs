@@ -25,7 +25,7 @@ use crate::{
         ManaType, ObjId, PlayerId, Subtype, SubtypeKind,
     },
     view::AbilityId,
-    words::Word,
+    words::{Word, has_x},
 };
 use serde::{Deserialize, Serialize};
 use std::{borrow::Cow, collections::BTreeMap, ops::Range, sync::Arc};
@@ -2512,11 +2512,15 @@ impl Game {
         least.max().unwrap_or(0) as u32
     }
     /// Each X that there is something for if X says what to pay with: "exile a blue card with
-    /// mana value X". [CR 107.3b]
+    /// mana value X", or with power or toughness X. [CR 107.3b]
     fn fitting_x(&self, p: PlayerId, cost: &[Cost], s: &Scope) -> Vec<u32> {
         let own = self.player(p);
         let all = own.hand.iter().chain(&own.graveyard).copied().chain(self.controlled_by(p));
-        let all: std::collections::BTreeSet<i32> = all.map(|o| self.mana_value(o)).collect();
+        let numbers = |o| {
+            let c = self.chars(o);
+            [Some(self.mana_value(o)), c.power, c.toughness]
+        };
+        let all: std::collections::BTreeSet<i32> = all.flat_map(numbers).flatten().collect();
         let can = |x: &i32| {
             let s = Scope { x: *x, ..s.clone() };
             cost.iter().filter(|c| !has_mana(c)).all(|c| self.can_pay_one(p, c, &s))
@@ -5045,31 +5049,12 @@ fn part(body: Arc<Body>) -> Part {
     Part { body, targets: vec![], divided: vec![], lost: vec![] }
 }
 
-/// Whether X has to be chosen for it. [CR 107.3a]
-fn has_x(v: &Value) -> bool {
-    match v {
-        Value::X => true,
-        Value::Times(_, v) | Value::Half { of: v, .. } | Value::Share { of: v, .. } => has_x(v),
-        Value::Quotient(a, b) => has_x(a) || has_x(b),
-        Value::Product(all) => all.iter().any(has_x),
-        Value::Sum(v) | Value::Max(v) | Value::Min(v) => v.iter().any(has_x),
-        _ => false,
-    }
-}
 /// Whether X says what this is paid with: "discard a card with mana value X". [CR 107.3b]
 fn is_about_x(c: &Cost) -> bool {
-    fn about(f: &Filter) -> bool {
-        match f {
-            Filter::ManaValue(_, v) => has_x(v),
-            Filter::Not(f) => about(f),
-            Filter::OneOf(v) | Filter::AllOf(v) => v.iter().any(about),
-            _ => false,
-        }
-    }
-    c.pick().is_some_and(|p| p.what.iter().any(about))
+    c.pick().is_some_and(|p| p.what.iter().any(has_x))
 }
 pub(crate) fn uses_x(c: &Cost) -> bool {
-    let x = has_x;
+    let x = |v: &Value| !matches!(v, Value::N(_)) && has_x(v);
     if is_about_x(c) {
         return true;
     }
