@@ -555,12 +555,16 @@ decklist) until a card has been brought in without being shown.
   noncreatures if there is no height for another row. `test_playtest_board.py` checks it with Node, and the page
   itself in Chrome if Playwright is there; without them those tests are skipped.
 - **What is the same in every way is one stack** (`like` in the view: everything of an object that this player
-  can see, except its id). Tokens and lands always are, other cards only when there isn't room. A click takes one of a stack.
+  can see, except its id, and which card made it if the picture is the same). Tokens and lands always are, other cards only when there isn't room. A click takes one of a stack.
 - **Attackers are chosen on the page, in any order,** and declared together (`Session.declare`), since the engine asks
   creature by creature. If they can't attack like that, the session says which one is the reason, and nothing happens.
 - **Yellow is a thin line, red a wide band, orange dashed**, and attackers, blockers and targets have a sign as well,
   so that nobody has to tell the colours apart.
 - **Graveyard order isn't asked** in the playtester.
+- **A face-down card of one's own** has its name and picture, but the size, colors, and types that it has now.
+- **A click counts only for the question that the page shows** (`now` in the server's answers). A page of
+  another tab that is behind gets the game as it is instead.
+- **If the engine breaks while it answers,** the game goes back to the question before, and the page shows the error.
 - **What cards say comes from Scryfall's bulk data**, because the engine knows what a card does but not its
   wording. The whole file (26 MB) is fetched at the first start and every 30 days, in the background, so no
   site learns which deck is played; only names and texts are kept, in `~/.cache/mtg-playtest`. Without it,

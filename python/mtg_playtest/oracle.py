@@ -150,14 +150,18 @@ class Texts:
             uri = next(e["jsonl_download_uri"] for e in entries if e["type"] == "oracle_cards")
             with self._open(uri) as r, gzip.open(r) as unpacked:
                 bulk = read_bulk(unpacked)
+            # They are of use also if there is no room for them on the disk.
+            self._keep(bulk)
             self.path.parent.mkdir(parents=True, exist_ok=True)
             part = self.path.with_suffix(f".{os.getpid()}")
-            part.write_text(json.dumps(bulk), encoding="utf-8")
-            part.replace(self.path)
-            self._keep(bulk)
+            try:
+                part.write_text(json.dumps(bulk), encoding="utf-8")
+                part.replace(self.path)
+            finally:
+                part.unlink(missing_ok=True)
         # Whatever went wrong, the game goes on without them.
         except Exception as e:
-            print(f"Card texts could not be fetched: {e}")
+            print(f"Card texts could not be fetched or kept: {e}")
         self.state = "ready" if self._texts else "failed"
 
     def update_soon(self) -> None:
