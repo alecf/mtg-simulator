@@ -1,0 +1,9 @@
+// Embodiment of Agonies | 026c789b
+(name: "Embodiment of Agonies", mana_cost: "{1}{B}{B}", types: [Creature], subtypes: ["Demon"], power: 0, toughness: 0, abilities: [Keyword(Flying), Keyword(Deathtouch), Replace(would: Enter(), does: [Counters(kind: "+1/+1", count: DifferentCosts(All([In(Graveyard), OwnedBy(You), Not(Type(Land))])))])])
+
+- three different ones
+me hand: Embodiment of Agonies
+me graveyard: Shock; Lightning Bolt; Memnite; Hill Giant; Forest
+opp graveyard: Counterspell
+cast Embodiment of Agonies
+= Embodiment of Agonies +1/+1 3

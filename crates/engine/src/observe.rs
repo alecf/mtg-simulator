@@ -1,12 +1,13 @@
 //! What one player can see. Agents get this, never the `Game`.
 
-use crate::stickers::Sticker;
+use crate::stickers::{Sticker, Stuck};
 use crate::{
     card::{Ability, Chosen, Slot},
     decision::Decision,
+    layers::Lasting,
     state::*,
     types::{CardType, Counters, Entity, ManaType, ObjId, PlayerId, Sector, TimeOfDay, Title},
-    view::Chars,
+    view::{AbilityId, Chars},
 };
 use serde::{Deserialize, Serialize};
 use std::{collections::BTreeMap, sync::Arc};
@@ -247,7 +248,52 @@ pub struct AbilitiesBehind {
     pub gone: BTreeMap<ObjId, Arc<Chars>>,
 }
 
+/// The part of a saved game that can tell permanents apart that look the same.
+#[derive(Serialize)]
+pub struct Ties<'a> {
+    lasting: &'a [Lasting],
+    delayed: &'a [Delayed],
+    objects: Vec<Tie<'a>>,
+}
+/// With the names and the form these have in a saved game.
+#[derive(Serialize)]
+struct Tie<'a> {
+    id: ObjId,
+    used: &'a [(AbilityId, u32)],
+    spent: &'a [AbilityId],
+    paired: Option<ObjId>,
+    level: u32,
+    #[serde(skip_serializing_if = "<[_]>::is_empty")]
+    stickers: &'a [Stuck],
+    linked: &'a BTreeMap<u64, Links>,
+}
+
 impl Game {
+    /// What holds for single permanents and can't be seen on them. Those that are face down, or
+    /// about which there is nothing to tell, are not among the objects.
+    pub fn ties(&self) -> Ties<'_> {
+        let told = |o: &&Object| {
+            let nothing = o.used.is_empty() && o.spent.is_empty() && o.linked.is_empty();
+            let more = !o.stickers.is_empty() || o.paired.is_some() || o.level != 0;
+            o.face_down.is_none() && (more || !nothing)
+        };
+        Ties {
+            lasting: &self.lasting,
+            delayed: &self.delayed,
+            objects: (self.battlefield.iter().map(|id| self.obj(*id)))
+                .filter(told)
+                .map(|o| Tie {
+                    id: o.id,
+                    used: &o.used,
+                    spent: &o.spent,
+                    paired: o.paired,
+                    level: o.level,
+                    stickers: &o.stickers,
+                    linked: &o.linked,
+                })
+                .collect(),
+        }
+    }
     /// Which abilities those on the stack are, and those that `viewer` puts there next.
     pub fn abilities_behind(&self, viewer: PlayerId) -> AbilitiesBehind {
         let own = self.triggered.iter().filter(|t| t.controller == viewer);

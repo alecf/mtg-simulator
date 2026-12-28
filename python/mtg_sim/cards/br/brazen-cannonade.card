@@ -1,0 +1,33 @@
+// Brazen Cannonade | ec1247c7
+(name: "Brazen Cannonade", mana_cost: "{3}{R}", types: [Enchantment], abilities: [Triggered(when: Moves(what: [Type(Creature), Attacking, ControlledBy(You)], from: Battlefield, to: Graveyard), body: (effects: [Damage(to: Opponents, amount: N(2))])), Triggered(when: Step(step: PostcombatMain, whose: You), only_if: Happened(when: AttacksWith(who: You)), body: (effects: [Move(what: Top(), to: Exile, slot: "it"), Rules(rules: [MayPlay(what: Slot("it"))], until: EndOfCombatNextTurn(You))]))])
+
+- it dies attacking
+me: Brazen Cannonade; Memnite
+opp: Hill Giant
+attack Memnite | Hill Giant blocks Memnite
+= opp life 18
+
+- not attacking
+me: Brazen Cannonade; Memnite
+me hand: Shock
+cast Shock -> Memnite
+= opp life 20
+
+- until the next combat
+me: Brazen Cannonade; Memnite
+me library: Shock; Hill Giant; Gray Ogre
+attack Memnite
+= me exile Shock
+= me can cast Shock
+to opp main
+= me can cast Shock
+to my combat
+= me can cast Shock
+to my main2
+= me cant cast Shock
+
+- without an attack
+me: Brazen Cannonade; Memnite
+me library: Shock
+to my main2
+= me exile none
