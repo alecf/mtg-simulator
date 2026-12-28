@@ -441,6 +441,111 @@ def test_a_conspiracy_that_asks_before_the_game() -> None:
     assert s.view(0)["question"]["text"] == "Emissary's Ploy: Choose a number"
 
 
+#: How a face-down creature can leave, by the card that does it: each time all see what it was.
+LEAVES = ["Shock", "Unsummon", "Swords to Plowshares", "Test Oubliette"]
+
+
+def hidden_target(name: str, owner: int, *hand: str) -> Session:
+    """Player 2 targets a face-down creature of player `owner`. The next one has these cards."""
+    thief = 1 - owner
+    lands = [land for land in ("Island", "Mountain", "Plains") for _ in range(5)]
+    sides = [mtg_sim.Side([], library={"Wastes": 30})] * 3
+    # Everybody has a land left, or else they wouldn't be asked before something resolves.
+    down = Permanent(name, face_down="Cast")
+    sides[owner] = mtg_sim.Side([down, "Forest"], library={"Wastes": 30})
+    sides[thief] = mtg_sim.Side(lands, hand=hand, library={"Wastes": 30})
+    sides[2] = mtg_sim.Side(["Mountain"] * 2, hand=["Lightning Bolt"], library={"Wastes": 30})
+    at = mtg_sim.Position(sides, active=2)
+    s = Session(Imported(), ("human",) * 3, seed=1, position=at)
+    s.configure(stop_always=True, autotap=True)
+    act(s, 2, "Cast Lightning Bolt", "Choose Face-down card")
+    return s
+
+
+def act(s: Session, player: int, *texts: str) -> None:
+    """This player does this next. The others pass until then."""
+    for text in texts:
+        for _ in range(20):
+            who = next(p for p in range(3) if s.view(p)["question"])
+            says = [o["text"] for o in s.view(who)["question"]["options"]]
+            if who == player and text in says:
+                s.pick(who, says.index(text))
+                break
+            s.pick(who, says.index("Pass"))
+        else:
+            raise AssertionError(f"{text} can't be done")
+
+
+def settle(s: Session, left: int) -> None:
+    """Everybody passes until only so much is on the stack."""
+    while len(s.view(2)["stack"]) > left:
+        who = next(p for p in range(3) if s.view(p)["question"])
+        s.pick(who, [o["text"] for o in s.view(who)["question"]["options"]].index("Pass"))
+
+
+@pytest.mark.parametrize("stolen", [False, True])
+@pytest.mark.parametrize("owner", [0, 1])
+@pytest.mark.parametrize("leaves", LEAVES)
+def test_a_face_down_target_is_secret_until_it_leaves(
+    leaves: str, owner: int, stolen: bool
+) -> None:
+    """In all that is sent to each player, not only in what the page shows. [CR 708.5, 708.9]"""
+    if "Test Oubliette" not in mtg_sim._native.names_of_all():
+        exile = "Move(what: Target(0), to: Exile, face_down: ())"
+        spell = f"Spell(targets: [(what: [Type(Creature)])], effects: [{exile}])"
+        mtg_sim._native.add_cards(
+            f'[(name: "Test Oubliette", mana_cost: "{{U}}", types: [Instant], abilities: [{spell}])]'
+        )
+    thief, names = 1 - owner, ("Willbender", "Exalted Angel")
+    games = [hidden_target(n, owner, "Ray of Command", leaves) for n in names]
+
+    def knows(*players: int) -> None:
+        for name, s in zip(names, games, strict=True):
+            seen = [p for p in range(3) if name in json.dumps(s.view(p))]
+            assert seen == [*players], name
+        # Nor does anything else tell one from the other, such as an order, a digest, or a number.
+        for p in {0, 1, 2} - {*players}:
+            assert games[0].view(p) == games[1].view(p)
+
+    knows(owner)
+    if stolen:
+        for s in games:
+            act(s, thief, "Cast Ray of Command")
+            settle(s, 1)
+        # Whoever controls it may look at it, and its owner still knows what it is.
+        knows(0, 1)
+    for name, s in zip(names, games, strict=True):
+        act(s, thief, f"Cast {leaves}")
+        if not s.view(thief)["question"]["priority"]:  # It isn't asked if there is only one.
+            act(s, thief, f"Choose {name if stolen else 'Face-down card'}")
+    knows(*([0, 1] if stolen else [owner]))
+    for name, s in zip(names, games, strict=True):
+        settle(s, 1)
+        assert not [c for c in s.view(2)["battlefield"] if c["name"] == "Face-down card"]
+        # All have seen it now, but what was the target had no name.
+        for p in range(3):
+            assert name in json.dumps(s.view(p))
+            assert [c["at"] for c in s.view(p)["stack"]] == [["Face-down card"]]
+
+
+@pytest.mark.parametrize("owner", [0, 1])
+def test_a_face_down_target_whose_controller_leaves(owner: int) -> None:
+    """It goes back to its owner, and stays a secret. If its owner leaves, all see what it was.
+    [CR 708.9, 800.4a]"""
+    for leaver in (1 - owner, owner):
+        s = hidden_target("Willbender", owner, "Ray of Command")
+        act(s, 1 - owner, "Cast Ray of Command")
+        settle(s, 1)
+        s._game.concede(leaver)
+        s._advance()
+        assert [c["at"] for c in s.view(2)["stack"]] == [["Face-down card"]]
+        there = [c["controller"] for c in s.view(2)["battlefield"] if c["name"] == "Face-down card"]
+        assert there == ([owner] if leaver != owner else [])
+        if leaver != owner:
+            assert "Willbender" in json.dumps(s.view(owner))
+            assert "Willbender" not in json.dumps(s.view(2))
+
+
 def test_blockers_in_piles() -> None:
     s = between_two(
         ["Forest", "Hill Giant", "Craw Wurm"], ["Hill Giant", "Storm Crow"], "Camouflage"
