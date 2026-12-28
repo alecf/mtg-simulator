@@ -11,15 +11,17 @@ import time
 from collections import Counter
 from collections.abc import Sequence
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
 
 import mtg_playtest
 import mtg_sim
-from mtg_playtest.decks import Imported
+from mtg_playtest.decks import Imported, read
 from mtg_playtest.server import App
-from mtg_playtest.session import Session, bound, likeness
+from mtg_playtest.session import Session, bound, likeness, say
+from mtg_playtest.wording import Told
 from mtg_sim import Permanent
 
 PAGE = (Path(mtg_playtest.__file__).parent / "index.html").read_text(encoding="utf-8")
@@ -290,6 +292,298 @@ def test_cards_get_smaller_before_they_cover_each_other() -> None:
         assert seen >= 0.98 or w <= 84
         assert w >= 40 and seen >= 0.5
     assert [w for w, _ in shown] == sorted((w for w, _ in shown), reverse=True)
+
+
+def between_two(
+    mine: Sequence[Permanent | str], theirs: Sequence[Permanent | str], *hand: str, **library: int
+) -> Session:
+    """Like `session`, but both players are asked."""
+    sides = [
+        mtg_sim.Side(mine, hand=hand, library=library or {"Mountain": 30}),
+        mtg_sim.Side(theirs, hand=["Shock"], library={"Craw Wurm": 30}),
+    ]
+    s = Session(Imported(), ("human", "human"), seed=1, position=mtg_sim.Position(sides))
+    s.configure(stop_always=True)
+    return s
+
+
+def asked(s: Session) -> int:
+    return next(p for p in (0, 1) if s.view(p)["question"])
+
+
+def resolve(s: Session) -> None:
+    """Everybody passes until something else is asked, or the stack is empty."""
+    while s.view(0)["stack"] and s.view(asked(s))["question"]["priority"]:
+        answer(s, "Pass")
+
+
+def answer(s: Session, text: str) -> None:
+    """By whoever is asked."""
+    me = asked(s)
+    options = [o["text"] for o in s.view(me)["question"]["options"]]
+    s.pick(me, options.index(text))
+
+
+def test_who_asks_while_something_resolves() -> None:
+    s = between_two(["Psychic Battle", "Mountain"], ["Hill Giant"], "Lightning Bolt")
+    answer(s, "Cast Lightning Bolt")
+    answer(s, "Choose Hill Giant")
+    resolve(s)
+    # Theirs is better, and everybody sees what was revealed.
+    question = s.view(1)["question"]
+    assert question["text"] == "Psychic Battle: Do you want to do this?"
+    for player in (0, 1):
+        assert [c["name"] for c in s.view(player)["players"][1]["library"]] == ["Craw Wurm"]
+
+
+def test_a_card_cast_through_the_mask() -> None:
+    s = between_two(["Illusionary Mask"] + ["Forest"] * 6, ["Mountain"], "Colossal Dreadmaw")
+    mask = next(o["text"] for o in s.view(0)["question"]["options"] if "Mask" in o["text"])
+    answer(s, mask)
+    answer(s, "6")
+    resolve(s)
+    assert s.view(0)["question"]["text"] == "Illusionary Mask: Cast this now?"
+    answer(s, "Choose Colossal Dreadmaw")
+    for on in ("stack", "battlefield"):
+        assert "Colossal Dreadmaw" in [c["name"] for c in s.view(0)[on]]
+        assert "Face-down card" in [c["name"] for c in s.view(1)[on]]
+        assert "Dreadmaw" not in str(s.view(1))
+        resolve(s)
+
+
+def test_the_source_of_an_ability_that_is_gone() -> None:
+    s = between_two(["Mogg Fanatic", "Mogg Fanatic"], ["Hill Giant"])
+    fanatic = next(o["text"] for o in s.view(0)["question"]["options"] if "Fanatic" in o["text"])
+    answer(s, fanatic)
+    answer(s, "Choose Hill Giant")
+    assert [c["from"] for c in s.view(0)["stack"]] == ["Mogg Fanatic"]
+    assert s.view(0)["question"]["passing"] == "Let Mogg Fanatic's ability resolve"
+
+
+def test_what_a_face_down_creature_is_given_and_its_name() -> None:
+    bender = Permanent("Willbender", face_down="Cast")
+    aura = Permanent("Presence of Gond", on=bender)
+    s = between_two([bender, aura], ["Mountain"])
+    [create] = [o["text"] for o in s.view(0)["question"]["options"] if "Will" in o["text"]]
+    # By the text of the Aura if that is known, and else with its name.
+    assert "{T}: Create" in create and "Morph" not in create
+    if s.texts is None:
+        assert create.endswith("(from Presence of Gond)")
+    answer(s, create)
+    assert asked(s) == 1 and "Willbender" not in str(s.view(1))
+    assert s.view(1)["question"]["passing"] == "Let Face-down card's ability resolve"
+    answer(s, "Cast Shock")
+    assert "Willbender" not in str(s.view(1))
+    answer(s, "Choose Face-down card")
+    # Everybody sees what it was as it dies. [CR 708.9]
+    assert "Willbender" in [c["name"] for c in s.view(1)["players"][0]["graveyard"]]
+
+
+def test_what_is_given_is_said_as_by_what_gives_it() -> None:
+    [given] = json.loads(mtg_sim._native.definition_with("Presence of Gond") or "")["abilities"][1][
+        "Static"
+    ]["does"]
+    cards = {1: {"face": None, "chars": {"name": "Presence of Gond"}}}
+    said = 'Enchant creature\nEnchanted creature has "{T}: Create a 1/1 token."'
+    texts: Any = SimpleNamespace(of=lambda _: said)
+    told = Told(given["Gain"])
+    assert say(told, 0, cards, texts) == "{T}: Create a 1/1 token."
+    assert say(told, 0, cards, None) == "{T}: Create (from Presence of Gond)"
+
+
+def test_which_target_is_changed() -> None:
+    s = between_two(["Mountain"] * 2, ["Spellskite", "Hill Giant", "Craw Wurm"], "Arc Trail")
+    for a in ("Cast Arc Trail", "Choose Hill Giant", "Choose Craw Wurm"):
+        answer(s, a)
+    skite = next(o["text"] for o in s.view(1)["question"]["options"] if "Spellskite" in o["text"])
+    answer(s, skite)
+    resolve(s)
+    changes = [f"Change the target that is now {n}" for n in ("Hill Giant", "Craw Wurm")]
+    assert [o["text"] for o in s.view(1)["question"]["options"]] == changes
+
+
+def test_a_target_that_is_gone() -> None:
+    s = between_two(["Mountain"] * 3, ["Memnite", "Mountain"], "Lightning Bolt", "Shock")
+    for a in ("Cast Lightning Bolt", "Choose Memnite", "Cast Shock", "Choose Memnite"):
+        answer(s, a)
+    answer(s, "Pass")
+    answer(s, "Pass")
+    for player in (0, 1):
+        assert [c["at"] for c in s.view(player)["stack"]] == [["Memnite"]]
+
+
+def test_whose_vote_it_is() -> None:
+    mine = ["Island"] * 3 + ["Mountain"] * 3
+    s = between_two(mine, [], "Illusion of Choice", "Truth or Consequences")
+    answer(s, "Cast Illusion of Choice")
+    resolve(s)
+    answer(s, "Cast Truth or Consequences")
+    resolve(s)
+    said = []
+    for _ in range(2):
+        said.append(s.view(0)["question"]["text"].removeprefix("Truth or Consequences: "))
+        answer(s, "Truth")
+    assert said == ["What do you vote for?", "What does the opponent vote for? You choose it"]
+
+
+def test_words_for_what_is_just_entering() -> None:
+    s = between_two(["Denry Klin, Editor in Chief", "Plains"], [], "Cloudshift")
+    answer(s, "Cast Cloudshift")
+    resolve(s)
+    assert s.view(0)["question"]["text"] == "Denry Klin, Editor in Chief: Choose a word"
+
+
+def test_a_conspiracy_that_asks_before_the_game() -> None:
+    s = Session(read("40 Forest\n1 Emissary's Ploy"), seed=1)
+    answer(s, "Choose Emissary's Ploy")
+    while s.view(0)["question"]["text"].startswith("Which consp"):
+        answer(s, "Done")
+    assert s.view(0)["question"]["text"] == "Emissary's Ploy: Choose a number"
+
+
+#: How a face-down creature can leave, by the card that does it: each time all see what it was.
+LEAVES = ["Shock", "Unsummon", "Swords to Plowshares", "Test Oubliette"]
+
+
+def hidden_target(name: str, owner: int, *hand: str) -> Session:
+    """Player 2 targets a face-down creature of player `owner`. The next one has these cards."""
+    thief = 1 - owner
+    lands = [land for land in ("Island", "Mountain", "Plains") for _ in range(5)]
+    sides = [mtg_sim.Side([], library={"Wastes": 30})] * 3
+    # Everybody has a land left, or else they wouldn't be asked before something resolves.
+    down = Permanent(name, face_down="Cast")
+    sides[owner] = mtg_sim.Side([down, "Forest"], library={"Wastes": 30})
+    sides[thief] = mtg_sim.Side(lands, hand=hand, library={"Wastes": 30})
+    sides[2] = mtg_sim.Side(["Mountain"] * 2, hand=["Lightning Bolt"], library={"Wastes": 30})
+    at = mtg_sim.Position(sides, active=2)
+    s = Session(Imported(), ("human",) * 3, seed=1, position=at)
+    s.configure(stop_always=True, autotap=True)
+    act(s, 2, "Cast Lightning Bolt", "Choose Face-down card")
+    return s
+
+
+def act(s: Session, player: int, *texts: str) -> None:
+    """This player does this next. The others pass until then."""
+    for text in texts:
+        for _ in range(20):
+            who = next(p for p in range(3) if s.view(p)["question"])
+            says = [o["text"] for o in s.view(who)["question"]["options"]]
+            if who == player and text in says:
+                s.pick(who, says.index(text))
+                break
+            s.pick(who, says.index("Pass"))
+        else:
+            raise AssertionError(f"{text} can't be done")
+
+
+def settle(s: Session, left: int) -> None:
+    """Everybody passes until only so much is on the stack."""
+    while len(s.view(2)["stack"]) > left:
+        who = next(p for p in range(3) if s.view(p)["question"])
+        s.pick(who, [o["text"] for o in s.view(who)["question"]["options"]].index("Pass"))
+
+
+@pytest.mark.parametrize("stolen", [False, True])
+@pytest.mark.parametrize("owner", [0, 1])
+@pytest.mark.parametrize("leaves", LEAVES)
+def test_a_face_down_target_is_secret_until_it_leaves(
+    leaves: str, owner: int, stolen: bool
+) -> None:
+    """In all that is sent to each player, not only in what the page shows. [CR 708.5, 708.9]"""
+    if "Test Oubliette" not in mtg_sim._native.names_of_all():
+        exile = "Move(what: Target(0), to: Exile, face_down: ())"
+        spell = f"Spell(targets: [(what: [Type(Creature)])], effects: [{exile}])"
+        mtg_sim._native.add_cards(
+            f'[(name: "Test Oubliette", mana_cost: "{{U}}", types: [Instant], abilities: [{spell}])]'
+        )
+    thief, names = 1 - owner, ("Willbender", "Exalted Angel")
+    games = [hidden_target(n, owner, "Ray of Command", leaves) for n in names]
+
+    def knows(*players: int) -> None:
+        for name, s in zip(names, games, strict=True):
+            seen = [p for p in range(3) if name in json.dumps(s.view(p))]
+            assert seen == [*players], name
+        # Nor does anything else tell one from the other, such as an order, a digest, or a number.
+        for p in {0, 1, 2} - {*players}:
+            assert games[0].view(p) == games[1].view(p)
+
+    knows(owner)
+    if stolen:
+        for s in games:
+            act(s, thief, "Cast Ray of Command")
+            settle(s, 1)
+        # Whoever controls it may look at it, and its owner still knows what it is.
+        knows(0, 1)
+    for name, s in zip(names, games, strict=True):
+        act(s, thief, f"Cast {leaves}")
+        if not s.view(thief)["question"]["priority"]:  # It isn't asked if there is only one.
+            act(s, thief, f"Choose {name if stolen else 'Face-down card'}")
+    knows(*([0, 1] if stolen else [owner]))
+    for name, s in zip(names, games, strict=True):
+        settle(s, 1)
+        assert not [c for c in s.view(2)["battlefield"] if c["name"] == "Face-down card"]
+        # All have seen it now, but what was the target had no name.
+        for p in range(3):
+            assert name in json.dumps(s.view(p))
+            assert [c["at"] for c in s.view(p)["stack"]] == [["Face-down card"]]
+
+
+@pytest.mark.parametrize("owner", [0, 1])
+def test_a_face_down_target_whose_controller_leaves(owner: int) -> None:
+    """It goes back to its owner, and stays a secret. If its owner leaves, all see what it was.
+    [CR 708.9, 800.4a]"""
+    for leaver in (1 - owner, owner):
+        s = hidden_target("Willbender", owner, "Ray of Command")
+        act(s, 1 - owner, "Cast Ray of Command")
+        settle(s, 1)
+        s._game.concede(leaver)
+        s._advance()
+        assert [c["at"] for c in s.view(2)["stack"]] == [["Face-down card"]]
+        there = [c["controller"] for c in s.view(2)["battlefield"] if c["name"] == "Face-down card"]
+        assert there == ([owner] if leaver != owner else [])
+        if leaver != owner:
+            assert "Willbender" in json.dumps(s.view(owner))
+            assert "Willbender" not in json.dumps(s.view(2))
+
+
+def test_blockers_in_piles() -> None:
+    s = between_two(
+        ["Forest", "Hill Giant", "Craw Wurm"], ["Hill Giant", "Storm Crow"], "Camouflage"
+    )
+    to_attackers(s)
+    s.attack_all(0)
+    answer(s, "Cast Camouflage")
+    while s.view(asked(s))["question"]["priority"]:
+        answer(s, "Pass")
+    question = s.view(1)["question"]
+    assert question["text"].startswith("Camouflage: Put blockers into piles")
+    said = ["Leave out Hill Giant", "Put Hill Giant into pile 1", "Put Hill Giant into pile 2"]
+    assert [o["text"] for o in question["options"]] == said
+    answer(s, "Put Hill Giant into pile 2")
+    assert s.view(1)["question"]["options"][2]["text"] == "Put Storm Crow into pile 2 (1 there)"
+
+
+def test_a_secret_vote_stays_secret() -> None:
+    s = between_two(["Island", "Mountain"] * 3, [], "Truth or Consequences")
+    answer(s, "Cast Truth or Consequences")
+    resolve(s)
+    assert s.view(0)["question"]["text"] == "Truth or Consequences: What do you vote for?"
+    seen = []
+    for vote in ("Truth", "Consequences"):
+        answer(s, vote)
+        seen.append(s.view(1))
+        s.undo()
+    assert seen[0] == seen[1]
+
+
+def test_an_ability_that_triggers_later_says_what_its_card_says() -> None:
+    text = "When this enters, at the beginning of your next upkeep, draw a card."
+    later = {"when": {"Step": {"step": "Upkeep"}}, "body": {"effects": ["Draw"]}}
+    now = {"when": "Enters", "body": {"effects": [{"Delayed": {"ability": later}}]}}
+    told = Told([{"Keyword": "Flying"}])
+    told.abilities, told.lines = [{"Triggered": now}], [text]
+    assert told.within({"Triggered": later}) == 0
+    assert told.within({"Triggered": {**later, "when": "Enters"}}) is None
 
 
 # ---- The page ----
@@ -592,3 +886,214 @@ def test_the_picture_of_another_token_has_the_right_name(browser: Any) -> None:
     assert "Kelp" in card.inner_text() and "0/1" in card.inner_text()
     card.click(delay=600)
     assert "Kelp" in shown.page.locator("#preview .name").inner_text()
+
+
+def test_finding_one_of_many_names(browser: Any) -> None:
+    s = Session(read("60 Mountain\nSideboard\n1 Muzzio's Preparations"), seed=1)
+    click(s, "Choose Muzzio's Preparations")
+    shown = Shown(browser)
+    shown.show(s)
+    page = shown.page
+    # Not a button for each card that there is, nor all names sent for it.
+    assert page.locator("#options button").count() == 60
+    assert page.evaluate("game.question.options.length") == 60
+    assert "more" in page.locator("#options .hint").inner_text()
+    page.locator("#find").click()
+    # What is typed there are no shortcuts.
+    page.keyboard.type("zurgo bell")
+    page.wait_for_function("game.question.options.length === 1")
+    assert page.locator("#options button").all_inner_texts() == ["Zurgo Bellstriker"]
+    page.locator("#options button").click()
+    page.wait_for_function("game.question.mulligan")
+    assert not page.locator("#find").is_visible()
+    shown.check()
+
+
+def test_cards_seen_in_libraries(browser: Any) -> None:
+    s = between_two(["Forest"] * 3, ["Hill Giant"], "Cultivate", "Shock", Forest=9, Shock=9)
+    answer(s, "Cast Cultivate")
+    resolve(s)
+    shown = Shown(browser, 1280, 800)
+    shown.show(s)
+    page = shown.page
+    page.locator(".pile[title='Library seen']").click()
+    assert page.locator("#viewer .card").count() == 18
+    page.locator("#viewer .card.can").click()
+    page.wait_for_function("game.question.started")
+    # Every pile that there can be at once is inside the window.
+    view = s.view(0)
+    there = view["battlefield"][:1]
+    for p in view["players"]:
+        p |= {"library": there, "graveyard": there, "hand": there}
+    view |= {"exile": there, "command": there, "phased_out": there}
+    page.keyboard.press("Escape")
+    shown.show(view)
+    assert page.locator(".pile").count() == 8
+    shown.check()
+    right = page.evaluate(
+        "Math.max(...[...document.querySelectorAll('.pile')].map(p => p.getBoundingClientRect().right))"
+    )
+    assert right <= page.evaluate("document.getElementById('side').getBoundingClientRect().left")
+
+
+# ---- What moves ----
+
+
+def zone(s: Session, player: int, name: str) -> Json:
+    view = s.view(player)
+    return view[name] if name in view else view["players"][0][name]
+
+
+def test_a_card_is_followed_through_its_zones() -> None:
+    # [CR 400.7] It is a new object each time.
+    s = session(["Mountain"], [], "Lava Spike")
+    [card] = zone(s, 0, "hand")
+    click(s, "Cast Lava Spike")
+    [spell] = zone(s, 0, "stack")
+    before = s.view(0)
+    assert before["trail"][spell["id"]] == {"was": [card["id"]], "from": None}
+    # The other player saw only that it came from a hand.
+    assert s.view(1)["trail"][spell["id"]] == {"was": [], "from": "hand"}
+    click(s, "Choose the opponent")
+    [spike] = zone(s, 0, "graveyard")
+    trail = {"was": [spell["id"], card["id"]], "from": None}
+    assert s.view(0)["trail"][spike["id"]] == trail
+    assert s.view(1)["trail"][spike["id"]] == {"was": [spell["id"]], "from": "hand"}
+    s.undo()
+    assert s.view(0) == before
+
+
+def test_where_a_card_went_that_cannot_be_seen_any_more() -> None:
+    s = session(["Island"], ["Hill Giant"], "Unsummon")
+    giant = zone(s, 0, "battlefield")[-1]["id"]
+    click(s, "Cast Unsummon")
+    if s.view(0)["question"]["targets"]:
+        click(s, "Choose Hill Giant")
+    assert s.view(0)["gone"] == {giant: "hand"}
+
+
+def test_a_drawn_card_says_only_that_it_was_drawn() -> None:
+    s = session(["Hill Giant"], [])
+    while not zone(s, 0, "hand"):
+        question = s.view(0)["question"]
+        s.pick(0 if question else 1, 0)
+    [card] = zone(s, 0, "hand")
+    assert s.view(0)["trail"][card["id"]] == {"was": [], "from": "library"}
+    assert card["id"] not in s.view(1)["trail"] and s.view(1)["gone"] == {}
+
+
+def test_a_card_is_followed_after_casting_it_was_undone() -> None:
+    # Then it is the same object as before. [CR 734.1]
+    s = session(["Savannah", "Forest"], [], "Watchwolf")
+    s.configure(autotap=False)
+    [card] = zone(s, 0, "hand")
+    click(s, "Cast Watchwolf")
+    click(s, "Savannah — {T}: Add {G}")
+    while not (view := s.view(0))["failed"]:
+        options = [o["text"] for o in view["question"]["options"]]
+        click(s, next(t for t in options if t.startswith(("Undo", "Forest"))))
+    assert zone(s, 0, "hand")[0]["id"] == card["id"]
+    s.configure(autotap=True)
+    click(s, "Cast Watchwolf")
+    # It has resolved, as there was nothing else to do.
+    wolf = zone(s, 0, "battlefield")[-1]["id"]
+    assert s.view(0)["trail"][wolf]["was"][-1] == card["id"]
+
+
+#: Holds everything that moves where it starts.
+HOLD = """() => {
+  const animate = Element.prototype.animate;
+  window.held = [];
+  Element.prototype.animate = function (...how) {
+    const a = animate.apply(this, how);
+    a.pause(); held.push(a);
+    return a;
+  };
+}"""
+
+
+def middle(page: Any, selector: str, text: str) -> list[float]:
+    box = page.locator(selector, has_text=text).first.bounding_box()
+    return [box["x"] + box["width"] / 2, box["y"] + box["height"] / 2]
+
+
+def test_a_card_starts_from_where_it_was(browser: Any) -> None:
+    shown = Shown(browser)
+    shown.show(session(["Mountain"] * 2 + ["Hill Giant"], ["Hill Giant"], "Shock", "Opt"))
+    page = shown.page
+    page.evaluate(HOLD)
+    hand = middle(page, "#hand .card", "Shock")
+    page.evaluate("draw()")
+    assert page.evaluate("held.length") == 0, "nothing has changed"
+    page.locator("#options button", has_text="Cast Shock").click()
+    page.wait_for_function("game.stack.length > 0")
+    assert middle(page, "#air .ghost", "Shock") == pytest.approx(hand, abs=3)
+    # Two more states come while it is on its way.
+    page.evaluate("held.forEach(a => a.currentTime = 60)")
+    halfway = middle(page, "#air .ghost", "Shock")
+    assert halfway != pytest.approx(hand, abs=3)
+    page.evaluate("held.length = 0")
+    page.locator("#options button", has_text="Choose the opponent").click()
+    page.wait_for_function("game.question.priority")
+    page.keyboard.press(" ")
+    page.wait_for_function("game.stack.length === 0")
+    assert middle(page, "#piles .card", "Shock") == pytest.approx(halfway, abs=3)
+    assert page.locator("#air > *").count() == 0
+    page.evaluate("held.forEach(a => a.finish())")
+    page.wait_for_function("!document.querySelector('.flying')")
+    shown.check()
+
+
+def test_playing_the_last_card_does_not_stop_what_moves(browser: Any) -> None:
+    # The battlefield was drawn a second time, since the empty hand was a little lower.
+    shown = Shown(browser)
+    shown.show(session(["Mountain", "Hill Giant"], [], "Mountain"))
+    page = shown.page
+    page.evaluate(HOLD)
+    page.evaluate("window.first = null; new MutationObserver(() => first ??= $('mine').firstChild)"
+                  ".observe($('mine'), { childList: true })")  # fmt: skip
+    page.locator("#options button", has_text="Play Mountain").click()
+    page.wait_for_function("held.length > 0")
+    page.evaluate("new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
+    assert page.evaluate("first === $('mine').firstChild")
+
+
+def test_a_card_goes_to_the_other_side_above_both(browser: Any) -> None:
+    s = session(["Mountain"] * 3, ["Hill Giant"], "Act of Treason", "Opt")
+    shown = Shown(browser)
+    shown.show(s)
+    page = shown.page
+    page.evaluate(HOLD)
+    giant = middle(page, "#theirs .unit", "Hill Giant")
+    click(s, "Cast Act of Treason")
+    if s.view(0)["question"]["targets"]:
+        click(s, "Choose Hill Giant")
+    while zone(s, 0, "stack"):
+        click(s, "Pass")
+    page.evaluate("fetch('/api/state', { method: 'POST', body: '{}' }).then(r => r.json())"
+                  ".then(out => { game = out.game; draw(); })")  # fmt: skip
+    assert middle(page, "#mine .unit.flying", "Hill Giant") == pytest.approx(giant, abs=3)
+
+
+def test_what_is_taken_back_is_simply_there(browser: Any) -> None:
+    shown = Shown(browser)
+    shown.show(session(["Mountain", "Hill Giant"], [], "Shock"))
+    page = shown.page
+    page.locator("#options button", has_text="Cast Shock").click()
+    page.wait_for_function("game.stack.length > 0")
+    page.evaluate(HOLD)
+    page.keyboard.press("z")
+    page.wait_for_function("game.stack.length === 0")
+    assert page.evaluate("held.length") == 0 and page.locator("#air > *").count() == 0
+
+
+def test_nothing_moves_for_those_who_do_not_want_it(browser: Any) -> None:
+    shown = Shown(browser)
+    shown.page.emulate_media(reduced_motion="reduce")
+    shown.show(session(["Mountain"] * 2 + ["Hill Giant"], [], "Shock"))
+    page = shown.page
+    page.evaluate(HOLD)
+    page.locator("#options button", has_text="Cast Shock").click()
+    page.wait_for_function("game.stack.length > 0")
+    page.locator("#hand").hover()
+    assert page.evaluate("held.length + document.getAnimations().length") == 0

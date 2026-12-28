@@ -5,7 +5,7 @@ What is expected here was written from the texts and the rules, not from the def
 
 from typing import Any
 
-from test_rules_tail_three_players import LANDS, Trio
+from test_rules_by_three_directions import LANDS, Trio
 
 import mtg_sim
 from mtg_playtest import script

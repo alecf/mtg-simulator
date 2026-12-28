@@ -40,7 +40,7 @@
     ]),
     (name: "Chimeric Staff", mana_cost: "{4}", types: [Artifact], abilities: [
         Activated(cost: [Mana("{X}")], body: (effects: [Lasting(does: [
-            CardTypes(types: [Artifact, Creature]),
+            CardTypes(types: [Artifact, Creature], keep: true),
             Subtypes(types: ["Construct"]),
             Base(power: X, toughness: X),
         ])])),
@@ -97,7 +97,7 @@
                 ),
                 Delayed(ability: (
                     when: Step(step: End, whose: Players),
-                    body: (effects: [Sacrifice(who: You, what: [Among(Slot("it"))])]),
+                    body: (effects: [Sacrifice(who: You, what: [Among(Slot("it"))], count: N(1000))]),
                 )),
             ],
         )),

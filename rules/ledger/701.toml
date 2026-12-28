@@ -186,10 +186,12 @@ hash = "88f33e0c37ab"
 status = "implemented"
 code = [
   "crates/engine/src/event.rs::lower",
+  "crates/engine/src/trigger.rs::causes",
 ]
 tests = [
   "crates/cards/tests/rules/doing.rs::divine_visitation",
   "crates/cards/tests/rules/reviewed.rs::only_some_of_the_tokens",
+  "crates/cards/tests/rules/the_rest.rs::who_puts_it_onto_the_battlefield",
 ]
 
 ["701.7b"]
@@ -207,7 +209,7 @@ tests = [
   "crates/cards/tests/rules/reviewed.rs::only_some_of_the_tokens",
   "crates/cards/tests/rules/reviewed.rs::tokens_like_one_chosen_first",
   "crates/cards/tests/rules/wanted_too.rs::one_token_of_each",
-  "python/tests/test_rules_statics_newer.py::test_tokens_besides_those",
+  "python/tests/test_rules_statics_permissions.py::test_tokens_besides_those",
 ]
 
 ["701.7c"]
@@ -1922,6 +1924,7 @@ code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/card.rs::def",
   "crates/engine/src/decision.rs",
+  "crates/engine/src/observe.rs::is_none_there",
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [

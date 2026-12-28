@@ -275,7 +275,11 @@ fn choosing_the_votes_of_others() {
     let s = scene().hand(A, "Gavel; Poll").hand(B, "Gavel").battlefield(B, "Broker");
     let mut s = s.start(A, PrecombatMain);
     s.cast(A, "Gavel").resolve().cast(A, "Poll").pass().pass();
-    s.expects(A, Reason::Vote).mode(0).expects(A, Reason::Vote).mode(0);
+    let voter = |s: &Play, p| s.game.abilities_behind(p).voter;
+    assert_eq!([voter(&s, A), voter(&s, B)], [Some(A), None]);
+    s.expects(A, Reason::Vote).mode(0);
+    assert_eq!(voter(&s, A), Some(B), "whoever chooses knows whose vote it is");
+    s.expects(A, Reason::Vote).mode(0);
     s.yes_no(B, Reason::Vote, true).expects(A, Reason::Vote).mode(0);
     assert_eq!(s.life(A), 23);
     let s = scene().hand(A, "Gavel; Poll").hand(B, "Gavel").battlefield(B, "Broker");
@@ -579,5 +583,100 @@ fn piles_and_costs() {
             s.pay();
         }
         assert_eq!((blocked(&s).len(), s.tapped("Wastes")), (pays as usize, pays));
+    }
+}
+
+/// Whoever puts something onto the battlefield loses 1 life; `Quiet Fields` protects who didn't.
+const PUTTING: &str = r#"[
+  (name: "Bear", mana_cost: "{0}", types: [Creature], power: 2, toughness: 2, abilities: []),
+  (name: "Field", types: [Land], abilities: []),
+  (name: "Tax", types: [Enchantment], abilities: [
+    Triggered(when: Moves(what: [Not(Type(Artifact))], to: Battlefield, put_by: Players),
+      body: (effects: [LoseLife(who: TriggeringPlayer, amount: N(1))]))]),
+  (name: "Quiet Fields", types: [Enchantment], abilities: [
+    Cant(what: Attack(what: [Type(Creature)], whom: All([Player, Not(Where(AnyOf([
+      Happened(when: Casts(who: Slot("candidate")), during: LastTurnOf(Slot("candidate"))),
+      Happened(when: Moves(what: [Not(Token)], to: Battlefield, put_by: Slot("candidate")),
+        during: LastTurnOf(Slot("candidate")))])))])))]),
+  (name: "Dig Up", mana_cost: "{0}", types: [Instant], abilities: [Spell(targets: [
+      (what: [In(Graveyard), Type(Creature)])],
+    effects: [Move(what: Target(0), to: Battlefield, under: Owner)])]),
+  (name: "Invite", mana_cost: "{0}", types: [Instant], abilities: [Spell(targets: [(what: [Player])],
+    effects: [Choose(who: Target(0), from: [In(Hand), Type(Creature), OwnedBy(Target(0))], slot: "one"),
+      Move(what: Slot("one"), to: Battlefield, under: You, put_by: Target(0))])]),
+  (name: "Call", mana_cost: "{0}", types: [Instant], abilities: [Spell(effects: [
+    Create(token: New(types: [Creature], subtypes: ["Bear"], power: N(1), toughness: N(1)))])]),
+  (name: "Jailer", mana_cost: "{0}", types: [Creature], power: 1, toughness: 1, abilities: [
+    Triggered(when: Moves(what: [This], to: Battlefield), body: (targets: [(what: [Type(Land)])],
+      effects: [ExileUntilLeaves(what: Target(0))]))]),
+  (name: "Doom", mana_cost: "{0}", types: [Instant], abilities: [Spell(targets: [(what: [Type(Creature)])],
+    effects: [Destroy(Target(0))])]),
+]"#;
+fn putting() -> Scenario {
+    Scenario::of(3).define(PUTTING).battlefield(C, "Tax")
+}
+// Whoever plays the land, casts the spell, or is told to do it, under whosever control it is.
+// [CR 110.2a, 305.1, 608.3a, 701.7a]
+#[test]
+fn who_puts_it_onto_the_battlefield() {
+    let lives = |s: &Play| [A, B, C].map(|p| s.life(p));
+    let mut s = putting().hand(A, "Field; Bear; Call").start(A, PrecombatMain);
+    s.play_land(A, "Field").resolve();
+    assert_eq!(lives(&s), [19, 20, 20]);
+    s.cast_and_resolve(A, "Bear").resolve();
+    assert_eq!(lives(&s), [18, 20, 20]);
+    s.cast_and_resolve(A, "Call").resolve();
+    assert_eq!(lives(&s), [17, 20, 20]);
+    // Its owner controls it then, but hasn't done it.
+    let mut s = putting().hand(A, "Dig Up").graveyard(B, "Bear").start(A, PrecombatMain);
+    s.cast_at(A, "Dig Up", "Bear").resolve().resolve();
+    assert_eq!((lives(&s), s.names(B, Zone::Battlefield)), ([19, 20, 20], vec!["Bear".into()]));
+    // Somebody else does it, and it is under the control of whoever cast the spell.
+    let mut s = putting().hand(A, "Invite").hand(B, "Bear").start(A, PrecombatMain);
+    s.begin_cast(A, "Invite").answer(Answer::Select(vec![B.into()])).pay();
+    s.pass().pass().pass().select(&["Bear"]);
+    let bear = s.permanent("Bear");
+    assert_eq!(s.game.object(bear).unwrap().controller, Some(A));
+    s.resolve();
+    assert_eq!(lives(&s), [20, 19, 20]);
+}
+// It is back because a time is over: no effect tells a player to do that. [CR 610.3]
+#[test]
+fn nobody_puts_back_what_was_exiled_until_then() {
+    let s = putting().hand(A, "Jailer; Doom").battlefield(B, "Field");
+    let mut s = s.start(A, PrecombatMain);
+    s.cast_and_resolve(A, "Jailer");
+    // `Tax` triggers as well, under the control of another player.
+    s.expects(A, Reason::Targets).select(&["Field"]);
+    while !s.stack().is_empty() {
+        s.resolve();
+    }
+    assert_eq!((s.life(A), s.names(B, Zone::Exile)), (19, vec!["Field".to_string()]));
+    s.cast_at(A, "Doom", "Jailer").resolve();
+    assert_eq!(s.names(B, Zone::Battlefield), ["Field"]);
+    assert!(s.stack().is_empty());
+    assert_eq!([A, B, C].map(|p| s.life(p)), [19, 20, 20]);
+}
+// Only what they did in their own last turn counts, and a token doesn't. [CR 508.1c, 508.1d]
+#[test]
+fn only_who_did_something_is_attacked() {
+    for (hand, does, attacked) in [
+        ("Bear", "Bear", true),
+        ("Field", "Field", true),
+        ("Call", "Call", true), // It is cast.
+        ("", "", false),
+    ] {
+        let s = Scenario::of(3).define(PUTTING).battlefield(A, "Quiet Fields; Bear");
+        let s = s.library(A, "9 Field").library(B, "9 Field").library(C, "9 Field");
+        let mut s = s.hand(B, hand).start(B, PrecombatMain);
+        match does {
+            "" => &mut s,
+            "Field" => s.play_land(B, does),
+            _ => s.cast_and_resolve(B, does),
+        };
+        s.to_turn(A, PrecombatMain);
+        let may = s.legal();
+        assert_eq!(may.iter().any(|a| a == "Bear"), attacked, "{does}: {may:?}");
+        assert!(!may.iter().any(|a| a.contains("Player")), "{may:?}"); // C did nothing.
     }
 }

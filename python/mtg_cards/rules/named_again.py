@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 
 from ..parse import Refused, Text, last_rule, listing, rule
-from .combat_more import chosen, so
+from .excess_damage import chosen, so
 
 KIND = r"(?:creature|permanent|land|artifact|planeswalker)"
 WHOSE = r"(?:you control|you don't control|an opponent controls|the opponent controls)"

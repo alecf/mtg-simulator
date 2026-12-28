@@ -229,9 +229,9 @@ tests = [
   "crates/cards/tests/rules/last_words.rs::the_same_counters",
   "crates/cards/tests/rules/library_costs.rs::discarded_onto_the_battlefield",
   "python/tests/test_audit_read8.py::test_counters_are_distributed_at_once",
-  "python/tests/test_rules_statics_late.py::test_exiled_with_a_counter",
+  "python/tests/test_rules_statics_paid_as_it_enters.py::test_counters_of_every_kind",
   "python/tests/test_rules_statics_players.py::test_counters_that_you_put",
-  "python/tests/test_rules_statics_single.py::test_counters_of_every_kind",
+  "python/tests/test_rules_statics_same_is_true.py::test_exiled_with_a_counter",
 ]
 
 ["122.6a"]

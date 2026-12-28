@@ -62,5 +62,5 @@ tests = [
   "crates/cards/tests/rules/keeping.rs::ray_of_command",
   "crates/cards/tests/rules/reviewed_cards.rs::sectors_in_the_cleanup_step",
   "crates/cards/tests/rules/second_look.rs::discarding_a_commander_in_the_cleanup_step",
-  "python/tests/test_rules_triggers_more.py::test_until_the_next_cleanup_step",
+  "python/tests/test_rules_events_milled_and_attacked.py::test_until_the_next_cleanup_step",
 ]

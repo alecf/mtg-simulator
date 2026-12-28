@@ -104,7 +104,7 @@
      power: 7, toughness: 7, abilities: [
         Keyword(Trample),
         Shows(what: Top()),
-        MayPlayFrom(from: Library, what: [Type(Creature)]),
+        MayPlayFrom(from: Library, what: [Type(Creature), Not(Type(Land))]),
     ]),
 
     // ---- Splice. CR 702.47 ----
