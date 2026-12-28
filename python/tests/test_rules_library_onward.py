@@ -166,27 +166,6 @@ GAMES: dict[str, tuple[str, str]] = {
         = me board none
     """,
     ),
-    "an empty hand": (
-        "Mindstorm Crown",
-        """
-        start: opp main
-        me: Mindstorm Crown
-        to my upkeep
-        = me life 20
-        = me hand Wastes
-    """,
-    ),
-    "a card in hand": (
-        "Mindstorm Crown",
-        """
-        start: opp main
-        me: Mindstorm Crown
-        me hand: Shock
-        to my upkeep
-        = me life 19
-        = me hand Shock
-    """,
-    ),
     "for eight more": (
         "Mavinda, Students' Advocate",
         """

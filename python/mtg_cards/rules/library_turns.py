@@ -24,21 +24,19 @@ from .library import (
     r"then draws? that many cards( plus one)?"
 )
 def new_hand(t: Text, m: re.Match[str]) -> list[str]:
-    """Each player as many as they had themselves."""
-    who = by_whom(t, m[1], m[0])
-    n = t.new_slot()
+    """Each player as many as they shuffled in themselves, and all of them do that before anybody draws.
+    A commander that goes to the command zone instead isn't one of them. [CR 101.4, 121.2c, 903.9b]"""
+    who, n = by_whom(t, m[1], m[0]), t.new_slot()
     one = f'Slot("{t.new_slot()}")' if several(who) else who
-    many = f'Sum([Stored("{n}"), N(1)])' if m[2] else f'Stored("{n}")'
-    does = [
-        f'Remember(slot: "{n}", value: HandSize({one}))',
-        f"Move(what: All([In(Hand), OwnedBy({one})]), to: Library)",
-        f"Shuffle(who: {one})",
-        f"Draw(who: {one}, count: {many})",
-    ]
+    count = f'Count(Those(Slot("{n}"), [OwnedBy({one})]))'
+    draw = f"Draw(who: {one}, count: {f'Sum([{count}, N(1)])' if m[2] else count})"
     remember(t, pile=None, one=None, taken=())
-    return (
-        [f"ForEach(what: {who}, slot: {one[5:-1]}, do: {listing(does)})"] if several(who) else does
-    )
+    return [
+        f"Move(what: All([In(Hand), OwnedBy({who})]), to: Library)",
+        f'ThisWay("{n}")',
+        f"Shuffle(who: {who})",
+        f"ForEach(what: {who}, slot: {one[5:-1]}, do: [{draw}])" if several(who) else draw,
+    ]
 
 
 @rule(rf"(?:({WHO}) )?discards? ({NUM}) of (?:them|those cards)")
