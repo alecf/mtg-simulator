@@ -138,7 +138,7 @@
      subtypes: ["Phyrexian", "Dragon"], power: 2, toughness: 2, abilities: [
         Keyword(DoubleStrike),
         Triggered(when: Moves(what: [This, OwnedBy(You)], from: Graveyard, to: Battlefield), body: (effects: [
-            May(then: [Discard(who: You, these: All([In(Hand)])), Draw(who: You, count: N(3))]),
+            May(then: [Discard(who: You, count: HandSize(You)), Draw(who: You, count: N(3))]),
         ])),
         Named(word: Unearth, cost: [Mana("{3}{R}{R}")]),
     ], other: Meld(with: "Mishra, Claimed by Gix")),

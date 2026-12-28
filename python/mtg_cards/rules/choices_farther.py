@@ -29,7 +29,6 @@ from .choices_lines import (
     CARDS,
     CREATURE,
     ENTERS,
-    HAND,
     IT,
     MINE,
     YARD,
@@ -132,7 +131,7 @@ LINES: dict[str, list[str]] = {
     "Whenever ~ attacks, you may discard your hand. If you do, draw a card for each player being attacked.": [
         triggered(
             "Attacks(what: [This])",
-            f"May(then: [Discard(who: You, these: All([{HAND}])), Draw(who: You, count: Count(Those(WhomAttacked(All([Attacking])), [Player])))])",
+            "May(then: [Discard(who: You, count: HandSize(You)), Draw(who: You, count: Count(Those(WhomAttacked(All([Attacking])), [Player])))])",
         )
     ],
     # Absorbing Man

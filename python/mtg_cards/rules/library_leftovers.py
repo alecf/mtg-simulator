@@ -673,7 +673,7 @@ LEFT: Table = {
             'Move(what: Target(0), to: Exile, slot: "it")',
             f'PutCounters(kind: "discovery", on: {IT})',
             'Note(what: All([In(Exile), HasCounter("discovery")]), slot: "all")',
-            'Rules(rules: [MayPlay(what: Slot("all"), once: true)])',
+            'Rules(rules: [MayPlay(what: Slot("all"), most: 1)])',
         ],
     ),
     "target player exiles all cards from their hand face down. At the beginning of the end step of that player's next turn, that "

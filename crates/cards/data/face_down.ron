@@ -14,7 +14,7 @@
     (name: "Exalted Angel", mana_cost: "{4}{W}{W}", types: [Creature], subtypes: ["Angel"],
      power: 4, toughness: 5, abilities: [
         Keyword(Flying),
-        Triggered(when: Damage(source: [This]), body: (effects: [
+        Triggered(when: Damage(source: [This]), together: true, body: (effects: [
             GainLife(who: You, amount: TriggeringAmount),
         ])),
         Morph(cost: [Mana("{2}{W}{W}")]),
@@ -113,11 +113,7 @@
     (name: "Hauntwoods Shrieker", mana_cost: "{1}{G}{G}", types: [Creature],
      subtypes: ["Beast", "Mutant"], power: 3, toughness: 3, abilities: [
         Triggered(when: Attacks(what: [This]), body: (effects: [
-            Note(what: Top(count: N(2)), slot: "them"),
-            Reveal(what: Slot("them"), to: You),
-            Choose(from: [In(Library), Among(Slot("them"))], slot: "it"),
-            Move(what: Slot("it"), to: Battlefield, face_down: (manifest: true)),
-            Move(what: All([In(Library), Among(Slot("them"))]), to: Graveyard),
+            Act(act: ManifestDread),
         ])),
         Activated(cost: [Mana("{1}{G}")], body: (
             targets: [(what: [FaceDown])],

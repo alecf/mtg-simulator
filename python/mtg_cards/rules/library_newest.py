@@ -449,7 +449,7 @@ LINES: dict[str, list[str]] = {
         activated(
             'Mana("{2}"), Tap',
             'Move(what: Target(0), to: Exile, slot: "gone")',
-            f'BecomeCopy(what: All([Subtype("Shard"), ControlledBy(You)]), of: {GONE}, until: NextStep(End))',
+            'BecomeCopy(what: All([Subtype("Shard"), ControlledBy(You)]), of: Target(0), until: NextStep(End))',
             f"Delayed(ability: (when: Step(step: End, whose: Players), body: (effects: [Move(what: {GONE}, to: Battlefield, under: Owner)])))",
             targets=f"(what: [{CREATURE}, Not(Supertype(Legendary)), ControlledBy(You)])",
         )
@@ -614,4 +614,4 @@ def assimilates_theirs(t: Text, m: re.Match[str]) -> list[str]:
 
 @rule(r"Until end of turn, you may play a card exiled with ~ without paying its mana cost")
 def one_of_the_stolen(t: Text, m: re.Match[str]) -> list[str]:
-    return ['Rules(rules: [MayPlay(what: Linked("exiled"), once: true, paying: Some([]))])']
+    return ['Rules(rules: [MayPlay(what: Linked("exiled"), most: 1, paying: Some([]))])']

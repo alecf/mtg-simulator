@@ -1,6 +1,6 @@
 // Valgavoth, Terror Eater | d3a75fb6
 // parts: 1 2
-(name: "Valgavoth, Terror Eater", mana_cost: "{6}{B}{B}{B}", supertypes: [Legendary], types: [Creature], subtypes: ["Elder", "Demon"], power: 9, toughness: 9, abilities: [Keyword(Flying), Keyword(Lifelink), Named(word: Ward, cost: [Sacrifice(what: [Not(Type(Land))], count: N(3))]), Replace(would: Move(what: [Not(Token), Not(ControlledBy(You)), OwnedBy(Opponents)], to: Graveyard), does: [Do([Move(what: Triggering, to: Exile, slot: "it"), Link("it")])]), MayPlay(what: Those(Linked("it"), [In(Exile), Not(Type(Land))]), only_if: TurnOf(You), paying: [Life(ManaValue(This))]), MayPlay(what: Those(Linked("it"), [In(Exile), Type(Land)]))])
+(name: "Valgavoth, Terror Eater", mana_cost: "{6}{B}{B}{B}", supertypes: [Legendary], types: [Creature], subtypes: ["Elder", "Demon"], power: 9, toughness: 9, abilities: [Keyword(Flying), Keyword(Lifelink), Named(word: Ward, cost: [Sacrifice(what: [Not(Type(Land))], count: N(3))]), Replace(would: Move(what: [Not(Token), OwnedBy(Opponents), Not(ControlledBy(You))], to: Graveyard), does: [To(zone: Exile), Also([Note(what: Now(Triggering), slot: "exiled"), Link("exiled")])]), MayPlay(what: All([In(Exile), Among(Linked("exiled")), Not(Type(Land))]), only_if: TurnOf(You), paying: [Life(ManaValue(This))]), MayPlay(what: All([In(Exile), Among(Linked("exiled")), Type(Land)]), only_if: TurnOf(You))])
 
 - played for life
 me: Valgavoth, Terror Eater
@@ -43,3 +43,11 @@ cast Control Magic -> Memnite
 cast Shock -> Memnite
 = opp graveyard Memnite
 = opp exile none
+
+- all of them at once
+me: Valgavoth, Terror Eater; Ketramose, the New Dawn
+me hand: Pyroclasm
+opp: Memnite; Goblin Piker
+cast Pyroclasm
+= opp exile Memnite; Goblin Piker
+= me hand Wastes
