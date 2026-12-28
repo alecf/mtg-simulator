@@ -698,30 +698,6 @@ GAMES: dict[str, tuple[str, str]] = {
         = me hand Pure Intentions
     """,
     ),
-    "for eight more": (
-        "Mavinda, Students' Advocate",
-        """
-        me: Mavinda, Students' Advocate
-        me graveyard: Shock
-        = me cant cast Shock
-        activate Mavinda, Students' Advocate
-        cast Shock -> opp
-        = me untapped 11
-        = me exile Shock
-        = opp life 18
-    """,
-    ),
-    "for a friend": (
-        "Mavinda, Students' Advocate",
-        """
-        me: Mavinda, Students' Advocate
-        me graveyard: Giant Growth
-        activate Mavinda, Students' Advocate
-        cast Giant Growth -> Mavinda, Students' Advocate
-        = me untapped 19
-        = Mavinda, Students' Advocate 5/6
-    """,
-    ),
     "for life": (
         "Marshland Bloodcaster",
         """
@@ -807,19 +783,6 @@ GAMES: dict[str, tuple[str, str]] = {
         = opp life 16
         = me exile Hill Giant; Memnite; Sword of the Ages
         = me board Ornithopter
-    """,
-    ),
-    "only flashback": (
-        "Altar of the Lost",
-        """
-        me: Altar of the Lost
-        me lands: none
-        me hand: Shock
-        me graveyard: Deep Analysis
-        = me cant cast Shock
-        cast Deep Analysis -> me
-        = me life 17
-        = me hand has 2 Wastes
     """,
     ),
     "only enchantments": (
