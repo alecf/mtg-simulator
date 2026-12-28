@@ -107,3 +107,15 @@ def test_its_owner_says_where(words: str) -> None:
     assert "May(who: Owner(Target(0)), then: [Move(what: Target(0), to: Library, nth: 2)]" in ron
     ron = meaning(f"{words} on their choice of the top or bottom of their library.", "Sorcery")
     assert "May(who: Owner(Target(0)), then: [Move(what: Target(0), to: Library)]" in ron
+
+
+@pytest.mark.parametrize(
+    "word", ["Max power", "Max speed twice", "Top speed", "Max", "Exhaust again"]
+)
+def test_an_unknown_condition_is_no_flavor_word(word: str) -> None:
+    """Taken for a name, "Max power — ..." would be there at any speed. [CR 207.2d, 702.178a]"""
+    double_strike = "~ has double strike."
+    refused(f"{word} — {double_strike}")
+    assert "MaxSpeed" in meaning(f"Max speed — {double_strike}")
+    assert "MaxSpeed" not in meaning(f"Frenzied Rampage — {double_strike}")
+    refused("Max speed — ~ has double speed.")
