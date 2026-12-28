@@ -19,11 +19,11 @@ from mtg_cards.parse import (
     quoted,
 )
 
+from ..words import WORN
 from .statics import clause, one, when_so
 from .statics_spells import Spells
 
 HOST = "[Among(Host(This))]"
-WORN = r"(?:enchanted|equipped) (?:creature|permanent|land|artifact)"
 
 
 def big(s: str) -> str:

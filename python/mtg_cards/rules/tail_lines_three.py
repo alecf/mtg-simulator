@@ -20,7 +20,6 @@ from mtg_cards.rules.tail_lines_two import (
     ANY_END,
     ATTACKS,
     END,
-    HIT,
     IT,
     NONCOMBAT,
     OPPONENT,
@@ -29,6 +28,8 @@ from mtg_cards.rules.tail_lines_two import (
     token,
 )
 
+from ..words import COLOR_NAMES, HITS
+
 BASIC_TYPES = ", ".join(
     f'Subtype("{t}")' for t in ("Plains", "Island", "Swamp", "Mountain", "Forest")
 )
@@ -36,7 +37,6 @@ PERMANENT = ", ".join(
     f"Type({t})" for t in ("Artifact", "Battle", "Creature", "Enchantment", "Land", "Planeswalker")
 )
 DIES = f"Moves(what: [{YOURS}, Other, Not(Token)], from: Battlefield, to: Graveyard)"
-OF_COLORS = ("White", "Blue", "Black", "Red", "Green")
 
 LINES |= {
     # Boseiju, Who Endures
@@ -187,7 +187,7 @@ LINES |= {
     "Whenever ~ deals combat damage to a player, untap all lands you control. After this phase, there is an additional "
     "combat phase. Only land creatures can attack during that combat phase.": [
         triggered(
-            HIT,
+            HITS,
             "Untap(All([Type(Land), ControlledBy(You)]))",
             "Extra(what: [Combat], with: [(when: Step(step: BeginCombat, whose: Players), body: (effects: ["
             "Rules(rules: [Cant(what: Attack(what: [Not(Type(Land))]))], until: EndOfCombat)]))])",
@@ -553,7 +553,7 @@ LINES |= {
             *(
                 f'Choose(from: [Subtype("Dragon"), ControlledBy(You), Color({c})], slot: "one"), '
                 f'PutCounters(kind: "+1/+1", on: Slot("one")), ThisWay("one"), {also("those", 'Slot("one")')}'
-                for c in OF_COLORS
+                for c in COLOR_NAMES
             ),
             'If(cond: Compare(Count(Slot("those")), Ge, N(5)), then: [WinGame(You)])',
         )

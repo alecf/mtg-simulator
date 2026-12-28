@@ -12,7 +12,9 @@ from mtg_cards.rules.tail_lines import (
     aim,
     triggered,
 )
-from mtg_cards.rules.tail_lines_two import ANY_END, ATTACKS, END, HIT, IT, YOURS, later, token
+from mtg_cards.rules.tail_lines_two import ANY_END, ATTACKS, END, IT, YOURS, later, token
+
+from ..words import HITS
 
 NOT_THIRDS = "Type(Creature), Not(Token), ControlledBy(Opponents)"
 OUTLAWS = ", ".join(
@@ -68,7 +70,7 @@ LINES |= {
     "Whenever ~ deals combat damage to a player, exile up to that many target cards from their graveyard. Put a +1/+1 "
     "counter on ~ for each creature card exiled this way. You gain 1 life for each noncreature card exiled this way.": [
         triggered(
-            HIT,
+            HITS,
             'Move(what: Target(0), to: Exile, slot: "gone")',
             'PutCounters(kind: "+1/+1", count: Count(Those(Slot("gone"), [Type(Creature)])), on: This)',
             'GainLife(who: You, amount: Count(Those(Slot("gone"), [Not(Type(Creature))])))',
@@ -235,7 +237,7 @@ LINES |= {
     # Obeka, Splitter of Seconds
     "Whenever ~ deals combat damage to a player, you get that many additional upkeep steps after this phase.": [
         triggered(
-            HIT, "Extra(what: [Step(Upkeep)], after: ThisPhase, count: TriggeringAmount, who: You)"
+            HITS, "Extra(what: [Step(Upkeep)], after: ThisPhase, count: TriggeringAmount, who: You)"
         )
     ],
     # Stiltzkin, Moogle Merchant

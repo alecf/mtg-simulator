@@ -20,7 +20,6 @@ from mtg_cards.parse import (
 from .statics import clause
 from .statics_spells import player
 
-BASICS = ("Plains", "Island", "Swamp", "Mountain", "Forest")
 WALKERS = "All([Type(Planeswalker), ControlledBy(You)])"
 #: Whom creatures attack, as it is said and as it is written.
 WHOM = {

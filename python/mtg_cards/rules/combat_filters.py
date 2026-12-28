@@ -4,6 +4,7 @@ creature"), what they did this turn, and the strongest among some."""
 import re
 
 from ..parse import Refused, Text, all_of, listing, more, one_of, words
+from ..words import STATS
 
 CONTROL = (
     r"you control|you don't control|an opponent controls|your opponents control|"
@@ -98,7 +99,6 @@ def was_hurt(t: Text, m: re.Match[str]) -> list[str]:
 
 # ---- The strongest and the weakest ----
 
-SIZE = {"power": "Power", "toughness": "Toughness", "mana value": "ManaValue"}
 MOST = {"greatest": ("Ge", "Highest"), "highest": ("Ge", "Highest"),
         "least": ("Le", "Lowest"), "lowest": ("Le", "Lowest")}  # fmt: skip
 
@@ -117,7 +117,7 @@ def most(t: Text, m: re.Match[str]) -> list[str]:
     if not m[4] and "ControlledBy(Opponents)" in what:
         raise Refused(f"among whose: {m[0]!r}")
     how, which = MOST[m[2]]
-    size = SIZE[m[3]]
+    size = STATS[m[3]]
     # It is one of those that it is compared with.
     what += [f for f in among if f not in what]
     return [*what, f"{size}({how}, {which}({size}, All({listing(among)})))"]

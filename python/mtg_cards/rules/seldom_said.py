@@ -36,20 +36,6 @@ def is_revealed(t: Text, m: re.Match[str]) -> list[str]:
 # ---- Near the top, or at the bottom ----
 
 
-@rule(
-    r"(?:the owner of (?P<of>.*target [^,.]+?)|(?P<whose>.*target [^,.]+?)'s owner) puts it into their "
-    r"library second from the top or on the bottom"
-)
-def second_or_last(t: Text, m: re.Match[str]) -> list[str]:
-    what = t.thing(m["of"] or m["whose"])
-    if "max" in t.targets[-1]:
-        raise Refused(m[0])
-    return [
-        f"May(who: Owner({what}), then: [Move(what: {what}, to: Library, nth: 2)], "
-        f"or_else: [Move(what: {what}, to: Library, bottom: true)])"
-    ]
-
-
 # ---- What goes back into the library ----
 
 

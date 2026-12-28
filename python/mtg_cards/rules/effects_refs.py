@@ -19,8 +19,9 @@ from ..parse import (
     other_kind,
     rule,
 )
+from ..words import STATS
 from .effects_counters import HOW_MANY, held, kind_of, not_one, on_what, put
-from .effects_values import STAT, STATS, one
+from .effects_values import STAT, one
 
 KINDS = r"creature|permanent|card|artifact|enchantment|land|planeswalker|spell"
 DONE = r"exiled|returned"

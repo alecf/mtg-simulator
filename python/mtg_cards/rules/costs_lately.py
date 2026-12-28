@@ -6,6 +6,7 @@ from __future__ import annotations
 import re
 
 from ..parse import (
+    COLORS,
     COUNTERS,
     Parser,
     Refused,
@@ -16,8 +17,6 @@ from ..parse import (
     rule,
 )
 from .costs import HERE, Costs
-
-COLORS = {"white": "White", "blue": "Blue", "black": "Black", "red": "Red", "green": "Green"}
 
 # ---- Instead of the mana cost ----
 

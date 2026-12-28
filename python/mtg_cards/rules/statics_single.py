@@ -16,9 +16,10 @@ from mtg_cards.parse import (
     quoted,
 )
 
+from ..words import WORN
 from .statics import clause, one
 from .statics_entering import ENTERS, first, with_counters
-from .statics_rare import HOST, WORN, big
+from .statics_rare import HOST, big
 from .statics_types import EACH
 
 # ---- Descriptions ----
