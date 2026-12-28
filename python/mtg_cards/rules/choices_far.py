@@ -449,7 +449,7 @@ LINES: dict[str, list[str]] = {
     "Whenever you activate an ability of an artifact, if it isn't a mana ability, you may pay {R}. If you do, copy that ability. You may "
     "choose new targets for the copy.": [
         triggered(
-            "Activates(who: You, what: [Type(Artifact)])",
+            "Activates(who: You, what: [In(Battlefield), Type(Artifact)])",
             'MayPay(cost: [Mana("{R}")], then: [Copy(what: TriggeringOther, new_targets: true)])',
         )
     ],
