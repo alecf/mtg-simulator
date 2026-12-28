@@ -108,6 +108,7 @@ code = [
   "crates/engine/src/replace.rs",
 ]
 tests = [
+  "crates/cards/tests/rules/most_played_two.rs::the_next_ones_to_enter",
   "crates/cards/tests/rules/replacing.rs::a_draw_in_a_sequence",
   "crates/cards/tests/rules/replacing.rs::if_it_would_die_this_turn",
 ]
@@ -356,6 +357,7 @@ tests = [
   "crates/cards/tests/rules/fine_points.rs::the_order_of_a_copy",
   "crates/cards/tests/rules/interactions.rs::entering_under_humility",
   "crates/cards/tests/rules/more_ways.rs::a_creature_that_comes_back_as_an_aura",
+  "crates/cards/tests/rules/most_played_two.rs::the_next_ones_to_enter",
   "crates/cards/tests/rules/tokens.rs::a_token_that_would_enter_specially_does_not_come_back",
   "crates/cards/tests/rules/wanted_more.rs::discarded_because_of_an_opponent",
   "crates/cards/tests/rules/wanted_ways.rs::entering_this_way",
