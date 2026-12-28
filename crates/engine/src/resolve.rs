@@ -13,7 +13,7 @@ use crate::{
     decision::{Choice, Kind, Reason},
     dungeons::Ahead,
     ending::Ending,
-    eval::{Scope, own_choice},
+    eval::{Paying, Scope, own_choice},
     event::{DestroyedBy, Event, Joins, Move, MoveCause, simple_move},
     faces::Offer,
     frame::Frame,
@@ -24,8 +24,8 @@ use crate::{
     teams::TeamOrder,
     token::{Token, TokenDef},
     types::{
-        CardType, CounterKind, Counters, Entity, ManaSymbol, ManaType, ObjId, POISON, PlayerId,
-        Sector, Title,
+        CardType, Color, CounterKind, Counters, Entity, Flag, ManaSymbol, ManaType, ObjId,
+        POISON, PlayerId, Sector, Title,
     },
     view::{AbilityId, Chars},
     words::{Word, WordKind},
@@ -51,6 +51,9 @@ pub struct Run {
     blocks: Vec<Block>,
     /// Progress within the current instruction.
     doing: Doing,
+    /// The mana spent on what they have just paid.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    spent: Vec<ManaType>,
 }
 
 #[derive(Clone, Hash, Debug, Serialize, Deserialize)]
@@ -215,7 +218,8 @@ impl Run {
         let parts = vec![Part { body, targets: vec![], divided: vec![], lost: vec![] }];
         let doing = Doing::Nothing;
         let made = vec![];
-        Run { obj: None, tapped: false, made, serial: None, scope, parts, blocks: vec![], doing }
+        let (blocks, spent) = (vec![], vec![]);
+        Run { obj: None, tapped: false, made, serial: None, scope, parts, blocks, doing, spent }
     }
     /// What happens directly after an event because of the effect with this scope.
     pub fn afterwards(scope: Scope, effects: Effects) -> Self {
@@ -379,6 +383,7 @@ impl Game {
             parts,
             blocks: vec![],
             doing,
+            spent: vec![],
         })));
     }
 
@@ -464,7 +469,9 @@ impl Game {
             Doing::Paying { then, or_else, before } => {
                 let block = match (self.paid.take(), before) {
                     (Some(receipt), _) => {
+                        f.spent = receipt.spent.iter().map(|m| m.kind).collect();
                         f.scope.slots.extend(receipt.slots);
+                        f.scope.numbers.extend(receipt.numbers);
                         then
                     }
                     (None, Some(before)) => return self.go_back_to(before),
@@ -830,6 +837,22 @@ impl Game {
                 let events = events.collect();
                 self.go_on(f, events);
             }
+            Effect::KeepPaid => {
+                let found = own(&f.scope.numbers);
+                let paid = self.frames.iter_mut().rev().find_map(|x| match x {
+                    Frame::Pay(p) => Some(p),
+                    _ => None,
+                });
+                if let Some(p) = paid {
+                    p.found(found);
+                }
+                self.frames.push(Frame::Run(f));
+            }
+            Effect::UpkeepPaid(paid) => {
+                let spent = paid.then(|| std::mem::take(&mut f.spent));
+                let (obj, player) = (f.scope.source, f.scope.you);
+                self.go_on(f, vec![Event::UpkeepPaid { obj, player, spent }]);
+            }
             Effect::CountTempting { who } => {
                 let who = self.ref_players(who, s).into_iter();
                 let events = who.map(|player| Event::Tempted { player }).collect();
@@ -869,6 +892,7 @@ impl Game {
                 let events = who.map(event).collect();
                 self.go_on(f, events);
             }
+            Effect::Venture { .. } if self.cant_venture(you) => self.frames.push(Frame::Run(f)),
             Effect::Venture { into } => {
                 let ahead = self.ahead(you, *into);
                 let (reason, names) = match &ahead {
@@ -2846,6 +2870,12 @@ impl Game {
                     // [CR 205.3e]
                     Words::Any(kind) => Word::all(*kind),
                     Words::These(v) => v.clone(),
+                    Words::ColorsSpent => {
+                        let spent = self.obj(s.source).announced.iter().flat_map(|a| &a.spent);
+                        let spent: Vec<_> = spent.map(|m| m.kind).collect();
+                        let all = <Color as Flag>::ALL.iter().filter(|c| spent.contains(&(**c).into()));
+                        all.map(|c| Word::Color(*c)).collect()
+                    }
                     _ => vec![],
                 };
                 let mut all: Vec<_> =
@@ -3160,7 +3190,12 @@ impl Game {
                 let p = self.ref_players(who, s).first().copied();
                 let concrete = self.concrete(cost, s);
                 let cost = concrete.as_deref().unwrap_or_default();
-                let s = &Scope { x: if *choose_x { 0 } else { s.x }, ..s.clone() };
+                let upkeep = then.iter().any(|e| matches!(e, Effect::UpkeepPaid(_)));
+                let s = &Scope {
+                    x: if *choose_x { 0 } else { s.x },
+                    paying: if upkeep { Paying::Upkeep } else { s.paying },
+                    ..s.clone()
+                };
                 let p = p.filter(|_| concrete.is_some());
                 let able = p.filter(|p| self.could_pay(*p, cost, s));
                 // [CR 603.12a]
@@ -3186,7 +3221,7 @@ impl Game {
                     Some(p) => match self.take_yes() {
                         Some(yes) => yes,
                         None => {
-                            self.quiet.unless = then.is_empty() && !or_else.is_empty();
+                            self.quiet.unless = (then.is_empty() || upkeep) && !or_else.is_empty();
                             self.frames.push(again(f, Doing::Nothing));
                             return self.ask(p, Reason::MayPay, Kind::YesNo);
                         }
@@ -3202,7 +3237,10 @@ impl Game {
                     };
                     f.scope.x = x as i32;
                 }
-                let scope = f.scope.clone();
+                let mut scope = f.scope.clone();
+                if upkeep {
+                    scope.paying = Paying::Upkeep;
+                }
                 let paying =
                     |before| Doing::Paying { then: then.clone(), or_else: or_else.clone(), before };
                 self.paid = None;

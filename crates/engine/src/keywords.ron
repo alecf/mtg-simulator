@@ -21,7 +21,7 @@
         when: Step(step: Upkeep, whose: You),
         only_if: Is(This, [NewSinceUpkeep]),
         body: (effects: [
-            MayPay(who: You, cost: [Given], or_else: [Sacrifice(who: You, what: [This])]),
+            MayPay(who: You, cost: [Echo([Given])], or_else: [Sacrifice(who: You, what: [This])]),
         ]),
     )],
 
@@ -473,7 +473,8 @@
             PutCounters(kind: "age", on: This),
             MayPay(
                 cost: [Repeat(Counters("age", This), [Given])],
-                or_else: [Sacrifice(who: You, what: [This])],
+                then: [UpkeepPaid(true)],
+                or_else: [UpkeepPaid(false), Sacrifice(who: You, what: [This])],
             ),
         ]),
     )],
@@ -1510,7 +1511,7 @@
     ],
     // [CR 702.194a, 702.194b, 702.194c]
     Teamwork: [OptionalCost(name: "#name", cost: [
-        TapUntapped(what: [Type(Creature), ControlledBy(You)], total: (Power, Given)),
+        TapUntapped(what: [Type(Creature), ControlledBy(You)], total: (Power, Given), act: Teamwork),
     ])],
     // [CR 702.196a]
     BeamMeUp: [

@@ -136,6 +136,10 @@ pub enum Act {
     /// "Becomes saddled", when the ability resolves. The number is how many creatures saddled it.
     /// [CR 702.171b]
     BecomeSaddled,
+    /// Tapped to pay a teamwork cost. Only as something that triggers. [CR 702.194a]
+    Teamwork,
+    /// `what` is tapped to pay for an ability of `to`. Only for what asks for that.
+    TapFor,
     /// "Foretells a card": the special action. [CR 702.143c]
     Foretell,
     /// "[That] becomes foretold", of a card in exile. [CR 702.143d]

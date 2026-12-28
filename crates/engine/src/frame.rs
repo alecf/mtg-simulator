@@ -1352,7 +1352,7 @@ impl Game {
             }
             // [CR 116.2b, 701.40b, 702.37e]
             Choice::TurnFaceUp { obj, way } => {
-                let (cost, mega) = self.ways_up(obj).swap_remove(way);
+                let (cost, mega, of) = self.ways_up(obj).swap_remove(way);
                 let mut events = vec![Event::TurnFaceUp { obj, x: None }];
                 // As it is turned face up. [CR 702.37b, 708.11]
                 if mega {
@@ -1370,7 +1370,7 @@ impl Game {
                 self.special(
                     player,
                     cost,
-                    Scope::new(obj, player).paying(Paying::Special(SpecialCost::TurnFaceUp)),
+                    Scope::new(obj, player).paying(Paying::Special(of)),
                     events.into(),
                     special.expect("just made"),
                 );

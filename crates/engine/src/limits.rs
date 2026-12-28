@@ -14,7 +14,7 @@ use crate::{
     kinds::{Has, Kinds},
     layers::{BEGAN, IT, Lasting},
     state::{Announced, Cause, Game, PlayerSet, Zone, paid_as},
-    types::{CardType, CounterKind, Entity, ObjId, POISON, PlayerId},
+    types::{CardType, CounterKind, Designation, Entity, ObjId, POISON, PlayerId},
     view::AbilityId,
 };
 use serde::{Deserialize, Serialize};
@@ -359,11 +359,20 @@ impl Game {
                 None => from.you == s.you && like(what),
             },
             (
-                Affected::Abilities { activated_by, of, mana, loyalty, word, targets },
+                Affected::Abilities {
+                    activated_by,
+                    of,
+                    mana,
+                    loyalty,
+                    but_loyalty,
+                    word,
+                    targets,
+                },
                 Paying::Activate { mana: m, loyalty: l, word: w, .. },
             ) => {
                 (*mana || !m)
                     && (l || !loyalty)
+                    && !(l && *but_loyalty)
                     && word.is_none_or(|k| w.is_some_and(|w| w.is(k)))
                     && by(activated_by)
                     && (of.is_empty() || self.matches(s.source.into(), of, &scope))
@@ -377,7 +386,7 @@ impl Game {
                 from.source == s.source && s.this.is_some_and(given)
             }
             (Affected::Special { of, by: who, what }, Paying::Special(now)) => {
-                *of == now && by(who) && self.has_qualities(s.source.into(), what, &scope)
+                of.covers(now) && by(who) && self.has_qualities(s.source.into(), what, &scope)
             }
             _ => false,
         };
@@ -1186,6 +1195,34 @@ impl Game {
         !own.any(is) && !self.cants().into_iter().any(is)
     }
     /// Whether an effect says that this can't happen. [CR 101.2, 614.17]
+    /// Whether something says that it can't become this. [CR 701.60a]
+    pub(crate) fn can_become(&self, e: Entity, d: Designation) -> bool {
+        let says = |(s, c): (Scope, &Cant)| {
+            matches!(c, Cant::Become(what, x) if *x == d && self.has_qualities(e, what, &s))
+        };
+        !self.cants().into_iter().any(says)
+    }
+    /// Whether they have ventured into the dungeon as often as they may this turn. [CR 701.49]
+    pub(crate) fn cant_venture(&self, p: PlayerId) -> bool {
+        let most = self.cants().into_iter().filter_map(|(s, c)| match c {
+            Cant::VentureMoreThan { who, each_turn }
+                if self.ref_players(who, &s).contains(&p) =>
+            {
+                Some(*each_turn as usize)
+            }
+            _ => None,
+        });
+        most.min().is_some_and(|n| self.times_ventured(p) >= n)
+    }
+    /// Whether this player can't be given control of it. [CR 101.2]
+    pub(crate) fn cant_gain_control(&self, p: PlayerId, of: ObjId) -> bool {
+        self.obj(of).controller != Some(p)
+            && self.cants().into_iter().any(|(s, c)| {
+                matches!(c, Cant::GainControl { who, what }
+                    if self.ref_players(who, &s).contains(&p)
+                        && self.has_qualities(of.into(), what, &s))
+            })
+    }
     pub(crate) fn cant_happen(&self, e: &Event) -> bool {
         if self.concerns_nobody(e) || self.is_out_of_reach(e) {
             return true;
@@ -1214,6 +1251,13 @@ impl Game {
             Event::LoseGame { reason: crate::state::LossReason::Drawn, .. } => false,
             Event::LoseGame { player, .. } => self.cant_lose(*player),
             Event::WinGame { player } => self.cant_win(*player),
+            Event::Take { player, title } => {
+                let is = |(s, c): (Scope, &Cant)| {
+                    matches!(c, Cant::Take(who, what)
+                        if what == title && self.ref_players(who, &s).contains(player))
+                };
+                self.cants().into_iter().any(is)
+            }
             // [CR 113.6i, 614.17d]
             // No player of a team that shares poison counters gets any if one can't. [CR 810.10c]
             Event::PutCounters { on: Entity::Player(p), kind, .. } if *kind == *POISON => {

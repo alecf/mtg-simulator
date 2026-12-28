@@ -50,6 +50,7 @@ impl When {
                 matches!(e, Event::Move(_))
             }
             When::Does { .. } => matches!(e, Event::Did { .. }),
+            When::UpkeepPaid { .. } => matches!(e, Event::UpkeepPaid { .. }),
             When::Activates { .. } => matches!(e, Event::Activated { .. }),
             When::PlaysLand { .. } => matches!(e, Event::Move(_)),
             When::CountersPut { .. } => matches!(e, Event::PutCounters { .. }),
@@ -962,6 +963,13 @@ impl Game {
             (When::Transforms { what }, Event::Transform { obj }) if is(*obj, what) => {
                 out.push(object(*obj));
             }
+            // [CR 702.24a]
+            (When::UpkeepPaid { what, paid }, Event::UpkeepPaid { obj, player, spent })
+                if is(*obj, what) && spent.is_some() == *paid =>
+            {
+                let mana = spent.clone().unwrap_or_default();
+                out.push(Cause { player: Some(*player), mana, ..object(*obj) });
+            }
             // Once, however many instructions added mana. [CR 106.12a, 603.2c]
             (
                 When::TappedForMana { what, kind, chosen },
@@ -1019,7 +1027,10 @@ impl Game {
                 }
             }
             // [CR 508.3b, 508.3d, 508.3e]
-            (When::AttacksWith { who, what, whom, least }, Event::Attack { attackers, .. }) => {
+            (
+                When::AttacksWith { who, what, whom, least, total },
+                Event::Attack { attackers, .. },
+            ) => {
                 // Each attacking player attacks with their own creatures. [CR 805.10c]
                 let who = self.ref_players(who, s);
                 for active in self.active_players().into_iter().filter(|p| who.contains(p)) {
@@ -1037,7 +1048,11 @@ impl Game {
                         }
                     }
                     for (other, objects) in groups {
-                        if objects.len() >= *least as usize {
+                        let enough = total.as_ref().is_none_or(|(stat, n)| {
+                            let each = objects.iter().map(|o| (*o).into()).collect::<Vec<_>>();
+                            self.stats_of(*stat, each).sum::<i32>() >= self.value(n, s, None)
+                        });
+                        if objects.len() >= *least as usize && enough {
                             let (player, amount) = (Some(active), objects.len() as i32);
                             out.push(Cause { objects, player, other, amount, ..Cause::default() });
                         }

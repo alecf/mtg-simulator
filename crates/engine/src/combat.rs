@@ -604,6 +604,19 @@ impl Game {
             chosen.iter().any(|(o, _)| *o == id)
         })
     }
+    /// The same for blocks. [CR 509.1d]
+    pub(crate) fn is_chosen_to_block(&self, id: ObjId) -> bool {
+        self.turn.blockers.contains(&id)
+            || self.frames.iter().any(|f| match f {
+                Frame::Block(
+                    _,
+                    Declare::Options { chosen, .. }
+                    | Declare::Pay { chosen, .. }
+                    | Declare::Finish { chosen, .. },
+                ) => chosen.iter().any(|(o, _)| *o == id),
+                _ => false,
+            })
+    }
     /// Whether that has just been paid. "When you do" triggers now, and goes on the stack
     /// together with what triggers from attacking. [CR 508.1i, 508.2, 603.11]
     fn has_paid(&mut self, player: PlayerId, now: Option<ToPay>) -> bool {
@@ -734,8 +747,13 @@ impl Game {
                         a.blocked = Some(true);
                         a.blockers.push(obj);
                     }
+                    let now = self.clock;
                     if *fresh {
                         self.turn.blockers.push(obj);
+                        self.objects.aside(obj).blocked_at = now;
+                    }
+                    for a in band {
+                        self.objects.aside(a).was_blocked_at = now;
                     }
                     true
                 } else {
