@@ -7,7 +7,7 @@ from collections.abc import Sequence
 import pytest
 
 import mtg_sim
-from mtg_playtest import script
+from mtg_playtest import script, session
 from mtg_playtest.decks import Imported
 from mtg_playtest.server import App
 from mtg_playtest.session import PAYING, Session
@@ -126,6 +126,21 @@ def test_making_mana_by_hand_doesnt_pass() -> None:
     click(s, "Forest")
     view = s.view(0)
     assert (view["step"], view["players"][0]["mana"]) == (before, ["G"])
+
+
+def test_choosing_the_color_of_mana_doesnt_pass() -> None:
+    s = at(["City of Brass", "Forest"], ["Shock"])
+    click(s, "City of Brass")
+    # Also if another one is chosen after all.
+    for color in ("W", "U"):
+        click(s, f"{{{color}}}")
+        view = s.view(0)
+        assert (view["turn"], view["players"][0]["mana"]) == (3, [color])
+        s.undo()
+    # Where nothing at all can be done with it, the game goes on, and it isn't waited for later.
+    s = at(["Forest"], ["Forest"], library=["Forest"] * 9)
+    click(s, "Forest")
+    assert s.view(0)["step"] != "Upkeep"
 
 
 def test_mana_from_abilities_that_cost_mana() -> None:
@@ -354,6 +369,17 @@ def test_the_turn_is_counted_as_players_do() -> None:
     s = at(["Island"], active=1, turn=6, step="Upkeep")
     s.configure(stop_always=True)
     assert s.view(0)["turn"] in (3, 4)
+
+
+def test_somebody_is_asked_after_very_many_answers(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Not the opponent, whom nobody could answer for: the page would wait forever.
+    for limit in range(1, 20):
+        monkeypatch.setattr(session, "AT_ONCE", limit)
+        s = at(["Island"])
+        for _ in range(6):
+            question = s.view(0)["question"]
+            assert question, limit
+            s.pick(0, question["primary"] or 0)
 
 
 def test_what_passing_says() -> None:
