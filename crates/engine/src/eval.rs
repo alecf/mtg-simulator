@@ -317,9 +317,7 @@ impl Scope {
             | Value::Unspent(_, r) => self.about_lost(r),
             Value::OrMore(v) => self.unknown(v),
             Value::Product(all) => all.iter().any(|v| self.unknown(v)),
-            Value::If(c, a, b) => {
-                self.is_unknown(c) || self.unknown(a) && self.unknown(b)
-            }
+            Value::If(c, a, b) => self.is_unknown(c) || self.unknown(a) && self.unknown(b),
             Value::Half { of, .. } | Value::Share { of, .. } | Value::Times(_, of) => {
                 self.unknown(of)
             }

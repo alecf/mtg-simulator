@@ -106,7 +106,9 @@ fn a_loop_that_wins() {
 #[test]
 fn a_creature_that_persists_for_ever() {
     let s = scene().library(A, "9 Forest");
-    let s = s.battlefield(A, "Aether Flash; Mountain").battlefield(B, "Cathars' Crusade; Safehold Elite");
+    let s = s
+        .battlefield(A, "Aether Flash; Mountain")
+        .battlefield(B, "Cathars' Crusade; Safehold Elite");
     let mut s = s.library(B, "9 Forest").hand(A, "Shock").start(A, PrecombatMain);
     s.cast_at(A, "Shock", "Safehold Elite");
     go_on(&mut s, 700, false);
