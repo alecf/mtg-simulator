@@ -1573,6 +1573,8 @@ fn is_fixed(v: &Value, layer: Layer) -> bool {
         Ref::Host(h) => **h == Ref::This,
         // What was chosen for it, for example, doesn't change here.
         Ref::Linked(_) => true,
+        // Whom it attacks doesn't change here, but who controls that might. [CR 508.5]
+        Ref::Defender => layer > Layer::Control,
         r => matches!(r, Ref::This | Ref::You | Ref::Team | Ref::Opponents | Ref::Players),
     };
     match v {
@@ -1596,6 +1598,15 @@ fn is_fixed(v: &Value, layer: Layer) -> bool {
             is_fixed(v, layer)
         }
         Value::Product(all) => all.iter().all(|v| is_fixed(v, layer)),
+        Value::If(c, a, b) => {
+            let sure = match &**c {
+                Condition::TurnOf(r) => same(r),
+                Condition::Is(r, what) => same(r) && what.iter().all(|f| is_settled(f, layer)),
+                Condition::Compare(a, _, b) => is_fixed(a, layer) && is_fixed(b, layer),
+                _ => false,
+            };
+            sure && is_fixed(a, layer) && is_fixed(b, layer)
+        }
         _ => false,
     }
 }
@@ -1608,7 +1619,7 @@ fn is_settled(f: &Filter, layer: Layer) -> bool {
         Filter::Not(f) => is_settled(f, layer),
         Filter::This | Filter::Other | Filter::In(_) | Filter::Token | Filter::Tapped => true,
         Filter::Commander | Filter::Untapped | Filter::HasCounter(_) | Filter::FaceDown => true,
-        Filter::Stickered(_) => true,
+        Filter::Stickered(_) | Filter::Attacking | Filter::Blocking => true,
         Filter::AttachedTo(v) => v.iter().all(|f| is_settled(f, layer)),
         Filter::Named(_) => layer > Layer::Text,
         Filter::Has(_) => layer > Layer::Ability,
@@ -1623,7 +1634,8 @@ fn is_settled(f: &Filter, layer: Layer) -> bool {
             matches!(r, Ref::You | Ref::Team | Ref::Opponents | Ref::Linked(_))
         }
         Filter::ControlledBy(r) => {
-            layer > Layer::Control && matches!(r, Ref::You | Ref::Team | Ref::Opponents)
+            let who = matches!(r, Ref::You | Ref::Team | Ref::Opponents | Ref::Defender);
+            layer > Layer::Control && who
         }
         _ => false,
     }
