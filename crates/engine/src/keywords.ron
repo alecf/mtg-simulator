@@ -21,7 +21,11 @@
         when: Step(step: Upkeep, whose: You),
         only_if: Is(This, [NewSinceUpkeep]),
         body: (effects: [
-            MayPay(who: You, cost: [Given], or_else: [Sacrifice(who: You, what: [This])]),
+            MayPay(
+                who: You, cost: [Given],
+                then: [Did(act: Echo, who: You, what: This)],
+                or_else: [Sacrifice(who: You, what: [This])],
+            ),
         ]),
     )],
 
@@ -1195,7 +1199,7 @@
     )],
     // [CR 702.188a]
     WebSlinging: [AlternativeCost(name: "#name", cost: [
-        Given, Return(what: [Type(Creature), Tapped, ControlledBy(You)]),
+        Given, Return(what: [Type(Creature), Tapped, ControlledBy(You)], slot: "#name"),
     ])],
 
     // [CR 702.73a]
