@@ -1880,9 +1880,11 @@ impl Game {
             Filter::CouldProduce(kind) => self.could_produce(id, *kind),
             Filter::HasX => match &o.kind {
                 // [CR 107.3a, 602.1a]
-                ObjKind::Ability(a) => matches!(&a.whole, Some(Ability::Activated(a)) if a.cost.iter().any(|c| {
-                    matches!(c, Cost::Mana(m) if m.0.contains(&ManaSymbol::X))
-                })),
+                ObjKind::Ability(a) => {
+                    matches!(&a.whole, Some(Ability::Activated(a)) if a.cost.iter().any(|c| {
+                        matches!(c, Cost::Mana(m) if m.0.contains(&ManaSymbol::X))
+                    }))
+                }
                 _ => c.mana_cost.as_ref().is_some_and(|m| m.0.contains(&ManaSymbol::X)),
             },
             Filter::CounterCount(kind, cmp, v) => {

@@ -1627,8 +1627,14 @@ impl Game {
         let (zone, owner) = (o.zone, o.owner);
         self.zone_mut(zone, owner).retain(|x| *x != obj);
         self.off_other_stacks(obj);
-        self.objects.get_mut(obj).departed =
-            Some(Departed { chars, became: None, also: vec![], followed: false, modified: false, had: vec![] });
+        self.objects.get_mut(obj).departed = Some(Departed {
+            chars,
+            became: None,
+            also: vec![],
+            followed: false,
+            modified: false,
+            had: vec![],
+        });
     }
     fn apply(&mut self, e: &mut Event) {
         // No two timestamps are the same. [CR 613.7, 613.7m]
