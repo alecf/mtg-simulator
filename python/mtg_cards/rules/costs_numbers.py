@@ -3,13 +3,12 @@
 import re
 
 from ..parse import NUM, Refused, Text, listing, more, number
-
-STAT = {"power": "Power", "toughness": "Toughness", "mana value": "ManaValue"}
+from ..words import STATS
 
 
 @more("condition", r"(?!you |the number)(?:(.+?)'s|its) (power|toughness|mana value) is (even|odd)")
 def even_stat(t: Text, m: re.Match[str]) -> str:
-    return even(f"{STAT[m[2]]}({t.thing(m[1] or 'it')})", m[3])
+    return even(f"{STATS[m[2]]}({t.thing(m[1] or 'it')})", m[3])
 
 
 @more("condition", r"(it|~) has an (even|odd) number of counters on it")

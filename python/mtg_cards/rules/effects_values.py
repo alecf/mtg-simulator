@@ -14,8 +14,8 @@ from ..parse import (
     more,
     number,
 )
+from ..words import STATS
 
-STATS = {"power": "Power", "toughness": "Toughness", "mana value": "ManaValue"}
 STAT = "(" + "|".join(STATS) + ")"
 #: Whose something is. "Their" is about the player that was mentioned last.
 WHOSE = (

@@ -15,12 +15,14 @@ from ..parse import (
     SETTLED,
     Refused,
     Text,
+    all_of,
     how_many,
     listing,
     more,
     number,
     one_of,
 )
+from ..words import STATS
 from .triggers import NOT_PAST, spells
 
 #: One object that has been mentioned.
@@ -28,7 +30,6 @@ ONE = (
     r"(?:~|it|that (?:creature|permanent|spell|land)|(?:enchanted|equipped) (?:creature|permanent|"
     r"artifact|land|Equipment))"
 )
-STAT = {"power": "Power", "toughness": "Toughness", "mana value": "ManaValue"}
 
 
 def settled(t: Text, what: str) -> str:
@@ -132,7 +133,7 @@ def one_of_these(t: Text, m: re.Match[str]) -> str:
     return not_(found) if m[1] == "control no" or "don't" in m[1] else found
 
 
-GREATEST = rf"the greatest ({'|'.join(STAT)})"
+GREATEST = rf"the greatest ({'|'.join(STATS)})"
 
 
 @more(
@@ -144,7 +145,7 @@ def the_greatest(t: Text, m: re.Match[str]) -> str:
     if m[3] and m[3] != m[1]:
         raise Refused(m[0])
     kind = t.filters(m[1])
-    most = f"{STAT[m[2]]}(Ge, Highest({STAT[m[2]]}, All({listing(kind)})))"
+    most = f"{STATS[m[2]]}(Ge, Highest({STATS[m[2]]}, All({listing(kind)})))"
     return there([*kind, "ControlledBy(You)", most])
 
 
@@ -275,7 +276,7 @@ def stat_greater(t: Text, m: re.Match[str]) -> str:
     one = t.the("that creature" if m[0].startswith("that") else "it")
     if one == "This":
         raise Refused(m[0])
-    each = [f"Compare({STAT[s]}({one}), Gt, {STAT[s]}(This))" for s in (m[1], m[2]) if s]
+    each = [f"Compare({STATS[s]}({one}), Gt, {STATS[s]}(This))" for s in (m[1], m[2]) if s]
     return each[0] if len(each) == 1 else f"AnyOf({listing(each)})"
 
 
@@ -379,11 +380,7 @@ def nth_this_turn(t: Text, m: re.Match[str]) -> str:
     f = f", what: {listing(what)}" if what else ""
     n = 2 if m[1] == "second" else 3
     nth = f"Compare(HowOften(when: Casts(who: You{f})), Eq, N({n}))"
-    return settled(t, all_conditions([f"Is(Triggering, {listing(what)})", nth] if what else [nth]))
-
-
-def all_conditions(each: list[str]) -> str:
-    return each[0] if len(each) == 1 else f"AllOf({listing(each)})"
+    return settled(t, all_of([f"Is(Triggering, {listing(what)})", nth] if what else [nth]))
 
 
 @more("condition", r"they attacked you and/or a planeswalker you control|they aren't attacking you")
