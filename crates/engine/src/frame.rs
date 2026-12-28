@@ -899,6 +899,20 @@ impl Game {
         out
     }
 
+    /// What goes to its owner's hand as these players untap their permanents. [CR 502.3]
+    fn returned_as_untaps(&self, team: &[PlayerId]) -> Vec<ObjId> {
+        let mut out = vec![];
+        for w in self.working(&[Has::ReturnsAsUntaps]).filter(|w| team.contains(&w.you)) {
+            let Ability::ReturnsAsUntaps(what) = w.ability else { continue };
+            let s = w.scope();
+            let here = self.battlefield.iter().copied();
+            out.extend(here.filter(|o| self.has_qualities((*o).into(), what, &s)));
+        }
+        out.sort_unstable();
+        out.dedup();
+        out
+    }
+
     /// The active player determines what untaps, as far as there is a choice: first what
     /// they leave tapped, then one permanent after another where only some can untap. All
     /// of them untap at the same time. [CR 502.3, 703.4c]
@@ -919,8 +933,10 @@ impl Game {
         let team = self.active_players();
         let Some(&active) = team.get(f.done) else {
             f.ready.extend(self.also_untap(&team));
-            let events = f.ready.into_iter().map(|obj| Event::Untap { obj }).collect();
-            return self.propose(events);
+            let events = f.ready.into_iter().map(|obj| Event::Untap { obj });
+            let back = self.returned_as_untaps(&team).into_iter();
+            let back = back.map(|o| simple_move(o, Zone::Hand, MoveCause::Effect));
+            return self.propose(events.chain(back).collect());
         };
         let cants = self.cants();
         let mut all: Vec<_> = self.controlled_by(active).filter(|o| self.obj(*o).tapped).collect();
@@ -1354,7 +1370,8 @@ impl Game {
             // [CR 116.2c]
             Choice::EndEffect(i) => {
                 let e = &self.lasting[i];
-                let (cost, scope) = (e.end.clone().expect("it was offered"), e.scope.clone());
+                let cost = e.end.clone().expect("it was offered");
+                let scope = Scope { you: player, ..e.scope.clone() };
                 let does = vec![Event::EndEffect { at: e.timestamp }].into();
                 self.special(player, cost, scope, does, special.expect("just made"));
             }
@@ -1521,9 +1538,12 @@ impl Game {
         out.extend(self.turnable(p, &means));
         out.extend(self.unlockable(p, &means));
         out.extend(self.planar_rolls(p, &means));
-        for (i, e) in self.lasting.iter().enumerate().filter(|(_, e)| e.scope.you == p) {
+        for (i, e) in self.lasting.iter().enumerate() {
+            let by = e.end_by.as_ref().map(|r| self.ref_players(r, &e.scope));
+            let by = by.map_or(Some(e.scope.you), |v| v.first().copied());
             if let Some(cost) = &e.end
-                && self.could_pay_with(p, cost, &e.scope, &means)
+                && by == Some(p)
+                && self.could_pay_with(p, cost, &Scope { you: p, ..e.scope.clone() }, &means)
             {
                 out.push(Choice::EndEffect(i));
             }
@@ -1750,7 +1770,7 @@ impl Game {
         for &obj in elsewhere.filter(|_| any) {
             let gone = made(self.obj(obj));
             if gone && !self.is_kept_ready(obj) {
-                out.push(Event::Cease { obj });
+                out.push(Event::Cease { obj, resolved: false });
             }
         }
         // [CR 704.6d, 903.9a]

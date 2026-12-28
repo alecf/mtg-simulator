@@ -1,0 +1,15 @@
+// Myr Superion | 29585c5f
+(name: "Myr Superion", mana_cost: "{2}", types: [Artifact, Creature], subtypes: ["Myr"], power: 5, toughness: 6, abilities: [OnlyManaFrom([Type(Creature)])])
+
+- from creatures
+me: Llanowar Elves; Llanowar Elves
+me hand: Myr Superion
+cast Myr Superion
+= Myr Superion 5/6
+= me untapped 20
+= Llanowar Elves tapped
+
+- not from anything else
+me: Llanowar Elves; Mox Ruby
+me hand: Myr Superion
+= me cant cast Myr Superion

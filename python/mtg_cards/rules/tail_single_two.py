@@ -477,7 +477,9 @@ LINES: dict[str, list[str]] = {
             ]
         )
     ],
-    # Wonder Man, Hollywood Hero is refused: `MoreActivations` is only about limits for each turn.
+    "Each power-up ability of permanents you control can be activated an additional time.": [
+        f"MoreActivations(what: [{MINE}], word: PowerUp, n: 1)"
+    ],
     # ---- Auras ----
     "Enchanted creature can't attack or block. It loses all abilities and has \"{T}: Remove a task counter from Heliod's Punishment. "
     "Then if it has no task counters on it, destroy Heliod's Punishment.\"": [

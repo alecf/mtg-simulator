@@ -1,0 +1,23 @@
+// Acrobatic Cheerleader | f1277524
+(name: "Acrobatic Cheerleader", mana_cost: "{1}{W}", types: [Creature], subtypes: ["Human", "Survivor"], power: 2, toughness: 2, abilities: [Triggered(when: MainPhase(whose: You, nth: 2), only_if: Is(This, [Tapped]), once: true, body: (effects: [PutCounters(kind: "flying", on: This)]))])
+
+- once
+me: Acrobatic Cheerleader
+attack Acrobatic Cheerleader
+= Acrobatic Cheerleader flying 1
+to opp main
+to my main
+attack Acrobatic Cheerleader
+= Acrobatic Cheerleader tapped
+= Acrobatic Cheerleader flying 1
+
+- untapped
+me: Acrobatic Cheerleader
+to main2
+= Acrobatic Cheerleader flying 0
+
+- on their turn
+start: opp main
+me: Acrobatic Cheerleader (tapped)
+to main2
+= Acrobatic Cheerleader flying 0

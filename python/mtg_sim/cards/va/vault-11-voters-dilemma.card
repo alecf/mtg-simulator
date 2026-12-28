@@ -1,0 +1,60 @@
+// Vault 11: Voter's Dilemma | 1c558dd3
+// parts: 2
+(name: "Vault 11: Voter's Dilemma", mana_cost: "{2}{W}{B}", types: [Enchantment], subtypes: ["Saga"], abilities: [Named(word: Chapter, n: N(1), ability: Spell(effects: [Create(count: Count(Opponents), token: New(colors: [White], types: [Creature], subtypes: ["Human", "Soldier"], power: N(1), toughness: N(1)))])), Named(word: Chapter, n: N(2), ability: Spell(effects: [Vote(Secret(Each(what: [Type(Creature)], slot: "v", up_to: true))), If(cond: Compare(Count(Slot("v")), Eq, N(0)), then: [Draw(who: Players)], or_else: [Remember(slot: "most", value: Most(of: Slot("v"), each: AmountFor("v", Slot("it")))), Destroy(Those(Slot("v"), [Where(Compare(AmountFor("v", Slot("candidate")), Eq, Stored("most")))]))])])), Named(word: Chapter, n: N(3), ability: Spell(effects: [Vote(Secret(Each(what: [Type(Creature)], slot: "v", up_to: true))), If(cond: Compare(Count(Slot("v")), Eq, N(0)), then: [Draw(who: Players)], or_else: [Remember(slot: "most", value: Most(of: Slot("v"), each: AmountFor("v", Slot("it")))), Destroy(Those(Slot("v"), [Where(Compare(AmountFor("v", Slot("candidate")), Eq, Stored("most")))]))])]))])
+
+- the most votes
+start: my upkeep
+me: Vault 11: Voter's Dilemma (lore 1); Memnite
+opp: Hill Giant; Gray Ogre
+to main -> Hill Giant; Hill Giant
+= opp board Gray Ogre
+= me board Vault 11: Voter's Dilemma; Memnite
+= opp hand none
+
+- tied
+start: my upkeep
+me: Vault 11: Voter's Dilemma (lore 1); Memnite
+opp: Hill Giant; Gray Ogre
+to main -> Hill Giant; Memnite
+= opp board Gray Ogre
+= me board Vault 11: Voter's Dilemma
+
+- fewer votes
+start: my upkeep
+me: Vault 11: Voter's Dilemma (lore 1); Memnite; Ballot Broker
+opp: Hill Giant; Gray Ogre
+to main -> Hill Giant; Hill Giant; Memnite
+= opp board Gray Ogre
+= me board Vault 11: Voter's Dilemma; Memnite; Ballot Broker
+
+- no votes
+start: my upkeep
+me: Vault 11: Voter's Dilemma (lore 1); Memnite
+opp: Hill Giant
+to main
+= opp board Hill Giant
+= me hand 2 Wastes
+= opp hand Wastes
+
+- the third chapter
+start: my upkeep
+me: Vault 11: Voter's Dilemma (lore 2); Memnite
+opp: Hill Giant; Gray Ogre
+to main -> Hill Giant; Hill Giant
+= opp board Gray Ogre
+= me board Memnite
+
+- the third chapter, tied and without votes
+start: my upkeep
+me: Vault 11: Voter's Dilemma (lore 2); Memnite; Ballot Broker
+opp: Hill Giant; Gray Ogre
+to main -> Hill Giant; Hill Giant; Memnite
+= opp board Gray Ogre
+= me board Memnite; Ballot Broker
+
+- the third chapter without votes
+start: my upkeep
+me: Vault 11: Voter's Dilemma (lore 2)
+to main
+= me hand 2 Wastes
+= opp hand Wastes

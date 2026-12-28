@@ -1,0 +1,17 @@
+// Malik, Grim Manipulator | 459eb250
+(name: "Malik, Grim Manipulator", mana_cost: "{2}{R}{W}{B}", supertypes: [Legendary], types: [Creature], subtypes: ["Human", "Rogue"], power: 4, toughness: 3, abilities: [Triggered(when: Moves(what: [This], to: Battlefield), body: (targets: [(what: [Opponent])], effects: [Choose(who: You, from: [Type(Creature), ControlledBy(Target(0))], slot: "mine"), Choose(who: Target(0), from: [Type(Creature), ControlledBy(Target(0))], slot: "theirs"), Sacrifice(who: Target(0), what: [Among(Each([Slot("mine"), Slot("theirs")]))], count: N(1000))])), Triggered(when: Sacrifices(who: Opponents, what: [Type(Creature)]), body: (effects: [Create(token: Named(Treasure))]))])
+
+- two creatures
+me: Memnite
+me hand: Malik, Grim Manipulator
+opp: Hill Giant; Gray Ogre; Juggernaut; Mox Ruby
+cast Malik, Grim Manipulator -> Hill Giant; Gray Ogre
+= opp board Juggernaut; Mox Ruby
+= me board Memnite; Malik, Grim Manipulator; 2 Treasure
+
+- the same one
+me hand: Malik, Grim Manipulator
+opp: Hill Giant; Gray Ogre
+cast Malik, Grim Manipulator -> Hill Giant; Hill Giant
+= opp board Gray Ogre
+= me board Malik, Grim Manipulator; Treasure

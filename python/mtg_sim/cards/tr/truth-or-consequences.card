@@ -1,0 +1,22 @@
+// Truth or Consequences | d1ee4e9d
+// untested: that chance decides matters only with several opponents
+(name: "Truth or Consequences", mana_cost: "{2}{U}{R}", types: [Sorcery], abilities: [Spell(effects: [Vote(Secret(Words(["truth", "consequences"]))), Draw(who: You, count: Stored("truth")), Choose(from: [Opponent], random: true, slot: "foe"), Damage(to: Slot("foe"), amount: Times(3, Stored("consequences")))])])
+
+- one of each
+me hand: Truth or Consequences
+cast Truth or Consequences -> mode 1; mode 2
+= me hand Wastes
+= opp life 17
+
+- truth
+me hand: Truth or Consequences
+cast Truth or Consequences -> mode 1; mode 1
+= me hand 2 Wastes
+= opp life 20
+
+- consequences
+me hand: Truth or Consequences
+cast Truth or Consequences -> mode 2; mode 2
+= me hand none
+= opp life 14
+= me life 20

@@ -26,6 +26,7 @@ tests = [
   "crates/cards/tests/rules/combat.rs::illegal_declarations_are_refused",
   "crates/cards/tests/rules/combat_corners.rs::a_blocker_that_taps_to_pay",
   "crates/cards/tests/rules/declaring.rs::blocking_several",
+  "crates/cards/tests/rules/last_cards.rs::more_blocks_for_each",
 ]
 
 ["509.1b"]
@@ -72,7 +73,11 @@ tests = [
   "crates/cards/tests/rules/declaring.rs::competing_requirements",
   "crates/cards/tests/rules/declaring.rs::must_be_blocked",
   "crates/cards/tests/rules/declaring.rs::paying_to_block",
+  "crates/cards/tests/rules/last_cards.rs::by_exactly_one",
+  "crates/cards/tests/rules/last_cards.rs::by_one_of_a_kind",
+  "crates/cards/tests/rules/last_cards.rs::by_two_or_more",
   "crates/engine/src/pairing.rs::agrees_with_trying_everything",
+  "crates/engine/src/pairing.rs::attackers_that_are_alike_agree_with_trying_everything",
 ]
 examples = [
   { hash = "980f0c191875", tests = ["crates/cards/tests/rules/declaring.rs::both_have_to_block"] },

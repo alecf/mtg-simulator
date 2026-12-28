@@ -1,0 +1,43 @@
+// Celestial Dawn | f49f3f76
+// parts: 2 1
+// despite: how mana is spent is always the player's choice, and other mana is all that isn't white
+(name: "Celestial Dawn", mana_cost: "{1}{W}{W}", types: [Enchantment], abilities: [Static(what: [Type(Land), ControlledBy(You)], does: [Subtypes(types: ["Plains"])]), Static(what: [Not(Type(Land)), ControlledBy(You), OneOf([In(Battlefield), AllOf([In(Stack), Spell])])], does: [Colors(colors: [White])]), Static(what: [Not(Type(Land)), OwnedBy(You), OneOf([In(Hand), In(Library), In(Graveyard), In(Exile), In(Command), In(Stack)])], does: [Colors(colors: [White])]), AnyMana(colors_only: true, spent: [White], others_colorless: true)])
+
+- permanents
+me: Celestial Dawn; Hill Giant; Memnite
+opp: Gray Ogre
+= Hill Giant is white
+= Hill Giant isnt red
+= Memnite is white
+= Gray Ogre is red
+= Gray Ogre isnt white
+
+- spells
+me: Celestial Dawn
+me hand: Shock
+opp: Black Knight; Hill Giant
+= cast Shock targets Hill Giant; me; opp
+
+- cards in my hand
+me: Celestial Dawn
+me lands: none
+me hand: Solitude; Shock
+opp: Hill Giant
+cast Solitude -> Hill Giant
+= me exile Shock
+= opp exile Hill Giant
+
+- white mana for anything
+me: Celestial Dawn
+me lands: Mountain
+me hand: Shock
+cast Shock -> opp
+= opp life 18
+
+- other mana only as colorless
+me: Celestial Dawn; Llanowar Elves
+me lands: none
+me hand: Elvish Mystic; Sol Ring; Healing Salve
+= me cant cast Elvish Mystic
+= me cant cast Healing Salve
+= me can cast Sol Ring

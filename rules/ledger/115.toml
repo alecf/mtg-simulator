@@ -147,6 +147,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/details.rs::becoming_a_target_by_a_change",
+  "crates/cards/tests/rules/last_words.rs::targets_reselected_at_random",
   "crates/cards/tests/rules/spells.rs::changing_the_target",
 ]
 
