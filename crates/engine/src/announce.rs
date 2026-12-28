@@ -1882,7 +1882,8 @@ impl Game {
                 if f.spends_all && self.player(player).mana.iter().any(made) {
                     return self.fail(*f);
                 }
-                self.trigger_on_spending(&receipt.spent, &scope);
+                let ability = matches!(f.what, What::Activate { .. }).then_some(obj);
+                self.trigger_on_spending(&receipt.spent, &scope, ability);
                 f.announced.spent = receipt.spent;
                 f.announced.slots.extend(receipt.slots);
                 // How things are once it has been cast. [CR 601.2i]
@@ -4205,7 +4206,8 @@ impl Game {
         })
     }
     /// "When that mana is spent". Each mana triggers by itself. [CR 106.6]
-    fn trigger_on_spending(&mut self, spent: &[Mana], s: &Scope) {
+    /// `ability`: the one on the stack, if it is spent on that.
+    fn trigger_on_spending(&mut self, spent: &[Mana], s: &Scope, ability: Option<ObjId>) {
         for m in spent {
             let Some(rider) = &m.rider else { continue };
             let Some(when) = &rider.when_spent else { continue };
@@ -4218,8 +4220,9 @@ impl Game {
                     self.frames.push(Frame::Run(Box::new(run)));
                     continue;
                 }
+                let other = ability.map(Entity::Object);
                 let ability = StackAbility::new(m.source, when.body.clone(), None, None);
-                let cause = Cause { objects: vec![s.source], ..Cause::default() };
+                let cause = Cause { objects: vec![s.source], other, ..Cause::default() };
                 let id = self.new_id();
                 let now = Pending { id, ..Pending::new(rider.controller, ability, cause) };
                 self.triggered.push(now);
@@ -4269,7 +4272,7 @@ impl Game {
             return;
         }
         if let Some(receipt) = self.paid.take() {
-            self.trigger_on_spending(&receipt.spent, &scope);
+            self.trigger_on_spending(&receipt.spent, &scope, None);
             let heard = self.hears_of_mana_abilities();
             if !heard {
                 self.note_activation(f.player, f.obj);

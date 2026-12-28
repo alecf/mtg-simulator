@@ -731,12 +731,6 @@ LINES: dict[str, list[str]] = {
     # No card of this game assembles Contraptions, so there is nothing to replace. [CR 701.45]
     "If a Rigger you control would assemble a Contraption, it assembles two Contraptions instead.": [],
     # ---- Costs ----
-    "The first activated ability you activate during your turn that targets a creature you control costs {2} less to "
-    "activate.": [
-        "CostChange(of: Abilities(activated_by: You, targets: [Type(Creature), ControlledBy(You)]), "
-        'by: Less(mana: "{2}"), only_if: AllOf([TurnOf(You), Not(Happened(when: Targeted('
-        "what: [Type(Creature), ControlledBy(You)], by: [In(Stack), ActivatedAbility, ControlledBy(You)]), during: Earlier))]))"
-    ],
     "Companion — Each permanent card in your starting deck has an activated ability.": [
         "Companion(each: [OneOf([Type(Artifact), Type(Battle), Type(Creature), Type(Enchantment), Type(Land), "
         "Type(Planeswalker)])], is: [HasActivatedAbility()])"
