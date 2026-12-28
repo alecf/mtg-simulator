@@ -25,6 +25,14 @@ CARDS = {
         "Until end of turn, target non-Brushwagg creature gets +1/+1 for each supertype, card "
         "type, and subtype it has.",
     ),
+    "Prophecy": (
+        "Sorcery",
+        "{W}",
+        "",
+        "Reveal the top card of target opponent's library. If it's a land, you gain 1 life. Then "
+        "that player shuffles.\n"
+        "Draw a card at the beginning of the next turn's upkeep.",
+    ),
     "Thromok the Insatiable": (
         "Legendary Creature — Hellion",
         "{3}{R}{G}",
@@ -93,6 +101,22 @@ GAMES = {
         activate Smuggler's Copter -> Hill Giant
         cast Embiggen -> Smuggler's Copter
         = Smuggler's Copter 6/6
+    """,
+    "Prophecy finds a land": """
+        me hand: Prophecy
+        opp library: Forest
+        cast Prophecy
+        = me life 21
+        = me hand none
+        to opp main
+        = me hand Wastes
+    """,
+    "Prophecy finds no land": """
+        me hand: Prophecy
+        opp library: Shock
+        cast Prophecy
+        = me life 20
+        = me unseen Shock
     """,
     "Thromok the Insatiable eats three": """
         me: Memnite; Hill Giant; Goblin Piker; Ornithopter

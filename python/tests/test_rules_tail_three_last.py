@@ -135,3 +135,18 @@ def test_admiral_beckett_brass_hits_two() -> None:
     t.attack_with((crew[0], "left"), (crew[1], "right"), (crew[2], "left"), picks=("no",))
     t.until("End")
     assert (t.board("left"), t.board("right")) == (["Memnite"], ["Ornithopter"])
+
+
+def test_echo_chamber() -> None:
+    """The opponent who is chosen chooses the target among what they control."""
+    t = trio("Echo Chamber", "Craw Wurm; Memnite", "Serra Angel; Ornithopter")
+    t.act("me", "activate", "Echo Chamber", "right", "Serra Angel")
+    assert t.board("me") == ["Echo Chamber", "Serra Angel"]
+    assert "right Targets" in t.asked
+
+
+def test_doomsday_confluence() -> None:
+    """Each player sacrifices, and each opponent discards."""
+    t = trio("Hill Giant", "Craw Wurm", "Ornithopter; Serra Angel", hand="Doomsday Confluence")
+    t.act("me", "cast", "Doomsday Confluence", "1", "Mode 1")
+    assert (t.board("me"), t.board("left"), t.board("right")) == ([], [], ["Ornithopter"])

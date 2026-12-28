@@ -1,0 +1,31 @@
+// Drain Life | b6225eda
+(name: "Drain Life", mana_cost: "{X}{1}{B}", types: [Sorcery], abilities: [XOnly(Black), Spell(targets: [(what: [AnyTarget])], effects: [Remember(slot: "most", value: N(1000000)), If(cond: Is(Target(0), [Player]), then: [Remember(slot: "most", value: Life(Target(0)))]), If(cond: Is(Target(0), [Type(Planeswalker)]), then: [Remember(slot: "most", value: Counters("loyalty", Target(0)))]), Damage(to: Target(0), amount: X, total: "dealt"), If(cond: Is(Target(0), [Type(Creature)]), then: [Remember(slot: "most", value: Min([Stored("most"), Toughness(Target(0))]))]), GainLife(who: You, amount: Min([Stored("dealt"), Stored("most")]))])])
+
+- no more than the life there was
+me hand: Drain Life
+me lands: 12 Swamp
+opp life: 3
+cast Drain Life -> 5; opp
+= me life 23
+
+- no more than the toughness
+me hand: Drain Life
+me lands: 12 Swamp
+opp: Craw Wurm
+cast Drain Life -> 6; Craw Wurm
+= me life 24
+= opp graveyard Craw Wurm
+
+- no more than the damage
+me hand: Drain Life
+me lands: 12 Swamp
+opp: Craw Wurm
+cast Drain Life -> 2; Craw Wurm
+= me life 22
+
+- no more than the loyalty
+me hand: Drain Life
+me lands: 12 Swamp
+opp: Jace Beleren (loyalty 3)
+cast Drain Life -> 6; Jace Beleren
+= me life 23
