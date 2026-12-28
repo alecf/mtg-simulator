@@ -200,7 +200,8 @@ def in_parts(
 ) -> dict[str, list[str]]:
     """The same as `check`, with several programs at the same time."""
     # One core is left for whoever sits at this computer.
-    workers = max(1, (os.cpu_count() or 2) - 1)
+    # Each holds the whole library, and other checks run beside this one.
+    workers = max(1, (os.cpu_count() or 2) // 3)
     size = max(4, min(40, len(paths) // workers + 1))
     parts = [paths[i : i + size] for i in range(0, len(paths), size)]
     if len(parts) < 2:
