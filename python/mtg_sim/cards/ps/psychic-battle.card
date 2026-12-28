@@ -1,0 +1,41 @@
+// Psychic Battle | 88d4ced4
+(name: "Psychic Battle", mana_cost: "{3}{U}{U}", types: [Enchantment], abilities: [Triggered(when: TargetsChosen(new_but_by: Some([Named("Psychic Battle")])), body: (effects: [Note(what: Top(of: Players), slot: "cards"), Reveal(what: Slot("cards")), Note(what: Those(Slot("cards"), [ManaValue(Eq, Highest(ManaValue, Slot("cards")))]), slot: "best"), If(cond: Compare(Count(Slot("best")), Eq, N(1)), then: [May(who: Owner(Slot("best")), then: [ChangeTargets(what: Triggering, how: All, by: Owner(Slot("best")))])])]))])
+
+- my card is better
+me: Psychic Battle
+me library: Hill Giant; Island
+opp library: Grizzly Bears; Island
+opp hand: Lava Spike
+start: opp main
+opp cast Lava Spike -> me; yes
+= me life 20
+= opp life 17
+
+- I leave it
+me: Psychic Battle
+me library: Hill Giant; Island
+opp library: Grizzly Bears; Island
+opp hand: Lava Spike
+start: opp main
+opp cast Lava Spike -> me; no
+= opp saw Hill Giant
+= me life 17
+= opp life 20
+
+- theirs is better
+me: Psychic Battle
+me library: Grizzly Bears; Island
+opp library: Hill Giant; Island
+me hand: Lava Spike
+cast Lava Spike -> opp; yes
+= me life 17
+= opp life 20
+
+- tied
+me: Psychic Battle
+me library: Hill Giant; Island
+opp library: Hill Giant; Island
+me hand: Lava Spike
+cast Lava Spike -> opp
+= me life 20
+= opp life 17

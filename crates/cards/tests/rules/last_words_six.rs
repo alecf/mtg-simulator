@@ -97,7 +97,7 @@ const CARDS: &str = r#"[
     Activated(cost: [], body: (targets: [(what: [In(Graveyard)])], effects: [AddManaCost(of: Target(0), colored: true)]))]),
   (name: "Costly", mana_cost: "{3}{U}{U}{R/G}{2/W}", types: [Artifact]),
   (name: "Ship", types: [Artifact], abilities: [
-    Activated(cost: [], body: (effects: [GainLife(who: You, amount: Stickers(kind: Some(Name), on: This, letters: 8))])),
+    Activated(cost: [], body: (effects: [GainLife(who: You, amount: Stickers(kind: Some(Name), on: This, at_least: 8))])),
     Activated(cost: [], body: (effects: [ChooseWord(from: Named(["A", "M"]), slot: "a"),
       GainLife(who: You, amount: Stickers(kind: Some(Name), on: This, begins: Some("a")))]))]),
   (name: "Glue", mana_cost: "{0}", types: [Instant], abilities: [
@@ -112,7 +112,7 @@ const CARDS: &str = r#"[
     Activated(cost: [Mana("{1}")], body: (effects: [GainLife(who: You, amount: N(1))]))]),
   (name: "Trick", mana_cost: "{U}", types: [Instant], abilities: [Spell(effects: [Draw(who: You)])]),
   // Their texts are those of the cards.
-  (name: "Fight It", mana_cost: "{0}", types: [Enchantment], subtypes: ["Aura"], abilities: [Enchant([Type(Creature), ControlledBy(You)]), Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [PutSticker(on: This, kinds: [Name], optional: true, slot: "it"), If(cond: Exists([Among(Slot("it"))]), then: [Reflexive(body: (targets: [(what: [Type(Creature), Not(ControlledBy(You))], min: N(0), max: N(1), up_to: true)], effects: [Fight(Host(This), Target(0))]))])])), Static(what: [Among(Host(This))], does: [Boost(power: N(0), toughness: Product([N(2), Stickers(kind: Some(Name), on: This, letters: 8)]))])]),
+  (name: "Fight It", mana_cost: "{0}", types: [Enchantment], subtypes: ["Aura"], abilities: [Enchant([Type(Creature), ControlledBy(You)]), Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [PutSticker(on: This, kinds: [Name], optional: true, slot: "it"), If(cond: Exists([Among(Slot("it"))]), then: [Reflexive(body: (targets: [(what: [Type(Creature), Not(ControlledBy(You))], min: N(0), max: N(1), up_to: true)], effects: [Fight(Host(This), Target(0))]))])])), Static(what: [Among(Host(This))], does: [Boost(power: N(0), toughness: Product([N(2), Stickers(kind: Some(Name), on: This, at_least: 8)]))])]),
   (name: "Rocket", mana_cost: "{0}", types: [Artifact], subtypes: ["Vehicle"], power: 2, toughness: 3, abilities: [Keyword(Flying), Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [PutSticker(on: This, kinds: [Name], optional: true), PutSticker(on: This, kinds: [Name], optional: true)])), Triggered(when: Attacks(what: [This]), body: (effects: [ChooseWord(from: Named(["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z"]), slot: "letter"), Remember(slot: "n", value: Stickers(kind: Some(Name), on: This, begins: Some("letter"))), Lasting(what: This, does: [Boost(power: Stored("n"), toughness: Stored("n"))])])), Named(word: Crew, n: N(2))]),
 ]"#;
 

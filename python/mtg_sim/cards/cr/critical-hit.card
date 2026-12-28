@@ -1,0 +1,11 @@
+// Critical Hit | c48c3fbd
+// untested: a natural 20, as a test of a card can't set a die
+(name: "Critical Hit", mana_cost: "{1}{R}", types: [Instant], abilities: [Spell(targets: [(what: [Type(Creature)])], effects: [Lasting(what: Target(0), does: [Gain([Keyword(DoubleStrike)])])]), Triggered(when: Rolls(who: You, natural: Some(20)), zone: Graveyard, body: (effects: [Move(what: This, to: Hand)]))])
+
+- double strike
+me: Hill Giant
+me hand: Critical Hit
+cast Critical Hit -> Hill Giant
+attack Hill Giant
+= opp life 14
+= me graveyard has Critical Hit
