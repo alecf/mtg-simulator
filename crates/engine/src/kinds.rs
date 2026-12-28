@@ -2,7 +2,7 @@
 //! everything else that is in the game.
 
 use crate::{
-    card::Ability,
+    card::{Ability, Would},
     state::{Game, Object, Zone},
     types::ObjId,
 };
@@ -45,6 +45,10 @@ impl Kinds {
     pub const MANA: Kinds = Kinds(1 << 62);
     /// The other activated abilities.
     pub const USABLE: Kinds = Kinds(1 << 61);
+    /// Triggered abilities that are mana abilities.
+    pub const ADDS_MANA: Kinds = Kinds(1 << 60);
+    /// Replacement effects that change the mana that something makes.
+    pub const CHANGES_MANA: Kinds = Kinds(1 << 59);
 
     pub const fn these(all: &[Has]) -> Self {
         let (mut bits, mut i) = (0, 0);
@@ -58,7 +62,16 @@ impl Kinds {
         let one = |a: &Ability| match a {
             Ability::Activated(a) if a.is_mana_ability() => Kinds::MANA,
             Ability::Activated(_) => Kinds::USABLE,
-            a => Kinds(Has::of(a).map_or(0, |k| 1 << k as u64)),
+            a => {
+                let more = match a {
+                    Ability::Triggered(t) if t.is_mana_ability() => Kinds::ADDS_MANA,
+                    Ability::Replace(r) if matches!(r.would, Would::Mana { .. }) => {
+                        Kinds::CHANGES_MANA
+                    }
+                    _ => Kinds(0),
+                };
+                Kinds(Has::of(a).map_or(0, |k| 1 << k as u64)).and(more)
+            }
         };
         all.into_iter().fold(Kinds(0), |all, a| all.and(one(a)))
     }
@@ -146,7 +159,7 @@ mod tests {
         for (i, k) in Has::ALL.iter().enumerate() {
             assert_eq!(Kinds::these(&[*k]), Kinds(1 << i));
         }
-        assert!(Has::ALL.len() < 61);
+        assert!(Has::ALL.len() < 59);
         let two = Kinds::these(&[Has::Cant, Has::Must]);
         assert!(two.meets(Kinds::these(&[Has::Must])) && !two.meets(Kinds::these(&[Has::Shows])));
         let landwalk = Ability::Landwalk(vec![]);

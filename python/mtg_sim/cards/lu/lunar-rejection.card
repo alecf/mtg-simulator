@@ -1,0 +1,18 @@
+// Lunar Rejection | 1051fd88
+(name: "Lunar Rejection", mana_cost: "{1}{U}", types: [Instant], abilities: [Named(word: Cleave, cost: [Mana("{3}{U}")]), Spell(targets: [(what: [Type(Creature), Bracketed([OneOf([Subtype("Wolf"), Subtype("Werewolf")])])])], effects: [Move(what: Target(0), to: Hand), Draw(who: You)])])
+
+- a Wolf or a Werewolf
+me hand: Lunar Rejection
+me library: Shock
+opp: Hill Giant; Russet Wolves; Village Ironsmith
+= cast Lunar Rejection targets Russet Wolves; Village Ironsmith
+cast Lunar Rejection -> Russet Wolves
+= opp hand Russet Wolves
+= me hand Shock
+
+- any creature
+me hand: Lunar Rejection
+opp: Hill Giant
+cast Lunar Rejection -> Hill Giant
+= opp hand Hill Giant
+= me untapped 16

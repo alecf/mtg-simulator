@@ -1,0 +1,19 @@
+// Swallow Whole | 0bab293e
+(name: "Swallow Whole", mana_cost: "{W}", types: [Sorcery], abilities: [AdditionalCost([TapUntapped(what: [Type(Creature)], slot: "tapped")]), Spell(targets: [(what: [Type(Creature), Tapped])], effects: [Move(what: Target(0), to: Exile), PutCounters(kind: "+1/+1", on: PaidWith("tapped"))])])
+
+- it grows
+me hand: Swallow Whole
+me: Memnite; Ornithopter
+opp: Hill Giant (tapped); Raging Goblin
+= cast Swallow Whole targets Hill Giant
+cast Swallow Whole -> Hill Giant; Memnite
+= opp exile Hill Giant
+= Memnite 2/2
+= Memnite tapped
+= Ornithopter 0/2
+
+- without an untapped creature
+me hand: Swallow Whole
+me: Memnite (tapped)
+opp: Hill Giant (tapped)
+= me cant cast Swallow Whole
