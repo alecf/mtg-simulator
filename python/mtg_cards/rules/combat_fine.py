@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import re
 
-from ..parse import NUM, Refused, Text, last_rule, listing, more, rule
+from ..parse import NUM, Refused, Text, listing, more, rule
 
 SELF = 'Slot("source")'
 
@@ -58,19 +58,6 @@ def dealt_so(t: Text, m: re.Match[str]) -> str:
     if not (slot := t.notes.get("dealt")):
         raise Refused(m[0])
     return f'Stored("{slot}")'
-
-
-# ---- For longer than a turn ----
-
-
-@last_rule(r"until your next turn, (whenever [^,\"]+), ([^\"]+)")
-def until_then(t: Text, m: re.Match[str]) -> list[str]:
-    """[CR 603.7b]"""
-    found = t.clause(f"{m[1]} this turn, {m[2]}")
-    if not found or found[-1].count("Delayed(this_turn: true") != 1:
-        raise Refused(m[0])
-    last = found[-1].replace("Delayed(this_turn: true", "Delayed(until: NextTurn(You)")
-    return [*found[:-1], last]
 
 
 # ---- Numbers ----

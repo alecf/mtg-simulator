@@ -3386,14 +3386,6 @@ def counter(t: Text, m: re.Match[str]) -> list[str]:
     return [f"Counter({t.target(m[1])})"]
 
 
-@rule(rf"counter (target .*spell.*) unless its controller pays ({MANA})")
-def counter_unless(t: Text, m: re.Match[str]) -> list[str]:
-    what = t.target(m[1])
-    if "{X}" in m[2]:
-        t.x()
-    return [f'MayPay(who: Controller({what}), cost: [Mana("{m[2]}")], or_else: [Counter({what})])']
-
-
 def subject(t: Text, m: re.Match[str]) -> str:
     """Who does it: who is named, whoever did the last thing, or you."""
     if m[1]:
@@ -3433,20 +3425,10 @@ def life_each(t: Text, m: re.Match[str]) -> list[str]:
 
 
 @rule(rf"(?:({PLAYER}) )?(gain|lose)s? life equal to (.+)")
-@rule(rf"(?:({PLAYER}) )?(gain|lose)s? X life, where X is (.+)")
 def life_equal(t: Text, m: re.Match[str]) -> list[str]:
     who = subject(t, m)
     same_for_all(who, m[3])
     return [f"{m[2].title()}Life(who: {who}, amount: {t.value(m[3])})"]
-
-
-@rule(rf"({PLAYER}) loses ({NUM}) life and you gain that much life")
-def drain(t: Text, m: re.Match[str]) -> list[str]:
-    who = t.player(m[1])
-    return [
-        f'LoseLife(who: {who}, amount: {t.amount(m[2])}, slot: "lost")',
-        'GainLife(who: You, amount: Stored("lost"))',
-    ]
 
 
 @rule(rf"(?:({PLAYER}) )?mills? ({NUM}) cards?")
@@ -3584,27 +3566,8 @@ def pump_each(t: Text, m: re.Match[str]) -> list[str]:
 
 
 @rule(r"(.+?) gains? ([^.\d]+?) until end of turn")
-@rule(r"until end of turn, (.+?) gains? ([^.\d]+)")
 def gain_until(t: Text, m: re.Match[str]) -> list[str]:
     return [f"Lasting(what: {t.thing(m[1])}, does: [Gain({gained(t, m[2])})])"]
-
-
-@rule(rf"(.+?) gains? ([a-z ,]+?) and gets? {PT} until end of turn")
-def gain_and_pump(t: Text, m: re.Match[str]) -> list[str]:
-    what = t.thing(m[1])
-    if "X" in (m[4], m[6]):
-        raise Refused("X")
-    return [f"Lasting(what: {what}, does: [Gain({gained(t, m[2])}), {boost(m, 3)}])"]
-
-
-@rule(r"(.+?) gains? ([a-z ,]+?) and gets? \+X/\+X until end of turn, where X is (.+)")
-def gain_and_pump_x(t: Text, m: re.Match[str]) -> list[str]:
-    what, v = t.thing(m[1]), t.value(m[3])
-    if "other " in m[3]:
-        raise Refused("other than which")
-    return [
-        f"Lasting(what: {what}, does: [Gain({gained(t, m[2])}), Boost(power: {v}, toughness: {v})])"
-    ]
 
 
 @rule(r"(.+?) loses (flying|defender|all abilities) until end of turn")
@@ -3635,13 +3598,6 @@ def cant_block(t: Text, m: re.Match[str]) -> list[str]:
 @rule(r"(target .+?|~|it) can't be blocked this turn")
 def cant_be_blocked(t: Text, m: re.Match[str]) -> list[str]:
     return [f"Rules(rules: [Cant(what: Block(whom: [Among({t.thing(m[1])})]))])"]
-
-
-@rule(
-    r"(creatures(?: without flying| you don't control| your opponents control)?) can't block this turn"
-)
-def none_block(t: Text, m: re.Match[str]) -> list[str]:
-    return [f"Rules(rules: [Cant(what: Block(what: {listing(t.filters(m[1]))}))])"]
 
 
 @rule(r"prevent all combat damage that would be dealt this turn")
@@ -3738,11 +3694,6 @@ def predefined(t: Text, m: re.Match[str]) -> list[str]:
 
 
 LAND = r"[Ss]earch your library for (?:an?|up to (\w+)) (.+? cards?),"
-
-
-@rule(r"you may shuffle")
-def may_shuffle(t: Text, m: re.Match[str]) -> list[str]:
-    return ["May(then: [Shuffle()])"]
 
 
 @rule(r"add (.+)")
@@ -4243,11 +4194,6 @@ def target_for_each_kick(t: Text, m: re.Match[str]) -> list[str]:
     return []
 
 
-@rule(r"(any number of target creatures) can't block this turn")
-def several_cant_block(t: Text, m: re.Match[str]) -> list[str]:
-    return [f"Rules(rules: [Cant(what: Block(what: [Among({t.thing(m[1])})]))])"]
-
-
 @rule(r"(create .+? tokens?(?: with [a-z, ]+?)?) for each (.+)")
 def create_each(t: Text, m: re.Match[str]) -> list[str]:
     found = t.clause(m[1])
@@ -4648,18 +4594,6 @@ def unless(t: Text, m: re.Match[str]) -> list[str]:
     return [f"If(cond: Not({cond}), then: {listing(t.clause(m[1]))})"]
 
 
-@rule(rf"exile ~ with ({NUM}) ({COUNTERS}) counters? on it")
-def exile_with(t: Text, m: re.Match[str]) -> list[str]:
-    """What a spell with suspend does with itself."""
-    if not t.spell or "X" in number(m[1]):
-        raise Refused(m[0])
-    slot = t.new_slot()
-    return [
-        f'Move(what: This, to: Exile, slot: "{slot}")',
-        f'PutCounters(kind: "{m[2]}"{count(m[1])}, on: Slot("{slot}"))',
-    ]
-
-
 @rule(r"convert (~|it)")
 def convert(t: Text, m: re.Match[str]) -> list[str]:
     what = t.thing(m[1])
@@ -4708,9 +4642,6 @@ def paid_line(p: Parser, line: str) -> list[str] | None:
         of = f"Abilities(activated_by: You, word: {m[1]})"
         return [f'CostChange(of: {of}, by: Less(mana: "{m[2] or m[3]}"){times})']
     return None
-
-
-# ---- Kinds of cards ----
 
 
 # ---- Keywords of permanents ----
@@ -4930,16 +4861,6 @@ def haunted_body(p: Parser, text: str) -> str:
     return Text(p).body(text)
 
 
-@line_rule(r"Fortified land has (.+)\.")
-def fortified(p: Parser, m: re.Match[str]) -> list[str]:
-    return [f"Static(what: [Among(Host(This))], does: [Gain({gained(Text(p), m[1])})])"]
-
-
-@line_rule(r"Whenever fortified land becomes tapped, (.+)")
-def fortified_tapped(p: Parser, m: re.Match[str]) -> list[str]:
-    return [f"Triggered(when: Tapped(what: [Among(Host(This))]), body: {Text(p).body(m[1])})"]
-
-
 @line_rule(r"Companion — (.+)\.")
 def companion(p: Parser, m: re.Match[str]) -> list[str]:
     only = "Your starting deck contains only cards with "
@@ -5009,21 +4930,8 @@ def cant_if(p: Parser, text: str, cond: str) -> list[str]:
     return [f"{f[:-1]}, only_if: {cond})" for f in found]
 
 
-@line_rule(r"Enchanted creature can't attack, block, or crew Vehicles\.")
-def cant_crew(p: Parser, m: re.Match[str]) -> list[str]:
-    it = "[Among(Host(This))]"
-    return [
-        f"Cant(what: Attack(what: {it}))",
-        f"Cant(what: Block(what: {it}))",
-        f"Cant(what: BeUsedFor(what: {it}, act: Crew))",
-    ]
-
-
 @rule(
     r"(.+?) gains? (?:([a-z ,]+?) and )?protection from the color of your choice until end of turn"
-)
-@rule(
-    r"choose a color\. (.+?) gains? (?:([a-z ,]+?) and )?protection from the chosen color until end of turn"
 )
 def protect(t: Text, m: re.Match[str]) -> list[str]:
     who = m[1]
@@ -5038,42 +4946,12 @@ def protect(t: Text, m: re.Match[str]) -> list[str]:
     ]
 
 
-@rule(r"you gain protection from everything until your next turn")
-def protect_you(t: Text, m: re.Match[str]) -> list[str]:
-    return ["Rules(rules: [PlayersHave(have: [Named(word: Protection)])], until: NextTurn(You))"]
-
-
 @rule(r"you may play the exiled card without paying its mana cost(?: if (.+))?")
 def play_hidden(t: Text, m: re.Match[str]) -> list[str]:
     if len(re.findall(r"[Hh]ideaway \d", t.cards.about)) != 1:
         raise Refused("which exiled card")
     play = 'CastFree(what: Linked("exiled"), play: true)'
     return [f"If(cond: {t.condition(m[1])}, then: [{play}])" if m[1] else play]
-
-
-@rule(r"put the exiled card into its owner's hand")
-def take_hidden(t: Text, m: re.Match[str]) -> list[str]:
-    if len(re.findall(r"[Hh]ideaway \d", t.cards.about)) != 1:
-        raise Refused("which exiled card")
-    return ['Move(what: Linked("exiled"), to: Hand)']
-
-
-@rule(r"(~|it) becomes an artifact creature")
-def animate(t: Text, m: re.Match[str]) -> list[str]:
-    # For good, so nothing about how long may follow.
-    if not re.search(rf"\b{m[1].title()} becomes an artifact creature\.|~ becomes an artifact "
-                     r"creature\.", t.cards.about) or t.thing(m[1]) != "This":  # fmt: skip
-        raise Refused(m[0])
-    return [
-        "Lasting(what: This, does: [CardTypes(types: [Artifact, Creature], keep: true)], "
-        "until: Forever)"
-    ]
-
-
-@rule(rf"put an? ({COUNTERS}) counter and an? ({COUNTERS}) counter on (.+)")
-def put_both(t: Text, m: re.Match[str]) -> list[str]:
-    on = t.thing(m[3])
-    return [f'PutCounters(kind: "{kind}", on: {on})' for kind in (m[1], m[2])]
 
 
 @rule(rf"put an? ({COUNTERS}) counter on (.+?) for each (.+)")
@@ -5169,9 +5047,6 @@ def other_condition(t: Text, p: str) -> str | None:
     if m := re.fullmatch(r"(creatures you control) have total power (\d+) or greater", p):
         return f"Compare(Power(All({listing(t.filters(m[1]))})), Ge, N({m[2]}))"
     return None
-
-
-# ---- Keyword actions ----
 
 
 # ---- Keywords that are given ----
@@ -6758,13 +6633,6 @@ def more_value(t: Text, p: str) -> str | None:
     return None
 
 
-@rule(
-    r"([^.]+?), where X is ([^.]+?)(, (?:and|then) (?:exile|put|reveal|then) (?:them|it|those cards)\b[^.]*)"
-)
-def where_x_and_then(t: Text, m: re.Match[str]) -> list[str]:
-    return t.clause(f"{m[1]}{m[3]}, where X is {m[2]}")
-
-
 @rule(r"(.+?), where X is ([^.]+)(\. (?:It's still a land|They're still lands))?")
 def where_any_x(t: Text, m: re.Match[str]) -> list[str]:
     """Anything with an X that isn't in the cost."""
@@ -6801,21 +6669,6 @@ def where_any_x(t: Text, m: re.Match[str]) -> list[str]:
     return [re.sub(x, value, s) for s in found]
 
 
-@rule(
-    r"exile (.*target .*card.*)\. Copy (?:it|that card)\. "
-    r"You may cast the copy( without paying its mana cost)?"
-)
-def cast_copy(t: Text, m: re.Match[str]) -> list[str]:
-    what, card, copy = t.target(m[1]), t.new_slot(), t.new_slot()
-    if "max: " in t.targets[-1]:
-        raise Refused(m[0])
-    return [
-        f'Move(what: {what}, to: Exile, slot: "{card}")',
-        f'CopyCard(what: Slot("{card}"), slot: "{copy}")',
-        f'{"CastFree" if m[2] else "CastPaying"}(what: Slot("{copy}"))',
-    ]
-
-
 @rule(r"add an amount of \{([WUBRGC])\} equal to (.+)")
 def add_amount(t: Text, m: re.Match[str]) -> list[str]:
     return [f"AddManaOf(choices: These([{SYMBOLS[m[1]]}]), count: {t.value(m[2])})"]
@@ -6848,16 +6701,6 @@ def gain_choice(t: Text, m: re.Match[str]) -> list[str]:
             f" does: [Gain({gained(t, o)})])])"
             for o in options
         ),
-    ]
-
-
-@rule(r'(.+?) gains? ((?:[a-z ,]+)?"[^"]+"(?: and "[^"]+")?)( until end of turn)?')
-@rule(r'(?:until end of turn), (.+?) gains? ((?:[a-z ,]+)?"[^"]+"(?: and "[^"]+")?)()')
-def gain_quoted(t: Text, m: re.Match[str]) -> list[str]:
-    lasts = m[3] is not None
-    return [
-        f"Lasting(what: {t.thing(m[1])}, does: [Gain({listing(gained_text(t, m[2]))})]"
-        f"{'' if lasts else ', until: Forever'})"
     ]
 
 
@@ -6901,7 +6744,6 @@ def token_and_more(t: Text, m: re.Match[str]) -> list[str]:
     return [f"Create({how}token: New({', '.join(parts)}){tapped})"]
 
 
-@rule(r"create ([A-Z][^,.\"]+), a legendary (.+? token)( with .+)?")
 def legend(t: Text, m: re.Match[str]) -> list[str]:
     return t.clause(f"create a legendary {m[2]} named {m[1]}{m[3] or ''}")
 
@@ -7296,13 +7138,6 @@ AS_LONG = {
 }
 
 
-@rule(
-    r"gain control of (.*target [^.]+) for as long as (you control ~|~ remains on the battlefield)"
-)
-def control_while(t: Text, m: re.Match[str]) -> list[str]:
-    return [f"Lasting(what: {t.thing(m[1])}, does: [Control(You)], until: {AS_LONG[m[2]]})"]
-
-
 @rule(r"you may play an additional land this turn")
 def one_more_land(t: Text, m: re.Match[str]) -> list[str]:
     return ["Rules(rules: [MoreLands(1)])"]
@@ -7327,11 +7162,6 @@ def return_front(t: Text, m: re.Match[str]) -> list[str]:
     if t.targets or t.moved:
         raise Refused(m[0])
     return [EXILED, f"Move(what: {GONE}, to: Battlefield, under: You)"]
-
-
-@rule(r"(double) the power and toughness of (.+?) until end of turn")
-def double_all(t: Text, m: re.Match[str]) -> list[str]:
-    return [f"Lasting(what: {t.thing(m[2])}, does: [Multiply(power: 2, toughness: 2)])"]
 
 
 LAYOUTS = {"transform": "Back", "modal_dfc": "Modal", "adventure": "Adventure", "split": "Split",

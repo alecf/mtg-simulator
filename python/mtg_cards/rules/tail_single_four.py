@@ -184,9 +184,6 @@ LINES: dict[str, list[str]] = {
             ],
         )
     ],
-    "When ~ enters, gain control of enchanted land until end of turn.": [
-        triggered(ENTERS, [lasting("Host(This)", "Control(You)")])
-    ],
     "At the beginning of your upkeep, untap enchanted land. You gain control of that land until end of turn.": [
         triggered(UPKEEP, ["Untap(Host(This))", lasting("Host(This)", "Control(You)")])
     ],
@@ -253,12 +250,6 @@ LINES: dict[str, list[str]] = {
             "(what: [Opponent])",
         )
     ],
-    "When ~ leaves the battlefield, remove all rust counters from all permanents.": [
-        triggered(
-            "Moves(what: [This], from: Battlefield)",
-            ['RemoveCounters(kind: "rust", from: All([]))'],
-        )
-    ],
     "At the beginning of your upkeep, put a wind counter on ~, then sacrifice ~ unless you pay {G} for each wind counter on it. If "
     "you pay, ~ deals damage equal to the number of wind counters on it to each creature and each player.": [
         triggered(
@@ -293,16 +284,6 @@ LINES: dict[str, list[str]] = {
                 )
                 + "], or_else: [Sacrifice(who: You, what: [This]), Damage(to: You, amount: N(7))])"
             ],
-        )
-    ],
-    "{T}: ~ deals damage equal to its power to another target creature. That creature deals damage equal to its power to ~.": [
-        activated(
-            "Tap",
-            [
-                "Damage(to: Target(0), amount: Power(This))",
-                "Damage(source: Target(0), to: This, amount: Power(Target(0)))",
-            ],
-            f"(what: [{CREATURE}, Other])",
         )
     ],
     "At the beginning of your upkeep, put a +1/+1 counter on ~. Then you may pay {X}, where X is the number of +1/+1 counters on it. "
@@ -944,23 +925,6 @@ LINES: dict[str, list[str]] = {
             f"(what: [{CREATURE}])",
         )
     ],
-    "{G}, {T}: Choose target opponent who controls more creatures than you do as you activate this ability. Create a 2/2 green Beast "
-    "creature token.": [
-        keeper(
-            "{G}",
-            f"Controls([{CREATURE}], Gt, Count(All([{CREATURE}, {MINE}])))",
-            f"Create(token: {token(2, 2, 'Green', 'Beast')})",
-        )
-    ],
-    "{R}, {T}: Choose target opponent who has more life than you do as you activate this ability. ~ deals 2 damage to that player.": [
-        keeper("{R}", "Life(Gt, Life(You))", "Damage(to: Target(0), amount: N(2))")
-    ],
-    "{W}, {T}: Choose target opponent who has more life than you do as you activate this ability. You gain 3 life.": [
-        keeper("{W}", "Life(Gt, Life(You))", "GainLife(who: You, amount: N(3))")
-    ],
-    "{U}, {T}: Choose target opponent who has at least two more cards in hand than you do as you activate this ability. Draw a card.": [
-        keeper("{U}", "HasCards(Hand, Ge, Sum([HandSize(You), N(2)]))", "Draw(who: You)")
-    ],
     "As ~ enters, choose a color and an opponent.": [
         'Replace(would: Enter(), does: [First([ChooseWord(from: Any(Color), slot: "color"), '
         'Choose(from: [Opponent], slot: "player"), Link("color"), Link("player")])])'
@@ -1028,12 +992,6 @@ def unattach_it(t: Text, m: re.Match[str]) -> list[str]:
 def enchanted(t: Text, m: re.Match[str]) -> str:
     t.it = "Triggering"
     return 'Attached(what: [Subtype("Aura")], to: [This])'
-
-
-@more("event", r"you cast a spell using teamwork")
-def as_a_team(t: Text, m: re.Match[str]) -> str:
-    t.it = "Triggering"
-    return 'Casts(who: You, what: [PaidFor("Teamwork")])'
 
 
 @rule(r"tap that creature and it doesn't untap during its controller's next untap step")

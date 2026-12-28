@@ -4,21 +4,9 @@ didn't attack. [CR 603.7, 506.5]"""
 from __future__ import annotations
 
 import re
-from collections.abc import Callable
 
-from ..parse import (
-    Parser,
-    Refused,
-    Said,
-    Text,
-    all_of,
-    describes,
-    listing,
-    more,
-    one_of,
-    rule,
-)
-from .combat import aim, deal, dealer
+from ..parse import Refused, Text, all_of, listing, more, one_of, rule
+from .combat import aim
 from .combat_moves import SPAN, subject
 
 # ---- "When that creature dies this turn" ----
@@ -147,15 +135,6 @@ def hurt_you(t: Text, m: re.Match[str]) -> list[str]:
     ]
 
 
-@more("filters", r"(.+?) with (power|toughness|mana value) (greater|less) than (target .+)'s \2")
-def beyond(t: Text, m: re.Match[str]) -> list[str]:
-    what = aim(t, m[4])
-    if t.players[-1]:
-        raise Refused(m[0])
-    stat = {"power": "Power", "toughness": "Toughness", "mana value": "ManaValue"}[m[2]]
-    return [*t.filters(m[1]), f"{stat}({'Gt' if m[3] == 'greater' else 'Lt'}, {stat}({what}))"]
-
-
 @rule(r"(destroy|exile|tap|untap) (target [^.,\"]+(?:, target [^.,\"]+)+,? and target [^.,\"]+)")
 def one_of_each(t: Text, m: re.Match[str]) -> list[str]:
     """ "Destroy target artifact, target creature, and target land": all of them at once."""
@@ -168,25 +147,6 @@ def one_of_each(t: Text, m: re.Match[str]) -> list[str]:
     return [f"{m[1].title()}({what})"]
 
 
-@rule(
-    r"([^.\"]*\btarget\b[^.\"]+?) deals? damage equal to (its|their) power to each other creature( and each (?:player|opponent))?"
-)
-def all_but_it(t: Text, m: re.Match[str]) -> list[str]:
-    """Other than what deals the damage."""
-    source = dealer(t, m[1])
-    if m[2] != "its" or t.players[-1] or "max" in t.targets[-1]:
-        raise Refused(m[0])
-    return others_too(source, m[3])
-
-
-@rule(r"it deals damage equal to its power to each other creature( and each (?:player|opponent))?")
-def all_but_that(t: Text, m: re.Match[str]) -> list[str]:
-    source = t.thing("it")
-    if source == "This" and t.it != "This":
-        raise Refused(m[0])
-    return others_too(source, m[1])
-
-
 def others_too(source: str, players: str | None) -> list[str]:
     to = f"All([Type(Creature), Not(Among({source}))])"
     if players:
@@ -194,28 +154,7 @@ def others_too(source: str, players: str | None) -> list[str]:
     return [f"Damage(source: {source}, to: {to}, amount: Power({source}))"]
 
 
-@rule(r"(put [^.\"]+ on ~),? and it (deals? [^.\"]+)")
-def then_deals(t: Text, m: re.Match[str]) -> list[str]:
-    """ "It" is what the sentence has just named."""
-    first = t.clause(m[1])
-    if not re.fullmatch(r"PutCounters\(.*on: This\)", first[-1]):
-        raise Refused(m[0])
-    return [*first, *deal(t, "This", re.sub(r"^deals? ", "", m[2]))]
-
-
 # ---- What is so in combat ----
-
-
-@more("condition", r"(~|it)(?: is|'s) attacking alone")
-def by_itself(t: Text, m: re.Match[str]) -> str:
-    """[CR 506.5]"""
-    it = "This" if m[1] == "~" else t.thing("it")
-    return f"AllOf([Is({it}, [Attacking]), Not(Exists([Attacking, Not(Among({it}))]))])"
-
-
-@more("condition", r"no creatures attacked this turn")
-def quiet(t: Text, m: re.Match[str]) -> str:
-    return "Compare(AttackedWith(Players), Eq, N(0))"
 
 
 @more("condition", r"(~|it|that creature) (attacked|didn't attack|did not attack) this turn")
@@ -225,14 +164,6 @@ def did_attack(t: Text, m: re.Match[str]) -> str:
     return found if m[2] == "attacked" else f"Not({found})"
 
 
-@more("says", r"assigns? no combat damage")
-def harmless(
-    t: Text, m: re.Match[str], out: Said, own: bool, number_of: Callable[[str], str]
-) -> None:
-    """What it doesn't assign isn't dealt, and nothing is prevented. [CR 510.1c]"""
-    out.rules.append("Cant(what: AssignCombatDamage(WHAT))")
-
-
 @rule(
     r"((?:~|it|that creature|enchanted creature|equipped creature)) assigns no combat damage (this turn|this combat)"
 )
@@ -240,21 +171,3 @@ def harmless_now(t: Text, m: re.Match[str]) -> list[str]:
     what = subject(t, m[1]) if m[1] != "~" else "[This]"
     found = f"Cant(what: AssignCombatDamage({what}))"
     return [f"Rules(rules: [{found}]{SPAN[m[2]]})"]
-
-
-@rule(r"assigns no combat damage (this turn|this combat)")
-def and_harmless(t: Text, m: re.Match[str]) -> list[str]:
-    if not t.same:
-        raise Refused("who")
-    found = f"Cant(what: AssignCombatDamage({describes(t.same)}))"
-    return [f"Rules(rules: [{found}]{SPAN[m[1]]})"]
-
-
-@more("static", r"(~|[Ee]nchanted creature|[Ee]quipped creature) (gets? [+-]\d+/[+-]\d+(?: and has [a-z, ]+)?),? and assigns combat damage "
-                r"equal to its toughness rather than its power\.")  # fmt: skip
-def bigger_and_tougher(p: Parser, m: re.Match[str]) -> list[str]:
-    what = "[This]" if m[1] == "~" else "[Among(Host(This))]"
-    first = p.static(f"{m[1]} {m[2]}.")
-    if not first:
-        raise Refused(m[0])
-    return [*first, f"UsesToughness(what: {what}, to: [AssignDamage])"]

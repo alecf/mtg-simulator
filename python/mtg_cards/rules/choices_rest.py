@@ -45,7 +45,6 @@ def so_many_x(t: Text, m: re.Match[str]) -> list[str]:
 
 
 @rule(r"(.+) mills? X cards")
-@rule(r"()mill X cards")
 def mills_x(t: Text, m: re.Match[str]) -> list[str]:
     who = t.player(m[1]) if m[1] else "You"
     return [f"Mill(who: {who}, count: {t.x()})"]
@@ -83,10 +82,6 @@ def counters_of_any_kind(t: Text, m: re.Match[str]) -> list[str]:
     return [of_any_kind(what, size[0], up_to)]
 
 
-@rule(
-    r"remove (up to X|X|any number of) counters from ([^.]*\btarget [^.]+)\. (~ gets \+1/\+0 until end of turn) "
-    r"for each counter removed this way"
-)
 @rule(
     r"remove (up to X|X|any number of) counters from ([^.]*\btarget [^.]+)\. For each counter removed this "
     r"way, (~ gets \+1/\+0 until end of turn)"
@@ -191,15 +186,6 @@ def more_lands(t: Text, m: re.Match[str]) -> list[str]:
     if not n:
         raise Refused(m[0])
     return [f"Rules(rules: [MoreLands({n[1]})])"]
-
-
-# ---- Damage by many ----
-
-
-@rule(r"each (creature|creature you control) deals (\d+) damage to its controller")
-def to_its_controller(t: Text, m: re.Match[str]) -> list[str]:
-    f = t.filters(m[1])
-    return [f'Damage(source: All({listing(f)}), to: Controller(Slot("source")), amount: N({m[2]}))']
 
 
 # ---- More counters on what enters ----

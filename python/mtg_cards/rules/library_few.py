@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from ..parse import TOGETHER, Parser, Refused, Text, listing, more, number, rule
+from ..parse import TOGETHER, Parser, Refused, Text, listing, more, number
 from .library import (
     ANY_NUMBER,
     EXILED,
@@ -43,25 +43,6 @@ def as_big_as_exiled(t: Text, m: re.Match[str]) -> list[str]:
     return [
         f'May(then: [Search(what: {kind}, max: {ANY_NUMBER}, slot: "{slot}"), Remember(slot: "{n}", value: Count(Slot("{slot}"))), '
         f'Move(what: Slot("{slot}"), to: Exile), Shuffle(), Lasting(what: This, does: [{size}], until: Forever)])'
-    ]
-
-
-@first_rule(
-    r"reveal the top (\w+) cards of your library\. An opponent exiles a nonland card from among them, then you put the rest into your hand\. "
-    r"That opponent may cast the exiled card without paying its mana cost"
-)
-def one_for_an_opponent(t: Text, m: re.Match[str]) -> list[str]:
-    pile, who, one = t.new_slot(), t.new_slot(), t.new_slot()
-    forget(t)
-    f = ["In(Library)", f'Among(Slot("{pile}"))', "Not(Type(Land))"]
-    return [
-        f'Note(what: Top(count: {t.amount(m[1])}), slot: "{pile}")',
-        f'Reveal(what: Slot("{pile}"))',
-        f'Choose(from: [Opponent], slot: "{who}")',
-        chooses(f'Slot("{who}")', f, "N(1)", "N(1)", one, False, False),
-        f'Move(what: Slot("{one}"), to: Exile, slot: "{one}")',
-        f'Move(what: Those(Slot("{pile}"), [In(Library)]), to: Hand)',
-        f'CastFree(who: Slot("{who}"), what: Slot("{one}"))',
     ]
 
 
@@ -289,17 +270,6 @@ def draw_and_discard_as_many(t: Text, m: re.Match[str]) -> list[str]:
 # ---- Graveyards ----
 
 
-@first_rule(r"you may cast target card with the same name as that spell from your graveyard")
-def namesake(t: Text, m: re.Match[str]) -> list[str]:
-    if not t.when.startswith("Casts(") or t.targets:
-        raise Refused(m[0])
-    ref = f"Target({len(t.targets)})"
-    t.targets.append(f"(what: [{', '.join(BURIED)}, NameOf(Triggering)])")
-    t.players.append(False)
-    forget(t)
-    return [f"CastPaying(what: {ref})"]
-
-
 @first_rule(
     r"you may exile it and collect evidence (\d+)\. If you do, return (?:~|this card) to the battlefield tapped"
 )
@@ -407,15 +377,6 @@ def itself_again(t: Text, m: re.Match[str]) -> list[str]:
     return ["CastPaying(what: This)"]
 
 
-@more("condition", r"an? ([a-z ]+ card) left your graveyard this turn")
-def something_left(t: Text, m: re.Match[str]) -> str:
-    f = listing([*kind_of(t, m[1]), "OwnedBy(You)", "Not(Token)"])
-    return f"Happened(when: Moves(what: {f}, from: Graveyard))"
-
-
-@first_rule(
-    r"you may search your library for an? ([^.]+? card), reveal that card, put it into your hand, then shuffle\. If you do, you skip your draw step this turn"
-)
 def instead_of_drawing(t: Text, m: re.Match[str]) -> list[str]:
     slot, kind = t.new_slot(), listing(kind_of(t, m[1]))
     forget(t)
@@ -434,11 +395,6 @@ def for_each_discarded(t: Text, m: re.Match[str]) -> list[str]:
         raise Refused(m[0])
     n = t.value("the number of cards you've discarded this turn")
     return [f'PutCounters(kind: "{m[1]}", count: {n}, on: Triggering)']
-
-
-@more("value", r"the number of basic land types among lands you control")
-def domain(t: Text, m: re.Match[str]) -> str:
-    return "BasicLandTypes(All([Type(Land), ControlledBy(You)]))"
 
 
 @first_rule(
@@ -511,32 +467,6 @@ def the_healthiest_wins(t: Text, m: re.Match[str]) -> list[str]:
 # ---- Drawing something else instead ----
 
 
-@more(
-    "static",
-    r"If you would draw a card, look at the top three cards of your library instead\. Put one of those cards into your hand and the rest on the bottom of your "
-    r"library in any order\.",
-)
-def best_of_three(p: Parser, m: re.Match[str]) -> list[str]:
-    return [
-        'Replace(would: Draw(who: You), does: [Do([Note(what: Top(count: N(3)), slot: "it"), Reveal(what: Slot("it"), to: You), '
-        'Choose(from: [In(Library), Among(Slot("it"))], slot: "it 2"), Move(what: Slot("it 2"), to: Hand), '
-        'Move(what: Those(Slot("it"), [Not(Among(Slot("it 2")))]), to: Library, bottom: true)])])'
-    ]
-
-
-@more(
-    "static",
-    r"If you would draw a card, reveal the top card of your library instead\. If it's a creature card, put it into your graveyard\. Otherwise, draw a card\.",
-)
-def creatures_are_buried(p: Parser, m: re.Match[str]) -> list[str]:
-    # It is the same draw, which this doesn't replace again. [CR 614.5]
-    return [
-        'Replace(would: Draw(who: You), does: [Do([Note(what: Top(), slot: "it"), Reveal(what: Slot("it")), '
-        'If(cond: Is(Slot("it"), [Type(Creature)]), then: [Move(what: Slot("it"), to: Graveyard)], or_else: [Draw(who: You)])])])'
-    ]
-
-
-@rule(r"you skip your draw step this turn")
 def no_draw_step(t: Text, m: re.Match[str]) -> list[str]:
     """If that is over, nothing happens. [CR 614.10]"""
     return ["Rules(rules: [Replace(would: Step(step: Draw, whose: You), does: [Do([])])])"]

@@ -9,7 +9,6 @@ from __future__ import annotations
 import re
 
 from mtg_cards.parse import (
-    COUNTERS,
     NUM,
     OF_FACE,
     Parser,
@@ -174,19 +173,7 @@ def mine(t: Text, it: str) -> None:
         raise Refused("exiled with what")
 
 
-@more("filters", r"(.*?\bcards?)( you own)? exiled with (~|it)( with [^.]+)?")
-def exiled_with(t: Text, m: re.Match[str]) -> list[str]:
-    mine(t, m[3])
-    own = ["OwnedBy(You)"] if m[2] else []
-    return [*kind_of(t, m[1] + (m[4] or "")), "In(Exile)", f"Among({EXILED})", *own]
-
-
-@more(
-    "condition",
-    rf"(an?|{NUM} or more|no) (.*?cards?) (?:is|are|has been|have been) exiled with (~|it)",
-)
 @more("condition", rf"there (?:is|are) (an?|{NUM} or more|no) (.*?cards?) exiled with (~|it)")
-@more("condition", r"there (?:is|are) ()(cards) exiled with (~|it)")
 def any_exiled(t: Text, m: re.Match[str]) -> str:
     mine(t, m[3])
     what = listing([*kind_of(t, m[2]), "In(Exile)", f"Among({EXILED})"])
@@ -195,20 +182,6 @@ def any_exiled(t: Text, m: re.Match[str]) -> str:
     if m[1] == "no":
         return f"Not(Exists({what}))"
     return f"Compare(Count(All({what})), Ge, {number(m[1].split(' ')[0])})"
-
-
-@more("condition", r"a card exiled with ~ is an? (.+? card)")
-@more("condition", r"the exiled card is an? (.+? card)")
-def one_is(t: Text, m: re.Match[str]) -> str:
-    if not exiled_before(t, "exiled card") and "exiled with" not in m[0]:
-        raise Refused(m[0])
-    return f"Exists({listing([*kind_of(t, m[1]), 'In(Exile)', f'Among({EXILED})'])})"
-
-
-@more("condition", rf"there are ({NUM}) or more (card types|colors) among cards exiled with ~")
-def kinds_among(t: Text, m: re.Match[str]) -> str:
-    what = "TypesAmong" if m[2] == "card types" else "ColorsAmong"
-    return f"Compare({what}({THESE}), Ge, {number(m[1])})"
 
 
 # ---- What is done with them ----
@@ -227,7 +200,6 @@ def one_of_them(t: Text, p: str) -> tuple[list[str], str]:
     return [f'Choose(from: {listing(f)}, slot: "{slot}")'], f'Slot("{slot}")'
 
 
-@rule(rf"copy {ONE}\. You may cast the copy without paying its mana cost")
 @rule(rf"you may copy {ONE}\. If you do, you may cast the copy without paying its mana cost")
 def copy_and_cast(t: Text, m: re.Match[str]) -> list[str]:
     """[CR 707.12]"""
@@ -236,15 +208,6 @@ def copy_and_cast(t: Text, m: re.Match[str]) -> list[str]:
         *chosen, f'CopyCard(what: {what}, slot: "copy")', 'CastFree(what: Slot("copy"))'
     ]  # fmt: skip
     return [f"May(then: {listing(done)})"] if m[0].startswith("you may") else done
-
-
-@rule(
-    rf"(you may )?cast (a spell|{ONE[1:-1]}) from among cards exiled with ~ without paying its mana cost"
-)
-def cast_one(t: Text, m: re.Match[str]) -> list[str]:
-    if not m[1] or m[2] != "a spell":
-        raise Refused(m[0])
-    return [f"CastFree(what: {THESE})"]
 
 
 MANA = (
@@ -300,7 +263,6 @@ def may_play_them(p: Parser, m: re.Match[str]) -> list[str]:
 
 
 @rule(r"add one mana of any of the exiled cards?'s? colors")
-@rule(r"add one mana of any color among the exiled cards")
 def their_colors(t: Text, m: re.Match[str]) -> list[str]:
     if not exiled_before(t, "exiled card"):
         raise Refused(m[0])
@@ -317,13 +279,6 @@ def same_name(t: Text, m: re.Match[str]) -> list[str]:
         else [f"All({listing(t.filters(re.sub('^an? ', '', m[2])))})"]
     )
     return [*t.filters(m[1]), f"NameOf({what})"]
-
-
-@rule(r"its controller adds one mana of any type that land produced")
-def same_type(t: Text, m: re.Match[str]) -> list[str]:
-    if "TapsForMana" not in t.when and "ForMana" not in t.when:
-        raise Refused(m[0])
-    return ["AddManaOf(who: Controller(Triggering), choices: Triggering)"]
 
 
 @more(
@@ -351,28 +306,6 @@ def with_one(t: Text, m: re.Match[str]) -> list[str]:
         f'Choose(from: {f}, slot: "{slot}")',
         *(e.replace(THESE, f'Slot("{slot}")') for e in done),
     ]
-
-
-@line_rule(
-    r"([^,.\"]+) (?:have|has) all activated abilities of (?:all (.*?cards) exiled with ~|the exiled card)\."
-)
-def their_abilities(p: Parser, m: re.Match[str]) -> list[str]:
-    """[CR 607.5]"""
-    t = Text(p)
-    if m[2]:
-        of = f"All({listing(t.filters(m[2] + ' exiled with ~'))})"
-    elif exiled_before(t, "the exiled card"):
-        of = THESE
-    else:
-        raise Refused(m[0])
-    what = (
-        ["This"]
-        if m[1] == "~"
-        else t.filters(
-            m[1] if m[1].split(" ")[0][:-1] in p.subtypes else m[1][:1].lower() + m[1][1:]
-        )
-    )
-    return [f"Static(what: {listing(what)}, does: [GainActivated({of})])"]
 
 
 @rule(r"return ~ and the exiled card to their owner's hand")
@@ -479,21 +412,6 @@ def in_the_same(t: Text, m: re.Match[str]) -> list[str]:
     return t.effects(said[:1].upper() + said[1:] + ".")
 
 
-@rule(r"the exiled card's owner (creates|manifests|draws|gains|loses) (.+)")
-def its_owner(t: Text, m: re.Match[str]) -> list[str]:
-    if not exiled_before(t, "the exiled card") or t.targets:
-        raise Refused(m[0])
-    before, t.it = t.it, THESE
-    try:
-        done = t.clause(f"its controller {m[1]} {m[2]}")
-    finally:
-        t.it = before
-    if f"Controller({THESE})" not in str(done):
-        raise Refused(m[0])
-    # A card in exile has only an owner.
-    return [e.replace(f"Controller({THESE})", f"Owner({THESE})") for e in done]
-
-
 @rule(r"the exiled card's owner may cast that card without paying its mana cost")
 def owner_casts(t: Text, m: re.Match[str]) -> list[str]:
     if not exiled_before(t, "the exiled card"):
@@ -507,29 +425,6 @@ def owner_casts(t: Text, m: re.Match[str]) -> list[str]:
 )
 def stat_of_it(t: Text, m: re.Match[str]) -> str:
     return t.value(f"{m[2]}'s {m[1]}")
-
-
-@more("static", r"[Yy]ou may look at (?:the )?cards exiled with ~\.")
-def may_look(p: Parser, m: re.Match[str]) -> list[str]:
-    return [f"Shows(what: {THESE}, to: You)"]
-
-
-@more(
-    "static",
-    r"[Yy]ou may look at (?:the )?cards exiled with ~, and you may play lands and cast spells from among those cards\.",
-)
-def may_look_and_play(p: Parser, m: re.Match[str]) -> list[str]:
-    return [f"Shows(what: {THESE}, to: You)", f"MayPlay(what: {THESE})"]
-
-
-@more(
-    "static",
-    r"[Yy]ou may (play cards|play lands from among cards) exiled with ~(?: as long as ([^,]+))?\.",
-)
-def may_play_if(p: Parser, m: re.Match[str]) -> list[str]:
-    these = THESE if m[1] == "play cards" else f"Those({EXILED}, [In(Exile), Type(Land)])"
-    when = f", only_if: {Text(p).condition(m[2])}" if m[2] else ""
-    return [f"MayPlay(what: {these}{when})"]
 
 
 @rule(
@@ -559,18 +454,6 @@ def enough_exiled(t: Text, m: re.Match[str]) -> list[str]:
     """What is transformed is ~, whatever was exiled."""
     enough = f"Compare(Count({THESE}), Ge, {number(m[1])})"
     return [f"If(cond: {enough}, then: [Transform(This)])"]
-
-
-@rule(rf"exile (an? [^.,]*?you control) and put an? ({COUNTERS}) counter on it")
-def exile_marked(t: Text, m: re.Match[str]) -> list[str]:
-    """On what was exiled, whatever else "it" could be."""
-    slot = t.new_slot()
-    choose, move = t.clause(f"exile {m[1]}")
-    return [
-        choose,
-        f'{move[:-1]}, slot: "{slot}")',
-        f'PutCounters(kind: "{m[2]}", on: Slot("{slot}"))',
-    ]
 
 
 @rule(r"exile (an? [^.,]*?you control(?: other than ~)?)")

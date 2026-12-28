@@ -20,7 +20,6 @@ from mtg_cards.parse import (
     Text,
     line_rule,
     listing,
-    more,
     number,
 )
 
@@ -351,11 +350,6 @@ def state(p: Parser, text: str) -> str:
     return Text(p, it="This").condition(text)
 
 
-@more("condition", r"your library has no cards in it")
-def empty_library(t: Text, m: re.Match[str]) -> str:
-    return "Compare(CardsIn(Library, You), Eq, N(0))"
-
-
 @clause(r"if (.+? would .+?)(?: while ([^,]+))?, (.*\binstead\b.*)")
 def if_would(p: Parser, m: re.Match[str]) -> list[str]:
     said = m[0].removeprefix("if ")
@@ -371,11 +365,6 @@ def if_would(p: Parser, m: re.Match[str]) -> list[str]:
         except Refused as e:
             failed = e
     raise failed
-
-
-@clause(r"if ~ would be destroyed, regenerate it")
-def regenerates(p: Parser, m: re.Match[str]) -> list[str]:
-    return ["Replace(would: Destroy(what: [This]), does: [Regenerate])"]
 
 
 # ---- Mana ----

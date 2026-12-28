@@ -171,19 +171,6 @@ def delina(p: Parser, m: re.Match[str]) -> list[str]:
     ]
 
 
-@line_rule(r'Whenever a nontoken Equipment you control enters, create a token that\'s a copy of it, except it has "~\'s equip abilities cost \{2\} less to activate\." Sacrifice that token at the beginning of the next upkeep\.')  # fmt: skip
-def another_weapon(p: Parser, m: re.Match[str]) -> list[str]:
-    less = 'CostChange(of: Abilities(of: [This], word: Equip), by: Less(mana: "{2}"))'
-    token = f"CopyOf(of: Triggering, except: [Is([Gain([{less}])])])"
-    gone = 'Sacrifice(who: You, what: [Among(Slot("made"))], count: N(1000))'
-    does = [
-        f'Create(token: {token}, slot: "made")',
-        f"Delayed(ability: (when: {STEP.format('Upkeep')}, body: (effects: [{gone}])))",
-    ]
-    when = 'Moves(what: [Subtype("Equipment"), Not(Token), ControlledBy(You)], to: Battlefield)'
-    return [f"Triggered(when: {when}, body: (effects: {listing(does)}))"]
-
-
 @line_rule(r"\{2\}, \{T\}: Choose target enchantment you control that doesn't have the same name as another permanent you control\. Create a token that's a copy of it, except it isn't legendary\. If the token is an Aura, untap ~, then scry 2\. Activate only as a sorcery\.")  # fmt: skip
 def the_only_one(p: Parser, m: re.Match[str]) -> list[str]:
     it = 'Slot("candidate")'
@@ -211,17 +198,6 @@ def counted_and_gone(p: Parser, m: re.Match[str]) -> list[str]:
         'Phase(out: Slot("out"))',
     ]
     return [f"Spell(effects: {listing(does)})"]
-
-
-@line_rule(r"Turn target creature face down\. It's a 2/2 Cyberman artifact creature\.")
-def cybermen(p: Parser, m: re.Match[str]) -> list[str]:
-    being = [
-        "CardTypes(types: [Artifact, Creature])",
-        'Subtypes(types: ["Cyberman"])',
-        "Base(power: N(2), toughness: N(2))",
-    ]
-    down = f"TurnFaceDownAs(what: Target(0), being: {listing(being)})"
-    return [f"Spell(targets: [(what: [Type(Creature)])], effects: [{down}])"]
 
 
 @line_rule(r"Choose target spell or ability with one or more targets\. Roll a d20 and add the greatest power among creatures you control\.\n1—14 \| You may choose new targets for that spell or ability\.\n15\+ \| You may choose new targets for that spell or ability\. Then copy it\. You may choose new targets for the copy\.")  # fmt: skip
@@ -498,16 +474,6 @@ def tidebinder(t: Text, m: re.Match[str]) -> list[str]:
         'ThisWay("it")',
         f"Lasting(what: {those}, does: [LoseAbilities], until: While(Exists([This])))",
     ]
-
-
-@line_rule(r"Imprint — When ~ enters, you may exile target nontoken creature\.")
-def duplicant(p: Parser, m: re.Match[str]) -> list[str]:
-    """[CR 607.2a]"""
-    target = "(what: [Type(Creature), Not(Token)])"
-    away = 'Move(what: Target(0), to: Exile, slot: "exiled")'
-    does = f'May(then: [{away}, Link("exiled")])'
-    when = "Moves(what: [This], to: Battlefield)"
-    return [f"Triggered(when: {when}, body: (targets: [{target}], effects: [{does}]))"]
 
 
 @line_rule(r"As long as a card exiled with ~ is a creature card, ~ has the power, toughness, and creature types of the last creature card exiled with it\. It's still a Shapeshifter\.")  # fmt: skip
