@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 
 from ..parse import Refused, Text, listing, more, rule
-from .effects_lasting import whole
+from .until_end_of_turn import whole
 
 THEM = r"(?:it|them|that spell|those spells|spells this way|a spell this way|that card|those cards)"
 #: The words between what may be cast and what comes next.

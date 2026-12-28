@@ -10,7 +10,7 @@ from ..parse import Refused, Text, last_rule, listing
 from ..ron import Node, Tree, read, write
 from ..several import everybody
 from .library import Cards, Seen, kind_of, name_later, seen
-from .library_play import done_to
+from .may_play import done_to
 
 THEIRS = r"(?:that player|that opponent|they)"
 #: What can be done for one after the other, as nothing depends on its happening to all at once.

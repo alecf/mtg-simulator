@@ -59,7 +59,7 @@ tests = [
   "crates/cards/tests/rules/skipping.rs::stasis",
   "crates/cards/tests/rules/turns.rs::untap_step_untaps_only_the_active_players_permanents",
   "crates/cards/tests/rules/wanted.rs::untapped_in_another_untap_step",
-  "python/tests/test_rules_statics_newer.py::test_untapping_in_the_turns_of_others",
+  "python/tests/test_rules_statics_permissions.py::test_untapping_in_the_turns_of_others",
 ]
 
 ["502.4"]

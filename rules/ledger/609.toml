@@ -61,8 +61,8 @@ tests = [
   "crates/cards/tests/rules/protecting.rs::glaring_spotlight",
   "crates/cards/tests/rules/wanted.rs::as_though_haste",
   "crates/cards/tests/rules/wanted.rs::stronger_for_crewing",
-  "python/tests/test_rules_statics_late.py::test_a_knight_that_needs_something_to_wear",
-  "python/tests/test_rules_statics_single.py::test_hexproof_that_does_not_help",
+  "python/tests/test_rules_statics_paid_as_it_enters.py::test_hexproof_that_does_not_help",
+  "python/tests/test_rules_statics_same_is_true.py::test_a_knight_that_needs_something_to_wear",
 ]
 
 ["609.4a"]

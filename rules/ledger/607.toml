@@ -102,9 +102,9 @@ tests = [
   "crates/cards/tests/rules/tokens_that_know.rs::an_ability_it_gains_knows_the_card",
   "crates/cards/tests/rules/triggers.rs::exiled_until_it_leaves",
   "crates/cards/tests/rules/triggers.rs::leaving_before_the_first_ability_resolves",
-  "python/tests/test_rules_statics_last.py::test_as_much_as_was_exiled",
-  "python/tests/test_rules_statics_late.py::test_no_more_of_that_name",
-  "python/tests/test_rules_statics_late.py::test_what_an_exiled_card_has",
+  "python/tests/test_rules_statics_becoming.py::test_as_much_as_was_exiled",
+  "python/tests/test_rules_statics_same_is_true.py::test_no_more_of_that_name",
+  "python/tests/test_rules_statics_same_is_true.py::test_what_an_exiled_card_has",
 ]
 
 ["607.2b"]
@@ -175,9 +175,9 @@ tests = [
   "python/tests/test_rules_statics.py::test_an_anchor_word",
   "python/tests/test_rules_statics.py::test_creatures_of_the_chosen_type",
   "python/tests/test_rules_statics.py::test_the_chosen_player",
-  "python/tests/test_rules_statics_newer.py::test_a_creature_that_is_chosen",
-  "python/tests/test_rules_statics_newer.py::test_a_number_that_is_chosen",
-  "python/tests/test_rules_statics_newer.py::test_haste_or_tapped_by_parity",
+  "python/tests/test_rules_statics_permissions.py::test_a_creature_that_is_chosen",
+  "python/tests/test_rules_statics_permissions.py::test_a_number_that_is_chosen",
+  "python/tests/test_rules_statics_permissions.py::test_haste_or_tapped_by_parity",
 ]
 
 ["607.2e"]

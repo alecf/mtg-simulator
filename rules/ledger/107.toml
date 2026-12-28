@@ -66,7 +66,7 @@ tests = [
   "crates/cards/tests/rules/gaps.rs::paying_any_number_of_times_with_a_limit",
   "crates/cards/tests/rules/last_words.rs::distributed_as_it_resolves",
   "crates/cards/tests/rules/last_words_five.rs::a_number_for_each_player",
-  "python/tests/test_rules_statics_newer.py::test_haste_or_tapped_by_parity",
+  "python/tests/test_rules_statics_permissions.py::test_haste_or_tapped_by_parity",
 ]
 
 ["107.2"]
@@ -391,7 +391,7 @@ tests = [
   "crates/cards/tests/rules/second_look.rs::symbols_with_several_ways_in_what_makes_a_spell_cost_more",
   "crates/cards/tests/rules/wanted_costs.rs::life_for_black_mana",
   "crates/engine/src/types.rs::colors_come_from_mana_symbols",
-  "python/tests/test_rules_statics_newer.py::test_symbols_in_a_mana_cost",
+  "python/tests/test_rules_statics_permissions.py::test_symbols_in_a_mana_cost",
 ]
 examples = [
   { hash = "8647c86a5a89", tests = ["crates/cards/tests/rules/costs.rs::hybrid_mana"] },

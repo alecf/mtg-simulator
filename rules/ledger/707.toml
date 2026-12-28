@@ -46,7 +46,7 @@ tests = [
   "crates/cards/tests/rules/tokens_that_know.rs::an_ability_it_gains_knows_the_card",
   "crates/cards/tests/rules/wanted_extra.rs::copies_instead_of_tokens",
   "crates/cards/tests/rules/wanted_extra.rs::what_is_gained_as_it_enters",
-  "python/tests/test_rules_statics_last.py::test_a_copy_that_vanishes",
+  "python/tests/test_rules_statics_becoming.py::test_a_copy_that_vanishes",
 ]
 examples = [
   { hash = "991ead18b62a", tests = ["crates/cards/tests/rules/examples.rs::a_clone_of_a_chimeric_staff"] },
@@ -294,7 +294,7 @@ tests = [
   "crates/cards/tests/rules/entering.rs::altered_ego",
   "crates/cards/tests/rules/entering.rs::altered_ego_as_clone",
   "crates/cards/tests/rules/examples.rs::altered_ego_as_a_clone",
-  "python/tests/test_rules_statics_last.py::test_a_copy_of_your_own_is_shielded",
+  "python/tests/test_rules_statics_becoming.py::test_a_copy_of_your_own_is_shielded",
 ]
 examples = [
   { hash = "20d1644bb0c5", tests = ["crates/cards/tests/rules/examples.rs::altered_ego_as_a_clone"] },
@@ -311,7 +311,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/entering.rs::exceptions_for_creatures_only",
   "crates/cards/tests/rules/examples.rs::moritte_of_the_frost",
-  "python/tests/test_rules_statics_last.py::test_a_copy_with_more_if_it_is_a_creature",
+  "python/tests/test_rules_statics_becoming.py::test_a_copy_with_more_if_it_is_a_creature",
 ]
 examples = [
   { hash = "794263dea984", tests = ["crates/cards/tests/rules/examples.rs::moritte_of_the_frost"] },
@@ -380,8 +380,8 @@ tests = [
   "crates/cards/tests/rules/wanted_more.rs::an_ability_is_copied",
   "crates/cards/tests/rules/wanted_more.rs::cast_or_copied",
   "crates/cards/tests/rules/x.rs::x_of_a_delayed_trigger",
+  "python/tests/test_rules_events_milled_and_attacked.py::test_a_copy_for_each_other_one",
   "python/tests/test_rules_statics_players.py::test_cast_or_copied",
-  "python/tests/test_rules_triggers_more.py::test_a_copy_for_each_other_one",
 ]
 examples = [
   { hash = "57bc3be9226d", tests = ["crates/cards/tests/rules/spells.rs::copying_a_spell"] },
