@@ -361,10 +361,11 @@ impl Game {
                 None => from.you == s.you && like(what),
             },
             (
-                Affected::Abilities { activated_by, of, mana, loyalty, word, targets },
+                Affected::Abilities { activated_by, of, mana, only_mana, loyalty, word, targets, first },
                 Paying::Activate { mana: m, loyalty: l, word: w, .. },
             ) => {
                 (*mana || !m)
+                    && (m || !only_mana)
                     && (l || !loyalty)
                     && word.is_none_or(|k| w.is_some_and(|w| w.is(k)))
                     && by(activated_by)
@@ -373,6 +374,7 @@ impl Game {
                         let mut all = s.targets.iter().flatten();
                         all.any(|t| self.has_qualities(*t, targets, &scope))
                     })
+                    && !(*first && self.has_aimed_at(s.you, targets, &scope))
             }
             (Affected::OwnGiven, Paying::Activate { .. }) => {
                 let given = |a: AbilityId| a.at != 0 && a.by == from.source;
@@ -786,7 +788,16 @@ impl Game {
         let fits = |card: &ObjId| {
             let s = Scope::new(*card, p);
             self.chars(*card).abilities.iter().any(|a| match a {
-                Ability::Companion { each, is } => self.player(p).library.iter().all(|c| {
+                // A game doesn't know whether the decks are of a Limited format, so theirs has to be as
+                // large as any other. One with a commander has no cards to spare. [CR 100.2a, 903.5a]
+                Ability::Companion { larger, .. }
+                    if *larger > 0
+                        && (self.config.commander.is_some()
+                            || self.player(p).library.len() < 60 + *larger as usize) =>
+                {
+                    false
+                }
+                Ability::Companion { each, is, .. } => self.player(p).library.iter().all(|c| {
                     !self.has_qualities((*c).into(), each, &s)
                         || self.has_qualities((*c).into(), is, &s)
                 }),
