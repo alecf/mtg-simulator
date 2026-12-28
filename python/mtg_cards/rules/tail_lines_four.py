@@ -16,9 +16,10 @@ from mtg_cards.rules.tail_lines import (
     triggered,
 )
 from mtg_cards.rules.tail_lines_three import PERMANENT
-from mtg_cards.rules.tail_lines_two import ANY_END, HIT, IT, YOURS, later
+from mtg_cards.rules.tail_lines_two import ANY_END, IT, YOURS, later
 
-DIES = "Moves(what: [This], from: Battlefield, to: Graveyard)"
+from ..words import DIES, HITS
+
 SILVER = 'In(Exile), OwnedBy(You), HasCounter("silver")'
 REST_BELOW = "to: Library, bottom: true, random: true"
 
@@ -156,7 +157,7 @@ LINES |= {
     ],
     # Desmond Miles
     "Whenever ~ deals combat damage to a player, surveil X, where X is the amount of damage it dealt to that player.": [
-        triggered(HIT, "Act(act: Surveil, count: TriggeringAmount)")
+        triggered(HITS, "Act(act: Surveil, count: TriggeringAmount)")
     ],
     # Nahiri, Forged in Fury
     "Whenever an equipped creature you control attacks, exile the top card of your library. You may play that card "

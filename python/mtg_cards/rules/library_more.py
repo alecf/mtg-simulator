@@ -73,6 +73,7 @@ def in_their_graveyard(t: Text, m: re.Match[str]) -> list[str]:
 
 
 @rule(rf"(~|(?:up to one )?target [^.]+?)'s owner (shuffles it into their library|puts it {PLACE})")
+@rule(rf"the owner of (target [^.]+?) (shuffles it into their library|puts it {PLACE})")
 def owner_does(t: Text, m: re.Match[str]) -> list[str]:
     ref = "This" if m[1] == "~" else t.target(m[1])
     if t.moved and ref == t.it:

@@ -7,10 +7,10 @@ import re
 from itertools import combinations
 
 from ..parse import Parser, Refused, line_rule
+from ..words import COLOR_NAMES, DIES, HITS
 from .choices_lines import (
     CARDS,
     CREATURE,
-    DIES,
     ENTERS,
     HAND,
     IT,
@@ -21,7 +21,7 @@ from .choices_lines import (
     rules,
     some,
     triggered,
-)  # fmt: skip
+)
 from .choices_lone import when
 from .choices_solo import token
 
@@ -31,13 +31,11 @@ STEP = "Step(step: {0}, whose: {1})"
 MY_UPKEEP, MY_END, MY_COMBAT = (STEP.format(s, "You") for s in ("Upkeep", "End", "BeginCombat"))
 UPKEEP, ANY_END = STEP.format("Upkeep", "Players"), STEP.format("End", "Players")
 ATTACKS = "Attacks(what: [This])"
-HITS = "Damage(source: [This], to: [Player], combat: true)"
 STAY = ", until: Forever"
 ANY_NUMBER = "min: N(0), max: N(1000)"
 ONE, KEPT, THEM, HERS = 'Slot("one")', 'Slot("kept")', 'Slot("them")', "TriggeringPlayer"
 NONE_KEPT, KEEP = 'Note(what: Each([]), slot: "kept")', one_more("kept", ONE)
 THINGS = f"OneOf([Type(Artifact), {CREATURE}])"
-COLORS = ("White", "Blue", "Black", "Red", "Green")
 WHILE_MINE = "until: While(Exists([This, ControlledBy(You)]))"
 WHILE_TAPPED = "until: While(Exists([This, Tapped]))"
 TAKE = f"Lasting(what: Target(0), does: [Control(You)], {WHILE_TAPPED})"
@@ -78,7 +76,7 @@ def by_color(size: str) -> str:
                 f"power: {size}, toughness: {size}))"
             ],
         )
-        for c in COLORS
+        for c in COLOR_NAMES
     )
 
 
@@ -1045,7 +1043,7 @@ LINES: dict[str, list[str]] = {
                     f"Is(Target(0), [Color({c})])",
                     [f'Lasting(what: Slot("all"), does: [Gain([Named(word: Protection, what: [Color({c})])])])'],
                 )
-                for c in COLORS
+                for c in COLOR_NAMES
             ),
             targets=f"(what: [{MINE}])",
         )

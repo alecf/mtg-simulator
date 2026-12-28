@@ -5,13 +5,9 @@ from __future__ import annotations
 import re
 
 from ..parse import Parser, Refused, Text, line_rule, listing, more
-from .library import ANY_NUMBER, chooses, first_rule, kind_of, remember, seen
+from .library import ANY_NUMBER, chooses, first_rule, forget, kind_of, seen
 
 BOTTOM = "to: Library, bottom: true, random: true"
-
-
-def forget(t: Text) -> None:
-    remember(t, pile=None, taken=(), one=None)
 
 
 # ---- Hands ----

@@ -22,13 +22,12 @@ from mtg_cards.parse import (
     rule,
 )
 
+from ..words import BASIC_LANDS, WORN
 from .statics import clause, when_so
 from .statics_combat import creatures
 from .statics_entering import ENTERS, choice, first
 
 HOST = "[Among(Host(This))]"
-WORN = r"(?:enchanted|equipped) (?:creature|permanent|land|artifact)"
-BASICS = ("Plains", "Island", "Swamp", "Mountain", "Forest")
 
 # ---- What was done this turn ----
 
@@ -77,7 +76,7 @@ def marked(p: Parser, m: re.Match[str]) -> list[str]:
 @clause(r"for each basic land type among lands you control, ~ has landwalk of that type")
 def walks_like_them(p: Parser, m: re.Match[str]) -> list[str]:
     out = []
-    for kind in BASICS:
+    for kind in BASIC_LANDS:
         so = f'Exists([Type(Land), Subtype("{kind}"), ControlledBy(You)])'
         walk = f'Landwalk([Subtype("{kind}")])'
         out.append(f"Static(what: [This], only_if: {so}, does: [Gain([{walk}])])")

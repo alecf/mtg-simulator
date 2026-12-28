@@ -6,10 +6,10 @@ import re
 
 from mtg_cards.parse import NUM, Parser, Refused, Text, line_rule, listing, more, number, rule
 
+from ..words import PERMANENT_TYPES
 from .statics_more import noted
 
 ALL = "N(1000)"
-PERMANENT = ("Artifact", "Battle", "Creature", "Enchantment", "Land", "Planeswalker")
 
 
 def alone(t: Text, m: re.Match[str]) -> None:
@@ -99,7 +99,7 @@ def warped(t: Text, m: re.Match[str]) -> list[str]:
     alone(t, m)
     what = t.thing(m[1])
     slot = t.new_slot()
-    kinds = ", ".join(f"Type({k})" for k in PERMANENT)
+    kinds = ", ".join(f"Type({k})" for k in PERMANENT_TYPES)
     return [
         f"Move(what: {what}, to: Library)",
         f"Shuffle(who: Owner({what}))",

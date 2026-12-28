@@ -6,11 +6,10 @@ from __future__ import annotations
 import re
 
 from ..parse import OF_FACE, Parser, Refused, Text, line_rule, rule
+from ..words import COLOR_NAMES, HITS
 from .choices_far import (
     ANY_NUMBER,
     BASIC,
-    COLORS,
-    HITS,
     KEEP,
     KEPT,
     LAND,
@@ -24,7 +23,7 @@ from .choices_far import (
     modes,
     one_of,
     searched,
-)  # fmt: skip
+)
 from .choices_lines import (
     CARDS,
     CREATURE,
@@ -716,7 +715,7 @@ PARTS: Table = {
             NONE_KEPT,
             'ForEach(what: Players, slot: "them", do: ['
             + ", ".join(
-                f'Choose(who: {THEM}, from: [In(Hand), OwnedBy({THEM}), Color({c})], slot: "one"), {KEEP}' for c in COLORS
+                f'Choose(who: {THEM}, from: [In(Hand), OwnedBy({THEM}), Color({c})], slot: "one"), {KEEP}' for c in COLOR_NAMES
             )
             + "])",
             f"Discard(who: Players, these: All([In(Hand), Not({LAND}), Not(Among({KEPT}))]))",
