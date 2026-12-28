@@ -1444,6 +1444,23 @@ impl Game {
                     let begin = self.begin_lasting(vec![id], does, &Until::Forever, &scope);
                     more.extend(begin.into_iter().map(open));
                 }
+                Instead::ExchangeText(with) => {
+                    used = 1;
+                    let id = match &item.event {
+                        Event::Move(Move { entry: Some(x), .. })
+                        | Event::CreateToken { entry: Some(x), .. } => x.id,
+                        _ => continue,
+                    };
+                    let with = self.refs(with, &scope).into_iter().find_map(Entity::object);
+                    if let Some(with) = with.filter(|o| self.present(*o).is_some()) {
+                        let texts = self.texts_of(&[id, with]);
+                        for (obj, text) in [with, id].into_iter().zip(texts) {
+                            let does = [Modify::Text(text)];
+                            let begin = self.begin_lasting(vec![obj], &does, &Until::Forever, &scope);
+                            more.extend(begin.into_iter().map(open));
+                        }
+                    }
+                }
                 Instead::Being(does) => {
                     used = 1;
                     let id = match &item.event {
