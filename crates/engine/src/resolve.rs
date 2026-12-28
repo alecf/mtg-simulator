@@ -805,6 +805,7 @@ impl Game {
                     return self.frames.push(Frame::Run(f));
                 }
                 let answer = self.take_choice().map(|i| options[i]);
+                self.chosen = None;
                 if let Some(Choice::Activate { obj, .. }) = answer {
                     done.push(obj);
                 }
