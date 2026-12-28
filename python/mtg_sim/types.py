@@ -165,6 +165,14 @@ class EndEffect:
 
 
 @dataclass(frozen=True, slots=True)
+class PayOffer:
+    """Pay for what this rule of one of the continuous effects in force allows."""
+
+    effect: int
+    rule: int
+
+
+@dataclass(frozen=True, slots=True)
 class SpecialAction:
     """Take the special action that this ability of a card allows.
 
@@ -483,6 +491,7 @@ Choice = (
     | CastAs
     | Splice
     | EndEffect
+    | PayOffer
     | TurnFaceUp
     | Door
     | RollPlanarDie
@@ -607,6 +616,8 @@ def _choice(j: Json) -> Choice:
             return SpecialAction(card, i)
         case {"EndEffect": i}:
             return EndEffect(i)
+        case {"Offer": {"effect": i, "rule": rule}}:
+            return PayOffer(i, rule)
         case {"CastAs": {"card": card, "form": form}}:
             return CastAs(card, Side(form["Side"]) if isinstance(form, dict) else form)
         case {"Splice": card}:
@@ -799,6 +810,7 @@ Reason = Literal[
     "BlockPiles",
     "CombatDamage",
     "AsUnblocked",
+    "Elsewhere",
     "AttackWhat",
     "Band",
     "BlockWhat",

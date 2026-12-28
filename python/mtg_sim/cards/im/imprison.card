@@ -1,0 +1,89 @@
+// Imprison | 1dcfc5de
+// despite: which creature that is, the first line says
+(name: "Imprison", mana_cost: "{B}", types: [Enchantment], subtypes: ["Aura"], abilities: [Enchant([Type(Creature)]), Triggered(when: Activates(who: Players, what: [Among(Host(This))], tap: true), body: (effects: [MayPay(cost: [Mana("{1}")], then: [Counter(TriggeringOther)], or_else: [Destroy(This)])])), Triggered(when: AnyOf([Attacks(what: [Among(Host(This))]), Blocks(what: [Among(Host(This))])]), body: (effects: [MayPay(cost: [Mana("{1}")], then: [Tap(Triggering), Unblock(Triggering)], or_else: [Destroy(This)])]))])
+
+- countered
+me hand: Imprison
+opp: Prodigal Sorcerer
+cast Imprison -> Prodigal Sorcerer
+to opp main
+opp activate Prodigal Sorcerer -> me
+= me life 20
+= me untapped 18
+= Prodigal Sorcerer tapped
+= me board Imprison
+
+- not paid
+me hand: Imprison
+opp: Prodigal Sorcerer
+cast Imprison -> Prodigal Sorcerer
+to opp main
+opp activate Prodigal Sorcerer -> me; No
+= me life 19
+= me graveyard Imprison
+
+- my own creature, by its controller
+me hand: Imprison
+me: Prodigal Sorcerer
+cast Imprison -> Prodigal Sorcerer
+activate Prodigal Sorcerer -> opp
+= opp life 20
+= me untapped 18
+
+- without the symbol
+me hand: Imprison
+opp: Drudge Skeletons
+cast Imprison -> Drudge Skeletons
+to opp main
+opp activate Drudge Skeletons
+= me untapped 19
+= me board Imprison
+
+- a mana ability
+me hand: Imprison
+opp: Elvish Mystic
+cast Imprison -> Elvish Mystic
+to opp main
+opp activate Elvish Mystic
+= me untapped 19
+= me board Imprison
+
+- attacks
+me hand: Imprison
+opp: Hill Giant
+cast Imprison -> Hill Giant
+to opp main
+opp attack Hill Giant
+= me life 20
+= me untapped 18
+= Hill Giant tapped
+= me board Imprison
+
+- attacks, not paid
+me hand: Imprison
+opp: Hill Giant
+cast Imprison -> Hill Giant
+to opp main
+opp attack Hill Giant -> No
+= me life 17
+= me graveyard Imprison
+
+- blocks
+me hand: Imprison
+me: Gray Ogre
+opp: Hill Giant
+cast Imprison -> Hill Giant
+attack Gray Ogre | Hill Giant blocks Gray Ogre
+= opp life 18
+= Hill Giant tapped
+= me board Gray Ogre; Imprison
+
+- blocks with another
+me hand: Imprison
+me: Gray Ogre
+opp: Hill Giant; Memnite
+cast Imprison -> Hill Giant
+attack Gray Ogre | Hill Giant blocks Gray Ogre; Memnite blocks Gray Ogre
+= opp life 20
+= opp graveyard Memnite
+= Hill Giant tapped

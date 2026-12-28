@@ -5,6 +5,7 @@ hash = "3ef08177561d"
 status = "implemented"
 code = [
   "crates/engine/src/decision.rs",
+  "crates/engine/src/eval.rs::become_of",
   "crates/engine/src/replace.rs::affected",
   "crates/engine/src/replace.rs::first_to_draw",
   "crates/engine/src/replace.rs::replace_all",
@@ -20,6 +21,7 @@ tests = [
   "crates/cards/tests/rules/hidden_keywords.rs::dredging_twice",
   "crates/cards/tests/rules/interactions.rs::each_player_chooses",
   "crates/cards/tests/rules/interactions.rs::the_controller_chooses",
+  "crates/cards/tests/rules/last_words_six.rs::colors_replaced_in_either_order",
   "crates/cards/tests/rules/making.rs::alms_collector",
   "crates/cards/tests/rules/making.rs::contamination_and_mana_reflection",
   "crates/cards/tests/rules/multiplayer.rs::myriad_with_counters",
