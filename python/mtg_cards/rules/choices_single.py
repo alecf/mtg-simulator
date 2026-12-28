@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import re
 
-from ..parse import MILLED_TO, Refused, Text, listing, rule
+from ..parse import MILLED_TO, Refused, Text, found_for_each, listing, rule
 from .choices_players import from_you
 
 ONE, IT, TOP, ALL = 'Slot("one")', 'Slot("it")', 'Slot("top")', 'Slot("all")'
@@ -1317,11 +1317,10 @@ SINGLE: dict[str, tuple[list[str], list[str]]] = {
         [],
         [
             'ForEach(what: Players, slot: "p", do: [Choose(from: [Type(Land), Not(Supertype(Basic)), ControlledBy(Slot("p"))], '
-            f'min: N(0), slot: "one"), Note(what: Each([{ALL}, {ONE}]), slot: "all")]), Destroy({ALL})',
-            # What is there still wasn't destroyed.
-            f'ForEach(what: {ALL}, slot: "two", do: [If(cond: Not(Is(Now(Slot("two")), [In(Battlefield)])), then: [Note(what: Controller(Slot("two")), '
-            f'slot: "player"), May(who: {PLAYER}, then: [Search(who: {PLAYER}, what: [Supertype(Basic), Type(Land)], '
-            f'slot: "it"), Move(what: {IT}, to: Battlefield, tapped: true, under: Player({PLAYER})), Shuffle(who: {PLAYER})])])])',
+            f'min: N(0), slot: "one"), Note(what: Each([{ALL}, {ONE}]), slot: "all")]), Destroy({ALL}), ThisWay("gone")',
+            *found_for_each(
+                'Slot("gone")', "[Supertype(Basic), Type(Land)]", may=True, tapped=True
+            ),
         ],
     ),
     "destroy X target artifacts and/or creatures. For each permanent destroyed this way, its controller reveals cards from the "
