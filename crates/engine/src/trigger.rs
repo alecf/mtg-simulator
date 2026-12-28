@@ -1529,6 +1529,10 @@ impl Game {
         for o in self.objects.iter() {
             o.announced.iter().for_each(|a| slots(&a.slots));
         }
+        // What a spell that has left had targeted, if a copy of it is still to be made.
+        let gone = self.objects.iter().filter(|o| o.departed.is_some());
+        let parts = gone.flat_map(|o| &o.announced).flat_map(|a| &a.parts);
+        out.extend(parts.flat_map(|p| p.targets.iter().flatten()).filter_map(|e| e.object()));
         out.extend(self.objects.iter().filter_map(|o| o.tied));
         // What a permanent was before several cards became one. [CR 713.5c]
         out.extend(self.objects.iter().flat_map(|o| self.parts(o)).map(|p| p.was));

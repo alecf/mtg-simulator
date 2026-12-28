@@ -2119,6 +2119,7 @@ tests = [
   "crates/cards/tests/rules/casting_keywords.rs::flashback_only_for_instants_and_sorceries",
   "crates/cards/tests/rules/casting_keywords.rs::flashback_when_countered",
   "crates/cards/tests/rules/casting_keywords.rs::gained_flashback",
+  "crates/cards/tests/rules/copies.rs::a_flashed_back_spell_put_there_again",
   "crates/cards/tests/rules/reviewed_instances.rs::flashback_given_and_printed",
   "crates/cards/tests/rules/reviewed_keywords.rs::flashback_and_buyback",
   "crates/cards/tests/rules/small_words.rs::from_any_graveyard",

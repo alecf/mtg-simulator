@@ -1644,6 +1644,103 @@ PLAYS = """\
   me hand: Hill Giant
   cast Hill Giant
   = Hill Giant +1/+1 0
+// The last single cards, together with others than in their own plays.
+- Rumbling Aftershocks, kicked twice
+  me: Rumbling Aftershocks
+  me lands: 8 Plains
+  me hand: Apex Hawks
+  cast Apex Hawks -> Optional cost 2; Optional cost 2; opp; yes
+  = Apex Hawks +1/+1 2
+  = opp life 18
+- Seraph, stolen for good
+  me: Seraph
+  me hand: Murder; Murder
+  opp: Giant Spider
+  opp hand: Control Magic
+  attack Seraph | Giant Spider blocks Seraph
+  to my end
+  resolve
+  = me board Giant Spider; Seraph
+  to opp main
+  opp cast Control Magic -> Seraph
+  = me board none
+  = opp graveyard Giant Spider
+- Krovikan Vampire, two at once
+  me: Krovikan Vampire
+  opp: Grizzly Bears; Runeclaw Bear
+  attack Krovikan Vampire | Grizzly Bears blocks Krovikan Vampire; Runeclaw Bear blocks Krovikan Vampire
+  = me graveyard Krovikan Vampire
+  to my end
+  resolve
+  = me board none
+- Rain of Gore, and a spell with lifelink
+  me: Rain of Gore; Firesong and Sunspeaker
+  me hand: Shock
+  cast Shock -> opp
+  = opp life 18
+  = me life 18
+- Rain of Gore, for an opponent too
+  me: Rain of Gore
+  opp hand: Chaplain's Blessing
+  start: opp main
+  opp cast Chaplain's Blessing
+  = opp life 15
+- Firesong and Sunspeaker, a white spell that is red too
+  me: Firesong and Sunspeaker
+  me hand: Lightning Helix
+  cast Lightning Helix -> opp; opp; opp
+  = me life 26
+  = opp life 11
+- Firesong and Sunspeaker, life from a creature
+  me: Firesong and Sunspeaker; Soul Warden
+  me hand: Memnite
+  cast Memnite
+  = me life 21
+  = opp life 20
+- Zilortha, in a fight of equals
+  me: Zilortha, Strength Incarnate; Hill Giant
+  opp: Craw Wurm
+  attack Hill Giant | Craw Wurm blocks Hill Giant
+  = me board Zilortha, Strength Incarnate
+  = Craw Wurm damage 3
+- Zilortha and deathtouch
+  me: Zilortha, Strength Incarnate
+  opp: Deadly Recluse
+  attack Zilortha, Strength Incarnate | Deadly Recluse blocks Zilortha, Strength Incarnate
+  = me board none
+- Titania's Song, a Mox without mana value
+  me: Titania's Song; Mox Pearl; Sol Ring
+  = me board Titania's Song; Sol Ring
+  = Sol Ring 1/1
+  = me graveyard Mox Pearl
+- Drought, a hybrid symbol is black
+  me: Drought
+  me lands: 4 Swamp
+  me hand: Rakdos Guildmage
+  cast Rakdos Guildmage
+  = me graveyard 2 Swamp
+- Overwhelming Splendor, not for mine
+  me: Serra Angel; Rod of Ruin
+  me hand: Overwhelming Splendor
+  opp: Llanowar Elves
+  cast Overwhelming Splendor -> opp
+  = Serra Angel 4/4
+  = Serra Angel has flying
+  = me can activate Rod of Ruin
+  = opp cant activate Llanowar Elves
+- Yurlok, what is kept isn't lost
+  me: Yurlok of Scorch Thrash; Upwelling
+  activate Yurlok of Scorch Thrash
+  to my main2
+  = me life 20
+  = opp life 20
+- Thijarian Witness, it attacked alone and was shot
+  me: Thijarian Witness; Hill Giant; Memnite
+  opp hand: Lightning Bolt
+  attack Hill Giant ...
+  opp cast Lightning Bolt -> Hill Giant
+  = me exile Hill Giant
+  = me count Clue 1
 """
 
 
