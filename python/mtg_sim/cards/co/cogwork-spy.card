@@ -1,0 +1,8 @@
+// Cogwork Spy | bb6aad97
+(name: "Cogwork Spy", mana_cost: "{3}", types: [Artifact, Creature], subtypes: ["Bird", "Construct"], power: 2, toughness: 1, abilities: [Keyword(Flying)])
+
+- as it is
+me hand: Cogwork Spy
+cast Cogwork Spy
+= Cogwork Spy 2/1
+= Cogwork Spy has flying

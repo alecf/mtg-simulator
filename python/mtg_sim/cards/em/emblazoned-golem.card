@@ -1,0 +1,33 @@
+// Emblazoned Golem | a40e1e86
+// despite: Kicker is what they may pay
+(name: "Emblazoned Golem", mana_cost: "{2}", types: [Artifact, Creature], subtypes: ["Golem"], power: 1, toughness: 2, abilities: [Named(word: Kicker, cost: [Mana("{X}")]), XOneOfEach, Replace(would: Enter(), only_if: Paid("Kicker"), does: [Counters(kind: "+1/+1", count: X)])])
+
+- two colors
+me hand: Emblazoned Golem
+cast Emblazoned Golem -> Optional cost 2; 2
+= Emblazoned Golem 3/4
+= me untapped 16
+
+- as many as there are colors
+me hand: Emblazoned Golem
+me lands: 8 Forest; 2 Island
+cast Emblazoned Golem -> Optional cost 2; 2
+= Emblazoned Golem 3/4
+= me untapped 6
+
+- no more than that
+me hand: Emblazoned Golem
+me lands: 8 Forest
+cast Emblazoned Golem -> Optional cost 2; 1
+= Emblazoned Golem 2/3
+
+- colorless mana isn't for X
+me hand: Emblazoned Golem; Shock
+me lands: 5 Wastes; Mountain
+cast Emblazoned Golem -> Optional cost 2; 1
+= me cant cast Shock
+
+- not kicked
+me hand: Emblazoned Golem
+cast Emblazoned Golem
+= Emblazoned Golem 1/2

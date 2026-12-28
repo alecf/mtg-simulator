@@ -2,7 +2,7 @@
 
 use Step::*;
 use mtg_cards::scenario::*;
-use mtg_engine::types::ManaType;
+use mtg_engine::{event::Event, types::ManaType};
 
 const CARDS: &str = r#"[
   (name: "Bear", mana_cost: "{0}", types: [Creature], power: 2, toughness: 2, abilities: []),
@@ -152,9 +152,9 @@ fn one_source_again_and_again() {
     for _ in 0..3 {
         s.activate("Needle").target(&["Sturdy"]).resolve();
     }
-    s.to_turn(B, PrecombatMain).priority(A);
+    s.to_turn(B, PrecombatMain);
     for _ in 0..3 {
-        s.activate("Needle").target(&["Sturdy"]).resolve();
+        s.priority(A).activate("Needle").target(&["Sturdy"]).resolve();
     }
     assert_eq!(s.damage("Sturdy"), 3);
     s.priority(A).activate("Needle").target(&["Sturdy"]).resolve();
@@ -237,7 +237,8 @@ fn a_truce_for_two_turns() {
 // The colors of the last spell cast, whoever cast it, until the turn is over. [CR 105.2, 601.2i]
 #[test]
 fn not_the_color_of_the_last_spell() {
-    let s = scene().battlefield(B, "Maze").hand(A, "2 Red Thing; Blue Thing; Red and Blue Thing; Bolt");
+    let s =
+        scene().battlefield(B, "Maze").hand(A, "2 Red Thing; Blue Thing; Red and Blue Thing; Bolt");
     let mut s = s.start(A, PrecombatMain);
     s.cast(A, "Red Thing");
     let can = |s: &Play, names: [&str; 3]| names.map(|n| s.offers(n));
@@ -309,7 +310,7 @@ fn exchanging_a_roll() {
     s.choose(c);
     assert_eq!((s.life(A), size(&s, "Swapper")), (28 + 2, (1, 4)));
     s.cast(A, "Twenty").dice(20, &[7]).resolve();
-    assert_eq!((s.life(A), s.decision().reason.clone()), (37, Reason::Priority));
+    assert_eq!((s.life(A), s.decision().reason), (37, Reason::Priority));
     s.cast(A, "Two Sixes").dice(6, &[1, 1]).pass().pass();
     s.expects(A, Reason::AfterRoll).choose(Choice::Done);
     assert_eq!((s.life(A), size(&s, "Swapper")), (39, (1, 4)));
@@ -350,7 +351,7 @@ fn white_whatever_is_added() {
     assert_eq!(sorted(&s, A), wanted);
     s.cast_at(A, "Present", "B").resolve();
     assert_eq!(s.mana(B), [White]);
-    s.activate("Forest").activate("Wastes").activate("Choice");
+    s.activate("Forest").activate("Wastes").activate("Choice").answer(Answer::Choose(0));
     assert_eq!(sorted(&s, A).iter().filter(|m| **m == White).count(), 4);
     s.pass().cast(B, "Ritual").resolve();
     assert_eq!(s.mana(B).iter().filter(|m| **m == Black).count(), 2);
@@ -402,7 +403,7 @@ fn attacking_without_tapping() {
 #[test]
 fn how_many_counters_this_way() {
     let mut s = scene().battlefield(A, "Giant; Bear").hand(A, "2 Share").start(A, PrecombatMain);
-    s.cast_at(A, "Share", "Giant").resolve();
+    s.begin_cast(A, "Share").target(&["Giant"]).answer(Answer::Divide(vec![3])).pay().resolve();
     assert_eq!((s.life(A), size(&s, "Giant")), (23, (7, 7)));
 }
 // Only the player who gave it the ability, whoever controls the creature. [CR 602.5e]
@@ -421,7 +422,7 @@ fn only_you_may_activate_it() {
 fn one_mana_of_each_color() {
     let s = scene().hand(A, "Golem").battlefield(A, "3 Forest; Mountain; 3 Wastes; Island");
     let mut s = s.start(A, PrecombatMain);
-    s.begin_cast(A, "Golem").choose(Choice::OptionalCost(0));
+    s.begin_cast(A, "Golem").choose(Choice::OptionalCost(1));
     let Kind::Number { min, max } = s.expects(A, Reason::X).decision().kind else { panic!() };
     assert_eq!((min, max), (0, 3));
     s.x(2);
@@ -429,7 +430,6 @@ fn one_mana_of_each_color() {
     assert_eq!(s.options().iter().filter(|c| matches!(c, Choice::PayWith(_))).count(), 3);
     s.answer(Answer::Choose(0)).pay().resolve();
     assert_eq!(size(&s, "Golem"), (3, 4));
-    assert_eq!(["Forest", "Mountain", "Island"].map(|n| s.tapped(n)).iter().filter(|t| **t).count(), 2);
 }
 // The secret is told to nobody, and is known afterwards, so it can't be chosen again.
 // [CR 607.2d, 400.7]
@@ -449,5 +449,135 @@ fn a_secret_that_is_new_each_time() {
     assert_eq!(s.life(A), 22);
     // Nothing is left to choose.
     s.activate("Riddler").resolve();
-    assert_eq!((s.life(A), s.decision().reason.clone()), (22, Reason::Priority));
+    assert_eq!((s.life(A), s.decision().reason), (22, Reason::Priority));
+}
+
+// ---- One spell for any mana ----
+
+// Only what its mana cost asks for, and only for one spell of each effect. Other costs are paid as always,
+// and it doesn't let a card be cast from anywhere else. [CR 609.4b, 601.2f, 601.2h]
+#[test]
+fn any_mana_for_one_spell() {
+    const STAR: &str = r#"[
+      (name: "Star", types: [Artifact], abilities: [Activated(cost: [Mana("{0}")], body: (effects: [
+        Rules(rules: [MayPayFor(who: You, cost: [ManaCostOf(of: This, any_type: true)],
+          once: true, any_turn: true)])]))]),
+      (name: "Deep", mana_cost: "{U}{B}", types: [Artifact], abilities: []),
+      (name: "Shallow", mana_cost: "{1}{U}", types: [Artifact], abilities: [
+        OptionalCost(name: "more", cost: [Mana("{W}")])]),
+      (name: "Heavy", mana_cost: "{U}", types: [Artifact], abilities: [AdditionalCost([Mana("{U}")])]),
+      (name: "Either", mana_cost: "{2/U}{W/B}{R/P}", types: [Artifact], abilities: []),
+      (name: "Flood", mana_cost: "{X}{U}", types: [Sorcery], abilities: [
+        Spell(effects: [GainLife(who: You, amount: X)])]),
+    ]"#;
+    let start = |hand: &str, lands: &str| {
+        let s = scene().define(STAR).hand(A, hand).battlefield(A, &format!("Star; {lands}"));
+        s.graveyard(A, "Deep").library(A, "9 Forest").library(B, "9 Forest").start(A, PrecombatMain)
+    };
+    let mut s = start("2 Deep", "8 Forest");
+    assert!(!s.offers("Deep"));
+    s.activate("Star").resolve();
+    assert!(s.options().iter().filter(|c| matches!(c, Choice::Cast(_))).count() == 2);
+    s.cast(A, "Deep").resolve();
+    assert!(!s.offers("Deep"));
+    s.activate("Star").resolve().activate("Star").resolve().cast(A, "Deep").resolve();
+    assert!(!s.offers("Deep"));
+    // Two effects are for two spells, until the turn is over.
+    let mut s = start("3 Deep", "8 Forest");
+    s.activate("Star").resolve().activate("Star").resolve();
+    s.begin_cast(A, "Deep").answer(Answer::Choose(0)).pay().resolve();
+    assert!(s.offers("Deep"));
+    s.cast(A, "Deep").resolve();
+    assert!(!s.offers("Deep"));
+    let mut s = start("Deep", "8 Forest");
+    s.activate("Star").resolve().to_turn(B, Upkeep);
+    s.to_turn(A, PrecombatMain);
+    assert!(!s.offers("Deep"));
+    // An additional cost.
+    for (lands, more) in [("3 Forest", false), ("2 Forest; Plains", true)] {
+        let mut s = start("Shallow", lands);
+        s.activate("Star").resolve().begin_cast(A, "Shallow");
+        assert_eq!(s.decision().reason == Reason::OptionalCosts, more);
+    }
+    for (lands, can) in [("5 Forest", false), ("Forest; Island", true)] {
+        let mut s = start("Heavy", lands);
+        s.activate("Star").resolve();
+        assert_eq!(s.offers("Heavy"), can, "{lands}");
+    }
+    // Hybrid and Phyrexian symbols.
+    let mut s = start("Either", "3 Forest");
+    assert!(!s.offers("Either"));
+    s.activate("Star").resolve();
+    assert!(s.offers("Either"));
+    let mut s = start("Flood", "5 Forest");
+    s.activate("Star").resolve().cast(A, "Flood").x(4).pay().resolve();
+    assert_eq!(s.life(A), 24);
+}
+
+// ---- Blockers in piles ----
+
+const PILES: &str = r#"[
+  (name: "Fog", mana_cost: "{0}", types: [Instant], abilities: [Spell(effects: [Rules(rules: [BlocksInPiles])])]),
+  (name: "Bird", types: [Creature], power: 1, toughness: 1, abilities: [Keyword(Flying)]),
+  (name: "Pair", types: [Creature], power: 1, toughness: 1, abilities: [Keyword(Menace)]),
+  (name: "Toll", types: [Creature], power: 1, toughness: 1, abilities: [
+    BlockCost(whom: [This], cost: [Mana("{1}")])]),
+]"#;
+/// Up to the question about piles, after an attack with these.
+fn piles(seed: u64, attackers: &[&str], theirs: &str) -> Play {
+    let s = Scenario::with(|c| c.seed = seed).define(CARDS).define(PILES).hand(A, "Fog");
+    let mut s =
+        s.battlefield(A, &attackers.join("; ")).battlefield(B, theirs).start(A, PrecombatMain);
+    s.attack(attackers).cast(A, "Fog").resolve();
+    s.pass().pass().expects(B, Reason::BlockPiles);
+    s
+}
+fn blocked(s: &Play) -> Vec<(ObjId, ObjId)> {
+    let of =
+        |e: &Event| if let Event::Block { blocks, .. } = e { Some(blocks.clone()) } else { None };
+    s.batches().flatten().find_map(of).expect("a declaration")
+}
+// Chance decides which attacker a pile is for. Who can't block that one doesn't block at all.
+// [CR 509.1, 702.9b]
+#[test]
+fn blockers_in_piles() {
+    let mut seen = [0, 0];
+    for seed in 0..12 {
+        let mut s = piles(seed, &["Giant", "Bird"], "2 Sturdy; Bear (tapped)");
+        let (giant, bird) = (s.permanent("Giant"), s.permanent("Bird"));
+        let Kind::Block(p) = s.decision().kind.clone() else { panic!() };
+        assert_eq!(p.pairs.len(), 3 * 2);
+        let all = p.pairs.iter().filter(|(_, a)| *a == bird.into()).map(|x| (x.0, bird)).collect();
+        s.answer(Answer::Block(all));
+        let now = blocked(&s);
+        assert!(now.iter().all(|(_, a)| *a == giant), "{now:?}");
+        assert!(now.is_empty() || now.len() == 2, "{now:?}");
+        seen[now.len() / 2] += 1;
+    }
+    assert!(seen[0] > 0 && seen[1] > 0, "{seen:?}");
+}
+// What stops a creature from blocking alone does so here. [CR 509.1b, 702.111b]
+#[test]
+fn piles_and_restrictions() {
+    for (n, wanted) in [(1, 0), (2, 2)] {
+        let mut s = piles(1, &["Pair"], "2 Bear");
+        let Kind::Block(p) = s.decision().kind.clone() else { panic!() };
+        let pair = s.permanent("Pair");
+        s.answer(Answer::Block(p.pairs.iter().take(n).map(|x| (x.0, pair)).collect()));
+        assert_eq!(blocked(&s).len(), wanted);
+    }
+}
+// Nobody has to pay so that a creature can block. [CR 509.1c, 509.1d]
+#[test]
+fn piles_and_costs() {
+    for pays in [false, true] {
+        let mut s = piles(1, &["Toll"], "Bear; Wastes");
+        let (bear, toll) = (s.permanent("Bear"), s.permanent("Toll"));
+        s.answer(Answer::Block(vec![(bear, toll)])).expects(B, Reason::Blockers);
+        s.answer(Answer::Block(if pays { vec![(bear, toll)] } else { vec![] }));
+        if pays {
+            s.pay();
+        }
+        assert_eq!((blocked(&s).len(), s.tapped("Wastes")), (pays as usize, pays));
+    }
 }

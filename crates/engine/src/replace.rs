@@ -1218,15 +1218,13 @@ impl Game {
                     let to = to.filter(|e| self.can_be_dealt_damage(*e));
                     // [CR 101.2]
                     let stays = |from: ObjId, at: Entity| {
-                        self.cants().into_iter().any(|(s, c)| {
-                            match c {
-                                Cant::RedirectDamage(what) => self.has_qualities(at, what, &s),
-                                Cant::RedirectDamageFrom { by, to } => {
-                                    self.has_qualities(from.into(), by, &s)
-                                        && self.has_qualities(at, to, &s)
-                                }
-                                _ => false,
+                        self.cants().into_iter().any(|(s, c)| match c {
+                            Cant::RedirectDamage(what) => self.has_qualities(at, what, &s),
+                            Cant::RedirectDamageFrom { by, to } => {
+                                self.has_qualities(from.into(), by, &s)
+                                    && self.has_qualities(at, to, &s)
                             }
+                            _ => false,
                         })
                     };
                     if matches!(&item.event, Event::Damage { source, target, .. }

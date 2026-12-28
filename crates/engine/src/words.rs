@@ -121,7 +121,8 @@ pub(crate) fn bind(a: &Ability, chosen: &impl Fn(&str) -> Filter) -> Ability {
 pub(crate) fn knowing(a: &Ability, slot: &Slot, who: PlayerId) -> Ability {
     let node = |f: Filter| f.serialize(Writer).expect("a filter can be written");
     let (slot, known) = (Ref::Slot(slot.clone()), Ref::Known(who));
-    let a = put_for(a, &node(Filter::BelongsTo(slot.clone())), &node(Filter::BelongsTo(known.clone())));
+    let a =
+        put_for(a, &node(Filter::BelongsTo(slot.clone())), &node(Filter::BelongsTo(known.clone())));
     put_for(&a, &node(Filter::Among(slot)), &node(Filter::Among(known)))
 }
 

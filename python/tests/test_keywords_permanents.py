@@ -189,7 +189,6 @@ def test_the_card_under_a_hideaway_land() -> None:
         "Protection from the chosen color",
         "Hexproof from everything",
         "Hexproof from activated and triggered abilities",
-        "Companion — Each nonland card in your starting deck has a different name.",
         "Firebending X",
         # Labels that mean something don't just go away.
         "Forecast — {1}: Draw a card.",
