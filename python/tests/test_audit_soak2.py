@@ -2,11 +2,14 @@
 working, and in the nearest one in which it must not. What is expected was written from the cards'
 text and the rules."""
 
+import pkgutil
+from importlib import import_module
+
 import pytest
 from several_players import Several, side
 from test_audit_settle import Fair, fair
 
-from mtg_cards import Parser, Refused
+from mtg_cards import Parser, Refused, rules
 from mtg_playtest import script
 
 PARSER = Parser([])
@@ -1429,6 +1432,90 @@ PLAYS = """\
   = me graveyard Runeclaw Bear; Hill Giant; Shock
   cast Doom Blade -> Serra Angel
   = Stubborn Burrowfiend 4/4
+// Read again after a change of the parser, and played by no test.
+- Barishi
+  me: Barishi
+  me hand: Doom Blade
+  me graveyard: Hill Giant; Shock
+  cast Doom Blade -> Barishi
+  = me graveyard Shock; Doom Blade
+  = me exile Barishi
+- Rooting Kavu
+  me: Rooting Kavu
+  me hand: Doom Blade
+  me graveyard: Hill Giant; Shock
+  cast Doom Blade -> Rooting Kavu; yes
+  = me graveyard Shock; Doom Blade
+  = me exile Rooting Kavu
+- Rooting Kavu, no
+  me: Rooting Kavu
+  me hand: Doom Blade
+  me graveyard: Hill Giant; Shock
+  cast Doom Blade -> Rooting Kavu; no
+  = me graveyard Hill Giant; Rooting Kavu; Shock; Doom Blade
+- Dense Foliage
+  me: Dense Foliage; Hill Giant; Prodigal Sorcerer
+  opp: Craw Wurm
+  me hand: Shock
+  = me cast Shock targets me; opp
+  = me activate Prodigal Sorcerer targets me; opp; Hill Giant; Prodigal Sorcerer; Craw Wurm
+- Display of Dominance
+  me: Hill Giant; Mind Stone
+  opp: Phyrexian Arena; Glorious Anthem; Coral Merfolk; Jace Beleren
+  me hand: Display of Dominance
+  cast Display of Dominance -> mode 1; Phyrexian Arena
+  = opp board Glorious Anthem; Coral Merfolk; Jace Beleren
+- Display of Dominance, no targets
+  me: Hill Giant
+  opp: Craw Wurm; Prodigal Sorcerer
+  me hand: Display of Dominance
+  opp hand: Doom Blade; Shock
+  start: opp main
+  = opp cast Doom Blade targets Hill Giant; Craw Wurm; Prodigal Sorcerer
+  cast Display of Dominance
+  = opp cast Doom Blade targets Craw Wurm; Prodigal Sorcerer
+  = opp cast Shock targets me; opp; Hill Giant; Craw Wurm; Prodigal Sorcerer
+  = opp activate Prodigal Sorcerer targets me; opp; Hill Giant; Craw Wurm; Prodigal Sorcerer
+- Spellbane Centaur
+  me: Spellbane Centaur; Hill Giant
+  opp: Craw Wurm; Prodigal Sorcerer
+  opp hand: Unsummon; Shock
+  start: opp main
+  = opp cast Unsummon targets Craw Wurm; Prodigal Sorcerer
+  = opp activate Prodigal Sorcerer targets me; opp; Craw Wurm; Prodigal Sorcerer
+  = opp cast Shock targets me; opp; Spellbane Centaur; Hill Giant; Craw Wurm; Prodigal Sorcerer
+- Tomik, Distinguished Advokist
+  me: Tomik, Distinguished Advokist; Darksteel Citadel
+  opp: Reliquary Tower; Crucible of Worlds
+  opp hand: Stone Rain
+  opp graveyard: Evolving Wilds
+  start: opp main
+  = opp cant cast Stone Rain
+  = opp cant play Evolving Wilds
+- Tomik, Distinguished Advokist, what is mine
+  me: Tomik, Distinguished Advokist; Darksteel Citadel; Crucible of Worlds
+  opp: Reliquary Tower
+  me hand: Stone Rain
+  me graveyard: Evolving Wilds
+  = me cast Stone Rain targets Darksteel Citadel; Reliquary Tower
+  = me can play Evolving Wilds
+- Veilstone Amulet
+  me: Veilstone Amulet; Hill Giant
+  opp: Craw Wurm; Prodigal Sorcerer
+  me hand: Ornithopter; Giant Growth; Shock
+  opp hand: Shock
+  cast Giant Growth -> Hill Giant ...
+  = opp cast Shock targets me; opp; Hill Giant; Craw Wurm; Prodigal Sorcerer
+  resolve
+  cast Ornithopter
+  cast Shock -> opp ...
+  = opp cast Shock targets me; opp; Craw Wurm; Prodigal Sorcerer
+- The Fall of Lord Konda
+  me hand: The Fall of Lord Konda
+  opp: Runeclaw Bear; Craw Wurm
+  cast The Fall of Lord Konda
+  = opp board Runeclaw Bear
+  = opp exile Craw Wurm
 """
 
 
@@ -1443,6 +1530,19 @@ def test_blockers_that_die_are_refused() -> None:
     for what in ("dies", "leaves the battlefield"):
         with pytest.raises(Refused):
             PARSER.card({"layout": "normal", "name": "Test Wolf", "mana_cost": "{B}", "type_line": "Creature", "power": "1", "toughness": "1", "oracle_text": line.format(what)})  # fmt: skip
+
+
+def test_no_line_is_forgotten() -> None:
+    """A line of a single card that gives nothing would be lost without a word, as one of Adipose
+    Offspring's was. Contraptions are only assembled where there are any."""
+    modules = [import_module(f"{rules.__name__}.{m.name}") for m in pkgutil.iter_modules(rules.__path__)]  # fmt: skip
+    tables = [t for m in modules if isinstance(t := getattr(m, "LINES", None), dict)]
+    lines = [(line, made) for t in tables for line, made in t.items()]
+    # Some tables say what a line is about, too.
+    empty = [line for line, made in lines if not (made[1] if isinstance(made, tuple) else made)]
+    assert len(lines) > 500
+    empty = [line for line in empty if "Contraption" not in line]
+    assert empty == []
 
 
 # ---- With more players ----
@@ -1508,3 +1608,47 @@ def test_tidal_flats() -> None:
     assert (
         len([o for o in t.zone(1, "board") if o["tapped"] and "Land" in o["chars"]["types"]]) == 1
     )
+
+
+def three(name: str, step: str = "main") -> Several:
+    """The third player has a creature that nobody else ever controls."""
+    mine = side(name, hand="Control Magic")
+    return Several(mine, side("Hill Giant"), side("Craw Wurm"), step=step)
+
+
+@pytest.mark.parametrize("name", ["Alicia Masters, Skilled Sculptor", "Trostani Discordant", "Brooding Saurian"])  # fmt: skip
+def test_everybody_gets_back_what_they_own(name: str) -> None:
+    t = three(name)
+    t.cast("Control Magic", "Hill Giant")
+    assert t.names(player=1) == []
+    t.until("end")
+    assert [t.names(player=p) for p in (1, 2)] == [["Hill Giant"], ["Craw Wurm"]]
+
+
+@pytest.mark.parametrize(("name", "back"), [("Trostani Discordant", False), ("Brooding Saurian", True)])  # fmt: skip
+def test_at_whose_end_step(name: str, back: bool) -> None:
+    """Trostani waits for its controller's, and Brooding Saurian for anybody's."""
+    t = Several(side(hand="Control Magic"), side(name), side("Hill Giant"))
+    t.cast("Control Magic", "Hill Giant")
+    t.until("end")
+    assert t.names(player=2) == ["Hill Giant"] * back
+
+
+def test_the_fall_of_lord_konda() -> None:
+    """The second chapter gives all back, and the third turns it over."""
+    t = three("The Fall of Lord Konda (lore 1)", "main2")
+    t.cast("Control Magic", "Hill Giant")
+    t.until("main", active=0)
+    assert [t.names(player=p) for p in (1, 2)] == [["Hill Giant"], ["Craw Wurm"]]
+    t.until("main", active=0)
+    assert "Fragment of Konda" in t.names()
+
+
+@pytest.mark.parametrize(("life", "made"), [(20, 2), (21, 0)])
+def test_veteran_soldier(life: int, made: int) -> None:
+    """One token for each opponent, unless one of them has more life than the attacked player."""
+    mine = side("Veteran Soldier; Hill Giant (commander)", life=20)
+    t = Several(mine, side(life=20), side(life=life), commander="Commander")
+    t.attacks({"Hill Giant": "p1"})
+    assert t.names().count("Soldier") == made
+    assert t.life() == [20, 17 - (made > 0), life - (made > 0)]
