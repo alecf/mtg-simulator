@@ -144,7 +144,7 @@ fn two_blocking_creatures_change_places() {
         }
         s.cast(A, "Swap").target(&["Wall", "Elf"]).resolve().to(PostcombatMain);
         let there = |x: &&str| s.names(B, Zone::Battlefield).iter().any(|n| n == *x);
-        let left: Vec<_> = ["Wall", "Elf"].into_iter().filter(|x| there(&x)).collect();
+        let left: Vec<_> = ["Wall", "Elf"].into_iter().filter(|x| there(x)).collect();
         (s.damage("Wall"), left.len(), s.life(B))
     };
     let both = [("Bear", "B"), ("Ogre", "B")];
@@ -255,7 +255,7 @@ fn permanents_of_one_type_untap() {
         }
         for i in choose {
             s.expects(A, Reason::ChooseWord);
-            let c = s.options()[*i].clone();
+            let c = s.options()[*i];
             s.choose(c);
         }
         assert!(!s.tapped("Elf"));
