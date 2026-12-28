@@ -427,7 +427,8 @@ sentences wins over the rules for each. `matching.py` finds the rules that could
 **Plug-ins** are the files in `python/mtg_cards/rules`, one for each family of wordings, all loaded by its `__init__.py`,
 which explains the decorators: `@rule` for a clause, `@line_rule` for a whole line, `@keyword_rule` for a keyword, and
 `@more(METHOD, PATTERN)` for what a method of `Text` would refuse. They are tried after the rules of the base, in the order
-of the files' names. A file that imports another one has it loaded earlier, so its name should come after that one's.
+of the list `ORDER` in that `__init__.py`: the first rule that fits decides. A new file goes to the end of it, and a file
+comes after those that it imports. What a file is called doesn't matter.
 
 **A new card:** `/add-cards "Name"` in Claude Code, or by hand `uv run mtg-cards brief "Name"`, which has the lines
 that the parser doesn't understand, the answers in `target/cards/batch.txt`, then `uv run mtg-cards try`.
