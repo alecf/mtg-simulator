@@ -1460,11 +1460,13 @@ hash = "0b2cdf99e2db"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::def",
+  "crates/engine/src/daytime.rs::turning_specially",
   "crates/engine/src/faces.rs::chars_transformed",
   "crates/engine/src/replace.rs::own_shields",
 ]
 tests = [
   "crates/cards/tests/rules/faces.rs::as_it_transforms",
+  "crates/cards/tests/rules/given_spells.rs::the_day_attaches_it",
 ]
 
 ["701.27j"]

@@ -115,6 +115,7 @@ tests = [
 hash = "a6f1beddc7a7"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::holds",
   "crates/engine/src/combat.rs::join_combat",
 ]
 tests = [

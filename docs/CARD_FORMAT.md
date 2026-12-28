@@ -1272,6 +1272,9 @@ Some have code of their own:
 | "With a name originally printed in the Homelands expansion" (206.3) | the filter `FirstPrintedIn(Homelands)`; also `ArabianNights`, `Antiquities` |
 | "Players can't play lands with ..." | `Cant(what: PlayLandsLike([...]))` |
 | "As this Aura is turned face up, you may attach it to a creature" (303.4k) | `Replace(would: TurnFaceUp(), does: [Also([Choose(from: [Type(Creature), HostFor(This)], min: N(0), slot: "it"), Attach(to: Slot("it"))])])` |
+| "As this permanent transforms into [this], attach it to a player" (701.27i) | the same with `would: Transform(what: [This])` and `from: [Player, HostFor(This)]`, on the face it transforms into |
+| "Attach them to another creature" | `Choose(from: [Type(Creature), HostForAll(Slot("all"))], slot: "host")`: one that can have all of them |
+| "It blocks an attacking creature of your choice" | `Choose(from: [Type(Creature), AttackingSideOf(Target(0))], slot: "whom")`, then `Join(.., combat: Blocking(what: Slot("whom")))` |
 | "As this is turned face up, you may choose another creature. If you do, until this is turned face down, it becomes a copy of it" | `Replace(would: TurnFaceUp(), does: [First([Choose(from: [Type(Creature), Other], min: N(0), slot: "it"), Change([CopyOf(of: Slot("it"), until: While(Not(Is(This, [FaceDown]))))])])])` |
 | "[It] gains protection from the chosen player" (702.16k) | `Note(what: Linked("foe"), slot: "foe")`, then `Gain([Named(word: Protection, what: [BelongsTo(Slot("foe"))])])`: the ability is given with who that is |
 | "All damage already dealt to it is healed" | `Heal(Target(0))` |

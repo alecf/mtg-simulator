@@ -336,7 +336,7 @@ LINES: dict[str, list[str]] = {
                 ),
             ],
             f"(what: [In(Stack), Spell, {ARTIFACT}, {MINE}, Not(Among(TargetsOf(All([In(Stack), "
-            f"Not(Spell), SourceIs([{CREATURE}, NameOf(This), Other])]))))])",
+            f'Not(Spell), SourceIs([{CREATURE}, Named("Goblin Artisans"), Other])]))))])',
         )
     ],
     # ---- Auras and Equipment ----
