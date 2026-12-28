@@ -94,7 +94,11 @@ impl Game {
     /// [CR 107.3g, 118.6, 202.1a]
     pub(crate) fn is_paid_by_x(&self, card: ObjId) -> bool {
         let Some(cost) = self.chars(card).mana_cost.clone() else { return false };
-        let x = self.resolving.filter(|o| self.present(*o).is_some()).map_or(0, |o| self.x_of(o)).max(0) as usize;
+        let x = self
+            .resolving
+            .filter(|o| self.present(*o).is_some())
+            .map_or(0, |o| self.x_of(o))
+            .max(0) as usize;
         let spent: Vec<_> = self.spent_now().iter().map(|m| vec![m.clone()]).collect();
         every_way(vec![Cost::Mana(cost)]).iter().any(|way| {
             let (needs, others) = split_cost(way, 0);
