@@ -1,0 +1,10 @@
+// Takeno, Samurai General | 2f521088
+(name: "Takeno, Samurai General", mana_cost: "{5}{W}", supertypes: [Legendary], types: [Creature], subtypes: ["Human", "Samurai"], power: 3, toughness: 3, abilities: [Named(word: Bushido, n: N(2)), Static(what: [Type(Creature), Subtype("Samurai"), Other, ControlledBy(You)], does: [Boost(power: KeywordNumber(Bushido, Slot("it")), toughness: KeywordNumber(Bushido, Slot("it")))])])
+
+- for each point of bushido
+me: Takeno, Samurai General; Devoted Retainer; Hill Giant
+opp: Jade Avenger
+= Takeno, Samurai General 3/3
+= Devoted Retainer 2/2
+= Jade Avenger 2/2
+= Hill Giant 3/3

@@ -77,12 +77,14 @@ The general categories of abilities. [CR 113.3]
 | `Static(Static)` | A continuous effect on objects. [CR 604.2, 611.3] |
 | `Defines([Modify])` | A characteristic-defining ability: "[This]'s power is equal to". It works in every zone. [CR 604.3] |
 | `Enchant([Filter])` | "Enchant [what]", for an Aura. With several, all of them count. [CR 303.4, 702.5a, 702.5c] |
+| `EnchantAsCast([Filter])` | "You can't choose [something that isn't what] as this spell's target as you cast it", for an Aura. It matters neither as it resolves nor when its target is changed. [CR 303.4a, 601.2c] |
+| `LethalByPower([Filter])` | "Lethal damage dealt to [what] is determined by their power rather than their toughness": at least 1. [CR 120.4a, 510.1c, 704.5g] |
 | `PayInstead(exile?: true or false, what: [Filter], colored?: true or false, slot?: Slot or None)` | "For each generic mana in this spell's total cost, you may [tap one of these] rather than pay that mana." Applies once the total cost is known. [CR 702.51b, 702.126b, 702.66b]<br>`exile`: Exile them rather than tap them.<br>`colored`: For each colored mana one of that color as well.<br>`slot`: Those used are stored in this slot of the spell. [CR 702.51c] |
 | `AdditionalCost([Cost])` | "As an additional cost to cast this spell, ..." [CR 118.8, 202.4] |
 | `OptionalCost(name: Slot, cost: [Cost], repeat?: true or false)` | "You may pay [cost] as you cast this spell"; whether that was done is asked with `Condition::Paid(name)`. [CR 118.8b]<br>`repeat`: It may be paid any number of times. |
 | `Splice(onto: [Filter], cost: [Cost])` | "Splice onto [onto] [cost]": it may be revealed from the hand to add its text to a spell like this. It can't have modes. [CR 702.47a] |
 | `AllModes(name: Slot)` | "You may choose all modes of this spell instead of just the number specified." Whether that was done is asked with `Condition::Paid(name)`. [CR 702.42a] |
-| `AlternativeCost(cost: [Cost], name?: Slot or None, only_if?: Condition or None, transformed?: true or false)` | "[If only_if,] you may [cost] rather than pay this spell's mana cost." An empty cost is "without paying its mana cost". [CR 118.9]<br>`name`: Whether it was paid is asked with `Condition::Paid(name)`.<br>`transformed`: "You may cast this card converted": with its back face up, and only for this. [CR 702.162a, 712.8a] |
+| `AlternativeCost(cost: [Cost], name?: Slot or None, only_if?: Condition or None, transformed?: true or false, only_from?: [Filter])` | "[If only_if,] you may [cost] rather than pay this spell's mana cost." An empty cost is "without paying its mana cost". [CR 118.9]<br>`name`: Whether it was paid is asked with `Condition::Paid(name)`.<br>`transformed`: "You may cast this card converted": with its back face up, and only for this. [CR 702.162a, 712.8a]<br>`only_from`: "Spend only mana produced by [Treasures] to cast it this way." It needs a `name`. [CR 106.3, 106.6] |
 | `AnyTime(only_if: Condition, get: Designation)` | "Any time [only_if] and you don't have [this], you get it for the rest of the game." [CR 702.131b, 702.195a] |
 | `OnlyByType` | "You can't enter this dungeon unless you 'venture into [its type]'." |
 | `Given` | Only in the definition of a keyword: what the card says after it. |
@@ -96,12 +98,15 @@ The general categories of abilities. [CR 113.3]
 | `MayAsAttacks(cost: [Cost], only_if?: Condition or None, body?: Body)` | "You may [cost] as [this] attacks. When you do, [body]", such as "you may exert this creature as it attacks". [CR 508.1g, 603.11, 607.2h, 701.43d] |
 | `MayRevealAsDrawn(Body)` | "You may reveal this card from your hand as you draw it if it's the first card you've drawn this turn. When you reveal this card this way, [body]". [CR 121.9, 702.94a] |
 | `RevealsFirstDrawn(what?: [Filter], body?: Body, may?: true or false)` | "Reveal the first card you draw each turn. Whenever you reveal a [what] card this way, [body]". That card is `Triggering`. [CR 603.11, 607.2h]<br>`may`: "You may reveal the first card you draw each turn as you draw it." |
+| `RevealsDrawn(Ref)` | "[who] reveals each card they draw." [CR 121.9, 701.20a] |
 | `DrawsFromBottom` | "You draw cards from the bottom of your library rather than the top." [CR 121.1] |
 | `AfterRoll(cost: [Cost], reroll?: true or false, once?: true or false)` | "After you roll a die, you may [cost]. If you do, increase or decrease the result by 1", or reroll it, and others with it. [CR 706.2, 706.2a, 706.2b]<br>`once`: "Only once each turn". |
 | `BlockCost(what?: [Filter], whom?: [Filter], cost: [Cost], times?: Value, only_if?: Condition or None)` | "[what] can't block [whom] unless their controller pays [cost]." [CR 509.1c, 509.1d] |
 | `MoreBlocks(what: [Filter], n?: number or None, times?: Value)` | "[what] can block an additional [n] creatures", or any number of them if there is no `n`. [CR 509.1a]<br>`times`: "For each ...". |
 | `AttackAsThough(what: [Filter], lacks: Keyword, whom?: Ref or None)` | "[what] can attack as though they didn't have defender." [CR 609.4]<br>`whom`: "Can attack [these players]". |
 | `BlockAsThough(what?: [Filter], whom: [Filter], attackers?: true or false, keyword: Keyword, has: true or false, land?: [Filter])` | "[what] can block [whom] as though [they] had [keyword]". [CR 609.4]<br>`what`: Any, if it names none.<br>`attackers`: Whether that is about the attackers and not the blockers.<br>`has`: False for "didn't have".<br>`land`: Which landwalk it is about, if the keyword is `Landwalk` and it isn't any: "islandwalk" is `[Subtype("Island")]`. [CR 702.14a] |
+| `BlockTapped([Filter])` | "Tapped [creatures] can block as though they were untapped." [CR 509.1a, 609.4] |
+| `AssignsForAttackers` | "Rather than the attacking player, you assign the combat damage of each creature attacking you", divided among the creatures blocking it as you like. [CR 510.1c] |
 | `DamageAsThough(by?: [Filter], has: Keyword, to?: [Filter], only_if?: Condition or None)` | "Damage [by these sources] is dealt as though its source had [has]". [CR 609.4]<br>`to`: "To you": to anything, if there is nothing here. |
 | `TargetAsThough(what: [Filter], lacks: Keyword, by?: Ref)` | "[what] with [lacks] can be the targets of spells and abilities you control as though they didn't have [lacks]", hexproof or shroud. [CR 609.4, 702.11e]<br>`by`: Whose spells and abilities, if not only yours. |
 | `PlayersHave(who?: Ref, have: [Ability], only_if?: Condition or None)` | "[who] has [these abilities]", such as "you have hexproof". `This` in them is that player. [CR 702.11c, 702.16b, 702.18a] |
@@ -112,7 +117,7 @@ The general categories of abilities. [CR 113.3]
 | `KeepsCounters` | "Counters remain on [this] as it moves to any zone other than a player's hand or library." [CR 122.2] |
 | `CountsAs(text)` | "If this card is in a graveyard, effects from spells named [name] count it as a card named [name]." `Filter::Named` in the text of such a spell finds it. |
 | `StrongerFor(what?: [Filter], to: [PowerUse], by: Value)` | "[what] crews Vehicles as though its power were 2 greater." [CR 609.4, 702.122a] |
-| `AsThoughHaste(what?: [Filter], to: [HasteUse])` | "You may activate abilities of [what] as though those creatures had haste", and "[what] can attack as though it had haste". [CR 302.6, 609.4] |
+| `AsThoughHaste(what?: [Filter], to: [HasteUse], whom?: Ref or None)` | "You may activate abilities of [what] as though those creatures had haste", and "[what] can attack as though it had haste". [CR 302.6, 609.4]<br>`whom`: "Can attack your opponents and planeswalkers they control": only these, as in `AttackAsThough`. |
 | `AlsoUntaps([Filter])` | "Untap [what] during each other player's untap step." [CR 502.3] |
 | `ReturnsAsUntaps([Filter])` | "During your untap step, as you untap your permanents, return [what] to its owner's hand", whether or not it can untap. [CR 502.3] |
 | `AlsoDraws(in_step_of: Ref)` | "You draw a card during each [opponent]'s draw step": as that player does, without a trigger. [CR 504.1] |
@@ -126,11 +131,14 @@ The general categories of abilities. [CR 113.3]
 | `MoreActivations(what: [Filter], word: Keyword, n?: number)` | "Creatures you control can boast twice during each of your turns rather than once": you can activate abilities of `what` with this word [n] more times each turn. [CR 602.5b] |
 | `MoreCopies` | "If you would copy a spell one or more times, instead copy it that many times plus an additional time. You may choose new targets for the additional copy." [CR 707.10, 614.1a] |
 | `MayPayToActivate(of: Affected, cost: [Cost], only_if?: Condition or None)` | "You may pay [cost] rather than pay the equip cost of [an ability you activate]". What else belongs to cycling, that the card is discarded, stays. "The first equip ability you activate each turn" is asked in `only_if`. [CR 118.9, 602.2b] |
+| `ManaBurns(Ref)` | "A player losing unspent mana causes that player to lose that much life." Said by several permanents, it is the same rule. [CR 106.4, 500.5] |
 | `KeepsMana(who: Ref, kinds?: [ManaType], becomes?: ManaType or None)` | "You don't lose unspent [green] mana as steps and phases end", or with `becomes`, "if you would lose unspent mana, that mana becomes colorless instead". [CR 106.4, 500.5]<br>`kinds`: Any, if it names none. |
 | `MayPayFor(who: Ref, what?: [Filter], from?: [Zone], cost: [Cost], once?: true or false, any_turn?: true or false, name?: Slot or None)` | "[who] may pay [cost] rather than pay the mana cost for [what] spells they cast [from there]". Without paying is `[]`. `This` in the cost is the spell. [CR 118.9]<br>`once`: "Once during each of your turns, you may", used up by a spell cast for this cost.<br>`any_turn`: Together with `once`: "once each turn", whoever's it is.<br>`name`: What paying it is called: "if you cast a spell this way, you may cast it as though it had flash" is `AsThoughFlash` of `Spells(paid: ..)`. |
 | `LoyaltyAsInstant([Filter])` | "You may activate loyalty abilities of [what] on any player's turn any time you could cast an instant", still only once each turn. [CR 606.3] |
 | `MoreVotes(may?: true or false)` | "While voting, you get an additional vote", or "you may vote an additional time". [CR 701.38d] |
 | `AnyMana(of?: Affected or None, colors_only?: true or false, spent?: [ManaType], like?: [ManaType], others_colorless?: true or false)` | "You may spend mana as though it were mana of any color to [of]", or of any type unless `colors_only`. For anything if `of` is absent. [CR 609.4b]<br>`spent`: "You may spend white mana as though": only mana of these types.<br>`like`: "As though it were red mana": of these types.<br>`others_colorless`: "You may spend other mana only as though it were colorless mana." |
+| `CommanderTax([Cost])` | "Rather than pay {2} for each previous time you've cast this spell from the command zone this game, pay [cost] that many times." [CR 903.8] |
+| `MayPayEcho(of: [Filter], cost: [Cost])` | "You may pay [cost] rather than pay the echo cost for [of]." [CR 702.30a] |
 | `LifeFor([Color])` | "For each {B} in a cost, you may pay 2 life rather than pay that mana." [CR 118.9] |
 | `MayPlayFrom(from: Zone, or_from?: Zone or None, what: [Filter], who?: Ref, whose?: Ref, word?: Keyword or None, any_mana?: true or false, colors_only?: true or false, once?: true or false, any_turn?: true or false, paying?: [Cost] or None, plus?: [Cost], gains?: [Modify])` | "You may play lands from your graveyard", "You may cast creature spells from the top of your library": cards like this from this zone of yours. From a library, that is only the top card. [CR 601.3]<br>`or_from`: "From outside the game or from your graveyard": also from there.<br>`who`: "Each player may play lands and cast spells from among those cards": each of these, who is `You` in `what`. [CR 601.3]<br>`whose`: "From any graveyard": whose cards. Theirs can be cast for their usual costs only, not for what they say themselves of being cast from there. [CR 601.3]<br>`word`: "Using their [sneak] abilities": only for the alternative costs of this keyword.<br>`any_mana`: "And mana of any type can be spent to cast those spells." [CR 609.4b]<br>`colors_only`: Together with `any_mana`: "as though it were mana of any color".<br>`once`: "Once during each of your turns".<br>`any_turn`: "Once each turn", with `once`.<br>`paying`: "If you cast a spell this way, pay [cost] rather than pay its mana cost". `This` in it is the spell. Lands are played as always. [CR 118.9]<br>`plus`: "You may cast spells ... by [cost] in addition to paying their other costs". Lands can't be played like this. [CR 118.8]<br>`gains`: "If you do, it gains [...]": the land, or the spell and the permanent it becomes. It lasts whatever happens to this. [CR 400.7b, 400.7i, 611.3d] |
 | `AsThoughOwn(Zone)` | "You may play lands and cast spells from other players' [graveyards] as though those cards were in your [graveyard]": they still need something that says so there. [CR 609.4a] |
@@ -139,7 +147,7 @@ The general categories of abilities. [CR 113.3]
 | `AsCast(of: Affected, gain: [Modify])` | "Elemental spells you cast from your hand gain [evoke {4}] as you cast them." They keep it whatever happens to this. [CR 610.5, 601.2a] |
 | `MayPlay(MayPlay)` | "You may play [these cards]", which something has exiled. [CR 601.3] |
 | `ControlPlayers(who: Ref, searching?: true or false, only_if?: Condition or None)` | "You control [who]", as long as something is so, or only "while they're searching their libraries". [CR 724.2] |
-| `ChoosesCombat(attacks?: true or false, blocks?: true or false)` | "You choose which creatures attack", "you choose which creatures block this turn and how those creatures block": for each player. They still pay for it themselves. [CR 508.1, 509.1] |
+| `ChoosesCombat(who?: Ref, attacks?: true or false, blocks?: true or false)` | "You choose which creatures attack", "you choose which creatures block this turn and how those creatures block": for each player. They still pay for it themselves. [CR 508.1, 509.1]<br>`who`: "The attacking player chooses". |
 | `XOnly(ManaType)` | "Spend only [black] mana on X", for this spell or the abilities of this. [CR 107.3a, 601.2h] |
 | `OnlyManaFrom([Filter])` | "Spend only mana produced by [creatures] to cast this spell": what produced it is like this, or was when it was last there. [CR 106.3, 601.2h] |
 | `CastWithoutMana` | "You can't spend mana to cast this spell." What pays for mana without being mana, such as convoke, still does. [CR 118.14, 601.2h] |
@@ -233,6 +241,7 @@ A set of objects and players. An object found earlier is meant whatever it has b
 | `Each([Ref])` | All of these together, each once. |
 | `Those(Ref, [Filter])` | Those of them that are like this, wherever they are. |
 | `Triggering` | The object the trigger event was about, as it was then. |
+| `Latest(when: When, during?: During, to?: Party)` | What this happened to last: "the last red instant or sorcery spell that dealt damage to you this turn". [CR 608.2i] |
 | `Now(Ref)` | What these are now, if they have changed zones since. "Return that card" is about `Now(Triggering)`. [CR 400.7e, 603.6e] |
 | `Host(Ref)` | What these are attached to: "enchanted creature" is `Host(This)`. For an Aura that has left, what it was attached to. [CR 303.4b] |
 | `ChosenBy(Slot, Ref)` | What `Effect::Note` has kept as chosen by these players, in this ability or, if it was linked, in one linked to it: "cards they exiled with this". [CR 607.2a] |
@@ -258,7 +267,7 @@ A set of objects and players. An object found earlier is meant whatever it has b
 | `Linked(Slot)` | What the source's other ability put aside. [CR 607.2a, 607.2c, 607.2k] |
 | `Slot(Slot)` |  |
 
-See [Filter](#filter), [Value](#value), [Zone](#zone).
+See [During](#during), [Filter](#filter), [Party](#party), [Value](#value), [When](#when), [Zone](#zone).
 
 ## Static
 
@@ -292,6 +301,7 @@ One thing that a continuous effect does. Each kind has its place in the layers, 
 | `CardTypes(types: [CardType], keep?: true or false)` | Its card types are these, or it has them in addition if `keep`. "It's still a land" and "becomes an artifact creature" are `keep`. [CR 205.1a, 205.1b] |
 | `LoseCardTypes([CardType])` |  |
 | `Subtypes(types: [Subtype], keep?: true or false)` | These replace the subtypes from the same set, or are added if `keep`. A land that gets a basic land type loses its own abilities. [CR 205.1a, 305.7] |
+| `ChosenName(Slot)` | Its name is the chosen one. Nothing if none was chosen. [CR 607.2d, 607.5a, 612.8] |
 | `ChosenType(slot: Slot, keep?: true or false)` | Its subtypes are the chosen one, or it has that in addition if `keep`. Nothing if none was chosen. [CR 607.2d, 607.5a] |
 | `CommanderColor` | "If [this] is your commander, choose a color before the game begins. [This] is the chosen color." It stays that wherever it goes. [CR 607.2p, 903.4b] |
 | `CreatureTypesOf(Ref)` | "It has the creature types of [this]", instead of those it had. [CR 205.1a] |
@@ -307,8 +317,10 @@ One thing that a continuous effect does. Each kind has its place in the layers, 
 | `GainActivated(Ref)` | "Gains all activated abilities of [these]", those they have when the effect begins. If they are linked, those it gains are too. [CR 607.5] |
 | `GainActivatedOnce(Ref)` | The same, and "you may activate each of those abilities only once each turn". [CR 602.5b] |
 | `GainTriggered(Ref)` | "Has all triggered abilities of [those]". [CR 603.1, 607.5] |
+| `GainNonmana(Ref)` | "Has all activated abilities of [those] except mana abilities". [CR 605.1a, 607.5] |
 | `GainLoyalty(Ref)` | "Has all loyalty abilities of [those]". [CR 606.1] |
 | `LoseAbilities` |  |
+| `LoseButMana` | "Loses all abilities except mana abilities". [CR 605.1a, 605.1b] |
 | `LoseThis` | "Loses this ability": the one that says so. |
 | `LoseAbility(AbilityId)` | The same, once it is known which one that is. |
 | `LoseThese([Ability])` | "Loses islandwalk", which isn't every landwalk: all instances of abilities that are exactly like one of these. [CR 113.10b, 702.14a] |
@@ -396,7 +408,12 @@ A quality an object or player may have. A list means all of them.  Objects are l
 | `Printed([Filter])` | The card itself is like this, whatever effects say and even if it is face down. [CR 708.12] |
 | `Copiable([Filter])` | It is like this with only copy effects, "ignoring any type-changing effects". [CR 613.2c, 702.44a] |
 | `Attacking` |  |
-| `AttackingAlone` | "Attacking alone": the only attacking creature. [CR 506.5] |
+| `AttackingAlone` | "Attacking alone": the only attacking creature. Of what has left the battlefield, as it last was. [CR 506.5, 608.2h] |
+| `BlockingAlone` | The same for blocking. |
+| `SinceUpkeep(attacked?: true or false, blocked?: true or false, was_blocked?: true or false)` | "[It] attacked or blocked since your last upkeep": any of these that say so. What was put onto the battlefield attacking or blocking hasn't. Asked in your upkeep. [CR 508.4, 509.4] |
+| `AttackedLastCombat(Ref)` | Of a player: one of these creatures attacked them, and not a planeswalker of theirs, "during your last combat", which is the combat phase of yours before this one. [CR 506.1, 608.2i] |
+| `Nameless` | It has no name. [CR 201.2a] |
+| `CanBecome(Designation)` | Nothing says that it can't become this: "can't become suspected". [CR 101.2] |
 | `PaidFor(Slot)` | This optional cost was paid for it: `PaidFor("Kicker")` is a kicked spell, whichever its kicker costs are, or the permanent that it became. [CR 702.33c, 702.33d] |
 | `ChoseNumber(Slot, Cmp, Value)` | A player who secretly chose a number like this. See `Effect::ChooseNumber`. |
 | `ChoseWord(Slot, text)` | A player who secretly chose this word. See `Effect::ChooseWord`. |
@@ -404,6 +421,7 @@ A quality an object or player may have. A list means all of them.  Objects are l
 | `EnteredNow` | "That entered this turn". |
 | `Happened(when: When, during?: During, to?: Party)` | "That [was dealt damage] this turn", "who [lost life] this turn". See `Value::HowOften`. [CR 608.2i]<br>`to`: Which part this had in it. |
 | `ChosenToAttack` | A player has just chosen to attack with it, and pays what that costs. [CR 508.1g] |
+| `ChosenToBlock` | The same for blocking. [CR 509.1d] |
 | `SummoningSick` | It can't attack because its controller hasn't controlled it since their turn began. [CR 302.6] |
 | `NewlyControlled` | Its controller hasn't controlled it continuously since their most recent turn began, whether or not it has haste. |
 | `HasManaAbility` | "With a mana ability". [CR 605.1] |
@@ -416,6 +434,7 @@ A quality an object or player may have. A list means all of them.  Objects are l
 | `BlockingWhat(Ref)` | Blocking one of these. |
 | `BlockedByWhat(Ref)` | "Blocked by [these]". [CR 509.1g] |
 | `Attacked` | It was declared as an attacker this turn. |
+| `CouldAttack` | It could have been declared as an attacker at some time this turn. [CR 508.1a, 508.1c] |
 | `BeganTurnUntapped` | "It started the turn untapped." |
 | `AttackedWhom(Ref)` | The same, as attacking one of these, whatever it attacks now. [CR 508.6, 508.7a] |
 | `ExiledBy(Ref)` | A card in exile that one of these players exiled: they controlled the spell or ability that did it. [CR 109.5, 406.2] |
@@ -448,6 +467,7 @@ A quality an object or player may have. A list means all of them.  Objects are l
 | `CouldEnchant(Ref)` | An Aura that could enchant one of these, wherever it is: "an Aura card that could enchant that creature". [CR 303.4f] |
 | `TougherThanStrong` | "With toughness greater than its power". |
 | `InSector(Slot)` | It is in the sector chosen as this. [CR 702.158d, 702.158e] |
+| `OfWord(Keyword)` | An ability on the stack that is one of this keyword: "a modular triggered ability". [CR 702.1a] |
 | `Historic` | It is legendary, an artifact, or a Saga. [CR 700.6] |
 | `Modified` | It has counters, is equipped, or is enchanted by an Aura of its controller's. [CR 700.9] |
 | `ActivatedNow` | "That was activated this turn". [CR 700.10] |
@@ -536,6 +556,8 @@ One component of a cost. [CR 118.1]
 | `AddMana([ManaType])` | "Add {R}" as a cost. |
 | `ChooseOpponent(Slot)` | "Choose an opponent". [CR 702.174a] |
 | `Repeat(Value, [Cost])` | "[cost] for each ...": all of it that many times. [CR 702.24a] |
+| `Do(does: Effects, needs?: [Filter], uses_up?: true or false)` | "Flip a coin", "gain control of a land you don't control", "roll a d8": what the player who pays does, who is `You` in it. It can be paid while there is something like `needs`, or with `uses_up`, something else for each such part. What it stores as numbers is known to what is paid for. [CR 118.1, 118.3] |
+| `Echo([Cost])` | Only in `keywords.ron`: an echo cost, which `Ability::MayPayEcho` can offer another one for. [CR 702.30a] |
 
 See [Cmp](#cmp), [Filter](#filter), [ManaType](#manatype), [Pick](#pick), [Ref](#ref), [Value](#value).
 
@@ -598,6 +620,7 @@ One of `Monstrous`, `Suspected`, `Harnessed`, `Renowned`, `Embalmed`, `Saddled`,
 | `times?: Value` |  |
 | `only_if?: Condition or None` |  |
 | `in_command_zone?: true or false` | "As long as this is in the command zone or on the battlefield". [CR 113.6b] |
+| `on_stack?: true or false` | "As long as this is on the stack", and nowhere else. [CR 113.6b] |
 
 See [Adjust](#adjust), [Affected](#affected), [Condition](#condition), [Value](#value).
 
@@ -616,6 +639,10 @@ What can't happen.
 | `LoseGame(Ref)` |  |
 | `LoseForLife(Ref)` | "[who] don't lose the game for having 0 or less life." [CR 104.3b] |
 | `WinGame(Ref)` |  |
+| `Take(Ref, Title)` | "[who] can't become the monarch." [CR 101.2, 725.1] |
+| `Become([Filter], Designation)` | "[what] can't become suspected." [CR 701.60a] |
+| `VentureMoreThan(who: Ref, each_turn: number)` | "[who] can't venture into the dungeon more than once each turn." [CR 701.49] |
+| `GainControl(who: Ref, what: [Filter])` | "[who] can't gain control of [what]." Whoever has it already keeps it. [CR 101.2] |
 | `BeCountered([Filter])` | Spells or abilities like this can't be countered. |
 | `BeCounteredBy(what: [Filter], by: [Filter])` | "[what] can't be countered by [blue or black spells]". |
 | `BeCopied([Filter])` | "This spell can't be copied." [CR 101.2, 113.6g] |
@@ -663,7 +690,7 @@ What can't happen.
 | `BeBlockedByFewerThanAll([Filter])` | "[what] can't be blocked unless all creatures defending player controls block it." |
 | `BeBlockedByFewerThan(n: number, what: [Filter])` | "[what] can't be blocked except by [n] or more creatures." |
 
-See [Act](#act), [Affected](#affected), [Caused](#caused), [Condition](#condition), [Filter](#filter), [Keyword](#keyword), [Ref](#ref), [When](#when), [Zone](#zone).
+See [Act](#act), [Affected](#affected), [Caused](#caused), [Condition](#condition), [Designation](#designation), [Filter](#filter), [Keyword](#keyword), [Ref](#ref), [Title](#title), [When](#when), [Zone](#zone).
 
 ## Zone
 
@@ -759,6 +786,13 @@ A number computed from the game. [CR 608.2h]
 | `StartingLife` | "Your starting life total". [CR 103.4] |
 | `CommanderColors` | "The number of colors in your commander's color identity". What refers to it can't be paid without one. [CR 903.4f] |
 | `CommanderCasts` | "The number of times you've cast your commander from the command zone this game". |
+| `CommanderCastsOf(Ref)` | The same for these players: "each time they've cast a commander from the command zone". |
+| `PlayersLost` | "Each player who has lost the game", however and whenever that was. [CR 104.3] |
+| `KeywordNumber(Keyword, Ref)` | "For each point of bushido it has": the numbers of all these abilities, together. [CR 702.45b] |
+| `TimesPaidFor(Slot, Ref)` | How many times an optional cost was paid for another spell: "the number of times that spell was kicked". A multikicker cost counts each time. [CR 702.33c] |
+| `WordsNoted(Slot, Ref)` | How many words were noted for it under this name with `LinkAlso`: "for each creature type noted for [that permanent]". [CR 607.2d] |
+| `ModesOf(Ref)` | How many modes were chosen for a spell, and the same one each time that it was chosen. [CR 700.2, 700.2d] |
+| `TimesActivated` | How many times this ability has been activated this turn, this time too. Mana abilities count as well. [CR 602.5b, 605.3] |
 | `TimesLed(Ref)` | The same for this commander only, whatever it is now. [CR 903.8] |
 | `StationPower(Ref)` | Their total power, or toughness for those that station with it. [CR 702.184a, 702.184c] |
 | `Devotion(to?: [Color], chosen?: Slot or None, who?: Ref)` | Their devotion to these colors, or to the color chosen as `chosen`. [CR 700.5] |
@@ -771,7 +805,10 @@ A number computed from the game. [CR 608.2h]
 | `ColorsAmong(Ref)` | How many different colors there are among them. |
 | `TypesAmong(Ref)` | How many different card types there are among them. |
 | `PermanentTypesAmong(Ref)` | The same for permanent types. [CR 110.4] |
-| `SpentFrom(of: Ref, from: [Filter])` | How much of the mana spent on [of] came from sources like this: "for each mana from a Treasure spent to cast it". [CR 106.3] |
+| `SpentFrom(of: Ref, from?: [Filter], snow?: true or false, colors_of?: Ref or None)` | How much of the mana spent on [of] came from sources like this: "for each mana from a Treasure spent to cast it". [CR 106.3]<br>`snow`: "Of {S}": only mana from snow sources. [CR 107.4h]<br>`colors_of`: "Of any of that spell's colors". |
+| `PaidOn(Ref, Payment)` | "That much life", "if one or more permanents were sacrificed to activate it": how much of this went into casting or activating it. [CR 602.2b] |
+| `TriggeringMana([ManaType])` | "For each {B} or {R} spent this way", in an ability that triggers on that, or how much mana of these types that land produced. |
+| `ActivationSymbols([Color])` | "For each black mana symbol in their activation costs": only as `times` of a `CostChange` for abilities. [CR 107.4] |
 | `BasicLandTypes(Ref)` | "Domain", "the number of basic land types among lands you control". [CR 305.6] |
 | `CreatureTypesAmong(Ref)` | "The number of creature types among [them]". [CR 205.3m] |
 | `PlaneswalkerTypesAmong(Ref)` | "The number of planeswalker types among [them]". [CR 205.3j] |
@@ -807,13 +844,15 @@ A number computed from the game. [CR 608.2h]
 | `SoFar(Ref, SoFar)` | How often [who] have done something in this whole game. |
 | `MostOfOneName(Ref)` | The greatest number of these that have the same name as one another. [CR 201.2a] |
 | `TriggeringAmount` | The amount of the trigger event: damage dealt, life gained. |
+| `TriggeringMost` | The greatest of these amounts, if there are several at once: "if any of those results was 10 or higher". |
 | `LifeOtherwise` | In a replacement effect about losing life: what that player's life total would be after everything else that happens at the same time. [CR 120.4d] |
 | `AttackedWith(Ref)` | How many creatures they attacked with this turn. [CR 608.2i] |
 | `Activations(who?: Ref, what?: [Filter])` | How many activated abilities of [what] [who] have activated this turn, mana abilities among them. "The first activated ability of an artifact you activate each turn" is `Compare(Activations(..), Eq, N(0))`. [CR 602.2, 605.3] |
 | `HowOften(when: When, during?: During)` | How many times something has happened: "the number of [creatures that died] this turn", as they were then and wherever they are now. Whatever a triggered ability can wait for can be asked, except for what counts by itself (`first`, `exactly`) and for steps. [CR 608.2i] |
 | `HowMany(when: When, during?: During)` | How many different ones have done it, each counted once: "three or more sources you controlled dealt damage this turn". [CR 608.2i] |
 | `NumberOf(Slot, Ref)` | The number that this player chose secretly. See `Effect::ChooseNumber`. |
-| `HowMuch(when: When, during?: During, of_one?: true or false)` | The same, but all the amounts together: "the amount of [life you gained] this turn". [CR 608.2i]<br>`of_one`: Only those of the one with the most: "a source you controlled dealt 5 or more damage this turn". |
+| `HowMuch(when: When, during?: During, of_one?: true or false, to_one?: true or false)` | The same, but all the amounts together: "the amount of [life you gained] this turn". [CR 608.2i]<br>`of_one`: Only those of the one with the most: "a source you controlled dealt 5 or more damage this turn".<br>`to_one`: Only what one of them did to one other: "the greatest amount of damage dealt by a source to a permanent or player". |
+| `TotalOf(stat: Stat, when: When, during?: During)` | A number of what it happened to, as it was then, all together: "the total power of [creatures that died] this turn". [CR 608.2i] |
 | `Divided` | This recipient's share of the amount divided on announcement. [CR 601.2d] |
 | `Sum([Value])` |  |
 | `Max([Value])` | The greatest of these: "minus N, but not less than 0" is `Max([.., N(0)])`. |
@@ -822,7 +861,7 @@ A number computed from the game. [CR 608.2h]
 | `Times(number, Value)` |  |
 | `Product([Value])` |  |
 
-See [Color](#color), [Condition](#condition), [During](#during), [Filter](#filter), [ManaType](#manatype), [Ref](#ref), [Rolls](#rolls), [SoFar](#sofar), [Stat](#stat), [StickerKind](#stickerkind), [Total](#total), [When](#when), [Zone](#zone).
+See [Color](#color), [Condition](#condition), [During](#during), [Filter](#filter), [Keyword](#keyword), [ManaType](#manatype), [Payment](#payment), [Ref](#ref), [Rolls](#rolls), [SoFar](#sofar), [Stat](#stat), [StickerKind](#stickerkind), [Total](#total), [When](#when), [Zone](#zone).
 
 ## Keyword
 
@@ -1094,20 +1133,21 @@ A trigger event. Filters are matched with the ability's controller as "you". Wha
 | `Unblocked(what: [Filter])` | "Whenever [what] attacks and isn't blocked". [CR 508.3f, 509.3g] |
 | `Targeted(what: [Filter], by?: [Filter])` | "Whenever [what] becomes the target of [by]". [CR 601.2c] |
 | `LosesControl(who: Ref, what: [Filter])` | "When [who] loses control of [what]", also because it leaves the battlefield. The player this is about is the one who lost it. [CR 603.10d] |
-| `TurnedFaceUp(what: [Filter], by?: Ref or None)` | "Whenever [what] is turned face up". [CR 708.8]<br>`by`: "You turned it face up": who did, by a special action or an effect of theirs. |
+| `GainsControl(who: Ref, what: [Filter])` | "When [who] gains control of [what] from another player". The player this is about is the one who has it now. [CR 603.2] |
+| `TurnedFaceUp(what: [Filter], by?: Ref or None)` | "Whenever [what] is turned face up", or "whenever [who] turns [what] face up", as a special action or with an effect of theirs. The latter not of the past. [CR 708.8]<br>`by`: "You turned it face up": who did, by a special action or an effect of theirs. |
 | `Mutates(what: [Filter])` | "Whenever [what] mutates". [CR 702.140d] |
 | `Transforms(what: [Filter])` | "Whenever [what] transforms", or "transforms into [what]": what it is afterwards. [CR 701.27f] |
 | `TappedForMana(what: [Filter], kind?: ManaType or None, chosen?: Slot or None)` | "Whenever [what] is tapped for mana". [CR 106.12a]<br>`kind`: "For {U}", if it says so.<br>`chosen`: "For mana of the chosen color". |
-| `AddsMana(who?: Ref, what?: [Filter], kind?: ManaType or None, chosen?: Slot or None)` | "Whenever a spell or ability of [what] causes [who] to add mana", whether or not anything was tapped for it. [CR 605.1b]<br>`kind`: "One or more {U}", if it says so.<br>`chosen`: "Of the chosen color". |
+| `AddsMana(who?: Ref, what?: [Filter], kind?: ManaType or None, chosen?: Slot or None, ability?: true or false)` | "Whenever a spell or ability of [what] causes [who] to add mana", whether or not anything was tapped for it. [CR 605.1b]<br>`kind`: "One or more {U}", if it says so.<br>`chosen`: "Of the chosen color".<br>`ability`: "Whenever a mana ability of [what] resolves", and not another spell or ability. |
 | `Damage(source: [Filter], to?: [Filter], combat_only?: true or false, combat?: true or false or None)` | "Whenever [source] deals [combat] damage to [to]", or to anything if it is empty. The amount is `Value::TriggeringAmount`. [CR 120.9]<br>`combat`: "Noncombat damage" if it is false. |
 | `Excess(what: [Filter], combat?: true or false or None)` | "Whenever [what] is dealt excess [combat] damage". The amount is the excess. [CR 120.10] |
 | `Prevented(to: [Filter])` | "Whenever damage that would be dealt to [to] is prevented". [CR 615.13] |
-| `GainsLife(who: Ref)` |  |
+| `GainsLife(who: Ref, by?: [Filter] or None)` | `by`: "Whenever [a white instant spell] causes [who] to gain life", with its costs or its instructions. Not of the past. |
 | `LosesLife(who: Ref, paid?: true or false)` | `paid`: "Whenever [who] pays life". [CR 119.4] |
-| `Draws(who: Ref, but_first?: true or false, only_first?: true or false)` | `but_first`: "Except the first one they draw in each of their draw steps". Not of the past.<br>`only_first`: "The first card they draw during each of their draw steps". Not of the past. |
+| `Draws(who: Ref, what?: [Filter], but_first?: true or false, only_first?: true or false)` | `what`: "Draws [a card with the chosen name]". Not of the past, and not with the other two.<br>`but_first`: "Except the first one they draw in each of their draw steps". Not of the past.<br>`only_first`: "The first card they draw during each of their draw steps". Not of the past. |
 | `Searches(who: Ref)` | "Whenever [who] searches their library". |
 | `Flips(who: Ref, won?: true or false or None)` | "Whenever [who] flips a coin", or wins or loses a flip. [CR 705.2] |
-| `Rolls(who: Ref, result?: number or None)` | "Whenever [who] rolls a die", or with `together`, one or more dice; or whenever the result is this. The result is `TriggeringAmount`, all together if there are several. [CR 706.2] |
+| `Rolls(who: Ref, result?: number or None, highest?: true or false)` | "Whenever [who] rolls a die", or with `together`, one or more dice; or whenever the result is this. The result is `TriggeringAmount`, all together if there are several. [CR 706.2]<br>`highest`: "A die's highest natural result": what the die shows, whatever is added to it. [CR 706.2] |
 | `RollsPlanarDie(who: Ref, face?: PlanarFace or None)` | "Whenever [who] rolls [face] on the planar die". [CR 901.8] |
 | `Expends(who: Ref, n: number)` | "Whenever [who] expends [n]". [CR 700.14] |
 | `PutsSticker(who: Ref, kind?: StickerKind or None, on?: [Filter])` | "Whenever [who] puts a sticker on [that]", of this kind if it says so. [CR 123.3] |
@@ -1131,11 +1171,13 @@ A trigger event. Filters are matched with the ability's controller as "you". Wha
 | `BecomesLevel(what: [Filter], n: number)` | "When [what] becomes level N". [CR 717.2a] |
 | `CountersRemoved(kind?: CounterKind or None, what: [Filter], each?: true or false, by?: Ref or None)` | "Whenever one or more [kind] counters are removed from [what]", also by damage and to pay costs. The amount is how many. [CR 120.3c, 606.4]<br>`each`: "Whenever a counter is removed": once for each of them. [CR 603.2c]<br>`by`: Who removes them, if that matters. |
 | `LastCounterRemoved(kind: CounterKind, what: [Filter], by?: Ref or None)` | "When [by] removes the last [kind] counter from [what]". |
+| `UpkeepPaid(what: [Filter], paid: true or false)` | "Whenever [this]'s cumulative upkeep is paid", or isn't. `TriggeringMana` counts what mana was spent. [CR 702.24a] |
 | `Does(act: Act, who?: Ref, what?: [Filter], to?: [Filter], first?: true or false)` | "Whenever [who] [does a keyword action]", or "whenever [what] explores". The amount is the number. (CR 701)<br>`to`: What it was done to, or, for championing, by.<br>`first`: "For the first time each turn", of crewing and saddling. |
 | `Activates(who?: Ref, what?: [Filter], word?: Keyword or None, loyalty?: true or false, mana?: true or false)` | "Whenever [who] activates a [boast] ability", or "whenever [what] boasts". The object is its source, the other party the ability on the stack, so that it can be copied. Without a `word`, "an ability that isn't a mana ability". [CR 602.1c, 602.2b, 702.142b]<br>`loyalty`: "A loyalty ability". [CR 606.1]<br>`mana`: "An ability", so mana abilities too. Only permanents can wait for those. [CR 602.2, 605.3] |
 | `PlaysLand(who?: Ref, what?: [Filter], from?: [Zone])` | "Whenever [who] plays [a land that is what]". Together with `Casts` that is "plays a card". [CR 305.1, 601.1a]<br>`from`: From one of these zones, or from any if it is left out. |
 | `PlaysThisWay(who?: Ref)` | "When you do", after "you may play [these cards]" of a `MayPlayFrom` of this source: that player, or whoever its `who` is, plays a card because of it. [CR 603.12a] |
 | `State(Condition)` | A state trigger. [CR 603.8, 704.1a] |
+| `StateOf([Filter])` | "Whenever [a creature] has [four or more fuse counters on it]": for each of them by itself, which is `Triggering`. [CR 603.8] |
 | `Triggers(When)` | "Whenever [event] causes a triggered ability to trigger". [CR 603.3b] |
 | `TriggersOwn(When)` | "Whenever a creature [entering] causes a triggered ability of that creature to trigger". `Triggering` is that ability. [CR 603.3b] |
 
@@ -1160,7 +1202,7 @@ The spells or abilities that something is about. The player casting or activatin
 | `This` | "This spell". [CR 113.6d] |
 | `Spells(cast_by?: Ref or None, what?: [Filter], from?: [Zone], paid?: Slot or None)` | "[what] spells [cast_by] casts", or anybody. Targets are asked about with `Filter::Targets`.<br>`from`: "Cast from graveyards or from exile": from any zone if it doesn't say.<br>`paid`: "Flashback costs", "blitz costs": spells for which the cost with this name is paid. |
 | `Next(like?: [Filter])` | The spell that `Effect::NextSpell` is about: any that it could be, until one has been cast. [CR 611.2f]<br>`like`: The effect's own `what`, filled in when it begins. |
-| `Abilities(activated_by?: Ref or None, of?: [Filter], mana?: true or false, only_mana?: true or false, loyalty?: true or false, word?: Keyword or None, targets?: [Filter], first?: true or false)` | "Activated abilities of [of] that [activated_by] activates", of anything if `of` is empty.<br>`mana`: False if it says "unless they're mana abilities".<br>`only_mana`: "Mana abilities of [of]": no others.<br>`loyalty`: Only loyalty abilities.<br>`word`: "Cycling abilities", "equip costs". [CR 702.29f]<br>`targets`: "That target [this]": one of its targets is like this. Only for what they cost.<br>`first`: "The first activated ability you activate each turn that targets [this]". |
+| `Abilities(activated_by?: Ref or None, of?: [Filter], mana?: true or false, only_mana?: true or false, loyalty?: true or false, but_loyalty?: true or false, word?: Keyword or None, targets?: [Filter], first?: true or false)` | "Activated abilities of [of] that [activated_by] activates", of anything if `of` is empty.<br>`mana`: False if it says "unless they're mana abilities".<br>`only_mana`: "Mana abilities of [of]": no others.<br>`loyalty`: Only loyalty abilities.<br>`but_loyalty`: Not loyalty abilities: "unless they're loyalty abilities".<br>`word`: "Cycling abilities", "equip costs". [CR 702.29f]<br>`targets`: "That target [this]": one of its targets is like this. Only for what they cost.<br>`first`: "The first activated ability you activate each turn that targets [this]". |
 | `OwnGiven` | "Those abilities": the activated ones that this has given itself, or that the effect has given that gave it this rule too. [CR 613.1f] |
 | `Special(of: SpecialCost, by?: Ref or None, what?: [Filter])` | "Unlock costs you pay", "plotting cards from your hand". Only for what they cost. [CR 116.2k, 116.2m, 118.7] |
 
@@ -1255,8 +1297,9 @@ See [Affected](#affected), [Condition](#condition), [Cost](#cost).
 | `opponent?: Slot or None` | "An opponent", chosen as it is activated, and referred to as this slot. |
 | `costs?: [CostChange]` | "This ability costs {1} less to activate for each [thing]", in whatever zone it works. They can ask about its targets. [CR 601.2f, 602.2b] |
 | `only_mana?: Slot or None` | "Spend only mana of the chosen color to activate this ability": the color with this name. Without one it can't be paid for. [CR 602.1b, 607.2d] |
+| `instead?: [Filter]` | "For each mana in this ability's activation cost, you may tap [one of these] rather than pay that mana." [CR 118.9] |
 
-See [Body](#body), [Condition](#condition), [Cost](#cost), [CostChange](#costchange), [Value](#value), [Zone](#zone).
+See [Body](#body), [Condition](#condition), [Cost](#cost), [CostChange](#costchange), [Filter](#filter), [Value](#value), [Zone](#zone).
 
 ## Triggered
 
@@ -1331,7 +1374,7 @@ One instruction of a spell or ability. `who` is a set of players, `what` a set o
 | `Subgame(winners: Slot)` | "Players play a Magic subgame, using their libraries as their decks." Who wins it is put in the slot. [CR 730.1] |
 | `EndTurn` | "End the turn", or "end the combat phase". [CR 725.1, 725.2] |
 | `EndCombatPhase` |  |
-| `ControlNextTurn(who: Ref, extra?: true or false)` | "You control [who] during that player's next turn." [CR 724.1]<br>`extra`: "After that turn, that player takes an extra turn." [CR 500.7] |
+| `ControlNextTurn(who: Ref, by?: Ref, extra?: true or false)` | "You control [who] during that player's next turn", or [by] does. [CR 724.1]<br>`extra`: "After that turn, that player takes an extra turn." [CR 500.7] |
 | `Venture(into?: Subtype or None)` | "Venture into the dungeon", or "into [type]". [CR 701.49] |
 | `BecomeTime(TimeOfDay)` | "It becomes night." [CR 732.1] |
 | `Flip(Ref)` | "Flip [this]." [CR 710.4] |
@@ -1386,7 +1429,7 @@ One instruction of a spell or ability. `who` is a set of players, `what` a set o
 | `TurnFaceUp(Ref)` |  |
 | `Transform(Ref)` | "Transform [that]", or "convert [that]". [CR 701.27a, 701.28a] |
 | `Rules(who?: Ref or None, rules: [Ability], until?: Until, each?: Ref or None)` | "Creatures can't block this turn", "your opponents can't cast spells this turn", "you may play an additional land this turn": for that time, it is as though an ability of yours said so, about anything it applies to by then. [CR 611.2c, 613.11]<br>`who`: Whose abilities they are like, if not yours: "that player may play that card this turn". For several players, each of them has one. `You` in `until` is still you.<br>`each`: A separate effect for each of these, which is `Slot("it")` in the rules: "to each of any number of creatures". [CR 615.11] |
-| `NextSpell(what?: [Filter], does?: [Modify], rules?: [Ability], until?: Until)` | "The next [what] spell you cast this turn": when you put one on the stack, it gets a continuous effect. In `rules`, it is `Affected::Next` or `Slot("it")`. [CR 611.2f] |
+| `NextSpell(who?: Ref, what?: [Filter], does?: [Modify], rules?: [Ability], until?: Until)` | "The next [what] spell you cast this turn": when you put one on the stack, it gets a continuous effect. In `rules`, it is `Affected::Next` or `Slot("it")`. [CR 611.2f]<br>`who`: Whose spell: "the next spell they cast". |
 | `ChangeText(what: Ref, kinds: [WordKind], to?: Word or None, not?: [Word], until?: Until)` | "Change the text of [what] by replacing all instances of one [kind] with another." `You` choose both words now, unless it says which the new one is. [CR 612.1, 612.2]<br>`not`: The new word can't be one of these. |
 | `ExchangeText(what: Ref, until?: Until)` | "Exchange the text boxes of" two objects. [CR 612.5, 701.12h] |
 | `BecomeCopy(what?: Ref, of: Ref, except?: [Except], until?: Until)` | "[what] becomes a copy of [of]", except for some things. What is copied is settled now. [CR 707.2, 707.2a, 707.2b, 707.4] |
@@ -1409,15 +1452,17 @@ One instruction of a spell or ability. `who` is a set of players, `what` a set o
 | `Act(act: Act, who?: Ref, what?: Ref, count?: Value, kind?: Subtype or None, slot?: Slot or None)` | A keyword action: "scry 2" is `Act(act: Scry, count: N(2))`. If something does it or if it is done to something, as in "this creature explores", that is `what`. (CR 701)<br>`kind`: "Amass [subtype] N".<br>`slot`: Who won a clash, the creature chosen, or the like. |
 | `NoLongerGoaded(Ref)` | "[what] is no longer goaded". [CR 701.15a] |
 | `NoLonger(what?: Ref, is: Designation)` | "It's no longer suspected". [CR 701.60a] |
+| `KeepPaid` | Only in `Cost::Do`, at its end: what was stored as numbers is known to what is paid for. |
+| `UpkeepPaid(true or false)` | Only in `keywords.ron`: the cumulative upkeep of this has been paid, or not. [CR 702.24a] |
 | `Did(act: Act, who: Ref, what?: Ref or None, count?: Value, to?: Ref or None)` | The keyword action has been done, for `When::Does`. [CR 701.22d]<br>`to`: The other object it is about: what it was done to by `what`. |
 | `OneMoreOfEach(Ref)` | "Give each one additional counter of each kind already there." [CR 701.34a] |
 | `Note(what: Ref, slot: Slot, by?: Ref or None)` | Refer to what `what` is now as `Ref::Slot(slot)` later: "those cards".<br>`by`: As what this player has chosen, for `Ref::ChosenBy`. [CR 608.2e] |
 | `RememberCopy(of: Ref, slot: Slot)` | Remember what a copy of this would be, for `Ability::IsCopy`. [CR 707.2c] |
-| `Remember(slot: Slot, value: Value)` | Work out a number and remember it as `Value::Stored(slot)`: "that much". |
+| `Remember(slot: Slot, value: Value, by?: Ref or None)` | Work out a number and remember it as `Value::Stored(slot)`: "that much".<br>`by`: A number of this player's own, which is `Value::NumberOf`: "the life they paid". |
 | `ChooseNumber(who?: Ref, min?: number, max: Value, random?: true or false, secret?: true or false, slot: Slot)` | Choose a number and remember it. [CR 107.1c]<br>`random`: "At random": nobody chooses.<br>`secret`: "Each player secretly chooses a number. Then those numbers are revealed": all of `who` do, in turn order, each with a number of their own: `Value::NumberOf`, `Filter::ChoseNumber`. |
 | `Copy(who?: Ref, what: Ref, count?: Value, new_targets?: true or false, each?: Ref or None, at?: Ref or None, except?: [Except], slot?: Slot or None)` | "Copy [spell or ability]. You may choose new targets." [CR 707.10, 700.2g]<br>`who`: Who copies it, and controls the copy.<br>`each`: "For each [of these] it could target": each of its targets is that one, or there is no such copy. [CR 707.10d]<br>`at`: "The copy targets [this]". If there are several, one of them is chosen. [CR 707.10e]<br>`slot`: The copies: "that copy gains haste". |
 | `DoubleX(Ref)` | "Double the value of X" of a spell on the stack. [CR 107.3a, 701.10a] |
-| `ChangeTargets(what: Ref, how: Change, to?: Ref or None)` | "Change the target(s) of" or "choose new targets for". [CR 115.7, 700.2f]<br>`to`: What the new target has to be, if the effect says so. |
+| `ChangeTargets(what: Ref, how: Change, to?: Ref or None, by?: Ref or None)` | "Change the target(s) of" or "choose new targets for". [CR 115.7, 700.2f]<br>`to`: What the new target has to be, if the effect says so.<br>`by`: "The spell's controller may choose new targets for it": who chooses, if not you. |
 | `If(cond: Condition, then: Effects, or_else?: Effects)` |  |
 | `Times(times: Value, do: Effects)` | "[Do this] X times", one after the other: how often is settled first. [CR 608.2c] |
 | `Process(does: Effects, again: Condition)` | "[does]. If [again], repeat this process." |
@@ -1428,6 +1473,7 @@ One instruction of a spell or ability. `who` is a set of players, `what` a set o
 | `Link(Slot)` | Remember what is in a slot, be it objects, players, a number, or a word, for the source's linked abilities: "assimilated with [this]" too. [CR 701.72c] They find it with `Ref::Linked`, `Value::Stored`, `Filter::Chosen`, and so on. [CR 607.1, 607.2e] |
 | `LinkAnew(Slot)` | The same, and what was remembered under this name before is forgotten: "the last chosen player". |
 | `LinkAlso(Slot)` | The same for a word, with those remembered under this name before: "a name chosen for this" is any of them. [CR 607.2d] |
+| `LinkTo(Slot, Ref)` | The same as `Link`, for the abilities of another object, those that it was given as it was created: "create a token that's a copy of it, except it has 'When this token leaves the battlefield, return the exiled card'". [CR 607.2] |
 | `Change([Instead])` | Change the event that an `Instead::First` is about. |
 | `ExileUntilLeaves(what: Ref, host?: Ref)` | "Exile [what] until [host] leaves the battlefield." If it already has, nothing happens. No ability triggers to return them. [CR 610.3] |
 | `ExileUntilMonarch(what: Ref, who: Ref)` | "Exile [what] until [an opponent] becomes the monarch". [CR 610.3] |
@@ -1437,13 +1483,14 @@ One instruction of a spell or ability. `who` is a set of players, `what` a set o
 | `CastFor(who?: Ref, what: Ref, cost: [Cost], name?: Slot or None, play?: true or false, only?: [Filter], slot?: Slot or None)` | "You may cast [what] by paying [cost] rather than paying its mana cost" while this resolves. Whether it was cast like this is asked with `Paid(name)`. [CR 608.2g, 118.9]<br>`play`: "Play" rather than "cast", as for `CastFree`.<br>`only`: These two are as for `CastFree`. |
 | `CastPaying(who?: Ref, what: Ref, play?: true or false, must?: true or false, spend_all?: true or false, word?: Keyword or None, plus?: [Cost], only?: [Filter], slot?: Slot or None)` | "[who] may cast [what]" now, for what it costs. [CR 608.2g]<br>`play`: "Play" rather than "cast", as for `CastFree`.<br>`must`: "If able", they have to. If it proves illegal, they need not try again.<br>`spend_all`: They can activate mana abilities "only if mana they produce is spent" on it, or on others of those. [CR 724.7]<br>`word`: "Pay its [suspend] cost rather than its mana cost": the cost of this keyword ability of it, whichever if it has several. [CR 118.9]<br>`plus`: "By paying [cost] in addition to its other costs." [CR 118.8]<br>`only`: These two are as for `CastFree`. |
 | `Extra(what: [Extra], after?: After, count?: Value, who?: Ref or None, with?: [Triggered])` | "After this phase, there is an additional ...". With `who`, "[who] gets", which does nothing in the turn of another player. [CR 500.8, 500.9, 500.10a]<br>`with`: "At the beginning of that combat, ...": triggers of each phase that this adds, once each. Not with steps. |
-| `ExtraTurn(who?: Ref, count?: Value, skips?: [Step], with?: [Triggered])` | "[who] takes an extra turn after this one." [CR 500.7]<br>`skips`: "Skip the untap step of that turn." [CR 614.10]<br>`with`: "At the beginning of that turn's end step, ...", once. |
+| `ExtraTurn(who?: Ref, count?: Value, skips?: [Step], with?: [Triggered], rules?: [Ability])` | "[who] takes an extra turn after this one." [CR 500.7]<br>`skips`: "Skip the untap step of that turn." [CR 614.10]<br>`with`: "At the beginning of that turn's end step, ...", once.<br>`rules`: "During that turn, ...". [CR 611.2c] |
 | `Join(what: Ref, combat: InCombat)` | "[what] is attacking" or "blocks [that creature]". [CR 508.4, 509.1g] |
 | `BecomeBlocked(Ref)` | "Target creature becomes blocked." [CR 509.1h] |
 | `RemoveFromCombat(Ref)` | [CR 506.4] |
+| `Unblock(Ref)` | "Remove [it] from combat. Creatures it was blocking that had become blocked by only that creature this combat become unblocked." [CR 506.4, 509.1h] |
 | `Phase(out?: Ref or None, back?: [Filter] or None)` | "[out] phase out", and at the same time all phased-out permanents like `back` phase in. [CR 702.26] |
 | `PhaseOutUntilLeaves(what: Ref, host?: Ref, tapped?: true or false)` | "[what] phases out until [host] leaves the battlefield". [CR 610.4]<br>`tapped`: "Tap it as it phases in this way". |
-| `Reselect(who?: Ref, what: Ref)` | "[who] reselects which player or permanent [what] is attacking." [CR 508.7] |
+| `Reselect(who?: Ref, what: Ref, players?: true or false, to?: Ref or None)` | "[who] reselects which player or permanent [what] is attacking." [CR 508.7]<br>`players`: "Which player": it can't be a permanent.<br>`to`: "[They] are now attacking [that player]", without a choice. |
 | `DrawGame` | "The game is a draw." [CR 104.4c] |
 | `ReverseTurnOrder` | "Reverse the game's turn order." Who sits to whose left doesn't change. [CR 103.8, 500.1] |
 | `WinGame(Ref)` | [CR 104.2b] |
@@ -1472,6 +1519,32 @@ See [Ability](#ability), [Act](#act), [After](#after), [Ballot](#ballot), [Body]
 | `options: [Body]` |  |
 
 See [Body](#body), [Fresh](#fresh), [IfSo](#ifso), [OtherNumber](#othernumber), [Ref](#ref), [Value](#value).
+
+## During
+
+How far something looks back. [CR 608.2i]
+
+| | |
+|---|---|
+| `Turn` |  |
+| `Earlier` | This turn before what is happening now: "for the first time each turn" is `Compare(HowOften(when: .., during: Earlier), Eq, N(0))`, however much happens at once. |
+| `LastTurn` | The turn before this one, whoever's it was. |
+| `Combat` | "This combat", or the last one of this turn. |
+| `YourLastTurn` | "During your last turn": the one before this one, or if this is yours, before it. |
+| `SinceYourLastTurn` | "Since your last turn": after that one, or since the game began. |
+| `LastTurnOf(Ref)` | "During their last turn", of this player: the same as `YourLastTurn` for somebody else. |
+
+See [Ref](#ref).
+
+## Party
+
+Who or what has a part in an event.
+
+| | |
+|---|---|
+| `It` | What an ability that triggers on it would call `Ref::Triggering`: what died, or what dealt damage. |
+| `Player` | `Ref::TriggeringPlayer`: who gained life, or was dealt damage. |
+| `Other` | `Ref::TriggeringOther`: what was dealt damage, or was attacked. |
 
 ## Word
 
@@ -1512,29 +1585,6 @@ Tells the abilities of an object apart while effects add and remove some. Each i
 | `Ge` |  |
 | `Lt` | Less than. |
 | `Gt` | More than. |
-
-## During
-
-How far something looks back. [CR 608.2i]
-
-| | |
-|---|---|
-| `Turn` |  |
-| `Earlier` | This turn before what is happening now: "for the first time each turn" is `Compare(HowOften(when: .., during: Earlier), Eq, N(0))`, however much happens at once. |
-| `LastTurn` | The turn before this one, whoever's it was. |
-| `Combat` | "This combat", or the last one of this turn. |
-| `YourLastTurn` | "During your last turn": the one before this one, or if this is yours, before it. |
-| `SinceYourLastTurn` | "Since your last turn": after that one, or since the game began. |
-
-## Party
-
-Who or what has a part in an event.
-
-| | |
-|---|---|
-| `It` | What an ability that triggers on it would call `Ref::Triggering`: what died, or what dealt damage. |
-| `Player` | `Ref::TriggeringPlayer`: who gained life, or was dealt damage. |
-| `Other` | `Ref::TriggeringOther`: what was dealt damage, or was attacked. |
 
 ## Title
 
@@ -1605,6 +1655,8 @@ A keyword action. Its own rule says what it means. [CR 701.1]
 | `Crew` | "Crews": `what` is tapped to crew `to`. [CR 702.122b] |
 | `BecomeCrewed` | "Becomes crewed", when the ability resolves. The number is how many creatures crewed it. [CR 702.122e] |
 | `BecomeSaddled` | "Becomes saddled", when the ability resolves. The number is how many creatures saddled it. [CR 702.171b] |
+| `Teamwork` | Tapped to pay a teamwork cost. Only as something that triggers. [CR 702.194a] |
+| `TapFor` | `what` is tapped to pay for an ability of `to`. Only for what asks for that. |
 | `Echo` | "[Its] echo cost is paid". Only as something that triggers. [CR 702.30a] |
 | `ScryAway` | "Puts one or more cards on the bottom of their library while scrying". Only as something that triggers. The number is how many. [CR 701.22a] |
 | `Foretell` | "Foretells a card": the special action. [CR 702.143c] |
@@ -1693,7 +1745,7 @@ An event that would happen.
 | `Damage(by?: [Filter], to?: [Filter], combat?: true or false or None, whole?: true or false)` | [by], or any source, would deal damage to [to], or to anything. [CR 609.7]<br>`combat`: "Combat damage", or "noncombat damage" if it is false.<br>`whole`: "If damage would be dealt to [to]" is about all that is dealt to it at the same time, and "if a source would deal damage" about that of each source. It matters if what happens doesn't depend on the amount. [CR 122.1c] |
 | `Draw(who: Ref, but_first?: true or false)` | One card. [CR 614.11]<br>`but_first`: "Except the first one they draw in each of their draw steps". |
 | `Act(act: Act, who?: Ref, what?: [Filter])` | [who], or one of [what] that they control, would do this keyword action. |
-| `GainLife(who: Ref)` |  |
+| `GainLife(who: Ref, by_own?: true or false)` | `by_own`: "If a spell or ability would cause its controller to gain life". [CR 608.2c] |
 | `LoseLife(who: Ref, from_damage?: true or false, radiation?: true or false)` | `from_damage`: "Damage that would reduce [their] life total". [CR 120.4c]<br>`radiation`: "Lose life from radiation". [CR 729.1a] |
 | `PayLife(who: Ref)` | "If you would pay life". The amount is `Value::TriggeringAmount`. What happens instead still pays the cost. [CR 118.11, 119.4] |
 | `LoseGame(who: Ref)` | "If you would lose the game". It doesn't apply to conceding. [CR 104.3a, 704.7] |
@@ -1713,6 +1765,7 @@ An event that would happen.
 | `Untap(what: [Filter])` | [what] would become untapped. |
 | `Enter(what?: [Filter], from?: [Zone], cast?: true or false or None, played?: Ref or None)` | [what] would enter the battlefield, as it would be there. An ability about how its own source enters has `This`; one about others never applies to its source. [CR 614.1c, 614.1d, 614.12]<br>`from`: From one of these zones, if there are any.<br>`cast`: Whether it was cast.<br>`played`: Played by one of these players, as a land or as a spell. [CR 701.18b] |
 | `TurnFaceUp(what?: [Filter])` | "As [this] is turned face up". [CR 614.1e] |
+| `Attach(what?: [Filter], to?: [Filter])` | "As [what] becomes attached to [to]", when it enters attached to it as well. Not if it is attached to that already. [CR 614.1c, 701.3a] |
 | `Transform(what?: [Filter])` | "As [this] transforms". [CR 701.27i] |
 
 See [Act](#act), [CardType](#cardtype), [Filter](#filter), [Phase](#phase), [Ref](#ref), [Step](#step), [Zone](#zone).
@@ -1734,6 +1787,7 @@ What happens to an event that would happen.
 | `TwoCoins` | "Flip two coins and ignore one", for each that would be flipped. [CR 705.2] |
 | `Heads` | The coin comes up heads, and they win the flip. [CR 705.3] |
 | `ExtraDie` | "Roll that many dice plus one and ignore the lowest roll". [CR 706.6] |
+| `AttachedTo(Ref)` | "It enters attached to that creature", if it can be. [CR 301.5b] |
 | `Tapped` | It enters tapped. |
 | `Prepared` | It enters prepared, if it has a prepare spell. [CR 723.3a] |
 | `Transformed` | It enters transformed, if it is a nonmodal double-faced card. [CR 616.1d, 702.145b] |
@@ -1784,6 +1838,16 @@ What a die shows.
 
 See [Cmp](#cmp).
 
+## Payment
+
+Something other than mana that was used to activate an ability or cast a spell.
+
+| | |
+|---|---|
+| `Life` | How much life was paid. [CR 118.3b] |
+| `Loyalty` | How many loyalty counters were removed. [CR 606.4] |
+| `Sacrificed` | How many permanents were sacrificed. [CR 701.21a] |
+
 ## Stat
 
 A number that something has.
@@ -1824,7 +1888,14 @@ A face of the planar die. [CR 107.11, 107.12, 901.3a]
 
 A special action with a cost. [CR 116.2b, 116.2h, 116.2m]
 
-One of `TurnFaceUp`, `Foretell`, `Unlock`, `Plot`.
+| | |
+|---|---|
+| `TurnFaceUp` | For whatever cost that is done, also the two that follow. |
+| `Morph` | Only for a morph or megamorph cost. [CR 702.37b, 702.37e] |
+| `Manifested` | Only for the mana cost of a creature that was manifested. [CR 701.40b] |
+| `Foretell` |  |
+| `Unlock` |  |
+| `Plot` |  |
 
 ## SpecialTime
 
@@ -1906,6 +1977,8 @@ What mana is spent on. [CR 106.6]
 | `Activate([Filter])` | "To activate abilities of [filters]". |
 | `Word(Keyword)` | "On equip abilities": those of a keyword, whatever they are of. |
 | `ForX` | "On costs that contain {X}". |
+| `ForColorless` | "To pay a cost that contains {C}". |
+| `Upkeep` | "To pay cumulative upkeep costs". [CR 702.24a] |
 | `Special(of: SpecialCost, what?: [Filter])` | "To turn creatures face up", "to unlock doors", "to foretell cards", of what is like this. |
 | `NotGeneric` | "This mana can't be spent to pay generic mana costs": on anything else. [CR 107.4b] |
 | `AnyOf([Spending])` | "To cast a spell or activate an ability": one of these. |
@@ -2016,6 +2089,7 @@ How long an effect lasts. [CR 611.2a]
 | `NextStep(Step)` | "Until the next end step". [CR 500.4] |
 | `NextStepOf(Step, Ref)` | "Until [their] next upkeep". [CR 500.4] |
 | `AfterUntap(Ref)` | Until [their] next untap step has ended. Together with `Cant::UntapInStep` and `TurnOf` that is "it doesn't untap during your next untap step". [CR 701.43a] |
+| `AfterUntapsOf(Ref, Value)` | Until so many untap steps of this object's controller have ended, whoever that is each time: "it doesn't untap during its controller's next two untap steps". |
 | `EndOfNextTurn(Ref)` | "Until the end of [their] next turn". |
 | `EndOfCombatNextTurn(Ref)` | "Until end of combat on [their] next turn", or until the end of that turn if there is none. |
 | `DuringNextTurn(Ref)` | "During [their] next turn": it does nothing before that turn. Only for `Rules`. |
@@ -2029,7 +2103,7 @@ How long an effect lasts. [CR 611.2a]
 | `LeavesPlane` | "Until a player planeswalks away from a plane", not only from a phenomenon. [CR 901.11] |
 | `Forever` | It says nothing about that. [CR 611.2a] |
 
-See [Condition](#condition), [Ref](#ref), [Step](#step), [When](#when).
+See [Condition](#condition), [Ref](#ref), [Step](#step), [Value](#value), [When](#when).
 
 ## WordKind
 
@@ -2091,10 +2165,12 @@ What there is to choose among.
 |---|---|
 | `Any(WordKind)` | "Choose a color", "choose a creature type". |
 | `These([Word])` | "Choose Island or Swamp". |
+| `ColorsSpent` | The colors of the mana spent on this: one that "shares a color with the mana spent on this activation cost". [CR 105.2, 602.2b] |
 | `Named([text])` | Words without a meaning of their own, such as anchor words. [CR 607.2f, 607.2m, 614.12c] |
 | `Fresh([text])` | "That hasn't been chosen" by this ability before. [CR 607.2d] |
 | `AnySector` | One of the three sectors. [CR 702.158d] |
 | `CardNames([Filter])` | "Choose a [nonland] card name": of a card like this. [CR 201.4, 201.4a] |
+| `CreatureTypesOf(Ref)` | "One of its creature types". [CR 205.3m] |
 | `CountersOn(Ref)` | "Choose a counter on [these]": one of their kinds. What puts or removes counters of the kind `"=slot"` is about the chosen one. [CR 122.1] |
 | `SharedCardTypes(Ref)` | "Choose a card type shared among [these]": one that at least two of them have. [CR 205.2a] |
 | `ManaSpent` | "The type of mana spent to pay this activation cost", one of them if there are several. Mana of it is `Palette::Chosen`. [CR 106.1b, 602.2b] |

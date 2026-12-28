@@ -31,7 +31,7 @@ status = "implemented"
 code = [
   "crates/engine/src/casual.rs::archenemy",
   "crates/engine/src/casual.rs::check_archenemies",
-  "crates/engine/src/state.rs::before",
+  "crates/engine/src/state.rs::is_never",
 ]
 tests = [
   "crates/cards/tests/rules/schemes.rs::starting_a_game",
@@ -181,7 +181,7 @@ status = "implemented"
 code = [
   "crates/engine/src/casual.rs::check_archenemies",
   "crates/engine/src/casual.rs::supervillain_rumble",
-  "crates/engine/src/state.rs::before",
+  "crates/engine/src/state.rs::is_never",
 ]
 tests = [
   "crates/cards/tests/rules/schemes.rs::supervillain_rumble",

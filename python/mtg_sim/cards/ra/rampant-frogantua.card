@@ -1,0 +1,14 @@
+// Rampant Frogantua | 18ea208c
+// untested: that needs a third player: test_rules_engine4_1
+(name: "Rampant Frogantua", mana_cost: "{2}{G}", types: [Creature], subtypes: ["Frog"], power: 3, toughness: 3, abilities: [Keyword(Trample), Static(what: [This], does: [Boost(power: Times(10, PlayersLost), toughness: Times(10, PlayersLost))]), Triggered(when: Damage(source: [This], to: [Player], combat_only: true), body: (effects: [May(then: [Mill(who: You, count: TriggeringAmount, slot: "then 2")]), Choose(from: [OneOf([In(Graveyard), In(Exile)]), Among(Slot("then 2")), Type(Land)], min: N(0), max: N(999), slot: "it"), Move(what: Slot("it"), to: Battlefield, tapped: true)]))])
+
+- nobody has lost yet
+me: Rampant Frogantua
+opp life: 5
+me library: Mutavault; Shock; Maze of Ith
+attack Rampant Frogantua -> yes; Mutavault; Maze of Ith
+= Rampant Frogantua 3/3
+= opp life 2
+= me board Rampant Frogantua; Mutavault; Maze of Ith
+= Mutavault tapped
+= me graveyard Shock

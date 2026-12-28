@@ -1,0 +1,18 @@
+// Titania's Song | 31a4cffc
+// parts: 2
+(name: "Titania's Song", mana_cost: "{3}{G}", types: [Enchantment], abilities: [Static(what: [Type(Artifact), Not(Type(Creature))], does: [LoseAbilities, CardTypes(types: [Creature], keep: true), Base(power: ManaValue(Slot("it")), toughness: ManaValue(Slot("it")))]), Replace(would: Move(what: [This], from: Battlefield), does: [Also([Rules(rules: [Static(what: [Type(Artifact), Not(Type(Creature))], does: [LoseAbilities, CardTypes(types: [Creature], keep: true), Base(power: ManaValue(Slot("it")), toughness: ManaValue(Slot("it")))])])])])])
+
+- until the end of the turn in which it left
+me: Titania's Song; Rod of Ruin; Mox Pearl
+opp: Ornithopter
+me hand: Disenchant
+= Rod of Ruin 4/4
+= me cant activate Rod of Ruin
+= me board Rod of Ruin; Titania's Song
+= Ornithopter 0/2
+cast Disenchant -> Titania's Song
+= Rod of Ruin 4/4
+= me cant activate Rod of Ruin
+to opp main
+= Rod of Ruin isnt creature
+= me can activate Rod of Ruin

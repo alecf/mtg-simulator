@@ -1,0 +1,21 @@
+// Agent Maria Hill | 8e8734da
+(name: "Agent Maria Hill", mana_cost: "{W}", supertypes: [Legendary], types: [Creature], subtypes: ["Human", "Spy", "Hero"], power: 2, toughness: 1, abilities: [Triggered(when: Does(act: Teamwork, what: [This]), body: (effects: [PutCounters(kind: "+1/+1", on: This), Draw(who: You)]))])
+
+- tapped with another one for one cost
+me: Agent Maria Hill; Memnite
+opp: Craw Wurm
+me hand: Repulsor Blast
+me library: 3 Shock
+cast Repulsor Blast -> Optional cost 2; Craw Wurm; Memnite; Agent Maria Hill
+= Agent Maria Hill +1/+1 1
+= me hand Shock
+= opp life 18
+
+- tapped for something else
+me: Agent Maria Hill; Memnite
+opp: Craw Wurm
+me hand: Repulsor Blast
+cast Repulsor Blast -> Craw Wurm
+attack Agent Maria Hill
+= Agent Maria Hill 2/1
+= me hand none

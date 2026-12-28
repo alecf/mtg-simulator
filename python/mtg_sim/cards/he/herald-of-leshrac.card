@@ -1,0 +1,21 @@
+// Herald of Leshrac | 1cabd0dd
+(name: "Herald of Leshrac", mana_cost: "{6}{B}", types: [Creature], subtypes: ["Avatar"], power: 2, toughness: 4, abilities: [Keyword(Flying), Named(word: CumulativeUpkeep, cost: [Do(does: [Choose(from: [Type(Land), Not(ControlledBy(You))], slot: "it"), Lasting(what: Slot("it"), does: [Control(You)], until: Forever)], needs: [Type(Land), Not(ControlledBy(You))], uses_up: true)]), Static(what: [This], does: [Boost(power: Count(All([Type(Land), ControlledBy(You), Not(OwnedBy(You))])), toughness: Count(All([Type(Land), ControlledBy(You), Not(OwnedBy(You))])))]), Triggered(when: Moves(what: [This], from: Battlefield), body: (effects: [ForEach(what: Players, slot: "they", do: [Lasting(what: All([Type(Land), ControlledBy(You), OwnedBy(Slot("they"))]), does: [Control(Slot("they"))], until: Forever)])]))])
+
+- a different land for each age counter, and they go back
+me: Herald of Leshrac (age 1)
+me hand: Murder
+opp lands: Karn's Bastion; Maze of Ith; Strip Mine
+start: opp end
+to my main -> yes; Strip Mine; Maze of Ith
+= me board Herald of Leshrac; Strip Mine; Maze of Ith
+= Herald of Leshrac 4/6
+cast Murder -> Herald of Leshrac
+= opp board Karn's Bastion; Maze of Ith; Strip Mine
+
+- there aren't enough of them
+me: Herald of Leshrac (age 1)
+opp lands: Strip Mine
+start: opp end
+to my main
+= me board none
+= opp board Strip Mine

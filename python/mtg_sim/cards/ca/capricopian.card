@@ -1,0 +1,15 @@
+// Capricopian | b9847ca1
+// untested: whom it attacks then needs a third player: test_rules_engine4_2
+(name: "Capricopian", mana_cost: "{X}{G}", types: [Creature], subtypes: ["Goat", "Hydra"], power: 0, toughness: 0, abilities: [Replace(would: Enter(), does: [Counters(kind: "+1/+1", count: X)]), Activated(cost: [Mana("{2}")], anybody: true, only_if: AllOf([During(DeclareAttackers), Is(This, [AttackingWhom(You)])]), body: (effects: [PutCounters(kind: "+1/+1", on: This), May(then: [Reselect(what: This, players: true)])]))])
+
+- only the player it attacks, and only then
+me: Capricopian (+1/+1 2); Memnite
+= me cant activate Capricopian
+= opp cant activate Capricopian
+attack Capricopian ...
+= me cant activate Capricopian
+opp activate Capricopian -> no
+= Capricopian 3/3
+to my main2
+= opp life 17
+= opp cant activate Capricopian
