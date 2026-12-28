@@ -95,6 +95,7 @@ impl Modify {
             | Modify::Subtypes { .. }
             | Modify::EverySubtype(_)
             | Modify::ChosenType { .. }
+            | Modify::CreatureTypesOf(_)
             | Modify::LoseSubtypes(_)
             | Modify::Supertypes { .. } => Layer::Type,
             Modify::Colors { .. } | Modify::ChosenColor { .. } | Modify::CommanderColor => {
@@ -140,6 +141,8 @@ pub enum Lasts {
     EndOfTurnOf(PlayerId, u32),
     /// The same, but it does nothing before that turn.
     DuringTurnOf(PlayerId, u32),
+    /// Only in the phase with this number of this turn.
+    DuringPhase(u32),
     /// [CR 611.2b]
     While(Box<Condition>),
     /// Until another player than this one controls it. [CR 701.54a]
@@ -959,6 +962,7 @@ impl Game {
             Lasts::DuringTurnOf(p, after) => {
                 self.turn.number > after && self.active_players().contains(&p)
             }
+            Lasts::DuringPhase(n) => self.turn.phase == n,
             _ => true,
         }
     }
@@ -971,6 +975,9 @@ impl Game {
                     .on
                     .iter()
                     .any(|o| self.object(*o).is_none_or(|o| o.controller != Some(*p)));
+            }
+            Lasts::DuringPhase(n) => {
+                return self.turn.phase != *n && !self.turn.queue.iter().any(|s| s.phase == *n);
             }
             _ => return false,
         };
@@ -989,6 +996,10 @@ impl Game {
             Until::NextTurn(r) => who(r).map(Lasts::NextTurnOf),
             Until::AfterUntap(r) => who(r).map(Lasts::AfterUntapOf),
             Until::EndOfNextTurn(r) => who(r).map(|p| Lasts::EndOfTurnOf(p, self.turn.number)),
+            Until::DuringNextPhase => {
+                let next = self.turn.queue.iter().find(|s| s.phase != self.turn.phase);
+                next.map(|s| Lasts::DuringPhase(s.phase))
+            }
             Until::DuringNextTurn(r) => who(r).map(|p| Lasts::DuringTurnOf(p, self.turn.number)),
             Until::While(c) => self.holds(c, s).then(|| Lasts::While(Box::new(c.clone()))),
             Until::TakenFrom(r) => who(r).map(Lasts::TakenFrom),
@@ -1262,6 +1273,17 @@ impl Game {
                 }
                 _ => Modify::Subtypes { types: vec![], keep: true },
             },
+            Modify::CreatureTypesOf(r) => {
+                let of = self.refs(r, s).into_iter().find_map(Entity::object);
+                let all = of.into_iter().flat_map(|o| &self.chars(o).subtypes);
+                let types = all.filter(|t| t.kind() == SubtypeKind::Creature).copied();
+                let types: Vec<_> = types.collect();
+                if types.is_empty() && of.is_some() {
+                    Modify::LoseSubtypes(SubtypeKind::Creature)
+                } else {
+                    Modify::Subtypes { types, keep: false }
+                }
+            }
             Modify::CommanderColor => {
                 let color = match &self.obj(on).kind {
                     ObjKind::Card(c) => self.card(*c).color,
@@ -1476,7 +1498,7 @@ fn has_its_types(e: &Active, layer: Layer) -> bool {
     e.parts(layer).all(|m| match m {
         Modify::Subtypes { types, .. } => types.iter().all(|t| t.kind().fits(sure)),
         Modify::EverySubtype(kind) => kind.fits(sure),
-        Modify::ChosenType { .. } => false,
+        Modify::ChosenType { .. } | Modify::CreatureTypesOf(_) => false,
         m => {
             sure = types_after(sure, m);
             true
@@ -1652,6 +1674,7 @@ impl Chars {
             Modify::FullText { .. } => unreachable!("needs another object"),
             Modify::CreatureNames => unreachable!("needs the card reference"),
             Modify::ChosenType { .. }
+            | Modify::CreatureTypesOf(_)
             | Modify::ChosenColor { .. }
             | Modify::CommanderColor
             | Modify::GainLike { .. }

@@ -64,6 +64,7 @@ impl Looks {
             | Modify::LoseCardTypes(_)
             | Modify::Subtypes { .. }
             | Modify::ChosenType { .. }
+            | Modify::CreatureTypesOf(_)
             | Modify::CommanderColor
             | Modify::ChosenColor { .. }
             | Modify::EverySubtype(_)

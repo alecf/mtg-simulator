@@ -291,7 +291,8 @@ impl Need {
         match self {
             Need::Type(t) => m.kind == t,
             Need::Snow => m.snow,
-            Need::Like(_) | Need::Water | Need::Any => true,
+            Need::Like(_) => true,
+            Need::Water | Need::Any => !m.is_picky(),
             Need::Nothing => false,
         }
     }
@@ -1889,7 +1890,8 @@ impl Game {
                 if f.spends_all && self.player(player).mana.iter().any(made) {
                     return self.fail(*f);
                 }
-                self.trigger_on_spending(&receipt.spent, &scope);
+                let ability = matches!(f.what, What::Activate { .. }).then_some(obj);
+                self.trigger_on_spending(&receipt.spent, &scope, ability);
                 f.announced.spent = receipt.spent;
                 f.announced.slots.extend(receipt.slots);
                 f.announced.numbers.extend(receipt.numbers);
@@ -2772,7 +2774,7 @@ impl Game {
                 for m in spent.iter() {
                     pool.remove(pool.iter().position(|x| x == m).expect("it is still there"));
                 }
-                pool.retain(|m| self.may_spend(m, &f.scope));
+                pool.retain(|m| Need::Any.met_by(m) && self.may_spend(m, &f.scope));
                 pool.sort_by_key(|m| (m.kind, m.source, m.snow));
                 pool.dedup_by(|a, b| (a.kind, a.snow, &a.rider) == (b.kind, b.snow, &b.rider));
                 if spent.len() < generic && !pool.is_empty() {
@@ -2816,6 +2818,13 @@ impl Game {
                     }
                     return;
                 }
+                // To find out again what could be chosen would take long.
+                if let Some(Choice::Activate { obj, ability }) = self.chosen.take() {
+                    self.answer = None;
+                    self.frames.push(Frame::Pay(f));
+                    let a = self.mana_ability(player, obj, ability);
+                    return self.frames.push(Frame::ManaAbility(a));
+                }
                 let mut options = self.mana_abilities(player);
                 options.push(Choice::Pay);
                 let helpers = self.helpers(player, &f.cost, &f.scope);
@@ -2827,7 +2836,7 @@ impl Game {
                 }
                 let enough =
                     covers(&left, &self.usable(&pool, &f.scope), &helpers) && payable(self);
-                match self.take_choice().map(|i| options[i]) {
+                match self.take_choice() {
                     None => {
                         // Abilities that cost only mana can be activated without end, and may never
                         // be enough. If there are no others, giving up is a choice like any other.
@@ -2844,11 +2853,6 @@ impl Game {
                         self.frames.push(Frame::Pay(f));
                         let kind = Kind::Choose { options, reverses };
                         self.ask(player, Reason::ManaAbilities, kind);
-                    }
-                    Some(Choice::Activate { obj, ability }) => {
-                        self.frames.push(Frame::Pay(f));
-                        let a = self.mana_ability(player, obj, ability);
-                        self.frames.push(Frame::ManaAbility(a));
                     }
                     Some(_) if enough => {
                         f.stage = match f.assisted_by {
@@ -3345,8 +3349,10 @@ impl Game {
         pick: &Pick,
         s: &Scope,
     ) -> Vec<ObjId> {
+        // Most often only one thing will do, whatever else there is.
+        let this = pick.what.contains(&Filter::This);
         // While a card is being cast, it is no longer in the hand.
-        let gone = self.obj(s.source).zone == Zone::Hand && !pick.what.contains(&Filter::This);
+        let gone = self.obj(s.source).zone == Zone::Hand && !this;
         // [CR 702.122d, 702.196b]
         let cants = pick.act.map(|_| self.cants()).unwrap_or_default();
         let barred = |o: ObjId| {
@@ -3356,7 +3362,8 @@ impl Game {
             })
         };
         let ok = |o: &ObjId| {
-            !barred(*o)
+            !(this && *o != s.source)
+                && !barred(*o)
                 && !(gone && *o == s.source)
                 && self.has_qualities(Entity::Object(*o), &pick.what, s)
                 && !self.is_moving(*o)
@@ -4093,6 +4100,9 @@ impl Game {
         kinds.sort();
         kinds.dedup();
         let mut more: Vec<Vec<Mana>> = vec![];
+        if self.delayed.is_empty() && !self.kinds_at_work().meets(Kinds::ADDS_MANA) {
+            return Some(more);
+        }
         for kind in kinds {
             let mut n = 0;
             for (a, s) in self.triggered_by_mana(p, obj, kind) {
@@ -4276,7 +4286,8 @@ impl Game {
         })
     }
     /// "When that mana is spent". Each mana triggers by itself. [CR 106.6]
-    fn trigger_on_spending(&mut self, spent: &[Mana], s: &Scope) {
+    /// `ability`: the one on the stack, if it is spent on that.
+    fn trigger_on_spending(&mut self, spent: &[Mana], s: &Scope, ability: Option<ObjId>) {
         for m in spent {
             let Some(rider) = &m.rider else { continue };
             let Some(when) = &rider.when_spent else { continue };
@@ -4289,8 +4300,9 @@ impl Game {
                     self.frames.push(Frame::Run(Box::new(run)));
                     continue;
                 }
+                let other = ability.map(Entity::Object);
                 let ability = StackAbility::new(m.source, when.body.clone(), None, None);
-                let cause = Cause { objects: vec![s.source], ..Cause::default() };
+                let cause = Cause { objects: vec![s.source], other, ..Cause::default() };
                 let id = self.new_id();
                 let now = Pending { id, ..Pending::new(rider.controller, ability, cause) };
                 self.triggered.push(now);
@@ -4340,7 +4352,7 @@ impl Game {
             return;
         }
         if let Some(receipt) = self.paid.take() {
-            self.trigger_on_spending(&receipt.spent, &scope);
+            self.trigger_on_spending(&receipt.spent, &scope, None);
             let heard = self.hears_of_mana_abilities();
             if !heard {
                 self.note_activation(f.player, f.obj);
@@ -4744,8 +4756,9 @@ pub(crate) fn covers(cost: &[Need], sources: &[Vec<Mana>], helpers: &[Helper]) -
     if cost.len() > all {
         return false;
     }
-    // Without helpers, anything pays for generic mana.
-    let picky = |n: &Need| *n != Need::Any || !helpers.is_empty();
+    // Without helpers, nearly any mana pays for generic mana.
+    let all_pay = helpers.is_empty() && !sources.iter().flatten().any(Mana::is_picky);
+    let picky = |n: &Need| *n != Need::Any || !all_pay;
     let table = Table { cost: cost.iter().copied().filter(picky).collect(), sources, helpers };
     let mut used = vec![None; all];
     (0..table.cost.len()).all(|p| table.assign(p, &mut used, &mut vec![false; all]))

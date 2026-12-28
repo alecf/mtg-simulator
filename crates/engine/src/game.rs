@@ -634,6 +634,7 @@ impl Game {
             triggered: vec![],
             delayed: vec![],
             returns: vec![],
+            crowned: vec![],
             phased_out: vec![],
             time: None,
             titles: Default::default(),
@@ -679,6 +680,11 @@ impl Game {
     /// Continue until someone has to choose or the game is over (`None`).
     /// Calling it again without answering returns the same decision.
     pub fn run(&mut self) -> Option<&Decision> {
+        self.run_until(|_| false);
+        if self.result.is_some() { None } else { self.pending.as_ref() }
+    }
+    /// The same, but perhaps not as far: whether it stopped because of this.
+    pub(crate) fn run_until(&mut self, enough: impl Fn(&Game) -> bool) -> bool {
         loop {
             // Several at once if the simulation was cut short. [CR 730.1a]
             while self.result.is_some() && self.main.is_some() {
@@ -690,6 +696,9 @@ impl Game {
             if self.is_too_much() {
                 continue;
             }
+            if enough(self) {
+                return true;
+            }
             let committing = matches!(self.frames.last(), Some(Frame::Events(_)));
             self.step();
             if committing
@@ -699,7 +708,7 @@ impl Game {
                 panic!("invariant violated after {:?}: {e}", self.committed);
             }
         }
-        if self.result.is_some() { None } else { self.pending.as_ref() }
+        false
     }
 
     /// The decision the game is waiting on, if any.

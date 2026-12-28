@@ -165,6 +165,7 @@ tests = [
   "crates/cards/tests/rules/corners.rs::spells_an_opponent_cast_last_turn",
   "crates/cards/tests/rules/gaps.rs::whose_creatures_count_for_the_cost",
   "crates/cards/tests/rules/limits.rs::flash_under_a_condition",
+  "crates/cards/tests/rules/most_played_two.rs::words_that_changed_places",
   "crates/cards/tests/rules/upheaval.rs::control_magic_under_new_control",
   "crates/cards/tests/rules/wanted_more.rs::discarded_because_of_an_opponent",
 ]

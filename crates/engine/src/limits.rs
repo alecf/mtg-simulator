@@ -13,7 +13,7 @@ use crate::{
     keywords,
     kinds::{Has, Kinds},
     layers::{BEGAN, IT, Lasting},
-    state::{Announced, Cause, Game, PlayerSet, Zone, paid_as},
+    state::{Announced, Cause, Game, ObjKind, PlayerSet, Zone, paid_as},
     types::{CardType, CounterKind, Designation, Entity, ObjId, POISON, PlayerId},
     view::AbilityId,
 };
@@ -372,10 +372,21 @@ impl Game {
                 None => from.you == s.you && like(what),
             },
             (
-                Affected::Abilities { activated_by, of, mana, loyalty, but_loyalty, word, targets },
+                Affected::Abilities {
+                    activated_by,
+                    of,
+                    mana,
+                    only_mana,
+                    loyalty,
+                    but_loyalty,
+                    word,
+                    targets,
+                    first,
+                },
                 Paying::Activate { mana: m, loyalty: l, word: w, .. },
             ) => {
                 (*mana || !m)
+                    && (m || !only_mana)
                     && (l || !loyalty)
                     && !(l && *but_loyalty)
                     && word.is_none_or(|k| w.is_some_and(|w| w.is(k)))
@@ -385,6 +396,7 @@ impl Game {
                         let mut all = s.targets.iter().flatten();
                         all.any(|t| self.has_qualities(*t, targets, &scope))
                     })
+                    && !(*first && self.has_aimed_at(s.you, targets, &scope))
             }
             (Affected::OwnGiven, Paying::Activate { .. }) => {
                 let given = |a: AbilityId| a.at != 0 && a.by == from.source;
@@ -550,7 +562,7 @@ impl Game {
     /// Whether an effect lets `p` play that exiled card now. If it is face down, what it has to be
     /// like is about what it will be, and `p` must be allowed to look at it. [CR 406.3b, 601.3, 601.3f]
     fn lets_play(&self, w: &Working, m: &MayPlay, p: PlayerId, card: ObjId) -> bool {
-        let there = self.present(card).filter(|o| o.zone == m.from);
+        let there = self.present(card).filter(|o| m.lets_from(o.zone));
         let s = w.scope();
         let may = there.is_some_and(|o| {
             (if m.by_owner { o.owner == p } else { w.you == p })
@@ -798,7 +810,16 @@ impl Game {
         let fits = |card: &ObjId| {
             let s = Scope::new(*card, p);
             self.chars(*card).abilities.iter().any(|a| match a {
-                Ability::Companion { each, is } => self.player(p).library.iter().all(|c| {
+                // A game doesn't know whether the decks are of a Limited format, so theirs has to be as
+                // large as any other. One with a commander has no cards to spare. [CR 100.2a, 903.5a]
+                Ability::Companion { larger, .. }
+                    if *larger > 0
+                        && (self.config.commander.is_some()
+                            || self.player(p).library.len() < 60 + *larger as usize) =>
+                {
+                    false
+                }
+                Ability::Companion { each, is, .. } => self.player(p).library.iter().all(|c| {
                     !self.has_qualities((*c).into(), each, &s)
                         || self.has_qualities((*c).into(), is, &s)
                 }),
@@ -887,9 +908,11 @@ impl Game {
             let free = m.paying.as_ref().is_some_and(Vec::is_empty) && !as_usual;
             if (m.paying.is_none() || free) && m.word.is_none() {
                 let of = |z: Zone| self.apnap().flat_map(move |q| self.zone(z, q)).copied();
-                let other = Some(m.from).filter(|z| *z != Zone::Exile);
-                let exiled = self.exile.iter().copied().filter(|_| m.from == Zone::Exile);
-                let cards = exiled.chain(other.into_iter().flat_map(of));
+                let others =
+                    [m.from, Zone::Graveyard].into_iter().take(if m.milled { 2 } else { 1 });
+                let others = others.filter(|z| *z != Zone::Exile);
+                let exiled = self.exile.iter().copied().filter(|_| m.lets_from(Zone::Exile));
+                let cards = exiled.chain(others.flat_map(of));
                 let cards = cards.filter(|c| !free || self.chars(*c).is(CardType::Land));
                 out.extend(cards.filter(|c| self.lets_play(&w, m, p, *c)));
             }
@@ -1154,6 +1177,17 @@ impl Game {
     pub(crate) fn cant_be_sacrificed(&self, o: ObjId) -> bool {
         self.cants().into_iter().any(|(s, c)| {
             matches!(c, Cant::BeSacrificed(what) if self.has_qualities(o.into(), what, &s))
+        }) || self.triggers_spare(o)
+    }
+    /// Whether the triggered ability that is resolving can't have its controller sacrifice or exile
+    /// this. [CR 101.2]
+    fn triggers_spare(&self, o: ObjId) -> bool {
+        let now = self.resolving.and_then(|o| self.present(o));
+        let now = now.filter(|o| matches!(&o.kind, ObjKind::Ability(a) if a.triggered));
+        let Some(you) = now.and_then(|o| o.controller) else { return false };
+        self.cants().into_iter().any(|(s, c)| {
+            matches!(c, Cant::TriggersRemove { by, what }
+                if self.ref_players(by, &s).contains(&you) && self.has_qualities(o.into(), what, &s))
         })
     }
     /// Whether `p` can't pay life for a spell or ability, or can't sacrifice `what` for it.
@@ -1234,6 +1268,18 @@ impl Game {
             Event::Draw { player } => self.draws_left(*player) == 0,
             Event::Move(m) if self.must_stay(m) => true,
             Event::Move(m) if m.cause == MoveCause::Sacrifice => self.cant_be_sacrificed(m.obj),
+            Event::Move(m)
+                if m.to == Zone::Exile && m.entry.is_none() && self.triggers_spare(m.obj) =>
+            {
+                true
+            }
+            Event::RemoveCounters { from, kind, .. } => {
+                let says = |(s, c): (Scope, &Cant)| {
+                    matches!(c, Cant::RemoveCounters { kind: k, from: what }
+                        if k == kind && self.has_qualities(*from, what, &s))
+                };
+                self.cants().into_iter().any(says)
+            }
             Event::Do { act, player, what, .. } => {
                 let says = |(_, c): (Scope, &Cant)| matches!(c, Cant::Do(a) if a == act);
                 self.cant_scheme(*act, *player, what) || self.cants().into_iter().any(says)

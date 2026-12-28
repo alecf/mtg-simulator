@@ -80,8 +80,8 @@ const CARDS: &str = r#"[
   (name: "Twice", mana_cost: "{0}", types: [Instant], abilities: [
     Spell(targets: [(what: [In(Stack)])], effects: [Copy(what: Target(0))])]),
   (name: "Charge", types: [Enchantment], abilities: [
-    Triggered(when: AttacksWith(who: You, total: (Power, N(5))),
-      provided: Compare(HowOften(when: AttacksWith(who: You, total: (Power, N(5))), during: Earlier), Eq, N(0)),
+    Triggered(when: AttacksWith(who: You, power: 5),
+      provided: Compare(HowOften(when: AttacksWith(who: You, power: 5), during: Earlier), Eq, N(0)),
       body: (effects: [GainLife(who: You, amount: N(1))]))]),
   (name: "Samurai", types: [Creature], power: 1, toughness: 1, abilities: [
     Named(word: Bushido, n: N(2)), Named(word: Bushido, n: N(1))]),
