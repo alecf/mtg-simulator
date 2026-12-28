@@ -1,0 +1,37 @@
+// Nicanzil, Current Conductor | aff893bb
+(name: "Nicanzil, Current Conductor", mana_cost: "{G}{U}", supertypes: [Legendary], types: [Creature], subtypes: ["Merfolk", "Scout"], power: 2, toughness: 3, abilities: [Triggered(when: Does(act: Explore, who: You, what: [Type(Creature)], to: [Type(Land)]), body: (effects: [Choose(from: [In(Hand), OwnedBy(You), Type(Land)], min: N(0), slot: "it"), Move(what: Slot("it"), to: Battlefield, tapped: true)])), Triggered(when: Does(act: Explore, who: You, what: [Type(Creature)], to: [Not(Type(Land))]), body: (effects: [PutCounters(kind: "+1/+1", on: This)]))])
+
+- a land card
+me: Nicanzil, Current Conductor
+me hand: Merfolk Branchwalker
+me library: Maze of Ith; Shock
+cast Merfolk Branchwalker -> Maze of Ith
+= Maze of Ith tapped
+= Nicanzil, Current Conductor 2/3
+
+- not every one of them, and it may stay
+me: Nicanzil, Current Conductor
+me hand: Merfolk Branchwalker; Merfolk Branchwalker; Rogue's Passage; Mystifying Maze
+me library: Maze of Ith; Forest; Shock
+cast Merfolk Branchwalker -> Maze of Ith
+= me hand Merfolk Branchwalker; Rogue's Passage; Mystifying Maze
+cast Merfolk Branchwalker -> none
+= me hand Forest; Rogue's Passage; Mystifying Maze
+
+- another card
+me: Nicanzil, Current Conductor
+me hand: Merfolk Branchwalker; Maze of Ith
+me library: Shock; Shock
+cast Merfolk Branchwalker -> yes
+= me hand Maze of Ith
+= Nicanzil, Current Conductor 3/4
+= me graveyard Shock
+
+- no card at all, and the creature of an opponent
+me: Nicanzil, Current Conductor
+me hand: Merfolk Branchwalker
+opp hand: Merfolk Branchwalker
+opp library: Shock; Shock
+start: opp main
+opp cast Merfolk Branchwalker -> yes
+= Nicanzil, Current Conductor 2/3
