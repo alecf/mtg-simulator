@@ -723,11 +723,14 @@ def test_finding_one_of_many_names(browser: Any) -> None:
     shown = Shown(browser)
     shown.show(s)
     page = shown.page
-    # Not a button for each card that there is.
+    # Not a button for each card that there is, nor all names sent for it.
     assert page.locator("#options button").count() == 60
+    assert page.evaluate("game.question.options.length") == 60
+    assert "more" in page.locator("#options .hint").inner_text()
     page.locator("#find").click()
     # What is typed there are no shortcuts.
     page.keyboard.type("zurgo bell")
+    page.wait_for_function("game.question.options.length === 1")
     assert page.locator("#options button").all_inner_texts() == ["Zurgo Bellstriker"]
     page.locator("#options button").click()
     page.wait_for_function("game.question.mulligan")

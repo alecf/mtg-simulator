@@ -96,7 +96,8 @@ class App:
                 case _:
                     raise ValueError(f"no action {action}")
             made = library.cards.keys() & {*s.deck.main, *s.deck.commanders, *s.deck.side}
-            shown = s.view(PLAYER)
+            # What is typed to find a name comes with "state".
+            shown = s.view(PLAYER, str(data.get("sought", "")))
             if action != "state":
                 # Not before: after an error the page still shows the same question.
                 self.now = secrets.token_hex(8)
