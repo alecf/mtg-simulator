@@ -1046,7 +1046,10 @@ impl Game {
                 }
             }
             // [CR 508.3b, 508.3d, 508.3e]
-            (When::AttacksWith { who, what, whom, least }, Event::Attack { attackers, .. }) => {
+            (
+                When::AttacksWith { who, what, whom, least, power },
+                Event::Attack { attackers, .. },
+            ) => {
                 // Each attacking player attacks with their own creatures. [CR 805.10c]
                 let who = self.ref_players(who, s);
                 for active in self.active_players().into_iter().filter(|p| who.contains(p)) {
@@ -1064,7 +1067,9 @@ impl Game {
                         }
                     }
                     for (other, objects) in groups {
-                        if objects.len() >= *least as usize {
+                        let sum =
+                            || objects.iter().filter_map(|o| self.chars(*o).power).sum::<i32>();
+                        if objects.len() >= *least as usize && power.is_none_or(|n| sum() >= n) {
                             let (player, amount) = (Some(active), objects.len() as i32);
                             out.push(Cause { objects, player, other, amount, ..Cause::default() });
                         }

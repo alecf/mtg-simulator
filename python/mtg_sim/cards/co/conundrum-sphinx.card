@@ -1,0 +1,22 @@
+// Conundrum Sphinx | ae907233
+(name: "Conundrum Sphinx", mana_cost: "{2}{U}{U}", types: [Creature], subtypes: ["Sphinx"], power: 4, toughness: 4, abilities: [Keyword(Flying), Triggered(when: Attacks(what: [This]), body: (effects: [ForEach(what: Players, slot: "they", do: [ChooseWord(who: Slot("they"), from: CardNames([]), slot: "name"), Note(what: Each([Slot("right"), Those(Top(of: Slot("they")), [Chosen("name")])]), slot: "right")]), Note(what: Top(of: Players), slot: "tops"), Reveal(what: Slot("tops")), Move(what: Slot("right"), to: Hand), Move(what: Those(Slot("tops"), [Not(Among(Slot("right")))]), to: Library, bottom: true)]))])
+
+- one is right
+me: Conundrum Sphinx
+me library: Shock; Hill Giant
+opp library: Memnite; Ornithopter
+attack Conundrum Sphinx -> Shock; Shock
+= me hand Shock
+= opp hand none
+= opp top Ornithopter
+= opp saw Shock
+
+- the other one is
+me: Conundrum Sphinx
+me library: Shock; Hill Giant
+opp library: Memnite; Ornithopter
+attack Conundrum Sphinx -> Memnite; Memnite
+= opp hand Memnite
+= me hand none
+= me top Hill Giant
+= me library 32

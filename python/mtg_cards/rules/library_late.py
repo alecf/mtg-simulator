@@ -383,7 +383,7 @@ def half_hidden(t: Text, m: re.Match[str]) -> list[str]:
 @first_rule(
     r"((?:destroy(?=.* destroyed this)|exile(?=.* exiled this)) [^.]+)\. "
     r"For each (land|creature|permanent|nonland permanent) (?:destroyed|exiled) this way, "
-    r"(?:its controller|that player) ([^.]+(?:\. Then each player who searched their library this way shuffles)?)"
+    r"(?:its controller|that player) ([^.]+)"
 )
 def each_controller(t: Text, m: re.Match[str]) -> list[str]:
     """Whoever controlled it, as it left. [CR 608.2h]"""
@@ -398,14 +398,9 @@ def each_controller(t: Text, m: re.Match[str]) -> list[str]:
     u.that_player = u.subject = f'Controller(Slot("{one}"))'
     u.it, u.moved, u.when = f'Slot("{one}")', False, ""
     u.targets, u.players, u.seen, u.group = [], [], None, None
-    does = re.sub(
-        r" and (put (?:it|them) onto the battlefield(?: tapped)?)\. Then each player who searched .*",
-        r", \1, then shuffle",
-        m[3],
-    )
-    if re.search(r"\b(?:you|your|~|those)\b", does) or "Then each" in does:
+    if re.search(r"\b(?:you|your|~|those)\b", m[3]):
         raise Refused(m[3])
-    found = u.effects(f"that player {does}.")
+    found = u.effects(f"that player {m[3]}.")
     if u.targets:
         raise Refused(m[3])
     t.slots = u.slots

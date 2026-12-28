@@ -413,6 +413,12 @@ def test_a_stand_in_says_so() -> None:
     assert path and stand_in
 
 
+def test_the_card_for_any_copy_does_not_say_of_what() -> None:
+    images = tokens_of(printed("Cloner", "new", "1"))
+    path, stand_in = images.token(in_game("Unheard Of", "Creature — Elf", "1/1", "Green"))
+    assert path and stand_in
+
+
 def test_a_token_that_nobody_expected_is_fetched_without_waiting() -> None:
     images = tokens_of(printed("Maker", "com", "1"))
     goat = in_game("Goat Token", "Creature — Goat", "0/1")
