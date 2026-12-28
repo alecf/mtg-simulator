@@ -18,9 +18,9 @@ const CARDS: &str = r#"[
   (name: "Forge", mana_cost: "{0}", types: [Sorcery], abilities: [
     Spell(targets: [(what: [Type(Creature)])], effects: [
       Move(what: Target(0), to: Exile, slot: "gone"),
-      Create(token: CopyOf(of: Slot("gone"), except: [Gain([
+      Create(token: CopyOf(of: Slot("gone"), except: [Is([Gain([
         Triggered(when: Moves(what: [This], from: Battlefield), body: (effects: [
-          Move(what: Linked("gone"), to: Graveyard)]))])]), remembers: ["gone"])])]),
+          Move(what: Linked("gone"), to: Graveyard)]))])])]), remembers: ["gone"])])]),
   // "Create a 1/1 token. It gains ..."
   (name: "Bats", mana_cost: "{0}", types: [Sorcery], abilities: [
     Spell(targets: [(what: [Type(Creature)])], effects: [
@@ -40,7 +40,7 @@ const CARDS: &str = r#"[
   (name: "Kinship", mana_cost: "{0}", types: [Sorcery], abilities: [
     OptionalCost(name: "kin", cost: [
       Behold(what: [Type(Creature)], count: N(2), together: [ShareCreatureType], slot: "two"),
-      ChooseSharedType(of: PaidWith("two"), slot: "type")]),
+      ChooseSharedType(of: "two", slot: "type")]),
     Spell(effects: [If(cond: Paid("kin"), then: [
       PutCounters(kind: "+1/+1", on: All([Type(Creature), Chosen("type")]))])])]),
 ]"#;
@@ -101,7 +101,7 @@ fn a_token_with_the_abilities_of_a_card() {
         }
         s.to(End);
         if again {
-            s.trigger("Whole").trigger("Copy");
+            s.trigger("Whole");
         }
         while !s.stack().is_empty() {
             s.pass();
@@ -121,13 +121,17 @@ fn a_type_that_two_share() {
     let mut s = kin("Elder; Raider; Beast");
     s.begin_cast(A, "Kinship");
     s.expects(A, Reason::OptionalCosts).choose(Choice::OptionalCost(0)).pay().resolve();
-    assert_eq!([power(&s, "Elder"), power(&s, "Raider"), power(&s, "Beast")], [Some(2), Some(2), Some(1)]);
+    assert_eq!(
+        [power(&s, "Elder"), power(&s, "Raider"), power(&s, "Beast")],
+        [Some(2), Some(2), Some(1)]
+    );
 
     for (word, raider) in [("Elf", 1), ("Warrior", 2)] {
         let mut s = kin("Elder; Younger; Raider");
         s.begin_cast(A, "Kinship");
         s.expects(A, Reason::OptionalCosts).choose(Choice::OptionalCost(0));
-        s.expects(A, Reason::PayCost).select(&["Elder", "Younger"]);
+        s.expects(A, Reason::PayCost).select(&["Elder"]);
+        s.expects(A, Reason::PayCost).select(&["Younger"]);
         s.word(A, word).resolve();
         assert_eq!([power(&s, "Elder"), power(&s, "Raider")], [Some(2), Some(raider)], "{word}");
     }

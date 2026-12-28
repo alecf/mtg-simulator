@@ -207,6 +207,26 @@ fn leaving_the_battlefield() {
     assert_eq!(s.life(A), 22);
 }
 
+// What was exiled until their permanent left is back before anybody has priority, but not what they
+// own themselves. [CR 610.3, 610.3c, 800.4a]
+#[test]
+fn exiled_until_their_priest_leaves() {
+    let s =
+        scene(3).battlefield(C, "Memnite").hand(B, "Banisher Priest").battlefield(B, "3 Plains");
+    let mut s = s.hand(A, "Doom").start(B, PrecombatMain);
+    s.cast(B, "Banisher Priest").resolve();
+    if s.decision().reason == Reason::Targets {
+        s.target(&["Memnite"]);
+    }
+    s.resolve();
+    assert_eq!(s.names(C, Zone::Exile), ["Memnite"]);
+    s.priority(A);
+    doom(&mut s, "B");
+    assert_eq!(s.decision().reason, Reason::Priority);
+    assert_eq!((controller(&s, "Memnite"), there(&s, "Banisher Priest")), (C, false));
+    assert!(s.names(C, Zone::Exile).is_empty());
+}
+
 // Blood Tyrant. [CR 603.9, 603.10f]
 #[test]
 fn blood_tyrant() {

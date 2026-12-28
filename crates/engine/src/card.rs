@@ -2914,10 +2914,11 @@ pub enum Cost {
     AddMana(Vec<ManaType>),
     /// "Choose an opponent". [CR 702.174a]
     ChooseOpponent(Slot),
-    /// "Choose a creature type and behold two creatures of that type": one that all of these have,
-    /// once they are chosen. It is `Filter::Chosen` for the spell. [CR 601.2b]
+    /// "Choose a creature type and behold two creatures of that type": a type that everything in the
+    /// slot `of` has, which a cost before this one put there. It is `Filter::Chosen` for the spell.
+    /// [CR 601.2b]
     ChooseSharedType {
-        of: Ref,
+        of: Slot,
         slot: Slot,
     },
     /// "[cost] for each ...": all of it that many times. [CR 702.24a]

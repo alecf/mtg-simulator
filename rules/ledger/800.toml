@@ -34,6 +34,7 @@ status = "implemented"
 code = [
   "crates/engine/src/event.rs",
   "crates/engine/src/game.rs::concede",
+  "crates/engine/src/leaving.rs::commit_aside",
   "crates/engine/src/leaving.rs::leave",
   "crates/engine/src/leaving.rs::pass_on_priority",
   "crates/engine/src/leaving.rs::see_off",
@@ -54,6 +55,7 @@ tests = [
   "crates/cards/tests/rules/leaving_corners.rs::leaving_as_cards_are_set_aside",
   "crates/cards/tests/rules/leaving_corners.rs::leaving_as_life_totals_are_redistributed",
   "crates/cards/tests/rules/multiplayer.rs::conceding_with_priority",
+  "crates/cards/tests/rules/multiplayer.rs::exiled_until_their_priest_leaves",
   "crates/cards/tests/rules/multiplayer.rs::leaving_the_battlefield",
   "crates/cards/tests/rules/multiplayer.rs::phased_out_with_its_owner",
   "crates/cards/tests/rules/multiplayer.rs::what_is_on_the_stack",

@@ -105,6 +105,7 @@ tests = [
   "crates/cards/tests/rules/layers.rs::creatures_that_come_later",
   "crates/cards/tests/rules/layers.rs::noncreature_artifacts_become_creatures",
   "crates/cards/tests/rules/phasing.rs::an_effect_doesnt_include_it",
+  "crates/cards/tests/rules/tokens_that_know.rs::an_ability_it_gains_knows_the_card",
   "crates/cards/tests/rules/wanted_too.rs::rules_for_somebody_else",
   "python/tests/test_audit_read8.py::test_the_chain_veil_is_good_for_later_planeswalkers",
   "python/tests/test_rules_statics_more.py::test_no_spells_this_turn",
