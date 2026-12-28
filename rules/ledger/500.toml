@@ -103,11 +103,13 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/card.rs::def",
+  "crates/engine/src/ending.rs::take_control",
   "crates/engine/src/event.rs",
   "crates/engine/src/frame.rs::step_turn",
   "crates/engine/src/observe.rs",
   "crates/engine/src/resolve.rs::carry_out",
   "crates/engine/src/rounds.rs",
+  "crates/engine/src/state.rs::default",
   "crates/engine/src/state.rs::plan",
   "crates/engine/src/teams.rs::next_regular",
 ]
@@ -115,6 +117,8 @@ tests = [
   "crates/cards/tests/rules/autotap.rs::rounds",
   "crates/cards/tests/rules/entering_combat.rs::an_extra_turn_for_each_player",
   "crates/cards/tests/rules/entering_combat.rs::extra_turns",
+  "crates/cards/tests/rules/most_played.rs::a_turn_after_a_controlled_one",
+  "crates/cards/tests/rules/most_played.rs::a_turn_for_each_of_two_effects",
   "crates/cards/tests/rules/skipping.rs::an_extra_turn_is_skipped",
   "crates/cards/tests/rules/skipping.rs::savor_the_moment",
   "crates/cards/tests/rules/wanted_last.rs::an_extra_turn_with_an_end",

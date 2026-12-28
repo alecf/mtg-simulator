@@ -610,7 +610,7 @@ def together(loop: Node) -> list[Tree]:
 #: A loop over things, for each of which its controller creates a token.
 CREATES = re.compile(
     r'slot: "([^"]+)", do: \[(?:If\(cond: Not\(Exists\(\[In\(Battlefield\), Among\(Slot\("\1"\)\)\]\)\), '
-    r'then: \[)?Create\(who: Controller\(Slot\("\1"\)\)'
+    r'then: \[)?Create\((?:who: Controller\(Slot\("\1"\)\)|token: CopyOf\(of: Slot\("\1"\)[,)])'
 )
 
 
@@ -631,7 +631,11 @@ def created_at_once(loop: Node) -> list[Tree]:
         if does[0].get("cond") != here.get("cond") or does[0].get("or_else"):
             return [loop]
         does, still = does[0].get("then"), True
-    if not (isinstance(does, list) and len(does) == 1 and isinstance(does[0], Node)):
+    if not isinstance(does, list):
+        return [loop]
+    if not still and (copies := copied_at_once(loop, those, one, does)):
+        return copies
+    if not (len(does) == 1 and isinstance(does[0], Node)):
         return [loop]
     act = does[0]
     keys = {k for k, _ in act.fields or []}
@@ -664,6 +668,49 @@ def created_at_once(loop: Node) -> list[Tree]:
                 ("who", read("Players")),
                 ("count", count),
                 *[(k, v) for k, v in act.fields or [] if k != "who"],
+            ],
+        )
+    ]
+
+
+def copied_at_once(loop: Node, those: Node, one: Node, does: list[Tree]) -> list[Tree]:
+    """A token that's a copy of each of them, or none if it isn't that. All of them can be collected
+    in a slot one by one. [CR 608.2c, 111.2]"""
+    act = does[0]
+    if not isinstance(act, Node) or act.name != "Create" or loop.get("after_you"):
+        return []
+    token, made, all_ = act.get("token"), act.get("slot"), None
+    if len(does) == 2 and isinstance(made, Node):
+        note = does[1]
+        if not (isinstance(note, Node) and note.name == "Note"):
+            return []
+        all_ = note.get("slot")
+        if not isinstance(all_, Node):
+            return []
+        both: list[Tree] = [Node("Slot", [("", all_)]), Node("Slot", [("", made)])]
+        if note != Node("Note", [("what", Node("Each", [("", both)])), ("slot", all_)]):
+            return []
+    elif len(does) != 1 or made:
+        return []
+    if not isinstance(token, Node) or token.name != "CopyOf" or token.get("of") != one:
+        return []
+    mine = act.get("who") == Node("Controller", [("", one)])
+    rest = [(k, v) for k, v in act.fields or [] if k not in ("who", "token", "slot")]
+    but = [(k, v) for k, v in token.fields or [] if k != "of"]
+    who = None if mine else act.get("who")
+    if any(one in nodes(v) for v in [who or [], *(v for _, v in [*rest, *but])]):
+        return []
+    if mine:
+        theirs = [read('ControlledBy(Slot("them"))')]
+        those, who = Node("Those", [("", those), ("", theirs)]), read("Players")
+    return [
+        Node(
+            "Create",
+            [
+                *([("who", who)] if who else []),
+                ("token", Node("CopyOf", [("of", those), *but])),
+                *rest,
+                *([("slot", all_)] if all_ else []),
             ],
         )
     ]

@@ -14,6 +14,7 @@ use crate::{
     event::{DestroyedBy, Entry, Event, EventsFrame, Joins, Move, MoveCause, simple_move},
     frame::Frame,
     kinds::Has,
+    layers::Lasts,
     limits::Working,
     resolve::Run,
     state::*,
@@ -1424,11 +1425,12 @@ impl Game {
                         x.under = Some(p);
                     }
                 }
-                Instead::CopyOf { of, except, then } => {
+                Instead::CopyOf { of, except, then, until } => {
                     used = 1;
                     let of = self.refs(of, &scope).into_iter().find_map(Entity::object);
                     if let Some(of) = of {
-                        self.enter_as(&mut item.event, of, (except, then), &scope);
+                        let lasts = self.how_long(until, &scope);
+                        self.enter_as(&mut item.event, of, (except, then), lasts, &scope);
                     }
                 }
                 Instead::Gains(does) => {
@@ -1483,6 +1485,7 @@ impl Game {
         e: &mut Event,
         of: ObjId,
         (except, then): (&[Except], &Effects),
+        lasts: Option<Lasts>,
         s: &Scope,
     ) {
         let Some(id) = entry_of(e).map(|x| x.id) else { return };
@@ -1493,6 +1496,7 @@ impl Game {
         c.since = self.clock;
         let x = entry_of(e).expect("it has just had one");
         (x.copy, x.with_copy) = (Some(Arc::new(c)), Counters::new());
+        x.lasts = lasts.filter(|l| *l != Lasts::Forever);
         x.then = (!then.is_empty()).then(|| Aftermath {
             does: then.clone(),
             scope: s.clone(),
