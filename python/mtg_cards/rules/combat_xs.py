@@ -18,11 +18,6 @@ def less(t: Text, m: re.Match[str]) -> str:
     return f"Sum([{t.value(m[1])}, Times(-1, {t.value(m[2])})])"
 
 
-@more("value", r"the life total of an opponent with the most life")
-def the_healthiest(t: Text, m: re.Match[str]) -> str:
-    return "Highest(Life, Opponents)"
-
-
 @more(
     "value",
     r"the number of spells you've cast (?:this turn )?from anywhere other than your hand(?: this turn)?",
@@ -119,13 +114,6 @@ def one_or_the_other(t: Text, m: re.Match[str]) -> list[str]:
 # ---- Who did it, and who didn't ----
 
 
-@more("player", r"each (player|opponent) who discarded their hand this way")
-def whose_hand_went(t: Text, m: re.Match[str]) -> str:
-    if "did" not in t.notes or "may discard their hand" not in t.cards.about:
-        raise Refused(m[0])
-    return f'Those(Slot("did"), [{m[1].title()}])'
-
-
 @last_rule(
     r"each (opponent|player) may investigate\. Each \1 who doesn't loses (\d+) life"
     r"(?:\. You investigate X times, where X is one plus the number of \1s who investigated this way)?"
@@ -153,19 +141,6 @@ def theirs_were_hurt(t: Text, m: re.Match[str]) -> str:
 @more("condition", r"a player other than you lost life this turn")
 def another_lost(t: Text, m: re.Match[str]) -> str:
     return "Happened(when: LosesLife(who: Those(Players, [Player, Not(Among(You))])))"
-
-
-@rule(r"that player may draw a card if ([^.\"]+)")
-def draws_if(t: Text, m: re.Match[str]) -> list[str]:
-    cond = t.condition(m[1])
-    return [f"If(cond: {cond}, then: {listing(t.clause('that player may draw a card'))})"]
-
-
-@more("each", r"opponent you attacked")
-def as_attacked(t: Text, m: re.Match[str]) -> str:
-    if "you attacked this turn" not in t.cards.about or "this combat" in t.cards.about:
-        raise Refused(m[0])
-    return t.each("opponent you attacked this turn")
 
 
 # ---- For turns in which you attacked ----
@@ -239,34 +214,6 @@ def that_many_off_the_top(t: Text, m: re.Match[str]) -> list[str]:
     return [re.sub(NUMBER, n, d) for d in does]
 
 
-#: The parts of "Pox", for each player.
-HALVES = {
-    "loses half their life": 'LoseLife(who: Slot("p"), amount: Half(of: Life(Slot("p")){up}))',
-    "discards half the cards in their hand": 'Discard(who: Slot("p"), count: Half(of: HandSize(Slot("p")){up}))',
-}
-
-
-@last_rule(
-    r"each player (loses half their life|discards half the cards in their hand)"
-    r"(?:, then (discards half the cards in their hand))?"
-    r"(?:, then sacrifices half the ([a-z]+) they control(?: of their choice)?)?\. Round (up|down) each time"
-)
-def by_halves(t: Text, m: re.Match[str]) -> list[str]:
-    """One after the other, each for all players in turn order. [CR 101.4]"""
-    up = ", up: true" if m[4] == "up" else ""
-    parts = [HALVES[p].replace("{up}", up) for p in (m[1], m[2]) if p]
-    if m[3]:
-        kind = [*t.filters(m[3]), 'ControlledBy(Slot("p"))']
-        n = f"Half(of: Count(All({listing(kind)})){up})"
-        parts.append(f'Sacrifice(who: Slot("p"), what: {listing(t.filters(m[3]))}, count: {n})')
-    return [f'ForEach(what: Players, slot: "p", do: [{part}])' for part in parts]
-
-
-@more("value", r"that player's life total")
-def their_life(t: Text, m: re.Match[str]) -> str:
-    return f"Life({t.player('that player')})"
-
-
 #: Abilities that a card has by a word, with a cost of its own. [CR 702.1d]
 WORDS = "cycling|flashback|madness|suspend|morph|disturb|escape|foretell|kicker|evoke|mutate|unearth|embalm"
 
@@ -282,15 +229,6 @@ def with_the_word(t: Text, m: re.Match[str]) -> list[str]:
 # ---- Several things that can't be ----
 
 
-@more("static", r"([^.,\"]+?) can't attack you or block (creatures you control)\.")
-def not_against_you(p: Parser, m: re.Match[str]) -> list[str]:
-    return [*p.static(f"{m[1]} can't attack you."), *p.static(f"{m[1]} can't block {m[2]}.")]
-
-
-@more(
-    "static",
-    r"(Enchanted (?:creature|permanent)) can't attack or block(?: and has|\. It loses all abilities and has) (\".+\")",
-)
 def held(p: Parser, m: re.Match[str]) -> list[str]:
     has = "loses all abilities and has" if "loses" in m[0] else "has"
     return [*p.static(f"{m[1]} can't attack or block."), *p.static(f"{m[1]} {has} {m[2]}")]

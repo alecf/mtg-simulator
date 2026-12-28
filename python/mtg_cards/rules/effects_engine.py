@@ -6,21 +6,8 @@ from __future__ import annotations
 
 import re
 
-from ..parse import (
-    COLORS,
-    COUNTERS,
-    NUM,
-    Parser,
-    Refused,
-    Text,
-    listing,
-    more,
-    one_of,
-    rule,
-)
-from .combat_counter import on_stack
-from .effects_counters import kind_of
-from .effects_values import ONES, STATS, one
+from ..parse import COLORS, NUM, Parser, Refused, Text, listing, more, rule
+from .effects_values import ONES, one
 
 # ---- Targets chosen together ----
 
@@ -37,28 +24,6 @@ TOGETHER = {
     r"that share a color": "ShareColor",
 }
 TOTAL = r"with total (power|toughness|mana value) (\d+|X) or less"
-
-
-@more("target", rf"(.*\btargets? .+?) ({'|'.join(TOGETHER)}|{TOTAL})(?P<rest> .+)?")
-def targets_together(t: Text, m: re.Match[str]) -> str:
-    if not re.match(rf"(?:any number of|up to|{NUM}) ", m[1]) or m[1].startswith("up to one "):
-        raise Refused(m[0])
-    if re.search(rf"\btargets? [^.]* and {re.escape(m[0])}", t.cards.about):
-        raise Refused(f"which of the targets: {m[2]!r}")
-    theirs = "opponents" in m[2] or "opponent" in m[2]
-    if m[3]:
-        n = t.x() if m[4] == "X" else f"N({m[4]})"
-        how = f"Total({STATS[m[3]]}, Le, {n})"
-    else:
-        how = next(v for k, v in TOGETHER.items() if re.fullmatch(k, m[2]))
-    found = t.target(m[1] + (m["rest"] or ""))
-    if "together:" in t.targets[-1] or "max: " not in t.targets[-1]:
-        raise Refused(m[0])
-    said = t.targets[-1]
-    if theirs:
-        said = said.replace("(what: [", "(what: [ControlledBy(Opponents), ", 1)
-    t.targets[-1] = f"{said[:-1]}, together: [{how}])"
-    return found
 
 
 SHARE = r"(?:(doesn't|don't) )?shares? a (color|(?:card|permanent|creature) type) with"
@@ -88,15 +53,6 @@ def shares(t: Text, no: str | None, what: str, p: str) -> str:
 def shares_type(t: Text, m: re.Match[str]) -> list[str]:
     said = shares(t, m[2], m[3], m[4])
     return [*t.filters(m[1] + (m["rest"] or "")), said]
-
-
-@more("condition", rf"(it|that card|that spell) {SHARE} ({KIN})")
-def they_share(t: Text, m: re.Match[str]) -> str:
-    a = one(t, m[1])
-    said = shares(t, m[2], m[3], m[4])
-    if a in said:
-        raise Refused(m[0])
-    return f"Is({a}, [{said}])"
 
 
 @rule(
@@ -151,28 +107,6 @@ def one_of_the_two(t: Text, m: re.Match[str]) -> list[str]:
 # ---- Abilities from one kind of source ----
 
 
-@more(
-    "target",
-    r"target (.*\bability)((?: you control| you don't control| an opponent controls)?) from an? "
-    r"([a-z, ]+?) source((?: your opponents control| you don't control| an opponent controls)?)",
-)
-def from_source(t: Text, m: re.Match[str]) -> str:
-    """The ability is controlled by whoever controls its source, so either can be asked for."""
-    if "spell" in m[1]:
-        raise Refused(m[0])
-    kinds = []
-    for w in re.split(r",? or |, ", m[3]):
-        noun = {"instant": "instant", "sorcery": "sorcery"}.get(w)
-        f = None if noun else t.adjective(w) or t.kind(w, dict(KINDS), False)
-        if not f or ";" in f:
-            raise Refused(m[0])
-        kinds.append(f)
-    what = [*on_stack(t, m[1] + (m[2] or m[4])), f"SourceIs([{one_of(kinds)}])"]
-    t.targets.append(f"(what: {listing(what)})")
-    t.players.append(False)
-    return f"Target({len(t.targets) - 1})"
-
-
 KINDS = {
     "artifact": "Type(Artifact)", "creature": "Type(Creature)", "land": "Type(Land)",
     "enchantment": "Type(Enchantment)", "planeswalker": "Type(Planeswalker)",
@@ -214,10 +148,6 @@ def chroma(t: Text, m: re.Match[str]) -> str:
     return symbols(m[1], f"All({listing(t.filters(m[2]))})")
 
 
-@more(
-    "value",
-    rf"the number of {SYMBOLS} in (its|that (?:creature|card|spell|permanent)'s|~'s) mana cost",
-)
 @more("each", rf"{SYMBOLS} in (its|that (?:creature|card|spell|permanent)'s|~'s) mana cost")
 def chroma_of(t: Text, m: re.Match[str]) -> str:
     who = {"its": "it", "~'s": "~"}.get(m[2], m[2].removesuffix("'s"))
@@ -227,15 +157,8 @@ def chroma_of(t: Text, m: re.Match[str]) -> str:
 ALIKE = r"(.+?) that have a creature type in common"
 
 
-@more("value", rf"the greatest number of {ALIKE}")
 def alike(t: Text, m: re.Match[str]) -> str:
     return f"MostOfOneType(All({listing(t.filters(m[1]))}))"
-
-
-@more("condition", rf"you control ({NUM}) or more (creatures) that share a creature type")
-def so_many_alike(t: Text, m: re.Match[str]) -> str:
-    kin = "MostOfOneType(All([Type(Creature), ControlledBy(You)]))"
-    return f"Compare({kin}, Ge, {t.amount(m[1])})"
 
 
 @more("condition", rf"you control ({NUM}) or more (creatures) with different powers")
@@ -245,7 +168,6 @@ def coven(t: Text, m: re.Match[str]) -> str:
 
 
 @more("filters", r"(.+?)(?: each)? with power greater than its base power")
-@more("filters", r"(.+?) (?:each )?with power greater than their base power")
 def pumped(t: Text, m: re.Match[str]) -> list[str]:
     return [*t.filters(m[1]), "Pumped"]
 
@@ -258,17 +180,6 @@ def beside(t: Text, m: re.Match[str]) -> str:
     who = f"{m[1].title()}Of(You)"
     t.subject = who
     return who
-
-
-# ---- For each counter ----
-
-
-@more("event", rf"an? ({COUNTERS}) counter is put on (~|an? .+|another .+)")
-def each_counter_put(t: Text, m: re.Match[str]) -> str:
-    """Once for each of them, however many are put there at once."""
-    what = ["This"] if m[2] == "~" else t.some(m[2])
-    t.it = "This" if m[2] == "~" else "Triggering"
-    return f'CountersPut(kind: "{kind_of(m[1])}", what: {listing(what)}, each: true)'
 
 
 # ---- Other tokens than those that would be created ----
@@ -303,21 +214,6 @@ def one_token(p: Parser, said: str) -> str:
     return n[1]
 
 
-@more(
-    "static",
-    WOULD
-    + r"(?:instead create )?those tokens plus (an additional|an?|that many) ([^.\"]+? tokens?(?: with [a-z ]+?)?)"
-    r"(?: are created instead)?\.",
-)
-def and_tokens(p: Parser, m: re.Match[str]) -> list[str]:
-    """ "Those tokens plus an additional Food token are created instead". [CR 701.7b]"""
-    if m[5] or ("instead create" in m[0]) == m[0].endswith("instead."):
-        raise Refused(m[0])
-    many = "count: TriggeringAmount, " if m[6] == "that many" else ""
-    new = one_token(p, "a " + re.sub(r"\btokens\b", "token", m[7]))
-    return [f"Replace(would: {would_create(m)}, does: [AndTokens({many}token: {new})])"]
-
-
 def as_definition(new: str) -> str:
     """Of tokens instead of others, which have no name of their own to be found by."""
     if not new.startswith("New("):
@@ -343,32 +239,3 @@ def one_or_other_tokens(p: Parser, m: re.Match[str]) -> list[str]:
         as_definition(one_token(p, "a " + g.replace(" tokens", " token"))) for g in m.group(6, 7)
     ]
     return [f"Replace(would: {would}, does: [Tokens{new}], may: true)" for new in kinds]
-
-
-@more("static", WOULD + r"twice that many of those tokens are created instead\.")
-def twice_the_tokens(p: Parser, m: re.Match[str]) -> list[str]:
-    return [f"Replace(would: {would_create(m)}, does: [Amount(Times(2, TriggeringAmount))])"]
-
-
-@more("static", WOULD + r"instead create one of each\.")
-def one_of_each_token(p: Parser, m: re.Match[str]) -> list[str]:
-    if not m[5] or " or " not in m[5]:
-        raise Refused(m[0])
-    kinds = ", ".join(re.split(r", or |, | or ", m[5]))
-    return [f"Replace(would: {would_create(m)}, does: [OneTokenOfEach([{kinds}])])"]
-
-
-# ---- For longer than a turn ----
-
-
-@rule(r"until (end of turn|your next turn|the end of your next turn), (whenever [^\",]+), ([^\"]+)")
-def whenever_until(t: Text, m: re.Match[str]) -> list[str]:
-    """[CR 603.7b]"""
-    found = t.clause(f"{m[2]} this turn, {m[3]}")
-    if len(found) != 1 or not found[0].startswith("Delayed(this_turn: true, "):
-        raise Refused(m[0])
-    until = {
-        "your next turn": "NextTurn(You)",
-        "the end of your next turn": "EndOfNextTurn(You)",
-    }.get(m[1])
-    return [found[0].replace("this_turn: true", f"until: {until}", 1) if until else found[0]]

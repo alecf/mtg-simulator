@@ -99,12 +99,6 @@ def play_linked(p: Parser, m: re.Match[str]) -> list[str]:
     return out
 
 
-@more("static", rf"~ has all activated abilities of (?:all (.*?cards) {WITH}|the exiled card)\.")
-def abilities_of_exiled(p: Parser, m: re.Match[str]) -> list[str]:
-    f = kind_of(Text(p), m[1]) if m[1] else []
-    return [f"Static(what: [This], does: [GainActivated({with_this(f)})])"]
-
-
 # ---- What makes the link ----
 
 

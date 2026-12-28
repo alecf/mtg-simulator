@@ -4,15 +4,7 @@ chooses on the few cards that say it in their own way.
 
 import re
 
-from ..parse import (
-    NUM,
-    Refused,
-    Text,
-    listing,
-    more,
-    number,
-    rule,
-)
+from ..parse import Refused, Text, listing, more, rule
 from .library import Cards, known, remember, seen
 
 # ---- Copies of cards ----
@@ -153,20 +145,6 @@ def costs_so_much(t: Text, m: re.Match[str]) -> str:
     return f"Compare(ManaValue({ref}), {how}, {value})"
 
 
-# ---- The exiled cards that weren't cast ----
-
-
-@rule(
-    r"(that player puts|put) the exiled cards that weren't cast this way on the bottom of (their|that) "
-    r"library in a random order"
-)
-def put_back(t: Text, m: re.Match[str]) -> list[str]:
-    pile = seen(t).pile
-    if not pile or (m[1] == "put") != (m[2] == "that") or not pile.ref.startswith('Slot("'):
-        raise Refused(m[0])
-    return [f"Move(what: Those({pile.ref}, [In(Exile)]), to: Library, bottom: true, random: true)"]
-
-
 # ---- One card each ----
 
 
@@ -175,18 +153,6 @@ def target_players(t: Text, limits: str) -> str:
     t.targets.append(f"(what: [Player], {limits})")
     t.players.append(True)
     return f"Target({len(t.targets) - 1})"
-
-
-@rule(
-    r"choose two target players\. Each of them searches their library for a card, then shuffles and "
-    r"puts that card on top"
-)
-def both_search(t: Text, m: re.Match[str]) -> list[str]:
-    who = target_players(t, "min: N(2), max: N(2)")
-    return [
-        f'ForEach(what: {who}, slot: "p", do: [Search(who: Slot("p"), slot: "it"), '
-        'Shuffle(who: Slot("p"), except: Slot("it"))])'
-    ]
 
 
 @rule(r"look at a card at random in (target player|target opponent)'s hand")
@@ -211,25 +177,5 @@ def takes_the_spell(t: Text, m: re.Match[str]) -> list[str]:
     return [*found, f"ChangeTargets(what: Target({len(t.targets) - 1}), how: New)"]
 
 
-@more("each", r"coin that (?:came|comes) up heads")
 def heads(t: Text, m: re.Match[str]) -> str:
     return 'Stored("flip")'
-
-
-@rule(r"take an extra turn after this one for each coin that comes up heads")
-def turns_for_heads(t: Text, m: re.Match[str]) -> list[str]:
-    return ['ExtraTurn(count: Stored("flip"))']
-
-
-@rule(
-    rf"any number of target players each mill ({NUM}) cards\. If you're the monarch, each of those "
-    rf"players mills ({NUM}) cards instead"
-)
-def mill_more(t: Text, m: re.Match[str]) -> list[str]:
-    who = target_players(t, "min: N(0), max: Count(Players)")
-    few, many = number(m[1]), number(m[2])
-    count = t.condition("you're the monarch")
-    return [
-        f"If(cond: {count}, then: [Mill(who: {who}, count: {many})], "
-        f"or_else: [Mill(who: {who}, count: {few})])"
-    ]

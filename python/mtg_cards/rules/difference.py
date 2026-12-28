@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import re
 
-from ..parse import NAMED_LATER, NUM, Refused, Text, more, rule
+from ..parse import NAMED_LATER, NUM, Refused, Text, more
 from ..ron import Node, Tree, read, write
 
 __all__: list[str] = []
@@ -57,12 +57,6 @@ def so_many_done(t: Text, m: re.Match[str]) -> str:
     return f"Compare({of}, {how}, {n})"
 
 
-@more("condition", r"it had power (greater|less) than (.+'s power)")
-def had_power(t: Text, m: re.Match[str]) -> str:
-    of = t.value("its power")
-    return f"Compare({of}, {'Gt' if m[1] == 'greater' else 'Lt'}, {t.value(m[2])})"
-
-
 DISCOVERED = 'Slot("discovered")'
 
 
@@ -81,12 +75,3 @@ def named(found: list[str], after: list[str]) -> list[str]:
 
 
 NAMED_LATER.append(named)
-
-
-@rule(r"exile (?:a number of )?cards from your hand equal to (.+)")
-def exile_so_many(t: Text, m: re.Match[str]) -> list[str]:
-    of, slot = t.value(m[1]), t.new_slot()
-    return [
-        f'Choose(who: You, from: [In(Hand), OwnedBy(You)], min: {of}, max: {of}, slot: "{slot}")',
-        f'Move(what: Slot("{slot}"), to: Exile)',
-    ]

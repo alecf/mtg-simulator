@@ -10,7 +10,6 @@ import re
 from ..parse import NUM, Parser, Refused, Text, after_you, line_rule, listing, more, number, rule
 from .triggers_conditions import settled
 from .triggers_delayed import later
-from .triggers_last import about_spell
 from .triggers_waiting import in_slot
 
 OUTER = r"\bTriggering(?:Player|Other|Amount)?\b|\bDefender\b"
@@ -46,21 +45,6 @@ def when_any(slot: str, then: str, what: str = "") -> str:
 
 
 # ---- When you do ----
-
-
-@rule(r"(put (?:an?|\w+) [^ .]+ counters? on (?:~|it))\. When you do, (.+)")
-def counters_were_put(t: Text, m: re.Match[str]) -> list[str]:
-    """None at all, if that is gone or can't have any."""
-    it = t.it
-    put = the_only(t, m[1], "PutCounters(")
-    if not re.search(r", on: This\)$", put):
-        raise Refused(m[0])
-    slot = t.new_slot()
-    then = afterwards(t, m[2], "This" if it in ("This", None, "Triggering") else None)
-    return [
-        f'{put[:-1]}, slot: "{slot}")',
-        f'If(cond: Compare(Stored("{slot}"), Ge, N(1)), then: [{then}])',
-    ]
 
 
 @rule(r"((?:earthbend|Earthbend) \d+)\. When you do, (.+)")
@@ -130,22 +114,6 @@ def was_given_away(t: Text, m: re.Match[str]) -> list[str]:
     return [gives, f"If(cond: Is(This, [ControlledBy({who[0]})]), then: [{then}])"]
 
 
-@rule(r"sacrifice (?:it|~)\. When you do, (.+)")
-def was_sacrificed(t: Text, m: re.Match[str]) -> list[str]:
-    if t.it not in ("This", "Triggering", None) or "[This]" not in t.when or t.targets:
-        raise Refused(m[0])
-    slot = t.new_slot()
-    return [
-        f'Sacrifice(who: You, what: [This], slot: "{slot}")',
-        when_any(slot, afterwards(t, m[1])),
-    ]
-
-
-@rule(r"[Yy]ou control target opponent during their next turn")
-def controls_next_turn(t: Text, m: re.Match[str]) -> list[str]:
-    return [f"ControlNextTurn(who: {t.target('target opponent')})"]
-
-
 @rule(
     r"you may discard a card\. When you do, (~ deals X damage to any target), where X is the number of card types "
     r"the discarded card has"
@@ -180,46 +148,7 @@ def both_unblocked(t: Text, m: re.Match[str]) -> list[str]:
     return [f"Rules(rules: [Cant(what: Block(whom: [Among(Each([This, {what}]))]))])"]
 
 
-@rule(
-    r"[Ss]acrifice (a creature)\. When you do, ~ deals X damage to any target, where X is that creature's power\. "
-    r"If the sacrificed creature was a ([A-Z]\w+), draw X cards"
-)
-def sacrificed_one(t: Text, m: re.Match[str]) -> list[str]:
-    """Drawing the cards belongs to what triggers. It looks at what the creature was."""
-    kind, slot = t.subtype(m[2]), t.new_slot()
-    those = f'Slot("{slot}")'
-    body = (
-        "(targets: [(what: [AnyTarget])], effects: [Damage(to: Target(0), amount: X), "
-        f"If(cond: Is({those}, [{kind}]), then: [Draw(who: You, count: X)])])"
-    )
-    return [
-        f'Sacrifice(who: You, what: [Type(Creature)], slot: "{slot}")',
-        when_any(slot, f"Reflexive(body: {body}, x: Power({those}))"),
-    ]
-
-
 # ---- This way ----
-
-
-@rule(r"([Ee]xile target card from a graveyard)\. When an? (\w+) card is exiled this way, (.+)")
-def was_exiled(t: Text, m: re.Match[str]) -> list[str]:
-    move, slot = in_slot(t, the_only(t, m[1], "Move("), "it")
-    [what] = Text(t.cards).noun(m[2], card=True)
-    return [move, when_any(slot, afterwards(t, m[3], f'Slot("{slot}")'), what)]
-
-
-@rule(
-    r"(each player exiles a card from their graveyard)\. When one or more nonland cards are exiled this way, "
-    r"(put that many .+)"
-)
-def some_exiled(t: Text, m: re.Match[str]) -> list[str]:
-    *before, move = t.effects(m[1] + ".")
-    if not move.startswith("Move("):
-        raise Refused(m[0])
-    move, slot = in_slot(t, move, "gone")
-    count = f'Count(Those(Slot("{slot}"), [Not(Type(Land))]))'
-    then = afterwards(t, m[2], x=count)
-    return [*before, move, f"If(cond: Compare({count}, Ge, N(1)), then: [{then}])"]
 
 
 @rule(
@@ -264,26 +193,6 @@ def was_revealed(t: Text, m: re.Match[str]) -> list[str]:
     [n] = [i for i, f in enumerate(found) if f.startswith("Move(")]
     found.insert(n, f'Remember(slot: "worth", value: ManaValue(Slot("{one}")))')
     return [*found, when_any(one, then)]
-
-
-@rule(
-    r"(~ deals \d+ damage to target creature or planeswalker)\. When it deals excess damage this way, "
-    r"destroy (target artifact or enchantment an opponent controls) with mana value less than or equal to that "
-    r"amount of excess damage"
-)
-def was_excess(t: Text, m: re.Match[str]) -> list[str]:
-    slot = t.new_slot()
-    hit = the_only(t, m[1], "Damage(")
-    u = Text(t.cards)
-    body = u.body(f"destroy {m[2]}.")
-    body = body.replace("ControlledBy(Opponents)]", "ControlledBy(Opponents), ManaValue(Le, X)]", 1)
-    if "ManaValue(Le, X)" not in body:
-        raise Refused(m[0])
-    now = f'Stored("{slot}")'
-    return [
-        f'{hit[:-1]}, excess: "{slot}")',
-        f"If(cond: Compare({now}, Ge, N(1)), then: [Reflexive(body: {body}, x: {now})])",
-    ]
 
 
 @rule(
@@ -347,16 +256,6 @@ def some_day_it_dies(t: Text, m: re.Match[str]) -> list[str]:
     return later(t, "When", m[1], m[2], "next: true")
 
 
-@more("thing", r"the (creature|permanent) (?:an opponent controls|you don't control)")
-def theirs_of_two(t: Text, m: re.Match[str]) -> str:
-    """If one of two targets has to be somebody else's, and the other one yours."""
-    theirs = [bool(re.search(r"ControlledBy\(Opponents\)|Not\(ControlledBy\(You\)\)", x)) for x in t.targets]  # fmt: skip
-    yours = [bool(re.search(r"(?<!Not\()ControlledBy\(You\)", x)) for x in t.targets]
-    if len(theirs) != 2 or sum(theirs) != 1 or sum(yours) != 1 or theirs == yours:
-        raise Refused(m[0])
-    return f"Target({theirs.index(True)})"
-
-
 @rule(r"[Ww]hen (the (?:creature|permanent) (?:an opponent controls|you don't control)) dies this turn, (.+)")  # fmt: skip
 def theirs_dies(t: Text, m: re.Match[str]) -> list[str]:
     those = t.thing(m[1])
@@ -395,14 +294,6 @@ def another_of_theirs(t: Text, m: re.Match[str]) -> list[str]:
     ]
 
 
-@more("filters", r"(.+ card) with lesser mana value")
-def worth_less(t: Text, m: re.Match[str], zone: str | None) -> list[str]:
-    it = t.it or ("Triggering" if about_spell(t) else None)
-    if it in (None, "This") or t.unclear:
-        raise Refused(m[0])
-    return [*t.filters(m[1], zone), f"ManaValue(Lt, ManaValue({it}))"]
-
-
 @rule(
     r"[Ww]hen ~ leaves the battlefield this turn, destroy (that creature)\. A creature destroyed this way can't be "
     r"regenerated"
@@ -431,45 +322,6 @@ def copies_twice(p: Parser, m: re.Match[str]) -> list[str]:
     return [
         "Triggered(when: Casts(who: You, what: [This, CastFrom(Hand)]), zone: Stack, "
         f"body: (effects: {listing(each)}))"
-    ]
-
-
-@line_rule(r"When you discard this card, (.+)")
-def as_it_is_discarded(p: Parser, m: re.Match[str]) -> list[str]:
-    """Also of an instant or sorcery. [CR 113.6k]"""
-    return [Text(p).trigger(m[0])]
-
-
-# ---- Two events, the second of which isn't about this ----
-
-
-@line_rule(
-    r"When ~ enters and whenever (you [^,]+), ((?:put an? \w+ counter on it|look at the top) .+|put an? \w+ counter "
-    r"on it\.)"
-)
-def enters_and_whenever(p: Parser, m: re.Match[str]) -> list[str]:
-    effect = re.sub(r"\bon it\b", "on ~", m[2])
-    return [
-        Text(p).trigger(f"When ~ enters, {effect}"),
-        Text(p).trigger(f"Whenever {m[1]}, {effect}"),
-    ]
-
-
-# ---- With this ability ----
-
-
-@line_rule(
-    r"Whenever another permanent you control enters, if it wasn't put onto the battlefield with this ability, you "
-    r"may put a permanent card with equal or lesser mana value from your hand onto the battlefield\."
-)
-def not_by_itself(p: Parser, m: re.Match[str]) -> list[str]:
-    """The card is remembered as it is put there, so that it is known when it triggers. [CR 603.4]"""
-    mine = "[In(Hand), OwnedBy(You), Not(Type(Instant)), Not(Type(Sorcery)), ManaValue(Le, ManaValue(Triggering))]"
-    return [
-        "Triggered(when: Moves(what: [Other, ControlledBy(You)], to: Battlefield), "
-        'only_if: Not(Is(Triggering, [Among(Now(Linked("put")))])), body: (effects: ['
-        f'Choose(from: {mine}, min: N(0), slot: "put"), Link("put"), '
-        'Move(what: Slot("put"), to: Battlefield)]))'
     ]
 
 
@@ -560,29 +412,9 @@ def prime_lands(t: Text, m: re.Match[str]) -> str:
     return f"AllOf([{before}, AnyOf([{primes}])])"
 
 
-@rule(
-    r"create (Primo, the Indivisible, a legendary .+? token), then put that many \+1/\+1 counters on it"
-)
-def primo(t: Text, m: re.Match[str]) -> list[str]:
-    if "prime number of lands" not in t.cards.about:
-        raise Refused(m[0])
-    [made] = t.effects(f"create {m[1]}.")
-    made, slot = in_slot(t, made, "made")
-    lands = "Count(All([Type(Land), ControlledBy(You)]))"
-    return [made, f'PutCounters(kind: "+1/+1", count: {lands}, on: Slot("{slot}"))']
-
-
 def all_of_them(t: Text) -> bool:
     """Whether "they" are what has entered at once."""
     return t.together and bool(re.match(r"Moves\(.*to: Battlefield\)$", t.when or ""))
-
-
-@more("condition", r"none of them were cast or no mana was spent to cast them")
-def for_nothing(t: Text, m: re.Match[str]) -> str:
-    """What wasn't cast had no mana spent on it either."""
-    if not all_of_them(t):
-        raise Refused(m[0])
-    return settled(t, "Compare(SpentOn(Triggering), Eq, N(0))")
 
 
 @more("condition", r"they entered or were cast from a graveyard")
@@ -592,15 +424,6 @@ def all_from_a_graveyard(t: Text, m: re.Match[str]) -> str:
     came = "Happened(when: Moves(what: [], from: Graveyard, to: Battlefield))"
     others = f"Those(Triggering, [Not(OneOf([{came}, WasCastFrom(Graveyard)]))])"
     return settled(t, f"Compare(Count({others}), Eq, N(0))")
-
-
-@rule(r"up to one target creature you control fights (target creature an opponent controls)")
-def maybe_one_fights(t: Text, m: re.Match[str]) -> list[str]:
-    """Nothing happens unless there are two of them. [CR 701.14b]"""
-    if t.targets:
-        raise Refused(m[0])
-    mine, theirs = t.target("up to one target creature you control"), t.target(m[1])
-    return [f"Fight({mine}, {theirs})"]
 
 
 @rule(r"put each other card exiled this way (on the bottom of your library in a random order)")
@@ -683,12 +506,3 @@ def that_equipment(t: Text, m: re.Match[str]) -> str:
     if len(those) != 1 or t.gone or "max" in t.targets[those[0]]:
         raise Refused(m[0])
     return f"Target({those[0]})"
-
-
-@more("event", r"~ enters from anywhere other than a graveyard or exile")
-def from_elsewhere(t: Text, m: re.Match[str]) -> str:
-    t.it = "This"
-    zones = ("Stack", "Hand", "Library", "Command")
-    return (
-        f"AnyOf([{', '.join(f'Moves(what: [This], from: {z}, to: Battlefield)' for z in zones)}])"
-    )

@@ -7,13 +7,11 @@ import re
 from collections.abc import Callable
 
 from mtg_cards.parse import (
-    PLAIN,
     Parser,
     Refused,
     Said,
     Text,
     boost,
-    items,
     line_rule,
     listing,
     more,
@@ -64,7 +62,6 @@ def commander_color(p: Parser, m: re.Match[str]) -> list[str]:
 # ---- What it is, and isn't ----
 
 
-@more("says", r"(?:isn't a creature|aren't creatures)")
 def no_creature(t: Text, m: re.Match[str], out: Said, own: bool, number_of: Number) -> None:
     out.does.append("LoseCardTypes([Creature])")
 
@@ -114,41 +111,10 @@ def additional(t: Text, m: re.Match[str], out: Said, own: bool, number_of: Numbe
     out.does.append(boost(n, 1))
 
 
-@clause(r"(.+?) loses? (.+?) and can't have or gain (.+)")
-def cant_have(p: Parser, m: re.Match[str]) -> list[str]:
-    if m[2] != m[3] or not all(w in PLAIN for w in items(m[2])):
-        raise Refused(m[0])
-    lost = listing(PLAIN[w] for w in items(m[2]))
-    return [f"Static(what: {listing(creatures(p, m[1]))}, does: [CantHave({lost})])"]
-
-
 # ---- Numbers of its own ----
 
 #: "It" is each of those that the ability is about.
 EACH = 'Slot("it")'
-
-
-@more("says", r"(?:has|have) base power and (?:base )?toughness each equal to (.+)")
-def own_base(t: Text, m: re.Match[str], out: Said, own: bool, number_of: Number) -> None:
-    value = its_value(t, m[1], own)
-    out.does.append(f"Base(power: {value}, toughness: {value})")
-
-
-def its_value(t: Text, text: str, own: bool) -> str:
-    return Text(t.cards, it="This" if own else EACH).value(text)
-
-
-@clause(
-    r"(.+?) (?:is|are) an? (?:(artifact) )?creature with (?:base )?power and toughness each equal to (its mana value)"
-)
-def animated(p: Parser, m: re.Match[str]) -> list[str]:
-    what = creatures(p, re.sub(r"^it$", "~", m[1]))
-    value = Text(p, it=EACH).value(m[3])
-    kinds = "Artifact, Creature" if m[2] else "Creature"
-    return [
-        f"Static(what: {listing(what)}, does: [CardTypes(types: [{kinds}], keep: true), "
-        f"Base(power: {value}, toughness: {value})])"
-    ]
 
 
 PT = r"([+-])(\d+)/([+-])(\d+)"
@@ -206,16 +172,6 @@ def attached(t: Text, m: re.Match[str]) -> str:
     return f"Count(All([{kind}, AttachedTo([Among({on})]){yours}]))"
 
 
-@more("each", r"of its colors")
-def its_colors(t: Text, m: re.Match[str]) -> str:
-    return f"ColorCount({t.thing('it')})"
-
-
-@more("each", r"counter on (~|it)")
-def its_counters(t: Text, m: re.Match[str]) -> str:
-    return f"AllCounters({'This' if m[1] == '~' else t.thing('it')})"
-
-
 # ---- Wherever it is ----
 
 #: Where cards are that aren't permanents or spells.
@@ -251,18 +207,3 @@ def lands_everywhere(p: Parser, m: re.Match[str]) -> list[str]:
     rest = found[0].removeprefix("Static(what: [Type(Land), ControlledBy(You)], ")
     places = (f"Static(what: [In({z}), Type(Land), OwnedBy(You)], {rest}" for z in ELSEWHERE)
     return [*found, *places]
-
-
-# ---- Conditions ----
-
-
-@more("condition", r"(~|it) entered(?: the battlefield)? this turn")
-def entered_now(t: Text, m: re.Match[str]) -> str:
-    of = "This" if m[1] == "~" else t.thing("it")
-    return f"Is({of}, [EnteredNow])"
-
-
-@clause(r"([^.]+?) (?:isn't a creature|aren't creatures)")
-def not_a_creature(p: Parser, m: re.Match[str]) -> list[str]:
-    """Its creature types go as well. [CR 205.1a]"""
-    return [f"Static(what: {listing(creatures(p, m[1]))}, does: [LoseCardTypes([Creature])])"]

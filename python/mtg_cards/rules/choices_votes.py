@@ -59,7 +59,6 @@ def votes(t: Text, m: re.Match[str]) -> str:
     return f'Stored("{m[1]}")'
 
 
-@more("value", r"twice (the number of .+)")
 def twice(t: Text, m: re.Match[str]) -> str:
     return f"Times(2, {t.value(m[1])})"
 
@@ -171,13 +170,6 @@ def joined(t: Text, m: re.Match[str]) -> list[str]:
     ]
 
 
-@rule(r"(.+?)\. (?:then )?each opponent may (.+?)\. For each opponent who does, (.+)")
-def tempting(t: Text, m: re.Match[str]) -> list[str]:
-    """A tempting offer: "[do this]. Each opponent may [do this]"."""
-    first = t.effects(m[1] + ".")
-    return [*first, *tempted(t, m[2], m[3])]
-
-
 @rule(r"each opponent may (.+?)\. For each opponent who does, (.+)")
 def offer(t: Text, m: re.Match[str]) -> list[str]:
     return tempted(t, m[1], m[2])
@@ -185,12 +177,6 @@ def offer(t: Text, m: re.Match[str]) -> list[str]:
 
 #: What several players can do at once, if it says `who`.
 AT_ONCE = r'(?:Draw|Create|Mill|GainLife|LoseLife|Discard)\(who: Slot\("p"\)'
-
-
-@rule(r"(each player|each opponent|each other player) may ([^.]+)")
-def each_may(t: Text, m: re.Match[str]) -> list[str]:
-    """ "Each player may discard their hand and draw seven cards"."""
-    return all_who_want(t, t.player(m[1]), m[2])
 
 
 def tempted(t: Text, theirs: str, yours: str) -> list[str]:

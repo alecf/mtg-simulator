@@ -4,7 +4,7 @@ one kind of landwalk, "X can't be 0", flashback costs, how often something mutat
 
 import re
 
-from ..parse import Parser, Refused, Text, line_rule, listing, more, number, rule
+from ..parse import Parser, Refused, Text, line_rule, more, rule
 
 NOT_ZERO = "XIs(Ge, N(1))"
 LANDS = r"(?:plains|island|swamp|mountain|forest)"
@@ -79,19 +79,6 @@ def flashback_costs(p: Parser, m: re.Match[str]) -> list[str]:
     return found + rest
 
 
-# ---- Mana ----
-
-
-@rule(r"add (\w+) mana in any combination of ((?:\{[WUBRGC]\}(?:, | and/or |, and/or )?)+)")
-def add_some_of(t: Text, m: re.Match[str]) -> list[str]:
-    kinds = re.findall(r"\{(.)\}", m[2])
-    if len(kinds) < 2 or len({*kinds}) != len(kinds):
-        raise Refused(m[0])
-    names = {"W": "White", "U": "Blue", "B": "Black", "R": "Red", "G": "Green", "C": "Colorless"}
-    n = t.amount(m[1]) if m[1] == "X" else number(m[1])
-    return [f"AddManaOf(choices: These({listing(names[k] for k in kinds)}), count: {n})"]
-
-
 # ---- Suspend for X ----
 
 
@@ -101,14 +88,6 @@ def suspend_x(p: Parser, m: re.Match[str]) -> list[str]:
     if "{X}" not in m[1]:
         raise Refused(m[0])
     return [f'Named(word: Suspend, n: X, cost: [Mana("{m[1]}"), {NOT_ZERO}])']
-
-
-@line_rule(r"Whenever a time counter is removed from this card while it's exiled, (.+)")
-def when_time_passes(p: Parser, m: re.Match[str]) -> list[str]:
-    """Nearly always a single one. Each of several is an event of its own. [CR 603.2c]"""
-    body = Text(p).body(m[1][:1].upper() + m[1][1:])
-    when = 'CountersRemoved(kind: "time", what: [This], each: true)'
-    return [f"Triggered(when: {when}, zone: Exile, body: {body})"]
 
 
 # ---- What special actions cost, and what can't be paid with ----
@@ -156,11 +135,6 @@ def any_x_counters(t: Text, m: re.Match[str]) -> tuple[list[str], str]:
     what = "[OneOf([Type(Artifact), Type(Creature)]), ControlledBy(You)]"
     cost = f"RemoveCounters(count: X, from: {what}, among: true, single: true)"
     return [cost], "Battlefield"
-
-
-@more("value", r"the total mana value of other spells you've cast this turn")
-def cast_in_all(t: Text, m: re.Match[str]) -> str:
-    return "HowMuch(when: Casts(who: You, what: [Other]))"
 
 
 @more("filters", r"(lands?) that is snow or could produce \{C\}")
