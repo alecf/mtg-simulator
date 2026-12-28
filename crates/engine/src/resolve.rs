@@ -732,10 +732,7 @@ impl Game {
                         }
                     }
                 }
-                (
-                    Some(Effect::ChooseWord { from: Words::Named(v), secret: true, slot, .. }),
-                    _,
-                ) => {
+                (Some(Effect::ChooseWord { from: Words::Named(v), secret: true, slot, .. }), _) => {
                     for p in &others {
                         if let Some(word) = f.scope.words.get_mut(&own_choice(slot, *p)) {
                             *word = Chosen::Named(v[rng.below(v.len())].clone());
