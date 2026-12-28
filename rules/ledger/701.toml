@@ -650,6 +650,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/actions.rs::thraben_inspector",
+  "crates/cards/tests/rules/as_it_began.rs::everybody_investigates_at_once",
 ]
 
 ["701.17"]
@@ -747,6 +748,7 @@ code = [
   "crates/engine/src/limits.rs::playable",
 ]
 tests = [
+  "crates/cards/tests/rules/by_whom.rs::creatures_played_by_opponents",
   "crates/cards/tests/rules/libraries.rs::casting_the_top_card",
 ]
 
@@ -1253,6 +1255,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/actions.rs::notion_rain",
+  "crates/cards/tests/rules/by_whom.rs::cards_surveilled_this_turn",
 ]
 
 ["701.25b"]
@@ -1888,6 +1891,8 @@ code = [
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
+  "crates/cards/tests/rules/by_whom.rs::a_vote_for_nothing",
+  "crates/cards/tests/rules/by_whom.rs::votes_for_players",
   "crates/cards/tests/rules/newer.rs::plea_for_power",
 ]
 
@@ -1899,6 +1904,7 @@ code = [
   "crates/engine/src/card.rs::is_highest",
 ]
 tests = [
+  "crates/cards/tests/rules/by_whom.rs::votes_for_players",
   "crates/cards/tests/rules/newer.rs::capital_punishment",
   "crates/cards/tests/rules/newer.rs::councils_judgment",
   "crates/cards/tests/rules/newer.rs::plea_for_power",
@@ -2067,7 +2073,7 @@ hash = "4fd984969cd5"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
-  "crates/engine/src/event.rs::simple_move",
+  "crates/engine/src/event.rs::paid_with",
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
@@ -2183,6 +2189,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/actions.rs::a_map",
   "crates/cards/tests/rules/actions.rs::merfolk_branchwalker",
+  "crates/cards/tests/rules/as_it_began.rs::which_card_was_explored",
 ]
 
 ["701.44b"]

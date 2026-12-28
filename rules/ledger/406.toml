@@ -27,7 +27,7 @@ hash = "94555c88907d"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
-  "crates/engine/src/event.rs::simple_move",
+  "crates/engine/src/event.rs::paid_with",
   "crates/engine/src/face_down.rs::turning_up",
 ]
 tests = [

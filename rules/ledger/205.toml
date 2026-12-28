@@ -60,6 +60,7 @@ note = "Heading of 205.2a to 205.2c."
 hash = "7a02274e68d6"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::any",
   "crates/engine/src/card.rs::holds",
   "crates/engine/src/card.rs::is_one",
   "crates/engine/src/types.rs::bit",

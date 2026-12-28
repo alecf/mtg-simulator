@@ -3,6 +3,7 @@
 mod abilities;
 mod actions;
 mod ante;
+mod as_it_began;
 mod attractions;
 mod auras;
 mod autotap;
@@ -11,6 +12,7 @@ mod basics;
 mod battles;
 mod bonding_keywords;
 mod bounds;
+mod by_whom;
 mod card_parts;
 mod casting;
 mod casting_keywords;

@@ -653,6 +653,16 @@ impl Game {
         }
     }
 
+    /// Who controls the spell or ability that moves this, also if another effect has changed where
+    /// it goes. Nobody does if it pays for something, or if the rules move it.
+    /// [CR 109.5, 118.1, 614.6, 704.1]
+    fn moved_by(&self, m: &Move) -> Option<PlayerId> {
+        use MoveCause::{Destroy, Discard, Effect, Followed, Mill, Sacrifice};
+        let one = !m.as_cost
+            && matches!(m.cause, Destroy | Discard | Effect | Followed | Mill | Sacrifice);
+        m.caused_by.or_else(|| self.present(self.resolving.filter(|_| one)?)?.controller)
+    }
+
     /// What in this event is what the ability triggers on. The rest of the batch is there for
     /// what triggers once for several events.
     pub(crate) fn causes(&self, when: &When, e: &Event, batch: &[Event], s: &Scope) -> Vec<Cause> {
@@ -660,9 +670,12 @@ impl Game {
         let object = |o: ObjId| Cause { objects: vec![o], ..Cause::default() };
         let is = |o: ObjId, what: &[_]| self.has_qualities(Entity::Object(o), what, s);
         match (when, e) {
-            (When::Moves { what, from, to, resolving, unplayed }, Event::Move(m))
+            (When::Moves { what, from, to, resolving, unplayed, by }, Event::Move(m))
                 if (!resolving || m.cause == MoveCause::Done)
-                    && (!unplayed || m.cause != MoveCause::PlayLand) =>
+                    && (!unplayed || m.cause != MoveCause::PlayLand)
+                    && by.as_ref().is_none_or(|r| {
+                        self.moved_by(m).is_some_and(|p| self.ref_players(r, s).contains(&p))
+                    }) =>
             {
                 let old = self.obj(m.obj);
                 let fits = |new: &ObjId| {

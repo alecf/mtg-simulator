@@ -23,7 +23,7 @@ Json = Any
 
 GUIDE = """\
 A test is `- title`, then lines. Lists use `;`. `me` is the player with the card, `opp` the other one.
-Set up, before anything else (zones: board hand graveyard exile library):
+Set up, before anything else (zones: board hand graveyard exile library outside):
   me: Hill Giant; Shock Aura (on Hill Giant); Elf (tapped)   the battlefield; also (sick) (damage 2) (+1/+1 3) (transformed) (commander)
   opp hand: Shock; 2 Island      me library: Shock; Island   top card first, then 30 Wastes
   me life: 5      me lands: 2 Island   instead of 4 of each basic, untapped      start: opp upkeep   instead of my main phase
@@ -41,7 +41,7 @@ Check:
 """
 
 BASICS = ("Plains", "Island", "Swamp", "Mountain", "Forest")
-ZONES = ("board", "hand", "graveyard", "exile", "library")
+ZONES = ("board", "hand", "graveyard", "exile", "library", "outside")
 STEPS = {
     "upkeep": "Upkeep",
     "draw": "Draw",
@@ -148,7 +148,10 @@ class Table:
             life = setup.get((p, "life"))
             top = listed(setup.get((p, "library"), ""))
             # What is on top can't be told by a mapping if a card is there twice, apart.
-            library = _Ordered([*top, *["Wastes"] * 30])
+            cards = _Ordered([*top, *["Wastes"] * 30])
+            library: mtg_sim.Deck = cards
+            if outside := listed(setup.get((p, "outside"), "")):
+                library = mtg_sim.DeckWithSideboard(cards, sideboard=Counter(outside))
             sides.append(
                 mtg_sim.Side(
                     [*lands, *board], library=library, life=int(life) if life else None, **zones
