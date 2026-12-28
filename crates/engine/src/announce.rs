@@ -902,7 +902,10 @@ impl Game {
     /// With "its mana cost" and "{X}, where X is ..." as mana. It can't be paid if there is no
     /// mana cost. [CR 118.6, 702.1a]
     fn activation_cost<'a>(&self, a: &'a Activated, s: &Scope) -> Option<Cow<'a, [Cost]>> {
-        if a.cost.iter().any(|c| matches!(c, Cost::ManaCostOf { .. } | Cost::Generic(_))) {
+        if a.cost
+            .iter()
+            .any(|c| matches!(c, Cost::ManaCostOf { .. } | Cost::Generic(_) | Cost::Repeat(..)))
+        {
             return self.concrete(&a.cost, s).map(Cow::Owned);
         }
         Some(Cow::Borrowed(&a.cost))
@@ -3405,6 +3408,9 @@ impl Game {
         match on {
             Some(what) => {
                 let like = |o: &ObjId| self.has_qualities((*o).into(), what, s);
+                if what.iter().any(names_controller) {
+                    return self.battlefield.iter().copied().filter(like).filter(can).collect();
+                }
                 self.controlled_by(p).filter(like).filter(can).collect()
             }
             None => {
@@ -4295,6 +4301,15 @@ impl Pay {
         let water = self.cost.iter().any(|c| matches!(c, Cost::Waterbend(_)));
         let first = if self.mana.is_empty() && !water { 1 } else { 0 };
         PayStage::Parts((first..=self.others.len()).collect())
+    }
+}
+
+/// Whether it says whose permanents it is about: otherwise a cost is about one's own.
+fn names_controller(f: &Filter) -> bool {
+    match f {
+        Filter::ControlledBy(_) => true,
+        Filter::AllOf(v) => v.iter().any(names_controller),
+        _ => false,
     }
 }
 

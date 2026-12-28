@@ -4391,6 +4391,14 @@ pub enum Party {
     Other,
 }
 
+/// What is remembered of each player as a turn begins. [CR 608.2i]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub enum Total {
+    Life,
+    Hand,
+    UntappedLands,
+}
+
 /// A number computed from the game. [CR 608.2h]
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -4440,6 +4448,8 @@ pub enum Value {
     ManaValue(Ref),
     Life(Ref),
     HandSize(Ref),
+    /// "At the beginning of this turn", "as the turn began": the same for all in the game.
+    AsTurnBegan(Total, Ref),
     /// How many counters of this kind they have, together.
     Counters(CounterKind, Ref),
     /// How many counters of all kinds.
@@ -4711,6 +4721,8 @@ pub enum Condition {
     Paid(Slot),
     /// What `Ability::NotesAsCast` has noted under this name.
     SoAsCast(Slot),
+    /// No effect stops you from searching your library. [CR 101.2, 608.2d]
+    CanSearchLibrary,
     /// "If you cast it", of this object or the spell it was: it was cast, by them. [CR 400.7d]
     WasCast(Ref),
     /// "If [you gained life] this turn": something has happened, whatever has become of what it
@@ -4981,6 +4993,8 @@ pub enum Filter {
     BlockedByWhat(Ref),
     /// It was declared as an attacker this turn.
     Attacked,
+    /// "It started the turn untapped."
+    BeganTurnUntapped,
     /// The same, as attacking one of these, whatever it attacks now. [CR 508.6, 508.7a]
     AttackedWhom(Ref),
     /// The player who has this. [CR 726.1, 727.1]
@@ -5169,6 +5183,7 @@ impl Value {
             | Value::ManaValue(r)
             | Value::Life(r)
             | Value::HandSize(r)
+            | Value::AsTurnBegan(_, r)
             | Value::CardsIn(_, r)
             | Value::Counters(_, r)
             | Value::AllCounters(r)

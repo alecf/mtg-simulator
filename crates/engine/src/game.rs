@@ -520,6 +520,7 @@ impl GameBuilder {
             g.turn.queue = step.plan();
             g.skip_first_draw();
             g.count_turn(active);
+            g.remember_dawn();
             // As many turns as there were, if each player took theirs in order.
             for i in 0..n {
                 let since = (active.index() + n - i) % n;
