@@ -463,8 +463,11 @@ An effect can put what it did into a named `slot` for later ones (`Slot("name")`
 | "The Ring has tempted you four or more times" | `Compare(TimesTempted(You), Ge, N(4))` |
 | "If you cast it any time a sorcery couldn't have been cast" (603.7g) | `CastAtOwnTime` as `only_if` |
 
-"The first spell you cast each turn has cascade" is an `AsCast` too: it is settled as the spell is
-put on the stack (601.2a), and the spell keeps the ability when what gave it has left.
+`AsCast` is settled as the spell is put on the stack (601.2a), and the spell keeps the ability when
+what gave it has left: right for what a spell gains as it is cast. "Spells you cast have cascade" is a
+static ability instead (611.3a), `Static(what: [In(Stack), Spell, ControlledBy(You)], ..)`, so that a
+giver that was sacrificed to pay for the spell gives nothing. Convoke, delve, and improvise given that
+way are an `AsCast` nevertheless, as what can be cast is otherwise not found from the hand.
 
 ### Several things together, and other fine print
 
@@ -779,7 +782,7 @@ put on the stack (601.2a), and the spell keeps the ability when what gave it has
 | "The number of different mana costs among ..."; "its total toxic value" | `DifferentCosts(All([..]))`; `TotalToxic(Target(0))` |
 | "Each player may play lands and cast spells from among cards exiled with ~"; "when they do" | `MayPlayFrom(from: Exile, what: [Among(Linked("exiled"))], whose: Players, who: Players)`; `Triggered(when: PlaysThisWay(who: Players), ..)` |
 | "Mana as though it were mana of any color" to cast those | `any_mana: true, colors_only: true`; without `colors_only` it is "mana of any type" |
-| "You may play up to two of those cards" | `Rules(rules: [MayPlay(what: Slot("it"), most: Some(2))])` |
+| "You may play up to two of those cards" | `Rules(rules: [MayPlay(what: Slot("it"), most: Some(2))])`; `most: 1` is "one of those cards" where lands can be among them, as `once` counts only spells |
 | "Until end of combat on your next turn" | `until: EndOfCombatNextTurn(You)` |
 | "You may cast it by paying {1} more", "by paying its suspend cost", as part of an effect | `CastPaying(what: .., plus: [Mana("{1}")])`, `CastPaying(what: .., word: Some(Suspend))` |
 | "You may reveal the first card you draw each turn"; "draw from the bottom of your library" | `RevealsFirstDrawn(may: true, ..)`; `DrawsFromBottom` |
@@ -814,6 +817,9 @@ put on the stack (601.2a), and the spell keeps the ability when what gave it has
 | "You may foretell cards from your hand on any player's turn" | `AsThoughFlash(of: Special(of: Foretell, by: Some(You), what: [In(Hand)]))` |
 | "Put it onto the battlefield with two +1/+1 counters on it instead of putting it into your graveyard" | `does: [To(zone: Battlefield), Counters(kind: "+1/+1", count: N(2))]`, in this order |
 | "Whenever one or more lands enter without being played" | `Moves(what: [Type(Land)], to: Battlefield, unplayed: true)` |
+| "Whenever a player puts a Forest onto the battlefield", whoever controls it then | `Moves(what: [Subtype("Forest")], to: Battlefield, put_by: Players)`, and "that player" is `TriggeringPlayer` |
+| "If an opponent would put a land onto the battlefield" | `Enter(what: [Type(Land)], put_by: Opponents)` |
+| "That player puts it onto the battlefield", which only matters to the two above | `Move(what: Slot("it"), to: Battlefield, under: Owner, put_by: Owner(Slot("it")))`: without `put_by` you do |
 | "Whenever a spell or ability you control exiles one or more permanents" | `Moves(what: [], from: Battlefield, to: Exile, by: You)`, `together: true`; nobody does what the rules do or what pays a cost |
 | "When a player doesn't pay this enchantment's cumulative upkeep" | `Does(act: MissUpkeep, what: [This])`; the player is `TriggeringPlayer` |
 | "Choose a counter on target permanent. Give it another counter of that kind", or remove it | `ChooseWord(from: CountersOn(Target(0)), slot: "kind")`, then `PutCounters(kind: "=kind", on: Target(0))` or `RemoveCounters(kind: "=kind", ..)` |
@@ -1507,7 +1513,7 @@ if it says what the card is.
 (name: "Exalted Angel", mana_cost: "{4}{W}{W}", types: [Creature], subtypes: ["Angel"],
  power: 4, toughness: 5, abilities: [
     Keyword(Flying),
-    Triggered(when: Damage(source: [This]), body: (effects: [
+    Triggered(when: Damage(source: [This]), together: true, body: (effects: [
         GainLife(who: You, amount: TriggeringAmount),
     ])),
     Morph(cost: [Mana("{2}{W}{W}")]),

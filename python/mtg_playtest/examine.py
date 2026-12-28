@@ -176,6 +176,8 @@ COMPARED = "Player, Among(OpponentsOf("
 def dangling(ron: str) -> list[str]:
     """References to what nothing sets. In a game these are simply empty."""
     out = []
+    # Each card that is put there, for who does it.
+    ron = re.sub(r'\bput_by: (Owner|Controller)\(Slot\("it"\)\)', "put_by: You", ron)
     for used, made in (
         (
             "Slot",

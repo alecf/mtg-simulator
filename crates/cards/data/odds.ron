@@ -57,10 +57,10 @@
                         power: N(1), toughness: N(1),
                     )),
                     Mill(who: You, slot: "milled"),
-                    If(cond: Exists([In(Graveyard), Among(Slot("milled")), Subtype("Insect")]),
+                    If(cond: Compare(Count(Those(Slot("milled"), [Subtype("Insect")])), Ge, N(1)),
                         then: [PutCounters(kind: "loyalty", on: This)]),
                 ],
-                again: Exists([In(Graveyard), Among(Slot("milled")), Subtype("Insect")]),
+                again: Compare(Count(Those(Slot("milled"), [Subtype("Insect")])), Ge, N(1)),
             ),
         ])),
         Activated(cost: [Loyalty(N(-2))], body: (effects: [
@@ -188,7 +188,7 @@
             Reveal(what: Slot("it")),
             If(
                 cond: Exists([In(Hand), Among(Slot("it")), Type(Land)]),
-                then: [Move(what: Slot("it"), to: Battlefield, under: Owner)],
+                then: [Move(what: Slot("it"), to: Battlefield, under: Owner, put_by: TriggeringPlayer)],
                 or_else: [CastFree(who: TriggeringPlayer, what: Slot("it"), must: true)],
             ),
         ])),

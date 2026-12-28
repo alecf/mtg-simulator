@@ -7,6 +7,7 @@ import re
 
 from ..parse import AFTER, Refused, Text, listing, more, rule
 from .choices_chance import reflexive
+from .library import first_rule
 
 # ---- If, and otherwise ----
 
@@ -21,6 +22,18 @@ def or_otherwise(t: Text, m: re.Match[str]) -> list[str]:
     if m[1][:8].lower() == "you may ":
         raise Refused("what is done by whoever may and doesn't")
     return t.effects(f"If {m[2]}, {m[1]}. Otherwise, {m[3]}.")
+
+
+# ---- As something else ----
+
+
+@first_rule(r"(return it to the battlefield[^.]*)\. It's an enchantment")
+def as_enchantment(t: Text, m: re.Match[str]) -> list[str]:
+    """It enters as one, and is nothing else. [CR 205.1a, 611.2e]"""
+    found = t.clause(m[1])
+    if len(found) != 1 or not re.fullmatch(r"Move\(.*to: Battlefield.*\)", found[0]) or "being: " in found[0]:  # fmt: skip
+        raise Refused(m[0])
+    return [f"{found[0][:-1]}, being: [CardTypes(types: [Enchantment], keep: false)])"]
 
 
 # ---- The chosen cards ----
@@ -152,3 +165,16 @@ def attach_to_anybody(t: Text, m: re.Match[str]) -> list[str]:
         'Choose(from: [Opponent, Not(Among(Host(This)))], random: true, slot: "next")',
         'Attach(what: This, to: Slot("next"))',
     ]
+
+
+# ---- What convoked it ----
+
+
+@first_rule(r"each creature that convoked (?:~|this spell|it) ([a-z][^.]+)")
+def convokers(t: Text, m: re.Match[str]) -> list[str]:
+    """[CR 702.51c]"""
+    own = Text(t.cards, it='Slot("convoked")', spell=t.spell)
+    found = own.clause(f"it {m[1]}")
+    if own.targets or 'Slot("convoked")' not in str(found):
+        raise Refused(m[0])
+    return ['Note(what: PaidWith("Convoke"), slot: "convoked")', *found]

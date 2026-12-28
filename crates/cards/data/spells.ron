@@ -277,7 +277,7 @@
     ]),
     (name: "Reverent Silence", mana_cost: "{3}{G}", types: [Sorcery], abilities: [
         AlternativeCost(
-            cost: [GainLife(who: OpponentsOf(You), amount: N(6))],
+            cost: [GainLife(who: All([Player, Not(Among(You))]), amount: N(6))],
             only_if: Exists([Subtype("Forest"), ControlledBy(You)]),
         ),
         Spell(effects: [Destroy(All([Type(Enchantment)]))]),
@@ -364,8 +364,11 @@
             ],
             effects: [
                 Destroy(Each([Target(0), Target(1)])),
-                Damage(to: Target(2), amount: N(7)),
-                Damage(to: Target(3), amount: N(7)),
+                // Both can be the same creature.
+                Damage(to: Each([Target(2), Target(3)]), amount: Sum([
+                    If(Is(Slot("them"), [Among(Target(2))]), N(7), N(0)),
+                    If(Is(Slot("them"), [Among(Target(3))]), N(7), N(0)),
+                ])),
             ],
         ),
     ]),

@@ -61,10 +61,8 @@
             ])]),
         ),
         Activated(cost: [Mana("{3}"), Tap], body: (effects: [
-            Create(
-                token: CopyOf(of: Those(Linked("card"), [In(Exile)])),
-                slot: "it",
-            ),
+            Choose(from: [In(Exile), Among(Linked("card"))], slot: "one"),
+            Create(token: CopyOf(of: Slot("one")), slot: "it"),
             Lasting(what: Slot("it"), does: [Gain([Keyword(Haste)])], until: Forever),
             Delayed(ability: (
                 when: Step(step: End, whose: Players),

@@ -1,5 +1,5 @@
 // Chrome Mox | b86b371e
-(name: "Chrome Mox", mana_cost: "{0}", types: [Artifact], abilities: [Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [Choose(from: [In(Hand), OwnedBy(You), Not(Type(Artifact)), Not(Type(Land))], min: N(0), slot: "it"), Move(what: Slot("it"), to: Exile, slot: "exiled"), Link("exiled")])), Activated(cost: [Tap], body: (effects: [AddManaOf(choices: ColorsOf(Linked("exiled")))]))])
+(name: "Chrome Mox", mana_cost: "{0}", types: [Artifact], abilities: [Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [May(then: [Choose(from: [In(Hand), OwnedBy(You), Not(Type(Land)), Not(Type(Artifact))], slot: "it"), Move(what: Slot("it"), to: Exile, slot: "exiled"), Link("exiled")])])), Activated(cost: [Tap], body: (effects: [AddManaOf(choices: ColorsOf(All([In(Exile), Among(Linked("exiled"))])))]))])
 
 - the colors of what it exiled
 me lands: none
@@ -13,7 +13,7 @@ cast Shock -> opp
 - not an artifact or a land, and no mana without a card
 me lands: none
 me hand: Chrome Mox; Memnite; Island; Shock
-cast Chrome Mox -> none
+cast Chrome Mox -> no
 = me hand Memnite; Island; Shock
 = me exile none
 = me cant cast Shock
@@ -22,3 +22,11 @@ cast Chrome Mox -> none
 me hand: Chrome Mox; Memnite; Island
 cast Chrome Mox
 = me hand Memnite; Island
+
+- the card is no longer in exile
+me lands: 1 Plains
+me hand: Chrome Mox; Lightning Bolt; Pull from Eternity; Shock
+cast Chrome Mox -> Lightning Bolt
+= me can cast Shock
+cast Pull from Eternity -> Lightning Bolt
+= me cant cast Shock

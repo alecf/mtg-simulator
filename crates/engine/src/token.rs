@@ -365,6 +365,7 @@ impl Predefined {
                     from: Some(Zone::Battlefield),
                     to: Some(Zone::Graveyard),
                     by: None,
+                    put_by: None,
                 };
                 let lose = Effect::LoseLife {
                     who: Ref::Opponents,
@@ -414,6 +415,7 @@ impl Predefined {
                     nth: 0,
                     beneath: None,
                     under: Under::You,
+                    put_by: None,
                     tapped: false,
                     slot: Some("it".into()),
                 };
@@ -476,6 +478,7 @@ impl Predefined {
                     nth: 0,
                     beneath: None,
                     under: Under::You,
+                    put_by: None,
                     tapped: true,
                     slot: None,
                 };
