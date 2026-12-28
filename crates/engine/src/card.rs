@@ -232,7 +232,7 @@ pub enum Ability {
         unless_paid: Option<Vec<Cost>>,
         /// "That creature's controller may": only they.
         #[serde(default, skip_serializing_if = "Option::is_none")]
-        paid_by: Option<Ref>,
+        paid_by: Option<Box<Ref>>,
         /// `Stack` if it only works while this is a spell. [CR 702.61a]
         #[serde(default = "battlefield", skip_serializing_if = "is_battlefield")]
         zone: Zone,
