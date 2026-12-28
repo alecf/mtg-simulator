@@ -24,6 +24,8 @@ pub(crate) struct Offer<'a> {
     pub play: bool,
     /// "Transformed".
     pub transformed: bool,
+    /// Face down as a 2/2 creature, and in no other way.
+    pub masked: bool,
     /// What the resulting spell has to be like, with the scope of the effect.
     pub only: (&'a [Filter], &'a Scope),
 }
@@ -146,6 +148,13 @@ impl Game {
             }
         };
         let mut out = vec![];
+        if how.masked {
+            let form = Form::Masked;
+            if self.with_form(card, form).could_cast_free(p, card) {
+                out.push(Choice::CastAs { card, form });
+            }
+            return out;
+        }
         if !how.transformed {
             if able(self) {
                 out.push(Choice::Cast(card));

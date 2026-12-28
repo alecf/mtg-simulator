@@ -1,0 +1,40 @@
+// Lost in Thought | be46552d
+// parts: 3
+// despite: nobody has to pay to ignore it, and whoever did ignores it until the end of the turn
+(name: "Lost in Thought", mana_cost: "{1}{U}", types: [Enchantment], subtypes: ["Aura"], abilities: [Enchant([Type(Creature)]), Cant(what: Attack(what: [Among(Host(This))]), only_if: Not(Ignores(Controller(Host(This)))), unless_paid: Some([Exile(what: [In(Graveyard), OwnedBy(You)], count: N(3))]), paid_by: Some(Controller(Host(This)))), Cant(what: Block(what: [Among(Host(This))]), only_if: Not(Ignores(Controller(Host(This))))), Cant(what: Use(Abilities(of: [Among(Host(This))], mana: true)), only_if: Not(Ignores(Controller(Host(This)))))])
+
+- until the end of the turn
+opp: Prodigal Sorcerer; Lost in Thought (on Prodigal Sorcerer)
+opp graveyard: Shock; Opt; Hill Giant; Memnite
+me graveyard: Divination
+start: opp main
+= opp cant activate Prodigal Sorcerer
+= opp cant attack Prodigal Sorcerer
+opp pay -> Shock; Opt; Hill Giant
+= opp graveyard Memnite
+= opp exile Shock; Opt; Hill Giant
+= me graveyard Divination
+= opp can activate Prodigal Sorcerer
+= opp can attack Prodigal Sorcerer
+to my main
+= opp cant activate Prodigal Sorcerer
+
+- blocking
+me: Memnite
+opp: Hill Giant; Lost in Thought (on Hill Giant)
+attack Memnite | Hill Giant cant block Memnite
+= opp life 19
+
+- blocking after all
+me: Memnite
+opp: Hill Giant; Lost in Thought (on Hill Giant)
+opp graveyard: 3 Shock
+opp pay
+attack Memnite | Hill Giant blocks Memnite
+= me board none
+
+- a mana ability
+me: Llanowar Elves; Lost in Thought (on Llanowar Elves)
+me lands: none
+me hand: Elvish Mystic
+= me cant cast Elvish Mystic
