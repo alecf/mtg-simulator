@@ -1,0 +1,16 @@
+// Dralnu's Pet | 45dfa77d
+// untested: without the kicker nothing was discarded, which makes no counters either
+(name: "Dralnu's Pet", mana_cost: "{1}{U}{U}", types: [Creature], subtypes: ["Shapeshifter"], power: 2, toughness: 2, abilities: [Named(word: Kicker, cost: [Mana("{2}{B}"), Discard(what: [Type(Creature)], slot: "pet")]), Static(what: [This], only_if: Paid("Kicker"), does: [Gain([Keyword(Flying)])]), Replace(would: Enter(), only_if: Paid("Kicker"), does: [Counters(kind: "+1/+1", count: ManaValue(PaidWith("pet")))])])
+
+- kicked
+me hand: Dralnu's Pet; Hill Giant; Memnite
+cast Dralnu's Pet -> kicked 2; Hill Giant
+= Dralnu's Pet 6/6
+= Dralnu's Pet has flying
+= me graveyard Hill Giant
+
+- not kicked
+me hand: Dralnu's Pet; Hill Giant
+cast Dralnu's Pet
+= Dralnu's Pet 2/2
+= Dralnu's Pet lacks flying

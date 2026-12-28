@@ -20,6 +20,7 @@ tests = [
   "crates/cards/tests/rules/counters.rs::power_and_toughness",
   "crates/cards/tests/rules/details.rs::a_player_with_so_many",
   "crates/cards/tests/rules/details.rs::counters_on_something_that_is_gone",
+  "crates/cards/tests/rules/library_words.rs::removing_counters",
   "crates/cards/tests/rules/most_played_more.rs::a_counter_of_the_chosen_kind",
   "crates/cards/tests/rules/planes.rs::aretopolis",
   "crates/cards/tests/rules/wanted_costs.rs::countered_and_put_off",
@@ -151,11 +152,13 @@ tests = [
 hash = "fc1bd52e9fec"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/event.rs::move_object",
 ]
 tests = [
   "crates/cards/tests/rules/counters.rs::counters_are_lost_with_a_change_of_zones",
   "crates/cards/tests/rules/counters.rs::counters_of_something_that_died",
+  "crates/cards/tests/rules/library_words.rs::counters_stay_on_it",
 ]
 
 ["122.3"]
@@ -217,6 +220,7 @@ tests = [
   "crates/cards/tests/rules/entering.rs::counters_that_cant_be_put",
   "crates/cards/tests/rules/entering.rs::doubled_counters",
   "crates/cards/tests/rules/entering.rs::enters_with_counters",
+  "crates/cards/tests/rules/library_costs.rs::discarded_onto_the_battlefield",
   "python/tests/test_audit_read8.py::test_counters_are_distributed_at_once",
   "python/tests/test_rules_statics_late.py::test_exiled_with_a_counter",
   "python/tests/test_rules_statics_players.py::test_counters_that_you_put",
