@@ -1,0 +1,17 @@
+// Fossil Find | 9bc2aa67
+(name: "Fossil Find", mana_cost: "{R/G}", types: [Sorcery], abilities: [Spell(effects: [Choose(from: [In(Graveyard), OwnedBy(You)], random: true, slot: "it"), Move(what: Slot("it"), to: Hand), Choose(from: [In(Graveyard), OwnedBy(You)], min: CardsIn(Graveyard, You), max: CardsIn(Graveyard, You), ordered: true, slot: "order"), Arrange(Slot("order"))])])
+
+- the only one
+me hand: Fossil Find
+me graveyard: Shock
+opp graveyard: Memnite
+cast Fossil Find
+= me hand Shock
+= me graveyard Fossil Find
+
+- the others in another order
+me hand: Fossil Find
+me graveyard: Krovikan Horror; Shock; 9 Memnite
+cast Fossil Find -> Memnite; Krovikan Horror
+to my end
+= me hand Krovikan Horror; Memnite

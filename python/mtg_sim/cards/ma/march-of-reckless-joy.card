@@ -1,0 +1,25 @@
+// March of Reckless Joy | d237edb3
+(name: "March of Reckless Joy", mana_cost: "{X}{R}", types: [Instant], abilities: [AdditionalCost([Exile(what: [Color(Red), In(Hand), OwnedBy(You), Other], count: OrMore(N(0)), early: true, slot: "exiled")]), CostChange(of: This, by: Less(mana: "{2}"), times: Count(PaidWith("exiled"))), Spell(effects: [Move(what: Top(count: X), to: Exile, slot: "it"), Rules(rules: [MayPlay(what: Slot("it"), most: Some(2))], until: EndOfNextTurn(You))])])
+
+- two of three
+me hand: March of Reckless Joy; Hill Giant; Memnite
+me library: Shock; Ornithopter; Forest; Opt
+cast March of Reckless Joy -> Hill Giant; 3
+= me exile Hill Giant; Shock; Ornithopter; Forest
+= me untapped 18
+play Forest
+to opp main
+to my main
+cast Ornithopter
+= me cant cast Shock
+
+- until the end of the next turn
+me hand: March of Reckless Joy
+me library: Memnite; Ornithopter
+cast March of Reckless Joy -> 2
+to opp main
+to my main
+cast Memnite
+to opp main
+to my main
+= me cant cast Ornithopter

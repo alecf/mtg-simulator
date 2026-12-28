@@ -1,0 +1,38 @@
+// Death Spark | a591ee01
+(name: "Death Spark", mana_cost: "{R}", types: [Instant], abilities: [Spell(targets: [(what: [AnyTarget])], effects: [Damage(to: Target(0), amount: N(1))]), Triggered(when: Step(step: Upkeep, whose: You), zone: Graveyard, only_if: Exists([In(Graveyard), Type(Creature), Above(of: This, next: true)]), body: (effects: [MayPay(cost: [Mana("{1}")], then: [Move(what: This, to: Hand)])]))])
+
+- it comes back
+me hand: Death Spark
+opp: Memnite
+cast Death Spark -> Memnite
+= opp graveyard Memnite
+= me graveyard Death Spark
+
+- to a player
+me hand: Death Spark
+cast Death Spark -> opp
+= opp life 19
+
+- a creature card on it
+me graveyard: Death Spark; Memnite; Shock
+start: opp end
+to my upkeep
+= me hand Death Spark
+
+- another card on it
+me graveyard: Death Spark; Shock; Memnite
+start: opp end
+to my upkeep
+= me hand none
+
+- not in theirs
+me graveyard: Death Spark; Memnite
+start: my end
+to opp upkeep
+= me hand none
+
+- without paying
+me graveyard: Death Spark; Memnite
+start: opp end
+to my upkeep -> no
+= me hand none

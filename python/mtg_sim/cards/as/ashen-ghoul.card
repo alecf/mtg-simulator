@@ -1,0 +1,23 @@
+// Ashen Ghoul | fc1e4c6c
+(name: "Ashen Ghoul", mana_cost: "{3}{B}", types: [Creature], subtypes: ["Zombie"], power: 3, toughness: 1, abilities: [Keyword(Haste), Activated(cost: [Mana("{B}")], zone: Graveyard, only_if: AllOf([TurnOf(You), During(Upkeep), Compare(Count(All([In(Graveyard), Type(Creature), Above(of: This)])), Ge, N(3))]), body: (effects: [Move(what: This, to: Battlefield)]))])
+
+- three above it
+me graveyard: Ashen Ghoul; Memnite; Shock; Ornithopter; Craw Wurm
+start: my upkeep
+activate Ashen Ghoul
+= me board Ashen Ghoul
+= me untapped 19
+
+- two above it
+me graveyard: Hill Giant; Ashen Ghoul; Memnite; Shock; Ornithopter
+start: my upkeep
+= me cant activate Ashen Ghoul
+
+- later
+me graveyard: Ashen Ghoul; Memnite; Shock; Ornithopter; Craw Wurm
+= me cant activate Ashen Ghoul
+
+- in their upkeep
+me graveyard: Ashen Ghoul; Memnite; Shock; Ornithopter; Craw Wurm
+start: opp upkeep
+= me cant activate Ashen Ghoul

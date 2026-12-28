@@ -1,0 +1,29 @@
+// Guile | e0fd01a5
+// despite: playing the card is only offered
+(name: "Guile", mana_cost: "{3}{U}{U}{U}", types: [Creature], subtypes: ["Elemental", "Incarnation"], power: 6, toughness: 6, abilities: [Cant(what: BeBlockedByFewerThan(n: 3, what: [This])), Replace(would: Counter(what: [Spell], by: You), does: [Do([Move(what: Triggering, to: Exile, slot: "it"), CastFree(what: Slot("it"), play: true)])]), Triggered(when: Moves(what: [This], to: Graveyard), zone: Graveyard, body: (effects: [Move(what: This, to: Library), Shuffle(who: Owner(This))]))])
+
+- it is yours
+me: Guile
+me hand: Counterspell
+opp hand: Hill Giant
+start: opp main
+opp cast Hill Giant ...
+cast Counterspell -> Hill Giant; Hill Giant
+= me board Guile; Hill Giant
+
+- declined
+me: Guile
+me hand: Counterspell
+opp hand: Hill Giant
+start: opp main
+opp cast Hill Giant ...
+cast Counterspell -> Hill Giant; none
+= opp exile Hill Giant
+
+- when they counter one
+me: Guile
+me hand: Memnite
+opp hand: Counterspell
+cast Memnite ...
+opp cast Counterspell -> Memnite
+= me graveyard Memnite

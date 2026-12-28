@@ -1,0 +1,15 @@
+// Hogaak, Arisen Necropolis | d0b2ec0c
+(name: "Hogaak, Arisen Necropolis", mana_cost: "{5}{B/G}{B/G}", supertypes: [Legendary], types: [Creature], subtypes: ["Avatar"], power: 8, toughness: 8, abilities: [CastWithoutMana, Keyword(Convoke), Keyword(Delve), MayCastFrom(zones: [Graveyard]), Keyword(Trample)])
+
+- creatures and cards
+me: Memnite; Ornithopter; Bitterblossom; Vampire Nighthawk; Craw Wurm; Elvish Mystic
+me graveyard: 3 Shock; 2 Opt
+me hand: Hogaak, Arisen Necropolis
+cast Hogaak, Arisen Necropolis
+= me board has Hogaak, Arisen Necropolis
+= me untapped 20
+
+- lands are no help
+me: Memnite; Elvish Mystic
+me hand: Hogaak, Arisen Necropolis
+= me cant cast Hogaak, Arisen Necropolis
