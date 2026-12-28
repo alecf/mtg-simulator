@@ -7,6 +7,7 @@ import json
 import random
 import shutil
 import subprocess
+import time
 from collections import Counter
 from collections.abc import Sequence
 from pathlib import Path
@@ -61,6 +62,19 @@ def test_what_is_the_same_in_every_way_is_alike() -> None:
     like = [c["like"] for c in session(giants, ["Hill Giant"]).view(0)["battlefield"]]
     assert like[0] == like[1]
     assert len(set(like)) == 5  # Another player's isn't like them either.
+
+
+def test_what_is_face_down_is_what_it_is_now() -> None:
+    # Its owner sees which card it is, but it is a 2/2 creature without a color. [CR 708.2]
+    s = session(["Island"] * 3, [], "Willbender")
+    click(s, "Cast Willbender face down for {3} (Morph {1}{U})")
+    while s.view(0)["stack"]:
+        click(s, "Pass")
+    [mine] = [c for c in s.view(0)["battlefield"] if "Land" not in c["types"]]
+    assert mine["name"] == "Willbender" and mine["state"] == ["face down"]
+    assert (mine["size"], mine["colors"], mine["type"]) == ("2/2", [], "Creature")
+    [theirs] = [c for c in s.view(1)["battlefield"] if "Land" not in c["types"]]
+    assert "Willbender" not in str(theirs)
 
 
 def tokens_after(*texts: str, there: Sequence[str] = ()) -> list[int]:
@@ -147,6 +161,18 @@ def test_declaring_attackers_in_any_order() -> None:
     assert s.view(0) == before
     s.declare(0, [])
     assert s.view(0)["combat"] == []
+
+
+def test_a_hundred_attackers_take_no_time() -> None:
+    s = session(["Grizzly Bears"] * 150, [])
+    start = time.process_time()
+    to_attackers(s)
+    s.declare(0, [p["pair"] for p in s.view(0)["question"]["pairs"]][:140])
+    assert len(s.view(0)["combat"]) == 140
+    s.undo()
+    s.attack_all(0)
+    assert len(s.view(0)["combat"]) == 150
+    assert time.process_time() - start < 1.5
 
 
 def test_who_must_attack_is_known() -> None:
@@ -461,6 +487,36 @@ def test_players_and_targets(browser: Any) -> None:
     page.wait_for_selector("#theirs .card.targeted")
     assert page.locator("#mine .card.targeted").count() == 0
     assert not shown.errors
+
+
+def test_the_list_has_both_of_two_that_differ_in_what_is_on_them(browser: Any) -> None:
+    bear = Permanent("Grizzly Bears")
+    s = session(["Mountain", bear, Permanent("Pacifism", on=bear), "Grizzly Bears"], [], "Shock")
+    shown = Shown(browser)
+    shown.show(s)
+    shown.page.locator("#hand .card").first.click()
+    bears = shown.page.locator("#options button", has_text="Choose Grizzly Bears")
+    bears.first.wait_for()
+    assert bears.count() == 2
+
+
+def test_changing_the_deck_while_pictures_are_fetched(browser: Any) -> None:
+    view = session(["Hill Giant"], []).view(0)
+    shown = Shown(browser)
+    shown.show(view | {"images": "loading"})
+    shown.page.locator("#leave").click()
+    shown.page.wait_for_timeout(1500)
+    assert shown.page.locator("#setup").is_visible()
+
+
+def test_keys_work_with_caps_lock(browser: Any) -> None:
+    s = session(["Mountain"], [], "Shock")
+    shown = Shown(browser)
+    shown.show(s)
+    shown.page.keyboard.press(" ")
+    shown.page.wait_for_function("game.can_undo")
+    shown.page.keyboard.press("Z")
+    shown.page.wait_for_function("!game.can_undo")
 
 
 def test_auras_are_behind_what_they_are_on(browser: Any) -> None:
