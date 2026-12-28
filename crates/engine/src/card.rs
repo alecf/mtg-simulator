@@ -5908,9 +5908,7 @@ impl Value {
             Value::SpentFrom { of, .. } | Value::EarlierCasts { of, .. } => of.about_targets(),
             Value::Most { of, each } => of.about_targets() || each.about_targets(),
             Value::Sum(v) | Value::Max(v) | Value::Min(v) => v.iter().any(Value::about_targets),
-            Value::If(c, a, b) => {
-                c.about_targets() || a.about_targets() || b.about_targets()
-            }
+            Value::If(c, a, b) => c.about_targets() || a.about_targets() || b.about_targets(),
             Value::Times(_, v) | Value::Half { of: v, .. } | Value::Share { of: v, .. } => {
                 v.about_targets()
             }
@@ -5971,9 +5969,7 @@ impl Filter {
             | Filter::WordsInName(_, v)
             | Filter::LitUp(v)
             | Filter::ManaValue(_, v) => v.about_targets(),
-            Filter::Controls(f, _, v) => {
-                f.iter().any(Filter::about_targets) || v.about_targets()
-            }
+            Filter::Controls(f, _, v) => f.iter().any(Filter::about_targets) || v.about_targets(),
             Filter::Where(c) => c.about_targets(),
             Filter::Not(f) => f.about_targets(),
             Filter::OneOf(v)

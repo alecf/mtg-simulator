@@ -146,7 +146,7 @@ code = [
   "crates/engine/src/card.rs::def",
   "crates/engine/src/card.rs::lets_from",
   "crates/engine/src/layers.rs::has_effects_elsewhere",
-  "crates/engine/src/limits.rs::reveals_drawn",
+  "crates/engine/src/limits.rs::working",
   "crates/engine/src/limits.rs::working_among",
   "crates/engine/src/replace.rs::shields",
   "crates/engine/src/state.rs::works_in",
@@ -328,7 +328,7 @@ tests = [
 hash = "ae500473246c"
 status = "implemented"
 code = [
-  "crates/engine/src/limits.rs::reveals_drawn",
+  "crates/engine/src/limits.rs::working",
   "crates/engine/src/state.rs::works_in",
 ]
 tests = [

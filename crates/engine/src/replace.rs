@@ -1867,9 +1867,10 @@ fn set_amount(e: &mut Event, n: u32) {
     }
 }
 
-/// Whether an effect on tokens that would be created is about these. [CR 701.7b]
+/// Whether an effect on tokens that would be created is about these. What `change_event` does is
+/// about all of them. [CR 701.7b]
 fn is_about_token(would: &Would, t: &Chars) -> bool {
-    let Would::CreateTokens { types, subtypes, .. } = would else { return false };
+    let Would::CreateTokens { types, subtypes, .. } = would else { return true };
     types.iter().all(|x| t.is(*x))
         && (subtypes.is_empty() || subtypes.iter().any(|x| t.subtypes.contains(x)))
 }
