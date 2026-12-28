@@ -24,7 +24,7 @@ use crate::{
     teams::TeamOrder,
     token::{Token, TokenDef},
     types::{
-        CardType, CounterKind, Counters, Entity, ManaSymbol, ManaType, ObjId, POISON, PlayerId,
+        CardType, CounterKind, Counters, Entity, Flag, ManaSymbol, ManaType, ObjId, POISON, PlayerId,
         Sector, Title,
     },
     view::{AbilityId, Chars},
@@ -1580,13 +1580,19 @@ impl Game {
                 transformed,
                 remembers,
                 counters,
+                counters_of,
                 slot,
             } => {
                 let tied = tied_to.as_ref().and_then(|r| self.ref_objects(r, s).first().copied());
                 let joins = self.joins(combat.as_ref(), s);
                 let number =
                     |(kind, n): &(CounterKind, Value)| (kind.clone(), self.count(n, s) as u32);
-                let with: Counters = counters.iter().map(number).collect();
+                let mut with: Counters = counters.iter().map(number).collect();
+                for o in counters_of.iter().flat_map(|r| self.ref_objects(r, s)) {
+                    for (kind, n) in &self.obj(o).counters {
+                        *with.entry(kind.clone()).or_insert(0) += *n;
+                    }
+                }
                 // [CR 401.7]
                 let nth = beneath.as_ref().map_or(*nth, |n| self.count(n, s) as u32 + 1);
                 let mut v = self.ref_objects(what, s);
@@ -1843,12 +1849,17 @@ impl Game {
                         (all, vec![])
                     }
                 };
-                let on: Vec<ObjId> = match ballot {
+                let on: Vec<Entity> = match ballot {
                     Ballot::Words(_) => vec![],
                     Ballot::Objects { what, .. } => {
-                        self.find(what, s).into_iter().filter_map(Entity::object).collect()
+                        self.find(what, s).into_iter().filter(|e| e.object().is_some()).collect()
+                    }
+                    Ballot::Players { who, .. } => {
+                        let all = self.in_turn_order(self.ref_players(who, s));
+                        all.into_iter().map(Entity::Player).collect()
                     }
                 };
+                let optional = matches!(ballot, Ballot::Objects { optional: true, .. });
                 let n = if let Ballot::Words(v) = ballot { v.len() } else { on.len() };
                 while n > 0
                     && let Some(&p) = left.first()
@@ -1869,15 +1880,19 @@ impl Game {
                     // [CR 801.5a, 801.5b]
                     let mut near: Vec<_> = (0..n).collect();
                     near.retain(|i| {
-                        on.get(*i).is_none_or(|o| self.reaches(p, s.source, (*o).into()))
+                        on.get(*i).is_none_or(|e| self.reaches(p, s.source, *e))
                     });
                     if near.is_empty() {
                         left.remove(0);
                         continue;
                     }
-                    let vote = |i: usize| on.get(i).map_or(Choice::Mode(i), |o| Choice::Object(*o));
+                    let vote = |i: usize| match on.get(i) {
+                        None => Choice::Mode(i),
+                        Some(Entity::Object(o)) => Choice::Object(*o),
+                        Some(Entity::Player(p)) => Choice::Player(*p),
+                    };
                     let mut options: Vec<_> = near.iter().map(|i| vote(*i)).collect();
-                    if cast > must.len() {
+                    if optional || cast > must.len() {
                         options.push(Choice::Done);
                     }
                     match self.take_choice() {
@@ -1900,10 +1915,15 @@ impl Game {
                             f.scope.numbers.insert(word.clone(), of(i) as i32);
                         }
                     }
-                    Ballot::Objects { slot, .. } => {
+                    Ballot::Objects { slot, .. } | Ballot::Players { slot, .. } => {
+                        for (i, e) in on.iter().enumerate() {
+                            if let Entity::Player(p) = e {
+                                f.scope.numbers.insert(own_choice(slot, *p), of(i) as i32);
+                            }
+                        }
                         let most = (0..n).map(of).max().filter(|m| *m > 0);
                         let won = (0..n).filter(|i| Some(of(*i)) == most);
-                        f.scope.slots.insert(slot.clone(), won.map(|i| on[i].into()).collect());
+                        f.scope.slots.insert(slot.clone(), won.map(|i| on[i]).collect());
                     }
                 }
                 self.frames.push(Frame::Run(f));
@@ -2627,6 +2647,19 @@ impl Game {
                     let theirs = own.then(|| self.tokens_of(token, &about_them(s, by.into())));
                     let tokens = theirs.as_ref().unwrap_or(&all_alike);
                     let all = each.iter().flat_map(|j| tokens.iter().map(move |t| (*j, t)));
+                    let mut all: Vec<_> = all.collect();
+                    if let (Some(InCombat::BlockingCopied), Token::CopyOf { of, .. }) =
+                        (combat, token)
+                    {
+                        let of = self.ref_objects(of, s).into_iter();
+                        for ((joins, _), o) in all.iter_mut().zip(of) {
+                            *joins = Some(Joins::Block {
+                                attacker: Some(o),
+                                unblocked: false,
+                                fresh: false,
+                            });
+                        }
+                    }
                     for (joins, token) in all {
                         let some = |attached| Event::CreateTokens {
                             token: token.clone(),
@@ -2876,6 +2909,15 @@ impl Game {
                     kinds.dedup();
                     let named = kinds.into_iter().map(Chosen::Named).enumerate();
                     all.extend(named.map(|(i, w)| (Choice::Mode(i), w)));
+                }
+                if let Words::SharedCardTypes(of) = from {
+                    let of = self.ref_objects(of, s);
+                    let shared = |t: &CardType| {
+                        of.iter().filter(|o| self.chars(**o).is(*t)).nth(1).is_some()
+                    };
+                    let types = CardType::ALL.iter().copied().filter(shared);
+                    let types = types.map(Word::CardType);
+                    all.extend(types.map(|w| (Choice::Word(w), Chosen::Word(w))));
                 }
                 if *from == Words::ManaSpent {
                     let mut kinds: Vec<_> = self.spent_now().iter().map(|m| m.kind).collect();
@@ -3903,6 +3945,8 @@ impl Game {
                 let attacker = given(what)?.and_then(|e| e.object());
                 Joins::Block { attacker, unblocked: false, fresh: false }
             }
+            // Only `Effect::Create` knows which.
+            InCombat::BlockingCopied => return None,
         })
     }
 
