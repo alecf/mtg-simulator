@@ -1,0 +1,26 @@
+// Wiitigo | c1fa751b
+(name: "Wiitigo", mana_cost: "{3}{G}{G}{G}", types: [Creature], subtypes: ["Yeti"], power: 0, toughness: 0, abilities: [Replace(would: Enter(), does: [Counters(kind: "+1/+1", count: N(6))]), Triggered(when: Step(step: Upkeep, whose: You), body: (effects: [If(cond: Is(This, [SinceUpkeep(blocked: true, was_blocked: true)]), then: [PutCounters(kind: "+1/+1", on: This)], or_else: [RemoveCounters(kind: "+1/+1", count: N(1), from: This)])]))])
+
+- it was blocked
+me: Wiitigo (+1/+1 6)
+opp: Memnite
+attack Wiitigo | Memnite blocks Wiitigo
+to my main
+= Wiitigo 7/7
+to opp main
+to my main
+= Wiitigo 6/6
+
+- it blocked in the turn of an opponent
+me: Wiitigo (+1/+1 6)
+opp: Memnite
+start: opp main
+opp attack Memnite | Wiitigo blocks Memnite
+to my main
+= Wiitigo 7/7
+
+- only attacking isn't enough
+me: Wiitigo (+1/+1 6)
+attack Wiitigo
+to my main
+= Wiitigo 5/5

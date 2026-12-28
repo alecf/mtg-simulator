@@ -20,7 +20,8 @@ const CARDS: &str = r#"[
       Move(what: Target(0), to: Exile, slot: "gone"),
       Create(token: CopyOf(of: Slot("gone"), except: [Is([Gain([
         Triggered(when: Moves(what: [This], from: Battlefield), body: (effects: [
-          Move(what: Linked("gone"), to: Graveyard)]))])])]), remembers: ["gone"])])]),
+          Move(what: Linked("gone"), to: Graveyard)]))])])]), slot: "made"),
+      LinkTo("gone", Slot("made"))])]),
   // "Create a 1/1 token. It gains ..."
   (name: "Bats", mana_cost: "{0}", types: [Sorcery], abilities: [
     Spell(targets: [(what: [Type(Creature)])], effects: [

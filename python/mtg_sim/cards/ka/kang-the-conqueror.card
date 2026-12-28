@@ -1,0 +1,13 @@
+// Kang the Conqueror | 43a80905
+(name: "Kang the Conqueror", mana_cost: "{2}{U}{U}", supertypes: [Legendary], types: [Creature], subtypes: ["Human", "Villain"], power: 4, toughness: 5, abilities: [Keyword(Flying), Named(word: PowerUp, ability: Activated(cost: [Mana("{5}{U}{U}{U}")], body: (effects: [PutCounters(kind: "+1/+1", on: This), ExtraTurn(rules: [Cant(what: Use(Abilities(word: PowerUp)))])])))])
+
+- another turn, in which nobody can use such abilities
+me: Kang the Conqueror; Mirror Gallery; Kang the Conqueror
+me lands: 8 Island
+activate Kang the Conqueror
+= me count Kang the Conqueror 2
+= Kang the Conqueror 5/6
+to my upkeep
+= me cant activate Kang the Conqueror
+to opp upkeep
+= me can activate Kang the Conqueror

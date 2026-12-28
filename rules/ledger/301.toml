@@ -54,7 +54,9 @@ note = "Meaning of \"equipped creature\" and \"equips\"."
 hash = "4f6b16d3e1c6"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/event.rs::settle_host",
+  "crates/engine/src/replace.rs::would",
 ]
 tests = [
   "crates/cards/tests/rules/layers.rs::equipment_and_what_it_can_equip",

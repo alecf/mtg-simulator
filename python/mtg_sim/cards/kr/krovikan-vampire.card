@@ -1,0 +1,17 @@
+// Krovikan Vampire | ecc4fdcf
+// untested: nothing shows whether it triggers in vain
+(name: "Krovikan Vampire", mana_cost: "{3}{B}{B}", types: [Creature], subtypes: ["Vampire"], power: 3, toughness: 3, abilities: [Triggered(when: Step(step: End, whose: Players), only_if: Exists([In(Graveyard), Happened(when: Moves(what: [Type(Creature), Happened(when: Damage(source: [This]), to: Other)], from: Battlefield, to: Graveyard))]), body: (effects: [Move(what: All([In(Graveyard), Happened(when: Moves(what: [Type(Creature), Happened(when: Damage(source: [This]), to: Other)], from: Battlefield, to: Graveyard))]), to: Battlefield, under: You, slot: "it"), Delayed(ability: (when: LosesControl(who: You, what: [This]), body: (effects: [Sacrifice(who: You, what: [Among(Slot("it"))])])))]))])
+
+- it died in combat with it
+me: Krovikan Vampire
+opp: Grizzly Bears; Memnite
+me hand: Murder; Murder
+attack Krovikan Vampire | Grizzly Bears blocks Krovikan Vampire
+cast Murder -> Memnite
+to my end
+resolve
+= me board Grizzly Bears; Krovikan Vampire
+to opp main
+cast Murder -> Krovikan Vampire
+= me board none
+= opp graveyard Grizzly Bears; Memnite

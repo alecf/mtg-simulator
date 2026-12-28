@@ -1,0 +1,12 @@
+// Pompous Gadabout | 4c4100f7
+(name: "Pompous Gadabout", mana_cost: "{2}{G}", types: [Creature], subtypes: ["Human", "Citizen"], power: 4, toughness: 2, abilities: [Static(what: [This], only_if: TurnOf(You), does: [Gain([Keyword(Hexproof)])]), Cant(what: Block(what: [Type(Creature), Nameless], whom: [This]))])
+
+- only what has a name
+me: Pompous Gadabout; Hill Giant
+opp: Memnite
+opp hand: Coral Trickster
+start: opp main
+opp cast Coral Trickster #2
+to my main
+attack Pompous Gadabout | Coral Trickster cant block Pompous Gadabout; Memnite blocks Pompous Gadabout
+= opp graveyard Memnite

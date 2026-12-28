@@ -1,0 +1,27 @@
+// Way of the Mind Sculptor | adead46b
+(name: "Way of the Mind Sculptor", mana_cost: "{4}{U}", supertypes: [Legendary], types: [Enchantment], abilities: [Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [Act(act: EmpowerJace, count: N(5))])), Triggered(when: Activates(who: You, loyalty: true), only_if: Compare(PaidOn(TriggeringOther, Loyalty), Ge, N(2)), body: (effects: [Draw(who: You)]))])
+
+- three counters removed, not one
+me: Way of the Mind Sculptor; Jace Beleren (loyalty 5)
+me library: 4 Shock
+opp library: 4 Shock
+activate Jace Beleren #2 -> me
+= me hand Shock
+
+- two are enough
+me: Way of the Mind Sculptor; Liliana of the Veil (loyalty 3)
+me library: 4 Shock
+activate Liliana of the Veil #2 -> opp
+= me hand Shock
+
+- twenty loyalty is more than two
+me: Way of the Mind Sculptor; Jace Beleren (loyalty 10)
+me library: 4 Shock
+activate Jace Beleren #3 -> opp
+= me hand Shock
+
+- none removed
+me: Way of the Mind Sculptor; Jace Beleren (loyalty 3)
+me library: 4 Shock
+activate Jace Beleren #1
+= me hand Shock

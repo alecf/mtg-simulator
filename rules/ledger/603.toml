@@ -52,6 +52,8 @@ tests = [
   "crates/cards/tests/rules/gaps.rs::only_this_one_transforms",
   "crates/cards/tests/rules/hidden_keywords.rs::what_recover_is_about",
   "crates/cards/tests/rules/last_words.rs::once_and_no_more",
+  "crates/cards/tests/rules/last_words_five.rs::control_of_it_is_gained_from_another_player",
+  "crates/cards/tests/rules/last_words_one.rs::attacking_with_enough_power",
   "crates/cards/tests/rules/main.rs::flowerfoot_swordmaster",
   "crates/cards/tests/rules/most_played.rs::what_its_own_attack_makes_trigger",
   "crates/cards/tests/rules/skipping.rs::eon_hub",
@@ -105,6 +107,7 @@ tests = [
   "crates/cards/tests/rules/counters.rs::counters_being_put",
   "crates/cards/tests/rules/details.rs::one_or_more",
   "crates/cards/tests/rules/last_words.rs::the_same_counters",
+  "crates/cards/tests/rules/last_words_four.rs::results_of_several_dice",
   "crates/cards/tests/rules/meld_pairs.rs::argoth",
   "crates/cards/tests/rules/meld_pairs.rs::fang_and_vanille",
   "crates/cards/tests/rules/more_ways.rs::enough_damage_at_once",
@@ -217,8 +220,8 @@ status = "implemented"
 code = [
   "crates/engine/src/announce.rs::propose_object",
   "crates/engine/src/event.rs",
+  "crates/engine/src/state.rs::count",
   "crates/engine/src/state.rs::default",
-  "crates/engine/src/state.rs::is_paid_as",
   "crates/engine/src/state.rs::new",
   "crates/engine/src/view.rs::none",
 ]
@@ -251,7 +254,7 @@ code = [
   "crates/engine/src/frame.rs",
   "crates/engine/src/frame.rs::step_triggers",
   "crates/engine/src/observe.rs::is_none_there",
-  "crates/engine/src/state.rs::is_paid_as",
+  "crates/engine/src/state.rs::count",
   "crates/engine/src/trigger.rs::notice_triggers",
 ]
 tests = [
@@ -471,7 +474,7 @@ code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/decision.rs",
   "crates/engine/src/frame.rs::step_triggers",
-  "crates/engine/src/state.rs::is_paid_as",
+  "crates/engine/src/state.rs::count",
   "crates/engine/src/state.rs::new",
   "crates/engine/src/trigger.rs::notice_triggers",
 ]
@@ -568,6 +571,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/corners.rs::a_momentary_state",
   "crates/cards/tests/rules/details.rs::state_triggers_of_two_permanents",
+  "crates/cards/tests/rules/last_words_more.rs::a_state_of_each_of_them",
   "crates/cards/tests/rules/second_look.rs::a_state_trigger_an_additional_time",
   "crates/cards/tests/rules/triggers.rs::a_state_trigger",
 ]
@@ -627,6 +631,7 @@ tests = [
   "crates/cards/tests/rules/details.rs::the_card_that_was_drawn",
   "crates/cards/tests/rules/found_reading.rs::the_greatest_of_those_that_died",
   "crates/cards/tests/rules/hidden_keywords.rs::recover_on_what_dies",
+  "crates/cards/tests/rules/last_words_one.rs::the_power_of_what_died",
   "crates/cards/tests/rules/most_played_more.rs::what_was_attached_to_it",
   "crates/cards/tests/rules/second_look.rs::an_ability_lost_in_the_same_event",
   "crates/cards/tests/rules/second_look.rs::an_additional_time_from_something_that_died_too",

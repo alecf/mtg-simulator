@@ -9,6 +9,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/combat.rs::illegal_declarations_are_refused",
+  "crates/cards/tests/rules/last_words_five.rs::the_attacker_arranges_blocks",
   "crates/cards/tests/rules/wanted_ways.rs::choosing_for_another",
 ]
 
@@ -18,6 +19,7 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::def",
   "crates/engine/src/combat.rs::blocks",
+  "crates/engine/src/combat.rs::is_up_to_block",
   "crates/engine/src/combat.rs::possible_blocks",
 ]
 tests = [
@@ -27,6 +29,7 @@ tests = [
   "crates/cards/tests/rules/combat_corners.rs::a_blocker_that_taps_to_pay",
   "crates/cards/tests/rules/declaring.rs::blocking_several",
   "crates/cards/tests/rules/last_cards.rs::more_blocks_for_each",
+  "crates/cards/tests/rules/last_words_five.rs::tapped_creatures_that_block",
 ]
 
 ["509.1b"]
@@ -88,9 +91,11 @@ hash = "210622edf504"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::def",
+  "crates/engine/src/card.rs::holds",
   "crates/engine/src/combat.rs::begin_blocks",
   "crates/engine/src/combat.rs::block_cost",
   "crates/engine/src/combat.rs::cost_if",
+  "crates/engine/src/combat.rs::is_chosen_to_block",
 ]
 tests = [
   "crates/cards/tests/rules/combat_corners.rs::the_cost_is_for_each_blocker",
@@ -138,6 +143,7 @@ tests = [
   "crates/cards/tests/rules/declaring.rs::paying_to_block",
   "crates/cards/tests/rules/entering_combat.rs::joining_combat",
   "crates/cards/tests/rules/entering_combat.rs::removed_from_combat",
+  "crates/cards/tests/rules/last_words_one.rs::since_the_last_upkeep",
 ]
 
 ["509.1h"]
@@ -149,7 +155,7 @@ code = [
   "crates/engine/src/combat.rs::begin_blocks",
   "crates/engine/src/event.rs",
   "crates/engine/src/resolve.rs::carry_out",
-  "crates/engine/src/state.rs::before",
+  "crates/engine/src/state.rs::is_never",
 ]
 tests = [
   "crates/cards/tests/rules/combat.rs::blocked_creatures_fight",
@@ -158,6 +164,8 @@ tests = [
   "crates/cards/tests/rules/declaring.rs::too_late_to_stop_them",
   "crates/cards/tests/rules/entering_combat.rs::curtain_of_light",
   "crates/cards/tests/rules/entering_combat.rs::removed_from_combat",
+  "crates/cards/tests/rules/last_words_five.rs::a_coin_for_a_blocker",
+  "crates/cards/tests/rules/last_words_five.rs::what_it_blocked_becomes_unblocked",
   "crates/cards/tests/rules/reviewed_keywords.rs::rampage_without_blockers",
 ]
 
@@ -306,9 +314,11 @@ tests = [
 hash = "1a17bf467366"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::holds",
   "crates/engine/src/card.rs::zero",
   "crates/engine/src/combat.rs::join_combat",
   "crates/engine/src/combat.rs::settle_join",
+  "crates/engine/src/eval.rs::quality",
   "crates/engine/src/trigger.rs::causes",
 ]
 tests = [

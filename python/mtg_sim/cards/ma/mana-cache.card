@@ -1,0 +1,22 @@
+// Mana Cache | 231dadd2
+(name: "Mana Cache", mana_cost: "{1}{R}{R}", types: [Enchantment], abilities: [Triggered(when: Step(step: End, whose: Players), body: (effects: [PutCounters(kind: "charge", count: Count(All([Type(Land), Untapped, ControlledBy(TriggeringPlayer)])), on: This)])), Activated(cost: [RemoveCounters(kinds: ["charge"])], only_if: AllOf([TurnOf(You), Not(AnyOf([During(End), During(Cleanup)]))]), anybody: true, body: (effects: [AddMana([Colorless])]))])
+
+- another player in their turn
+opp: Mana Cache (charge 2)
+me lands: none
+me hand: Hedron Crawler
+cast Hedron Crawler
+= me board Hedron Crawler
+= Mana Cache charge 0
+
+- the turn of somebody else
+me: Mana Cache (charge 2)
+start: opp main
+= me cant activate Mana Cache
+
+- the end step is too late
+me: Mana Cache (charge 2)
+start: my main2
+= me can activate Mana Cache
+to my end
+= me cant activate Mana Cache

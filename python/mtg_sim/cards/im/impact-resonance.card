@@ -1,0 +1,23 @@
+// Impact Resonance | e78422b7
+(name: "Impact Resonance", mana_cost: "{1}{R}", types: [Instant], abilities: [Spell(targets: [(what: [Type(Creature)], min: N(0), max: HowMuch(when: Damage(source: []), to_one: true), divide: HowMuch(when: Damage(source: []), to_one: true))], effects: [Damage(to: Target(0), amount: Divided)])])
+
+- three to one of them, not six to both
+me hand: Fiery Cannonade; Impact Resonance; Lightning Bolt
+opp: Colossal Dreadmaw; Hill Giant
+cast Lightning Bolt -> opp
+cast Fiery Cannonade
+cast Impact Resonance -> Colossal Dreadmaw
+= Colossal Dreadmaw damage 5
+= Hill Giant damage 2
+
+- no creature to target
+me hand: Impact Resonance; Shock
+cast Shock -> opp
+cast Impact Resonance
+= me graveyard Shock; Impact Resonance
+
+- nothing has been dealt damage
+me hand: Impact Resonance
+opp: Craw Wurm
+cast Impact Resonance
+= Craw Wurm damage 0

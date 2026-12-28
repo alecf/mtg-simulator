@@ -1,0 +1,25 @@
+// Drought | 76becdf9
+(name: "Drought", mana_cost: "{2}{W}{W}", types: [Enchantment], abilities: [Triggered(when: Step(step: Upkeep, whose: You), body: (effects: [MayPay(cost: [Mana("{W}{W}")], or_else: [Sacrifice(who: You, what: [This])])])), CostChange(of: Spells(), by: More([Sacrifice(what: [Subtype("Swamp")])]), times: ManaSymbols([Black], Triggering)), CostChange(of: Abilities(), by: More([Sacrifice(what: [Subtype("Swamp")])]), times: ActivationSymbols([Black]))])
+
+- two black symbols
+me: Drought
+me lands: 4 Swamp; Wastes
+me hand: Murder; Hedron Crawler
+opp: Hill Giant
+cast Murder -> Hill Giant
+= opp graveyard Hill Giant
+= me graveyard Murder; 2 Swamp
+
+- an ability with {B}
+me: Drought; Darkling Stalker
+me lands: 4 Swamp
+activate Darkling Stalker #2
+= Darkling Stalker 2/2
+= me graveyard Swamp
+
+- no Swamp to sacrifice
+me: Drought
+me lands: 3 Bayou Dragonfly; 5 Wastes
+me hand: Hedron Crawler
+cast Hedron Crawler
+= me graveyard none
