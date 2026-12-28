@@ -475,7 +475,7 @@ def test_steam_augury() -> None:
     """I make the piles, and the opponent I choose picks the one for my hand."""
     library = "Shock; Hill Giant; Squire; Ornithopter; Island"
     t = game(h0="Steam Augury", l0=library)
-    t.cast("Steam Augury", "0:p2", "0:Shock", "0:Squire", "2:Pile 2")
+    t.cast("Steam Augury", "0:Shock", "0:Squire", "0:p2", "2:Pile 2")
     assert t.names("hand") == ["Hill Giant", "Ornithopter"]
     assert dead(t, 0) == [["Shock", "Squire", "Steam Augury"]]
 
@@ -484,27 +484,70 @@ def test_other_piles() -> None:
     five = "Shock; Hill Giant; Squire; Ornithopter; Mind Stone"
     # X plus one cards.
     t = game(h0="Epiphany at the Drownyard", l0=five, a0=["Island"] * 4)
-    t.cast("Epiphany at the Drownyard", "3", "0:p1", "0:Shock", "1:Pile 1")
+    t.cast("Epiphany at the Drownyard", "3", "0:Shock", "0:p1", "1:Pile 1")
     assert t.names("hand") == ["Shock"]
     assert dead(t, 0) == [["Epiphany at the Drownyard", "Hill Giant", "Ornithopter", "Squire"]]
     # One card of the pile that's chosen, and all others go to the bottom.
     t = game(h0="Truth or Tale", l0=five)
     before = t.sizes("library")[0]
-    t.cast("Truth or Tale", "0:p2", "0:Shock", "0:Squire", "2:Pile 1", "0:Squire")
+    t.cast("Truth or Tale", "0:Shock", "0:Squire", "0:p2", "2:Pile 1", "0:Squire")
     assert (t.names("hand"), dead(t, 0)) == (["Squire"], [["Truth or Tale"]])
     assert t.sizes("library")[0] == before - 1
     # Permanent cards only: Shock can't be a target.
     t = game(h0="Split the Spoils", g0="Shock; Hill Giant; Squire", g1="Ornithopter")
-    t.cast("Split the Spoils", "Hill Giant", "Squire", "0:p2", "0:Squire", "2:Pile 2")
+    t.cast("Split the Spoils", "Hill Giant", "Squire", "0:Squire", "0:p2", "2:Pile 2")
     assert (t.names("hand"), dead(t, 0)) == (
         ["Hill Giant"],
         [["Shock", "Split the Spoils", "Squire"]],
     )
     # The pile the opponent takes is exiled here.
     t = game(h0="Death or Glory", g0="Shock; Hill Giant; Squire; Mind Stone", g1="Ornithopter")
-    t.cast("Death or Glory", "0:p2", "0:Squire", "2:Pile 1")
+    t.cast("Death or Glory", "0:Squire", "0:p2", "2:Pile 1")
     assert (t.names(), t.names("exile")) == (["Hill Giant"], ["Squire"])
     assert dead(t, 0, 1) == [["Death or Glory", "Mind Stone", "Shock"], ["Ornithopter"]]
+
+
+def test_all_separate_before_a_pile_is_chosen() -> None:
+    """[CR 101.4, 608.2c]"""
+    t = game("", "Hill Giant; Squire", "Ornithopter; Grizzly Bears", h0="Make an Example")
+    picks = ["1:Hill Giant", "2:Ornithopter", "0:Pile 1", "0:Pile 2"]
+    t.cast("Make an Example", *picks)
+    assert (t.names(player=1), t.names(player=2)) == (["Squire"], ["Ornithopter"])
+
+
+def test_bend_or_break() -> None:
+    """Each says which opponent chooses, when all have separated theirs."""
+    lands = {
+        "a0": [*["Mountain"] * 4, "Forest"],
+        "a1": ["Forest", "Swamp"],
+        "a2": ["Island", "Plains"],
+    }
+    t = game("Squire", h0="Bend or Break", **lands)
+    picks = ["0:Forest", "1:Forest", "2:Island"]
+    picks += ["0:p2", "2:Pile 1", "1:p0", "0:Pile 2", "2:p0", "0:Pile 1"]
+    t.cast("Bend or Break", *picks)
+    left = [[(c["chars"]["name"], c["tapped"]) for c in t.zone(p, "board")] for p in t.players]
+    mine = [("Mountain", True)] * 4
+    assert [x for x in left[0] if x[0] != "Squire"] == mine
+    assert left[1:] == [[("Forest", True)], [("Plains", True)]]
+
+
+def test_clues_of_several_players() -> None:
+    """All of them are created at the same time. [CR 608.2f, 701.16a]"""
+    # Those who control the most creatures: not me. Kambal copies "each of them", but only once a turn.
+    kambal = "Kambal, Profiteering Mayor"
+    t = game(kambal, "Hill Giant; Squire", "Ornithopter; Grizzly Bears", h0="No Witnesses")
+    t.cast("No Witnesses")
+    assert [t.names(player=p) for p in t.players] == [["Clue", "Clue"], ["Clue"], ["Clue"]]
+
+
+def test_wernog() -> None:
+    t = game(h0="Wernog, Rider's Chaplain")
+    before = t.life()
+    t.cast("Wernog, Rider's Chaplain", "1:yes", "2:no")
+    assert [a - b for a, b in zip(before, t.life(), strict=True)] == [0, 0, 1]
+    assert t.names() == ["Clue", "Clue", "Wernog, Rider's Chaplain"]
+    assert (t.names(player=1), t.names(player=2)) == (["Clue"], [])
 
 
 @pytest.mark.parametrize("pile", ["up", "down"])
@@ -1847,7 +1890,7 @@ def test_each_may_discard_and_draw_seven(card: str) -> None:
 
 def test_indentured_djinn() -> None:
     t = game(h0="Indentured Djinn")
-    t.cast("Indentured Djinn", "1:yes", "1:3", "2:no")
+    t.cast("Indentured Djinn", "1:3", "2:0")
     assert t.sizes("hand") == [0, 3, 0]
 
 
