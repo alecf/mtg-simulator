@@ -225,6 +225,7 @@ mod most_played_more;
 mod most_played_rest;
 mod most_played_two;
 mod paid_with;
+mod loops;
 mod reviewed;
 mod schemes;
 mod second_look;

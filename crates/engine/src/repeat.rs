@@ -273,10 +273,12 @@ impl Game {
         let mut s = Shape {
             hash: StableHasher::default(),
             next: Number::Plain,
+            others: Number::Plain,
             ignore_uses,
             ids: BTreeMap::new(),
             todo: vec![],
             times: vec![],
+            names: BTreeMap::new(),
         };
         let t = &self.turn;
         // Phases are numbered as they are created. Only where one ends matters.
@@ -317,6 +319,8 @@ enum Number {
     Plain,
     Id,
     Time,
+    /// It only tells some things apart, such as the abilities that one effect has given.
+    Name,
     /// How much of something there was this turn.
     SoFar,
 }
@@ -324,16 +328,19 @@ enum Number {
 struct Shape {
     hash: StableHasher,
     next: Number,
+    /// What the numbers after that are.
+    others: Number,
     ignore_uses: bool,
     ids: BTreeMap<u64, usize>,
     /// Objects met but not looked at.
     todo: Vec<ObjId>,
     times: Vec<u64>,
+    names: BTreeMap<u64, usize>,
 }
 
 impl Shape {
     fn number(&mut self, n: u64) {
-        match std::mem::replace(&mut self.next, Number::Plain) {
+        match std::mem::replace(&mut self.next, self.others) {
             Number::Plain => self.hash.write_u64(n),
             Number::Id => {
                 let new = self.ids.len();
@@ -344,6 +351,12 @@ impl Shape {
                 self.hash.write_usize(i);
             }
             Number::Time => self.times.push(n),
+            // 0 is what an object has of its own.
+            Number::Name if n == 0 => self.hash.write_usize(0),
+            Number::Name => {
+                let new = self.names.len() + 1;
+                self.hash.write_usize(*self.names.entry(n).or_insert(new));
+            }
             Number::SoFar => self.hash.write_u64(n.min(PLENTY)),
         }
     }
@@ -372,7 +385,7 @@ macro_rules! numbers {
     )*};
 }
 
-impl Serializer for &mut Shape {
+impl<'a> Serializer for &'a mut Shape {
     type Ok = ();
     type Error = Never;
     type SerializeSeq = Self;
@@ -380,8 +393,8 @@ impl Serializer for &mut Shape {
     type SerializeTupleStruct = Self;
     type SerializeTupleVariant = Self;
     type SerializeMap = Self;
-    type SerializeStruct = Self;
-    type SerializeStructVariant = Self;
+    type SerializeStruct = Fields<'a>;
+    type SerializeStructVariant = Fields<'a>;
 
     numbers!(serialize_bool bool, serialize_i8 i8, serialize_i16 i16, serialize_i32 i32,
         serialize_i64 i64, serialize_u8 u8, serialize_u16 u16, serialize_u32 u32,
@@ -457,12 +470,18 @@ impl Serializer for &mut Shape {
     fn serialize_map(self, n: Option<usize>) -> Result<Self, Never> {
         self.serialize_seq(n)
     }
-    fn serialize_struct(self, _: &str, _: usize) -> Result<Self, Never> {
-        Ok(self)
+    fn serialize_struct(self, of: &'static str, _: usize) -> Result<Fields<'a>, Never> {
+        Ok(Fields { shape: self, of })
     }
-    fn serialize_struct_variant(self, _: &str, i: u32, _: &str, _: usize) -> Result<Self, Never> {
+    fn serialize_struct_variant(
+        self,
+        of: &'static str,
+        i: u32,
+        _: &str,
+        _: usize,
+    ) -> Result<Fields<'a>, Never> {
         self.hash.write_u32(i);
-        Ok(self)
+        Ok(Fields { shape: self, of })
     }
 }
 
@@ -497,9 +516,54 @@ impl ser::SerializeMap for &mut Shape {
     }
 }
 
+/// The fields of a struct with this name.
+struct Fields<'a> {
+    shape: &'a mut Shape,
+    of: &'static str,
+}
+
+/// What the first number in a field is, and what the others are.
+fn numbers_in(of: &str, field: &str) -> (Number, Number) {
+    use Number::*;
+    match (of, field) {
+        ("AbilityId", "link" | "of") | ("Scope" | "Delayed", "given") => (Name, Plain),
+        ("Links", "of") | ("Object", "linked") => (Name, Name),
+        ("Object", "stamps") | ("Return", "phased") => (Time, Time),
+        ("Delayed", "with") => (Time, Plain),
+        (
+            _,
+            "timestamp" | "at" | "controlled_since" | "world_since" | "arrived" | "attacked_at"
+            | "blocked_at" | "was_blocked_at" | "turned_at" | "created" | "turn_began"
+            | "upkeep_began" | "last_upkeep_began",
+        ) => (Time, Plain),
+        (
+            _,
+            "drawn" | "drawn_in_step" | "hurt" | "life_lost" | "expended" | "descended"
+            | "dilemmas" | "turns",
+        ) => (SoFar, Plain),
+        _ => (Plain, Plain),
+    }
+}
+
+impl Fields<'_> {
+    fn field<T: Serialize + ?Sized>(&mut self, name: &str, v: &T) -> Result<(), Never> {
+        let shape = &mut *self.shape;
+        if name == "used" && shape.ignore_uses {
+            return Ok(());
+        }
+        let (next, others) = numbers_in(self.of, name);
+        let before = std::mem::replace(&mut shape.others, others);
+        shape.next = next;
+        v.serialize(&mut *shape)?;
+        // Perhaps there was no number.
+        (shape.others, shape.next) = (before, before);
+        Ok(())
+    }
+}
+
 macro_rules! structs {
     ($($trait:ident),*) => {$(
-        impl ser::$trait for &mut Shape {
+        impl ser::$trait for Fields<'_> {
             type Ok = ();
             type Error = Never;
             fn serialize_field<T: Serialize + ?Sized>(
@@ -507,39 +571,7 @@ macro_rules! structs {
                 name: &'static str,
                 v: &T,
             ) -> Result<(), Never> {
-                if name == "used" && self.ignore_uses {
-                    return Ok(());
-                }
-                if matches!(
-                    name,
-                    "timestamp"
-                        | "at"
-                        | "controlled_since"
-                        | "world_since"
-                        | "arrived"
-                        | "attacked_at"
-                        | "blocked_at"
-                        | "was_blocked_at"
-                        | "turned_at"
-                        | "created"
-                        | "turn_began"
-                        | "upkeep_began"
-                        | "last_upkeep_began"
-                ) {
-                    self.next = Number::Time;
-                }
-                if matches!(
-                    name,
-                    "drawn"
-                        | "drawn_in_step"
-                        | "hurt"
-                        | "life_lost"
-                        | "expended"
-                        | "descended"
-                ) {
-                    self.next = Number::SoFar;
-                }
-                v.serialize(&mut **self)
+                self.field(name, v)
             }
             fn end(self) -> Result<(), Never> {
                 Ok(())
