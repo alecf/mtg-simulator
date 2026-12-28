@@ -246,6 +246,8 @@ tests = [
   "crates/cards/tests/rules/ending.rs::a_loop_goes_on_if_everyone_passes",
   "crates/cards/tests/rules/ending.rs::a_loop_of_mandatory_actions_is_a_draw",
   "crates/cards/tests/rules/ending.rs::a_loop_with_a_choice_goes_on",
+  "crates/cards/tests/rules/loops.rs::turns_without_end",
+  "crates/cards/tests/rules/loops.rs::worldgorger_dragon_and_animate_dead",
   "crates/cards/tests/rules/reviewed_cards.rs::a_loop_that_chance_ends",
   "crates/cards/tests/rules/reviewed_cards.rs::a_loop_that_uses_something_up",
   "crates/cards/tests/rules/wanted_too.rs::an_endless_process",

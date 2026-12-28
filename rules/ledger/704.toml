@@ -274,6 +274,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/counters.rs::opposite_counters",
+  "crates/cards/tests/rules/loops.rs::a_creature_that_persists_for_ever",
 ]
 
 ["704.5r"]

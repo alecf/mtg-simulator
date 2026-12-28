@@ -321,4 +321,5 @@ tests = [
   "crates/cards/tests/rules/battles.rs::razor_rings",
   "crates/cards/tests/rules/conditional_combat.rs::excess_damage_of_two_sources",
   "crates/cards/tests/rules/more_ways.rs::excess_damage_dealt_elsewhere_counts",
+  "crates/cards/tests/rules/reviewed.rs::everything_about_the_same_damage",
 ]

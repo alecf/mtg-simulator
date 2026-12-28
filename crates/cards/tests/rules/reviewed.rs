@@ -3,6 +3,7 @@
 
 use Step::*;
 use mtg_cards::scenario::*;
+use mtg_engine::decision::Next;
 
 const CARDS: &str = r#"[
   // Tokens.
@@ -65,6 +66,34 @@ const CARDS: &str = r#"[
   (name: "Count", mana_cost: "{0}", types: [Sorcery], abilities: [
     Spell(effects: [GainLife(who: You, amount: Counters("charge", All([Type(Creature)])))])]),
   (name: "Endless", types: [Enchantment], abilities: [Cant(what: LoseGame(You))]),
+  // Combat.
+  (name: "War Drums", types: [Enchantment], abilities: [Static(what: [Type(Creature)], does: [Gain([Keyword(Menace)])])]),
+  (name: "Melee", types: [Enchantment], abilities: [
+    Must(what: Attack(what: [Type(Creature)])), Must(what: Block(what: [Type(Creature)]))]),
+  (name: "Decoy", types: [Creature], power: 1, toughness: 9, abilities: [Must(what: Block(whom: [This]))]),
+  (name: "Six", types: [Creature], power: 6, toughness: 6, abilities: [Keyword(Trample)]),
+  (name: "Pack", types: [Creature], power: 1, toughness: 1, abilities: [Keyword(Banding)]),
+  // Damage and what is known about it.
+  (name: "Overkill", mana_cost: "{0}", types: [Sorcery], abilities: [
+    Spell(effects: [Damage(amount: N(3), to: All([Type(Creature)]), total: "all", excess: "over", dealt: "them"),
+      GainLife(who: You, amount: Stored("all")), LoseLife(who: Opponents, amount: Stored("over")),
+      Tap(Slot("them"))])]),
+  (name: "Pair Up", mana_cost: "{0}", types: [Instant], abilities: [Spell(targets: [
+      (what: [Type(Creature), ControlledBy(You)], min: N(0), max: N(2)), (what: [Type(Creature), Not(Among(Target(0)))])],
+    effects: [Damage(source: Target(0), to: Target(1), amount: Power(Slot("source")))])]),
+  (name: "Rest", mana_cost: "{X}", types: [Sorcery], abilities: [Spell(
+    targets: [(what: [In(Graveyard), OwnedBy(You)], min: X, max: X, together: [Different(ManaValue)])],
+    effects: [Move(what: Target(0), to: Hand)])]),
+  (name: "Feast", mana_cost: "{X}", types: [Sorcery], abilities: [Spell(
+    targets: [(what: [In(Graveyard)], min: X, max: X, together: [SamePlayer])],
+    effects: [Move(what: Target(0), to: Exile)])]),
+  (name: "Drain", mana_cost: "{0}", types: [Instant], abilities: [Spell(
+    targets: [(what: [Type(Creature)]), (what: [Player])],
+    effects: [LoseLife(who: Target(1), amount: Product([N(2), Power(Target(0))])), GainLife(who: You, amount: N(1))])]),
+  (name: "Sacrifices", mana_cost: "{0}", types: [Artifact], abilities: [Activated(
+    cost: [Sacrifice(what: [Type(Creature), Power(Eq, X)])], body: (effects: [GainLife(who: You, amount: X)]))]),
+  (name: "Emptying", mana_cost: "{0}", types: [Sorcery], abilities: [Spell(targets: [(what: [Type(Creature)])],
+    effects: [PutCounters(on: Target(0), kind: "+1/+1", count: N(1000)), RemoveCounters(count: N(1000000), from: Target(0), up_to: true)])]),
 ]"#;
 fn scene() -> Scenario {
     Scenario::new().define(CARDS).library(A, "9 Forest").library(B, "9 Forest")
@@ -221,4 +250,106 @@ fn secrets_that_are_not_in_a_sample() {
         // By chance, unless they choose again in the sample.
         assert!(lives.len() > 1 || ["Council", "Verdict"].contains(&spell), "{spell}: {lives:?}");
     }
+}
+
+// "The damage dealt this way", "the excess damage dealt this way" and "each creature dealt damage
+// this way", all of it in one instruction. [CR 120.10]
+#[test]
+fn everything_about_the_same_damage() {
+    let s = scene().hand(A, "Overkill").battlefield(B, "Memnite; Hill Giant; Shivan Dragon");
+    let mut s = s.start(A, PrecombatMain);
+    s.cast_and_resolve(A, "Overkill");
+    // Memnite was dealt 2 more than it needed.
+    assert_eq!((s.life(A), s.life(B)), (29, 18));
+    assert!(s.tapped("Shivan Dragon"));
+}
+
+// "Up to two target creatures you control", then "another target creature": whoever chooses the only
+// two that there are can't cast it, and has lost nothing. [CR 601.2, 601.2c]
+#[test]
+fn something_has_to_be_left_as_a_target() {
+    let start = || {
+        let s = scene().hand(A, "Pair Up").battlefield(A, "Memnite; Hill Giant");
+        let mut s = s.start(A, PrecombatMain);
+        s.begin_cast(A, "Pair Up").expects(A, Reason::Targets);
+        s
+    };
+    let mut s = start();
+    s.target(&["Memnite", "Hill Giant"]).expects(A, Reason::Priority);
+    assert_eq!((s.names(A, Zone::Hand), s.stack().len()), (vec!["Pair Up".into()], 0));
+    let mut s = start();
+    s.target(&["Hill Giant"]).target(&["Memnite"]).resolve();
+    assert_eq!(s.names(A, Zone::Battlefield), ["Hill Giant"]);
+}
+
+// If one of two targets is illegal, nothing can be known about it, also as a part of a sum.
+// [CR 608.2b]
+#[test]
+fn twice_the_power_of_what_is_gone() {
+    let s = scene().hand(A, "Drain").battlefield(B, "Hill Giant").hand(B, "Unsummon");
+    let mut s = s.battlefield(B, "Island").start(A, PrecombatMain);
+    s.begin_cast(A, "Drain").target(&["Hill Giant"]);
+    s.answer(Answer::Select(vec![B.into()])).pass().cast_at(B, "Unsummon", "Hill Giant");
+    s.resolve().resolve();
+    assert_eq!((s.life(A), s.life(B)), (21, 20));
+}
+
+// "Sacrifice a creature with power X": X is chosen, and only what has it will do. [CR 107.3a]
+#[test]
+fn x_in_what_is_sacrificed() {
+    let s = scene().battlefield(A, "Sacrifices; Memnite; Hill Giant");
+    let mut s = s.start(A, PrecombatMain);
+    s.activate("Sacrifices").x(3).resolve();
+    assert_eq!(
+        (s.life(A), s.names(A, Zone::Battlefield)),
+        (23, vec!["Sacrifices".into(), "Memnite".into()])
+    );
+}
+
+// There are far too many combinations to try all of them. [CR 601.2, 601.2c]
+#[test]
+fn many_targets_that_have_to_go_together() {
+    let cards = "10 Forest; 10 Llanowar Elves; 10 Raging Goblin; 10 Goblin Piker; 10 Hill Giant";
+    for (spell, a, b, most) in [("Rest", cards, "", 4), ("Feast", "30 Forest", "29 Island", 30)] {
+        for x in [most, most + 1] {
+            let s = scene().hand(A, spell).graveyard(A, a).graveyard(B, b);
+            let mut s = s.battlefield(A, "40 Forest").start(A, PrecombatMain);
+            s.begin_cast(A, spell).x(x);
+            let next = if x == most { Reason::Targets } else { Reason::Priority };
+            s.expects(A, next);
+        }
+    }
+}
+
+// Large boards take no longer than a player can wait. [CR 508.1d, 509.1c]
+#[test]
+fn combat_on_a_large_board() {
+    for (a, b) in [("War Drums; Melee", ""), ("Melee; 3 Decoy; Six; 5 Pack", "2 Six; 5 Pack")] {
+        let s = Scenario::with(|c| c.check_invariants = false).define(CARDS);
+        let s = s.battlefield(A, &format!("40 Memnite; {a}"));
+        let mut s = s.battlefield(B, &format!("40 Hill Giant; {b}")).start(A, PrecombatMain);
+        s.to(DeclareAttackers);
+        loop {
+            let d = s.decision().clone();
+            let combat = matches!(d.reason, Reason::Attackers | Reason::Blockers);
+            let (_, end) = d.walk(|of| Some(if combat { of.len() - 1 } else { 0 }));
+            let Next::Done(answer) = end else { unreachable!() };
+            s.answer(answer);
+            if d.reason == Reason::Blockers {
+                break;
+            }
+        }
+    }
+}
+// Any number of a thousand. [CR 608.2d]
+#[test]
+fn a_thousand_counters() {
+    let s = Scenario::with(|c| c.check_invariants = false).define(CARDS).hand(A, "Emptying");
+    let mut s = s.battlefield(A, "Memnite").start(A, PrecombatMain);
+    s.cast_at(A, "Emptying", "Memnite").pass().pass();
+    for _ in 0..1000 {
+        s.expects(A, Reason::PickCounter).answer(Answer::Choose(0));
+    }
+    let c = s.game.chars(s.permanent("Memnite"));
+    assert_eq!((c.power, c.toughness), (Some(1), Some(1)));
 }

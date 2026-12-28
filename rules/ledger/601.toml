@@ -30,6 +30,8 @@ tests = [
   "crates/cards/tests/rules/casting.rs::casting_a_creature",
   "crates/cards/tests/rules/costs.rs::backing_out",
   "crates/cards/tests/rules/permissions.rs::casting_several_spells_during_resolution",
+  "crates/cards/tests/rules/reviewed.rs::many_targets_that_have_to_go_together",
+  "crates/cards/tests/rules/reviewed.rs::something_has_to_be_left_as_a_target",
 ]
 
 ["601.2a"]
@@ -163,7 +165,9 @@ tests = [
   "crates/cards/tests/rules/mode_keywords.rs::overload_without_any_target",
   "crates/cards/tests/rules/newest_keywords.rs::cruel_alliance",
   "crates/cards/tests/rules/rare_keywords.rs::nothing_to_bestow_it_on",
+  "crates/cards/tests/rules/reviewed.rs::many_targets_that_have_to_go_together",
   "crates/cards/tests/rules/reviewed.rs::nothing_to_choose_at_random",
+  "crates/cards/tests/rules/reviewed.rs::something_has_to_be_left_as_a_target",
   "crates/cards/tests/rules/reviewed.rs::targets_that_have_to_match",
   "crates/cards/tests/rules/second_look.rs::a_flagbearer_must_be_chosen",
   "crates/cards/tests/rules/second_look.rs::a_trigger_and_a_flagbearer",

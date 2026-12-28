@@ -95,6 +95,7 @@ tests = [
   "crates/cards/tests/rules/corners.rs::asking_about_several_linked_cards",
   "crates/cards/tests/rules/gaps.rs::what_a_given_ability_exiled_comes_back",
   "crates/cards/tests/rules/library_costs.rs::a_kept_ability_stays_linked",
+  "crates/cards/tests/rules/loops.rs::worldgorger_dragon_and_animate_dead",
   "crates/cards/tests/rules/most_played_rest.rs::as_the_last_one_exiled",
   "crates/cards/tests/rules/new_games.rs::karn_liberated",
   "crates/cards/tests/rules/newer.rs::assimilated_with_this",
