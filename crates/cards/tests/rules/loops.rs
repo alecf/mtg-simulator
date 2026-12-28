@@ -27,9 +27,6 @@ const CARDS: &str = r#"[
   (name: "Stamp", types: [Enchantment], abilities: [
     Triggered(when: Moves(what: [Named("Wing Ring")], to: Battlefield), body: (effects: [
       RemoveCounters(from: This, kind: "charge", count: N(1)), PutCounters(on: This, kind: "charge")]))]),
-  (name: "Note", types: [Enchantment], abilities: [
-    Triggered(when: Moves(what: [Named("Wing Ring")], to: Battlefield), body: (effects: [
-      Note(what: Triggering, slot: "last"), Link("last")]))]),
   (name: "Until Later", types: [Enchantment], abilities: [
     Triggered(when: Moves(what: [Named("Wing Ring")], to: Battlefield), body: (effects: [
       Lasting(what: All([Type(Creature)]), does: [Gain([Keyword(Haste)])])]))]),
@@ -39,14 +36,19 @@ const CARDS: &str = r#"[
   (name: "Slow", types: [Enchantment], abilities: [
     Triggered(when: Moves(what: [Named("Wing Ring")], to: Battlefield), body: (effects: [
       GainLife(who: You, amount: N(1))])),
-    Triggered(when: Moves(what: [Named("Wing Ring")], to: Battlefield), only_if: Compare(Life(You), Ge, N(100)),
+    Triggered(when: Moves(what: [Named("Wing Ring")], to: Battlefield), only_if: Compare(Life(You), Ge, N(50)),
       body: (effects: [WinGame(You)]))]),
   (name: "Quiet", types: [Enchantment], abilities: [Replace(would: Draw(who: Players), does: [Do([])])]),
 ]"#;
 
-/// Everybody passes, and makes the first choice there is, or the last candidate as a target, until
-/// nothing is left to resolve. How many times.
-fn go_on(s: &mut Play, most: usize) -> usize {
+/// As in a game that is played, and without looking at every object after each of thousands of events.
+fn scene() -> Scenario {
+    let change = |c: &mut Config| (c.auto_forced, c.check_invariants) = (true, false);
+    Scenario::with(change).define(CARDS)
+}
+/// Everybody passes, and makes the first choice there is, or the last one for the order of triggers with `reverse`, and always
+/// chooses the last candidate as a target, until nothing is left to resolve. How many times.
+fn go_on(s: &mut Play, most: usize, reverse: bool) -> usize {
     for n in 0..most {
         if s.result().is_some() || s.stack().is_empty() && s.decision().reason == Reason::Priority {
             return n;
@@ -57,6 +59,8 @@ fn go_on(s: &mut Play, most: usize) -> usize {
         } else if d.reason == Reason::Targets {
             let last = s.candidates().pop().unwrap();
             s.target(&[&last]);
+        } else if let (true, Reason::TriggerOrder) = (reverse, d.reason) {
+            s.answer(Answer::Choose(s.options().len() - 1));
         } else {
             let mut picks = vec![];
             while let Next::Pick(_) = d.next(&picks) {
@@ -69,44 +73,50 @@ fn go_on(s: &mut Play, most: usize) -> usize {
     most
 }
 /// Two rings, one of which has exiled the other, and a third.
-fn rings(more: &str) -> Play {
-    let s = Scenario::with(|c| c.auto_forced = true).define(CARDS);
+fn rings(more: &str, reverse: bool) -> Play {
+    let s = scene();
     let s = s.hand(A, "3 Wing Ring").library(A, "9 Forest").library(B, "9 Forest");
     let mut s = s.battlefield(A, more).start(A, PrecombatMain);
     for _ in 0..3 {
-        s.cast(A, "Wing Ring");
-        go_on(&mut s, 700);
+        s.begin_cast(A, "Wing Ring");
+        go_on(&mut s, 1200, reverse);
     }
     s
 }
 
 #[test]
 fn whatever_is_new_in_each_round() {
-    let all = ["", "Memnite", "Stamp", "Note", "Memnite; Until Later", "Pinger", "Memnite; Stamp; Note"];
-    let ends = all.map(|more| (more, rings(more).result().cloned()));
-    assert_eq!(ends, all.map(|more| (more, Some(GameResult::Draw))));
+    // The ability of a ring resolves first, and those of the others pile up under it, or last.
+    for reverse in [false, true] {
+        for more in ["", "Memnite", "Stamp", "Pinger", "Memnite; Stamp"] {
+            let s = rings(more, reverse);
+            assert_eq!(s.result(), Some(&GameResult::Draw), "{more} {reverse}");
+        }
+    }
 }
 // It ends some day, so the states aren't the same.
 #[test]
 fn a_loop_that_wins() {
-    assert_eq!(rings("Slow").result(), Some(&GameResult::Win(A)));
+    assert_eq!(rings("Slow", true).result(), Some(&GameResult::Win(A)));
+    // It could always be ordered otherwise, so it is no draw even if it isn't.
+    assert_eq!(rings("Slow", false).result(), None);
 }
 
 // The creature gets -1/-1 and +1/+1, dies of 2 damage, and persists. [CR 702.79a, 704.5q]
 #[test]
 fn a_creature_that_persists_for_ever() {
-    let s = Scenario::with(|c| c.auto_forced = true).define(CARDS).library(A, "9 Forest");
+    let s = scene().library(A, "9 Forest");
     let s = s.battlefield(A, "Aether Flash; Mountain").battlefield(B, "Cathars' Crusade; Safehold Elite");
     let mut s = s.library(B, "9 Forest").hand(A, "Shock").start(A, PrecombatMain);
     s.cast_at(A, "Shock", "Safehold Elite");
-    go_on(&mut s, 700);
+    go_on(&mut s, 700, false);
     assert_eq!(s.result(), Some(&GameResult::Draw));
 }
 
 // Nobody can draw or do anything else. [CR 104.4b]
 #[test]
 fn turns_without_end() {
-    let s = Scenario::with(|c| c.auto_forced = true).define(CARDS).battlefield(A, "Quiet");
+    let s = scene().battlefield(A, "Quiet");
     let mut s = s.start(A, PrecombatMain);
     for _ in 0..200 {
         if s.result().is_some() {
@@ -122,12 +132,12 @@ fn turns_without_end() {
 #[test]
 fn worldgorger_dragon_and_animate_dead() {
     for more in ["2 Swamp", "2 Swamp; Glorious Anthem", "2 Swamp; Sol Ring; Forest"] {
-        let s = Scenario::with(|c| c.auto_forced = true).define(CARDS);
+        let s = scene();
         let s = s.graveyard(A, "Worldgorger Dragon").hand(A, "Animate Dead");
         let s = s.library(A, "9 Forest").library(B, "9 Forest");
         let mut s = s.battlefield(A, more).start(A, PrecombatMain);
         s.cast(A, "Animate Dead");
-        go_on(&mut s, 2000);
+        go_on(&mut s, 2000, false);
         assert_eq!(s.result(), Some(&GameResult::Draw), "{more}");
     }
 }

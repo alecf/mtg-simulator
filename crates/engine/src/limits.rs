@@ -5,8 +5,7 @@ use crate::{
     announce::{Means, OwnPermit, Permit},
     card::{
         Ability, Affected, AsThoughFlash, Body, Cant, Caused, Condition, Cost, Effect, Filter,
-        HandSize, Keyword, MayPlay, Modify, Ref, Slot, Special, SpecialCost, SpecialTime, Until,
-        Value, When,
+        HandSize, Keyword, MayPlay, Modify, Ref, Slot, Special, SpecialCost, SpecialTime, Until, When,
     },
     decision::{Choice, Form},
     eval::{Paying, Scope},
@@ -17,6 +16,7 @@ use crate::{
     state::{Announced, Cause, Game, ObjKind, PlayerSet, Zone, paid_as},
     types::{CardType, CounterKind, Designation, Entity, ObjId, POISON, PlayerId},
     view::AbilityId,
+    words::has_x,
 };
 use serde::{Deserialize, Serialize};
 use std::{borrow::Cow, ops::Range, sync::LazyLock};
@@ -467,9 +467,12 @@ impl Game {
     }
     pub(crate) fn is_open_condition(&self, c: &Condition, spell: ObjId) -> bool {
         match c {
-            Condition::Compare(a, _, b) => [a, b].contains(&&Value::X),
+            Condition::Compare(a, _, b) => has_x(a) || has_x(b),
             Condition::Is(_, f) => f.iter().any(|f| self.is_open(f, spell)),
             Condition::Not(c) => self.is_open_condition(c, spell),
+            Condition::AllOf(v) | Condition::AnyOf(v) => {
+                v.iter().any(|c| self.is_open_condition(c, spell))
+            }
             _ => false,
         }
     }
