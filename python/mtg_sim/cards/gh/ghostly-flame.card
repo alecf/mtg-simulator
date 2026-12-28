@@ -1,0 +1,10 @@
+// Ghostly Flame | 5d59d3ab
+(name: "Ghostly Flame", mana_cost: "{B}{R}", types: [Enchantment], abilities: [ColorlessSources([OneOf([Color(Black), Color(Red)]), OneOf([In(Battlefield), Spell])])])
+
+- protection from a color doesn't help against damage
+me: Ghostly Flame
+opp: Paladin en-Vec
+me hand: Pyroclasm; Shock
+= cast Shock targets me; opp
+cast Pyroclasm
+= opp graveyard Paladin en-Vec

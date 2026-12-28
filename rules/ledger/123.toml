@@ -78,6 +78,7 @@ code = [
   "crates/engine/src/stickers.rs::stuck_on",
 ]
 tests = [
+  "crates/cards/tests/rules/last_words_six.rs::stickers_as_it_enters",
   "crates/cards/tests/rules/stickers.rs::a_robot_with_tickets",
   "crates/cards/tests/rules/stickers.rs::stickers_and_tickets",
   "crates/cards/tests/rules/stickers.rs::stickers_in_a_subgame",
@@ -201,6 +202,7 @@ code = [
   "crates/engine/src/stickers.rs::sticker_effects",
 ]
 tests = [
+  "crates/cards/tests/rules/last_words_six.rs::name_stickers_that_begin_with_a_letter",
   "crates/cards/tests/rules/stickers.rs::a_word_in_a_name",
   "crates/cards/tests/rules/stickers.rs::different_names",
   "crates/cards/tests/rules/stickers.rs::name_stickers_with_few_letters",
@@ -214,6 +216,7 @@ code = [
   "crates/engine/src/stickers.rs::words",
 ]
 tests = [
+  "crates/cards/tests/rules/last_words_six.rs::stickers_as_it_enters",
   "crates/cards/tests/rules/stickers.rs::a_word_in_a_name",
   "crates/cards/tests/rules/stickers.rs::three_words_or_more",
   "crates/engine/src/stickers.rs::words_in_names",
