@@ -219,15 +219,6 @@ def that_players_creatures(t: Text, m: re.Match[str]) -> list[str]:
     return [f"Rules(rules: [Cant(what: UntapInStep([{what}]))], until: AfterUntap({who}))"]
 
 
-@rule(r"(?:you )?mill a card for each ([A-Za-z ]+ vote)")
-def mill_for_votes(t: Text, m: re.Match[str]) -> list[str]:
-    n = t.value(f"the number of {m[1]}s")
-    found = t.clause("mill two cards")
-    if str(found).count("count: N(2)") != 1:
-        raise Refused(m[0])
-    return [f.replace("count: N(2)", f"count: {n}") for f in found]
-
-
 @more("value", r"the total mana value of (?:cards milled this way|the milled cards)")
 def milled_value(t: Text, m: re.Match[str]) -> str:
     cards = known(t, "the milled cards")

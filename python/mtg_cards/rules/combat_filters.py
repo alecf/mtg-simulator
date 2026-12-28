@@ -3,7 +3,7 @@ creature"), what they did this turn, and the strongest among some."""
 
 import re
 
-from ..parse import COLORS, Refused, Text, all_of, listing, more, one_of, words
+from ..parse import Refused, Text, all_of, listing, more, one_of, words
 
 CONTROL = (
     r"you control|you don't control|an opponent controls|your opponents control|"
@@ -56,18 +56,6 @@ def one_of_these_words(t: Text, m: re.Match[str]) -> list[str]:
     if None in said or "Other" in said:
         raise Refused(m[0])
     return [*t.filters(m[4] + (m["rest"] or "")), one_of([str(f) for f in said])]
-
-
-@more("filters", rf"({'|'.join(COLORS)}) or ({'|'.join(COLORS)}) creature or planeswalker")
-def two_colors(t: Text, m: re.Match[str]) -> list[str]:
-    colors = [f"Color({COLORS[m[i]]})" for i in (1, 2)]
-    return [*t.filters("creature or planeswalker"), one_of(colors)]
-
-
-@more("filters", r"creature with (power|toughness) (\d+) or (greater|less), ([a-z]+), or ([a-z]+)")
-def creature_first(t: Text, m: re.Match[str]) -> list[str]:
-    creature = all_of(t.filters(f"creature with {m[1]} {m[2]} or {m[3]}"))
-    return [one_of([creature, *(all_of(t.filters(m[i])) for i in (4, 5))])]
 
 
 @more("filters", rf"(.+?) that's either (.+?)( (?:{CONTROL}))?")

@@ -2,33 +2,9 @@
 
 import re
 
-from ..parse import (
-    COUNTERS,
-    NUM,
-    Parser,
-    Refused,
-    Text,
-    line_rule,
-    more,
-    number,
-    one_of,
-    rule,
-)
+from ..parse import COUNTERS, NUM, Parser, Refused, Text, line_rule, more, number, one_of
 
 KINDS = {"Aura": 'Subtype("Aura")', "Equipment": 'Subtype("Equipment")'}
-
-
-@more("filters", r"(.+?) enchanted by (?:an Aura|Auras) you control")
-def by_yours(t: Text, m: re.Match[str]) -> list[str]:
-    what = t.filters(re.sub(r" that(?:'s| is|'re| are)$", "", m[1]))
-    return [*what, 'Among(Host(All([Subtype("Aura"), ControlledBy(You)])))']
-
-
-@more("each", r"Aura and Equipment attached to (.+)")
-def each_attached(t: Text, m: re.Match[str]) -> str:
-    to = t.thing(m[1])
-    kinds = one_of(list(KINDS.values()))
-    return f"Count(All([{kinds}, AttachedTo([Among({to})])]))"
 
 
 @more("condition", rf"(.+?) (?:is|'s) enchanted by (exactly )?({NUM})( or more)? Auras?")
@@ -103,28 +79,3 @@ def counters_on_giver(t: Text, m: re.Match[str]) -> str:
     if not is_giver(t, m[2]):
         raise Refused(m[0])
     return f'Counters("{m[1]}", Giver)'
-
-
-@rule(r"([A-Z].+?) deals (.+)")
-def giver_deals(t: Text, m: re.Match[str]) -> list[str]:
-    if not is_giver(t, m[1]):
-        raise Refused(m[0])
-    found = t.clause(f"~ deals {m[2]}")
-    if len(found) != 1 or not found[0].startswith("Damage(to: "):
-        raise Refused(m[0])
-    return [found[0].replace("Damage(", "Damage(source: Giver, ", 1)]
-
-
-@rule(r"you may sacrifice ([A-Z].+?)\. (?:If you do|When you do), (.+)")
-def sacrifice_giver(t: Text, m: re.Match[str]) -> list[str]:
-    if not is_giver(t, m[1]) or t.targets:
-        raise Refused(m[0])
-    if ". When you do" in m[0]:
-        if re.search(r"\b(?:it|its|that|those|them|they|this way)\b", m[2]):
-            raise Refused(m[0])
-        then = f"Reflexive(body: {Text(t.cards, it='This').body(m[2] + '.')})"
-    else:
-        then = ", ".join(t.effects(m[2] + "."))
-        if t.targets:
-            raise Refused(m[0])
-    return [f"MayPay(cost: [Sacrifice(what: [Among(Giver)])], then: [{then}])"]

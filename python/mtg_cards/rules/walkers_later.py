@@ -4,25 +4,7 @@ from __future__ import annotations
 
 import re
 
-from ..parse import (
-    COUNTERS,
-    Parser,
-    Refused,
-    Text,
-    delayed,
-    line_rule,
-    listing,
-    more,
-    rule,
-)
-
-# ---- Until your next turn ----
-
-
-@rule(r"until your next turn, whenever ([^.]+?), (.+)")
-def whenever_until_then(t: Text, m: re.Match[str]) -> list[str]:
-    return delayed(t, "Whenever", m[1], m[2].rstrip("."), "until: NextTurn(You)")
-
+from ..parse import COUNTERS, Parser, Refused, Text, line_rule, listing, more
 
 # ---- Loyalty abilities ----
 
@@ -34,11 +16,6 @@ def those(t: Text, what: str) -> str:
     if (of := listing(t.filters(what))) == "[]":
         raise Refused(what)
     return of
-
-
-@line_rule(r"~ has all loyalty abilities of all other planeswalkers on the battlefield\.")
-def has_loyalty_of_others(p: Parser, m: re.Match[str]) -> list[str]:
-    return ["Static(what: [This], does: [GainLoyalty(All([Type(Planeswalker), Other]))])"]
 
 
 @line_rule(r"Each other planeswalker you control has the loyalty abilities of ~\.")

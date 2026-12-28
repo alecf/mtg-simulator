@@ -255,7 +255,6 @@ def double(t: Text, m: re.Match[str]) -> list[str]:
     return [*first, f"DoubleCounters(on: {on}{kind})"]
 
 
-@rule(rf"triple the number of ({COUNTERS}) counters on (.+)")
 def triple(t: Text, m: re.Match[str]) -> list[str]:
     first, on = on_what(t, m[2])
     if not_one(on) or "max" in str(t.targets):
@@ -341,7 +340,6 @@ def then_as_many(t: Text, m: re.Match[str]) -> list[str]:
     return [*first, *more_]
 
 
-@more("value", rf"the (?:number of )?(?:({COUNTERS}) )?counters? removed this way")
 @more("each", rf"(?:({COUNTERS}) )?counters? removed this way")
 def removed_so(t: Text, m: re.Match[str]) -> str:
     if not t.taken or (m[1] and m[1] != t.taken):

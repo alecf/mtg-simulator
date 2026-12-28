@@ -20,7 +20,7 @@ from mtg_cards.parse import (
     rule,
 )
 
-from .library import EXILED, exiled_before
+from .library import EXILED
 from .statics import clause, one
 from .statics_combat import creatures
 from .statics_entering import ENTERS, first
@@ -85,19 +85,8 @@ def gains_theirs(t: Text, m: re.Match[str]) -> list[str]:
 # ---- What is enchanted, exiled, or chosen in secret ----
 
 
-@more("condition", r"(~|it|equipped creature|enchanted creature) is enchanted or equipped")
 def dressed(t: Text, m: re.Match[str]) -> str:
     return f"AnyOf([{t.condition(f'{m[1]} is enchanted')}, {t.condition(f'{m[1]} is equipped')}])"
-
-
-@more("condition", rf"({NUM}) or more colors of mana were spent to cast (?:~|it|this spell)")
-def many_colors(t: Text, m: re.Match[str]) -> str:
-    return f"Compare(ColorsSpent, Ge, {number(m[1])})"
-
-
-@more("filters", rf"(.*?cards?) in exile with an? ({COUNTERS}) counter on (?:it|them)")
-def marked_in_exile(t: Text, m: re.Match[str]) -> list[str]:
-    return [*t.filters(m[1], "card"), "In(Exile)", f'HasCounter("{m[2]}")']
 
 
 @more("filters", r"(non[a-z]+|artifact|enchantment) or ([A-Z][a-z]+) (spells?|cards?)")
@@ -114,25 +103,7 @@ def in_everyones(t: Text, m: re.Match[str]) -> list[str]:
     return [*t.filters(m[1], "card"), f"In({m[2].title()})"]
 
 
-@more("event", r"(you cast an? [a-z ]*?spell) with the chosen name")
-def casts_chosen(t: Text, m: re.Match[str]) -> str:
-    """The name that a hidden agenda chose. [CR 702.106]"""
-    if not re.search(r"^Hidden agenda", t.cards.about, re.M):
-        raise Refused(m[0])
-    found = t.event(m[1])
-    if not re.fullmatch(r"Casts\(who: You, what: \[.*\]\)", found):
-        raise Refused(m[0])
-    return found[: -len("])")] + ', Chosen("name")])'
-
-
 # ---- What is prevented ----
-
-
-@clause(r"prevent all damage that would be dealt to ~ by spells that target it")
-def not_by_those_at_it(p: Parser, m: re.Match[str]) -> list[str]:
-    return [
-        "Replace(would: Damage(by: [Spell, Targets([This])], to: [This]), does: [Prevent(None)])"
-    ]
 
 
 @clause(
@@ -172,13 +143,6 @@ def grown_from_top(p: Parser, m: re.Match[str]) -> list[str]:
     ]
 
 
-@rule(r"you may copy it\. You may choose new targets for the copy")
-def may_copy(t: Text, m: re.Match[str]) -> list[str]:
-    if not t.when.startswith("Casts(who: You, ") or t.the("it") != "Triggering":
-        raise Refused(m[0])
-    return ["May(then: [Copy(what: Triggering, new_targets: true)])"]
-
-
 def exiled_with_counters(p: Parser, e: Event, said: str) -> str | None:
     """ "Exile that card with a blood counter on it instead". [CR 122.6]"""
     m = re.fullmatch(rf"exile (?:it|that card) with an? ({COUNTERS}) counter on it", said)
@@ -190,17 +154,6 @@ def exiled_with_counters(p: Parser, e: Event, said: str) -> str | None:
 WAYS.append(exiled_with_counters)
 
 
-@clause(
-    rf"you may (?:play lands and )?cast (.*?)spells from among cards (?:you own in exile|in exile you own) with ({COUNTERS}) counters on them"
-)
-def marked_cards(p: Parser, m: re.Match[str]) -> list[str]:
-    like = no_lands(Spells(p, m[1] + "spells")) if m[1] or "play lands" not in m[0] else []
-    if m[1] and "play lands" in m[0]:
-        raise Refused(m[0])
-    what = listing(["In(Exile)", "OwnedBy(You)", f'HasCounter("{m[2]}")', *like])
-    return [f"MayPlay(what: All({what}))"]
-
-
 # ---- One of a kind ----
 
 
@@ -208,12 +161,6 @@ def marked_cards(p: Parser, m: re.Match[str]) -> list[str]:
 def finds_artifact_lands(p: Parser, m: re.Match[str]) -> list[str]:
     """[CR 702.29e]"""
     return [f'Named(word: Typecycling, what: [Type(Artifact), Type(Land)], cost: [Mana("{m[1]}")])']
-
-
-@more("condition", r"(~|it) is enchanted, equipped, and has a counter on it")
-def well_equipped(t: Text, m: re.Match[str]) -> str:
-    parts = ("is enchanted", "is equipped", "has a counter on it")
-    return f"AllOf([{', '.join(t.condition(f'{m[1]} {x}') for x in parts)}])"
 
 
 @clause(
@@ -265,27 +212,6 @@ def hasty_from_top(p: Parser, m: re.Match[str]) -> list[str]:
     return [
         f"MayPlayFrom(from: Library, what: {listing(no_lands(spells))}, gains: [Gain([{now}])])"
     ]
-
-
-@clause(r"~ has protection from each of the exiled card's card types")
-def safe_from_its_types(p: Parser, m: re.Match[str]) -> list[str]:
-    """Its own ability, so that it is linked to the one that exiled the card. [CR 607.2a]"""
-    if not exiled_before(Text(p), "the exiled card"):
-        raise Refused(m[0])
-    return [f"Named(word: Protection, what: [SharesCardType({THESE})])"]
-
-
-@more("quality", r"each color among permanents you control")
-def from_your_colors(p: Parser, m: re.Match[str]) -> list[str]:
-    """You control what gives it, and perhaps not what has it. [CR 109.5]"""
-    return ["SharesColor(All([In(Battlefield), ControlledBy(Controller(Giver))]))"]
-
-
-@rule(r"(?:you may )?fateseal (\d+)")
-def fatesealed(t: Text, m: re.Match[str]) -> list[str]:
-    """[CR 701.29a]"""
-    act = f"Act(act: Fateseal, count: N({m[1]}))"
-    return [f"May(then: [{act}])"] if m[0].startswith("you may") else [act]
 
 
 # ---- What is done as it enters ----

@@ -571,17 +571,10 @@ def greatest_cast(t: Text, m: re.Match[str]) -> str:
     return GREATEST
 
 
-@more("value", r"\{E\} you've paid or lost this turn")
 def energy_gone(t: Text, m: re.Match[str]) -> str:
     return ENERGY
 
 
-@more("condition", r"you've paid or lost (four) or more \{E\} this turn")
-def energy_enough(t: Text, m: re.Match[str]) -> str:
-    return f"Compare({ENERGY}, Ge, N(4))"
-
-
-@more("target", r"target creature card from an opponent's graveyard")
 def out_of_theirs(t: Text, m: re.Match[str]) -> str:
     t.targets.append("(what: [Type(Creature), In(Graveyard), OwnedBy(Opponents)])")
     t.players.append(False)
