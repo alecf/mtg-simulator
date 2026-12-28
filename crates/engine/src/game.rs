@@ -826,6 +826,7 @@ impl Game {
         g.forget(&mut rng);
         g.relabel(&Arc::new(table));
         g.guess_names(viewer, &mut rng);
+        g.guess_secrets(viewer, &mut rng);
         g
     }
     /// A sample that keeps a log of what happens in it, for finding out what an answer leads to.
