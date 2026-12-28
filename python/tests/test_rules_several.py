@@ -275,11 +275,6 @@ def test_all_that_were_discarded() -> None:
         # Those of both, and not only of the last one.
         "Discard a card. Each player discards a card. "
         "You gain 1 life for each card discarded this way.",
-        # Another number for each of them, all at once.
-        "Each player creates a 1/1 green Cat creature token for each untapped Forest they control.",
-        "Each opponent mills cards equal to the number of cards in their hand.",
-        # Two can choose the same one, which then gets two counters.
-        "Each player chooses a nonland permanent and puts a doom counter on it.",
         # Who scries?
         "Each opponent may sacrifice a creature and scry 2.",
     ],

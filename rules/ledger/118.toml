@@ -285,6 +285,7 @@ tests = [
   "crates/cards/tests/rules/costs.rs::discarding_to_cast",
   "crates/cards/tests/rules/costs.rs::nothing_to_sacrifice",
   "crates/cards/tests/rules/costs.rs::sacrificing_a_creature_to_cast",
+  "crates/cards/tests/rules/each_of_them.rs::a_tax_on_what_is_cast_like_this",
   "crates/cards/tests/rules/limits.rs::only_at_some_time",
   "crates/cards/tests/rules/more_ways.rs::a_permission_with_another_cost_is_used_up",
   "crates/cards/tests/rules/wanted_last.rs::cast_from_the_library_for_more",
@@ -350,6 +351,7 @@ tests = [
 hash = "cfa2eac8a3c9"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::activation_costs",
   "crates/engine/src/announce.rs::casting_costs",
   "crates/engine/src/announce.rs::only",
   "crates/engine/src/announce.rs::pays_for",
@@ -367,6 +369,9 @@ tests = [
   "crates/cards/tests/rules/corners.rs::a_cost_of_gaining_life",
   "crates/cards/tests/rules/costs.rs::an_alternative_cost",
   "crates/cards/tests/rules/costs.rs::exiling_a_blue_card",
+  "crates/cards/tests/rules/each_of_them.rs::crewed_with_loyalty",
+  "crates/cards/tests/rules/each_of_them.rs::cycling_for_nothing",
+  "crates/cards/tests/rules/each_of_them.rs::the_first_equip_ability_for_nothing",
   "crates/cards/tests/rules/mana.rs::casting_a_spell_with_x_for_free",
   "crates/cards/tests/rules/more_ways.rs::a_land_that_is_played_for_nothing",
   "crates/cards/tests/rules/more_ways.rs::an_opponent_gains_life_as_a_cost",

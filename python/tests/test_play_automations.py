@@ -226,10 +226,6 @@ def can_be_paid(game: _native.Game) -> bool | None:
     return False
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="the autotapper gives up when one source has to pay for another, and that one for a third",
-)
 def test_filters_that_pay_for_each_other() -> None:
     """The Labyrinth's mana is for the Bog, the Bog's for the Elf, and the Elf makes the red."""
     lands = ["Ugin's Labyrinth", "Viridescent Bog", "Thriving Heath", "Gemstone Caverns"]
@@ -268,9 +264,7 @@ def test_no_payment_that_is_possible_fails() -> None:
             turns += d["reason"] == "Priority"
             s.pick(0, rng.randrange(len(s._next(s._asked()))))
     assert turns > 500 and asked
-    # Every new card gives these games other decks, and now and then one gets into the position of
-    # `test_filters_that_pay_for_each_other`. Once that passes, there must be none here again.
-    assert len(missed) <= 1, missed
+    assert not missed
 
 
 # ---- Attacking ----
