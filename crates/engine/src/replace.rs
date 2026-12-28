@@ -1727,7 +1727,8 @@ impl Game {
         let Some(at) = self.frames.iter().rposition(above) else { return };
         let Frame::Events(mut f) = self.frames.remove(at) else { unreachable!("just seen") };
         let i = f.during.expect("just seen");
-        let would = Would::Enter { what: itself(), from: vec![], cast: None, played: None, put_by: None };
+        let would =
+            Would::Enter { what: itself(), from: vec![], cast: None, played: None, put_by: None };
         let by = Shield {
             id: f.items[i].applied.last().expect("the effect that this is a part of").clone(),
             scope: s.clone(),

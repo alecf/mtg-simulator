@@ -186,10 +186,12 @@ hash = "88f33e0c37ab"
 status = "implemented"
 code = [
   "crates/engine/src/event.rs::lower",
+  "crates/engine/src/trigger.rs::causes",
 ]
 tests = [
   "crates/cards/tests/rules/doing.rs::divine_visitation",
   "crates/cards/tests/rules/reviewed.rs::only_some_of_the_tokens",
+  "crates/cards/tests/rules/the_rest.rs::who_puts_it_onto_the_battlefield",
 ]
 
 ["701.7b"]

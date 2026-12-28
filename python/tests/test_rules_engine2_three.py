@@ -4,8 +4,9 @@ What is expected here was written from the texts and the rules, not from the def
 """
 
 import pytest
-from mtg_playtest import script
 from several_players import Several, side
+
+from mtg_playtest import script
 
 
 def can_cast(t: Several, who: int, name: str) -> bool:
