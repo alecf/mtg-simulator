@@ -8,8 +8,9 @@ use std::{cmp::Reverse, collections::BTreeSet};
 
 /// Losing this is worse than what is sacrificed for two Treasures, and better than three.
 const STAYS_TAPPED: i32 = 5;
-/// How many copies of the game may be tried out for one answer.
-const TRIES: usize = 500;
+/// How many copies of the game may be tried out for one answer, with those that show what a source
+/// makes: on a full board, that is nearly all of the time.
+const TRIES: usize = 1000;
 
 /// One thing that a source can do for a cost.
 #[derive(Clone)]
@@ -65,6 +66,8 @@ struct Purse<'a> {
     wants: Vec<(Scope, Vec<Cost>)>,
     /// There are abilities that this can't plan with.
     unclear: bool,
+    /// How many copies of the game it took to find out what the sources make.
+    copies: usize,
 }
 
 impl Purse<'_> {
@@ -274,13 +277,19 @@ impl Game {
             Frame::Pay(f) => matches!(f.stage, PayStage::Window) && f.player == d.player,
             _ => false,
         };
+        // Which mana is left is the point of it, so that isn't for others to say.
+        let pays = [Reason::ManaAbilities, Reason::SpendMana].contains(&d.reason);
+        let several = matches!(&d.kind, Kind::Choose { options, .. } if options.len() > 1);
+        if pays && several && !self.player(d.player).mana.is_empty() && self.counts_what_is_left() {
+            return None;
+        }
         // The lowest is what all of this is for.
         let base = self.frames.iter().position(window).map(|i| i + 1);
         match d.reason {
             Reason::ManaAbilities => {
                 let base = base?;
                 let found = if self.frames.len() == base { self.next_source() } else { Err(true) };
-                match found {
+                let answer = match found {
                     Ok(i) => Some(Answer::Choose(i)),
                     Err(unclear) => {
                         let ahead = unclear.then(|| self.look_ahead(base)).flatten();
@@ -290,7 +299,8 @@ impl Game {
                             ahead.or_else(|| if self.frames.len() > base { own() } else { None });
                         ahead.or_else(|| self.as_advised(d))
                     }
-                }
+                };
+                answer.filter(|a| !self.goes_in_circles(d, a))
             }
             // Life is only paid by those who say so.
             Reason::HowToPay if offers_life(d) => None,
@@ -303,8 +313,9 @@ impl Game {
                     let scores = after.into_iter().filter_map(|mut g| {
                         g.run();
                         let harm = self.harm(&g, d.player);
-                        let (_, score) = g.purse()?.0.plan(&mut g.no_means())?;
-                        Some((harm, score))
+                        // Mana that has to be turned into other mana again is worse than any other.
+                        let (plan, score) = g.purse()?.0.plan(&mut g.no_means())?;
+                        Some((harm, plan.len(), score))
                     });
                     Some((scores.min()?, i))
                 };
@@ -321,12 +332,69 @@ impl Game {
                 // Mana that is spent on making mana may be what the rest needs.
                 let other = self.pays_for_mana() && !self.is_in_sight(coin);
                 let other = other.then(|| (0..options.len()).find(|i| self.is_in_sight(*i)));
-                Some(Answer::Choose(other.flatten().unwrap_or(coin)))
+                let coin = other.flatten().unwrap_or(coin);
+                let spare = |i: &usize| self.leaves_more(options, *i, coin) && self.is_in_sight(*i);
+                let spare = (0..options.len()).find(spare);
+                Some(Answer::Choose(spare.unwrap_or(coin)))
             }
             _ => None,
         }
     }
 
+    /// Whether spending the `i`th of these on making mana leaves more of what the rest needs than
+    /// spending that `other` one.
+    fn leaves_more(&self, options: &[Choice], i: usize, other: usize) -> bool {
+        if i == other || !self.pays_for_mana() {
+            return false;
+        }
+        let Some((needs, p)) = self.frames.iter().find_map(|f| match f {
+            Frame::Pay(f) => Some((&f.mana, f.player)),
+            _ => None,
+        }) else {
+            return false;
+        };
+        let met = |i: usize| {
+            let mut pool = self.player(p).mana.clone();
+            if let Choice::Spend { .. } = options[i] {
+                pool.iter().position(|m| spending(m) == options[i]).map(|at| pool.remove(at));
+            }
+            let mut met = 0;
+            for need in needs.iter().filter(|n| **n != Need::Any) {
+                if let Some(at) = pool.iter().position(|m| need.met_by(m)) {
+                    pool.remove(at);
+                    met += 1;
+                }
+            }
+            met
+        };
+        met(i) > met(other)
+    }
+    /// Whether this would only turn mana into other mana again and again: the same source has done it
+    /// more often than there is mana to pay.
+    fn goes_in_circles(&self, d: &Decision, a: &Answer) -> bool {
+        let (Kind::Choose { options, .. }, Answer::Choose(i)) = (&d.kind, a) else { return false };
+        let Some(Choice::Activate { obj, .. }) = options.get(*i) else { return false };
+        let journals = self.frames.iter().filter_map(|f| match f {
+            Frame::Announce(f) => Some(&f.journal),
+            _ => None,
+        });
+        let used: BTreeSet<u64> =
+            journals.flatten().filter(|e| e.source == *obj).map(|e| e.serial).collect();
+        let needs = self.frames.iter().map(|f| match f {
+            Frame::Pay(f) => f.mana.len(),
+            _ => 0,
+        });
+        used.len() > needs.sum::<usize>() + 1
+    }
+    /// Whether this pays for an ability that makes as much mana as there is then: "double the amount
+    /// of each type of unspent mana you have". [CR 701.10f]
+    fn counts_what_is_left(&self) -> bool {
+        let mut frames = self.frames.iter().rev().skip_while(|f| !matches!(f, Frame::Pay(_)));
+        let Some(Frame::ManaAbility(m)) = frames.nth(1) else { return false };
+        m.ability.body.effects.iter().any(
+            |e| matches!(e, Effect::AddManaOf { count: Value::Unspent(_, who), .. } if *who == Ref::You),
+        )
+    }
     /// Whether what is being paid for could still be paid for after this answer.
     fn is_in_sight(&self, i: usize) -> bool {
         let mut then = self.clone();
@@ -359,7 +427,13 @@ impl Game {
     /// The option to take while mana abilities can be activated, or whether it is worth trying out
     /// what these can do together.
     fn next_source(&self) -> Result<usize, bool> {
+        let mut left = usize::MAX;
+        self.next_source_counted(&mut left)
+    }
+    /// The same, taking the copies this needs from those that are left.
+    fn next_source_counted(&self, left: &mut usize) -> Result<usize, bool> {
         let (purse, pay) = self.purse().ok_or(false)?;
+        *left = left.saturating_sub(purse.copies);
         let Some((plan, _)) = purse.plan(&mut self.no_means()) else { return Err(purse.unclear) };
         let Some(Frame::Pay(f)) = self.frames.last() else { return Err(false) };
         let ways = || plan.iter().map(|(s, w)| (s, &purse.sources[*s].ways[*w]));
@@ -408,6 +482,7 @@ impl Game {
         let changes = self.more_mana_than_it_says();
         let (taken, about) = (self.taken_by_others(f), self.what_it_is_about(f));
         let mut unclear = !taken.is_empty();
+        let mut copies = 0;
         let mut sources: Vec<Source> = vec![];
         let mut known = Producers::new();
         for (i, c) in options.iter().enumerate() {
@@ -429,6 +504,7 @@ impl Game {
                 Some(made) => vec![(made, 0)],
                 None => match self.outcomes(self.frames.len(), Answer::Choose(i)) {
                     Some(all) => {
+                        copies += all.len();
                         let before = &self.player(p).mana;
                         let one = |g: &Game| {
                             let mut made = g.player(p).mana.clone();
@@ -440,6 +516,7 @@ impl Game {
                         all.iter().map(one).collect()
                     }
                     None => {
+                        copies += 1;
                         unclear = true;
                         continue;
                     }
@@ -517,6 +594,7 @@ impl Game {
             sources,
             wants: vec![],
             unclear,
+            copies,
         };
         Some((Purse { wants: self.wanted(&purse), ..purse }, options.len() - 1))
     }
@@ -737,7 +815,7 @@ impl Game {
         for guided in [true, false] {
             let mut tries = TRIES;
             'deeper: for depth in 1..=if guided { 4 } else { 6 } {
-                for a in self.steps(base, guided) {
+                for a in self.steps(base, guided, &mut tries) {
                     if self.leads_there(a.clone(), base, depth, guided, &mut tries) {
                         return Some(a);
                     }
@@ -803,15 +881,15 @@ impl Game {
         }
         let paying = d.reason == Reason::ManaAbilities;
         // It can be paid with what there is, or it is clear how to go on.
-        if paying && g.frames.len() == base && g.next_source().is_ok() {
+        if paying && g.frames.len() == base && g.next_source_counted(tries).is_ok() {
             return true;
         }
         let costs = usize::from(paying && (!guided || g.frames.len() == base));
-        let mut steps = if depth > costs { g.steps(base, guided) } else { vec![] }.into_iter();
-        steps.any(|a| g.leads_there(a, base, depth - costs, guided, tries))
+        let steps = if depth > costs { g.steps(base, guided, tries) } else { vec![] };
+        steps.into_iter().any(|a| g.leads_there(a, base, depth - costs, guided, tries))
     }
     /// The answers that are worth trying: the options that differ, the least missed first.
-    fn steps(&self, base: usize, guided: bool) -> Vec<Answer> {
+    fn steps(&self, base: usize, guided: bool, tries: &mut usize) -> Vec<Answer> {
         let Some(d) = self.decision() else { return vec![] };
         let Kind::Choose { options, reverses } = &d.kind else { return vec![] };
         let known = [Reason::ManaAbilities, Reason::ManaColor, Reason::SpendMana, Reason::HowToPay];
@@ -820,7 +898,8 @@ impl Game {
         }
         let guided = guided && d.reason == Reason::ManaAbilities;
         if guided && self.frames.len() > base {
-            return self.next_source().ok().map(Answer::Choose).into_iter().collect();
+            let next = self.next_source_counted(tries);
+            return next.ok().map(Answer::Choose).into_iter().collect();
         }
         let costs_mana = |o: ObjId, n: u32| {
             let cost = &self.activated(o, n as usize).cost;
@@ -891,6 +970,7 @@ impl Game {
             sources: vec![],
             wants: vec![],
             unclear: false,
+            copies: 0,
         };
         let wants = self.wanted(&purse);
         let mut score = |c: &Choice| match c {

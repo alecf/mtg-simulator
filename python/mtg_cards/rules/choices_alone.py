@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 
 from ..parse import Refused, Text, rule
+from ..tucking import tuck
 from .choices_single import announce, look
 
 CREATURE = "Type(Creature)"
@@ -103,7 +104,10 @@ ALONE: dict[str, tuple[str, list[str], list[str]]] = {
             look("N(9)", "Target(0)"),
             'Choose(from: [In(Library), Among(Slot("top"))], min: N(2), max: N(2), slot: "two")',
             'Move(what: Slot("two"), to: Exile, face_down: (), slot: "it")',
-            'Move(what: Those(Slot("top"), [In(Library)]), to: Library, bottom: true, random: true)',
+            tuck(
+                'Those(Slot("top"), [In(Library)])',
+                "on the bottom of their library in a random order",
+            ),
             'Rules(rules: [MayPlay(what: Slot("it")), '
             'AnyMana(of: Some(Spells(cast_by: Some(You), what: [Among(Slot("it"))])))], until: Forever)',
         ],
@@ -237,7 +241,10 @@ ALONE: dict[str, tuple[str, list[str], list[str]]] = {
             'Move(what: Triggering, to: Exile, slot: "first")',
             'ExileUntil(who: TriggeringPlayer, until: [SharesCardType(Triggering)], slot: "one", all: "all")',
             'CastFree(who: TriggeringPlayer, what: Slot("one"))',
-            'Move(what: Those(Each([Slot("first"), Slot("all")]), [In(Exile)]), to: Library, bottom: true, random: true)',
+            tuck(
+                'Those(Each([Slot("first"), Slot("all")]), [In(Exile)])',
+                "on the bottom of their library in a random order",
+            ),
         ],
     ),
     "that player chooses draw step, main phase, or combat phase. The player skips each instance of the chosen step or phase "
@@ -249,14 +256,6 @@ ALONE: dict[str, tuple[str, list[str], list[str]]] = {
             skips("draw step", "Step(step: Draw, whose: TriggeringPlayer)"),
             skips("main phase", "Phase(phase: Main, whose: TriggeringPlayer)"),
             skips("combat phase", "Phase(phase: Combat, whose: TriggeringPlayer)"),
-        ],
-    ),
-    "choose a color. Target player adds three mana of the chosen color for each artifact sacrificed this way": (
-        "",
-        ["(what: [Player])"],
-        [
-            'ChooseWord(from: Any(Color), slot: "color")',
-            'AddManaOf(who: Target(0), choices: Chosen("color"), count: Times(3, Count(Slot("sacrificed"))))',
         ],
     ),
 }
@@ -283,7 +282,7 @@ def alone(t: Text, m: re.Match[str]) -> list[str]:
 
 @rule(r"enchanted (?:creature|permanent)'s owner shuffles it into their library")
 def host_shuffled_away(t: Text, m: re.Match[str]) -> list[str]:
-    return ["Move(what: Host(This), to: Library)", "Shuffle(who: Owner(Host(This)))"]
+    return [tuck("Host(This)", "into their library"), "Shuffle(who: Owner(Host(This)))"]
 
 
 @rule(r"enchanted (?:creature|permanent)'s controller sacrifices it")

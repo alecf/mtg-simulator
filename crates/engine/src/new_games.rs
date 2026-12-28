@@ -55,6 +55,7 @@ impl Game {
         g.dungeons = self.dungeons.clone();
         g.synonyms = self.synonyms.clone();
         g.creature_names = self.creature_names.clone();
+        g.notes_attackers = self.notes_attackers;
         // Everybody keeps the sheets they have. [CR 123.2c]
         for (new, old) in g.players.iter_mut().zip(&self.players) {
             new.stickers.clone_from(&old.stickers);
@@ -317,7 +318,7 @@ impl Game {
     }
     /// All players shuffle their decks. [CR 103.3, 103.3a, 718.2]
     pub(crate) fn shuffle_all(&self) -> Vec<Event> {
-        let shuffle = |player| Event::Shuffle { player, except: vec![], under: vec![] };
+        let shuffle = |player| Event::Shuffle { player, except: vec![], under: vec![], by: None };
         let decks = [Zone::Attractions, Zone::Schemes];
         let decks = self.apnap().flat_map(|p| decks.map(|z| (p, z)));
         let supplementary = decks.filter(|(p, z)| !self.zone(*z, *p).is_empty());

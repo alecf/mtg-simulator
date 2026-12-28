@@ -7,10 +7,11 @@ import re
 from itertools import combinations
 
 from ..parse import Parser, Refused, line_rule
+from ..tucking import tuck
+from ..words import COLOR_NAMES, DIES, HITS
 from .choices_lines import (
     CARDS,
     CREATURE,
-    DIES,
     ENTERS,
     HAND,
     IT,
@@ -21,7 +22,7 @@ from .choices_lines import (
     rules,
     some,
     triggered,
-)  # fmt: skip
+)
 from .choices_lone import when
 from .choices_solo import token
 
@@ -31,13 +32,11 @@ STEP = "Step(step: {0}, whose: {1})"
 MY_UPKEEP, MY_END, MY_COMBAT = (STEP.format(s, "You") for s in ("Upkeep", "End", "BeginCombat"))
 UPKEEP, ANY_END = STEP.format("Upkeep", "Players"), STEP.format("End", "Players")
 ATTACKS = "Attacks(what: [This])"
-HITS = "Damage(source: [This], to: [Player], combat: true)"
 STAY = ", until: Forever"
 ANY_NUMBER = "min: N(0), max: N(1000)"
 ONE, KEPT, THEM, HERS = 'Slot("one")', 'Slot("kept")', 'Slot("them")', "TriggeringPlayer"
 NONE_KEPT, KEEP = 'Note(what: Each([]), slot: "kept")', one_more("kept", ONE)
 THINGS = f"OneOf([Type(Artifact), {CREATURE}])"
-COLORS = ("White", "Blue", "Black", "Red", "Green")
 WHILE_MINE = "until: While(Exists([This, ControlledBy(You)]))"
 WHILE_TAPPED = "until: While(Exists([This, Tapped]))"
 TAKE = f"Lasting(what: Target(0), does: [Control(You)], {WHILE_TAPPED})"
@@ -78,7 +77,7 @@ def by_color(size: str) -> str:
                 f"power: {size}, toughness: {size}))"
             ],
         )
-        for c in COLORS
+        for c in COLOR_NAMES
     )
 
 
@@ -517,7 +516,7 @@ LINES: dict[str, list[str]] = {
             'Move(what: Slot("more"), to: Exile, slot: "rest")',
             'Shuffle(who: Slot("they"))',
             'Note(what: Each([Slot("first"), Slot("rest")]), slot: "all")',
-            'Rules(rules: [MayPlay(what: Slot("all"), once: true), AnyMana(of: Some(Spells(cast_by: Some(You), what: [Among(Now(Slot("all")))])), '
+            'Rules(rules: [MayPlay(what: Slot("all"), most: 1), AnyMana(of: Some(Spells(cast_by: Some(You), what: [Among(Now(Slot("all")))])), '
             f"colors_only: true)], {WHILE_MINE})",
             targets=f"(what: [In(Graveyard), OwnedBy(Opponents), Not(AllOf([{BASIC}]))])",
         )
@@ -573,7 +572,7 @@ LINES: dict[str, list[str]] = {
                 for word, what in (("land", LAND), ("nonland", f"Not({LAND})"))
             ),
         )
-        + f', Reveal(what: Slot("all")), Move(what: {IT}, to: Hand), Move(what: Those(Slot("all"), [Not(Among({IT}))]), to: Library, bottom: true, random: true)])])'
+        + (f', Reveal(what: Slot("all")), Move(what: {IT}, to: Hand), ' + tuck(f'Those(Slot("all"), [Not(Among({IT}))])', "on the bottom of your library in a random order") + '])])')
     ],
     # Verazol, the Split Current
     "Whenever you cast a kicked spell, you may remove two +1/+1 counters from ~. If you do, copy that spell. You may choose new targets for "
@@ -644,6 +643,7 @@ LINES: dict[str, list[str]] = {
         triggered(
             ENTERS,
             'Search(max: N(5), slot: "it")',
+            'Did(act: Pile, who: You)',
             f'Move(what: {IT}, to: Exile, random: true, face_down: (), slot: "pile")',
             'Link("pile")',
             "Shuffle()",
@@ -820,7 +820,7 @@ LINES: dict[str, list[str]] = {
         activated(
             'Mana("{3}{G}")',
             'RollDice(sides: 20, slot: "roll")',
-            'Table(of: Stored("roll"), rows: [(from: 1, to: 9, does: [Move(what: This, to: Library)]), '
+            'Table(of: Stored("roll"), rows: [(from: 1, to: 9, does: [' + tuck('This', "on top of your library") + ']), '
             "(from: 10, to: 19, does: [Move(what: This, to: Hand)]), (from: 20, to: 20, does: [Move(what: This, to: Battlefield, tapped: true)])])",
             more="zone: Graveyard, ",
         )
@@ -866,7 +866,7 @@ LINES: dict[str, list[str]] = {
             rules(
                 'Replace(would: Draw(who: You), next: Time, does: [Do([Note(what: Top(count: Stored("x")), slot: "all"), Reveal(what: Slot("all"), to: You), '
                 'Choose(from: [In(Library), Among(Slot("all"))], slot: "it"), '
-                f'Move(what: Those(Slot("all"), [Not(Among({IT}))]), to: Library, bottom: true, random: true), Draw(who: You)])])'
+                + tuck(f'Those(Slot("all"), [Not(Among({IT}))])', "on the bottom of your library in a random order") + ', Draw(who: You)])])'
             ),
         )
     ],
@@ -1044,7 +1044,7 @@ LINES: dict[str, list[str]] = {
                     f"Is(Target(0), [Color({c})])",
                     [f'Lasting(what: Slot("all"), does: [Gain([Named(word: Protection, what: [Color({c})])])])'],
                 )
-                for c in COLORS
+                for c in COLOR_NAMES
             ),
             targets=f"(what: [{MINE}])",
         )
@@ -1094,7 +1094,7 @@ LINES: dict[str, list[str]] = {
                     f'Remember(slot: "toughness", value: Times(2, Toughness({IT})))',
                     'Lasting(what: This, does: [Base(power: Stored("power"), toughness: Stored("toughness"))], until: NextTurn(You))',
                 ]),
-            'Move(what: Slot("all"), to: Library, bottom: true, random: true)',
+            tuck('Slot("all")', "on the bottom of your library in a random order"),
         )
     ],
     # Eelectrocute

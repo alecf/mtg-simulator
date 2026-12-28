@@ -1,0 +1,8 @@
+// Whispergear Sneak | 2381738c
+(name: "Whispergear Sneak", mana_cost: "{1}", types: [Artifact, Creature], subtypes: ["Construct"], power: 1, toughness: 1)
+
+- as it is
+me hand: Whispergear Sneak
+cast Whispergear Sneak
+= me untapped 19
+= Whispergear Sneak 1/1

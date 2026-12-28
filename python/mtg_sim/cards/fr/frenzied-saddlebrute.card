@@ -1,0 +1,12 @@
+// Frenzied Saddlebrute | 05aeaeb3
+// untested: who can be attacked needs a third player: test_rules_engine4_2
+(name: "Frenzied Saddlebrute", mana_cost: "{4}{R}", types: [Creature], subtypes: ["Orc", "Warrior"], power: 5, toughness: 4, abilities: [Keyword(Haste), AsThoughHaste(what: [Type(Creature)], to: [Attack], whom: Each([Opponents, All([Type(Planeswalker), ControlledBy(Opponents)])]))])
+
+- mine that has just come
+me: Frenzied Saddlebrute; Hill Giant (sick); Prodigal Sorcerer (sick)
+opp: Jace Beleren (loyalty 3)
+= me cant activate Prodigal Sorcerer
+= Hill Giant lacks haste
+= me can attack Hill Giant at Jace Beleren
+attack Hill Giant
+= opp life 17

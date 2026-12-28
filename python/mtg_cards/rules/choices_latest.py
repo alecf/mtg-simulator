@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 
 from ..parse import Parser, Refused, Text, line_rule, rule
+from ..tucking import tuck
 from .choices_lines import (
     CARDS,
     CREATURE,
@@ -119,6 +120,7 @@ LINES: dict[str, list[str]] = {
             'Mana("{2}"), Tap',
             'ChooseWord(from: CardNames([]), slot: "name")',
             'ChooseWord(who: Target(0), from: Named(["in their hand", "not in their hand"]), slot: "guess")',
+            "Did(act: Guess, who: You)",
             f"May(then: [Reveal(what: All([{HAND}])), "
             + when(
                 f'AnyOf([AllOf([Chose("guess", "in their hand"), Not(Exists({NAMED_IN_HAND}))]), '
@@ -177,7 +179,7 @@ LINES: dict[str, list[str]] = {
             'CastFree(what: Slot("two"))',
             'Choose(from: [In(Exile), Among(Slot("two"))], slot: "one")',
             'Move(what: Slot("one"), to: Hand)',
-            'Move(what: Those(Slot("all"), [In(Exile), Not(Among(Slot("one")))]), to: Library, bottom: true, random: true)',
+            tuck('Those(Slot("all"), [In(Exile), Not(Among(Slot("one")))])', "on the bottom of your library in a random order"),
         )
     ],
     "~ is all colors.": ["Defines([Colors(colors: [White, Blue, Black, Red, Green])])"],
@@ -350,7 +352,7 @@ LINES: dict[str, list[str]] = {
     "{T}: You may cast target Zombie creature card from your graveyard this turn.": [
         activated(
             "Tap",
-            rules("MayPlayFrom(from: Graveyard, what: [Among(Target(0))])"),
+            rules("MayPlayFrom(from: Graveyard, what: [Among(Target(0)), Not(Type(Land))])"),
             targets=f'(what: [{YARD}, {CREATURE}, Subtype("Zombie")])',
         )
     ],
@@ -359,7 +361,7 @@ LINES: dict[str, list[str]] = {
     "graveyard, exile it instead. Activate only as a sorcery.": [
         activated(
             'Mana("{2}"), Sacrifice(what: [This])',
-            rules(f"MayPlayFrom(from: Graveyard, what: [Among(Target(0))], {EXILES})"),
+            rules(f"MayPlayFrom(from: Graveyard, what: [Among(Target(0)), Not(Type(Land))], {EXILES})"),
             targets=f"(what: [{YARD}, {CARDS}])",
             more="sorcery_speed: true, ",
         )
@@ -478,30 +480,6 @@ PARTS: Table = {
         ["Damage(to: Target(0), amount: Divided)"],
     ),
     # Druid of the Emerald Grove, in four parts
-    "search your library for up to two basic land cards and reveal them, then roll a d20": (
-        "",
-        [],
-        [
-            'Search(what: [Type(Land), Supertype(Basic)], max: N(2), reveal: true, slot: "it")',
-            'RollDice(sides: 20, slot: "roll")',
-        ],
-    ),
-    "put those cards into your hand, then shuffle": ("", [], [f"Move(what: {IT}, to: Hand)", "Shuffle()"]),
-    "put one of those cards onto the battlefield tapped and the other into your hand, then shuffle": (
-        "",
-        [],
-        [
-            f'Choose(from: [In(Library), Among({IT})], slot: "one")',
-            'Move(what: Slot("one"), to: Battlefield, tapped: true)',
-            f'Move(what: Those({IT}, [Not(Among(Slot("one")))]), to: Hand)',
-            "Shuffle()",
-        ],
-    ),
-    "put those cards onto the battlefield tapped, then shuffle": (
-        "",
-        [],
-        [f"Move(what: {IT}, to: Battlefield, tapped: true)", "Shuffle()"],
-    ),
     # Mission Briefing
     "surveil 2, then choose an instant or sorcery card in your graveyard. You may cast it this turn. If that spell would be put into "
     "your graveyard, exile it instead": (
@@ -510,7 +488,7 @@ PARTS: Table = {
         [
             "Act(act: Surveil, count: N(2))",
             f'Choose(from: [{YARD}, {CARDS}], slot: "it")',
-            rules(f"MayPlayFrom(from: Graveyard, what: [Among({IT})], {EXILES})"),
+            rules(f"MayPlayFrom(from: Graveyard, what: [Among({IT}), Not(Type(Land))], {EXILES})"),
         ],
     ),
     # Awaken the Maelstrom; its colors are in LINES
@@ -615,11 +593,10 @@ PARTS: Table = {
                 ['Move(what: Slot("those"), to: Battlefield)'],
                 ['Move(what: Slot("those"), to: Hand)'],
             ),
-            'Move(what: Those(Slot("top"), [In(Library), Not(Among(Slot("those")))]), to: Library, bottom: true, random: true)',
+            tuck('Those(Slot("top"), [In(Library), Not(Among(Slot("those")))])', "on the bottom of your library in a random order"),
         ],
     ),
     # Treasure Chest
-    "trapped! — You lose 3 life": ("", [], ["LoseLife(who: You, amount: N(3))"]),
     "search your library for a card. If it's an artifact card, you may put it onto the battlefield. Otherwise, put that card into your "
     "hand. Then shuffle": (
         "",

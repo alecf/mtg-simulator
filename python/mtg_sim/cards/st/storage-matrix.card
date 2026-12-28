@@ -1,0 +1,27 @@
+// Storage Matrix | 9df2724a
+(name: "Storage Matrix", mana_cost: "{3}", types: [Artifact], abilities: [UntapsOneOf(types: [Artifact, Creature, Land], only_if: Some(Is(This, [Untapped])))])
+
+- only what was chosen
+start: opp end
+me: Storage Matrix; Hill Giant (tapped); Memnite (tapped); Mind Stone (tapped); Forest (tapped)
+me lands: none
+to my main -> creature
+= Hill Giant untapped
+= Memnite untapped
+= Mind Stone tapped
+= Forest tapped
+
+- an artifact creature is an artifact
+start: opp end
+me: Storage Matrix; Hill Giant (tapped); Memnite (tapped); Mind Stone (tapped)
+to my main -> artifact
+= Hill Giant tapped
+= Memnite untapped
+= Mind Stone untapped
+
+- not while it is tapped
+start: opp end
+me: Storage Matrix (tapped); Hill Giant (tapped); Memnite (tapped)
+to my main
+= Hill Giant untapped
+= Memnite untapped

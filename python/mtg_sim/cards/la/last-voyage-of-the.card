@@ -1,0 +1,25 @@
+// Last Voyage of the _____ | cd46306e
+// untested: stickers, which a test of a card doesn't have
+(name: "Last Voyage of the _____", mana_cost: "{3}{B}", types: [Enchantment], abilities: [Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [PutSticker(on: Those(This, [In(Battlefield)]), kinds: [Name], optional: true), Lasting(what: This, does: [Subtypes(types: ["Aura"], keep: true), Gain([Enchant([Type(Creature)])])], until: Forever), Choose(from: [In(Graveyard), OwnedBy(You), Type(Creature)], slot: "it"), Move(what: Slot("it"), to: Battlefield, slot: "back"), Attach(what: This, to: Slot("back"))])), Static(what: [Among(Host(This))], does: [Boost(power: Times(2, Stickers(on: This, letters: Some(7))), toughness: N(0))]), Triggered(when: Moves(what: [This], from: Battlefield), body: (effects: [Sacrifice(who: You, what: [Among(Host(This))])]))])
+
+- without a sticker
+me hand: Last Voyage of the _____; Disenchant
+me graveyard: Hill Giant; Memnite
+cast Last Voyage of the _____ -> Hill Giant
+= me board Hill Giant; Last Voyage of the _____
+= Hill Giant 3/3
+cast Disenchant -> Last Voyage of the _____
+= me board none
+= me graveyard has Hill Giant
+
+- nothing to return
+me hand: Last Voyage of the _____
+cast Last Voyage of the _____
+= me board none
+
+- not a creature once it is back
+me hand: Last Voyage of the _____
+me graveyard: Heliod, God of the Sun
+cast Last Voyage of the _____
+= me board Heliod, God of the Sun
+= me graveyard has Last Voyage of the _____

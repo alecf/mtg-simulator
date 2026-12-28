@@ -4,16 +4,8 @@ from __future__ import annotations
 
 import re
 
-from ..parse import NUM, Refused, Text, line_rule, listing, more, rule
-from .library import (
-    WHO,
-    by_whom,
-    first_rule,
-    kind_of,
-    remember,
-    seen,
-    several,
-)
+from ..parse import Refused, Text, listing, rule
+from .library import remember, seen
 
 # ---- It can't come back ----
 
@@ -30,11 +22,6 @@ def never_back(t: Text, m: re.Match[str]) -> list[str]:
         f"Rules(rules: [Replace(would: Move(what: [Among({ref})], from: Battlefield), "
         "does: [To(zone: Exile)])], until: Forever)"
     ]
-
-
-@line_rule(rf"If ~ {AWAY}\.?")
-def leaves_for_good(p: object, m: re.Match[str]) -> list[str]:
-    return ["Replace(would: Move(what: [This], from: Battlefield), does: [To(zone: Exile)])"]
 
 
 @rule(r"it's an? (artifact|enchantment|artifact creature|enchantment creature)")
@@ -104,51 +91,22 @@ def opposite(cond: str, other: str) -> bool:
     return re.sub(r"\bit\b", "that creature", said) == re.sub(r"\bit\b", "that creature", cond)
 
 
-@first_rule(r"(you may [^.]+?) if ([^.]+)")
 @rule(r"([^.]+?) if ([^.]+)")
 def only_if_so(t: Text, m: re.Match[str]) -> list[str]:
     """Who knows whether "gain 2 life and draw a card if ..." is about both?"""
     at = t.cards.about.lower().find(m[0].lower())
     before, then = t.cards.about[: max(at, 0)], t.cards.about[at + len(m[0]) :]
-    if " and " in m[1] or re.search(r"[^,] and $", before) or then.startswith(" and "):
+    if (
+        " and " in m[1]
+        or ", then " in m[1]
+        or re.search(r"[^,] and $", before)
+        or then.startswith(" and ")
+    ):
         raise Refused(m[0])
     return t.effects(first_the_condition(m[1], m[2]))
 
 
-@more("condition", r"you put (an?) ([^.,]+?) onto the battlefield this way")
-def was_put_there(t: Text, m: re.Match[str]) -> str:
-    s = seen(t)
-    if not s.one or s.one.many or s.one.zone != "Battlefield":
-        raise Refused(m[0])
-    kind = m[2] if m[2].endswith("card") else f"{m[2]} card"
-    return f"Is({s.did or s.one.ref}, {listing(kind_of(t, kind))})"
-
-
 # ---- Milled and cast ----
-
-
-@rule(rf"({WHO}) mills? ({NUM}) cards?")
-def mills_some(t: Text, m: re.Match[str]) -> list[str]:
-    who = by_whom(t, m[1], m[0])
-    return [f"Mill(who: {who}, count: {t.amount(m[2])})"]
-
-
-@rule(rf"(?:({WHO}) )?mills? cards equal to ([^.]+)")
-def mills_as_many(t: Text, m: re.Match[str]) -> list[str]:
-    who = by_whom(t, m[1], m[0])
-    if several(who) and re.search(r"\btheir\b", m[2]):
-        # Each of them as many as they have themselves.
-        slot = t.new_slot()
-        before, t.that_player = t.that_player, f'Slot("{slot}")'
-        n = t.value(m[2])
-        t.that_player, t.subject = before, who
-        remember(t, pile=None, one=None, taken=())
-        return [
-            f'ForEach(what: {who}, slot: "{slot}", do: [Mill(who: Slot("{slot}"), count: {n})])'
-        ]
-    n = t.value(m[2])
-    t.subject = who
-    return [f"Mill(who: {who}, count: {n})"]
 
 
 @rule(

@@ -1,5 +1,5 @@
 // Tezzeret, Master of the Bridge | 88b0612d
-(name: "Tezzeret, Master of the Bridge", mana_cost: "{4}{U}{B}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Tezzeret"], loyalty: 5, abilities: [Static(what: [In(Stack), Spell, OneOf([Type(Creature), Type(Planeswalker)]), ControlledBy(You)], does: [Gain([Named(word: Affinity, what: [Type(Artifact)])])]), Activated(cost: [Loyalty(N(2))], body: (effects: [Remember(slot: "x", value: Count(All([Type(Artifact), ControlledBy(You)]))), Damage(to: Opponents, amount: Stored("x")), GainLife(who: You, amount: Stored("x"))])), Activated(cost: [Loyalty(N(-3))], body: (targets: [(what: [Type(Artifact), In(Graveyard), OwnedBy(You)])], effects: [Move(what: Target(0), to: Hand)])), Activated(cost: [Loyalty(N(-8))], body: (effects: [Move(what: Top(count: N(10)), to: Exile, slot: "it"), Note(what: All([In(Exile), Among(Slot("it")), Type(Artifact)]), slot: "it 2"), Move(what: Slot("it 2"), to: Battlefield)]))])
+(name: "Tezzeret, Master of the Bridge", mana_cost: "{4}{U}{B}", supertypes: [Legendary], types: [Planeswalker], subtypes: ["Tezzeret"], loyalty: 5, abilities: [AsCast(of: Spells(cast_by: You, what: [OneOf([Type(Creature), Type(Planeswalker)])]), gain: [Gain([Named(word: Affinity, what: [Type(Artifact)])])]), Activated(cost: [Loyalty(N(2))], body: (effects: [Remember(slot: "it", value: Count(All([Type(Artifact), ControlledBy(You)]))), Damage(to: Opponents, amount: Stored("it")), GainLife(who: You, amount: Stored("it"))])), Activated(cost: [Loyalty(N(-3))], body: (targets: [(what: [Type(Artifact), In(Graveyard), OwnedBy(You)])], effects: [Move(what: Target(0), to: Hand)])), Activated(cost: [Loyalty(N(-8))], body: (effects: [Move(what: Top(count: N(10)), to: Exile, slot: "it"), Note(what: All([In(Exile), Among(Slot("it")), Type(Artifact)]), slot: "it 2"), Move(what: Slot("it 2"), to: Battlefield)]))])
 
 - cheaper
 me: Tezzeret, Master of the Bridge (loyalty 5); Mind Stone; Sol Ring; Memnite
@@ -20,3 +20,9 @@ activate Tezzeret, Master of the Bridge #1
 = opp life 17
 = me life 23
 = Tezzeret, Master of the Bridge loyalty 7
+
+- what can be cast from the hand
+me: Tezzeret, Master of the Bridge; Mind Stone (tapped); Sol Ring (tapped); Memnite; Ornithopter
+me hand: Craw Wurm
+me lands: 2 Forest
+= me can cast Craw Wurm

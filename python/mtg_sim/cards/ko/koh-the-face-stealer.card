@@ -1,0 +1,48 @@
+// Koh, the Face Stealer | 9eb8eaba
+(name: "Koh, the Face Stealer", mana_cost: "{4}{B}{B}", supertypes: [Legendary], types: [Creature], subtypes: ["Shapeshifter", "Spirit"], power: 6, toughness: 6, abilities: [Triggered(when: Moves(what: [This], to: Battlefield), body: (targets: [(what: [Type(Creature), Other], min: N(0))], effects: [Move(what: Target(0), to: Exile, slot: "exiled"), Link("exiled")])), Triggered(when: Moves(what: [Type(Creature), Not(Token), Other], from: Battlefield, to: Graveyard), body: (effects: [May(then: [Move(what: Now(Triggering), to: Exile, slot: "exiled"), Link("exiled")])])), Activated(cost: [Life(N(1))], body: (effects: [Choose(from: [In(Exile), Type(Creature), Among(Linked("exiled"))], slot: "chosen"), LinkAnew("chosen")])), Static(what: [This], does: [GainActivated(Linked("chosen")), GainTriggered(Linked("chosen"))])])
+
+- an activated ability
+me hand: Koh, the Face Stealer
+opp: Prodigal Pyromancer
+cast Koh, the Face Stealer -> Prodigal Pyromancer
+= opp exile Prodigal Pyromancer
+activate Koh, the Face Stealer
+= me life 19
+to my main
+activate Koh, the Face Stealer #2 -> opp
+= opp life 19
+
+- up to one
+me hand: Koh, the Face Stealer
+opp: Memnite
+cast Koh, the Face Stealer -> none
+= opp board Memnite
+
+- one that dies
+me: Koh, the Face Stealer
+opp: Scroll Thief
+me hand: 2 Lightning Bolt
+opp hand: Memnite
+cast Lightning Bolt -> Scroll Thief
+= opp exile Scroll Thief
+activate Koh, the Face Stealer
+attack Koh, the Face Stealer
+= me hand Lightning Bolt; Wastes
+
+- the last chosen one
+me: Koh, the Face Stealer
+opp: Scroll Thief; Elvish Mystic
+me hand: 2 Lightning Bolt
+cast Lightning Bolt -> Scroll Thief
+cast Lightning Bolt -> Elvish Mystic
+activate Koh, the Face Stealer -> Scroll Thief
+activate Koh, the Face Stealer -> Elvish Mystic
+attack Koh, the Face Stealer
+= me hand none
+
+- not a token, nor if declined
+me: Koh, the Face Stealer
+opp: Memnite; Ornithopter
+me hand: 2 Shock
+cast Shock -> Memnite; no
+= opp graveyard Memnite

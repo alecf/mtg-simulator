@@ -1,0 +1,31 @@
+// Bell Borca, Spectral Sergeant | a5c9137e
+(name: "Bell Borca, Spectral Sergeant", mana_cost: "{2}{R}{W}", supertypes: [Legendary], types: [Creature], subtypes: ["Spirit", "Soldier"], power: 0, toughness: 5, abilities: [NotesExiled, Defines([Base(power: GreatestNoted)]), Triggered(when: Step(step: Upkeep, whose: You), body: (effects: [Move(what: Top(), to: Exile, slot: "it"), Rules(rules: [MayPlay(what: Slot("it"))])]))])
+
+- the greatest this turn
+me: Bell Borca, Spectral Sergeant
+me hand: Swords to Plowshares; Path to Exile
+opp: Hill Giant; Colossal Dreadmaw
+= Bell Borca, Spectral Sergeant 0/5
+cast Swords to Plowshares -> Colossal Dreadmaw
+= Bell Borca, Spectral Sergeant 6/5
+cast Path to Exile -> Hill Giant
+= Bell Borca, Spectral Sergeant 6/5
+to opp main
+= Bell Borca, Spectral Sergeant 0/5
+
+- what was exiled before it came
+me hand: Bell Borca, Spectral Sergeant; Swords to Plowshares
+opp: Colossal Dreadmaw
+cast Swords to Plowshares -> Colossal Dreadmaw
+cast Bell Borca, Spectral Sergeant
+= Bell Borca, Spectral Sergeant 0/5
+
+- its own ability
+me: Bell Borca, Spectral Sergeant
+me library: Hill Giant
+start: my upkeep
+to main
+= Bell Borca, Spectral Sergeant 4/5
+= me can cast Hill Giant
+to opp main
+= me cant cast Hill Giant

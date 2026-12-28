@@ -1,0 +1,26 @@
+// Bludgeon Brawl | 10e51dbe
+// despite: {X} is the mana value, which Generic(..) counts
+(name: "Bludgeon Brawl", mana_cost: "{2}{R}", types: [Enchantment], abilities: [Static(what: [Type(Artifact), Not(Type(Creature)), Not(Subtype("Equipment"))], does: [Subtypes(types: ["Equipment"], keep: true), Gain([Named(word: Equip, cost: [Generic(ManaValue(This))]), Static(what: [Among(Host(This))], does: [Boost(power: ManaValue(This))])])])])
+
+- a rod to hit with
+me: Bludgeon Brawl; Rod of Ruin; Hill Giant; Ornithopter; Bonesplitter
+opp: Mind Stone
+= Rod of Ruin is Equipment
+= Mind Stone is Equipment
+= Ornithopter isnt Equipment
+activate Rod of Ruin #2 -> Hill Giant
+= me untapped 16
+= Hill Giant 7/3
+activate Bonesplitter -> Hill Giant
+= me untapped 15
+= Hill Giant 9/3
+= me cant activate Bonesplitter #2
+
+- without it
+me: Bludgeon Brawl; Rod of Ruin; Hill Giant
+opp hand: Disenchant
+activate Rod of Ruin #2 -> Hill Giant
+opp cast Disenchant -> Bludgeon Brawl
+= Hill Giant 3/3
+= Rod of Ruin isnt Equipment
+= me board Rod of Ruin; Hill Giant

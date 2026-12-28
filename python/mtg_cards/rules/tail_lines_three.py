@@ -20,7 +20,6 @@ from mtg_cards.rules.tail_lines_two import (
     ANY_END,
     ATTACKS,
     END,
-    HIT,
     IT,
     NONCOMBAT,
     OPPONENT,
@@ -29,6 +28,9 @@ from mtg_cards.rules.tail_lines_two import (
     token,
 )
 
+from ..tucking import tuck
+from ..words import COLOR_NAMES, HITS
+
 BASIC_TYPES = ", ".join(
     f'Subtype("{t}")' for t in ("Plains", "Island", "Swamp", "Mountain", "Forest")
 )
@@ -36,7 +38,6 @@ PERMANENT = ", ".join(
     f"Type({t})" for t in ("Artifact", "Battle", "Creature", "Enchantment", "Land", "Planeswalker")
 )
 DIES = f"Moves(what: [{YOURS}, Other, Not(Token)], from: Battlefield, to: Graveyard)"
-OF_COLORS = ("White", "Blue", "Black", "Red", "Green")
 
 LINES |= {
     # Boseiju, Who Endures
@@ -64,7 +65,9 @@ LINES |= {
     ],
     "During your turn, you may play cards exiled with ~. If you cast a spell this way, pay life equal to its mana "
     "value rather than pay its mana cost.": [
-        'MayPlay(what: Those(Linked("exiled"), [In(Exile)]), only_if: TurnOf(You), paying: [Life(ManaValue(This))])'
+        'MayPlay(what: Those(Linked("exiled"), [In(Exile), Not(Type(Land))]), only_if: TurnOf(You), '
+        "paying: [Life(ManaValue(This))])",
+        'MayPlay(what: Those(Linked("exiled"), [In(Exile), Type(Land)]), only_if: TurnOf(You))',
     ],
     # One with the Multiverse
     "Once during each of your turns, you may cast a spell from your hand or the top of your library without paying its "
@@ -187,7 +190,7 @@ LINES |= {
     "Whenever ~ deals combat damage to a player, untap all lands you control. After this phase, there is an additional "
     "combat phase. Only land creatures can attack during that combat phase.": [
         triggered(
-            HIT,
+            HITS,
             "Untap(All([Type(Land), ControlledBy(You)]))",
             "Extra(what: [Combat], with: [(when: Step(step: BeginCombat, whose: Players), body: (effects: ["
             "Rules(rules: [Cant(what: Attack(what: [Not(Type(Land))]))], until: EndOfCombat)]))])",
@@ -296,7 +299,10 @@ LINES |= {
             'Reveal(what: Slot("seen"), to: You)',
             'Choose(from: [In(Library), Among(Slot("seen"))], slot: "one")',
             'Move(what: Slot("one"), to: Exile, face_down: (), slot: "it")',
-            'Move(what: Those(Slot("seen"), [In(Library), Not(Among(Slot("one")))]), to: Library, bottom: true)',
+            tuck(
+                'Those(Slot("seen"), [In(Library), Not(Among(Slot("one")))])',
+                "on the bottom of your library in any order",
+            ),
             f"Rules(rules: [Shows(what: {IT}, to: You), MayPlay(what: Those({IT}, [Type(Creature), Not(Type(Land))]))], "
             "until: Forever)",
         )
@@ -495,7 +501,10 @@ LINES |= {
             f"Moves(what: [{YOURS}], to: Battlefield)",
             'May(then: [Note(what: Top(count: Power(Triggering)), slot: "seen"), Reveal(what: Slot("seen"), to: You), '
             'Choose(from: [In(Library), Among(Slot("seen"))], slot: "one"), '
-            'Move(what: Those(Slot("seen"), [Not(Among(Slot("one")))]), to: Library, bottom: true)])',
+            + tuck(
+                'Those(Slot("seen"), [Not(Among(Slot("one")))])', "on the bottom of your library"
+            )
+            + "])",
         )
     ],
     # Elder Brain
@@ -520,7 +529,10 @@ LINES |= {
             'Reveal(what: Slot("shown"))',
             'Note(what: Those(Slot("shown"), [Type(Creature)]), slot: "those")',
             'Move(what: Slot("those"), to: Graveyard)',
-            'Move(what: Those(Slot("shown"), [Not(Among(Slot("those")))]), to: Library, bottom: true, random: true)',
+            tuck(
+                'Those(Slot("shown"), [Not(Among(Slot("those")))])',
+                "on the bottom of your library in a random order",
+            ),
             more="zone: Stack, ",
         )
     ],
@@ -553,7 +565,7 @@ LINES |= {
             *(
                 f'Choose(from: [Subtype("Dragon"), ControlledBy(You), Color({c})], slot: "one"), '
                 f'PutCounters(kind: "+1/+1", on: Slot("one")), ThisWay("one"), {also("those", 'Slot("one")')}'
-                for c in OF_COLORS
+                for c in COLOR_NAMES
             ),
             'If(cond: Compare(Count(Slot("those")), Ge, N(5)), then: [WinGame(You)])',
         )

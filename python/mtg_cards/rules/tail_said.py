@@ -11,6 +11,9 @@ from collections.abc import Callable
 
 from mtg_cards.parse import NUM, Refused, Text, number, rule
 
+from ..tucking import tuck
+from ..words import COLOR_NAMES, PERMANENT_TYPES
+
 HAND = "In(Hand), OwnedBy(Target(0))"
 YARD = "In(Graveyard), OwnedBy(Target(0))"
 MINE = "ControlledBy(You)"
@@ -18,9 +21,6 @@ ALL = "N(1000)"
 PLAYER, CREATURE = "(what: [Player])", "(what: [Type(Creature)])"
 OPPONENT = "(what: [Opponent])"
 SPELL = "In(Stack), Spell"
-#: What a list of kinds of cards has to do with each of them.
-COLORS = ("White", "Blue", "Black", "Red", "Green")
-PERMANENTS = ("Artifact", "Battle", "Creature", "Enchantment", "Land", "Planeswalker")
 
 
 def revealed(who: str = "Target(0)") -> str:
@@ -81,7 +81,10 @@ SAID: list[tuple[str, list[str], list[str]]] = [
     (
         r"shuffle all creature cards from target player's graveyard into that player's library",
         [PLAYER],
-        [f"Move(what: All([Type(Creature), {YARD}]), to: Library)", "Shuffle(who: Target(0))"],
+        [
+            tuck(f"All([Type(Creature), {YARD}])", "into that player's library"),
+            "Shuffle(who: Target(0))",
+        ],
     ),
     (
         r"exile all artifacts, creatures, and lands from the battlefield, all cards from all graveyards, "
@@ -163,7 +166,7 @@ SAID: list[tuple[str, list[str], list[str]]] = [
         r"for each color, return up to one target (creature )?card of that color from your graveyard to your hand",
         [
             f"(what: [Color({c}), %KIn(Graveyard), OwnedBy(You)], min: N(0), max: N(1))"
-            for c in COLORS
+            for c in COLOR_NAMES
         ],
         [f"Move(what: Each([{', '.join(f'Target({i})' for i in range(5))}]), to: Hand)"],
     ),
@@ -172,7 +175,7 @@ SAID: list[tuple[str, list[str], list[str]]] = [
         r"You lose 3 life for each card returned this way",
         [],
         [
-            *one_by_one([f"Type({k})" for k in PERMANENTS], "In(Graveyard)", "Battlefield"),
+            *one_by_one([f"Type({k})" for k in PERMANENT_TYPES], "In(Graveyard)", "Battlefield"),
             'LoseLife(who: You, amount: Times(3, Count(Slot("back"))))',
         ],
     ),
@@ -215,7 +218,7 @@ SAID: list[tuple[str, list[str], list[str]]] = [
         [],
         [
             'Choose(from: [In(Hand), OwnedBy(You)], slot: "shuffled")',
-            'Move(what: Slot("shuffled"), to: Library)',
+            tuck('Slot("shuffled")', "into that player's library"),
             "Shuffle()",
         ],
     ),

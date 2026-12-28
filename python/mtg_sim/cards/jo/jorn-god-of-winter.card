@@ -1,0 +1,32 @@
+// Jorn, God of Winter | 7b6c79a2
+(name: "Jorn, God of Winter", mana_cost: "{2}{G}", supertypes: [Legendary, Snow], types: [Creature], subtypes: ["God"], power: 3, toughness: 3, abilities: [Triggered(when: Attacks(what: [This]), body: (effects: [Untap(All([Supertype(Snow), ControlledBy(You)]))]))], other: Modal(name: "Kaldring, the Rimestaff", mana_cost: "{1}{U}{B}", supertypes: [Legendary, Snow], types: [Artifact], abilities: [Activated(cost: [Tap], body: (targets: [(what: [In(Graveyard), OwnedBy(You), Supertype(Snow), Not(OneOf([Type(Instant), Type(Sorcery)]))])], effects: [Rules(rules: [MayPlayFrom(from: Graveyard, what: [Among(Target(0))], gains: [Gain([Replace(would: Enter(), does: [Tapped])])])])]))]))
+
+- a land
+me: Jorn, God of Winter (transformed)
+me graveyard: Snow-Covered Forest; Boreal Druid; Forest
+= activate Kaldring, the Rimestaff targets Snow-Covered Forest; Boreal Druid
+activate Kaldring, the Rimestaff -> Snow-Covered Forest
+play Snow-Covered Forest
+= Snow-Covered Forest tapped
+= me cant cast Boreal Druid
+
+- a creature
+me: Jorn, God of Winter (transformed)
+me graveyard: Boreal Druid
+activate Kaldring, the Rimestaff -> Boreal Druid
+cast Boreal Druid
+= Boreal Druid tapped
+
+- only this turn
+me: Jorn, God of Winter (transformed)
+me graveyard: Boreal Druid
+activate Kaldring, the Rimestaff -> Boreal Druid
+to opp main
+to my main
+= me cant cast Boreal Druid
+
+- it attacks
+me: Jorn, God of Winter; Boreal Druid (tapped); Memnite (tapped)
+attack Jorn, God of Winter
+= Boreal Druid untapped
+= Memnite tapped

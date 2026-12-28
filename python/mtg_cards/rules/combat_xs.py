@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 
 from ..parse import Parser, Refused, Text, last_rule, listing, more, rule
+from ..tucking import tuck
 from .combat import aim, whom
 
 NUMBER = r"(?<![\w\"{])X(?![\w\"}])"
@@ -16,11 +17,6 @@ NUMBER = r"(?<![\w\"{])X(?![\w\"}])"
 @more("value", r"([^,.\"]+) minus (the [^,.\"]+|your [^,.\"]+)")
 def less(t: Text, m: re.Match[str]) -> str:
     return f"Sum([{t.value(m[1])}, Times(-1, {t.value(m[2])})])"
-
-
-@more("value", r"the life total of an opponent with the most life")
-def the_healthiest(t: Text, m: re.Match[str]) -> str:
-    return "Highest(Life, Opponents)"
 
 
 @more(
@@ -119,17 +115,22 @@ def one_or_the_other(t: Text, m: re.Match[str]) -> list[str]:
 # ---- Who did it, and who didn't ----
 
 
-@more("player", r"each (player|opponent) who discarded their hand this way")
-def whose_hand_went(t: Text, m: re.Match[str]) -> str:
-    if "did" not in t.notes or "may discard their hand" not in t.cards.about:
-        raise Refused(m[0])
-    return f'Those(Slot("did"), [{m[1].title()}])'
-
-
-@last_rule(r"each (?:opponent|player) may investigate\..*")
+@last_rule(
+    r"each (opponent|player) may investigate\. Each \1 who doesn't loses (\d+) life"
+    r"(?:\. You investigate X times, where X is one plus the number of \1s who investigated this way)?"
+)
 def investigates_or_loses(t: Text, m: re.Match[str]) -> list[str]:
-    """The engine creates the Clues of one player after those of another. [CR 608.2f]"""
-    raise Refused("several players who investigate at the same time")
+    """Everybody can, so whoever wants to does. [CR 101.4]"""
+    who = m[1].title()
+    out = [
+        f'ForEach(what: {who}s, slot: "p", do: [May(who: Slot("p"), then: ['
+        'Note(what: Each([Slot("did"), Slot("p")]), slot: "did")])])',
+        'Act(act: Investigate, who: Slot("did"))',
+        f'LoseLife(who: Those({who}s, [{who}, Not(Among(Slot("did")))]), amount: N({m[2]}))',
+    ]
+    if "You investigate X" in m[0]:
+        out.append('Act(act: Investigate, count: Sum([N(1), Count(Slot("did"))]))')
+    return out
 
 
 @more("condition", r"one of their opponents was dealt damage this turn")
@@ -141,19 +142,6 @@ def theirs_were_hurt(t: Text, m: re.Match[str]) -> str:
 @more("condition", r"a player other than you lost life this turn")
 def another_lost(t: Text, m: re.Match[str]) -> str:
     return "Happened(when: LosesLife(who: Those(Players, [Player, Not(Among(You))])))"
-
-
-@rule(r"that player may draw a card if ([^.\"]+)")
-def draws_if(t: Text, m: re.Match[str]) -> list[str]:
-    cond = t.condition(m[1])
-    return [f"If(cond: {cond}, then: {listing(t.clause('that player may draw a card'))})"]
-
-
-@more("each", r"opponent you attacked")
-def as_attacked(t: Text, m: re.Match[str]) -> str:
-    if "you attacked this turn" not in t.cards.about or "this combat" in t.cards.about:
-        raise Refused(m[0])
-    return t.each("opponent you attacked this turn")
 
 
 # ---- For turns in which you attacked ----
@@ -203,13 +191,14 @@ def they_pay_or(t: Text, m: re.Match[str]) -> list[str]:
     r"for each (attacking creature|creature), its owner puts it on their choice of the top or bottom of their library"
 )
 def up_or_down(t: Text, m: re.Match[str]) -> list[str]:
-    """In any order that they like, on top and on the bottom. [CR 401.4]"""
-    kind = f'{", ".join(t.filters(m[1]))}, OwnedBy(Slot("p"))'
+    """They choose one after the other, and then all go at once, in any order. [CR 101.4, 401.4]"""
+    kind = ", ".join(t.filters(m[1]))
     return [
-        f'ForEach(what: Players, slot: "p", do: ['
-        f'Choose(who: Slot("p"), from: [{kind}], min: N(0), max: N(1000), slot: "up"), '
-        f'Note(what: Those(All([{kind}]), [Not(Among(Slot("up")))]), slot: "down"), '
-        'Move(what: Slot("up"), to: Library), Move(what: Slot("down"), to: Library, bottom: true)])'
+        f'ForEach(what: Players, slot: "p", do: [Choose(who: Slot("p"), from: [{kind}, OwnedBy(Slot("p"))], '
+        'min: N(0), max: N(1000), slot: "up"), Note(what: Each([Slot("top"), Slot("up")]), slot: "top")])',
+        f'Note(what: All([{kind}, Not(Among(Slot("top")))]), slot: "down")',
+        tuck('Each([Slot("top"), Slot("down")])', "on top of your library"),
+        tuck('Those(Now(Slot("down")), [In(Library)])', "on the bottom of your library"),
     ]
 
 
@@ -224,34 +213,6 @@ def that_many_off_the_top(t: Text, m: re.Match[str]) -> list[str]:
     finally:
         t.has_x = t.used_x = False
     return [re.sub(NUMBER, n, d) for d in does]
-
-
-#: The parts of "Pox", for each player.
-HALVES = {
-    "loses half their life": 'LoseLife(who: Slot("p"), amount: Half(of: Life(Slot("p")){up}))',
-    "discards half the cards in their hand": 'Discard(who: Slot("p"), count: Half(of: HandSize(Slot("p")){up}))',
-}
-
-
-@last_rule(
-    r"each player (loses half their life|discards half the cards in their hand)"
-    r"(?:, then (discards half the cards in their hand))?"
-    r"(?:, then sacrifices half the ([a-z]+) they control(?: of their choice)?)?\. Round (up|down) each time"
-)
-def by_halves(t: Text, m: re.Match[str]) -> list[str]:
-    """One after the other, each for all players in turn order. [CR 101.4]"""
-    up = ", up: true" if m[4] == "up" else ""
-    parts = [HALVES[p].replace("{up}", up) for p in (m[1], m[2]) if p]
-    if m[3]:
-        kind = [*t.filters(m[3]), 'ControlledBy(Slot("p"))']
-        n = f"Half(of: Count(All({listing(kind)})){up})"
-        parts.append(f'Sacrifice(who: Slot("p"), what: {listing(t.filters(m[3]))}, count: {n})')
-    return [f'ForEach(what: Players, slot: "p", do: [{part}])' for part in parts]
-
-
-@more("value", r"that player's life total")
-def their_life(t: Text, m: re.Match[str]) -> str:
-    return f"Life({t.player('that player')})"
 
 
 #: Abilities that a card has by a word, with a cost of its own. [CR 702.1d]
@@ -269,15 +230,6 @@ def with_the_word(t: Text, m: re.Match[str]) -> list[str]:
 # ---- Several things that can't be ----
 
 
-@more("static", r"([^.,\"]+?) can't attack you or block (creatures you control)\.")
-def not_against_you(p: Parser, m: re.Match[str]) -> list[str]:
-    return [*p.static(f"{m[1]} can't attack you."), *p.static(f"{m[1]} can't block {m[2]}.")]
-
-
-@more(
-    "static",
-    r"(Enchanted (?:creature|permanent)) can't attack or block(?: and has|\. It loses all abilities and has) (\".+\")",
-)
 def held(p: Parser, m: re.Match[str]) -> list[str]:
     has = "loses all abilities and has" if "loses" in m[0] else "has"
     return [*p.static(f"{m[1]} can't attack or block."), *p.static(f"{m[1]} {has} {m[2]}")]

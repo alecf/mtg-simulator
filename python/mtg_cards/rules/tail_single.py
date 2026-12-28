@@ -5,16 +5,16 @@ from __future__ import annotations
 import re
 
 from ..parse import Parser, line_rule
+from ..words import COLOR_NAMES, DIES
 from .choices_lone import when
 from .choices_solo import token
-from .library_leftovers import COLORS, next_end, triggered
+from .library_leftovers import next_end, triggered
 
 CREATURE, LAND, ARTIFACT = "Type(Creature)", "Type(Land)", "Type(Artifact)"
 MINE, THEIRS = "ControlledBy(You)", "ControlledBy(Opponents)"
 HOST = "Among(Host(This))"
 IT, ONE, ALL, MADE = 'Slot("it")', 'Slot("one")', 'Slot("all")', 'Slot("made")'
 ENTERS = "Moves(what: [This], to: Battlefield)"
-DIES = "Moves(what: [This], from: Battlefield, to: Graveyard)"
 UPKEEP = "Step(step: Upkeep, whose: You)"
 EACH_UPKEEP = "Step(step: Upkeep, whose: Players)"
 MY_END = "Step(step: End, whose: You)"
@@ -122,7 +122,7 @@ SAME_MANA = [
             'slot: "all")'
         ],
     )
-    for c in (*COLORS, "Colorless")
+    for c in (*COLOR_NAMES, "Colorless")
 ]
 
 #: Whom a creature may attack: "the nearest opponent in the chosen direction and planeswalkers controlled
@@ -737,11 +737,11 @@ LINES: dict[str, list[str]] = {
     ],
 }
 #: "The most common color among all permanents", or one tied for that, is a color of what is enchanted.
-AMONG_ALL = [f"Count(All([In(Battlefield), Color({c})]))" for c in COLORS]
+AMONG_ALL = [f"Count(All([In(Battlefield), Color({c})]))" for c in COLOR_NAMES]
 COMMON = "AnyOf([{}])".format(
     ", ".join(
         f"AllOf([Is(Host(This), [Color({c})]), Compare({n}, Ge, Max([{', '.join(AMONG_ALL)}]))])"
-        for c, n in zip(COLORS, AMONG_ALL, strict=True)
+        for c, n in zip(COLOR_NAMES, AMONG_ALL, strict=True)
     )
 )
 

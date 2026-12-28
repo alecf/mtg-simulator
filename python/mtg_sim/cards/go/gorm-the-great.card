@@ -1,0 +1,18 @@
+// Gorm the Great | 03fdb56d
+// parts: 2
+// despite: only a creature can block it
+(name: "Gorm the Great", mana_cost: "{3}{G}", supertypes: [Legendary], types: [Creature], subtypes: ["Giant", "Warrior"], power: 2, toughness: 7, abilities: [Named(word: PartnerWith, what: [Named("Virtus the Veiled")]), Keyword(Vigilance), Must(what: BeBlocked(what: [This])), Must(what: BeBlocked(what: [This], least: 2))])
+
+- by two
+me: Gorm the Great; Hill Giant
+opp: Memnite; Gray Ogre
+attack Gorm the Great; Hill Giant
+= opp life 17
+= Gorm the Great damage 3
+
+- by one if there is no other
+me: Gorm the Great
+opp: Memnite
+attack Gorm the Great
+= opp life 20
+= Gorm the Great damage 1

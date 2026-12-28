@@ -1,0 +1,23 @@
+// Auratouched Mage | 4fa9a7eb
+(name: "Auratouched Mage", mana_cost: "{5}{W}", types: [Creature], subtypes: ["Human", "Wizard"], power: 3, toughness: 3, abilities: [Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [Search(what: [CouldEnchant(This)], slot: "it"), If(cond: Exists([Among(This)]), then: [Move(what: Slot("it"), to: Battlefield, attached: This)], or_else: [Reveal(what: Slot("it")), Move(what: Slot("it"), to: Hand)]), Shuffle()]))])
+
+- on it
+me hand: Auratouched Mage
+me library: Shock; Wild Growth; Holy Strength
+cast Auratouched Mage -> Holy Strength
+= Auratouched Mage 4/5
+
+- shuffled
+me hand: Auratouched Mage
+me library: Shock; Holy Strength
+cast Auratouched Mage -> Holy Strength
+= me top Wastes
+
+- it is gone
+me hand: Auratouched Mage
+me library: Shock; Wild Growth; Holy Strength
+opp: Elesh Norn, Grand Cenobite; Night of Souls' Betrayal
+cast Auratouched Mage -> Holy Strength
+= me graveyard Auratouched Mage
+= me hand Holy Strength
+= opp saw Holy Strength

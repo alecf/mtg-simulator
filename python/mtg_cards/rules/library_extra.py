@@ -5,11 +5,11 @@ from __future__ import annotations
 import re
 
 from ..parse import Parser, Refused, Text, line_rule, listing, more, rule
+from ..tucking import tuck
 from .choices_lone import Table, any_of, as_said, when
 from .choices_single import look, pick
 from .choices_solo import token
-from .library import first_rule, free_plays
-from .library_left import forget
+from .library import first_rule, forget, free_plays
 from .library_unique import (
     ALL,
     CREATURE,
@@ -103,17 +103,6 @@ EXTRA: Table = {
             'Move(what: Slot("mine"), to: Graveyard)',
         ],
     ),
-    "you may have it deal 2 damage to another creature you control. If you do, draw a card": (
-        ENTERS,
-        [],
-        [
-            f'Choose(from: [{CREATURE}, ControlledBy(You), Other], min: N(0), slot: "one")',
-            when(
-                f"Compare(Count({ONE}), Ge, N(1))",
-                [f"Damage(to: {ONE}, amount: N(2))", "Draw(who: You)"],
-            ),
-        ],
-    ),
     "that player draws an additional card for each growth counter on ~, then ~ deals damage to the player equal to the number of cards "
     "they drew this way": (
         "Step(",
@@ -164,7 +153,7 @@ EXTRA: Table = {
             pick(CREATURE),
             f'Move(what: {ONE}, to: Exile, slot: "it")',
             f'{REST}, ordered: true, slot: "all")',
-            f"Move(what: {ALL}, to: Library, bottom: true)",
+            tuck(ALL, "on the bottom of your library in any order"),
             f"Rules(rules: [MayPlay(what: Those({IT}, [Not({LAND})])), "
             f"AsCast(of: Spells(cast_by: You, what: [Among(Now({IT}))]), gain: [Gain([Keyword(Undaunted)])])], "
             "until: Forever)",
@@ -187,14 +176,6 @@ EXTRA: Table = {
             "Shuffle()",
             'Move(what: Top(count: Sum([N(1), HowOften(when: Casts(who: Players))])), to: Exile, slot: "it")',
             f"Rules(rules: {listing(free_plays(IT))})",
-        ],
-    ),
-    "put target creature into its owner's library just beneath the top X cards of that library, where X is the number of Plains you "
-    "control": (
-        ENTERS,
-        [f"(what: [{CREATURE}])"],
-        [
-            'Move(what: Target(0), to: Library, beneath: Some(Count(All([Subtype("Plains"), ControlledBy(You)]))))'
         ],
     ),
     "that player exiles the top four cards of their library. If two or more of those cards have the same name, repeat this process": (
@@ -390,7 +371,7 @@ def for_an_exorcist(t: Text, m: re.Match[str]) -> list[str]:
 @first_rule(r"put the top card of your library on the bottom of your library")
 def next_one(t: Text, m: re.Match[str]) -> list[str]:
     forget(t)
-    return ["Move(what: Top(), to: Library, bottom: true)"]
+    return [tuck("Top()", "on the bottom of your library")]
 
 
 @first_rule(r"return target permanent you both own and control to your hand")
@@ -418,24 +399,6 @@ def as_many_as_before(t: Text, m: re.Match[str]) -> list[str]:
 
 
 @line_rule(
-    r"Whenever a player casts a spell that shares a color or mana value with the exiled card, ~ deals (\d+) damage to that player\."
-)
-def on_ones_mind(p: Parser, m: re.Match[str]) -> list[str]:
-    like = f"OneOf([SharesColor({IMPRINTED}), ManaValue(Eq, ManaValue({IMPRINTED}))])"
-    return [
-        f"Triggered(when: Casts(who: Players, what: [{like}]), "
-        # Without a card there is nothing to share.
-        f"only_if: Compare(Count({IMPRINTED}), Ge, N(1)), "
-        f"body: (effects: [Damage(to: {HERS}, amount: N({m[1]}))]))"
-    ]
-
-
-@line_rule(r"Players can't cast spells with the same name as the exiled card\.")
-def that_name_is_out(p: Parser, m: re.Match[str]) -> list[str]:
-    return [f"Cant(what: Use(Spells(what: [NameOf({IMPRINTED})])))"]
-
-
-@line_rule(
     r"As long as the top card of your library is a creature card, creatures you control that share a color with that card get \+(\d)/\+(\d)\."
 )
 def like_the_top_one(p: Parser, m: re.Match[str]) -> list[str]:
@@ -460,7 +423,7 @@ def what_it_swallowed(p: Parser, m: re.Match[str]) -> list[str]:
     r"You may cast ([A-Z]\w+) creature spells from among cards you own exiled with ~\. If you cast a spell this way, that creature enters with a finality counter on it\."
 )
 def dug_up(p: Parser, m: re.Match[str]) -> list[str]:
-    these = f'[Among({IMPRINTED}), OwnedBy(You), {CREATURE}, Subtype("{m[1]}")]'
+    these = f'[Among({IMPRINTED}), OwnedBy(You), {CREATURE}, Subtype("{m[1]}"), Not(Type(Land))]'
     final = 'Replace(would: Enter(), does: [Counters(kind: "finality")])'
     return [f"MayPlayFrom(from: Exile, what: {these}, gains: [Gain([{final}])])"]
 

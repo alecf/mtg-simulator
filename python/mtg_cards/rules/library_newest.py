@@ -5,10 +5,11 @@ from __future__ import annotations
 import re
 
 from ..parse import OF_FACE, Parser, Refused, Text, line_rule, more, rule
+from ..tucking import shuffled_in
+from ..words import DIES
 from .library_newer import GONE, INSTANT, NO_LAND, OPPONENT, STAY, triggered
 
 ENTERS = "Moves(what: [This], to: Battlefield)"
-DIES = "Moves(what: [This], from: Battlefield, to: Graveyard)"
 CREATURE = "Type(Creature)"
 YARD = "In(Graveyard), OwnedBy(You)"
 IMPRINTED = 'All([In(Exile), Among(Linked("exiled"))])'
@@ -137,8 +138,13 @@ LINES: dict[str, list[str]] = {
     # Lich's Mirror
     "If you would lose the game, instead shuffle your hand, your graveyard, and all permanents you own into your library, then draw seven "
     "cards and your life total becomes 20.": [
-        "Replace(would: LoseGame(who: You), does: [Do([Move(what: Each([All([In(Hand), OwnedBy(You)]), "
-        f"All([{YARD}]), All([OwnedBy(You)])]), to: Library), Shuffle(who: You), Draw(who: You, count: N(7)), "
+        "Replace(would: LoseGame(who: You), does: [Do(["
+        + ", ".join(
+            shuffled_in(
+                f"Each([All([In(Hand), OwnedBy(You)]), All([{YARD}]), All([OwnedBy(You)])])"
+            )
+        )
+        + ", Draw(who: You, count: N(7)), "
         "SetLife(who: You, to: N(20))])])"
     ],
     # Maralen, Fae Ascendant
@@ -266,6 +272,7 @@ LINES: dict[str, list[str]] = {
         triggered(
             ENTERS,
             'Search(what: [], max: N(7), slot: "it")',
+            "Did(act: Pile, who: You)",
             f'Move(what: {IT}, to: Exile, face_down: (), slot: "exiled")',
             'Link("exiled")',
             "Shuffle()",
@@ -448,7 +455,7 @@ LINES: dict[str, list[str]] = {
         activated(
             'Mana("{2}"), Tap',
             'Move(what: Target(0), to: Exile, slot: "gone")',
-            f'BecomeCopy(what: All([Subtype("Shard"), ControlledBy(You)]), of: {GONE}, until: NextStep(End))',
+            'BecomeCopy(what: All([Subtype("Shard"), ControlledBy(You)]), of: Target(0), until: NextStep(End))',
             f"Delayed(ability: (when: Step(step: End, whose: Players), body: (effects: [Move(what: {GONE}, to: Battlefield, under: Owner)])))",
             targets=f"(what: [{CREATURE}, Not(Supertype(Legendary)), ControlledBy(You)])",
         )
@@ -570,17 +577,10 @@ def greatest_cast(t: Text, m: re.Match[str]) -> str:
     return GREATEST
 
 
-@more("value", r"\{E\} you've paid or lost this turn")
 def energy_gone(t: Text, m: re.Match[str]) -> str:
     return ENERGY
 
 
-@more("condition", r"you've paid or lost (four) or more \{E\} this turn")
-def energy_enough(t: Text, m: re.Match[str]) -> str:
-    return f"Compare({ENERGY}, Ge, N(4))"
-
-
-@more("target", r"target creature card from an opponent's graveyard")
 def out_of_theirs(t: Text, m: re.Match[str]) -> str:
     t.targets.append("(what: [Type(Creature), In(Graveyard), OwnedBy(Opponents)])")
     t.players.append(False)
@@ -613,4 +613,4 @@ def assimilates_theirs(t: Text, m: re.Match[str]) -> list[str]:
 
 @rule(r"Until end of turn, you may play a card exiled with ~ without paying its mana cost")
 def one_of_the_stolen(t: Text, m: re.Match[str]) -> list[str]:
-    return ['Rules(rules: [MayPlay(what: Linked("exiled"), once: true, paying: Some([]))])']
+    return ['Rules(rules: [MayPlay(what: Linked("exiled"), most: 1, paying: Some([]))])']

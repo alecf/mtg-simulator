@@ -1,0 +1,14 @@
+// Second Guess | 061656ca
+(name: "Second Guess", mana_cost: "{1}{U}", types: [Instant], abilities: [Spell(targets: [(what: [In(Stack), Spell, NthSpell(2)])], effects: [Counter(Target(0))])])
+
+- the second
+start: opp main
+me hand: Second Guess
+opp hand: Shock; Shock; Shock
+opp cast Shock -> me ...
+= me cant cast Second Guess
+opp cast Shock -> me ...
+opp cast Shock -> me ...
+cast Second Guess
+= me life 16
+= opp graveyard Shock; Shock; Shock

@@ -14,7 +14,9 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/card.rs::def",
+  "crates/engine/src/event.rs::paid_with",
   "crates/engine/src/layers.rs::copiable",
+  "crates/engine/src/replace.rs::turn_up_as",
   "crates/engine/src/resolve.rs::tokens_of",
   "crates/engine/src/state.rs::cast_with",
   "crates/engine/src/token.rs",
@@ -24,17 +26,24 @@ tests = [
   "crates/cards/tests/rules/attractions.rs::copies_of_attractions",
   "crates/cards/tests/rules/copies.rs::a_copy_of_a_sacrificed_creature",
   "crates/cards/tests/rules/copies.rs::a_copy_of_an_animated_staff",
+  "crates/cards/tests/rules/copies.rs::a_face_down_spell_put_there_again",
+  "crates/cards/tests/rules/copies.rs::a_spell_goes_onto_the_stack_again",
+  "crates/cards/tests/rules/copies.rs::a_spell_put_there_again_as_it_was_announced",
   "crates/cards/tests/rules/copies.rs::cytoshape",
   "crates/cards/tests/rules/copies.rs::heat_shimmer_and_second_harvest",
   "crates/cards/tests/rules/copies.rs::mirrorweave",
   "crates/cards/tests/rules/doing.rs::goaded_twice",
   "crates/cards/tests/rules/entering.rs::a_token_copy_of_a_planeswalker",
   "crates/cards/tests/rules/examples.rs::a_clone_of_a_chimeric_staff",
+  "crates/cards/tests/rules/last_words.rs::a_copy_as_it_is_turned_up",
   "crates/cards/tests/rules/mutating.rs::copying_a_merged_permanent",
   "crates/cards/tests/rules/rare_keywords.rs::a_clone_is_not_bestowed",
   "crates/cards/tests/rules/reviewed_keywords.rs::clone_of_animated_sunburst",
   "crates/cards/tests/rules/stickers.rs::copies_have_no_stickers",
   "crates/cards/tests/rules/text.rs::copies_are_not_changed",
+  "crates/cards/tests/rules/tokens_that_know.rs::a_token_knows_the_exiled_card",
+  "crates/cards/tests/rules/tokens_that_know.rs::a_token_with_the_abilities_of_a_card",
+  "crates/cards/tests/rules/tokens_that_know.rs::an_ability_it_gains_knows_the_card",
   "crates/cards/tests/rules/wanted_extra.rs::copies_instead_of_tokens",
   "crates/cards/tests/rules/wanted_extra.rs::what_is_gained_as_it_enters",
   "python/tests/test_rules_statics_last.py::test_a_copy_that_vanishes",
@@ -59,6 +68,7 @@ hash = "4eaea60ac41b"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/event.rs::become_copy",
   "crates/engine/src/layers.rs::layer",
 ]
 tests = [
@@ -203,6 +213,7 @@ code = [
   "crates/engine/src/card.rs::itself",
   "crates/engine/src/layers.rs::copy_of",
   "crates/engine/src/state.rs::new",
+  "crates/engine/src/view.rs::tap_for",
 ]
 tests = [
   "crates/cards/tests/rules/copies.rs::dimir_doppelganger",
@@ -211,6 +222,7 @@ tests = [
   "crates/cards/tests/rules/entering.rs::a_clone_of_vesuvan_doppelganger",
   "crates/cards/tests/rules/entering.rs::wall_of_stolen_identity",
   "crates/cards/tests/rules/examples.rs::a_clone_of_a_shapeshifter",
+  "crates/cards/tests/rules/library_costs.rs::a_kept_ability_stays_linked",
   "crates/cards/tests/rules/most_played.rs::a_copy_with_its_other_abilities",
 ]
 examples = [
@@ -274,7 +286,7 @@ hash = "0ff2f790680e"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::itself",
-  "crates/engine/src/event.rs::simple_move",
+  "crates/engine/src/event.rs::paid_with",
   "crates/engine/src/layers.rs::changed_copy",
   "crates/engine/src/replace.rs::enter_as",
 ]
@@ -310,7 +322,7 @@ hash = "7e3d30b587ea"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::def",
-  "crates/engine/src/event.rs::simple_move",
+  "crates/engine/src/event.rs::paid_with",
   "crates/engine/src/replace.rs::enter_as",
 ]
 tests = [
@@ -324,8 +336,11 @@ code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/card.rs::def",
+  "crates/engine/src/card.rs::you",
   "crates/engine/src/card.rs::zero",
   "crates/engine/src/event.rs",
+  "crates/engine/src/event.rs::move_object",
+  "crates/engine/src/event.rs::paid_with",
   "crates/engine/src/faces.rs::copied_side",
   "crates/engine/src/replace.rs::would",
   "crates/engine/src/resolve.rs::carry_out",
@@ -337,9 +352,14 @@ code = [
 tests = [
   "crates/cards/tests/rules/abilities.rs::copying_an_ability",
   "crates/cards/tests/rules/casting_keywords.rs::kicker",
+  "crates/cards/tests/rules/copies.rs::a_spell_goes_onto_the_stack_again",
+  "crates/cards/tests/rules/copies.rs::a_spell_put_there_again_as_it_was_announced",
   "crates/cards/tests/rules/copies.rs::fork",
   "crates/cards/tests/rules/details.rs::copying_an_opponents_ability",
   "crates/cards/tests/rules/fine_points.rs::the_copy_was_not_cast",
+  "crates/cards/tests/rules/last_words.rs::whenever_targets_are_chosen",
+  "crates/cards/tests/rules/last_words_one.rs::counted_as_it_was_cast",
+  "crates/cards/tests/rules/last_words_six.rs::a_target_of_an_opponents_choice",
   "crates/cards/tests/rules/mode_keywords.rs::overload_copied_and_free",
   "crates/cards/tests/rules/most_played.rs::one_more_copy_of_a_spell",
   "crates/cards/tests/rules/most_played_more.rs::a_number_noted_as_it_was_cast",
@@ -353,6 +373,7 @@ tests = [
   "crates/cards/tests/rules/spells.rs::a_copy_keeps_the_division",
   "crates/cards/tests/rules/spells.rs::a_copy_refers_to_what_was_sacrificed",
   "crates/cards/tests/rules/spells.rs::copying_a_spell",
+  "crates/cards/tests/rules/the_rest.rs::what_x_was_paid_with",
   "crates/cards/tests/rules/triggers.rs::a_copied_linked_ability",
   "crates/cards/tests/rules/unnoticed.rs::a_copy_that_does_not_shuffle",
   "crates/cards/tests/rules/wanted_extra.rs::how_it_was_as_it_was_cast",
@@ -394,9 +415,11 @@ tests = [
 hash = "124cfaebb86f"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/decision.rs",
   "crates/engine/src/resolve.rs",
   "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/resolve.rs::note_new_targets",
 ]
 tests = [
   "crates/cards/tests/rules/copies.rs::fork",
@@ -486,6 +509,7 @@ tests = [
   "crates/cards/tests/rules/characteristics.rs::casting_some_of_the_copies",
   "crates/cards/tests/rules/copies.rs::isochron_scepter",
   "crates/cards/tests/rules/insets.rs::casting_a_copy_of_a_split_card",
+  "crates/cards/tests/rules/library_costs.rs::copied_three_times",
   "crates/cards/tests/rules/reviewed_cards.rs::a_copied_card_with_two_faces",
 ]
 

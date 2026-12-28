@@ -4,10 +4,12 @@
 hash = "59707df33776"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::holds",
   "crates/engine/src/event.rs",
 ]
 tests = [
   "crates/cards/tests/rules/basics.rs::damage_does_not_destroy",
+  "crates/cards/tests/rules/last_words.rs::whom_it_has_hurt",
   "crates/cards/tests/rules/spells.rs::everyone_draws",
   "crates/cards/tests/rules/wanted_costs.rs::each_to_its_own_controller",
 ]
@@ -96,6 +98,7 @@ code = [
   "crates/engine/src/event.rs::lower",
 ]
 tests = [
+  "crates/cards/tests/rules/last_words.rs::as_though_with_infect",
   "crates/cards/tests/rules/protecting.rs::infect",
 ]
 
@@ -104,11 +107,14 @@ hash = "7383239befff"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/event.rs::lower",
+  "crates/engine/src/limits.rs::keeps_loyalty",
 ]
 tests = [
   "crates/cards/tests/rules/damage.rs::trample_and_planeswalkers",
   "crates/cards/tests/rules/interactions.rs::redirecting_to_a_planeswalker",
+  "crates/cards/tests/rules/last_words.rs::the_last_loyalty_counter",
   "crates/cards/tests/rules/planeswalkers.rs::damage_to_a_planeswalker",
   "crates/cards/tests/rules/wanted_too.rs::counters_are_removed",
 ]
@@ -181,12 +187,15 @@ hash = "3d07857231c0"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/combat.rs::lethal_to",
   "crates/engine/src/event.rs::can_take",
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
   "crates/cards/tests/rules/battles.rs::excess_damage_dealt_to_someone_else",
   "crates/cards/tests/rules/interactions.rs::excess_damage_before_doubling",
+  "crates/cards/tests/rules/last_words_more.rs::lethal_by_power",
   "crates/cards/tests/rules/more_ways.rs::excess_damage_dealt_elsewhere_counts",
 ]
 
@@ -251,9 +260,11 @@ hash = "b8f698f62ee6"
 status = "implemented"
 code = [
   "crates/engine/src/state.rs::cast_with",
+  "crates/engine/src/state.rs::unmark",
 ]
 tests = [
   "crates/cards/tests/rules/combat.rs::earlier_damage_adds_up",
+  "crates/cards/tests/rules/the_rest.rs::one_source_again_and_again",
   "crates/cards/tests/rules/turns.rs::damage_wears_off_in_cleanup",
 ]
 
@@ -288,6 +299,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/basics.rs::damage_by_one_source_of_several",
   "crates/cards/tests/rules/details.rs::the_player_and_the_amount",
+  "crates/cards/tests/rules/last_words_one.rs::the_most_from_one_to_one",
   "crates/cards/tests/rules/past.rs::damage_dealt",
 ]
 

@@ -1,0 +1,10 @@
+// Lutri, the Spellchaser | 6deb6f72
+(name: "Lutri, the Spellchaser", mana_cost: "{1}{U/R}{U/R}", supertypes: [Legendary], types: [Creature], subtypes: ["Elemental", "Otter"], power: 3, toughness: 2, abilities: [Companion(each: [Not(Type(Land))], together: [DifferentNames]), Keyword(Flash), Triggered(when: Moves(what: [This], to: Battlefield), only_if: WasCast(You), body: (targets: [(what: [In(Stack), Spell, OneOf([Type(Instant), Type(Sorcery)]), ControlledBy(You)])], effects: [Copy(what: Target(0), new_targets: true)]))])
+
+- a spell of mine
+me hand: Shock; Lutri, the Spellchaser
+opp: Hill Giant
+cast Shock -> opp ...
+cast Lutri, the Spellchaser -> Shock; Hill Giant
+= opp life 18
+= Hill Giant damage 2

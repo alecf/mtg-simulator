@@ -75,8 +75,8 @@ code = [
   "crates/engine/src/markers.rs::has_turn",
   "crates/engine/src/markers.rs::yields",
   "crates/engine/src/observe.rs",
-  "crates/engine/src/state.rs::before",
   "crates/engine/src/state.rs::default",
+  "crates/engine/src/state.rs::is_never",
   "crates/engine/src/state.rs::new",
 ]
 tests = [

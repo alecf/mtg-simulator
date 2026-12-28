@@ -1,0 +1,29 @@
+// Desert Were-Worm | c0102c54
+(name: "Desert Were-Worm", mana_cost: "{4}{R}{R}", types: [Creature], subtypes: ["Dragon", "Wurm"], power: 0, toughness: 5, abilities: [Static(what: [This], does: [Boost(power: Times(2, Count(All([Subtype("Mountain"), ControlledBy(You)]))))]), Triggered(when: AttacksWith(who: You, power: 12), provided: Compare(HowOften(when: AttacksWith(who: You, power: 12), during: Earlier), Eq, N(0)), body: (effects: [Untap(All([Type(Creature), Attacking])), Extra(what: [Combat])]))])
+
+- twelve power, once
+me: Desert Were-Worm; Hill Giant
+me lands: 5 Mountain
+opp life: 40
+attack Desert Were-Worm; Hill Giant ...
+= Hill Giant untapped
+attack Desert Were-Worm; Hill Giant
+= opp life 14
+= Desert Were-Worm tapped
+
+- twelve exactly
+me: Desert Were-Worm; Grizzly Bears
+me lands: 5 Mountain
+opp life: 40
+attack Desert Were-Worm; Grizzly Bears ...
+= Grizzly Bears untapped
+attack Desert Were-Worm; Grizzly Bears
+= Desert Were-Worm tapped
+
+- less than that
+me: Desert Were-Worm; Memnite
+me lands: 5 Mountain
+opp life: 40
+attack Desert Were-Worm; Memnite
+= opp life 29
+= Memnite tapped

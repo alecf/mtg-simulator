@@ -6,6 +6,7 @@ from __future__ import annotations
 import re
 
 from ..parse import COLORS, NUM, Parser, Refused, Text, line_rule, listing, more, rule
+from ..tucking import tuck
 from .library import EXILED, kind_of
 from .library_single import its_word
 
@@ -191,14 +192,6 @@ def kinds_among(t: Text, m: re.Match[str]) -> str:
 def unharmed(t: Text, m: re.Match[str]) -> str:
     hit = "Damage(source: [], to: [Among(You)], combat_only: true)"
     return f"Not(Happened(when: {hit}, during: SinceYourLastTurn))"
-
-
-@line_rule(r"Cast this spell only if you control fewer (\w+) than each opponent\.")
-def only_if_behind(p: Parser, m: re.Match[str]) -> list[str]:
-    """[CR 601.3]"""
-    f = Text(p).filters(m[1])
-    mine = f"Count(All({listing([*f, 'ControlledBy(You)'])}))"
-    return [f"CastOnlyIf(Not(Exists([Opponent, Controls({listing(f)}, Le, {mine})])))"]
 
 
 # ---- Whole lines, word for word ----
@@ -484,7 +477,10 @@ LINES: dict[str, list[str]] = {
             'Reveal(what: Slot("all"))',
             'Note(what: Those(Slot("all"), [Subtype("Equipment")]), slot: "one")',
             'Move(what: Slot("one"), to: Battlefield, attached: Triggering)',
-            'Move(what: Those(Slot("all"), [Not(Among(Slot("one")))]), to: Library, bottom: true, random: true)',
+            tuck(
+                'Those(Slot("all"), [Not(Among(Slot("one")))])',
+                "on the bottom of your library in a random order",
+            ),
         )
     ],
     # Mohiam, Imperial Truthsayer
@@ -613,18 +609,6 @@ def word_for_word(p: Parser, m: re.Match[str]) -> list[str]:
 
 
 # ---- One instruction of a spell ----
-
-
-@rule(
-    r"If you cast this spell during your main phase, tap that creature and it doesn't untap during its controller's next untap step"
-)
-def addendum_tap(t: Text, m: re.Match[str]) -> list[str]:
-    """Code of Constraint, whose creature is its only target."""
-    cond = t.condition("you cast this spell during your main phase")
-    if len(t.targets) != 1:
-        raise Refused(m[0])
-    stays = "Rules(rules: [Cant(what: UntapInStep([Among(Target(0))]))], until: AfterUntap(Controller(Target(0))))"
-    return [f"If(cond: {cond}, then: [Tap(Target(0)), {stays}])"]
 
 
 @rule(

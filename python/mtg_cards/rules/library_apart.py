@@ -5,50 +5,10 @@ from __future__ import annotations
 import re
 
 from ..parse import Parser, Refused, Text, line_rule, listing, more
-from .library import (
-    ANY_NUMBER,
-    Cards,
-    chooses,
-    first_rule,
-    kind_of,
-    remember,
-    seen,
-)
-
-BOTTOM = "to: Library, bottom: true, random: true"
-
-
-def forget(t: Text) -> None:
-    remember(t, pile=None, taken=(), one=None)
-
+from ..tucking import shuffled_in, tuck
+from .library import ANY_NUMBER, chooses, first_rule, forget, kind_of, seen
 
 # ---- Hands ----
-
-
-@first_rule(
-    r"(target (?:player|opponent)) reveals a number of cards from their hand equal to ([^.]+)\. You choose one of (?:them|those cards)\. That player discards that "
-    r"card"
-)
-def one_of_so_many(t: Text, m: re.Match[str]) -> list[str]:
-    who, n = t.player(m[1]), t.value(m[2])
-    shown, one = t.new_slot(), t.new_slot()
-    forget(t)
-    hand = ["In(Hand)", f"OwnedBy({who})"]
-    return [
-        chooses(who, hand, n, n, shown, False, False),
-        f'Reveal(what: Slot("{shown}"))',
-        chooses("You", [*hand, f'Among(Slot("{shown}"))'], "N(1)", "N(1)", one, False, False),
-        f'Discard(who: {who}, these: Some(Slot("{one}")))',
-    ]
-
-
-@first_rule(r"any number of target players each discard a number of cards equal to ([^.]+)")
-def all_of_them_discard(t: Text, m: re.Match[str]) -> list[str]:
-    n, ref = t.value(m[1]), f"Target({len(t.targets)})"
-    t.targets.append("(what: [Player], min: N(0), max: N(99))")
-    t.players.append(True)
-    forget(t)
-    return [f"Discard(who: {ref}, count: {n})"]
 
 
 @first_rule(
@@ -106,31 +66,7 @@ def for_a_price(t: Text, m: re.Match[str]) -> list[str]:
     ]
 
 
-@more("value", r"the number of colors of mana spent to cast this spell")
-def colors_paid(t: Text, m: re.Match[str]) -> str:
-    return "ColorsSpent"
-
-
 # ---- Your library ----
-
-
-@first_rule(
-    r"reveal cards from the top of your library until you reveal a nonland card\. Put the revealed cards on the bottom of your library in a random order\. "
-    r"When you reveal a nonland card this way, ~ deals damage equal to that card's mana value to (any target)"
-)
-def calibrated(t: Text, m: re.Match[str]) -> list[str]:
-    pile, one, n = t.new_slot(), t.new_slot(), t.new_slot()
-    forget(t)
-    found = f'Those(Slot("{pile}"), [Not(Type(Land))])'
-    hit = "(targets: [(what: [AnyTarget])], effects: [Damage(to: Target(0), amount: X)])"
-    return [
-        f'Note(what: TopUntil(what: [Not(Type(Land))]), slot: "{pile}")',
-        f'Reveal(what: Slot("{pile}"))',
-        f'Note(what: {found}, slot: "{one}")',
-        f'Remember(slot: "{n}", value: ManaValue(Slot("{one}")))',
-        f'If(cond: Is(Slot("{one}"), []), then: [Reflexive(x: Stored("{n}"), body: {hit})])',
-        f'Move(what: Slot("{pile}"), {BOTTOM})',
-    ]
 
 
 @first_rule(
@@ -154,7 +90,10 @@ def out_or_to_the_hand(t: Text, m: re.Match[str]) -> list[str]:
         f"Reveal(what: {card})",
         f"If(cond: Is({card}, [ManaValue(Le, N({m[2]}))]), then: [{enter}])",
         f"Move(what: Those({card}, [In(Library)]), to: Hand)",
-        f'Move(what: Those(Slot("{pile}"), [In(Library)]), {BOTTOM})',
+        tuck(
+            f'Those(Slot("{pile}"), [In(Library)])',
+            "on the bottom of your library in a random order",
+        ),
     ]
 
 
@@ -187,7 +126,7 @@ def lost(t: Text, m: re.Match[str]) -> list[str]:
         f'Note(what: Top(), slot: "{slot}")',
         f'Reveal(what: Slot("{slot}"))',
         f'If(cond: Is(Slot("{slot}"), [{t.subtype(m[1])}]), then: [RemoveFromCombat(Triggering)])',
-        f'Move(what: Slot("{slot}"), to: Library, bottom: true)',
+        tuck(f'Slot("{slot}")', "on the bottom of your library"),
     ]
 
 
@@ -282,7 +221,7 @@ def buried_no_more(t: Text, m: re.Match[str]) -> list[str]:
     f = listing(["In(Graveyard)", f"OwnedBy({who})", *kind_of(t, m[1])])
     forget(t)
     # It is shuffled even if there is no such card. [CR 701.24d]
-    return [f"Move(what: All({f}), to: Library)", f"Shuffle(who: {who})"]
+    return [tuck(f"All({f})", "into that player's library"), f"Shuffle(who: {who})"]
 
 
 @first_rule(
@@ -292,8 +231,7 @@ def kin_in_the_library(t: Text, m: re.Match[str]) -> list[str]:
     forget(t)
     return [
         'ChooseWord(from: Any(CreatureType), slot: "type")',
-        'Move(what: All([In(Graveyard), OwnedBy(You), Type(Creature), Chosen("type")]), to: Library)',
-        "Shuffle()",
+        *shuffled_in('All([In(Graveyard), OwnedBy(You), Type(Creature), Chosen("type")])'),
     ]
 
 
@@ -327,7 +265,7 @@ def one_of_the_two(t: Text, m: re.Match[str]) -> list[str]:
     return [
         f'Move(what: Now(This), to: Exile, slot: "{this}")',
         f'If(cond: Exists([In(Exile), Among(Slot("{this}"))]), then: [Move(what: Top(), to: Exile, slot: "{top}"), '
-        f"Rules(rules: [MayPlay(what: {both}, once: true)]{until})])",
+        f"Rules(rules: [MayPlay(what: {both}, most: 1)]{until})])",
     ]
 
 
@@ -364,14 +302,6 @@ def riders_home(t: Text, m: re.Match[str]) -> list[str]:
     ]
 
 
-@first_rule(r"mill a card for each ([a-z]+) counter on ~")
-def one_for_each_counter(t: Text, m: re.Match[str]) -> list[str]:
-    slot = t.new_slot()
-    cards = Cards(f'Slot("{slot}")', True, "Graveyard", "You", "milled")
-    remember(t, pile=cards, taken=(), one=cards)
-    return [f'Mill(who: You, count: Counters("{m[1]}", This), slot: "{slot}")']
-
-
 @first_rule(
     r"put target face-up card they own in exile on the bottom of their library\. If you do, (.+)"
 )
@@ -383,22 +313,7 @@ def out_of_time(t: Text, m: re.Match[str]) -> list[str]:
     forget(t)
     t.subject = None
     # Without a target the ability isn't there any more, and nothing keeps it from being put there.
-    return ["Move(what: Target(0), to: Library, bottom: true)", *t.effects(m[1] + ".")]
-
-
-@first_rule(r"If the creature an opponent controls would die this turn, exile it instead")
-def theirs_is_exiled(t: Text, m: re.Match[str]) -> list[str]:
-    theirs = [
-        i
-        for i, x in enumerate(t.targets)
-        if "Not(ControlledBy(You))" in x or "ControlledBy(Opponents)" in x
-    ]
-    if len(theirs) != 1:
-        raise Refused(m[0])
-    what = f"[Among(Target({theirs[0]}))]"
-    return [
-        f"Rules(rules: [Replace(would: Move(what: {what}, from: Battlefield, to: Graveyard), does: [To(zone: Exile)])])"
-    ]
+    return [tuck("Target(0)", "on the bottom of their library"), *t.effects(m[1] + ".")]
 
 
 # ---- What depends on graveyards, exile and hands ----
@@ -414,19 +329,9 @@ def something_exiled(t: Text, m: re.Match[str]) -> str:
     return f"Exists([In(Exile), Among({s.pile.ref})])"
 
 
-@more("condition", r"there are five or more mana values among cards in your graveyard")
-def five_values(t: Text, m: re.Match[str]) -> str:
-    return "Compare(Different(ManaValue, All([In(Graveyard), OwnedBy(You)])), Ge, N(5))"
-
-
 @line_rule(r"This spell has flash as long as (.+)\.")
 def flash_if(p: Parser, m: re.Match[str]) -> list[str]:
     return [f"AsThoughFlash(of: This, only_if: {Text(p).condition(m[1])})"]
-
-
-@line_rule(r"(?:Spell mastery — )?If (.+), this spell can't be countered\.")
-def safe_if(p: Parser, m: re.Match[str]) -> list[str]:
-    return [f"Cant(what: BeCountered([This]), only_if: {Text(p).condition(m[1])})"]
 
 
 KINDS = r"[A-Z][a-z]+(?:, [A-Z][a-z]+)+, or [A-Z][a-z]+"

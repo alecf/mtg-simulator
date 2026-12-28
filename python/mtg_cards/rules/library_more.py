@@ -10,6 +10,7 @@ from dataclasses import replace
 from ..parse import COUNTERS, NUM, Parser, Refused, Text, line_rule, listing, more, rule
 from ..ron import nodes, read
 from ..several import ACTS
+from ..tucking import tuck
 from .choices_votes import all_who_want
 from .library import (
     KEPT,
@@ -28,7 +29,6 @@ from .library import (
     seen,
     whose,
 )
-from .library_hand import by
 from .library_play import done_to
 
 # ---- Whole graveyards ----
@@ -65,11 +65,6 @@ def not_a_basic_land(t: Text, m: re.Match[str]) -> list[str]:
     return ["In(Graveyard)", *kind_of(t, f"{m[1]} {m[2]}")]
 
 
-@more("filters", r"(.+?cards?) (?:from|in) (?:graveyards|a graveyard|all graveyards)")
-def in_any_graveyard(t: Text, m: re.Match[str]) -> list[str]:
-    return [*plain_kind(t, m[1]), "In(Graveyard)"]
-
-
 @more("filters", r"(.+?cards?|card) (?:from|in) an opponent's graveyard")
 def in_their_graveyard(t: Text, m: re.Match[str]) -> list[str]:
     return [*plain_kind(t, m[1]), "In(Graveyard)", "OwnedBy(Opponents)"]
@@ -79,6 +74,7 @@ def in_their_graveyard(t: Text, m: re.Match[str]) -> list[str]:
 
 
 @rule(rf"(~|(?:up to one )?target [^.]+?)'s owner (shuffles it into their library|puts it {PLACE})")
+@rule(rf"the owner of (target [^.]+?) (shuffles it into their library|puts it {PLACE})")
 def owner_does(t: Text, m: re.Match[str]) -> list[str]:
     ref = "This" if m[1] == "~" else t.target(m[1])
     if t.moved and ref == t.it:
@@ -88,61 +84,13 @@ def owner_does(t: Text, m: re.Match[str]) -> list[str]:
         raise Refused(m[0])
     t.subject = owner
     if m[2].startswith("shuffles"):
-        return [f"Move(what: {ref}, to: Library)", f"Shuffle(who: {owner})"]
+        return [tuck(ref, "into their library"), f"Shuffle(who: {owner})"]
     return put(t, Cards(ref), place(t, m[2].removeprefix("puts it "), owner), owner)
-
-
-@rule(
-    rf"(target player|target opponent) shuffles? (up to {NUM}|any number of|{NUM}) target (.*?cards?) from their graveyard into their library"
-)
-def shuffles_their_targets(t: Text, m: re.Match[str]) -> list[str]:
-    who = t.player(m[1])
-    ref = t.target(f"{m[2]} target {m[3]} from your graveyard")
-    # From the graveyard of that player, and no other.
-    t.targets[-1] = t.targets[-1].replace("OwnedBy(You)", f"OwnedBy({who})")
-    if f"OwnedBy({who})" not in t.targets[-1]:
-        raise Refused(m[0])
-    t.subject = who
-    return [f"Move(what: {ref}, to: Library)", f"Shuffle(who: {who})"]
-
-
-@rule(
-    rf"(?:({WHO}) )?(may )?puts? (an?|{NUM}) cards? (an opponent owns|your opponents own) from exile into (?:that player's|their owners'|its owner's) graveyards?"
-)
-def processes(t: Text, m: re.Match[str]) -> list[str]:
-    who = by_whom(t, m[1], m[0])
-    if who != "You":
-        raise Refused(m[0])
-    slot = t.new_slot()
-    n = t.amount(m[3])
-    count = "" if n == "N(1)" else f"min: {n}, max: {n}, "
-    if n != "N(1)" and m[2]:
-        raise Refused(m[0])  # All of them or none.
-    count = "min: N(0), " if m[2] else count
-    cards = Cards(f'Slot("{slot}")', n != "N(1)", "Graveyard", "Opponents", "moved")
-    remember(t, pile=None, taken=(), one=cards, chosen=bool(m[2]))
-    return [
-        f'Choose(from: [In(Exile), OwnedBy(Opponents)], {count}slot: "{slot}")',
-        f'Move(what: Slot("{slot}"), to: Graveyard)',
-    ]
 
 
 # ---- What somebody may have a player do ----
 
 VERBS = {"mill": "mills", "discard": "discards", "draw": "draws", "lose": "loses", "gain": "gains"}
-
-
-@rule(
-    rf"(you|target opponent|target player|that player|they|an opponent) may have (you|target player|target opponent|that player|each opponent|each player) ({'|'.join(VERBS)}) (.+)"
-)
-def may_have(t: Text, m: re.Match[str]) -> list[str]:
-    if m[1] == "an opponent" or ". " in m[4]:
-        raise Refused(m[0])
-    who = t.player(m[1])
-    verb = m[3] if m[2] == "you" else VERBS[m[3]]
-    found = t.effects(f"{m[2]} {verb} {m[4]}.")
-    remember(t, pile=None, one=None, taken=())
-    return [f"May({by(who)}then: {listing(found)})"]
 
 
 VERB = r"(?:^|(?<= and )|(?<=, then )|(?<=, ))([a-z]+)(?= )"
@@ -233,7 +181,9 @@ def may_show_and(t: Text, m: re.Match[str]) -> list[str]:
     t.subject = None
     found = t.effects(f"{m[1]}.")
     if one := seen(t).one:
-        remember(t, one=one, chosen=True)
+        # What was looked at in any case doesn't show that it was done: only that it was moved does.
+        shows = f"slot: {one.ref[5:-1]}" in str(found)
+        remember(t, one=one, chosen=True, did="" if shows else KEPT)
     return [f"May(then: {listing(found)})"]
 
 
@@ -332,11 +282,6 @@ def triggers_of_a_spell(p: Parser, m: re.Match[str]) -> list[str]:
 # ---- Numbers ----
 
 
-@more("value", r"the greatest number of cards a player (discarded|milled) this way")
-def most_of_all(t: Text, m: re.Match[str]) -> str:
-    raise Refused(m[0])
-
-
 @more("value", r"half (?:their|that player's|your) library, rounded (up|down)")
 def half_library(t: Text, m: re.Match[str]) -> str:
     raise Refused(m[0])
@@ -351,23 +296,6 @@ def mills_half(t: Text, m: re.Match[str]) -> list[str]:
         raise Refused(m[0])
     up = ", up: true" if m[4] == "up" else ""
     return [f"Mill(who: {who}, count: Half(of: CardsIn(Library, {who}){up}))"]
-
-
-# ---- Face down ----
-
-
-@rule(r"(manifest|cloak) the top (?:(\w+) cards|card) of your library")
-def manifests(t: Text, m: re.Match[str]) -> list[str]:
-    # [CR 701.40a, 701.40e] Several are put there one at a time.
-    if m[1] == "cloak":
-        raise Refused(m[0])
-    n = t.amount(m[2]) if m[2] else "N(1)"
-    if n != "N(1)":
-        raise Refused(m[0])
-    slot = t.new_slot()
-    cards = Cards(f'Slot("{slot}")', False, "Battlefield", "You", "manifested")
-    remember(t, pile=cards, taken=(), one=cards)
-    return [f'Move(what: Top(), to: Battlefield, face_down: (manifest: true), slot: "{slot}")']
 
 
 # ---- Commanders ----

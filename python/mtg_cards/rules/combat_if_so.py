@@ -28,7 +28,7 @@ def only_if(t: Text, what: str, cond: str) -> tuple[str, list[str]]:
         raise Refused(f"if {cond!r}")
     if ", then " in what or re.search(r"\bcosts?\b", what):
         raise Refused(f"what depends on it: {what!r}")
-    if re.match(r"(?i)at (?:the (?:beginning|end)|end) of\b", what):
+    if re.search(r"(?i)\bat (?:the (?:beginning|end)|end) of\b", re.sub(r'"[^"]*"', "", what)):
         raise Refused(f"whether it is so now or then: {what!r}")
     if re.search(r"\band\b", what):
         raise Refused(f"what depends on it: {what!r}")
@@ -68,16 +68,6 @@ def named(t: Text, before: int, does: list[str]) -> None:
     one = len(t.targets) == before + 1 and not t.players[-1] and "max" not in t.targets[-1]
     if one and not any(f.startswith(LEAVES) for f in does) and about_these(does) == {ref}:
         t.known_as = {**t.known_as, "it": ref, "that creature": ref}
-
-
-@last_rule(rf"({SAID}) if ([^.\"]+)")
-def if_so(t: Text, m: re.Match[str]) -> list[str]:
-    before = len(t.targets)
-    is_so, does = only_if(t, m[1], m[2])
-    named(t, before, does)
-    if "slot: " in str(does):
-        t.unclear, t.made = True, None  # Perhaps nothing was found or made.
-    return [f"If(cond: {is_so}, then: {listing(does)})"]
 
 
 @last_rule(rf"({SAID}) unless ([^.\"]+)")

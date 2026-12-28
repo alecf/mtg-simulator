@@ -3,8 +3,7 @@
 import re
 
 from ..parse import Refused, Text, listing, more
-
-STATS = {"power": "Power", "toughness": "Toughness", "mana value": "ManaValue"}
+from ..words import STATS
 
 
 @more("value", r"the number of basic land types among (.+)")
@@ -15,7 +14,6 @@ def land_types(t: Text, m: re.Match[str]) -> str:
 
 
 @more("value", r"the number of different (power|mana value)s? among (.+)")
-@more("value", r"the number of different (toughness)(?:es)? among (.+)")
 @more("each", r"different (power|toughness|mana value) among (.+)")
 def different(t: Text, m: re.Match[str]) -> str:
     return f"Different({STATS[m[1]]}, {those(t, m[2])})"

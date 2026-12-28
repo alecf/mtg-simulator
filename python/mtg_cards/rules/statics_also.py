@@ -22,7 +22,7 @@ from mtg_cards.parse import (
 
 from .statics import clause, one, top_level, when_so
 from .statics_combat import creatures
-from .statics_spells import CAST_WORDS, NTH, WHO, Spells, player
+from .statics_spells import CAST_WORDS, NTH, WHO, Spells, have_as_cast, player
 from .statics_types import EACH, chosen_slot
 from .statics_values import chosen_player
 
@@ -38,15 +38,9 @@ LANDS = {
 }
 
 
-@keyword_rule(r"(?i)(nonbasic|legendary|snow|artifact) landwalk")
 def landwalk(p: Parser, m: re.Match[str]) -> list[str]:
     """[CR 702.14a]"""
     return [f"Landwalk([{LANDS[m[1].lower()]}])"]
-
-
-@keyword_rule(r"(?i)snow (plains|island|swamp|mountain|forest)walk")
-def snow_walk(p: Parser, m: re.Match[str]) -> list[str]:
-    return [f'Landwalk([Supertype(Snow), Subtype("{m[1].title()}")])']
 
 
 @keyword_rule(r"landwalk of the chosen type")
@@ -200,9 +194,6 @@ def by_turns(p: Parser, m: re.Match[str]) -> list[str]:
     ]
 
 
-@clause(
-    r"((?:enchanted|equipped) creature) has protection from the chosen color\. This effect doesn't remove (~|.+)"
-)
 def spared(p: Parser, m: re.Match[str]) -> list[str]:
     slot = chosen_slot(Text(p), "color")
     spares = {
@@ -269,7 +260,6 @@ def cant_do_much(p: Parser, m: re.Match[str]) -> list[str]:
     return out
 
 
-@clause(r"(.+?) attacks? or blocks? each combat if able")
 def fights(p: Parser, m: re.Match[str]) -> list[str]:
     what = listing(creatures(p, m[1]))
     return [f"Must(what: Attack(what: {what}))", f"Must(what: Block(what: {what}))"]
@@ -284,12 +274,6 @@ def attack_them(p: Parser, m: re.Match[str]) -> list[str]:
 def and_lures(p: Parser, m: re.Match[str]) -> list[str]:
     first = one(p, f"{m[1][:1].upper()}{m[1][1:]} {m[2]}")
     return [*first, "Must(what: Block(whom: [Among(Host(This))]))"]
-
-
-@clause(r"~ can't attack a player it has already attacked this turn")
-def not_again(p: Parser, m: re.Match[str]) -> list[str]:
-    before = "Happened(when: Attacks(what: [This]), to: Other)"
-    return [f"Cant(what: Attack(what: [This], whom: All([Player, {before}])))"]
 
 
 @clause(
@@ -323,12 +307,12 @@ def all_but_these(p: Parser, m: re.Match[str]) -> list[str]:
 # ---- Spells ----
 
 
-def words_for_casting(p: Parser, text: str) -> str:
+def words_for_casting(p: Parser, text: str) -> list[str]:
     have = abilities_in(Text(p), text)
     pattern = rf"(?:Keyword\(|Named\(word: )(?:{'|'.join(CAST_WORDS)})\b"
     if not all(re.match(pattern, h) for h in have):
         raise Refused(text)
-    return listing(have)
+    return have
 
 
 @clause(
@@ -340,12 +324,15 @@ def nth_spell_has(p: Parser, m: re.Match[str]) -> list[str]:
     if spells.by is not None:
         raise Refused(m[0])
     spells.by = "You"
+    have = words_for_casting(p, m[5])
+    found = have_as_cast(spells, have, NTH[m[1]])
+    if found.startswith("Static("):
+        return [found] if m[4] == "each turn" else when_so([found], "TurnOf(You)")
     # The one that is being cast doesn't count yet. [CR 601.2i]
     cond = f"Compare(HowOften(when: {spells.cast('You')}), Eq, N({NTH[m[1]]}))"
     if m[4] != "each turn":
         cond = f"AllOf([TurnOf(You), {cond}])"
-    have = words_for_casting(p, m[5])
-    return when_so([f"AsCast(of: {spells.affected()}, gain: [Gain({have})])"], cond)
+    return when_so([found], cond)
 
 
 @clause(
@@ -390,15 +377,6 @@ def free_or_else(p: Parser, m: re.Match[str]) -> list[str]:
     return [
         f"AsCast(of: {spells.affected()}, gain: [Gain([AlternativeCost(cost: {listing(cost)})])])"
     ]
-
-
-@clause(r"you (?:can|may) spend mana of any type to cast (.*?spells(?: .+)?)")
-def any_type(p: Parser, m: re.Match[str]) -> list[str]:
-    spells = Spells(p, m[1])
-    if spells.by is not None:
-        raise Refused(m[0])
-    spells.by = "You"
-    return [f"AnyMana(of: {spells.affected()})"]
 
 
 @clause(r"(.*?spells(?: .+?)?) cost an additional (\d+) life to cast")

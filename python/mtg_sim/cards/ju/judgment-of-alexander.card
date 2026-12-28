@@ -1,0 +1,36 @@
+// Judgment of Alexander | 2d210535
+(name: "Judgment of Alexander", mana_cost: "{2}{W}", types: [Instant], abilities: [Spell(effects: [Rules(rules: [Replace(would: Damage(by: [ControlledBy(Opponents)], to: [Among(You)]), does: [Prevent(None), Also([If(cond: Is(Triggering, [Type(Creature)]), then: [Reflexive(body: (effects: [Damage(source: All([Commander, Type(Creature), ControlledBy(You)]), to: Triggering, amount: Power(Slot("source")))]))])])])])])])
+
+- my commander strikes back
+me hand: Judgment of Alexander
+me: Hill Giant (commander); Grizzly Bears
+opp: Serra Angel; Craw Wurm
+opp hand: Shock
+start: opp main
+cast Judgment of Alexander
+opp cast Shock -> me
+opp attack Serra Angel; Craw Wurm
+= me life 20
+= opp life 20
+= Serra Angel damage 3
+= Craw Wurm damage 3
+
+- only this turn, and only to me
+me hand: Judgment of Alexander
+me: Hill Giant (commander); Jace Beleren (loyalty 5)
+opp: Grizzly Bears
+start: opp main
+cast Judgment of Alexander
+opp attack Grizzly Bears at Jace Beleren
+= Jace Beleren loyalty 3
+to opp main
+opp attack Grizzly Bears
+= me life 18
+= Grizzly Bears damage 0
+
+- my own sources
+me hand: Judgment of Alexander; Shock
+me: Hill Giant (commander)
+cast Judgment of Alexander
+cast Shock -> me
+= me life 18

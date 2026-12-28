@@ -1,0 +1,29 @@
+// Quarum Trench Gnomes | 99d7e645
+(name: "Quarum Trench Gnomes", mana_cost: "{3}{R}", types: [Creature], subtypes: ["Gnome"], power: 1, toughness: 1, abilities: [Activated(cost: [Tap], body: (targets: [(what: [Subtype("Plains")])], effects: [Rules(rules: [Replace(would: Mana(from: [Among(Target(0))]), does: [ManaOf(of: These([Colorless]), rather_than: [White])])], until: Forever)]))])
+
+- no white mana
+me: Quarum Trench Gnomes
+me lands: Plains
+me hand: Swords to Plowshares
+= me can cast Swords to Plowshares
+activate Quarum Trench Gnomes -> Plains
+= me cant cast Swords to Plowshares
+
+- it is colorless
+me: Quarum Trench Gnomes
+me lands: Plains
+me hand: Sol Ring
+activate Quarum Trench Gnomes -> Plains
+cast Sol Ring
+= me board has Sol Ring
+
+- its other mana, and later
+me: Quarum Trench Gnomes; Tundra
+me lands: none
+me hand: Opt; Swords to Plowshares
+activate Quarum Trench Gnomes -> Tundra
+to opp main
+to my main
+= me cant cast Swords to Plowshares
+cast Opt
+= me graveyard Opt

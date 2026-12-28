@@ -19,11 +19,11 @@ from mtg_cards.parse import (
     quoted,
 )
 
+from ..words import WORN
 from .statics import clause, one, when_so
 from .statics_spells import Spells
 
 HOST = "[Among(Host(This))]"
-WORN = r"(?:enchanted|equipped) (?:creature|permanent|land|artifact)"
 
 
 def big(s: str) -> str:
@@ -58,16 +58,6 @@ def from_snow(p: Parser, m: re.Match[str]) -> list[str]:
 # ---- Conditions ----
 
 
-@more(
-    "condition",
-    r"(you control|an opponent controls) (an?|another) ([^,]+?) or (an?|another) ([^,]+)",
-)
-def one_or_the_other(t: Text, m: re.Match[str]) -> str:
-    """Each with its own article, so they are two descriptions."""
-    either = [t.condition(f"{m[1]} {m[2]} {m[3]}"), t.condition(f"{m[1]} {m[4]} {m[5]}")]
-    return f"AnyOf({listing(either)})"
-
-
 @more("condition", r"the top card of your (library|graveyard) is (an? )?([^,]+)")
 def on_top(t: Text, m: re.Match[str]) -> str:
     top = "Top()" if m[1] == "library" else "TopOf(Graveyard, You)"
@@ -81,21 +71,9 @@ def on_top(t: Text, m: re.Match[str]) -> str:
     return f"Is({top}, [{kind}])"
 
 
-@more("condition", rf"there are ({NUM}) or more cards in a single graveyard")
-def one_full_grave(t: Text, m: re.Match[str]) -> str:
-    return f"Exists([Player, HasCards(Graveyard, Ge, N({NUMBERS[m[1]]}))])"
-
-
 @more("condition", r"there are no cards in your (library|graveyard|hand)")
 def none_left(t: Text, m: re.Match[str]) -> str:
     return f"Compare(CardsIn({m[1].title()}, You), Eq, N(0))"
-
-
-@more("condition", r"(you|an opponent) owns? an? (.*?)card in exile((?: that has .+)?)")
-def owned_in_exile(t: Text, m: re.Match[str]) -> str:
-    whose = "You" if m[1] == "you" else "Opponents"
-    what = t.filters(f"{m[2]}card{m[3]}", "card")
-    return f"Exists({listing([*what, 'In(Exile)', f'OwnedBy({whose})'])})"
 
 
 ATTACHED = {
@@ -103,25 +81,6 @@ ATTACHED = {
     "Auras": 'Subtype("Aura")',
     "Aura": 'Subtype("Aura")',
 }
-
-
-@more("condition", rf"({NUM}) or more (Equipment|Auras) are attached to (it|~|{WORN})")
-def wears(t: Text, m: re.Match[str]) -> str:
-    if m[3] == "it" and t.it != "This":
-        raise Refused(m[0])
-    to = "Among(Host(This))" if m[3] not in ("it", "~") else "This"
-    what = f"[{ATTACHED[m[2]]}, AttachedTo([{to}])]"
-    return f"Compare(Count(All({what})), Ge, N({NUMBERS[m[1]]}))"
-
-
-@more("condition", rf"another (Aura|Equipment) is attached to ({WORN})")
-def wears_another(t: Text, m: re.Match[str]) -> str:
-    return f"Exists([{ATTACHED[m[1]]}, Other, AttachedTo([Among(Host(This))])])"
-
-
-@more("condition", r"defending player has an? (\w+) counter")
-def defender_counter(t: Text, m: re.Match[str]) -> str:
-    return f'Is(Defender, [CounterCount("{m[1]}", Ge, N(1))])'
 
 
 # ---- Amounts from two descriptions ----
@@ -140,18 +99,6 @@ def for_each_of_both(p: Parser, m: re.Match[str]) -> list[str]:
         *one(p, f"{big(m[1])} {m[2]} for each {m[3]}"),
         *one(p, f"{big(m[1])} {much} for each {m[4]}"),
     ]
-
-
-@clause(r"~ enters with (an?|two) (\S+) counters? on it for each ([^.,]+?) and each ([^.,]+)")
-def counters_for_both(p: Parser, m: re.Match[str]) -> list[str]:
-    s = f"~ enters with {m[1]} {m[2]} counter{'' if m[1] != 'two' else 's'} on it for each "
-    return [*one(p, s + m[3]), *one(p, s + m[4])]
-
-
-@clause(r"this spell costs (\{\d+\}) less to cast for each ([^.,]+?) and each ([^.,]+)")
-def less_for_both(p: Parser, m: re.Match[str]) -> list[str]:
-    s = f"This spell costs {m[1]} less to cast for each "
-    return [*one(p, s + m[2]), *one(p, s + m[3])]
 
 
 @clause(
@@ -179,21 +126,7 @@ def two_amounts(p: Parser, m: re.Match[str]) -> list[str]:
     return [f"Static(what: {what}, does: [Boost(power: {x}, toughness: {y})])"]
 
 
-@more("value", r"half (the number of .+), rounded (up|down)")
-def half_of(t: Text, m: re.Match[str]) -> str:
-    return f"Half(of: {t.value(m[1])}, up: {'true' if m[2] == 'up' else 'false'})"
-
-
 # ---- Attached ----
-
-
-@clause(r'as long as enchanted permanent is an Equipment, it has "([^"]+)"')
-def on_equipment(p: Parser, m: re.Match[str]) -> list[str]:
-    """What it says of the equipped creature is about the one that this Equipment is attached to."""
-    have = listing(quoted(Text(p), m[1], own=True))
-    return [
-        f'Static(what: {HOST}, only_if: Is(Host(This), [Subtype("Equipment")]), does: [Gain({have})])'
-    ]
 
 
 @clause(
@@ -264,7 +197,6 @@ def attack_price(p: Parser, m: re.Match[str]) -> list[str]:
     return [f"AttackCost(what: [This], cost: {listing(p.words_cost(big(m[2])))})"]
 
 
-@clause(r"~ can't block or be blocked by (creatures [^.]+)")
 def apart(p: Parser, m: re.Match[str]) -> list[str]:
     them = listing(Text(p).filters(m[1]))
     return [
@@ -276,14 +208,6 @@ def apart(p: Parser, m: re.Match[str]) -> list[str]:
 @clause(r"all damage is dealt as though its source had (wither|infect)")
 def all_withers(p: Parser, m: re.Match[str]) -> list[str]:
     return [f"DamageAsThough(by: [], has: {m[1].title()})"]
-
-
-@clause(r"double all damage that sources you control of the chosen type would deal")
-def chosen_doubles(p: Parser, m: re.Match[str]) -> list[str]:
-    from .statics_types import chosen_slot
-
-    by = f'ControlledBy(You), Chosen("{chosen_slot(Text(p), "type")}")'
-    return [f"Replace(would: Damage(by: [{by}]), does: [Amount(Times(2, TriggeringAmount))])"]
 
 
 # ---- What can't be done ----
@@ -307,11 +231,6 @@ def copies_stay(p: Parser, m: re.Match[str]) -> list[str]:
     return ["Static(what: [This, Token], does: [Supertypes(lose: [Legendary])])"]
 
 
-@clause(r"cards in graveyards lose all abilities")
-def silent_graves(p: Parser, m: re.Match[str]) -> list[str]:
-    return ["Static(what: [In(Graveyard)], does: [LoseAbilities])"]
-
-
 @clause(
     r"((?:.*?)spells (?:your opponents|opponents|players) cast) cost (\{\d+\}) more to cast and abilities (your opponents|opponents|players) activate cost (\{\d+\}) more to activate unless they're mana abilities"
 )
@@ -325,11 +244,6 @@ def tax_all(p: Parser, m: re.Match[str]) -> list[str]:
 
 
 # ---- Casting ----
-
-
-@clause(r"this spell has flash(?: as long as| if) ([^.]+)")
-def sometimes_flash(p: Parser, m: re.Match[str]) -> list[str]:
-    return [f"AsThoughFlash(of: This, only_if: {Text(p).condition(m[1])})"]
 
 
 @clause(
@@ -402,18 +316,6 @@ def some_marked(t: Text, m: re.Match[str]) -> str:
 
 def marked(kind: str) -> str:
     return f'HasCounter("{kind}")'
-
-
-@more("condition", rf"there (?:is|are) exactly ({NUM}) (\S+) counters? on ~")
-def exactly_so_many(t: Text, m: re.Match[str]) -> str:
-    return f'Compare(Counters("{m[2]}", This), Eq, N({NUMBERS[m[1]]}))'
-
-
-@more("condition", rf"({NUM}) or more creatures are blocking (it|~)")
-def ganged_up(t: Text, m: re.Match[str]) -> str:
-    if m[2] == "it" and t.it != "This":
-        raise Refused(m[0])
-    return f"Compare(Count(All([Type(Creature), BlockingWhat(This)])), Ge, N({NUMBERS[m[1]]}))"
 
 
 @more("condition", r"(?:there's )?(an?|another) ([^,]+?)(?: is)? on the battlefield")
@@ -584,16 +486,6 @@ def much_unspent(t: Text, m: re.Match[str]) -> str:
     return f"Compare({unspent(None)}, Ge, N({NUMBERS[m[1]]}))"
 
 
-@more("condition", rf"there are ({NUM}) or more cards in exile")
-def many_exiled(t: Text, m: re.Match[str]) -> str:
-    return f"Compare(CardsIn(Exile, Players), Ge, N({NUMBERS[m[1]]}))"
-
-
-@more("value", r"the greatest mana value among cards in exile")
-def dearest_exiled(t: Text, m: re.Match[str]) -> str:
-    return "Highest(ManaValue, All([In(Exile)]))"
-
-
 # ---- More descriptions ----
 
 
@@ -621,14 +513,6 @@ def by_color(p: Parser, m: re.Match[str]) -> list[str]:
 
 
 # ---- What can't be attacked, and who can't ----
-
-
-@clause(r"~ can't attack its owner( or planeswalkers its owner controls)?")
-def loyal(p: Parser, m: re.Match[str]) -> list[str]:
-    whom = "Owner(This)"
-    if m[1]:
-        whom = f"Each([{whom}, All([Type(Planeswalker), ControlledBy({whom})])])"
-    return [f"Cant(what: Attack(what: [This], whom: {whom}))"]
 
 
 @clause(
@@ -681,8 +565,3 @@ def flash_anywhere(p: Parser, m: re.Match[str]) -> list[str]:
         f"Static(what: {listing([f'In({z})', *what, 'OwnedBy(You)'])}, does: [Gain([Keyword(Flash)])])"
         for z in ("Stack", *ELSEWHERE)
     ]
-
-
-@clause(r"you may plot nonland cards from the top of your library")
-def plot_top(p: Parser, m: re.Match[str]) -> list[str]:
-    return ["SpecialFrom(word: Plot, zone: Library, what: [Not(Type(Land))])"]

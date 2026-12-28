@@ -3,10 +3,11 @@
 
 use crate::{
     announce::Announce,
+    bounds::Capped,
     card::{Body, Cmp, Filter, Fresh, Modes, Stat, Together},
     eval::Scope,
     state::Game,
-    types::{Entity, ObjId, PlayerId, Subtype, SubtypeKind},
+    types::{Color, Entity, ObjId, PlayerId, Subtype, SubtypeKind},
 };
 use std::{collections::BTreeSet, sync::Arc};
 
@@ -92,12 +93,19 @@ impl Game {
 
     // ---- Several things together ----
 
+    /// How many symbols of this kind are in its mana cost. [CR 107.4]
+    pub(crate) fn symbols(&self, o: ObjId, kind: Color) -> i32 {
+        let kinds = crate::types::EnumSet::of(&[kind]);
+        self.chars(o).mana_cost.as_ref().map_or(0, |c| c.symbols_of(kinds) as i32)
+    }
     fn stat_of(&self, stat: Stat, e: Entity) -> Option<i32> {
         match (stat, e) {
             (Stat::Life, Entity::Player(p)) => Some(self.player(p).life),
+            (Stat::Speed, Entity::Player(p)) => Some(self.player(p).speed.unwrap_or(0) as i32),
             (Stat::Power, Entity::Object(o)) => self.chars(o).power,
             (Stat::Toughness, Entity::Object(o)) => self.chars(o).toughness,
             (Stat::ManaValue, Entity::Object(o)) => Some(self.mana_value(o)),
+            (Stat::Symbols(kind), Entity::Object(o)) => Some(self.symbols(o, kind)),
             _ => None,
         }
     }
@@ -145,7 +153,7 @@ impl Game {
                 each.len() == all.len() && (all.is_empty() || differ(each, 1))
             }
             Together::Total(stat, cmp, n) => {
-                let total: i32 = all.iter().filter_map(|e| self.stat_of(*stat, *e)).sum();
+                let total: i32 = all.iter().filter_map(|e| self.stat_of(*stat, *e)).capped_sum();
                 debug_assert!(matches!(cmp, Cmp::Le | Cmp::Lt), "more can't make it right again");
                 cmp.holds(total, self.value(n, s, None))
             }

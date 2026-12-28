@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import re
 
-from ..parse import AFTER, NUM, PLAYER, Refused, Text, listing, more, rule
+from ..parse import AFTER, NUM, PLAYER, Refused, Text, listing, rule
 
 #: Players that are meant one by one.
 GROUPS = {
@@ -141,15 +141,6 @@ def they_do(t: Text, clause: str, found: list[str]) -> None:
 AFTER.append(they_do)
 
 
-@rule(r"[Tt]wo target players exchange life totals")
-def exchange_life(t: Text, m: re.Match[str]) -> list[str]:
-    if t.targets:
-        raise Refused(m[0])
-    t.targets.append("(what: [Player], min: N(2), max: N(2))")
-    t.players.append(True)
-    return ["ExchangeLife(Target(0))"]
-
-
 # ---- Sacrifices ----
 
 
@@ -163,31 +154,7 @@ def sacrifice_for_each(t: Text, m: re.Match[str]) -> list[str]:
     return [f"{found[0][:-1]}, count: {t.each(m[3])})"]
 
 
-@rule(
-    rf"((?:{PLAYER}) sacrifices? (?:an?|{NUM}) [^.]+?) of their choice ((?:with|that's|that) [^.\"]+)"
-)
-def choice_within(t: Text, m: re.Match[str]) -> list[str]:
-    """ "A creature of their choice with flying"."""
-    if " for each " in m[2] or "sacrifice" in m[2]:
-        raise Refused(m[0])
-    return t.clause(f"{m[1]} {m[2]} of their choice")
-
-
 @rule(r"each player sacrifices all (\w+) they control that are one or more colors")
 def colored_ones(t: Text, m: re.Match[str]) -> list[str]:
     what = listing([*t.filters(m[1]), "Not(Colorless)"])
     return [f"Sacrifice(who: Players, what: {what}, count: N(1000))"]
-
-
-# ---- What they lost ----
-
-
-@more(
-    "value",
-    r"the (?:amount of )?life (you|they|that player|that opponent)(?:'ve| have)? lost this turn",
-)
-def life_lost(t: Text, m: re.Match[str]) -> str:
-    if m[1] != "you" and t.subject in ("Players", "Opponents"):
-        raise Refused(m[0])  # That of each of them.
-    who = "You" if m[1] == "you" else t.player("they" if m[1] == "they" else "that player")
-    return f"LifeLost({who})"

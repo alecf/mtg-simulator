@@ -7,10 +7,10 @@ from __future__ import annotations
 import re
 
 from ..parse import COUNTERS, NUM, Refused, Text, number, rule
+from ..tucking import IN_LIBRARY
+from .library import Cards, place, put
 
 __all__: list[str] = []
-
-NTH = {"second": 2, "third": 3, "fourth": 4, "fifth": 5, "sixth": 6, "seventh": 7}
 
 
 def there(t: Text) -> str:
@@ -22,11 +22,6 @@ def there(t: Text) -> str:
 @rule(r"(?:return|put) ~ from your graveyard (?:in)?to your hand")
 def to_hand(t: Text, m: re.Match[str]) -> list[str]:
     return [f"Move(what: {there(t)}, to: Hand)"]
-
-
-@rule(r"exile ~ from your graveyard")
-def to_exile(t: Text, m: re.Match[str]) -> list[str]:
-    return [f"Move(what: {there(t)}, to: Exile)"]
 
 
 @rule(
@@ -42,11 +37,6 @@ def to_battlefield(t: Text, m: re.Match[str]) -> list[str]:
     return [f"Move(what: {there(t)}, to: Battlefield{how})"]
 
 
-@rule(
-    r"put ~ from your graveyard (?:on (top|the bottom) of your library|into your library (second|third|fourth|fifth|sixth|seventh) from the top)"
-)
+@rule(rf"put ~ from your graveyard ({IN_LIBRARY})")
 def to_library(t: Text, m: re.Match[str]) -> list[str]:
-    where = ", bottom: true" if m[1] == "the bottom" else ""
-    if m[2]:
-        where = f", nth: {NTH[m[2]]}"
-    return [f"Move(what: {there(t)}, to: Library{where})"]
+    return put(t, Cards(there(t)), place(t, m[1], "You"))

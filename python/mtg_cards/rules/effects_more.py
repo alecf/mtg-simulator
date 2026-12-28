@@ -4,19 +4,7 @@ from __future__ import annotations
 
 import re
 
-from ..parse import (
-    AFTER,
-    COUNTERS,
-    NUM,
-    Parser,
-    Refused,
-    Text,
-    exceptions,
-    listing,
-    more,
-    refers,
-    rule,
-)
+from ..parse import AFTER, COUNTERS, NUM, Parser, Refused, Text, listing, more, refers, rule
 
 # ---- "Have" ----
 
@@ -180,28 +168,7 @@ def of_your_choice(t: Text, m: re.Match[str]) -> list[str]:
     return [first, *t.clause(f"{m[1]} of the chosen type {m[2]}")]
 
 
-# ---- Copies ----
-
-
-@rule(r"each other ([^.]+?) becomes a copy of (that \w+|it|target [^.]+?)( until end of turn)?(?:, except ([^.\"]+))?")  # fmt: skip
-def all_become(t: Text, m: re.Match[str]) -> list[str]:
-    """ "Each other creature you control becomes a copy of that creature until end of turn"."""
-    of = t.thing(m[2])
-    if not re.fullmatch(r"Target\(\d+\)", of) or "max" in str(t.targets):
-        raise Refused(m[0])
-    what = listing([*Text(t.cards).filters(m[1]), f"Not(Among({of}))"])
-    but = f", except: {exceptions(t, m[4])}" if m[4] else ""
-    until = "EndOfTurn" if m[3] else "Forever"
-    return [f"BecomeCopy(what: All({what}), of: {of}{but}, until: {until})"]
-
-
 # ---- Attached ----
-
-
-@rule(r"manifest dread, then attach ~ to that creature")
-def manifest_and_attach(t: Text, m: re.Match[str]) -> list[str]:
-    slot = t.new_slot()
-    return [f'Act(act: ManifestDread, slot: "{slot}")', f'Attach(what: This, to: Slot("{slot}"))']
 
 
 @rule(r"(?:you may )?attach (.*\btarget .*?) to (~|it|that creature|enchanted creature|target .+)")
@@ -214,13 +181,6 @@ def attach_target(t: Text, m: re.Match[str]) -> list[str]:
     to = to or t.thing(m[2])
     found = f"Attach(what: {what}, to: {to})"
     return [f"May(then: [{found}])" if m[0].startswith("you") else found]
-
-
-@rule(r"you may attach that (Equipment|Aura) to (target .+)")
-def attach_that(t: Text, m: re.Match[str]) -> list[str]:
-    if t.it != "Triggering" or f'Subtype("{m[1]}")' not in t.when:
-        raise Refused(m[0])
-    return [f"May(then: [Attach(what: Triggering, to: {t.thing(m[2])})])"]
 
 
 @rule(r"~ loses this ability and becomes an Aura enchantment with enchant creature\. Attach it to target creature\. You may pay ((?:\{[^}]+\})+) to end this effect")  # fmt: skip
@@ -373,18 +333,6 @@ def not_its_owner(t: Text, m: re.Match[str]) -> list[str]:
     return [f"Lasting(what: This, does: [Control({who})], until: Forever)"]
 
 
-@rule(rf"(tap|untap|put (?:an?|{NUM}) (?:{COUNTERS}) counters? on each of) up to X (target [^.]+?), where X is ([^.]+)")  # fmt: skip
-def up_to_so_many(t: Text, m: re.Match[str]) -> list[str]:
-    if re.search(r"\b(?:it|its|this way|that)\b", m[3]):
-        raise Refused(m[0])
-    n = t.value(m[3])
-    found = t.clause(f"{m[1]} up to two {m[2]}")
-    if len(t.targets) != 1 or t.targets[0].count(", max: N(2)") != 1:
-        raise Refused(m[0])
-    t.targets[0] = t.targets[0].replace(", max: N(2)", f", max: {n}")
-    return found
-
-
 @more(
     "static", r'As long as enchanted permanent is an Equipment, it has "(Equipped creature [^"]+)"'
 )
@@ -396,18 +344,6 @@ def for_equipment(p: Parser, m: re.Match[str]) -> list[str]:
         f'Static(what: [Among({host})], only_if: Is({host}, [Subtype("Equipment")]), '
         f"does: [Gain({listing(has)})])"
     ]
-
-
-@more("static", r"As long as you control exactly one creature, that creature (gets? .+)\.")
-def the_only_one(p: Parser, m: re.Match[str]) -> list[str]:
-    yours = "[Type(Creature), ControlledBy(You)]"
-    found = p.static(
-        f"Creatures you control {m[1].replace('gets ', 'get ').replace(' has ', ' have ')}."
-    )
-    if len(found) != 1 or not found[0].startswith(f"Static(what: {yours}, does: "):
-        raise Refused(m[0])
-    only = f"what: {yours}, only_if: Compare(Count(All({yours})), Eq, N(1)), "
-    return [found[0].replace(f"what: {yours}, ", only, 1)]
 
 
 # ---- Distributed ----

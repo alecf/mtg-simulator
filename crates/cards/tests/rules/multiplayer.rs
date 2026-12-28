@@ -207,6 +207,41 @@ fn leaving_the_battlefield() {
     assert_eq!(s.life(A), 22);
 }
 
+// What was exiled until their permanent left is back before anybody has priority, but not what they
+// own themselves. [CR 610.3, 610.3c, 800.4a]
+#[test]
+fn exiled_until_their_priest_leaves() {
+    // By an effect, as a state-based action, and at any time.
+    for how in ["effect", "damage", "concession"] {
+        let s = scene(3).define(
+            r#"[(name: "Scorch", mana_cost: "{0}", types: [Instant], abilities: [
+          Spell(targets: [(what: [Player])], effects: [Damage(to: Target(0), amount: N(2))])])]"#,
+        );
+        let s = s.battlefield(C, "Memnite").hand(B, "Banisher Priest").battlefield(B, "3 Plains");
+        let mut s = s.hand(A, "Doom; Scorch").life(B, 2).start(B, PrecombatMain);
+        s.cast(B, "Banisher Priest").resolve();
+        if s.decision().reason == Reason::Targets {
+            s.target(&["Memnite"]);
+        }
+        s.resolve();
+        assert_eq!(s.names(C, Zone::Exile), ["Memnite"]);
+        s.priority(A);
+        match how {
+            "effect" => doom(&mut s, "B"),
+            "damage" => {
+                s.cast_at(A, "Scorch", "B").resolve();
+            }
+            _ => {
+                s.game.concede(B);
+                s.game.run();
+            }
+        }
+        assert_eq!(s.decision().reason, Reason::Priority, "{how}");
+        assert_eq!((controller(&s, "Memnite"), there(&s, "Banisher Priest")), (C, false));
+        assert!(s.names(C, Zone::Exile).is_empty());
+    }
+}
+
 // Blood Tyrant. [CR 603.9, 603.10f]
 #[test]
 fn blood_tyrant() {
@@ -567,6 +602,62 @@ fn goaded_among_several() {
     let giant = s.permanent("Hill Giant");
     s.refuses(Answer::Attack(vec![])).refuses(Answer::Attack(vec![(giant, A.into())]));
     s.attack_at(&[("Hill Giant", "C")]);
+}
+
+// Also once who goaded it has left, until their next turn would have begun.
+// [CR 701.15b, 800.4m]
+#[test]
+fn goaded_by_somebody_who_has_left() {
+    let s = scene(3).define(
+        r#"[(name: "Goad", mana_cost: "{0}", types: [Instant], abilities: [
+      Spell(targets: [(what: [Type(Creature)])], effects: [
+        Lasting(what: Target(0), does: [Goaded], until: NextTurn(You))])])]"#,
+    );
+    let mut s = s.battlefield(B, "Hill Giant").hand(A, "Goad").start(A, PrecombatMain);
+    s.cast_at(A, "Goad", "Hill Giant").resolve();
+    s.game.concede(A);
+    s.game.run();
+    s.to_turn(B, DeclareAttackers);
+    s.refuses(Answer::Attack(vec![])).attack_at(&[("Hill Giant", "C")]);
+    s.to_turn(B, DeclareAttackers).answer(Answer::Attack(vec![]));
+    assert_eq!(s.life(C), 17);
+}
+
+// What such effects say about "you" and "opponents" still means the same players.
+// [CR 800.4i, 800.4m]
+#[test]
+fn rules_for_a_time_of_somebody_who_has_left() {
+    let s = scene(4).define(
+        r#"[
+      (name: "Challenge", mana_cost: "{0}", types: [Sorcery], abilities: [Spell(effects: [
+        Rules(rules: [Must(what: Attack(what: [Type(Creature), ControlledBy(Opponents)]))],
+          until: NextTurn(You))])]),
+      (name: "Hush", mana_cost: "{0}", types: [Sorcery], abilities: [Spell(effects: [
+        Rules(rules: [Cant(what: Use(Spells(cast_by: Opponents)))], until: NextTurn(You))])]),
+      (name: "Goad All", mana_cost: "{0}", types: [Sorcery], abilities: [Spell(effects: [
+        Lasting(what: All([Type(Creature), ControlledBy(Opponents)]), does: [Goaded],
+          until: NextTurn(You))])]),
+      (name: "Trifle", mana_cost: "{0}", types: [Sorcery])]"#,
+    );
+    for card in ["Challenge", "Hush", "Goad All"] {
+        let s = s.clone().battlefield(B, "Memnite").battlefield(D, "Hill Giant");
+        let mut s = s.hand(A, card).hand(D, "Trifle").start(A, PrecombatMain);
+        s.cast(A, card).resolve();
+        s.game.concede(A);
+        s.game.run();
+        if card == "Hush" {
+            s.to_turn(D, PrecombatMain);
+            assert!(!s.offers("Trifle"));
+            s.to_turn(B, PrecombatMain).to_turn(D, PrecombatMain);
+            assert!(s.offers("Trifle"));
+            continue;
+        }
+        s.to_turn(B, DeclareAttackers).refuses(Answer::Attack(vec![]));
+        s.attack_at(&[("Memnite", "C")]);
+        s.to_turn(D, DeclareAttackers).refuses(Answer::Attack(vec![]));
+        s.attack_at(&[("Hill Giant", "B")]);
+        s.to_turn(B, DeclareAttackers).answer(Answer::Attack(vec![]));
+    }
 }
 
 // Myriad: tokens for the other opponents. [CR 702.116a, 508.4]

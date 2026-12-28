@@ -1,0 +1,17 @@
+// Clay Golem | 72a63d4a
+(name: "Clay Golem", mana_cost: "{4}", types: [Artifact, Creature], subtypes: ["Golem"], power: 4, toughness: 4, abilities: [Activated(cost: [Mana("{6}"), Do(does: [RollDice(sides: 8, slot: "roll")])], body: (effects: [Act(act: Monstrosity, count: Stored("roll"))])), Triggered(when: Does(act: Monstrosity, what: [This]), body: (targets: [(what: [])], effects: [Destroy(Target(0))]))])
+
+- monstrous once, and then it destroys something
+me: Clay Golem
+opp: Rod of Ruin
+activate Clay Golem -> Rod of Ruin
+= opp graveyard Rod of Ruin
+= me untapped 14
+activate Clay Golem
+= me untapped 8
+
+- a die is rolled
+me: Clay Golem; Brazen Dwarf
+opp: Rod of Ruin
+activate Clay Golem -> Rod of Ruin
+= opp life 19

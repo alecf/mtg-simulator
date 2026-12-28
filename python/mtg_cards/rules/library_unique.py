@@ -5,11 +5,11 @@ from __future__ import annotations
 import re
 
 from ..parse import Refused, Text, listing, more, rule
+from ..tucking import shuffled_in, tuck
 from .choices_lone import Table, any_of, as_said, when
 from .choices_single import look, pick
-from .library import first_rule, known
+from .library import first_rule, forget, known
 from .library_casting import ANY_MANA, any_mana
-from .library_left import forget
 from .library_more import EXILED
 
 CREATURE, LAND = "Type(Creature)", "Type(Land)"
@@ -22,7 +22,7 @@ DIES = "Moves(what: ["
 ANY = "min: N(0), max: N(1000)"
 NOTHING = "Note(what: Each([]), slot: {})"
 #: The rest of what was turned over, at the bottom.
-UNDER = "Move(what: Those({}, [In(Library)]), to: Library, bottom: true, random: true)"
+UNDER = tuck("Those({}, [In(Library)])", "on the bottom of your library in a random order")
 
 
 def is_(ref: str, *what: str) -> str:
@@ -47,7 +47,7 @@ UNIQUE: Table = {
         [],
         [
             f'Choose(from: [{MINE}], {ANY}, slot: "it")',
-            f"Move(what: {IT}, to: Library)",
+            tuck(IT, "into your library"),
             'ThisWay("shuffled")',
             "Shuffle()",
             'Draw(who: You, count: Count(Slot("shuffled")))',
@@ -61,8 +61,7 @@ UNIQUE: Table = {
             when(
                 is_(IT),
                 [
-                    f"Move(what: {IT}, to: Library)",
-                    "Shuffle()",
+                    *shuffled_in(IT),
                     "Delayed(ability: (when: Step(step: Upkeep, whose: Players), body: (effects: [Draw(who: You, count: N(2))])))",
                 ],
             ),
@@ -73,8 +72,7 @@ UNIQUE: Table = {
         [],
         [
             f'Choose(from: [{YARD}], min: N(0), max: N(4), slot: "it")',
-            f"Move(what: {IT}, to: Library)",
-            "Shuffle()",
+            *shuffled_in(IT),
         ],
     ),
     "target player puts the bottom card of their library into their graveyard. If it's a creature card, you create a 2/2 black "
@@ -151,7 +149,7 @@ UNIQUE: Table = {
             f'Note(what: Each([All([{THEIRS}]), Top(of: Target(0))]), slot: "all")',
             f"Reveal(what: {ALL})",
             f'Choose(from: [OneOf([In(Hand), In(Library)]), Among({ALL})], slot: "one")',
-            f"Move(what: {ONE}, to: Library, bottom: true)",
+            tuck(ONE, "on the bottom of their library"),
         ],
     ),
     "target opponent reveals X cards from their hand, where X is the number of Goblins you control. You choose one of those "
@@ -234,7 +232,7 @@ UNIQUE: Table = {
         [],
         [
             'Move(what: Top(count: N(2)), to: Exile, slot: "it")',
-            play(IT, "NextStepOf(End, You)", "once: true"),
+            play(IT, "NextStepOf(End, You)", "most: 1"),
         ],
     ),
     "exile the top ten cards of your library. You may cast spells with exactly three colors from among them this turn": (
@@ -338,7 +336,7 @@ UNIQUE: Table = {
         "",
         [],
         [
-            f'Move(what: All([{CREATURE}, In(Battlefield)]), to: Library, slot: "it")',
+            tuck(f"All([{CREATURE}, In(Battlefield)])", "into their library", slot="it"),
             NOTHING.format('"who"'),
             NOTHING.format('"all"'),
             'ForEach(what: Players, slot: "p", do: ['
@@ -377,7 +375,10 @@ UNIQUE: Table = {
         [
             f'ExileUntil(who: Target(0), until: [{CREATURE}], slot: "it", all: "all")',
             f"Act(act: Assimilate, what: {IT})",
-            f"Move(what: {cards(ALL, 'In(Exile)', f'Not(Among({IT}))')}, to: Library, bottom: true, random: true)",
+            tuck(
+                f"{cards(ALL, 'In(Exile)', f'Not(Among({IT}))')}",
+                "on the bottom of your library in a random order",
+            ),
         ],
     ),
     "each opponent reveals cards from the top of their library until they reveal a creature card. Assimilate one of the creature "
@@ -526,7 +527,7 @@ def one_of_the_two(t: Text, m: re.Match[str]) -> list[str]:
 def with_this(t: Text, m: re.Match[str]) -> list[str]:
     forget(t)
     mine = ["OwnedBy(You)"] if m[1] != "a card" else []
-    once = ", once: true" if m[1] == "a card" else ""
+    once = ", most: 1" if m[1] == "a card" else ""
     these = f'Those(Linked("exiled"), {listing(["In(Exile)", *mine])})'
     return [f"Rules(rules: [MayPlay(what: {these}{once})])"]
 

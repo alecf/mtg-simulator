@@ -39,7 +39,7 @@ mod _native {
         Option<String>,
         Vec<String>,
         Vec<(String, Option<String>)>,
-        Vec<(String, Option<u32>, Option<String>)>,
+        Vec<(String, Option<u32>, Option<String>, Option<u8>)>,
     );
 
     /// The cards that come with the engine, and those added since, also as those that players can
@@ -152,14 +152,16 @@ mod _native {
         let leader = |(name, color): &(String, Option<String>)| {
             Ok(mtg_engine::Leader { card: card(name)?, color: parse(&json(color)?)? })
         };
-        let note = |(card, number, word): &(String, Option<u32>, Option<String>)| {
-            let noted = match (number, word) {
-                (Some(n), None) => Noted::Number(*n),
-                (None, Some(w)) => Noted::Word(w.as_str().into()),
-                _ => return Err(error("a note is a number or a word")),
+        let note =
+            |(card, number, word, player): &(String, Option<u32>, Option<String>, Option<u8>)| {
+                let noted = match (number, word, player) {
+                    (Some(n), None, None) => Noted::Number(*n),
+                    (None, Some(w), None) => Noted::Word(w.as_str().into()),
+                    (None, None, Some(p)) => Noted::Player(PlayerId(*p)),
+                    _ => return Err(error("a note is a number, a word, or a player")),
+                };
+                Ok(DraftNote { card: card.as_str().into(), noted })
             };
-            Ok(DraftNote { card: card.as_str().into(), noted })
-        };
         let deck = |(
             main,
             sideboard,
@@ -333,6 +335,10 @@ mod _native {
         fn payment_advice(&self) -> PyResult<Option<String>> {
             self.0.payment_advice().map(|c| json(&c)).transpose()
         }
+        /// How often something was undone because it turned out to be illegal, or wasn't paid for.
+        fn undone(&self) -> u32 {
+            self.0.undone()
+        }
         /// The answer of somebody who leaves paying mana to the engine, if it is only about that.
         fn autotap(&self) -> PyResult<Option<String>> {
             self.0.autotap().map(|a| json(&a)).transpose()
@@ -348,6 +354,10 @@ mod _native {
         }
         fn abilities_behind(&self, player: u8) -> PyResult<String> {
             json(&self.0.abilities_behind(self.player(player)?))
+        }
+        /// What a saved game says that can tell permanents apart that look the same.
+        fn ties(&self) -> PyResult<String> {
+            json(&self.0.ties())
         }
         fn sample(&self, player: u8, seed: u64) -> PyResult<Self> {
             let mut g = self.0.sample(self.player(player)?, seed);

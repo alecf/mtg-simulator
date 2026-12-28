@@ -6,6 +6,7 @@ from __future__ import annotations
 import re
 
 from ..parse import (
+    COLORS,
     COUNTERS,
     Parser,
     Refused,
@@ -16,8 +17,6 @@ from ..parse import (
     rule,
 )
 from .costs import HERE, Costs
-
-COLORS = {"white": "White", "blue": "Blue", "black": "Black", "red": "Red", "green": "Green"}
 
 # ---- Instead of the mana cost ----
 
@@ -129,17 +128,6 @@ def from_exile(t: Text, m: re.Match[str]) -> str:
 
 
 @line_rule(
-    r"Your commander costs (\{\d+\}) less to cast for each time it's been cast from the command zone this game\."
-)
-def less_each_time(p: Parser, m: re.Match[str]) -> list[str]:
-    """Each commander for itself."""
-    return [
-        "CostChange(of: Spells(cast_by: You, what: [Commander, OwnedBy(You)]), "
-        f'by: Less(mana: "{m[1]}"), times: TimesLed(Triggering))'
-    ]
-
-
-@line_rule(
     r"During your turn, you may activate equip abilities any time you could cast an instant\."
 )
 def equip_as_instant(p: Parser, m: re.Match[str]) -> list[str]:
@@ -186,24 +174,9 @@ def of_base(t: Text, m: re.Match[str], zone: str | None) -> list[str]:
 # ---- One of several kinds ----
 
 
-@more(
-    "cost",
-    r"(?:(.+), )?Remove a counter from an artifact, creature, land, or planeswalker you control",
-)
-def counter_from_any(t: Text, m: re.Match[str]) -> Costs:
-    first = t.cost(m[1]) if m[1] else ([], HERE)
-    kinds = "OneOf([Type(Artifact), Type(Creature), Type(Land), Type(Planeswalker)])"
-    return [*first[0], f"RemoveCounters(from: [{kinds}, ControlledBy(You)])"], first[1]
-
-
 @more("cost", rf"(Remove X ({COUNTERS}) counters from ~) and exile it")
 def removed_and_exiled(t: Text, m: re.Match[str]) -> Costs:
     return [*t.cost(m[1])[0], "Exile(what: [This])"], HERE
-
-
-@rule(r"return each (.+?) card (with .+ from your graveyard to the battlefield)")
-def return_each(t: Text, m: re.Match[str]) -> list[str]:
-    return t.clause(f"return all {m[1]} cards {m[2]}")
 
 
 # ---- What was shown or chosen as it was cast ----
@@ -274,19 +247,6 @@ def turns_for_counters(p: Parser, m: re.Match[str]) -> list[str]:
     ]
 
 
-@line_rule(
-    r"At the beginning of your upkeep, sacrifice ~ unless you pay \{(\d+)\}\. "
-    r"This cost is reduced by \{(\d+)\} for each (.+)\."
-)
-def reduced_upkeep(p: Parser, m: re.Match[str]) -> list[str]:
-    each = Text(p).each(m[3])
-    cost = f"Max([Sum([N({m[1]}), Times(-{m[2]}, {each})]), N(0)])"
-    return [
-        "Triggered(when: Step(step: Upkeep, whose: You), body: (effects: "
-        f"[MayPay(cost: [Generic({cost})], or_else: [Sacrifice(who: You, what: [This])])]))"
-    ]
-
-
 BOBBLEHEADS = 'Count(All([Subtype("Bobblehead"), ControlledBy(You)]))'
 
 
@@ -334,15 +294,6 @@ def lucky(p: Parser, m: re.Match[str]) -> list[str]:
 
 
 # ---- From everywhere ----
-
-
-@rule(
-    r"exile all artifacts, creatures, and lands from the battlefield, all cards from all "
-    r"graveyards, and all cards from all hands"
-)
-def annihilation(t: Text, m: re.Match[str]) -> list[str]:
-    there = "All([OneOf([Type(Artifact), Type(Creature), Type(Land)])])"
-    return [f"Move(what: Each([{there}, All([In(Graveyard)]), All([In(Hand)])]), to: Exile)"]
 
 
 @line_rule(

@@ -7,7 +7,7 @@ import re
 
 from mtg_cards.parse import NUM, Refused, Text, last_rule
 
-STATS = {"mana value": "ManaValue", "power": "Power", "toughness": "Toughness"}
+from ..words import STATS
 
 #: What is said, how it is written, and what is left of the sentence without it.
 SAID: list[tuple[str, str, str]] = [
@@ -74,10 +74,4 @@ def limited(t: Text, text: str) -> list[str]:
 
 @last_rule(rf"[^.\"]*?(?:{ANY})[^.\"]*")
 def in_one_sentence(t: Text, m: re.Match[str]) -> list[str]:
-    return limited(t, m[0])
-
-
-@last_rule(rf"[^\"]*?(?:{ANY})[^\"]*\. [^\"]+")
-def in_several(t: Text, m: re.Match[str]) -> list[str]:
-    """Where the next sentences say what happens with them."""
     return limited(t, m[0])

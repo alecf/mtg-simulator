@@ -11,6 +11,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/abilities.rs::activating_an_ability",
   "crates/cards/tests/rules/abilities.rs::copying_an_ability",
+  "crates/cards/tests/rules/library_words.rs::another_activated_ability",
   "crates/cards/tests/rules/small_words.rs::with_an_activated_ability",
 ]
 
@@ -19,13 +20,16 @@ hash = "018933941e07"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::step_announce",
+  "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/eval.rs::quality",
+  "crates/engine/src/total.rs::symbols_to_activate",
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::exiling_cards_from_the_graveyard",
   "crates/cards/tests/rules/examples.rs::the_activation_cost",
   "crates/cards/tests/rules/most_played_more.rs::copies_of_what_has_an_x",
   "crates/cards/tests/rules/most_played_more.rs::with_a_tap_symbol_in_its_cost",
+  "crates/cards/tests/rules/the_rest.rs::abilities_without_the_tap_symbol",
   "crates/cards/tests/rules/wanted_last.rs::unattached_to_pay",
 ]
 examples = [
@@ -41,6 +45,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::only_as_a_sorcery",
+  "crates/cards/tests/rules/last_words_six.rs::abilities_with_a_tap_symbol",
   "crates/cards/tests/rules/most_played.rs::only_mana_of_the_chosen_color",
 ]
 
@@ -74,8 +79,10 @@ hash = "2a2b69a414ff"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::activations",
+  "crates/engine/src/announce.rs::is_in_exile",
   "crates/engine/src/announce.rs::usable_by",
   "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/card.rs::holds",
   "crates/engine/src/card.rs::lets_from",
   "crates/engine/src/card.rs::you",
 ]
@@ -84,6 +91,7 @@ tests = [
   "crates/cards/tests/rules/abilities.rs::an_ability_in_the_graveyard",
   "crates/cards/tests/rules/more_ways.rs::an_ability_in_exile",
   "crates/cards/tests/rules/more_ways.rs::the_first_ability_of_a_turn",
+  "crates/cards/tests/rules/paid_with.rs::costs_paid_with_what_others_control",
   "crates/cards/tests/rules/ranges.rs::aether_storm",
   "crates/cards/tests/rules/small_words.rs::an_ability_of_a_spell_on_the_stack",
   "crates/cards/tests/rules/wanted_more.rs::an_ability_is_copied",
@@ -117,9 +125,11 @@ code = [
   "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/card.rs::def",
   "crates/engine/src/card.rs::lets_from",
+  "crates/engine/src/card.rs::you",
   "crates/engine/src/decision.rs",
   "crates/engine/src/eval.rs::is_total",
   "crates/engine/src/event.rs",
+  "crates/engine/src/game.rs::at_work",
   "crates/engine/src/keywords.rs",
   "crates/engine/src/past.rs::has_aimed_at",
   "crates/engine/src/total.rs::changes_said",
@@ -129,15 +139,24 @@ tests = [
   "crates/cards/tests/rules/abilities.rs::activating_an_ability",
   "crates/cards/tests/rules/abilities.rs::an_ability_with_x",
   "crates/cards/tests/rules/abilities.rs::paying_life",
+  "crates/cards/tests/rules/as_it_began.rs::a_cost_repeated_to_activate",
+  "crates/cards/tests/rules/autotap.rs::paying_for_the_doubling_of_mana",
+  "crates/cards/tests/rules/by_whom.rs::a_cost_is_no_ability_that_exiles",
   "crates/cards/tests/rules/counters.rs::removing_a_counter_as_a_cost",
   "crates/cards/tests/rules/crew_keywords.rs::frenzied_raider",
   "crates/cards/tests/rules/each_of_them.rs::the_first_equip_ability_for_nothing",
+  "crates/cards/tests/rules/last_words.rs::whenever_targets_are_chosen",
+  "crates/cards/tests/rules/library_costs.rs::a_target_for_what_is_paid",
+  "crates/cards/tests/rules/library_costs.rs::its_mana_cost",
+  "crates/cards/tests/rules/library_words.rs::while_casting",
   "crates/cards/tests/rules/main.rs::counters_of_another_kind_do_not_pay",
   "crates/cards/tests/rules/mana.rs::food_chain",
   "crates/cards/tests/rules/more_ways.rs::an_ability_that_costs_as_much_as_a_number",
   "crates/cards/tests/rules/more_ways.rs::nothing_is_tapped_twice_for_one_cost",
   "crates/cards/tests/rules/more_ways.rs::x_says_what_to_discard",
   "crates/cards/tests/rules/most_played_two.rs::the_first_one_costs_less",
+  "crates/cards/tests/rules/paid_with.rs::a_die_rolled_as_a_cost",
+  "crates/cards/tests/rules/paid_with.rs::what_an_activation_was_paid_with",
   "crates/cards/tests/rules/second_look.rs::an_opponent_chosen_for_x",
   "crates/cards/tests/rules/totals.rs::abilities_costing_less",
   "crates/cards/tests/rules/totals.rs::abilities_costing_more",
@@ -207,6 +226,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/entering_combat.rs::a_mana_ability_with_a_condition",
   "crates/cards/tests/rules/entering_combat.rs::trap_runner",
+  "crates/cards/tests/rules/last_words_six.rs::abilities_with_a_tap_symbol",
   "crates/cards/tests/rules/limits.rs::abilities_that_cant_be_activated",
 ]
 
@@ -230,16 +250,21 @@ code = [
   "crates/engine/src/announce.rs::may_use",
   "crates/engine/src/announce.rs::more_activations",
   "crates/engine/src/card.rs::def",
+  "crates/engine/src/card.rs::itself",
   "crates/engine/src/card.rs::lets_from",
+  "crates/engine/src/card.rs::you",
   "crates/engine/src/event.rs",
   "crates/engine/src/keywords.rs",
+  "crates/engine/src/keywords.rs::only_once",
   "crates/engine/src/state.rs::cast_with",
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::only_once_each_turn",
   "crates/cards/tests/rules/corners.rs::instant_mana_that_cannot_be_used",
   "crates/cards/tests/rules/halves.rs::abilities_of_halves",
+  "crates/cards/tests/rules/last_words_one.rs::how_often_it_was_activated",
   "crates/cards/tests/rules/layer_corners.rs::gifts_are_different_abilities",
+  "crates/cards/tests/rules/library_words.rs::gained_abilities",
   "crates/cards/tests/rules/more_ways.rs::boasting_twice",
   "crates/cards/tests/rules/unnoticed.rs::a_mana_ability_once_each_turn",
   "crates/cards/tests/rules/vanguards.rs::chronatog_avatar",
@@ -276,8 +301,10 @@ status = "implemented"
 code = [
   "crates/engine/src/announce.rs::instant_mana",
   "crates/engine/src/card.rs::lets_from",
+  "crates/engine/src/layers.rs::about_player",
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::only_as_an_instant",
   "crates/cards/tests/rules/corners.rs::instant_mana_that_cannot_be_used",
+  "crates/cards/tests/rules/the_rest.rs::only_you_may_activate_it",
 ]

@@ -17,18 +17,19 @@ import mtg_sim
 from mtg_sim import _native
 
 from .decks import Imported
-from .session import Session, halves_of, label, variant
+from .session import Session, departed, halves_of, label, variant
 
 Json = Any
 
 GUIDE = """\
 A test is `- title`, then lines. Lists use `;`. `me` is the player with the card, `opp` the other one.
-Set up, before anything else (zones: board hand graveyard exile library):
+Set up, before anything else (zones: board hand graveyard exile library outside):
   me: Hill Giant; Shock Aura (on Hill Giant); Elf (tapped)   the battlefield; also (sick) (damage 2) (+1/+1 3) (transformed) (commander)
   opp hand: Shock; 2 Island      me library: Shock; Island   top card first, then 30 Wastes
   me life: 5      me lands: 2 Island   instead of 4 of each basic, untapped      start: opp upkeep   instead of my main phase
 Do. All of it resolves, unless the line ends with ` ...`; then `resolve` does:
   cast X    cast X -> A; opp; 3; yes    activate X    activate X #2 -> A (its second one)    cast Ice   (of Fire // Ice; so with a back or an Adventure)    play X    opp cast Shock -> Hill Giant
+  pay    opp pay   (what a player can pay at any time to end an effect or to ignore one)
   attack X; Y    attack X | Wall blocks X   (or Wall cant block X)    attack X at Jace    to end   (also: my/opp upkeep draw main combat blocks main2 end)
 After `->` come the answers to all questions, in order: a name, me, opp, yes, no, a number (X), mode 2, kicked, alt
 (another cost), red, or words of the option. Not given: yes to "may", the least of anything else, no kicker.
@@ -41,7 +42,7 @@ Check:
 """
 
 BASICS = ("Plains", "Island", "Swamp", "Mountain", "Forest")
-ZONES = ("board", "hand", "graveyard", "exile", "library")
+ZONES = ("board", "hand", "graveyard", "exile", "library", "outside")
 STEPS = {
     "upkeep": "Upkeep",
     "draw": "Draw",
@@ -148,7 +149,10 @@ class Table:
             life = setup.get((p, "life"))
             top = listed(setup.get((p, "library"), ""))
             # What is on top can't be told by a mapping if a card is there twice, apart.
-            library = _Ordered([*top, *["Wastes"] * 30])
+            cards = _Ordered([*top, *["Wastes"] * 30])
+            library: mtg_sim.Deck = cards
+            if outside := listed(setup.get((p, "outside"), "")):
+                library = mtg_sim.DeckWithSideboard(cards, sideboard=Counter(outside))
             sides.append(
                 mtg_sim.Side(
                     [*lands, *board], library=library, life=int(life) if life else None, **zones
@@ -221,7 +225,9 @@ class Table:
             raise Wrong(why)
 
     def cards(self, player: int) -> dict[int, Json]:
-        return self.session._cards(self.view(player))
+        there = self.session._cards(self.view(player))
+        behind = json.loads(self.session._game.abilities_behind(player))
+        return {**departed(behind), **there}
 
     def fits(self, wanted: str, pick: Json, cards: dict[int, Json], me: int) -> bool:
         """Whether an option is what a test asks for."""
@@ -230,6 +236,10 @@ class Table:
             kind, v = variant(v)
         if wanted in ("yes", "no"):
             return kind == wanted.capitalize()
+        if kind == "Assign" and (m := re.fullmatch(r"(\d+)(?: to (.+))?", wanted)):
+            name = label(pick, cards, me)["text"].partition(" to ")[2]
+            to = {"me": "you", "opp": "the opponent"}.get(m[2], m[2])
+            return bool(v[1] == int(m[1])) and (to is None or same(name, to))
         about = v[0] if kind in ("Attack", "Assign") else v
         if isinstance(about, dict) and kind in ("Take", "Skip", "Assign"):
             entity, about = variant(about)
@@ -243,8 +253,6 @@ class Table:
                 if kind in ("Number", "Assign")
                 else label(pick, cards, me)["text"].endswith(f" {wanted}")
             )
-        if kind == "Assign" and re.fullmatch(r"\d+ to .+", wanted):
-            return wanted.lower() in label(pick, cards, me)["text"].lower()
         if m := re.fullmatch(r"mode (\d+)", wanted):
             return kind == "Mode" and v == int(m[1]) - 1
         if m := re.fullmatch(r"kicked(?: (\d+))?", wanted):
@@ -439,6 +447,15 @@ class Table:
             (self.announce if hold else self.settle)(picks)
         elif verb == "resolve":
             self.settle(picks)
+        elif what == "pay":
+            self.turn_to(player)
+            options = self.decision()["kind"]["Choose"]["options"]
+            pays = ("EndEffect", "Ignore", "Offer")
+            ways = [i for i, o in enumerate(options) if variant(o)[0] in pays]
+            if not ways:
+                raise Wrong("there is nothing to pay for")
+            self.submit({"Choose": ways[0]})
+            self.settle(picks)
         elif verb == "to":
             self.go(rest, picks)
         elif verb == "attack":
@@ -498,7 +515,7 @@ class Table:
                     pair = [self.the(b)["id"], self.the(a)["id"]]
                     if _native.allows(json.dumps(d), json.dumps({"Block": [pair]})):
                         raise Wrong(f"{b} can block {a}")
-            if d["reason"] == "Blockers" and wanted:
+            if d["reason"] in ("Blockers", "BlockPiles") and wanted:
                 block: list[list[int]] = []
                 for b, a in wanted:
                     block.append([self.free(b, [x for x, _ in block])["id"], self.the(a)["id"]])

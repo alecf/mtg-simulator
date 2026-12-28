@@ -749,6 +749,8 @@ const WAGERS: &[(usize, &str)] = &[
     (2, "Rebirth"),
     (3, "Bronze Tablet"),
     (3, "Tempest Efreet"),
+    (2, "Timmerian Fiends"),
+    (2, "Amulet of Quoz"),
     (2, "Arcane Savant"),
     (2, "Caller of the Untamed"),
     (2, "Volatile Chimera"),
@@ -758,6 +760,14 @@ const WAGERS: &[(usize, &str)] = &[
     (2, "Noble Banneret"),
     (2, "Paliano Vanguard"),
     (2, "Smuggler Captain"),
+    (2, "Custodi Peacekeeper"),
+    (2, "Pyretic Hunter"),
+    (2, "Cogwork Grinder"),
+    (2, "Spire Phantasm"),
+    (2, "Cogwork Tracker"),
+    (2, "Paliano, the High City"),
+    (2, "Aether Searcher"),
+    (2, "Animus of Predation"),
     (4, "Runeclaw Bear"),
 ];
 const CONSPIRACIES: &[(usize, &str)] = &[
@@ -768,6 +778,18 @@ const CONSPIRACIES: &[(usize, &str)] = &[
     (2, "Immediate Action"),
     (1, "Iterative Analysis"),
     (2, "Summoner's Bond"),
+    (1, "Worldknit"),
+    (1, "Backup Plan"),
+    (1, "Emissary's Ploy"),
+    (1, "Sovereign's Realm"),
+];
+/// Without basic lands, as Sovereign's Realm wants it.
+const LANDLESS: &[(usize, &str)] = &[
+    (12, "Llanowar Elves"),
+    (12, "Runeclaw Bear"),
+    (12, "Hill Giant"),
+    (12, "Lightning Bolt"),
+    (12, "Giant Growth"),
 ];
 const ATTRACTIONS: &[(usize, &str)] = &[
     (1, "Balloon Stand"),
@@ -3073,7 +3095,8 @@ fn games_for_ante_keep_every_promise() {
     [2, 3].into_par_iter().enumerate().for_each(|(i, players)| {
         let mut m = table(&vec![WAGERS; players]);
         m.config.ante = true;
-        for d in &mut m.decks {
+        for (seat, d) in m.decks.iter_mut().enumerate() {
+            let next = PlayerId(((seat + 1) % players) as u8);
             let others = [(2, "Lightning Bolt"), (2, "Divination"), (4, "Hill Giant")];
             d.sideboard.extend(CardDb::fixtures().deck(&others).unwrap());
             d.notes = vec![
@@ -3083,6 +3106,16 @@ fn games_for_ante_keep_every_promise() {
                 note("Noble Banneret", Noted::Word("Runeclaw Bear".into())),
                 note("Paliano Vanguard", Noted::Word("Bear".into())),
                 note("Smuggler Captain", Noted::Word("Jeweled Bird".into())),
+                note("Custodi Peacekeeper", Noted::Number(3)),
+                note("Pyretic Hunter", Noted::Number(4)),
+                note("Cogwork Grinder", Noted::Number(5)),
+                note("Spire Phantasm", Noted::Number(1)),
+                note("Cogwork Tracker", Noted::Player(next)),
+                note("Paliano, the High City", Noted::Word("Red".into())),
+                note("Paliano, the High City", Noted::Word("Green".into())),
+                note("Aether Searcher", Noted::Word("Hill Giant".into())),
+                note("Animus of Predation", Noted::Word("flying".into())),
+                note("Animus of Predation", Noted::Word("haste".into())),
             ];
         }
         check_many(&m, 220 + i as u64, games(60), 15, None).unwrap();
@@ -3098,6 +3131,13 @@ fn games_with_conspiracies_keep_every_promise() {
         }
         check_many(&m, 200 + i as u64, games(25), 12, None).unwrap();
     });
+    let mut m = matchup(LANDLESS, LANDLESS);
+    for d in &mut m.decks {
+        let lands = [(10, "Forest"), (10, "Mountain")];
+        d.sideboard.extend(CardDb::fixtures().deck(CONSPIRACIES).unwrap());
+        d.sideboard.extend(CardDb::fixtures().deck(&lands).unwrap());
+    }
+    check_many(&m, 204, games(25), 12, None).unwrap();
 }
 #[test]
 fn games_with_stickers_keep_every_promise() {

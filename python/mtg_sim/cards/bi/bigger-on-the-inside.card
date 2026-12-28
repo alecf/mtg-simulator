@@ -1,0 +1,13 @@
+// Bigger on the Inside | f2c32429
+(name: "Bigger on the Inside", mana_cost: "{3}{R}{G}", types: [Enchantment], subtypes: ["Aura"], abilities: [Enchant([OneOf([Type(Artifact), Type(Land)])]), Static(what: [Among(Host(This))], does: [Gain([Activated(cost: [Tap], body: (targets: [(what: [Player])], effects: [AddManaOf(who: Target(0), choices: AnyColor, count: N(2), same: true), NextSpell(who: Target(0), does: [Gain([Keyword(Cascade)])])]))])])])
+
+- the other player's next spell
+me: Sol Ring; Bigger on the Inside (on Sol Ring)
+opp hand: Hill Giant; Gray Ogre; Shock
+opp library: Swamp; Memnite; Shock
+opp lands: 1 Mountain
+start: opp main
+activate Sol Ring -> opp; red
+= opp cant cast Hill Giant
+opp cast Gray Ogre -> Memnite
+= opp board Gray Ogre; Memnite

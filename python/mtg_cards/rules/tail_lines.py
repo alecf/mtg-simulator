@@ -11,6 +11,8 @@ import re
 
 from mtg_cards.parse import Parser, Refused, Text, line_rule, rule
 
+from ..tucking import tuck
+
 ALL = "N(1000)"
 TURN = "until: EndOfTurn"
 YOUR_HAND = "In(Hand), OwnedBy(You)"
@@ -63,7 +65,8 @@ LINES: dict[str, list[str]] = {
         triggered(
             "AnyOf([Moves(what: [Type(Creature), Other], from: Battlefield, to: Graveyard), "
             + ", ".join(
-                f"Moves(what: [Type(Creature)], from: {z}, to: Graveyard)"
+                # The copy of a spell isn't a card. [CR 111.7]
+                f"Moves(what: [Type(Creature), Not(SpellCopy)], from: {z}, to: Graveyard)"
                 for z in ("Library", "Hand", "Stack", "Exile", "Command")
             )
             + ", Moves(what: [Type(Creature), OwnedBy(You)], from: Graveyard)])",
@@ -113,7 +116,10 @@ LINES: dict[str, list[str]] = {
             'Note(what: Top(count: Stored("x")), slot: "seen")',
             'Reveal(what: Slot("seen"), to: You)',
             'Choose(from: [In(Library), Among(Slot("seen"))], min: N(0), slot: "kept")',
-            'Move(what: Those(Slot("seen"), [Not(Among(Slot("kept")))]), to: Library, bottom: true, random: true)',
+            tuck(
+                'Those(Slot("seen"), [Not(Among(Slot("kept")))])',
+                "on the bottom of your library in a random order",
+            ),
             'If(cond: Compare(Stored("x"), Ge, CardsIn(Library, You)), then: [WinGame(You)])',
         )
     ],
@@ -179,7 +185,7 @@ LINES: dict[str, list[str]] = {
             f'Choose(from: [Subtype("Myr"), Untapped, ControlledBy(You)], min: N(0), max: {ALL}, slot: "tapped")',
             'Tap(Slot("tapped"))',
             f'If(cond: {some("tapped")}, then: [Lasting(what: This, does: [Boost(power: Count(Slot("tapped")))]), '
-            'Damage(to: WhomAttacked(This), amount: Count(Slot("tapped")))])',
+            'Damage(to: Those(WhomAttacked(This), [OneOf([Player, Type(Planeswalker)])]), amount: Count(Slot("tapped")))])',
         )
     ],
     # Moraug, Fury of Akoum
@@ -292,7 +298,8 @@ LINES: dict[str, list[str]] = {
             'Lasting(what: Slot("made"), does: [Gain([Keyword(Haste), Triggered(when: Moves(what: [This], '
             "from: Battlefield, to: Graveyard), body: (effects: [Draw(who: You)]))])], until: Forever)",
             "Delayed(ability: (when: Step(step: End, whose: Players), body: (effects: ["
-            'Sacrifice(who: You, what: [Among(Slot("made"))])])))',
+            # All of them, if something made more than one. [CR 614.1a]
+            'Sacrifice(who: You, what: [Among(Slot("made"))], count: N(1000))])))',
             targets="(what: [Type(Creature), Other, ControlledBy(You)])",
             more=SLOW,
         )
@@ -416,12 +423,6 @@ def infinity(p: Parser, m: re.Match[str]) -> list[str]:
     return [f"Named(word: Infinity, ability: {a})" for a in p.inner(m[1])]
 
 
-@line_rule(r"Equip commander (\S+)")
-def equip_commander(p: Parser, m: re.Match[str]) -> list[str]:
-    """[CR 702.6c]"""
-    return [f'Named(word: Equip, what: [Commander], cost: [Mana("{m[1]}")])']
-
-
 @line_rule(r"Cycling (\S*\{X\}\S*)")
 def cycling_for_x(p: Parser, m: re.Match[str]) -> list[str]:
     """X is what the event of cycling is about as a number, for the ability that triggers on it."""
@@ -505,7 +506,10 @@ CLAUSES: dict[str, tuple[list[str], list[str]]] = {
             'Reveal(what: Slot("shown"))',
             'Note(what: Those(Slot("shown"), [Type(Land)]), slot: "lands")',
             'Move(what: Slot("lands"), to: Battlefield, tapped: true)',
-            'Move(what: Those(Slot("shown"), [Not(Among(Slot("lands")))]), to: Library, bottom: true, random: true)',
+            tuck(
+                'Those(Slot("shown"), [Not(Among(Slot("lands")))])',
+                "on the bottom of your library in a random order",
+            ),
         ],
     ),
     # Mutational Advantage

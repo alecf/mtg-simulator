@@ -30,12 +30,6 @@ def double_faced(t: Text, m: re.Match[str]) -> list[str]:
     return [*t.filters(m[1]), "DoubleFaced"]
 
 
-@more("filters", r"(lands?|creatures?|permanents?) of the chosen (type|color) an opponent controls")
-def theirs_of_chosen(t: Text, m: re.Match[str]) -> list[str]:
-    kind = [] if m[1].startswith("permanent") else t.filters(m[1])
-    return [*kind, f'Chosen("{t.chosen(m[2])}")', "ControlledBy(Opponents)"]
-
-
 # ---- Damage ----
 
 
@@ -62,35 +56,6 @@ def spell_hits(t: Text, m: re.Match[str]) -> str:
 def red_hits(t: Text, m: re.Match[str]) -> str:
     t.together, t.it, t.much = True, "Triggering", "TriggeringAmount"
     return "Damage(source: [Color(Red), ControlledBy(You)])"
-
-
-@more(
-    "event",
-    r"a source you control deals noncombat damage to a creature equal to that creature's toughness",
-)
-def exactly_enough(t: Text, m: re.Match[str]) -> str:
-    t.provided.append("Compare(TriggeringAmount, Eq, Toughness(TriggeringOther))")
-    t.it = t.that_player = None
-    return "Damage(source: [ControlledBy(You)], to: [Type(Creature)], combat: false)"
-
-
-@more("event", r"combat damage is dealt to you or a planeswalker you control")
-def you_or_yours_hit(t: Text, m: re.Match[str]) -> str:
-    """Once for each of those, however many deal it. [CR 603.2c]"""
-    t.together, t.it = True, None
-    to = "[OneOf([Among(You), AllOf([Type(Planeswalker), ControlledBy(You)])])]"
-    return f"Damage(source: [], to: {to}, combat_only: true)"
-
-
-@more(
-    "event",
-    r"an opponent is dealt damage by a (red) instant or sorcery spell you control or by a \1 planeswalker "
-    r"you control",
-)
-def hit_by_either(t: Text, m: re.Match[str]) -> str:
-    t.much, t.that_player, t.it = "TriggeringAmount", "TriggeringPlayer", None
-    kinds = "OneOf([Type(Instant), Type(Sorcery), Type(Planeswalker)])"
-    return f"Damage(source: [{kinds}, Color(Red), ControlledBy(You)], to: [Opponent])"
 
 
 @more("event", r"a creature of the chosen color deals damage to you or (an? .+ you control)")
@@ -127,17 +92,6 @@ def casts_from_library(t: Text, m: re.Match[str]) -> str:
     return "Casts(who: You, what: [CastFrom(Library)])"
 
 
-@more(
-    "event",
-    r"enchanted player casts a spell other than the first spell they cast each turn or copies a spell",
-)
-def not_the_first_or_copy(t: Text, m: re.Match[str]) -> str:
-    often = "Compare(HowOften(when: Casts(who: Host(This))), Ge, N(2))"
-    t.provided.append(f"AnyOf([Is(Triggering, [SpellCopy]), {often}])")
-    t.it, t.that_player = "Triggering", "TriggeringPlayer"
-    return "AnyOf([Casts(who: Host(This)), Copies(who: Host(This))])"
-
-
 @more("event", r"you activate an ability that targets an? (creature or player|creature|player)")
 def ability_that_targets(t: Text, m: re.Match[str]) -> str:
     """Never a mana ability, as those have no targets. [CR 605.1a]"""
@@ -155,27 +109,11 @@ def yours_is_countered(t: Text, m: re.Match[str]) -> str:
     return "Countered(what: [Spell, WasCast(You)])"
 
 
-@more("event", r"a permanent entering causes a triggered ability to trigger")
-def entering_triggers(t: Text, m: re.Match[str]) -> str:
-    t.it, t.that_player = "Triggering", "Controller(Triggering)"
-    return "Triggers(Moves(to: Battlefield))"
-
-
 @more("event", r"a spell or ability causes a player to shuffle their library")
 def made_to_shuffle(t: Text, m: re.Match[str]) -> str:
     """Nothing else ever does, once the game has begun. [CR 701.24]"""
     t.that_player = "TriggeringPlayer"
     return "Shuffles(who: Players)"
-
-
-@more(
-    "event",
-    r"you and/or at least one permanent you control becomes the target of a spell or ability an opponent controls",
-)
-def you_or_yours_targeted(t: Text, m: re.Match[str]) -> str:
-    t.together, t.it, t.that_player = True, None, "Controller(TriggeringOther)"
-    what = "OneOf([Among(You), AllOf([In(Battlefield), ControlledBy(You)])])"
-    return f"Targeted(what: [{what}], by: [ControlledBy(Opponents)])"
 
 
 # ---- What is done ----
@@ -188,8 +126,10 @@ def foretells(t: Text, m: re.Match[str]) -> str:
 
 @more("event", r"an? (.+?) explores a (land|nonland) card")
 def explores_such(t: Text, m: re.Match[str]) -> str:
-    """The engine doesn't say yet which card was explored, so that this would never trigger."""
-    raise Refused(m[0])
+    """As the card was when it was revealed. No card at all is neither of them. [CR 701.44d]"""
+    t.it, t.that_other = "Triggering", "TriggeringOther"
+    card = "Type(Land)" if m[2] == "land" else "Not(Type(Land))"
+    return f"Does(act: Explore, what: {listing(t.filters(m[1]))}, to: [{card}])"
 
 
 @more("event", r"an? (.+?) exploits a non-Human creature")
@@ -215,62 +155,12 @@ def puts_sticker(t: Text, m: re.Match[str]) -> str:
 # ---- Attacks ----
 
 
-@more("event", r"you attack with ~ and/or your commander")
-def with_commander(t: Text, m: re.Match[str]) -> str:
-    t.it = None
-    return "AttacksWith(who: You, what: [OneOf([This, AllOf([Commander, OwnedBy(You)])])])"
-
-
-@more(
-    "event",
-    r"you attack enchanted opponent or a planeswalker they control or when they attack you or a planeswalker "
-    r"you control",
-)
-def truce_broken(t: Text, m: re.Match[str]) -> str:
-    def at(who: str) -> str:
-        return f"[OneOf([Among({who}), AllOf([Type(Planeswalker), ControlledBy({who})])])]"
-
-    t.it = None
-    return (
-        f"AnyOf([AttacksWith(who: You, whom: {at('Host(This)')}), "
-        f"AttacksWith(who: Host(This), whom: {at('You')})])"
-    )
-
-
-@rule(
-    r"that attacking player creates a tapped (\d+/\d+ .+? creature token(?: with \w+| named [A-Z][\w ]+)?) "
-    r"that's attacking that opponent"
-)
-def attackers_token(t: Text, m: re.Match[str]) -> list[str]:
-    if not (t.when or "").startswith("AttacksWith(who: Players, whom: [Opponent]"):
-        raise Refused(m[0])
-    made = t.effects(f"create a tapped {m[1]}.")
-    if len(made) != 1 or not made[0].startswith("Create(token: ") or "tapped: true" not in made[0]:
-        raise Refused(m[0])
-    return [
-        made[0].replace("Create(", "Create(who: TriggeringPlayer, ").removesuffix(")")
-        + ", combat: Attacking(whom: TriggeringOther))"
-    ]
-
-
 @more("condition", r"that player has another opponent who isn't being attacked")
 def someone_spared(t: Text, m: re.Match[str]) -> str:
     if not (t.when or "").startswith("AttacksWith(who: Players, whom: [Among(You)]"):
         raise Refused(m[0])
     spared = "[Player, Not(Among(You)), Not(AttackedBy(TriggeringPlayer))]"
     return f"Compare(Count(Those(OpponentsOf(TriggeringPlayer), {spared})), Ge, N(1))"
-
-
-@more("condition", r"you or a player you're attacking has the initiative")
-def initiative_at_stake(t: Text, m: re.Match[str]) -> str:
-    theirs = "Those(Players, [Player, AttackedBy(You), Holds(Initiative)])"
-    return f"AnyOf([Is(You, [Holds(Initiative)]), Compare(Count({theirs}), Ge, N(1))])"
-
-
-@more("condition", r"an? ([A-Z]\w+) and an? ([A-Z]\w+) attacked this combat")
-def both_attacked(t: Text, m: re.Match[str]) -> str:
-    each = [f"Happened(when: Attacks(what: [{t.subtype(m[i])}]), during: Combat)" for i in (1, 2)]
-    return f"AllOf({listing(each)})"
 
 
 @more(
@@ -314,13 +204,6 @@ def not_sacrificed(t: Text, m: re.Match[str]) -> str:
     if "from: Battlefield, to: Graveyard" not in (t.when or "") or t.it != "Triggering":
         raise Refused(m[0])
     return settled(t, "Not(Is(Triggering, [Happened(when: Sacrifices(who: Players, what: []))]))")
-
-
-@more("condition", r"its power was different from its base power")
-def power_was_changed(t: Text, m: re.Match[str]) -> str:
-    if t.it != "Triggering" or "from: Battlefield" not in (t.when or ""):
-        raise Refused(m[0])
-    return "Not(Is(Triggering, [BasePower(Eq, Power(Triggering))]))"
 
 
 @more("condition", r"it has (mutate|flash|convoke|delve|cascade|storm)")
@@ -379,13 +262,6 @@ def played_from_elsewhere(t: Text, m: re.Match[str]) -> str:
     return f"Not(Happened(when: {when}))" if not_ else f"Happened(when: {when})"
 
 
-@more("condition", r"you haven't added mana with this ability this turn")
-def added_none(t: Text, m: re.Match[str]) -> str:
-    if t.cards.about.count("dd ") > 1:
-        raise Refused(m[0])  # It is known of the permanent, not of the ability.
-    return "Not(Happened(when: AddsMana(who: You, what: [This])))"
-
-
 @line_rule(r"Nonartifact creatures get ([+-]\d+)/([+-]\d+) as long as they all share a color\.")
 def common_cause(p: Parser, m: re.Match[str]) -> list[str]:
     those = "Type(Creature), Not(Type(Artifact))"
@@ -415,11 +291,6 @@ def one_more_than(t: Text, m: re.Match[str]) -> str:
 @more("condition", r"you cast them")
 def you_cast_them(t: Text, m: re.Match[str]) -> str:
     return t.condition("you cast it")
-
-
-@more("condition", r"they were cast using web-slinging")
-def slung(t: Text, m: re.Match[str]) -> str:
-    return t.condition("its web-slinging cost was paid")
 
 
 @more("condition", r"the chosen player controls (a|no) nontoken permanents? of the chosen color")
@@ -453,17 +324,6 @@ def first_of_a_kind(t: Text, m: re.Match[str]) -> str:
     return settled(t, f"AnyOf({listing(each)})")
 
 
-@rule(
-    r"you may have target opponent draw a card\. If you do, copy that spell\. You may choose new targets for "
-    r"the copy"
-)
-def let_draw_and_copy(t: Text, m: re.Match[str]) -> list[str]:
-    if not about_spell(t):
-        raise Refused(m[0])
-    who = t.target("target opponent")
-    return [f"May(then: [Draw(who: {who}), Copy(what: Triggering, new_targets: true)])"]
-
-
 @more("event", r"a creature card is put into an opponent's graveyard from their library")
 def creature_milled(t: Text, m: re.Match[str]) -> str:
     t.it, t.moved, t.that_player = "Triggering", True, "Owner(Triggering)"
@@ -479,22 +339,6 @@ def lose_just_one(t: Text, m: re.Match[str]) -> str:
 
 #: Nothing is like this: with it, damage to several players is one event for `together`.
 NEVER = "Casts(who: You, what: [Spell, Not(Spell)])"
-
-
-@more(
-    "event",
-    r"one or more opponents are dealt noncombat damage|(a source you control) deals noncombat damage to one or "
-    r"more of your opponents during your turn",
-)
-def opponents_hit(t: Text, m: re.Match[str]) -> str:
-    t.together, t.it = True, None
-    if m[1]:
-        # What several sources deal at once is once for each of them, unless it is only once a turn.
-        if "This ability triggers only once each turn." not in t.cards.about:
-            raise Refused(m[0])
-        t.provided.append("TurnOf(You)")
-    source = "[ControlledBy(You)]" if m[1] else "[]"
-    return f"AnyOf([Damage(source: {source}, to: [Opponent], combat: false), {NEVER}])"
 
 
 @more("event", r"an? (.+?) with one or more counters on it dies")
@@ -554,25 +398,6 @@ def shares_no_color(t: Text, m: re.Match[str]) -> str:
     return f"Casts(who: Opponents, what: [Type(Creature), Not(SharesColor({mine}))])"
 
 
-@rule(r"counter that spell unless that player pays \{X\}, where X is its mana value")
-def costs_double(t: Text, m: re.Match[str]) -> list[str]:
-    if not (t.when or "").startswith("Casts("):
-        raise Refused(m[0])
-    return [
-        "MayPay(who: TriggeringPlayer, cost: [Generic(ManaValue(Triggering))], "
-        "or_else: [Counter(Triggering)])"
-    ]
-
-
-@rule(r"counter that ability unless its controller pays (\{\d+\})")
-def counter_ability(t: Text, m: re.Match[str]) -> list[str]:
-    if not (t.when or "").startswith("Triggers("):
-        raise Refused(m[0])
-    return [
-        f'MayPay(who: Controller(Triggering), cost: [Mana("{m[1]}")], or_else: [Counter(Triggering)])'
-    ]
-
-
 @rule(r"copy that ability\. You may choose new targets for the copy")
 def copy_activated(t: Text, m: re.Match[str]) -> list[str]:
     if t.it != "TriggeringOther" or not (t.when or "").startswith("Activates("):
@@ -621,46 +446,6 @@ def copy_of_one_targeted(t: Text, m: re.Match[str]) -> list[str]:
     ]
 
 
-@rule(
-    r"for each opponent, create a (\d+/\d+ .+? creature token) that's tapped and attacking that player"
-)
-def one_at_each(t: Text, m: re.Match[str]) -> list[str]:
-    made = t.effects(f"create a {m[1]}.")
-    if len(made) != 1 or not made[0].startswith("Create(token: "):
-        raise Refused(m[0])
-    return [made[0].removesuffix(")") + ", tapped: true, combat: AttackingPlayers(Opponents))"]
-
-
-@rule(
-    r"you may search your library for (a creature card) with the same total power and toughness, "
-    r"(put it onto the battlefield, then shuffle)"
-)
-def as_big_altogether(t: Text, m: re.Match[str]) -> list[str]:
-    if t.it != "Triggering":
-        raise Refused(m[0])
-    found = listing(t.effects(f"you may search your library for {m[1]}, {m[2]}."))[1:-1]
-    if found.count("Type(Creature)") != 1:
-        raise Refused(m[0])
-    size = "PowerAndToughness(Eq, Sum([Power(Triggering), Toughness(Triggering)]))"
-    return [found.replace("Type(Creature)", f"Type(Creature), {size}")]
-
-
-@rule(
-    r"that player may draw an additional card\. If they do, spells they cast this turn cost (\{\d+\}) more to cast"
-)
-def draws_for_a_price(t: Text, m: re.Match[str]) -> list[str]:
-    if t.that_player != "TriggeringPlayer":
-        raise Refused(m[0])
-    slot, they = t.new_slot(), t.new_slot()
-    # In what spells are like, `TriggeringPlayer` is whoever casts them.
-    dearer = f'CostChange(of: Spells(cast_by: Slot("{they}")), by: More([Mana("{m[1]}")]))'
-    return [
-        f'Note(what: TriggeringPlayer, slot: "{they}")',
-        f'May(who: TriggeringPlayer, then: [Draw(who: TriggeringPlayer, slot: "{slot}")])',
-        f'If(cond: Compare(Count(Slot("{slot}")), Ge, N(1)), then: [Rules(rules: [{dearer}])])',
-    ]
-
-
 @line_rule(
     r"When a player other than ~'s owner controls it, that player sacrifices it\. If the player does, ~ deals "
     r"(\d+) damage to the player\."
@@ -693,12 +478,6 @@ def of_chosen_parity(t: Text, m: re.Match[str]) -> str:
     return "Casts(who: Opponents)"
 
 
-@line_rule(r"Each creature spell you cast costs (\{\d+\}) less to cast if it has mutate\.")
-def mutate_costs_less(p: Parser, m: re.Match[str]) -> list[str]:
-    those = "Spells(cast_by: You, what: [Type(Creature), Has(Mutate)])"
-    return [f'CostChange(of: {those}, by: Less(mana: "{m[1]}"))']
-
-
 @more("condition", r"the exploited creature had power (\d+) or greater")
 def exploited_had(t: Text, m: re.Match[str]) -> str:
     if "act: Exploit" not in (t.when or ""):
@@ -714,8 +493,3 @@ def copy_for_all_others(t: Text, m: re.Match[str]) -> list[str]:
     if not about_spell(t) or "if that spell targets only ~" not in t.cards.about:
         raise Refused(m[0])
     return ["Copy(what: Triggering, each: All([Type(Creature), Other]))"]
-
-
-@rule(r"transform (up to one other target double-faced artifact you control)")
-def transform_other(t: Text, m: re.Match[str]) -> list[str]:
-    return [f"Transform({t.target(m[1])})"]

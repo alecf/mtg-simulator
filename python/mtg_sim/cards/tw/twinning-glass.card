@@ -1,0 +1,27 @@
+// Twinning Glass | 3cd7d4c6
+// despite: what is cast free is only offered
+(name: "Twinning Glass", mana_cost: "{4}", types: [Artifact], abilities: [Activated(cost: [Mana("{1}"), Tap], body: (effects: [CastFree(what: All([In(Hand), OwnedBy(You)]), only: [Where(Happened(when: Casts(who: Players, what: [NameOf(Slot("candidate"))])))])]))])
+
+- one of the same name
+me: Twinning Glass
+me hand: 2 Shock; Lightning Bolt
+cast Shock -> opp
+activate Twinning Glass -> Shock; opp
+= opp life 16
+= me hand Lightning Bolt
+= me untapped 18
+
+- one that they cast
+me: Twinning Glass
+me hand: Shock
+opp hand: Shock
+opp cast Shock -> me
+activate Twinning Glass -> Shock; opp
+= opp life 18
+
+- none
+me: Twinning Glass
+me hand: Shock; Lightning Bolt
+cast Lightning Bolt -> opp
+activate Twinning Glass
+= me hand Shock

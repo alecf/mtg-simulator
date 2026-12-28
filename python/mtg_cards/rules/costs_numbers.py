@@ -3,13 +3,12 @@
 import re
 
 from ..parse import NUM, Refused, Text, listing, more, number
-
-STAT = {"power": "Power", "toughness": "Toughness", "mana value": "ManaValue"}
+from ..words import STATS
 
 
 @more("condition", r"(?!you |the number)(?:(.+?)'s|its) (power|toughness|mana value) is (even|odd)")
 def even_stat(t: Text, m: re.Match[str]) -> str:
-    return even(f"{STAT[m[2]]}({t.thing(m[1] or 'it')})", m[3])
+    return even(f"{STATS[m[2]]}({t.thing(m[1] or 'it')})", m[3])
 
 
 @more("condition", r"(it|~) has an (even|odd) number of counters on it")
@@ -30,11 +29,6 @@ def even(value: str, which: str) -> str:
 def in_all_graveyards(t: Text, m: re.Match[str]) -> str:
     cmp, n = t.how_many(m[2])
     return f"Compare(Count(All({listing(t.filters(m[3] + ' in all graveyards'))})), {cmp}, {n})"
-
-
-@more("condition", r"the top card of your library is (?:an? )?(.+)")
-def top_card_is(t: Text, m: re.Match[str]) -> str:
-    return f"Is(Top(), {listing(t.is_like(m[1], 'it'))})"
 
 
 @more("condition", r"all (.+?)(?: on the battlefield)? are ([a-z]+|[A-Z][a-z]+)")
@@ -59,17 +53,6 @@ def more_than_so_many(t: Text, m: re.Match[str]) -> str:
     if int(n[1]) + 1 not in words:
         raise Refused(m[0])
     return t.condition(f"{m[1]} {words[int(n[1]) + 1]} or more {m[3]}s{m[4] or ''}")
-
-
-@more("condition", r"(the number of .+?) is (greater than|less than|equal to) (the number of .+)")
-def two_numbers(t: Text, m: re.Match[str]) -> str:
-    cmp = {"greater than": "Gt", "less than": "Lt", "equal to": "Eq"}[m[2]]
-    return f"Compare({t.value(m[1])}, {cmp}, {t.value(m[3])})"
-
-
-@more("condition", r"no opponent has more life than you")
-def nobody_has_more(t: Text, m: re.Match[str]) -> str:
-    return "Not(Compare(Highest(Life, Opponents), Gt, Life(You)))"
 
 
 @more("condition", r"you control (an? [^,]+), (an? [^,]+), or (an? [^,]+)")

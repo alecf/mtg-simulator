@@ -4,7 +4,7 @@ also at random, words and numbers that players choose, and what happens to what 
 import re
 from copy import deepcopy
 
-from ..parse import AFTER, NUM, Refused, Text, about_it, listing, more, number, rule
+from ..parse import AFTER, NUM, Refused, Text, listing, more, number, rule
 
 #: Where the rules here keep what was chosen, and the players that something was chosen for.
 CHOSEN = 'Slot("chosen")'
@@ -43,7 +43,9 @@ def pick(t: Text, said: str, what: str, whose: str = "", who: str = "You") -> tu
     if "picked" in t.notes or re.search(r"\b(?:target|cards?|spells?|that|this way|them|those|hand|graveyard)\b", what):  # fmt: skip
         raise Refused(f"choose {what!r}")
     random = " at random" in what
-    what = singular(what.replace(" at random", "")).removeprefix("other ")
+    what = singular(what.replace(" at random", ""))
+    if what.startswith("other "):
+        raise Refused(f"other than what: {what!r}")
     if re.search(r"\b(?:different|total|same)\b", what):
         raise Refused(f"choose {what!r}")
     n, several = how_many(said, random)
@@ -194,7 +196,6 @@ NOUN = "creature|permanent|artifact|enchantment|land|planeswalker|token"
 
 
 @more("thing", rf"(?:each of )?(?:the chosen |those |that )({NOUN})(s)?")
-@more("thing", rf"the ({NOUN})(s)? chosen this way")
 @more("thing", rf"each ({NOUN})(s)? chosen this way")
 def those_picked(t: Text, m: re.Match[str]) -> str:
     several = bool(m[2]) or m[0].startswith("each ")
@@ -206,13 +207,6 @@ def those_picked(t: Text, m: re.Match[str]) -> str:
 @more("each", rf"({NOUN}) chosen this way")
 def each_picked(t: Text, m: re.Match[str]) -> str:
     return f"Count({the_picked(t, m[1], True)})"
-
-
-@more("thing", r"them|each of them")
-def them_picked(t: Text, m: re.Match[str]) -> str:
-    if t.targets or t.group or not t.notes.get("picked many") or "Slot(" not in str(t.last):
-        raise Refused(m[0])
-    return CHOSEN
 
 
 @more("thing", r"the rest|the others")
@@ -228,7 +222,6 @@ def the_rest(t: Text, m: re.Match[str]) -> str:
     "filters",
     rf"(.*?\b(?:{NOUN})s?) (?:not chosen this way|that weren't chosen this way|that wasn't chosen this way)",
 )
-@more("filters", rf"(.*?\b(?:{NOUN})s?) other than the chosen (?:{NOUN})s?")
 def not_picked(t: Text, m: re.Match[str], zone: str | None = None) -> list[str]:
     if "picked" not in t.notes or zone == "card" or t.targets:
         raise Refused(m[0])
@@ -315,13 +308,6 @@ def attack_each(t: Text, m: re.Match[str]) -> list[str]:
         raise Refused(m[0])
     t.unclear = True
     return [f"{found[0][:-1]}, tapped: true, combat: AttackingEach(Opponents))"]
-
-
-@rule(r"(?:exile|sacrifice) (?:those tokens|them) at the beginning of the next end step")
-def tokens_leave(t: Text, m: re.Match[str]) -> list[str]:
-    if t.made != "many":
-        raise Refused(m[0])
-    return [about_it(t, m[0], "made")]
 
 
 # ---- Players ----
@@ -443,22 +429,10 @@ def choose_player(t: Text, m: re.Match[str]) -> list[str]:
     return [f'Choose(from: [{kind}], {"random: true, " if m[2] else ""}slot: "{slot}")']
 
 
-@more("player", r"the chosen player|(?:the )?chosen opponent")
 def the_player(t: Text, m: re.Match[str]) -> str:
     if t.notes.get("player picked") != "1":
         raise Refused(m[0])
     return 'Slot("player")'
-
-
-@rule(r"(.+) to an opponent chosen at random")
-def to_one_at_random(t: Text, m: re.Match[str]) -> list[str]:
-    if any(t.players) or t.that_player:
-        raise Refused(m[0])
-    t.that_player = 'Slot("player")'
-    does = t.clause(m[1] + " to that player")
-    if len(does) != 1 or does[0].startswith(("May", "If")):
-        raise Refused(m[0])
-    return ['Choose(from: [Opponent], random: true, slot: "player")', *does]
 
 
 # ---- Words that each player chooses ----

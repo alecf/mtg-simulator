@@ -1,0 +1,12 @@
+// The Serpent Society | 069156ff
+(name: "The Serpent Society", mana_cost: "{1}{B}{G}", supertypes: [Legendary], types: [Creature], subtypes: ["Human", "Snake", "Villain"], power: 3, toughness: 4, abilities: [Keyword(Deathtouch), Named(word: Ward, cost: [Do(does: [PutCounters(kind: "poison", count: N(5), on: You)])]), Triggered(when: Moves(what: [Type(Creature), ControlledBy(You), Has(Deathtouch), Other], from: Battlefield, to: Graveyard), body: (effects: [Sacrifice(who: Opponents, what: [Type(Creature), Not(Token)])]))])
+
+- paid with poison counters
+opp: The Serpent Society
+me hand: Murder; Murder
+cast Murder -> The Serpent Society; no
+= me poison 0
+= opp board The Serpent Society
+cast Murder -> The Serpent Society; yes
+= me poison 5
+= opp board none

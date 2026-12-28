@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import re
 
-from mtg_cards.parse import COUNTERS, Parser, Refused, Text, line_rule, listing, more, rule
+from mtg_cards.parse import COUNTERS, Parser, Refused, Text, line_rule, listing, more
 
 from .statics import clause
 from .statics_newer import beside
@@ -109,19 +109,6 @@ def turned_over(p: Parser, m: re.Match[str]) -> list[str]:
     ]
 
 
-# ---- The first card ----
-
-
-@clause(r"the first time you would draw a card each turn, (.*\binstead\b.*)")
-def first_draw(p: Parser, m: re.Match[str]) -> list[str]:
-    [found] = replaced(p, "you would draw a card", None, m[1])
-    start = "Replace(would: Draw(who: You), does: "
-    if not found.startswith(start):
-        raise Refused(m[0])
-    cond = "Not(Happened(when: Draws(who: You)))"
-    return [found.replace(start, f"Replace(would: Draw(who: You), only_if: {cond}, does: ", 1)]
-
-
 # ---- What triggers again ----
 
 
@@ -187,8 +174,6 @@ def behind_a_greater(p: Parser, m: re.Match[str]) -> list[str]:
 
 # ---- Types ----
 
-BASIC = ("Plains", "Island", "Swamp", "Mountain", "Forest")
-
 
 def quoted(words: tuple[str, ...]) -> str:
     return listing(f'"{w}"' for w in words)
@@ -197,13 +182,6 @@ def quoted(words: tuple[str, ...]) -> str:
 @line_rule(r"~ is every nonbasic land type\.")
 def every_other_land(p: Parser, m: re.Match[str]) -> list[str]:
     return [f"Defines([Subtypes(types: {quoted(OTHER_LAND_TYPES)}, keep: true)])"]
-
-
-@rule(r"(lands you control) gain all basic land types until end of turn")
-def all_basic_types(t: Text, m: re.Match[str]) -> list[str]:
-    """In addition to theirs, as that says "gain"."""
-    what = f"All({listing(t.filters(m[1]))})"
-    return [f"Lasting(what: {what}, does: [Subtypes(types: {quoted(BASIC)}, keep: true)])"]
 
 
 # ---- Several sentences ----

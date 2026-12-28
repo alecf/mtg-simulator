@@ -83,16 +83,6 @@ def any_colors(t: Text, m: re.Match[str]) -> list[str]:
     ]
 
 
-@rule(r"one or more (target [^.]+)")
-def one_or_more_targets(t: Text, m: re.Match[str]) -> list[str]:
-    before = len(t.targets)
-    found = t.clause(f"any number of {m[1]}")
-    if len(t.targets) != before + 1 or "min: N(0)" not in t.targets[-1]:
-        raise Refused(m[0])
-    t.targets[-1] = t.targets[-1].replace("min: N(0)", "min: N(1)")
-    return found
-
-
 # ---- More of the same ----
 
 

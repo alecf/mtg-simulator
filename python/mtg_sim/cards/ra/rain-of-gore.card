@@ -1,0 +1,26 @@
+// Rain of Gore | 14de6794
+(name: "Rain of Gore", mana_cost: "{B}{R}", types: [Enchantment], abilities: [Replace(would: GainLife(who: Players, by_own: true), does: [Do([LoseLife(who: TriggeringPlayer, amount: TriggeringAmount)])])])
+
+- a spell of mine, and an ability of mine
+me: Rain of Gore; Soul Warden
+me hand: Chaplain's Blessing; Memnite
+cast Chaplain's Blessing
+= me life 15
+cast Memnite
+= me life 14
+
+- a spell of somebody else lets me gain life
+me: Rain of Gore; Hill Giant
+opp hand: Swords to Plowshares
+opp cast Swords to Plowshares -> Hill Giant
+= me life 23
+
+- lifelink in combat
+me: Rain of Gore; Vampire Nighthawk
+attack Vampire Nighthawk
+= me life 22
+
+- a mana ability
+me: Rain of Gore; Pristine Talisman
+activate Pristine Talisman
+= me life 19
