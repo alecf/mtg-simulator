@@ -1,0 +1,30 @@
+// Don't Blink | 71f89367
+(name: "Don't Blink", mana_cost: "{1}{U}", types: [Instant], abilities: [Spell(effects: [Rules(rules: [Replace(would: Enter(what: [Type(Creature)], from: [Exile]), does: [To(zone: Library, shuffle: true)]), Replace(would: Enter(what: [Type(Creature), WasCastFrom(Exile)]), does: [To(zone: Library, shuffle: true)])])]), Named(word: Cycling, cost: [Mana("{2}")])])
+
+- one that comes back from exile
+me hand: Don't Blink; Cloudshift
+me: Hill Giant
+cast Don't Blink
+cast Cloudshift -> Hill Giant
+= me board none
+= me exile none
+= me library 31
+
+- one that was cast from there
+me hand: Don't Blink; Memnite
+me exile: Misthollow Griffin
+cast Don't Blink
+cast Misthollow Griffin
+cast Memnite
+= me board Memnite
+= me exile none
+= me library 31
+
+- only for a turn
+me hand: Don't Blink
+me exile: Misthollow Griffin
+cast Don't Blink
+to opp main
+to my main
+cast Misthollow Griffin
+= me board Misthollow Griffin
