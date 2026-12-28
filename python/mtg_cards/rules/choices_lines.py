@@ -6,6 +6,7 @@ from __future__ import annotations
 import re
 
 from ..parse import Parser, Refused, Text, destroyed, line_rule, rule
+from ..tucking import tuck
 from ..words import DIES
 from .choices_lone import Table, any_of, as_said, when
 from .choices_single import look
@@ -198,7 +199,7 @@ LINES: dict[str, list[str]] = {
             look("N(3)"),
             f'Choose(from: [In(Library), Among({TOP})], slot: "one")',
             'Move(what: Slot("one"), to: Hand)',
-            f"Move(what: Those({TOP}, [In(Library)]), to: Library, bottom: true)",
+            tuck(f"Those({TOP}, [In(Library)])", "on the bottom of your library"),
             'Choose(from: [Among(Triggering)], min: N(0), slot: "back")',
             'Move(what: Slot("back"), to: Hand)',
             more="together: true, ",

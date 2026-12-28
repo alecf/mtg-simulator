@@ -28,6 +28,7 @@ from mtg_cards.rules.tail_lines_two import (
     token,
 )
 
+from ..tucking import tuck
 from ..words import COLOR_NAMES, HITS
 
 BASIC_TYPES = ", ".join(
@@ -298,7 +299,10 @@ LINES |= {
             'Reveal(what: Slot("seen"), to: You)',
             'Choose(from: [In(Library), Among(Slot("seen"))], slot: "one")',
             'Move(what: Slot("one"), to: Exile, face_down: (), slot: "it")',
-            'Move(what: Those(Slot("seen"), [In(Library), Not(Among(Slot("one")))]), to: Library, bottom: true)',
+            tuck(
+                'Those(Slot("seen"), [In(Library), Not(Among(Slot("one")))])',
+                "on the bottom of your library in any order",
+            ),
             f"Rules(rules: [Shows(what: {IT}, to: You), MayPlay(what: Those({IT}, [Type(Creature), Not(Type(Land))]))], "
             "until: Forever)",
         )
@@ -497,7 +501,10 @@ LINES |= {
             f"Moves(what: [{YOURS}], to: Battlefield)",
             'May(then: [Note(what: Top(count: Power(Triggering)), slot: "seen"), Reveal(what: Slot("seen"), to: You), '
             'Choose(from: [In(Library), Among(Slot("seen"))], slot: "one"), '
-            'Move(what: Those(Slot("seen"), [Not(Among(Slot("one")))]), to: Library, bottom: true)])',
+            + tuck(
+                'Those(Slot("seen"), [Not(Among(Slot("one")))])', "on the bottom of your library"
+            )
+            + "])",
         )
     ],
     # Elder Brain
@@ -522,7 +529,10 @@ LINES |= {
             'Reveal(what: Slot("shown"))',
             'Note(what: Those(Slot("shown"), [Type(Creature)]), slot: "those")',
             'Move(what: Slot("those"), to: Graveyard)',
-            'Move(what: Those(Slot("shown"), [Not(Among(Slot("those")))]), to: Library, bottom: true, random: true)',
+            tuck(
+                'Those(Slot("shown"), [Not(Among(Slot("those")))])',
+                "on the bottom of your library in a random order",
+            ),
             more="zone: Stack, ",
         )
     ],

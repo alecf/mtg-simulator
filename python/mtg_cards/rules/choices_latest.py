@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 
 from ..parse import Parser, Refused, Text, line_rule, rule
+from ..tucking import tuck
 from .choices_lines import (
     CARDS,
     CREATURE,
@@ -178,7 +179,7 @@ LINES: dict[str, list[str]] = {
             'CastFree(what: Slot("two"))',
             'Choose(from: [In(Exile), Among(Slot("two"))], slot: "one")',
             'Move(what: Slot("one"), to: Hand)',
-            'Move(what: Those(Slot("all"), [In(Exile), Not(Among(Slot("one")))]), to: Library, bottom: true, random: true)',
+            tuck('Those(Slot("all"), [In(Exile), Not(Among(Slot("one")))])', "on the bottom of your library in a random order"),
         )
     ],
     "~ is all colors.": ["Defines([Colors(colors: [White, Blue, Black, Red, Green])])"],
@@ -592,7 +593,7 @@ PARTS: Table = {
                 ['Move(what: Slot("those"), to: Battlefield)'],
                 ['Move(what: Slot("those"), to: Hand)'],
             ),
-            'Move(what: Those(Slot("top"), [In(Library), Not(Among(Slot("those")))]), to: Library, bottom: true, random: true)',
+            tuck('Those(Slot("top"), [In(Library), Not(Among(Slot("those")))])', "on the bottom of your library in a random order"),
         ],
     ),
     # Treasure Chest

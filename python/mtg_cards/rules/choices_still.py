@@ -6,6 +6,7 @@ from __future__ import annotations
 import re
 
 from ..parse import Text, listing, number, rule
+from ..tucking import shuffled_in, tuck
 from .choices_lone import Table, any_of, as_said, when
 from .choices_single import announce, look, pick
 from .choices_solo import STILL, token
@@ -103,8 +104,7 @@ REST: Table = {
         [],
         [
             "Move(what: All([In(Library), OwnedBy(You)]), to: Exile, face_down: ())",
-            f"Move(what: All([{MY_DEAD}]), to: Library)",
-            "Shuffle()",
+            *shuffled_in(f"All([{MY_DEAD}])"),
         ],
     ),
     "each player reveals a number of cards from the top of their library equal to the number of nonland permanents they control, "
@@ -130,7 +130,7 @@ REST: Table = {
                     "Did(act: Pile, who: You)",
                     "Move(what: Each([Those(Now(This), [In(Graveyard)]), Top(count: N(6))]), to: Exile, face_down: (), "
                     'slot: "it")',
-                    f"Move(what: {IT}, to: Library, random: true)",
+                    tuck(IT, "on top of your library in a random order"),
                 ],
             )
         ],
@@ -423,8 +423,7 @@ REST[
             "Is(This, [])",
             [
                 'Note(what: Owner(This), slot: "player")',
-                "Move(what: This, to: Library)",
-                'Shuffle(who: Slot("player"))',
+                *shuffled_in("This", 'Slot("player")'),
                 'Note(what: TopUntil(of: Slot("player"), what: [Named("Mirror-Mad Phantasm")]), slot: "top")',
                 f"Reveal(what: {TOP})",
                 f'Move(what: Those({TOP}, [Named("Mirror-Mad Phantasm")]), to: Battlefield, under: Owner)',

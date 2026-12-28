@@ -17,6 +17,7 @@ from ..parse import (
     more,
     rule,
 )
+from ..tucking import tuck
 from .combat import aim
 from .combat_singles import only_target
 
@@ -355,6 +356,9 @@ def finds_in_the_rubble(t: Text, m: re.Match[str]) -> list[str]:
         f"Reveal(what: {some}, to: You)",
         f'Choose(from: [In(Library), Among({some})], min: N(0), slot: "one")',
         'Move(what: Slot("one"), to: Exile, slot: "exiled")',
-        f'Move(what: Those({some}, [Not(Among(Slot("one")))]), to: Library, bottom: true, random: true)',
+        tuck(
+            f'Those({some}, [Not(Among(Slot("one")))])',
+            "on the bottom of your library in a random order",
+        ),
         'Rules(rules: [MayPlay(what: Slot("exiled"))])',
     ]

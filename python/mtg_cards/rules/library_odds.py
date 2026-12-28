@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 
 from ..parse import Parser, Refused, Text, found_for_each, line_rule, listing, more, one_of, rule
+from ..tucking import tuck
 from .library import PLACE, Cards, first_rule, kind_of, pick, place, put, remember, seen
 
 # ---- Where this card itself goes ----
@@ -54,7 +55,7 @@ def paid_or_put_back(t: Text, m: re.Match[str]) -> list[str]:
         "Choose(from: [In(Hand), OwnedBy(You), DrawnNow], min: N(2), max: N(2), "
         f'slot: "{both}"), '
         f'ForEach(what: Slot("{both}"), slot: "{one}", do: [MayPay(cost: [Life(N({m[1]}))], '
-        f'or_else: [Move(what: Slot("{one}"), to: Library)])])])'
+        "or_else: [" + tuck(f'Slot("{one}")', "on top of your library") + "])])])"
     ]
 
 
@@ -84,7 +85,8 @@ def both_find_one(t: Text, m: re.Match[str]) -> list[str]:
         f'ForEach(what: {who}, slot: "{one}", do: ['
         f'Search(who: Slot("{one}"), slot: "{card}"), '
         f'Shuffle(who: Slot("{one}"), except: Some(Slot("{card}"))), '
-        f'Move(what: Slot("{card}"), to: Library)])'
+        + tuck(f'Slot("{card}")', "on top of your library")
+        + "])"
     ]
 
 
@@ -205,7 +207,10 @@ def trickery(t: Text, m: re.Match[str]) -> list[str]:
         f"ExileUntil(who: {who}, until: [Not(Type(Land)), OtherNameThan({ref})], "
         f'slot: "{card}", all: "{all_}")',
         f'CastFree(who: {who}, what: Slot("{card}"))',
-        f'Move(what: Those(Slot("{all_}"), [In(Exile)]), to: Library, bottom: true, random: true)',
+        tuck(
+            f'Those(Slot("{all_}"), [In(Exile)])',
+            "on the bottom of their library in a random order",
+        ),
     ]
 
 
@@ -219,7 +224,8 @@ def second_time(t: Text, m: re.Match[str]) -> list[str]:
     cond = f'AllOf([WasCastFrom(Hand), Compare(SoFar(You, CastsOf("{t.cards.name}")), Ge, N(2))])'
     return [
         f"If(cond: {cond}, then: [WinGame(You)], or_else: ["
-        f"Move(what: This, to: Library, nth: 7), GainLife(who: You, amount: N({m[1]}))])"
+        + tuck("This", "into its owner's library seventh from the top")
+        + f", GainLife(who: You, amount: N({m[1]}))])"
     ]
 
 
