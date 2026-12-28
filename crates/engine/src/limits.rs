@@ -1142,6 +1142,17 @@ impl Game {
     pub(crate) fn cant_be_sacrificed(&self, o: ObjId) -> bool {
         self.cants().into_iter().any(|(s, c)| {
             matches!(c, Cant::BeSacrificed(what) if self.has_qualities(o.into(), what, &s))
+        }) || self.triggers_spare(o)
+    }
+    /// Whether the triggered ability that is resolving can't have its controller sacrifice or exile
+    /// this. [CR 101.2]
+    fn triggers_spare(&self, o: ObjId) -> bool {
+        let now = self.resolving.map(|o| self.obj(o));
+        let now = now.filter(|o| matches!(&o.kind, ObjKind::Ability(a) if a.triggered));
+        let Some(you) = now.and_then(|o| o.controller) else { return false };
+        self.cants().into_iter().any(|(s, c)| {
+            matches!(c, Cant::TriggersRemove { by, what }
+                if self.ref_players(by, &s).contains(&you) && self.has_qualities(o.into(), what, &s))
         })
     }
     /// Whether `p` can't pay life for a spell or ability, or can't sacrifice `what` for it.
@@ -1198,6 +1209,18 @@ impl Game {
             Event::Draw { player } => self.draws_left(*player) == 0,
             Event::Move(m) if self.must_stay(m) => true,
             Event::Move(m) if m.cause == MoveCause::Sacrifice => self.cant_be_sacrificed(m.obj),
+            Event::Move(m)
+                if m.to == Zone::Exile && m.entry.is_none() && self.triggers_spare(m.obj) =>
+            {
+                true
+            }
+            Event::RemoveCounters { from, kind, .. } => {
+                let says = |(s, c): (Scope, &Cant)| {
+                    matches!(c, Cant::RemoveCounters { kind: k, from: what }
+                        if k == kind && self.has_qualities(*from, what, &s))
+                };
+                self.cants().into_iter().any(says)
+            }
             Event::Do { act, player, what, .. } => {
                 let says = |(_, c): (Scope, &Cant)| matches!(c, Cant::Do(a) if a == act);
                 self.cant_scheme(*act, *player, what) || self.cants().into_iter().any(says)
