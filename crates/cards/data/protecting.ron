@@ -24,10 +24,7 @@
         TargetAsThough(what: [Type(Creature), ControlledBy(Opponents)], lacks: Hexproof),
         Activated(cost: [Mana("{3}"), Sacrifice(what: [This])], body: (effects: [
             Lasting(what: All([Type(Creature), ControlledBy(You)]), does: [Gain([Keyword(Hexproof)])]),
-            Rules(
-                each: All([Type(Creature), ControlledBy(You)]),
-                rules: [Cant(what: Block(what: [], whom: [Among(Slot("it"))]))],
-            ),
+            Rules(rules: [Cant(what: Block(whom: [Type(Creature), ControlledBy(You)]))]),
         ])),
     ]),
     (name: "Detection Tower", types: [Land], abilities: [

@@ -517,7 +517,7 @@ LINES: dict[str, list[str]] = {
             'Move(what: Slot("more"), to: Exile, slot: "rest")',
             'Shuffle(who: Slot("they"))',
             'Note(what: Each([Slot("first"), Slot("rest")]), slot: "all")',
-            'Rules(rules: [MayPlay(what: Slot("all"), once: true), AnyMana(of: Some(Spells(cast_by: Some(You), what: [Among(Now(Slot("all")))])), '
+            'Rules(rules: [MayPlay(what: Slot("all"), most: 1), AnyMana(of: Some(Spells(cast_by: Some(You), what: [Among(Now(Slot("all")))])), '
             f"colors_only: true)], {WHILE_MINE})",
             targets=f"(what: [In(Graveyard), OwnedBy(Opponents), Not(AllOf([{BASIC}]))])",
         )

@@ -429,6 +429,9 @@ decklist) until a card has been brought in without being shown.
 - **When a team wins, the ante stays with its owners**: 407.2 knows only one winner.
 - **A draft isn't simulated.** Games start from decks, and what was noted (905.2b) is part of a deck (`Deck.notes`). The
   cards that were drafted and aren't played are the sideboard, from which cards are set aside before the game (607.2n).
+  In the playtester, they are entered in the decklist under a line `Draft notes`; the page says which cards need them.
+- **In the playtester, conspiracies count as part of the sideboard** wherever the decklist has them, because the game asks
+  which of them to use. Of the sideboard of a Commander deck, only a companion is brought along.
 
 ## Making decks (100.2, 100.4, 903.5)
 - **Checking a deck is apart from playing** (`decks.rs`, `deck_problems` in Python): games take any deck,
@@ -505,6 +508,19 @@ decklist) until a card has been brought in without being shown.
   first and can be none. Whoever chooses at least one has to choose what must be one.
 - **An option that begins with choosing something** (608.2d) can't be chosen if there are fewer things to
   choose from than it says, also if nobody else can see that.
+
+## Single cards whose texts leave something open
+- **"Could block"** (Sorrow's Path, General Jarkeld) asks what 509.1a and 509.1b ask when blockers are declared. So
+  a creature that has become tapped couldn't block, unless something lets tapped creatures block, though it goes on
+  blocking what it blocks now (506.4b).
+- **"Other players can't gain control of them"** (Guardian Beast) stops an effect that would give control as it begins
+  (101.2). One that began while the Beast was tapped goes on when it untaps, since control has been gained already, and
+  one that was stopped doesn't begin later (611.2c).
+- **Charmed Pendant** isn't a mana ability, since its cost moves a card from a library (605.1a). It uses the stack. A
+  ruling says otherwise, but the rules as they are now win over rulings.
+- **"Are colorless sources of damage"** (Ghostly Flame) counts for protection, prevention, and whatever else asks about a
+  source of damage. What asks about a red spell or a black creature that deals damage still finds one: they keep their
+  colors, as the rulings say.
 
 ## Playtester
 - **The first version is far smaller than its brief**, as the owner asked: goldfishing only, no AI opponent,
@@ -702,6 +718,9 @@ Known, and left as it is, because it is rare or would cost much:
   paid for with the right target may not be offered. Mavinda, the only such card, says {8} more for each spell and {8} less
   with such a target, for which the search is hopeful.
 - **A companion that asks for a larger deck** (Yorion) takes the smallest deck to be 60 cards, also in a Limited game.
+- **What a permanent could produce** (106.7) takes account of five different effects like "white instead of any other
+  color" at most, and leaves out what a sixth would add. Only Hall of Gemstone, False Dawn, and Quarum Trench Gnomes have
+  one: it takes four Halls with different colors in one turn, though Hall is a world enchantment, and both of the others.
 - **Work that is too much ends the game** (`bounds.rs`) as `Aborted`, though by the rules it would go on.
 
 ## What has happened this turn
@@ -713,6 +732,24 @@ Known, and left as it is, because it is rare or would cost much:
   somebody decides otherwise. This made games between Heuristic agents about 2% slower and those between
   Random ones about 15%. It was chosen over recording only what a deck asks about, which would leave
   cards added or created later without a past. "This game" isn't covered.
+
+## Who puts something onto the battlefield (110.2a)
+- **Some cards ask who did it**, whoever controls it then (rulings on Nature's Wrath, Thelon's Chant, Land Equilibrium and
+  Arboria). `Move::putter` says so: whoever plays the land (305.1), controls the permanent spell that
+  resolves (608.3), creates the token (701.7a), or is told to by an effect. That is "you", unless the text names somebody else:
+  "that player puts it onto the battlefield" is `put_by`, which the parser adds (`rules/putters.py`).
+- **"Return" counts as "put"**, since it is the same instruction about a card that was there before.
+- **What was exiled "until" something happens** is put back by nobody: 610.3 has an effect return it, which tells no player to.
+- No rule or ruling says the last two outright; they are the plainest readings.
+
+## Snowblind (613.4c, 613.7, 613.8)
+"Enchanted creature gets -X/-Y", where Y is at most its toughness minus 1.
+- **It waits for all else that changes its toughness in layer 7c**, whenever that began: what those effects do changes what this one does,
+  so it depends on them (613.8a). Without an answer for counters in 613.8a, which speaks of effects, they are treated the same: 613.4c
+  applies "effects and counters" together, and 613.7c orders them as if they were effects. So a +1/+1 counter that comes later is
+  part of the toughness that Y is compared with, as the text says: "enchanted creature's toughness", not what it was (611.3a).
+  There is no ruling. The other reading, by timestamps, would make the result depend on which of them was there first.
+- **Y is never less than 0** (107.1b), so it doesn't save a creature whose toughness is 0 already.
 
 ## Testing only what changed
 - **`./verify` skips a test only if nothing it depends on has changed since it passed**, not by which

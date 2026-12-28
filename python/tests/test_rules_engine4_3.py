@@ -167,3 +167,34 @@ def test_trickbind_on_a_trigger() -> None:
             t.answer(left)
     t.act("me", "cast", "Trickbind")
     assert t.size("Hill Giant") == "3/3"
+
+
+def test_scouts_warning_and_suspend() -> None:
+    """A creature card can be suspended when it could be cast, until a creature spell is cast."""
+    hand = "Scout's Warning; 2 Durkwood Baloth; Rift Bolt; Memnite"
+    t = Trio("", "", "", hand=hand, lands="Plains; 3 Forest; Mountain")
+    on(t, "left", "PrecombatMain")
+    t.turn_to(0)
+    assert not t.options(0, "activate", "Durkwood Baloth")
+    t.act("me", "cast", "Scout's Warning")
+    t.turn_to(0)
+    assert not t.options(0, "activate", "Rift Bolt")
+    # That isn't casting a spell, so it can be done again. [CR 702.62a, 116.2f]
+    for left in (1, 0):
+        t.act("me", "activate", "Durkwood Baloth")
+        t.turn_to(0)
+        assert len(t.options(0, "activate", "Durkwood Baloth")) == left
+    assert [c["counters"] for c in t.zone(0, "exile")] == [{"time": 5}] * 2
+
+
+def test_scouts_warning_is_used_up() -> None:
+    hand = "Scout's Warning; Durkwood Baloth; Memnite"
+    t = Trio("", "", "", hand=hand, lands="Plains; 3 Forest")
+    on(t, "left", "PrecombatMain")
+    t.turn_to(0)
+    t.act("me", "cast", "Scout's Warning")
+    t.turn_to(0)
+    assert t.options(0, "activate", "Durkwood Baloth")
+    t.act("me", "cast", "Memnite")
+    t.turn_to(0)
+    assert not t.options(0, "activate", "Durkwood Baloth")

@@ -225,7 +225,8 @@ PERMANENTS = ("Artifact", "Battle", "Creature", "Enchantment", "Land", "Planeswa
 def crewed_by(t: Text, m: re.Match[str]) -> str:
     if "BecomeCrewed" not in (t.when or ""):
         raise Refused(m[0])
-    return f"Compare(Count(All([Type(Creature), TappedFor(Crew, This)])), Eq, {number(m[1])})"
+    # As many as were tapped, wherever they are by now.
+    return f"Compare(TriggeringAmount, Eq, {number(m[1])})"
 
 
 def worn(t: Text, m: re.Match[str]) -> str:

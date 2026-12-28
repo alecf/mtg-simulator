@@ -3,7 +3,10 @@
 What is expected here was written from the texts and the rules, not from the definitions.
 """
 
+import pytest
 from several_players import Several, side
+
+from mtg_playtest import script
 
 
 def can_cast(t: Several, who: int, name: str) -> bool:
@@ -122,3 +125,41 @@ def test_teferis_response() -> None:
         t = Several(*sides, active=1)
         t.activate("Icy Manipulator", land, by=1, hold=True)
         assert can_cast(t, 0, "Teferi's Response") == (land == "Desert")
+
+
+def test_arboria() -> None:
+    """Each player for themselves, and only for what they did in their own last turn."""
+    sides = [
+        side("Arboria; Hill Giant"),
+        side(hand="Wasteland"),
+        side("Elvish Piper", hand="Memnite"),
+    ]
+    t = Several(*sides, active=1)
+    t.land("Wasteland", by=1)
+    # In the turn of another player.
+    t.activate("Elvish Piper", "Memnite", by=2)
+    t.until("upkeep", active=0)
+    t.until("main")
+    active = t.view()["active"]
+    t.attacks({"Hill Giant": "p1"})
+    assert active == 0 and t.life() == [20, 17, 20]
+    t = Several(*sides, active=1)
+    t.land("Wasteland", by=1)
+    t.activate("Elvish Piper", "Memnite", by=2)
+    t.until("upkeep", active=0)
+    with pytest.raises(script.Wrong):
+        t.attacks({"Hill Giant": "p2"})
+
+
+def test_arboria_and_who_did_it() -> None:
+    """What somebody else puts there under their control isn't what they did."""
+    t = Several(
+        side("Arboria; Hill Giant", hand="Path to Exile"),
+        side("Gray Ogre"),
+        side(),
+        active=1,
+    )
+    t.cast("Path to Exile", "Gray Ogre", "Yes", "Wastes", by=0)
+    t.until("upkeep", active=0)
+    t.attacks({"Hill Giant": "p1"})
+    assert t.life() == [20, 17, 20]

@@ -2463,6 +2463,8 @@ class Text(State):
             if re.fullmatch(DEALS_ONCE, when) and not when.startswith("Damage(source: [], "):
                 once = not re.search(r"TriggeringOther|TriggeringAmount", str(t.provided))
             extra += "together: true, " if t.together or once else ""
+            if t.together and re.match(r"Unblocked\(.*ControlledBy\(Opponents\)", when):
+                extra += "by_controller: true, "  # Several of them can attack at once. [CR 805.10]
             if least := t.notes.get("least"):  # "Is dealt 3 or more damage", all of it together.
                 extra += f"least: {least}, "
             extra += "by_player: true, " if t.by_player else ""
@@ -3172,6 +3174,8 @@ class Text(State):
             "crews a Vehicle": "Crew", "saddles a Mount": "Saddle",
         }  # fmt: skip
         if act := acts.get(p):
+            if p in ("mentors a creature", "exploits a creature"):
+                self.that_other = "TriggeringOther"  # "That creature" is the other one.
             return f"Does(act: {act}, what: {w})"
         if m := re.fullmatch(r"is tapped for mana", p):
             self.that_player = "TriggeringPlayer"
@@ -3790,7 +3794,14 @@ def may(t: Text, m: re.Match[str]) -> list[str]:
         raise Refused("whether it is decided now or then")
     if re.search(r" (?:unless (?!you\b)|if (?!able\b))", m[1]):
         raise Refused("who decides first")
-    return [f"May(then: {listing(t.effects(m[1] + '.'))})"]
+    return [f"May(then: {listing(even_if_empty(t.effects(m[1] + '.')))})"]
+
+
+def even_if_empty(found: list[str]) -> list[str]:
+    """Discarding a whole hand is possible with no cards in it, unlike discarding cards that aren't
+    there, and can be chosen for what comes after, as rulings of Clive and others say."""
+    whole = r"these: All\(\[In\(Hand\), OwnedBy\((\w+)\)\]\)"
+    return [re.sub(whole, r"count: HandSize(\1)", found[0]), *found[1:]] if found else found
 
 
 #: "The damage can't be prevented", for a spell that deals some only once.
@@ -5096,9 +5107,10 @@ DURATIONS = {
 LASTS = "|".join(sorted(DURATIONS, key=len, reverse=True))
 #: How a sentence begins that says first how long all of it lasts.
 OPENS = re.compile(rf"(?:{LASTS}), ", re.I)
-#: Keywords that a spell needs before it is paid for or as it is cast, so that having one later
-#: would be too late. The engine settles these as the spell is put on the stack.
-AS_CAST = {"Cascade", "Storm", "Convoke", "Delve", "Improvise", "Conspire", "Demonstrate"}
+#: Keywords that a spell needs as it is paid for. The engine settles these as the spell is put on the
+#: stack, so that it knows what can be cast. For what triggers then, see `rules/statics_spells.py`.
+PAYS = {"Convoke", "Delve", "Improvise"}
+AS_CAST = {*PAYS, "Cascade", "Storm", "Conspire", "Demonstrate"}
 
 
 @dataclass
@@ -6052,8 +6064,8 @@ def asked(t: Text, p: str) -> str | None:
         return f"Not({found})" if negate else found
     elif m[5] in STATES:
         what = STATES[m[5]]
-    elif m[5] == "on the battlefield" and ref == "This":
-        return "Not(Exists([This]))" if negate else "Exists([This])"
+    elif m[5] == "on the battlefield" and ref == "This" and not negate:
+        return "Exists([This])"
     else:
         phrase = re.sub(r"\b(?:an?|the) ", "", m[5])
         if re.search(r"\b(?:your|you|not|card|token|with|that)\b|, ", phrase):
@@ -6073,6 +6085,12 @@ def given_static(cards: Parser, line: str) -> list[str]:
     shown, quotes = hide(s)
     cond, subject_of_cond, value = "", None, None
     zone: str | None = None
+    if m := re.fullmatch(r"[Aa]s long as ~ isn't on the battlefield, it's ([^.]+)", shown):
+        # A card in a library as well as a spell. [CR 113.6c]
+        there = given_static(cards, f"~ is {m[1]}.")
+        if len(there) != 1 or not there[0].startswith("Static(what: [This], does: ["):
+            raise Refused(line)
+        return [there[0].replace("Static(", "Static(elsewhere: true, ", 1)]
     if m := re.fullmatch(r"[Aa]s long as (.+?), (.+)", shown):
         if MARK in m[1]:
             raise Refused(line)
@@ -6124,7 +6142,7 @@ def given_static(cards: Parser, line: str) -> list[str]:
     if m := re.fullmatch(r"(.*?)[Ss]pells you cast have (.+)", shown):
         have = abilities_in(t, show(m[2], quotes))
         # Anything else would have to go again if this left while the spell is on the stack.
-        if cond or not {k[8:-1] for k in have} <= AS_CAST:
+        if cond or not {k[8:-1] for k in have} <= PAYS:
             raise Refused(line)
         kind = kept(cards, m[1][:1].lower() + m[1][1:], True)
         return [f"AsCast(of: {your_spells(t, kind)}, gain: [Gain({listing(have)})])"]

@@ -405,10 +405,12 @@ tests = [
 hash = "618686472930"
 status = "implemented"
 code = [
+  "crates/engine/src/event.rs::putter",
   "crates/engine/src/resolve.rs::begin_resolving",
 ]
 tests = [
   "crates/cards/tests/rules/casting.rs::casting_a_creature",
+  "crates/cards/tests/rules/the_rest.rs::who_puts_it_onto_the_battlefield",
 ]
 
 ["608.3b"]

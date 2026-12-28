@@ -1,5 +1,5 @@
 // Dauthi Voidwalker | 66fdaf53
-(name: "Dauthi Voidwalker", mana_cost: "{B}{B}", types: [Creature], subtypes: ["Dauthi", "Rogue"], power: 3, toughness: 2, abilities: [Keyword(Shadow), Replace(would: Move(what: [OwnedBy(Opponents), Not(Token)], to: Graveyard), does: [Do([Move(what: Triggering, to: Exile, slot: "it"), PutCounters(kind: "void", on: Slot("it"))])]), Activated(cost: [Tap, Sacrifice(what: [This])], body: (effects: [Choose(from: [In(Exile), OwnedBy(Opponents), HasCounter("void")], slot: "it"), Rules(rules: [MayPlay(what: Slot("it"), paying: []), MayPlay(what: Those(Slot("it"), [Type(Land)]))])]))])
+(name: "Dauthi Voidwalker", mana_cost: "{B}{B}", types: [Creature], subtypes: ["Dauthi", "Rogue"], power: 3, toughness: 2, abilities: [Keyword(Shadow), Replace(would: Move(what: [Not(Token), OwnedBy(Opponents)], to: Graveyard), does: [To(zone: Exile), Also([PutCounters(kind: "void", on: Now(Triggering))])]), Activated(cost: [Tap, Sacrifice(what: [This])], body: (effects: [Choose(from: [In(Exile), OwnedBy(Opponents), HasCounter("void")], slot: "it"), Rules(rules: [MayPlay(what: Slot("it"), paying: [])])]))])
 
 - exiled, and mine for the turn
 me: Dauthi Voidwalker; Mind Stone
@@ -44,3 +44,11 @@ to my main
 activate Dauthi Voidwalker
 play Island
 = opp exile Shock
+
+- all of them at once
+me: Dauthi Voidwalker; Ketramose, the New Dawn
+me hand: Pyroclasm
+opp: Memnite; Goblin Piker
+cast Pyroclasm
+= opp exile Memnite; Goblin Piker
+= me hand Wastes

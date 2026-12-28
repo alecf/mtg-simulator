@@ -1,2 +1,64 @@
 // Arboria | deee95df
-needs: to know which player put a permanent onto the battlefield: a spell of one player can have another one do it, and that isn't noted
+(name: "Arboria", mana_cost: "{2}{G}{G}", supertypes: [World], types: [Enchantment], abilities: [Cant(what: Attack(what: [Type(Creature)], whom: All([Player, Not(Where(AnyOf([Happened(when: Casts(who: Slot("candidate")), during: LastTurnOf(Slot("candidate"))), Happened(when: Moves(what: [Not(Token)], to: Battlefield, put_by: Slot("candidate")), during: LastTurnOf(Slot("candidate")))])))])))])
+
+- they did nothing
+me: Arboria; Hill Giant
+opp: Gray Ogre
+start: opp main
+to my main
+= me cant attack Hill Giant
+
+- a spell, though it was countered
+me: Arboria; Hill Giant
+me hand: Counterspell
+opp hand: Shock
+start: opp main
+opp cast Shock -> me ...
+cast Counterspell -> Shock
+to my main
+attack Hill Giant
+= opp life 17
+
+- a land
+me: Arboria; Hill Giant
+opp hand: Wasteland
+start: opp main
+opp play Wasteland
+to my main
+attack Hill Giant
+= opp life 17
+
+- a token is none
+me: Arboria; Hill Giant
+opp: Thraben Doomsayer
+start: opp main
+opp activate Thraben Doomsayer
+to my main
+= opp board Thraben Doomsayer; Human
+= me cant attack Hill Giant
+
+- put there by an ability, and gone again
+me: Arboria; Hill Giant
+opp: Elvish Piper
+opp hand: Memnite
+me hand: Shock
+start: opp main
+opp activate Elvish Piper -> Memnite
+cast Shock -> Memnite
+to my main
+attack Hill Giant
+= opp life 17
+
+- in my turn
+me: Arboria; Hill Giant
+opp hand: Shock
+opp cast Shock -> me
+= me cant attack Hill Giant
+
+- a planeswalker
+me: Arboria; Hill Giant
+opp: Chandra, Torch of Defiance (loyalty 5)
+start: opp main
+to my main
+attack Hill Giant at Chandra, Torch of Defiance
+= Chandra, Torch of Defiance loyalty 2

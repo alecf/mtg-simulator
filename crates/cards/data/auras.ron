@@ -39,6 +39,7 @@
         Enchant([Type(Creature), ControlledBy(You)]),
         Triggered(
             when: Damage(source: [Among(Host(This))]),
+            together: true,
             body: (effects: [GainLife(who: You, amount: TriggeringAmount)]),
         ),
         Triggered(
@@ -93,7 +94,7 @@
         Enchant([Player]),
         Triggered(
             when: Step(step: Upkeep, whose: Host(This)),
-            body: (effects: [Mill(who: Host(This), count: N(2))]),
+            body: (effects: [Mill(who: TriggeringPlayer, count: N(2))]),
         ),
     ]),
     // ---- Moving Auras ----

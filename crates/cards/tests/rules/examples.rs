@@ -579,7 +579,7 @@ fn mimic_vat() {
         s.yes_no(A, Reason::May, true);
         assert_eq!(s.names(A, Zone::Exile), [name]);
     }
-    s.activate("Mimic Vat").pay().resolve();
+    s.activate("Mimic Vat").pay().pass().pass().select(&["Black Newt"]);
     assert!(s.game.chars(s.permanent("Black Newt")).with(Keyword::Haste));
     s.to(End).resolve();
     assert!(!s.names(A, Zone::Battlefield).contains(&"Black Newt".to_string()));
