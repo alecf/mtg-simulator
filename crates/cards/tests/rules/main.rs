@@ -56,6 +56,8 @@ mod interface;
 mod keeping;
 mod keyword_costs;
 mod keywords;
+mod last_cards;
+mod last_words;
 mod later_keywords;
 mod layer_corners;
 mod layers;

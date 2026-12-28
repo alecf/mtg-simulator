@@ -1,0 +1,25 @@
+// Call to the Void | f23de80f
+(name: "Call to the Void", mana_cost: "{4}{B}", types: [Sorcery], abilities: [Spell(effects: [ForEach(what: Players, slot: "p", do: [Choose(who: Slot("p"), from: [Type(Creature), ControlledBy(Slot("p"))], slot: "own"), Choose(who: Slot("p"), from: [Type(Creature), Not(ControlledBy(Slot("p")))], slot: "other"), Note(what: Each([Slot("all"), Slot("own"), Slot("other")]), slot: "all")]), Destroy(Slot("all"))])])
+
+- four creatures
+me: Memnite; Ornithopter; Runeclaw Bear
+me hand: Call to the Void
+opp: Hill Giant; Gray Ogre; Juggernaut
+cast Call to the Void -> Memnite; Hill Giant; Gray Ogre; Ornithopter
+= me board Runeclaw Bear
+= opp board Juggernaut
+
+- the same ones, with a shield
+me: Memnite; Ornithopter
+me hand: Call to the Void
+opp: Hill Giant (shield 1); Gray Ogre
+cast Call to the Void -> Memnite; Hill Giant; Hill Giant; Memnite
+= me board Ornithopter
+= opp board Hill Giant; Gray Ogre
+= Hill Giant shield 0
+
+- only mine
+me: Memnite
+me hand: Call to the Void
+cast Call to the Void
+= me board none

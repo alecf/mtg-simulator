@@ -239,6 +239,55 @@ fn changing_owners() {
     assert_eq!(s.names(A, Zone::Hand), ["Memnite"]);
     assert_eq!(s.names(B, Zone::Graveyard), ["Take", "Tempest Efreet"]);
 }
+// "May ante the top card. If they don't": also if there is none. [CR 407.4, 705.2]
+#[test]
+fn ante_or_a_flip() {
+    let start = || scene().battlefield(A, "Amulet of Quoz").start(A, Upkeep);
+    let mut s = start();
+    s.activate("Amulet of Quoz").target(&["B"]).pass().pass().answer(Answer::YesNo(true));
+    assert_eq!(ante(&s), [owned(B, "Wastes")]);
+    assert!(s.result().is_none());
+    for won in [true, false] {
+        let mut s = start();
+        s.coins(&[won]);
+        s.activate("Amulet of Quoz").target(&["B"]).pass().pass().answer(Answer::YesNo(false));
+        assert_eq!(s.result(), Some(&GameResult::Win(if won { A } else { B })));
+    }
+    let mut s = start();
+    s.to(PrecombatMain);
+    assert!(!s.can_activate("Amulet of Quoz"), "only during your upkeep");
+    assert!(
+        !scene().battlefield(A, "Amulet of Quoz").start(B, Upkeep).can_activate("Amulet of Quoz")
+    );
+}
+// Each becomes the other's, and goes to the graveyard of its new owner. [CR 407.3, 400.3]
+#[test]
+fn fiends_for_an_artifact() {
+    let start = || {
+        let s = scene().battlefield(A, "Timmerian Fiends; 3 Swamp").battlefield(B, "Sol Ring");
+        let mut s = s.start(A, PrecombatMain);
+        s.activate("Timmerian Fiends").target(&["Sol Ring"]).pay().pass().pass();
+        s
+    };
+    let mut s = start();
+    s.answer(Answer::YesNo(true));
+    assert_eq!(ante(&s), [owned(B, "Wastes")]);
+    assert_eq!(s.names(A, Zone::Graveyard), ["Timmerian Fiends"]);
+    assert_eq!(s.names(B, Zone::Battlefield), ["Sol Ring"]);
+    let mut s = start();
+    s.answer(Answer::YesNo(false));
+    assert_eq!(ante(&s), []);
+    assert_eq!(s.names(A, Zone::Graveyard), ["Sol Ring"]);
+    assert_eq!(s.names(B, Zone::Graveyard), ["Timmerian Fiends"]);
+    // It isn't a creature card that changes hands if it isn't there any more. [CR 608.2b]
+    let gone = r#"[(name: "Crush", mana_cost: "{0}", types: [Instant], abilities: [Spell(
+        targets: [(what: [Type(Artifact)])], effects: [Move(what: Target(0), to: Exile)])])]"#;
+    let s = scene().define(gone).battlefield(A, "Timmerian Fiends; 3 Swamp");
+    let mut s = s.battlefield(B, "Sol Ring").hand(B, "Crush").start(A, PrecombatMain);
+    s.activate("Timmerian Fiends").target(&["Sol Ring"]).pay();
+    s.cast_at(B, "Crush", "Sol Ring").resolve().pass().pass();
+    assert_eq!(s.names(A, Zone::Graveyard), ["Timmerian Fiends"]);
+}
 // A subgame is played for ante as well, and its winner keeps what they have won. In a restarted game,
 // everybody antes anew. [CR 407.2, 728.2, 730.2, 730.5]
 #[test]

@@ -332,6 +332,12 @@ pub struct Cause {
     pub life: i32,
     /// The types of mana a permanent was tapped for.
     pub mana: Vec<ManaType>,
+    /// How many counters of which kinds were put on something. [CR 122.6]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub counters: Vec<(CounterKind, u32)>,
+    /// Who voted for what, as positions on the ballot. [CR 701.38d]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub votes: Vec<(PlayerId, u32)>,
 }
 
 /// An ability that has triggered and waits to go on the stack. [CR 603.3]
@@ -399,6 +405,9 @@ pub struct Delayed {
     /// The timestamp of the effect that does nothing but end when this does.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub with: Option<u64>,
+    /// Who can pay what so that it doesn't trigger. [CR 116.2c]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unless: Option<(crate::card::Ref, Vec<crate::card::Cost>)>,
     /// Only in this phase of the turn, one that an effect has added.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub in_phase: Option<u32>,
@@ -487,6 +496,12 @@ pub struct Object {
     /// It has dealt damage since it came to where it is.
     #[serde(default, skip_serializing_if = "crate::card::is_false")]
     pub(crate) harmed: bool,
+    /// It was combat damage.
+    #[serde(default, skip_serializing_if = "crate::card::is_false")]
+    pub(crate) fought: bool,
+    /// The players and planeswalkers that it has dealt damage to.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) has_hurt: Vec<Entity>,
     /// Mana of any type can be spent to cast it, because of what lets it be cast. [CR 609.4b]
     #[serde(default, skip_serializing_if = "crate::card::is_false")]
     pub(crate) any_mana: bool,
@@ -641,6 +656,8 @@ impl Object {
             protector: None,
             damage: 0,
             harmed: false,
+            fought: false,
+            has_hurt: vec![],
             any_mana: false,
             colorless_as_any: false,
             touched: false,
@@ -1038,6 +1055,9 @@ pub struct Player {
     pub(crate) drawn: u32,
     /// How much damage has been dealt to them this turn.
     pub(crate) hurt: u32,
+    /// The names of the creatures that have dealt combat damage to them this game.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeSet::is_empty")]
+    pub(crate) hurt_by: std::collections::BTreeSet<Arc<str>>,
     /// Life they have lost this turn.
     pub(crate) life_lost: u32,
     /// Cards drawn since the current step began.
@@ -1159,6 +1179,9 @@ pub struct Turn {
     pub(crate) active_before: Option<PlayerId>,
     /// Who cast each of the spells of the turn before this one.
     pub(crate) cast_before: Vec<PlayerId>,
+    /// Who was the monarch, and so on, as this turn began.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub(crate) titles_before: BTreeMap<Title, PlayerId>,
     /// Who took the last turn that wasn't an extra one.
     pub(crate) regular: PlayerId,
     /// Extra turns to come, the next one last. [CR 500.7]
@@ -1301,6 +1324,7 @@ impl Turn {
             visited: vec![],
             done: vec![],
             resolutions: vec![],
+            titles_before: BTreeMap::new(),
             activated: vec![],
             cast_for: vec![],
         }

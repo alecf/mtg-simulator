@@ -1,0 +1,25 @@
+// Historian's Boon | 800d929b
+(name: "Historian's Boon", mana_cost: "{3}{W}", types: [Enchantment], abilities: [Triggered(when: Moves(what: [OneOf([This, AllOf([Type(Enchantment), Not(Token), ControlledBy(You)])])], to: Battlefield), body: (effects: [Create(token: New(colors: [White], types: [Creature], subtypes: ["Soldier"], power: N(1), toughness: N(1)))])), Triggered(when: FinalChapterTriggers(of: [Subtype("Saga"), ControlledBy(You)]), body: (effects: [Create(token: New(colors: [White], types: [Creature], subtypes: ["Angel"], power: N(4), toughness: N(4), abilities: [Keyword(Flying), Keyword(Vigilance)]))]))])
+
+- the last one
+start: my upkeep
+me: Historian's Boon; History of Benalia (lore 2)
+to main
+= me board Historian's Boon; Angel
+= Angel 4/4
+= Angel has flying
+= Angel has vigilance
+= Angel is white
+
+- the first
+start: my upkeep
+me: Historian's Boon; The Eldest Reborn
+to main
+= me board Historian's Boon; The Eldest Reborn
+
+- another player's
+start: opp upkeep
+me: Historian's Boon
+opp: History of Benalia (lore 2)
+to main
+= me board Historian's Boon

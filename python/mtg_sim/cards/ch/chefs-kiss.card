@@ -1,0 +1,28 @@
+// Chef's Kiss | af215c15
+(name: "Chef's Kiss", mana_cost: "{1}{R}{R}", types: [Instant], abilities: [Spell(targets: [(what: [In(Stack), Spell, TargetsOnly([OneOf([Player, In(Battlefield)])])])], effects: [Lasting(what: Target(0), does: [Control(You)], until: Forever), Copy(what: Target(0), slot: "copy"), ChangeTargets(what: Each([Target(0), Slot("copy")]), how: Random, to: Each([All([Player, Not(Among(You))]), All([Not(ControlledBy(You))]), All([In(Stack)]), All([In(Graveyard)]), All([In(Exile)])]))])])
+
+- both at the one who cast it
+me: Memnite; Hill Giant
+me hand: Chef's Kiss
+opp hand: Lightning Helix
+opp cast Lightning Helix -> me ...
+cast Chef's Kiss
+= me life 26
+= opp life 14
+= me board Memnite; Hill Giant
+= opp graveyard Lightning Helix
+
+- no other target
+me: Memnite; Ivory Mask
+me hand: Chef's Kiss
+opp hand: Murder
+opp cast Murder -> Memnite ...
+cast Chef's Kiss
+= me board Ivory Mask
+
+- more than one target
+me: Memnite
+me hand: Chef's Kiss
+opp hand: Electrolyze
+opp cast Electrolyze -> me; Memnite ...
+= me cant cast Chef's Kiss

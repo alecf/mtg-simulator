@@ -21,8 +21,8 @@ use crate::{
     state::*,
     total::{Changers, Reduction, cheapest, order_matters, pad},
     types::{
-        CardType, Color, CounterKind, ENERGY, Entity, LOYALTY, ManaCost, ManaSymbol, ManaType,
-        ObjId, PlayerId,
+        CardType, Color, CounterKind, ENERGY, Entity, EnumSet, LOYALTY, ManaCost, ManaSymbol,
+        ManaType, ObjId, PlayerId,
     },
     view::AbilityId,
 };
@@ -270,8 +270,8 @@ pub(crate) enum Need {
     Type(ManaType),
     /// This type is asked for, but any mana will do.
     Like(ManaType),
-    /// This type is asked for, but colorless mana will do.
-    OrColorless(ManaType),
+    /// This type is asked for, but mana of any of these will do, and of no other. [CR 609.4b]
+    Of(ManaType, EnumSet<ManaType>),
     Snow,
     /// Generic mana in a waterbend cost. [CR 701.67b]
     Water,
@@ -284,7 +284,7 @@ impl Need {
     pub(crate) fn met_by(self, m: &Mana) -> bool {
         match self {
             Need::Type(t) => m.kind == t,
-            Need::OrColorless(t) => m.kind == t || m.kind == ManaType::Colorless,
+            Need::Of(_, any) => any.contains(m.kind),
             Need::Snow => m.snow,
             Need::Like(_) => true,
             Need::Water | Need::Any => !m.is_picky(),
@@ -311,7 +311,7 @@ impl Helper {
         match need {
             Need::Any => self.any,
             Need::Water => self.any || self.water,
-            Need::Type(t) | Need::Like(t) | Need::OrColorless(t) => {
+            Need::Type(t) | Need::Like(t) | Need::Of(t, _) => {
                 self.colors.iter().any(|c| t == (*c).into())
             }
             Need::Snow | Need::Nothing => false,
@@ -376,7 +376,7 @@ impl Announce {
     /// What has been announced becomes known before the rest is chosen.
     fn announced_so_far(&self, obj: ObjId) -> Event {
         let announced = Arc::new(self.announced.clone());
-        Event::Announce { obj, announced, targets: vec![] }
+        Event::Announce { obj, announced, targets: vec![], changed: false }
     }
 }
 
@@ -1706,7 +1706,8 @@ impl Game {
                     let targets = announced.parts.iter().flat_map(|p| &p.targets).flatten();
                     let targets = targets.copied().collect();
                     self.frames.push(Frame::Announce(f));
-                    return self.propose(vec![Event::Announce { obj, announced, targets }]);
+                    let done = Event::Announce { obj, announced, targets, changed: false };
+                    return self.propose(vec![done]);
                 };
                 let Some(spec) = part.body.targets.get(t).cloned() else {
                     f.stage = Stage::Targets(p + 1, 0);
@@ -1790,6 +1791,12 @@ impl Game {
                 (min, max) = (min.saturating_sub(must.len()), max - must.len());
                 if one_by_one {
                     (min, max) = (min.min(1), max.min(1).min(from.len()));
+                }
+                if spec.random {
+                    let one = from[self.rng.below(from.len())];
+                    f.announced.parts[p].targets.push(vec![one]);
+                    f.stage = Stage::Divide(p, t);
+                    return self.frames.push(Frame::Announce(f));
                 }
                 let needed = self.needed_targets(&f, obj, (p, t), by, (&from, &must, max));
                 let forced = !needed.is_empty();
@@ -1925,7 +1932,8 @@ impl Game {
                 // What another player pays isn't what this one spends. [CR 700.14, 702.132a]
                 let spent = f.announced.spent.len() as u32 - receipt.helped;
                 let (what, announced) = (f.what, Arc::new(f.announced));
-                let mut events = vec![Event::Announce { obj, announced, targets: vec![] }];
+                let known = Event::Announce { obj, announced, targets: vec![], changed: false };
+                let mut events = vec![known];
                 match what {
                     What::Cast { .. } => {
                         events.push(Event::SpellCast { spell: obj });
@@ -2519,7 +2527,7 @@ impl Game {
     /// is removed from the stack. [CR 734.1, 603.3c, 603.3d]
     fn fail(&mut self, f: Announce) {
         if f.before.is_none() {
-            return self.propose(vec![Event::Cease { obj: f.obj.unwrap() }]);
+            return self.propose(vec![Event::Cease { obj: f.obj.unwrap(), resolved: false }]);
         }
         self.frames.push(Frame::Announce(Box::new(Announce { stage: Stage::Undo, ..f })));
     }
@@ -2943,7 +2951,8 @@ impl Game {
                     .extend(helpers.iter().filter(|h| h.pays_for(need)).cloned().map(Coin::Help));
                 // Not what the rest of the cost can't do without.
                 let rest = &f.mana[chosen.len() + 1..];
-                if !helpers.is_empty() || rest.contains(&Need::Snow) {
+                let of = f.mana.iter().any(|n| matches!(n, Need::Of(..)));
+                if !helpers.is_empty() || of || rest.contains(&Need::Snow) {
                     options.retain(|c| {
                         let (mut pool, mut helpers) = (pool.clone(), helpers.clone());
                         match c {
@@ -3854,7 +3863,7 @@ impl Game {
     }
     /// Without the mana that can't be spent on this. [CR 106.6]
     pub(crate) fn usable<'a>(&self, sources: &'a [Vec<Mana>], s: &Scope) -> Cow<'a, [Vec<Mana>]> {
-        if sources.iter().flatten().all(|m| m.rider.is_none()) {
+        if sources.iter().flatten().all(|m| m.rider.is_none()) && self.makers_of(s).is_none() {
             return sources.into();
         }
         let able = |v: &Vec<Mana>| -> Vec<Mana> {

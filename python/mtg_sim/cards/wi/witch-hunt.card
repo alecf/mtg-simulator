@@ -1,0 +1,15 @@
+// Witch Hunt | ea2eeaed
+// untested: that chance decides matters only with several opponents
+(name: "Witch Hunt", mana_cost: "{4}{R}", types: [Enchantment], abilities: [Cant(what: GainLife(Players)), Triggered(when: Step(step: Upkeep, whose: You), body: (effects: [Damage(to: You, amount: N(4))])), Triggered(when: Step(step: End, whose: You), body: (targets: [(what: [Opponent], random: true)], effects: [Lasting(what: This, does: [Control(Target(0))], until: Forever)]))])
+
+- back and forth
+me: Witch Hunt
+to end
+= opp board Witch Hunt
+to opp main
+= opp life 16
+= me life 20
+to end
+= me board Witch Hunt
+to my main
+= me life 16
