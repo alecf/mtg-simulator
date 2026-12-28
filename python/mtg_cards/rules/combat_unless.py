@@ -89,11 +89,13 @@ def once_for_each_counter(t: Text, m: re.Match[str]) -> list[str]:
     left = t.new_slot()
     less = f'Remember(slot: "{left}", value: Sum([Stored("{left}"), N(-1)]))'
     again = f'Compare(Stored("{left}"), Ge, N(1))'
-    nobody = 'Note(what: Each([]), slot: "those")'
     found = t.clause(m[3])
-    if not found[0].startswith("ForEach(") or re.search(r'slot: "(?!those"|p")', str(found)):
+    if not found[0].startswith("ForEach("):
         raise Refused(m[0])
-    does = listing([nobody, *found, less])
+    # What was noted for the counter before is forgotten.
+    named = dict.fromkeys(re.findall(r'\bslot: "([^"]+)"', str(found)))
+    nobody = [f'Note(what: Each([]), slot: "{n}")' for n in named if n not in ("p", "they")]
+    does = listing([*nobody, *found, less])
     return [
         f'Remember(slot: "{left}", value: {much})',
         f"If(cond: {again}, then: [Process(does: {does}, again: {again})])",
