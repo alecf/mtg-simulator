@@ -212,7 +212,7 @@
         Triggered(
             when: Step(step: Upkeep, whose: Host(This), first: true),
             body: (effects: [
-                Extra(what: [Step(Upkeep)], after: ThisStep, who: Some(Host(This))),
+                Extra(what: [Step(Upkeep)], after: ThisStep, who: Some(TriggeringPlayer)),
             ]),
         ),
     ]),

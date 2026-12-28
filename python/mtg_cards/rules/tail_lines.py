@@ -180,7 +180,7 @@ LINES: dict[str, list[str]] = {
             f'Choose(from: [Subtype("Myr"), Untapped, ControlledBy(You)], min: N(0), max: {ALL}, slot: "tapped")',
             'Tap(Slot("tapped"))',
             f'If(cond: {some("tapped")}, then: [Lasting(what: This, does: [Boost(power: Count(Slot("tapped")))]), '
-            'Damage(to: WhomAttacked(This), amount: Count(Slot("tapped")))])',
+            'Damage(to: Those(WhomAttacked(This), [OneOf([Player, Type(Planeswalker)])]), amount: Count(Slot("tapped")))])',
         )
     ],
     # Moraug, Fury of Akoum
