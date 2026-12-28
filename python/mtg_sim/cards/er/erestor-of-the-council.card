@@ -1,0 +1,19 @@
+// Erestor of the Council | 4597bfda
+(name: "Erestor of the Council", mana_cost: "{1}{G}{U}", supertypes: [Legendary], types: [Creature], subtypes: ["Elf", "Noble"], power: 2, toughness: 4, abilities: [Triggered(when: Voted, body: (effects: [Create(who: All([Opponent, VotedLike(You)]), token: Named(Treasure)), Act(act: Scry, who: You, count: Count(All([Opponent, VotedUnlike(You)]))), Draw(who: You)]))])
+
+- the same vote
+me: Erestor of the Council
+me hand: Plea for Power
+me library: Shock; Opt
+cast Plea for Power -> mode 1; mode 1
+= opp board Treasure
+= me board Erestor of the Council
+= me hand Shock
+
+- different votes
+me: Erestor of the Council
+me hand: Plea for Power
+me library: 3 Wastes; Shock; Opt
+cast Plea for Power -> mode 1; mode 2; Shock
+= opp board none
+= me hand 3 Wastes; Opt

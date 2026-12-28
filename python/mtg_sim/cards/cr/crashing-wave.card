@@ -1,0 +1,28 @@
+// Crashing Wave | 864dc477
+// untested: a fourth creature couldn't get any of three counters
+(name: "Crashing Wave", mana_cost: "{U}{U}", types: [Sorcery], abilities: [AdditionalCost([Waterbend("{X}")]), Spell(targets: [(what: [Type(Creature)], min: N(0), max: X)], effects: [Tap(Target(0)), Choose(from: [Type(Creature), Tapped, ControlledBy(Opponents)], min: N(0), max: N(3), slot: "c"), Divide(total: N(3), among: Slot("c"), slot: "c"), PutCounters(kind: "stun", count: AmountFor("c", Slot("them")), on: Slot("c"))])])
+
+- those that are tapped
+me: Memnite (tapped)
+me hand: Crashing Wave
+opp: Hill Giant; Gray Ogre (tapped); Juggernaut
+cast Crashing Wave -> 1; Hill Giant; Hill Giant; Gray Ogre; 1 to Hill Giant
+= Hill Giant tapped
+= Hill Giant stun 1
+= Gray Ogre stun 2
+= Juggernaut untapped
+= Juggernaut stun 0
+= me untapped 17
+
+- without targets
+me hand: Crashing Wave
+opp: Gray Ogre (tapped); Juggernaut
+cast Crashing Wave -> 0; Gray Ogre
+= Gray Ogre stun 3
+
+- among none
+me hand: Crashing Wave
+opp: Gray Ogre (tapped); Juggernaut (tapped)
+cast Crashing Wave -> 0
+= Gray Ogre stun 0
+= Juggernaut stun 0

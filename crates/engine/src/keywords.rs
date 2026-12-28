@@ -141,6 +141,24 @@ impl TryFrom<Written> for Named {
         Ok(Named { means: means.into(), written })
     }
 }
+impl Ability {
+    /// The same activated ability, which can be activated only once each turn. [CR 602.5b]
+    pub(crate) fn only_once(&self) -> Ability {
+        let fewer = |n: Option<u32>| Some(n.map_or(1, |n| n.min(1)));
+        match self {
+            Ability::Activated(a) => {
+                let mut a = (**a).clone();
+                a.per_turn = fewer(a.per_turn);
+                Ability::Activated(Arc::new(a))
+            }
+            Ability::Named(n) => {
+                let written = Written { per_turn: fewer(n.per_turn), ..n.written.clone() };
+                Named::try_from(written).map_or_else(|_| self.clone(), |n| Ability::Named(n.into()))
+            }
+            a => a.clone(),
+        }
+    }
+}
 impl std::ops::Deref for Named {
     type Target = Written;
     fn deref(&self) -> &Written {
@@ -878,6 +896,7 @@ impl Keyword {
                 what,
                 only_if: None,
                 unless_paid: None,
+                paid_by: None,
                 zone: Zone::Battlefield,
             };
             all.map(|(k, v)| (k, v.into_iter().map(cant).collect())).into()
