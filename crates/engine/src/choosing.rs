@@ -2,8 +2,8 @@
 //! together, such as cards with different names.
 
 use crate::{
-    bounds::Capped,
     announce::Announce,
+    bounds::Capped,
     card::{Body, Cmp, Filter, Fresh, Modes, Stat, Together},
     eval::Scope,
     state::Game,

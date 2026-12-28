@@ -1,8 +1,8 @@
 //! Noticing that abilities trigger (CR 603.2–603.8, 603.10).
 
 use crate::{
-    bounds::Capped,
     actions::Act,
+    bounds::Capped,
     card::{Ability, Cant, Filter, Ref, Triggered, When},
     eval::Scope,
     event::{Event, Joins, Move, MoveCause},
