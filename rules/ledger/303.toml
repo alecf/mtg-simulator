@@ -30,6 +30,7 @@ hash = "2d3d8ca429e7"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::def",
+  "crates/engine/src/event.rs::could_enchant",
   "crates/engine/src/event.rs::simple_move",
   "crates/engine/src/game.rs",
   "crates/engine/src/resolve.rs::begin_resolving",
@@ -52,6 +53,7 @@ tests = [
   "crates/cards/tests/rules/auras.rs::casting_an_aura",
   "crates/cards/tests/rules/keeping.rs::gliding_licid",
   "crates/cards/tests/rules/last_words_more.rs::what_can_be_chosen_as_it_is_cast",
+  "crates/cards/tests/rules/library_costs.rs::an_aura_for_what_is_gone",
 ]
 
 ["303.4b"]
@@ -111,6 +113,7 @@ hash = "45afe95876c5"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/card.rs::holds",
   "crates/engine/src/decision.rs",
   "crates/engine/src/event.rs::hosts_of",
   "crates/engine/src/event.rs::settle_host",
@@ -120,6 +123,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/auras.rs::an_aura_enters_without_being_cast",
   "crates/cards/tests/rules/keeping.rs::tokens_that_are_attached",
+  "crates/cards/tests/rules/library_words.rs::an_aura_that_could_enchant_it",
   "crates/cards/tests/rules/more_ways.rs::a_creature_that_comes_back_as_an_aura",
   "crates/cards/tests/rules/most_played_rest.rs::onto_creatures_only",
 ]

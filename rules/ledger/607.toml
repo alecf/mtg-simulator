@@ -83,11 +83,13 @@ hash = "f4fc1e08b7c4"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::you",
+  "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
   "crates/cards/tests/rules/bonding_keywords.rs::hideaway",
   "crates/cards/tests/rules/corners.rs::asking_about_several_linked_cards",
   "crates/cards/tests/rules/gaps.rs::what_a_given_ability_exiled_comes_back",
+  "crates/cards/tests/rules/library_costs.rs::a_kept_ability_stays_linked",
   "crates/cards/tests/rules/most_played_rest.rs::as_the_last_one_exiled",
   "crates/cards/tests/rules/new_games.rs::karn_liberated",
   "crates/cards/tests/rules/newer.rs::assimilated_with_this",
@@ -104,6 +106,7 @@ status = "implemented"
 code = [
   "crates/engine/src/resolve.rs::carry_out",
   "crates/engine/src/state.rs::count",
+  "crates/engine/src/view.rs::tap_for",
 ]
 tests = [
   "crates/cards/tests/rules/entering.rs::sutured_ghoul",
@@ -344,6 +347,7 @@ code = [
   "crates/engine/src/eval.rs::links",
   "crates/engine/src/event.rs",
   "crates/engine/src/layers.rs::apply_effect",
+  "crates/engine/src/layers.rs::changed_copy",
   "crates/engine/src/layers.rs::settle",
   "crates/engine/src/resolve.rs::step_run",
   "crates/engine/src/state.rs::paid_as",
@@ -356,6 +360,7 @@ tests = [
   "crates/cards/tests/rules/examples.rs::abilities_gained_together_are_linked",
   "crates/cards/tests/rules/gaps.rs::activated_abilities_of_a_leveler",
   "crates/cards/tests/rules/gaps.rs::what_a_given_ability_exiled_comes_back",
+  "crates/cards/tests/rules/library_costs.rs::a_kept_ability_stays_linked",
   "crates/cards/tests/rules/reviewed_instances.rs::bargain_given",
   "crates/cards/tests/rules/reviewed_instances.rs::blitz_printed_and_given",
   "crates/cards/tests/rules/reviewed_instances.rs::casualty_given_twice",

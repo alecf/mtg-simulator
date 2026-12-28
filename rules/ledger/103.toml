@@ -339,10 +339,12 @@ tests = [
 hash = "51efcd5c55e2"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::any",
   "crates/engine/src/frame.rs::step_setup",
   "crates/engine/src/reach.rs::may_be_attacked",
 ]
 tests = [
+  "crates/cards/tests/rules/library_words.rs::turns_the_other_way",
   "crates/cards/tests/rules/setup.rs::chosen_player_takes_the_first_turn",
   "crates/cards/tests/rules/wanted_ways.rs::in_a_chosen_direction",
 ]

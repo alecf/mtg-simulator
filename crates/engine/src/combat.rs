@@ -10,6 +10,7 @@ use crate::{
     frame::Frame,
     kinds::Has,
     lethal::{Later, Need, Shared},
+    limits::Working,
     pairing::{Least, Most, Pair, Pairing},
     state::*,
     types::{CardType, Entity, ObjId, PlayerId},
@@ -1268,7 +1269,15 @@ impl Game {
             .cants()
             .into_iter()
             .any(|(s, c)| matches!(c, Cant::AssignCombatDamage(what) if self.is_like(o, what, &s)));
-        if none { 0 } else { self.strength(o, PowerUse::AssignDamage).max(0) as u32 }
+        if none {
+            return 0;
+        }
+        let n = self.strength(o, PowerUse::AssignDamage);
+        let turned = |w: Working| matches!(w.ability, Ability::AssignsNegative(what) if self.is_like(o, what, &w.scope()));
+        if n < 0 && self.working(&[Has::AssignsNegative]).any(turned) {
+            return n.unsigned_abs();
+        }
+        n.max(0) as u32
     }
     /// Its power, or its toughness if it uses that instead. [CR 510.1a, 702.184c]
     pub(crate) fn strength(&self, o: ObjId, to: PowerUse) -> i32 {
