@@ -622,15 +622,15 @@ decklist) until a card has been brought in without being shown.
   after something else was mentioned or a target has moved, "other" than which, whether "tapped" is about
   both of "artifact or creature". No guesses: a wrong card would spoil games without a sign of it.
 - **Checks**: definitions must be read by the engine; `uv run mtg-cards coverage` tries every
-  card in Scryfall's file and compares those that were also written by hand. The five that differ there mean
-  the same: a different way to write it, or other names for slots. Being readable isn't proof: thousands of random games were played
-  with the new cards as well.
+  card in Scryfall's file and compares those that were also written by hand. Hundreds of those differ, mostly in how the same is written, so
+  that alone doesn't show a mistake. Being readable isn't proof either: cards are read against their text and played as
+  well (`mtg-cards soak`).
 - **They are kept for good**, unlike pictures: `mtg_sim/library.ron`, one line for each card, is a part of
   the repository, and `import mtg_sim` adds what is in it, so simulations have those cards too. At first
   a card only got there when somebody played a deck with it. Now every card that the parser understands
   is there, because the owner asked for it: `mtg-cards import` adds what is new, and is worth running
-  again whenever the parser or the engine has learned something. It costs 0.2 seconds at every
-  `import mtg_sim`. Tests of the whole pool leave these cards out, to stay fast; `test_library.py` and
+  again whenever the parser or the engine has learned something. What it costs at every `import mtg_sim`
+  is under "Speed". Tests of the whole pool leave these cards out, to stay fast; `test_library.py` and
   `test_this_turn.py` play with some of them. A definition by hand in `crates/cards/data` comes first.
 - **They need no rebuild**: `_native.add_cards` adds to the cards for new games. A running or saved game has
   its own definitions. The page says which cards of a deck were made this way.
@@ -643,8 +643,8 @@ decklist) until a card has been brought in without being shown.
   pull requests had a conflict.
 - **A pull request with cards is only data**, tests included, and CI refuses any mixture. So a green one can be
   merged without reading code from strangers, and can't break another card.
-- **Claude writes only what needs thought.** 78% of the open cards have a single line that the parser doesn't
-  understand. The brief has the rest of the definition, the nearest wordings, and nothing else; the answers for all cards
+- **Claude writes only what needs thought.** When half of all cards were open, 78% of those had a single line that the
+  parser didn't understand. The brief has the rest of the definition, the nearest wordings, and nothing else; the answers for all cards
   go into one file; the tool says only what is wrong. No document has to be read, which `CLAUDE.md` says too.
 - **Tests are played through `Session`**, not the bare engine: what the owner wants is a card that works in
   the playtester. Their language can say what players do and see, and nothing about the inside.
@@ -657,10 +657,37 @@ decklist) until a card has been brought in without being shown.
   it is clear which number is which. They say which card they come from (`from:`), and the check makes them again and compares.
   A wording that keeps coming back should still become a rule of the parser.
 - **The hash of the Oracle text** is in each file, so a card with errata is noticed rather than wrong.
-- **`needs:` files** name what the engine lacks, so that nobody tries in vain, and `mtg-cards status` adds them up:
-  that is the list of what to build next.
+- **`needs:` files** name what the engine lacks, so that nobody tries in vain, and `mtg-cards status` lists them. Some
+  stay that way: cards that do something during a draft, which isn't simulated, and cards that are thrown on a table.
 - **A fresh Claude reads each batch** against its text. It is the only step besides writing that costs tokens, and
   the only one that finds a misread rule that the tests share.
+
+## Many wordings
+- **Rules of the parser are in many files** (`mtg_cards/rules`), most of them for one family of wordings and some for
+  single cards. They were written side by side, and files of their own kept them from colliding. Which rule comes first
+  goes by the names of the files, after those of the base.
+- **What several players do happens at once**, after all have chosen in turn order (101.4, 608.2e). `several.py` turns
+  "each player ..." into that, also in cards where one after the other would mostly come to the same: abilities
+  that trigger can tell the difference, and so can whoever chooses later.
+- **What a card refers to after it has moved** is found only if the definition says so (400.7): `Now(This)`, or the slot
+  of the effect that moved it. Without that the effect silently does nothing.
+- **A wrong card is taken out.** If the engine can't do what a card says, the parser refuses it again, and
+  `mtg-cards pool --write` drops it from `library.ron`.
+
+## Where the engine falls short
+Known, and left as it is, because it is rare or would cost much:
+- **What the targets of one instruction have to be together**, such as "controlled by the same player", isn't looked at
+  when one of them is changed (115.7). As the spell resolves, they are compared.
+- **Something may be offered that can't be paid for** (601.2h). The search for a way to pay ends after a number of tries, and
+  then says yes. That also goes for targets that change the cost, and for an X that nothing fits. The action is
+  taken back (734.1).
+- **If several effects let a player cast one card**, and nobody has to be asked which, each of them counts as the one used.
+- **A companion that asks for a larger deck** (Yorion) takes the smallest deck to be 60 cards, also in a Limited game.
+- **Relentless Dead** offers to pay the mana value of its target rather than an X that the player chooses.
+- **"A spell or ability you control exiles"** leaves out what is exiled to pay its costs.
+- **Autotap spends mana that is there first**, so with Doubling Cube, whose cost should come from lands, it has to be
+  turned off.
+- **Work that is too much ends the game** (`bounds.rs`) as `Aborted`, though by the rules it would go on.
 
 ## What has happened this turn
 - **Everything that happens is remembered** (`past.rs`): each batch of events of this turn and the one before,
