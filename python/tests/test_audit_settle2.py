@@ -109,6 +109,20 @@ def test_cycling_an_artifact_is_none_of_one() -> None:
 # ---- All at once, or one after another ----
 
 
+LOSES = "one or more opponents lose life"
+TOKENS = "one or more tokens enter"
+EXILED = "one or more cards are put into exile"
+DISCARD = "one or more players discard one or more cards"
+SACRIFICE = "one or more players sacrifice one or more permanents"
+COUNTERS = "one or more counters are put on one or more creatures"
+
+
+def once(what: str) -> str:
+    """With this you draw a card for each time that it happens."""
+    name = "Test " + "".join(w.title() for w in what.split() if w not in ("one", "or", "more"))
+    return new(name, f"Whenever {what}, draw a card.", "Enchantment")
+
+
 def lifelinked() -> tuple[str, str]:
     """With these you draw a card for each time that a sorcery deals damage."""
     lit = new("Test Lit", "Instant and sorcery spells you control have lifelink.", "Enchantment")
@@ -170,6 +184,44 @@ def test_nobody_sees_what_is_revealed_before_choosing() -> None:
     assert "Choose(" in loop and "Choose(" not in after
 
 
+def shown(t: Round) -> tuple[int, int]:
+    """Who decides, and how many cards of the others in hands and libraries they can see."""
+    d = t.game.decision
+    assert d
+    seen = t.game.observe(d.player).players
+    cards = [
+        c for i, p in enumerate(seen) if i != d.player for c in [*p.hand, *p.library, *p.shown]
+    ]
+    return d.player, len(cards)
+
+
+@pytest.mark.parametrize("card", ["Kamahl's Summons", "Wandering Archaic"])
+def test_what_others_reveal_is_seen_later(card: str) -> None:
+    """The last one to choose sees none of it yet. [CR 101.4a]"""
+    deck = {BEAR: 9} if card == "Kamahl's Summons" else {"Divination": 9}
+    t = Round([], [], [], hands=[[card, BEAR, ELF], [GIANT], [ANGEL]], libraries=[deck] * 3)
+    there = {c.id for c in t.game.observe(0).players[0].hand if c.name == card}
+    d = t.game.decision
+    assert d and isinstance(d.kind, T.ChooseOne)
+    # The other side of the Archaic is the last way to cast it.
+    ways = [i for i, o in enumerate(d.kind.options) if getattr(o, "card", None) in there]
+    t.look = lambda: shown(t)
+    t.game.submit(T.Choose(ways[-1]))
+    for _ in range(200):
+        d = t.game.decision
+        assert d
+        if d.reason == "Priority" and not t.game.observe(0).stack:
+            break
+        if isinstance(d.kind, T.SelectObjects):
+            t.answer([d.kind.candidates[0]], True, False)
+        elif d.reason == "Priority":
+            t.game.submit(T.Choose(0))
+        else:
+            t.answer([], True, False)
+    chose = [seen for _, reason, seen in t.asked if reason == "ChooseObjects"]
+    assert {p for p, _ in chose} == {0, 1, 2} and {n for _, n in chose} == {0}
+
+
 def test_lands_of_all_at_once() -> None:
     """Scholarship Sponsor: nobody has one yet when the last one chooses."""
     s = "Scholarship Sponsor"
@@ -194,7 +246,8 @@ def test_fewer_lands_than_allowed() -> None:
 def test_a_reminder_for_each_who_cast_it(found: bool) -> None:
     g, shock = "Grim Reminder", "Shock"
     deck = {**FOREST, shock: 1}
-    t = Round([], [], [], [], hands=[[g], [shock], [shock]], libraries=[deck])
+    # Those who lose life lose it at the same time.
+    t = Round([once(LOSES)], [], [], [], hands=[[g], [shock], [shock]], libraries=[deck])
     for p in (1, 2):
         while t.game.decision.player != p:  # type: ignore[union-attr]
             t.game.submit(T.Choose(0))
@@ -205,6 +258,7 @@ def test_a_reminder_for_each_who_cast_it(found: bool) -> None:
     picks: list[Any] = [shock] if found else [[]]
     t.cast(g, *picks)
     assert t.lives() == ([16, 14, 14, 20] if found else [16, 20, 20, 20])
+    assert t.held()[0] == (1 if found else 0)
 
 
 def test_chekov_takes_a_land_of_each() -> None:
@@ -362,3 +416,384 @@ def test_a_hand_as_the_turn_began() -> None:
         "turn. If you had a card in hand, ~ deals 1 damage to you.",
         "Artifact",
     )
+
+
+# ---- Who is dealt two of the amounts that a source deals ----
+
+
+def test_two_amounts_are_one_damage() -> None:
+    """Char at oneself is 6 damage: 1 of it is prevented. [CR 120.4b, 615.1]"""
+    said = "If a source would deal damage to you, prevent 1 of that damage."
+    t = Round([new("Test Armor", said, "Enchantment")], [], hands=[["Char"]])
+    t.cast("Char", T.Player(0))
+    assert t.lives() == [15, 20]
+
+
+def test_a_burst_and_a_storm_are_one_damage() -> None:
+    """Wildfire Howl deals 1 and 2 damage to the same creature, and so 1 more than 3. [CR 614.5]"""
+    rager = new(
+        "Test Rager",
+        "Whenever this creature is dealt damage, you gain that much life.",
+        toughness="9",
+    )
+    said = "If a source you control would deal damage to a permanent, it deals that much damage plus 1 instead."
+    ember = new("Test Kindling", said, "Enchantment")
+    t = Round([rager, ember], [], hands=[["Wildfire Howl"]])
+    t.cast("Wildfire Howl", rager, kicked=True)
+    assert t.the(rager).damage == 4 and t.lives() == [24, 20]
+
+
+def test_a_creature_that_deals_damage_to_itself() -> None:
+    """As Psionic Entity does, with itself as the target."""
+    said = "If a source would deal damage to a creature you control, prevent 1 of that damage."
+    text = "{T}: This creature deals 2 damage to any target and 3 damage to itself."
+    mind = new("Test Mind", text, toughness="9")
+    t = Round([new("Test Shell", said, "Enchantment"), mind], [])
+    t.activate(mind, t.the(mind).id)
+    assert t.the(mind).damage == 4
+
+
+def test_my_attacker_in_a_hail_storm() -> None:
+    """2 damage as an attacking creature and 1 as one of mine, and all of it at the same time."""
+    lit, thanks = lifelinked()
+    wall = new("Test Sentry", "Vigilance", toughness="9")
+    t = Round([lit, thanks, wall, GIANT], [], hands=[["Hail Storm"]])
+    while (d := t.game.decision) and d.reason != "Attackers":
+        t.game.submit(T.Choose(0))
+    t.game.submit(T.Attack({t.the(wall).id: T.Player(1)}))
+    while (d := t.game.decision) and d.reason != "Priority":
+        t.answer([], True, False)
+    t.cast("Hail Storm")
+    assert [t.the(n).damage for n in (wall, GIANT)] == [3, 1]
+    # 3 + 1 + 1 for me, gained once.
+    assert t.lives() == [24, 20] and t.held() == [1, 0]
+
+
+def test_only_who_can_be_both_is_added_up() -> None:
+    both = meaning("~ deals 4 damage to any target and 2 damage to you.", "Instant")
+    assert 'If(Is(Slot("them"), [Among(You)]), N(2), N(0))' in both
+    for text in (
+        "~ deals 3 damage to target creature and 1 damage to you.",
+        "~ deals 3 damage to target creature and 1 damage to that creature's controller.",
+        "~ deals 2 damage to any target and 1 damage to any other target.",
+    ):
+        assert "and: [(" in meaning(text, "Instant")
+
+
+# ---- What isn't shuffled in ----
+
+
+def test_elixir_counts_what_is_shuffled_in() -> None:
+    """The commander goes to the command zone instead: 3 cards, and no life for it. [CR 903.9b]"""
+    j = "Jedit Ojanen"
+    t = Round(
+        [Permanent(j, commander=True), "Elixir"], [], hands=[["Murder"]], graveyards=[[BEAR, ELF]]
+    )
+    t.cast("Murder", j, yes=False)
+    assert j in t.names("graveyard")
+    t.activate("Elixir")
+    assert t.names("graveyard") == [] and t.lives() == [43, 40]
+
+
+# ---- For each player, and yet all at once ----
+
+
+def wait(t: Round) -> None:
+    """Until something is on the stack."""
+    while not t.game.observe(0).stack:
+        d = t.game.decision
+        assert d
+        t.game.submit(T.Attack({}) if d.reason == "Attackers" else T.Choose(0))
+
+
+@pytest.mark.parametrize(
+    ("card", "with_", "lives"),
+    [
+        ("Endless Foot Assault", BEAR, [20, 17, 19, 19]),
+        ("Shredder, Shadow Master", "", [20, 7, 7, 7]),
+    ],
+)
+def test_a_token_for_each_opponent_to_be_attacked_by(
+    card: str, with_: str, lives: list[int]
+) -> None:
+    """All created at the same time. [CR 508.4, 608.2f]"""
+    t = Round([once(TOKENS), card, *([with_] if with_ else [])], [], [], [])
+    t.strike({with_ or card: T.Player(1)})
+    assert t.held()[0] == 1 and t.lives() == lives
+
+
+def test_siegebreaker_copies_for_each_opponent() -> None:
+    m = "Mardu Siegebreaker"
+    t = Round([once(TOKENS), GIANT], [], [], hands=[[m]])
+    t.cast(m, GIANT)
+    t.strike({m: T.Player(1)})
+    assert t.held()[0] == 1 and t.lives() == [20, 13, 17]
+
+
+@pytest.mark.parametrize(
+    ("extra", "each"),
+    [([], 2), (["Doubling Season"], 4), (["Chatterfang, Squirrel General"], 4)],
+)
+def test_two_elementals_to_attack_each_opponent(extra: list[str], each: int) -> None:
+    """Furygale Flocking: all created at once, and as many have to attack each opponent."""
+    f = "Furygale Flocking"
+    t = Round([once(TOKENS), *extra], [], [], hands=[[f]])
+    before = {c.id for c in t.cards(player=0)}
+    t.cast(f)
+    assert t.held()[0] == 1
+    while (d := t.game.decision) and d.reason != "Attackers":
+        t.game.submit(T.Choose(0))
+    assert d and isinstance(d.kind, T.DeclareAttackers)
+    made = {c.id for c in t.cards(player=0)} - before
+    wants = [d.kind.pairs[i] for (i,) in d.kind.wants]
+    assert {a for a, _ in wants} == made and len(wants) == d.kind.needed == 2 * each
+    assert [sum(whom == T.Player(p) for _, whom in wants) for p in (1, 2)] == [each, each]
+
+
+def test_who_controls_the_fewest_creatures() -> None:
+    t = Round([once(TOKENS), "Gor Muldrak, Amphinologist"], [], [])
+    wait(t)
+    t.settle()
+    assert t.held()[0] == 1
+    assert [len(b) for b in t.boards()] == [2, 1, 1]
+
+
+def test_who_controls_the_most_lands() -> None:
+    h = "Tectonic Hellion"
+    t = Round([once(SACRIFICE), h], [], [])
+    t.strike({h: T.Player(1)})
+    assert t.held()[0] == 1 and t.lands() == [23, 23, 23]
+
+
+def test_fractals_get_their_counters_at_once() -> None:
+    t = Round([once(COUNTERS), BEAR], [GIANT], [], hands=[["Oversimplify"]])
+    t.cast("Oversimplify")
+    sizes = [[c.power for c in t.cards(player=p) if c.name == "Fractal Token"] for p in range(3)]
+    assert t.held()[0] == 1 and sizes == [[2], [3], []]
+
+
+def test_a_card_from_each_graveyard() -> None:
+    """Kefka and Summon: Esper Valigarmanda exile them at the same time."""
+    k, s = "Kefka, Dancing Mad", "Summon: Esper Valigarmanda"
+    t = Round(
+        [once(EXILED), once("one or more players lose life"), k],
+        [],
+        [],
+        graveyards=[[], [GIANT], [BEAR]],
+    )
+    wait(t)
+    t.settle(GIANT, BEAR)
+    assert t.held()[0] == 2 and t.lives() == [20, 16, 18]
+    t = Round([once(EXILED)], [], [], hands=[[s]], graveyards=[["Opt"], ["Shock"], ["Divination"]])
+    t.cast(s)
+    assert t.held()[0] == 1
+    assert [t.names("exile", p) for p in range(3)] == [["Opt"], ["Shock"], ["Divination"]]
+
+
+def test_libraries_are_exiled_at_once() -> None:
+    j = "Jace, Reality Sculptor"
+    t = Round(
+        [once(EXILED), Permanent(j, counters={"loyalty": 25})],
+        [],
+        [],
+        libraries=[FOREST, {BEAR: 3}, {ELF: 5}],
+    )
+    t.activate(j, nth=2)
+    assert t.held()[0] == 1 and [len(t.library(p)) for p in (1, 2)] == [1, 1]
+
+
+def test_each_mills_as_many_as_they_have() -> None:
+    m, f, g = "Maddening Cacophony", "Folio of Fancies", "Mind Grind"
+    decks = [FOREST, {BEAR: 7}, {ELF: 4}]
+    t = Round([], [], [], hands=[[m]], libraries=decks)
+    t.cast(m, kicked=True)
+    assert [len(t.library(p)) for p in (1, 2)] == [3, 2]
+    t = Round([f], [], [], hands=[[], [BEAR], [ELF] * 3], libraries=decks)
+    t.activate(f, nth=1)
+    assert [len(t.library(p)) for p in (1, 2)] == [6, 1]
+    t = Round([], [], [], hands=[[g]], libraries=[FOREST, {"Mountain": 3}, {ELF: 4}])
+    t.cast(g, 2)
+    assert [len(t.library(p)) for p in (1, 2)] == [1, 0]
+
+
+def test_wand_of_wonder_shuffles_the_rest_back() -> None:
+    w = "Wand of Wonder"
+    t = Round([w], [], [], libraries=[FOREST, {BEAR: 3, "Divination": 1}, {ELF: 3, "Opt": 1}])
+    t.activate(w)
+    assert [len(t.library(p)) for p in (1, 2)] == [3, 3]
+    assert [t.names("exile", p) for p in (1, 2)] == [["Divination"], ["Opt"]]
+
+
+def test_noble_heritage_gives_all_counters_at_once() -> None:
+    n = "Noble Heritage"
+    board = [once(COUNTERS), n, Permanent(ANGEL, commander=True)]
+    t = Round(board, [BEAR], [ELF], step="Untap")
+    wait(t)
+    t.settle([ANGEL], [BEAR], [[]])
+    assert t.held()[0] == 1 and [t.the(c).power for c in (ANGEL, BEAR, ELF)] == [6, 4, 1]
+
+
+@pytest.mark.parametrize(("card", "hurt"), [("Zoyowa Lava-Tongue", 3), ("Osseous Sticktwister", 2)])
+def test_all_choose_before_anybody_discards_or_sacrifices(card: str, hurt: int) -> None:
+    """ "Then all of the actions occur simultaneously": a ruling on Osseous Sticktwister. [CR 101.4]"""
+    t = Round(
+        [once(DISCARD), card, BEAR],
+        [GIANT],
+        [],
+        [],
+        hands=[["Murder"], [], [ELF], [ANGEL]],
+        graveyards=[["Shock", "Divination", "Forest", BEAR]],
+    )
+    t.cast("Murder", BEAR)
+    t.look = lambda: (t.held()[1:], t.boards()[1])
+    wait(t)
+    t.settle([], [t.the(GIANT).id], [], [], yes=(1, 2))
+    asked = {str(seen) for _, reason, seen in t.asked if reason == "May"}
+    assert asked == {str(([0, 1, 1], [GIANT]))}
+    assert t.held() == [1, 0, 0, 1] and t.boards()[1] == []
+    assert t.lives()[1:] == [20, 20, 20 - hurt]
+
+
+def test_a_card_or_life_for_ob_nixilis() -> None:
+    o = "Ob Nixilis, the Adversary"
+    board = [once(DISCARD), Permanent(o, counters={"loyalty": 3})]
+    t = Round(board, [], [], [], [], hands=[[], [BEAR], [ELF], [ANGEL]])
+    who: Any = (1, 2, 4)
+    t.activate(o, yes=who)
+    assert t.held() == [1, 0, 0, 1, 0] and t.lives() == [20, 20, 20, 18, 18]
+
+
+def test_hands_are_discarded_at_once() -> None:
+    t = Round([once(DISCARD)], [], [], hands=[["Snort"], [BEAR], [ELF]])
+    t.cast("Snort", yes=(1, 2))
+    assert t.held() == [1, 5, 5] and t.lives() == [20, 15, 15]
+
+
+def test_azra_bladeseeker_and_no_team() -> None:
+    a = "Azra Bladeseeker"
+    for yes in (True, False):
+        t = Round([], [], hands=[[a, BEAR], [ELF]])
+        t.cast(a, yes=yes)
+        assert t.held() == [1, 1] and t.names("graveyard") == ([BEAR] if yes else [])
+
+
+def test_vaevictis_puts_all_of_them_there_at_once() -> None:
+    v = "Vaevictis Asmadi, the Dire"
+    board = [once("one or more creatures enter"), v, BEAR]
+    decks = [{ANGEL: 3}, {ANGEL: 3}, {"Shock": 3}]
+    t = Round(board, [ELF], [GIANT], libraries=decks)
+    t.strike({v: T.Player(1)}, *(t.the(n).id for n in (BEAR, ELF, GIANT)))
+    assert t.held()[0] == 1 and [b.count(ANGEL) for b in t.boards()] == [1, 1, 0]
+
+
+def test_copies_of_several_at_once() -> None:
+    """ "The tokens see each other enter the battlefield": a ruling on Twinflame."""
+    t = Round([once(TOKENS), BEAR, ELF], [], hands=[["Twinflame"]])
+    t.cast("Twinflame", BEAR, ELF)
+    assert t.held()[0] == 1 and [t.names().count(n) for n in (BEAR, ELF)] == [2, 2]
+
+
+def test_braids_makes_them_lose_life_at_once() -> None:
+    """And then a card for each of them. [CR 608.2f]"""
+    b = "Braids, Arisen Nightmare"
+    t = Round([once(LOSES), b, BEAR], [], [])
+    wait(t)
+    t.settle(t.the(BEAR).id)
+    assert t.held()[0] == 2 + 1 and t.lives() == [20, 18, 18]
+
+
+def test_mohiam_makes_them_lose_life_at_once() -> None:
+    m = "Mohiam, Imperial Truthsayer"
+    t = Round([once(LOSES), m], [], [], libraries=[FOREST, {GIANT: 3}, {BEAR: 3}])
+    wait(t)
+    t.settle(T.Player(1), T.Player(2))
+    assert t.held()[0] == 1 and t.lives() == [20, 16, 18]
+
+
+def test_smugglers_share_of_two() -> None:
+    said = (
+        "Each opponent searches their library for up to two basic land cards, puts them onto the "
+        "battlefield, then shuffles."
+    )
+    gift = new("Test Estates", said, "Sorcery")
+    t = Round([once(TOKENS), "Smuggler's Share"], [], [], hands=[[gift]])
+    t.cast(gift, [], ["Forest"] * 2, ["Forest"] * 2)
+    wait(t)
+    t.settle()
+    assert t.held()[0] == 1 and t.names().count("Treasure Token") == 2
+
+
+@pytest.mark.parametrize("way", ["left", "right"])
+def test_aminatou_and_what_makes_lands(way: str) -> None:
+    """What is a nonland permanent is known before anybody gains control of it. The next
+    player in turn order sits to the left. [CR 101.4, 608.2f]"""
+    a = "Aminatou, the Fateshifter"
+    grove = new(
+        "Test Grove",
+        "Creatures you control are Forest lands in addition to their other types.",
+        "Enchantment",
+    )
+    board = [Permanent(a, counters={"loyalty": 7}), BEAR]
+    there: list[list[Any]] = [[grove], []] if way == "left" else [[], [grove]]
+    t = Round(board, *there, lands=["Plains"])
+
+    def answer(picks: Any, yes: Any, kicked: bool) -> None:
+        d = t.game.decision
+        if d and isinstance(d.kind, T.ChooseName):
+            t.game.submit(T.Choose(d.kind.names.index(way)))
+        else:
+            Round.answer(t, picks, yes, kicked)
+
+    t.answer = answer  # type: ignore[method-assign]
+    t.activate(a, nth=2)
+    assert grove in t.names() and BEAR in t.names(player=2 if way == "left" else 1)
+
+
+def test_whirlwind_denial_waits_for_all() -> None:
+    """ "Then all spells and abilities that weren't paid for are countered at the same time": a ruling."""
+    w, shock = "Whirlwind Denial", "Shock"
+    t = Round([], [], [], hands=[[w], [shock], [shock]])
+    for p in (1, 2):
+        while (d := t.game.decision) and d.player != p:
+            t.game.submit(T.Choose(0))
+        t.game.submit(T.Choose(t.options(T.Cast, shock)[0]))
+        while (d := t.game.decision) and d.reason != "Priority":
+            t.answer([T.Player(0)], True, False)
+    while (d := t.game.decision) and d.player != 0:
+        t.game.submit(T.Choose(0))
+    t.look = lambda: len(t.game.observe(0).stack)
+    t.asked.clear()
+    t.cast(w, yes=(2,))
+    assert [(p, n) for p, reason, n in t.asked if reason == "MayPay"] == [(1, 3), (2, 3)]
+    assert t.lives() == [18, 20, 20]
+
+
+def test_all_of_them_are_known_before_control_changes() -> None:
+    found = meaning(
+        "At the beginning of your end step, each player gains control of all creatures they own."
+    )
+    first, _, then = found.partition("ForEach(")
+    assert "Note(what: All([Type(Creature)])" in first and "Type(Creature)" not in then
+
+
+def test_each_exiles_one_card_after_the_other() -> None:
+    """ "That player exiles those cards one at a time": a ruling on Laelia, the Blade Reforged. So it
+    makes no difference that one player is done before the next one begins."""
+    e = "Etali, Primal Conqueror"
+    decks = [{"Forest": 2, BEAR: 1}, {"Divination": 3}]
+    t = Round([once(EXILED)], [], hands=[[e]], libraries=decks)
+    t.cast(e, [[]])
+    assert t.held()[0] == len(t.game.observe(0).exile) > 1
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Each player who controls the most creatures investigates.",
+        "Each opponent may investigate. Each opponent who doesn't loses 1 life.",
+    ],
+)
+def test_several_who_investigate(text: str) -> None:
+    """Until the engine creates their Clues at the same time: Kambal, Profiteering Mayor saw the
+    first one only. [CR 608.2f, 701.16a]"""
+    refused(text, "Sorcery")
