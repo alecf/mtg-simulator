@@ -756,7 +756,11 @@ impl Game {
                 let fits = is(x.id, what) && on(*host, to) && self.can_attach(x.id, *host, you);
                 fits.then(|| object(x.id))
             }
-            (Would::Enter { what, from, cast, played }, e) if self.enters(e) => {
+            (Would::Enter { what, from, cast, played, put_by }, e) if self.enters(e) => {
+                let putter = match e {
+                    Event::Move(m) => m.putter(),
+                    _ => None,
+                };
                 let (x, zone) = match e {
                     Event::Move(m) => (m.entry.as_ref()?, Some(self.obj(m.obj).zone)),
                     Event::CreateToken { entry, .. } => (entry.as_ref()?, None),
@@ -776,6 +780,9 @@ impl Game {
                             _ => None,
                         };
                         who.is_some_and(|p| self.ref_players(by, s).contains(&p))
+                    })
+                    && put_by.as_ref().is_none_or(|by| {
+                        putter.is_some_and(|p| self.ref_players(by, s).contains(&p))
                     });
                 // "If a creature enters this way": the effect knows it as the card that it is until
                 // then. [CR 614.12]
@@ -785,7 +792,7 @@ impl Game {
                             if self.has_qualities(m.obj.into(), std::slice::from_ref(f), s))
                 };
                 let like = |f: &Filter| is(x.id, std::slice::from_ref(f)) || known(f);
-                (fits && what.iter().all(like)).then(|| object(x.id))
+                (fits && what.iter().all(like)).then(|| Cause { player: putter, ..object(x.id) })
             }
             _ => None,
         }
@@ -1319,6 +1326,7 @@ impl Game {
                         random: *shuffle,
                         // [CR 110.2a]
                         controller: (*zone == Zone::Battlefield).then(|| self.obj(m.obj).owner),
+                        put_by: Some(scope.you),
                         ..Move::new(m.obj, *zone, m.cause)
                     };
                     if *shuffle {
@@ -1723,7 +1731,7 @@ impl Game {
         let Some(at) = self.frames.iter().rposition(above) else { return };
         let Frame::Events(mut f) = self.frames.remove(at) else { unreachable!("just seen") };
         let i = f.during.expect("just seen");
-        let would = Would::Enter { what: itself(), from: vec![], cast: None, played: None };
+        let would = Would::Enter { what: itself(), from: vec![], cast: None, played: None, put_by: None };
         let by = Shield {
             id: f.items[i].applied.last().expect("the effect that this is a part of").clone(),
             scope: s.clone(),
