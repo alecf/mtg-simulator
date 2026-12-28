@@ -300,7 +300,10 @@ fn x_in_what_is_sacrificed() {
     let s = scene().battlefield(A, "Sacrifices; Memnite; Hill Giant");
     let mut s = s.start(A, PrecombatMain);
     s.activate("Sacrifices").x(3).resolve();
-    assert_eq!((s.life(A), s.names(A, Zone::Battlefield)), (23, vec!["Sacrifices".into(), "Memnite".into()]));
+    assert_eq!(
+        (s.life(A), s.names(A, Zone::Battlefield)),
+        (23, vec!["Sacrifices".into(), "Memnite".into()])
+    );
 }
 
 // There are far too many combinations to try all of them. [CR 601.2, 601.2c]
