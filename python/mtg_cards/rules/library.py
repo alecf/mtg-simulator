@@ -1419,12 +1419,10 @@ def out_of_graveyards(parser: Parser, abilities: list[str]) -> list[str]:
                 depth += (text[end] in "([") - (text[end] in ")]")
                 if depth < 0 or depth == 0 and text[end] == ",":
                     break
-            if text[end:].startswith(", from: Graveyard"):
-                continue
             what = text[m.end() : end]
-            if text[end:].startswith(", from: ") or not (
-                said := is_buried(what, text[: m.start()])
-            ):
+            if text[end:].startswith((", milled: true", ", from: ")):
+                continue
+            if not (said := is_buried(what, text[: m.start()])):
                 continue
             by = re.search(r"\bRules\((who: )?(?:(?!\bRules\().)*$", text[: m.start()], re.S)
             how = re.match(r"(?:, paying: Some\(\[\]\)|, any_mana: true)*\)", text[end:])

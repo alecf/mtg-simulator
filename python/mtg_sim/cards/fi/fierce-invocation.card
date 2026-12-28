@@ -1,0 +1,17 @@
+// Fierce Invocation | 92bc744b
+(name: "Fierce Invocation", mana_cost: "{4}{R}", types: [Sorcery], abilities: [Spell(targets: [(what: [Type(Creature)])], effects: [Damage(to: Target(0), amount: N(5)), Move(what: Top(), to: Battlefield, face_down: (manifest: true), slot: "it"), PutCounters(kind: "+1/+1", count: N(2), on: Slot("it"))])])
+
+- five damage
+me hand: Fierce Invocation
+opp: Colossal Dreadmaw
+cast Fierce Invocation -> Colossal Dreadmaw
+= Colossal Dreadmaw damage 5
+
+- both
+me hand: Fierce Invocation
+me library: Memnite
+opp: Hill Giant
+cast Fierce Invocation -> Hill Giant
+= opp board none
+activate Memnite
+= Memnite 3/3

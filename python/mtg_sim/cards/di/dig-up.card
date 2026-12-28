@@ -1,0 +1,25 @@
+// Dig Up | eca9e57b
+(name: "Dig Up", mana_cost: "{G}", types: [Sorcery], abilities: [Named(word: Cleave, cost: [Mana("{1}{B}{B}{G}")]), Spell(effects: [If(cond: Paid("Cleave"), then: [Search(slot: "it")], or_else: [Search(what: [Supertype(Basic), Type(Land)], reveal: true, slot: "it")]), Move(what: Slot("it"), to: Hand), Shuffle()])])
+
+- a basic land card
+me: Psychogenic Probe
+me hand: Dig Up
+me library: Shock; Forest; Command Tower
+cast Dig Up -> Forest
+= me life 18
+= me hand Forest
+= opp saw Forest
+
+- not another one
+me hand: Dig Up
+me library: Shock; Command Tower
+cast Dig Up -> Wastes
+= me hand lacks Shock
+= me hand Wastes
+
+- any card, unseen
+me hand: Dig Up
+me library: Wastes; Shock
+cast Dig Up -> alt 2; Shock
+= me hand Shock
+= opp unseen Shock

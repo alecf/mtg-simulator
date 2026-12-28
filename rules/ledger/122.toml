@@ -193,6 +193,7 @@ tests = [
   "crates/cards/tests/rules/counters.rs::counters_with_nowhere_to_go",
   "crates/cards/tests/rules/counters.rs::moving_all_counters",
   "crates/cards/tests/rules/counters.rs::moving_any_number",
+  "crates/cards/tests/rules/most_played_two.rs::one_of_each_kind",
   "crates/cards/tests/rules/second_look.rs::moving_counters_onto_something_that_cant_have_any",
   "crates/cards/tests/rules/wanted_last.rs::a_counter_of_a_chosen_kind_moves",
 ]
