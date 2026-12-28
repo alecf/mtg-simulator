@@ -2223,66 +2223,83 @@ impl Game {
                 }
             }
             Effect::Piles { what, by, chooser, face_down, slot, other } => {
-                let who = self.choosers(by, s);
-                if who.len() > 1 {
-                    // You choose which of them.
-                    let slot: Slot = "#by".into();
-                    let from = vec![crate::card::Filter::Among(by.clone())];
-                    let one = || Value::N(1);
-                    let choose = Effect::Choose {
-                        who: Ref::You,
-                        from,
-                        min: one(),
-                        max: one(),
-                        ordered: false,
-                        random: false,
-                        together: vec![],
-                        slot: slot.clone(),
-                    };
+                let (many, choosers) = (self.choosers(by, s).len() > 1, self.choosers(chooser, s));
+                // You choose which of them.
+                let one_of = |who: &Ref, slot: &str| Effect::Choose {
+                    who: Ref::You,
+                    from: vec![crate::card::Filter::Among(who.clone())],
+                    min: Value::N(1),
+                    max: Value::N(1),
+                    ordered: false,
+                    random: false,
+                    together: vec![],
+                    slot: slot.into(),
+                };
+                if many {
                     let mut piles = effect.clone();
                     if let Effect::Piles { by, .. } = &mut piles {
-                        *by = Ref::Slot(slot);
+                        *by = Ref::Slot("#by".into());
                     }
-                    f.blocks.push(Block::new([choose, piles].into()));
+                    f.blocks.push(Block::new([one_of(by, "#by"), piles].into()));
                     return self.frames.push(Frame::Run(f));
                 }
+                if let Doing::Piles(_) = f.doing {
+                    return self.step_choose_pile(f, choosers.first().copied(), slot, other);
+                }
                 let all = self.refs(what, s);
-                let first = |g: &Game, r| g.choosers(r, s).first().copied();
-                let (Some(by), Some(chooser), false) =
-                    (first(self, by), first(self, chooser), all.is_empty())
-                else {
+                let by = self.choosers(by, s).first().copied();
+                let (Some(by), Some(_), false) = (by, choosers.first(), all.is_empty()) else {
                     f.scope.slots.insert(slot.clone(), vec![]);
                     f.scope.slots.insert(other.clone(), vec![]);
                     return self.frames.push(Frame::Run(f));
                 };
-                if let Doing::Piles(piles) = &f.doing {
-                    let Some(n) = self.take_choice() else {
-                        let piles = piles.clone();
-                        self.frames.push(again(f, Doing::Piles(piles)));
-                        let options = vec![Choice::Pile(0), Choice::Pile(1)];
-                        let kind = Kind::Choose { options, reverses: None };
-                        return self.ask(chooser, Reason::ChoosePile, kind);
-                    };
-                    let [a, b] = piles.clone();
-                    let (chosen, rest) = if n == 0 { (a, b) } else { (b, a) };
-                    f.scope.slots.insert(slot.clone(), chosen);
-                    f.scope.slots.insert(other.clone(), rest);
-                    f.doing = Doing::Nothing;
-                    return self.frames.push(Frame::Run(f));
-                }
                 let Some(v) = self.take_entities() else {
                     self.frames.push(again(f, Doing::Nothing));
-                    let (min, max) = (0, all.len());
-                    let kind = Kind::Select { from: all, min, max, ordered: false };
-                    return self.ask(by, Reason::Separate, kind);
+                    return self.ask_to_separate(by, all);
                 };
                 // Each is in one of them, in the order in which they were. [CR 700.3a, 700.3c]
-                let piles = all.into_iter().partition(|e| v.contains(e));
+                let (a, b): (Vec<_>, Vec<_>) = all.into_iter().partition(|e| v.contains(e));
                 if *face_down {
                     let up: Vec<_> = v.iter().filter_map(|e| e.object()).collect();
                     self.show(&up, PlayerSet::ALL);
                 }
-                self.frames.push(again(f, Doing::Piles(piles.into())));
+                if choosers.len() > 1 {
+                    // Only now that there are piles. [CR 608.2c, 608.2d]
+                    let [one, two]: [Slot; 2] = ["#one".into(), "#two".into()];
+                    let pile = Effect::ChoosePile {
+                        of: (Ref::Slot(one.clone()), Ref::Slot(two.clone())),
+                        chooser: Ref::Slot("#chooser".into()),
+                        slot: slot.clone(),
+                        other: other.clone(),
+                    };
+                    f.blocks.push(Block::new([one_of(chooser, "#chooser"), pile].into()));
+                    f.scope.slots.insert(one, a);
+                    f.scope.slots.insert(two, b);
+                    return self.frames.push(Frame::Run(f));
+                }
+                self.frames.push(again(f, Doing::Piles([a, b])));
+            }
+            Effect::Separate { what, by, slot, other } => {
+                let all = self.refs(what, s);
+                let by = self.choosers(by, s).first().copied().filter(|_| !all.is_empty());
+                let v = match (by, self.take_entities()) {
+                    (Some(by), None) => {
+                        self.frames.push(again(f, Doing::Nothing));
+                        return self.ask_to_separate(by, all);
+                    }
+                    (_, v) => v.unwrap_or_default(),
+                };
+                let (a, b) = all.into_iter().partition(|e| v.contains(e));
+                f.scope.slots.insert(slot.clone(), a);
+                f.scope.slots.insert(other.clone(), b);
+                self.frames.push(Frame::Run(f));
+            }
+            Effect::ChoosePile { of: (a, b), chooser, slot, other } => {
+                let piles = [self.refs(a, s), self.refs(b, s)];
+                let nothing = piles.iter().all(|p| p.is_empty());
+                let who = self.choosers(chooser, s).first().copied().filter(|_| !nothing);
+                f.doing = Doing::Piles(piles);
+                self.step_choose_pile(f, who, slot, other);
             }
             Effect::PutSticker { slot, .. } => {
                 let doing = match std::mem::replace(&mut f.doing, Doing::Nothing) {
@@ -3583,6 +3600,33 @@ impl Game {
         }
     }
 
+    fn ask_to_separate(&mut self, by: PlayerId, all: Vec<Entity>) {
+        let (min, max) = (0, all.len()); // [CR 700.3d]
+        self.ask(by, Reason::Separate, Kind::Select { from: all, min, max, ordered: false });
+    }
+    /// One of the two piles that `f` is about is chosen, by nobody if there is nothing in them.
+    fn step_choose_pile(
+        &mut self,
+        mut f: Box<Run>,
+        who: Option<PlayerId>,
+        slot: &Slot,
+        other: &Slot,
+    ) {
+        let n = self.take_choice();
+        if let (Some(who), None) = (who, n) {
+            f.blocks.last_mut().expect("it came from there").next -= 1;
+            self.frames.push(Frame::Run(f));
+            let options = vec![Choice::Pile(0), Choice::Pile(1)];
+            let kind = Kind::Choose { options, reverses: None };
+            return self.ask(who, Reason::ChoosePile, kind);
+        }
+        if let Doing::Piles([a, b]) = std::mem::replace(&mut f.doing, Doing::Nothing) {
+            let (chosen, rest) = if n == Some(1) { (b, a) } else { (a, b) };
+            f.scope.slots.insert(slot.clone(), chosen);
+            f.scope.slots.insert(other.clone(), rest);
+        }
+        self.frames.push(Frame::Run(f));
+    }
     /// The two piles while a player chooses one of them. [CR 700.3]
     pub(crate) fn piles(&self) -> &[Vec<Entity>] {
         match self.frames.last() {

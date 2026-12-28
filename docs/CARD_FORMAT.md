@@ -818,7 +818,8 @@ What a card says about the draft itself isn't described; the notes are given wit
 | Text | Data |
 |---|---|
 | "your devotion to black", "... to that color" (700.5) | `Devotion(to: [Black])`, `Devotion(chosen: "color")` |
-| "separates those cards into two piles" (700.3) | `Piles(what: .., by: Opponents, chooser: You, slot: "one", other: "two")`; `slot` is the chosen one |
+| "separates those cards into two piles" (700.3) | `Piles(what: .., by: Opponents, chooser: You, slot: "one", other: "two")`; `slot` is the chosen one. With `chooser: Opponents` you say which of them when there are piles |
+| "Each opponent separates the creatures they control into two piles. For each opponent, you choose one" (608.2c) | `Separate(what: .., by: Slot("p"), slot: "one", other: "two")` in a `ForEach`, noting all first and all second piles; then `ChoosePile(of: (Those(Slot("first"), [ControlledBy(Slot("p"))]), Those(Slot("second"), ..)), slot: "one", other: "two")` in another one (Make an Example) |
 | "An opponent chooses one —" (700.2e) | `modes: (by: Opponents, options: [..])`; "that player" is `Slot("chooser")` |
 | "historic", "modified", "outlaw", "worthy" | the filters `Historic`, `Modified`, `Outlaw`, `Worthy` |
 | "that was activated this turn" (700.10) | the filter `ActivatedNow` |
