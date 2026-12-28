@@ -6015,6 +6015,10 @@ def goes_on(t: Text, clause: str, found: list[str], new: bool) -> bool:
     if group and "Control(" in last and "ControlledBy(" in group[1]:
         settled = False  # They aren't "artifacts your opponents control" any more.
     t.they = group[1] if group and settled else None
+    if group and t.they and "Each([" in last[: group.start(1)]:
+        # "Tap this creature and all Goblins you control": not only the Goblins.
+        both = f"Each([This, {t.they}])"
+        t.they = both if both in last else None
     return t.made is not None
 
 
