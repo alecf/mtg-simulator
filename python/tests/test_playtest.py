@@ -14,7 +14,7 @@ from mtg_playtest.decks import Imported, read
 from mtg_playtest.server import App, make_server
 from mtg_playtest.session import QUESTIONS, Session, label
 from mtg_playtest.wording import is_just_mana
-from mtg_sim import _native
+from mtg_sim import Position, Side, _native
 
 BURN = "20 Mountain\n4 Raging Goblin\n8 Lightning Bolt\n8 Hill Giant"
 
@@ -379,3 +379,31 @@ def test_choices_in_plain_words() -> None:
     assert said({"RollPlanarDie": {"cost": 2}}) == "Roll the planar die for {2}"
     assert said({"IgnoreFace": {"die": 0, "face": "Chaos"}}) == "Ignore the chaos"
     assert said({"LifeTotal": {"player": 0, "of": 1}}) == "You get the opponent's life total"
+
+
+def test_names_are_sent_as_they_are_sought() -> None:
+    """There are tens of thousands of them, and every card can be named."""
+    app = App()
+    side = Side(["Island"] * 2, hand=["Pithing Needle"], library="20 Shock")
+    s = Session(
+        Imported(), ("human", "human"), position=Position([side, Side([], library="20 Shock")])
+    )
+    app.session = s
+    while s._decision()["reason"] != "ChooseWord":
+        texts = [o["text"] for o in s.view(0)["question"]["options"]]
+        s.pick(0, next((i for i, t in enumerate(texts) if "Pithing Needle" in t), 0))
+    out = app.handle("state", {})
+    first = out["game"]["question"]
+    assert len(first["options"]) == 60 and first["found"] > 30_000
+    assert len(json.dumps(out)) < 20_000
+    found = app.handle("state", {"sought": " bolt"})["game"]["question"]
+    texts = [o["text"].lower() for o in found["options"]]
+    begin = [t.startswith("bolt") for t in texts]
+    # Those that begin with it are first.
+    assert all("bolt" in t for t in texts) and any(begin) and begin == sorted(begin, reverse=True)
+    exact = app.handle("state", {"sought": "Lightning Bolt"})["game"]["question"]
+    assert [o["text"] for o in exact["options"]] == ["Lightning Bolt"] and exact["found"] == 1
+    assert not app.handle("state", {"sought": "no such name"})["game"]["question"]["options"]
+    # Where it is among all of them is what picks it.
+    app.handle("pick", {"index": exact["places"][0], "now": app.now})
+    assert "Lightning Bolt" in json.dumps(json.loads(s._game.observe(0))["battlefield"])
