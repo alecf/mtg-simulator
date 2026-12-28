@@ -63,3 +63,11 @@ def test_only_a_card_that_is_still_there_comes_back() -> None:
         "exiled card.",
     ):
         assert 'All([In(Exile), Among(Linked("exiled"))])' in meaning(text, "Enchantment")
+
+
+def test_every_word_about_when_it_can_be_activated() -> None:
+    """Moxite Refinery: what isn't understood there was left out without a word."""
+    modes = "\n• Draw a card.\n• You gain 2 life."
+    ron = meaning(f"{{T}}: Choose one. Activate only as a sorcery.{modes}", "Artifact")
+    assert "sorcery_speed: true" in ron
+    refused(f"{{T}}: Choose one. Activate only as a wizard.{modes}", "Artifact")
