@@ -86,6 +86,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/mana.rs::three_mana_of_one_color",
+  "crates/cards/tests/rules/most_played.rs::any_color_for_the_given_abilities",
 ]
 
 ["105.5"]

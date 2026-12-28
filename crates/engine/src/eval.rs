@@ -597,9 +597,7 @@ impl Game {
         let last = quality(self.chosen(slot, s));
         match self.chosen_before(slot, s) {
             [] => last,
-            older => {
-                Filter::OneOf(older.iter().map(|w| quality(Some(w))).chain([last]).collect())
-            }
+            older => Filter::OneOf(older.iter().map(|w| quality(Some(w))).chain([last]).collect()),
         }
     }
     pub(crate) fn ref_players(&self, r: &Ref, s: &Scope) -> Vec<PlayerId> {
@@ -1904,9 +1902,11 @@ impl Game {
             Filter::CouldProduce(kind) => self.could_produce(id, *kind),
             Filter::HasX => match &o.kind {
                 // [CR 107.3a, 602.1a]
-                ObjKind::Ability(a) => matches!(&a.whole, Some(Ability::Activated(a)) if a.cost.iter().any(|c| {
-                    matches!(c, Cost::Mana(m) if m.0.contains(&ManaSymbol::X))
-                })),
+                ObjKind::Ability(a) => {
+                    matches!(&a.whole, Some(Ability::Activated(a)) if a.cost.iter().any(|c| {
+                        matches!(c, Cost::Mana(m) if m.0.contains(&ManaSymbol::X))
+                    }))
+                }
                 _ => c.mana_cost.as_ref().is_some_and(|m| m.0.contains(&ManaSymbol::X)),
             },
             Filter::CounterCount(kind, cmp, v) => {

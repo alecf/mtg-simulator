@@ -35,4 +35,5 @@ tests = [
   "crates/cards/tests/rules/interface.rs::no_order_for_a_single_card",
   "crates/cards/tests/rules/libraries.rs::milling",
   "crates/cards/tests/rules/melding.rs::cards_between_them",
+  "crates/cards/tests/rules/most_played.rs::the_same_object_remembered_by_each",
 ]
