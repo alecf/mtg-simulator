@@ -105,6 +105,7 @@ tests = [
   "crates/cards/tests/rules/abilities.rs::a_mana_ability_that_never_pays_for_a_spell",
   "crates/cards/tests/rules/abilities.rs::mana_abilities_resolve_at_once",
   "crates/cards/tests/rules/abilities.rs::only_as_an_instant",
+  "crates/cards/tests/rules/autotap.rs::filters_that_pay_for_each_other",
   "crates/cards/tests/rules/autotap.rs::mana_for_making_mana",
   "crates/cards/tests/rules/autotap.rs::many_mana_abilities_at_once",
   "crates/cards/tests/rules/corners.rs::mana_on_a_condition",
@@ -127,6 +128,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/abilities.rs::countering_an_ability",
   "crates/cards/tests/rules/abilities.rs::mana_abilities_resolve_at_once",
+  "crates/cards/tests/rules/autotap.rs::filters_that_pay_for_each_other",
   "crates/cards/tests/rules/casting.rs::basic_lands_tap_for_mana",
   "crates/cards/tests/rules/corners.rs::mana_and_the_top_card",
   "crates/cards/tests/rules/more_ways.rs::a_mana_ability_is_an_ability",

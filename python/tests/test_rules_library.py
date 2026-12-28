@@ -712,8 +712,13 @@ def test_each_draws_as_many_as_they_discarded() -> None:
     t = Known([], [name, "Shock"], their_hand=["Shock"] * 3)
     t.cast(name)
     assert len(t.cards("hand")) == 3 and len(t.cards("hand", 1)) == 3
-    with pytest.raises(Refused):  # Another number for each of them, all at once. [CR 101.4]
-        meaning("Each player discards their hand, then creates that many Treasure tokens.")
+    # Another number for each of them, all at once. [CR 101.4, 608.2e]
+    more = "Each player discards their hand, then creates that many Treasure tokens."
+    name = new("Test Hoard", more)
+    t = Known([], [name, "Shock"], their_hand=["Shock"] * 3)
+    t.cast(name)
+    made = [sum("Treasure" in n for n in t.names(player=p)) for p in (0, 1)]
+    assert made == [1, 3] and not t.cards("hand") and not t.cards("hand", 1)
 
 
 def test_when_a_spell_card_is_cycled() -> None:
@@ -1272,9 +1277,13 @@ def test_put_where_it_belongs() -> None:
 
 
 def test_each_mills_as_many_as_they_have() -> None:
-    """Another number for each of them, all at once: not yet. [CR 101.4]"""
-    with pytest.raises(Refused):
-        meaning("Each player mills cards equal to the number of cards in their hand.")
+    """Another number for each of them, all at once. [CR 101.4, 608.2e]"""
+    text = "Each player mills cards equal to the number of cards in their hand."
+    name = new("Test Flood", text)
+    t = Known([], [name, "Shock"], their_hand=["Shock"] * 3)
+    before = t.size_of(), t.size_of(1)
+    t.cast(name)
+    assert (before[0] - t.size_of(), before[1] - t.size_of(1)) == (1, 3)
 
 
 def test_a_card_that_the_effect_finds() -> None:

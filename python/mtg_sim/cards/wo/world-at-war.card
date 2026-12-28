@@ -1,5 +1,5 @@
 // World at War | f49c18ba
-needs: `Extra` with triggers of its own (`with`) also before the end step, so that two of these don't untap in the same combat
+(name: "World at War", mana_cost: "{3}{R}{R}", types: [Sorcery], abilities: [Spell(effects: [Extra(what: [Combat, Main], after: Before(End), with: [(when: Step(step: BeginCombat, whose: Players), body: (effects: [Untap(All([Type(Creature), Attacked]))]))])]), Keyword(Rebound)])
 
 - before combat
 me: Hill Giant; Memnite; Ornithopter (tapped)

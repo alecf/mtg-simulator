@@ -13,10 +13,9 @@ GROUPS = {
     "each other player": "Those(Players, [Player, Not(Among(You))])",  # Without `Player` nobody fits.
 }  # fmt: skip
 GROUP = r"each (?:other )?player|each opponent"
-#: What can be said for one after the other. Life changes for all at once (`several.not_in_turn`), and
-#: cards are drawn in turn anyway [CR 121.2c]. What is milled or created together would be seen as
-#: several events, so that is refused until the engine knows a number for each of them.
-ALONE = ("GainLife(", "LoseLife(", "Draw(", "SetLife(")
+#: What can be said for one after the other. `several.not_in_turn` makes it happen for all at once,
+#: and cards are drawn in turn anyway. [CR 121.2c, 608.2e]
+ALONE = ("GainLife(", "LoseLife(", "Draw(", "SetLife(", "Mill(", "Create(")
 EACH = 'Slot("each")'
 
 
@@ -29,6 +28,8 @@ def one_by_one(t: Text, group: str, text: str) -> str:
     does = t.effects(f"that player {text}.")
     t.that_player, t.unclear = before
     if not all(e.startswith(ALONE) and f"who: {EACH}" in e for e in does):
+        raise Refused(text)
+    if any(e.startswith("Create(") and EACH in e.partition("token: ")[2] for e in does):
         raise Refused(text)
     return f'ForEach(what: {group}, slot: "each", do: {listing(does)})'
 

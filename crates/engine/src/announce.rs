@@ -819,7 +819,8 @@ impl Game {
                 What::Trigger(_) => vec![],
                 What::Activate { .. } if defines_x(&f.what) => vec![],
                 What::Activate { ability, .. } => {
-                    self.activation_cost(ability, s).map(Cow::into_owned).into_iter().collect()
+                    let ways = self.activation_costs(ability, s).into_iter();
+                    ways.map(|(_, cost)| cost.into_owned()).collect()
                 }
                 What::Cast { free: true, .. } => vec![more()],
                 What::Cast { .. } => {
@@ -878,7 +879,7 @@ impl Game {
                             && self.may_use_loyalty(p, obj))
                     && self.may_use(&scope, i, a)
                     && !self.is_forbidden(cants, &scope, true)
-                    && self.activation_cost(a, &scope).is_some_and(|cost| {
+                    && self.activation_costs(a, &scope).into_iter().any(|(_, cost)| {
                         let legal = |s: &Scope| self.can_announce_for(a, s, None);
                         self.could_pay_with(p, &cost, &scope, means)
                             && match a.x {
@@ -901,6 +902,24 @@ impl Game {
             return self.concrete(&a.cost, s).map(Cow::Owned);
         }
         Some(Cow::Borrowed(&a.cost))
+    }
+
+    /// The same, and what else can be paid instead. [CR 118.9, 602.2b]
+    fn activation_costs<'a>(&self, a: &'a Activated, s: &Scope) -> Vec<(Choice, Cow<'a, [Cost]>)> {
+        let own = self.activation_cost(a, s).map(|cost| (Choice::NormalCost, cost));
+        let instead = |w: Working| {
+            let Ability::MayPayToActivate { of, cost, only_if } = w.ability else { return None };
+            let scope = w.scope();
+            let applies = w.you == s.you
+                && only_if.as_ref().is_none_or(|c| self.holds(c, &scope))
+                && self.affects(of, &scope, s, true).is_some();
+            let stays = |c: &&Cost| matches!(c, Cost::Discard(p) if p.act == Some(Act::Cycle));
+            let mut cost = self.concrete(cost, s).filter(|_| applies)?;
+            cost.extend(a.cost.iter().filter(stays).cloned());
+            Some((Choice::Because { obj: w.source, ability: w.index }, Cow::Owned(cost)))
+        };
+        let others = self.working(&[Has::MayPayToActivate]).filter_map(instead);
+        own.into_iter().chain(others).collect()
     }
 
     /// Mana abilities that can be activated only with priority. [CR 602.5e]
@@ -1423,10 +1442,37 @@ impl Game {
                 let mut events = vec![];
                 match &f.what {
                     What::Trigger(_) | What::Cast { free: true, .. } => {}
-                    What::Activate { ability, .. } => match self.activation_cost(ability, &scope) {
-                        Some(cost) => f.cost = cost.into_owned(),
-                        None => return self.fail(*f),
-                    },
+                    What::Activate { ability, .. } => {
+                        let mut ways = self.activation_costs(ability, &scope);
+                        if ways.len() > 1 {
+                            let means = self.means(player);
+                            let legal = |s: &Scope| self.targets_exist(&f, obj, s);
+                            ways.retain(|(_, cost)| {
+                                self.could_pay_with(player, cost, &scope, &means)
+                                    && match ability.x {
+                                        Some(_) => legal(&scope),
+                                        None => {
+                                            self.for_some_x(player, cost, &scope, &means, legal)
+                                        }
+                                    }
+                            });
+                        }
+                        let i = match self.take_choice() {
+                            Some(i) => i,
+                            None if ways.is_empty() => return self.fail(*f),
+                            None if ways.len() == 1 => 0,
+                            None => {
+                                let options = ways.into_iter().map(|w| w.0).collect();
+                                f.stage = Stage::Alternative;
+                                self.frames.push(Frame::Announce(f));
+                                let kind = Kind::Choose { options, reverses: None };
+                                return self.ask(player, Reason::WhichCost, kind);
+                            }
+                        };
+                        let cost = ways.swap_remove(i).1.into_owned();
+                        drop(ways);
+                        f.cost = cost;
+                    }
                     What::Cast { timing, .. } => {
                         let more = self.further_costs(&f, obj, &scope);
                         let mut ways = self.casting_costs(obj, &scope, &f.permit);
@@ -2901,6 +2947,7 @@ impl Game {
                             kind: crate::stickers::TICKET.clone(),
                             count: Value::N(1),
                             on: Ref::You,
+                            who: None,
                             slot: None,
                         };
                         let put = Effect::PutSticker {
@@ -4241,6 +4288,8 @@ fn is_steady_filter(f: &Filter) -> bool {
         | Filter::Colorless
         | Filter::Named(_)
         | Filter::Token
+        | Filter::HasCounter(_)
+        | Filter::Among(Ref::Linked(_))
         | Filter::Other
         | Filter::This => true,
         _ => false,
@@ -4249,6 +4298,8 @@ fn is_steady_filter(f: &Filter) -> bool {
 fn is_steady_condition(c: &Condition) -> bool {
     match c {
         Condition::Exists(what) => what.iter().all(is_steady_filter),
+        Condition::Is(Ref::This, what) => what.iter().all(is_steady_filter),
+        Condition::Is(Ref::All(from), what) => from.iter().chain(what).all(is_steady_filter),
         Condition::Compare(a, _, b) => is_steady(a) && is_steady(b),
         Condition::Not(c) => is_steady_condition(c),
         Condition::AllOf(v) | Condition::AnyOf(v) => v.iter().all(is_steady_condition),

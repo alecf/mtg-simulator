@@ -1072,8 +1072,16 @@ def test_life_lost_by_each_as_they_stand() -> None:
 
 
 def test_each_mills_or_creates_a_number_of_their_own() -> None:
-    """The engine can do that only for one player after the other, so these wait. [CR 608.2e]"""
-    assert not {"Singularity Rupture", "The Phasing of Zhalfir"} & set(mtg_sim.card_names())
+    """Half of each one's own library, and as many tokens as each one's own creatures. [CR 608.2e]"""
+    a, b = "Singularity Rupture", "The Phasing of Zhalfir"
+    libraries = [{"Forest": 9}, {"Forest": 20}, {"Forest": 30}]
+    t = Round([BEAR], [GIANT], [], hands=[[a]], libraries=libraries)
+    t.cast(a, T.Player(0), T.Player(1))
+    assert [p.library_size for p in t.game.observe(0).players] == [5, 10, 30]
+    assert t.boards() == [[], [], []]
+    t = Round([BEAR], [GIANT, ELF], [], hands=[[b]])
+    t.cast(b, 3)
+    assert t.boards() == [["Phyrexian Token"], ["Phyrexian Token"] * 2, []]
 
 
 # ---- What `read8` doubted ----
