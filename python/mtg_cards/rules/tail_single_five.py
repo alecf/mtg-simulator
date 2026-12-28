@@ -11,7 +11,6 @@ from .tail_single import (
     ALL,
     ARTIFACT,
     CREATURE,
-    DIES,
     EACH_UPKEEP,
     ENTERS,
     HERS,
@@ -150,7 +149,7 @@ LINES: dict[str, list[str]] = {
         triggered(
             ENTERS,
             [
-                'ChooseNumber(max: N(1000000), slot: "much")',
+                'ChooseNumber(max: N(9999), slot: "much")',
                 SURE,
                 'Damage(to: Each([You, Target(0)]), amount: Stored("much"))',
             ],
@@ -200,34 +199,9 @@ LINES: dict[str, list[str]] = {
         )
     ],
     # ---- Counters and words ----
-    "{2}, Discard a card: Put a +1/+1 counter on ~ or ~ gains flying, first strike, or trample.": [
-        activated(
-            f"{mana('{2}')}, Discard(what: [])",
-            one_of(["flying", "first strike", "trample"], "This", "Forever"),
-        )
-    ],
-    "{G}{W}, Discard a card: Put a +1/+1 counter on target creature or that creature gains banding, first strike, or trample.": [
-        activated(
-            f"{mana('{G}{W}')}, Discard(what: [])",
-            one_of(["banding", "first strike", "trample"], "Target(0)", "Forever"),
-            f"(what: [{CREATURE}])",
-        )
-    ],
     "Each non-Human creature you control gets +1/+1 for each of its creature types, to a maximum of 10.": [
         f'Static(what: [{CREATURE}, {MINE}, Not(Subtype("Human"))], does: [Boost(power: @n, '
         "toughness: @n)])".replace("@n", 'Min([N(10), CreatureTypesAmong(Slot("it"))])')
-    ],
-    "Whenever a creature you control attacks, if it enlisted a creature this combat, the creature that attacked gains double strike until "
-    "end of turn. If that creature's power is 4 or greater, draw a card.": [
-        triggered(
-            f"Attacks(what: [{CREATURE}, {MINE}])",
-            [
-                gains("DoubleStrike", "Triggering"),
-                when("Compare(Power(Triggering), Ge, N(4))", ["Draw(who: You)"]),
-            ],
-            more_="only_if: Is(Triggering, [Happened(when: Does(act: Enlist), to: Other, "
-            "during: Combat)]), ",
-        )
     ],
     "Whenever another creature you control dies, put a +1/+1 counter on ~. It gains haste until end of turn if it exploited that creature.": [
         triggered(
@@ -259,41 +233,7 @@ LINES: dict[str, list[str]] = {
         f"Named(word: Protection, what: [Color({c})], spares: [Among(Giver)])])])"
         for c in COLORS
     ],
-    "When ~ enters and at the beginning of your first main phase, the next artifact creature spell and the next Spacecraft spell you cast "
-    "this turn have undaunted.": [
-        triggered(
-            f"AnyOf([{ENTERS}, MainPhase(whose: You, nth: 1)])",
-            [
-                f"NextSpell(what: [{ARTIFACT}, {CREATURE}], does: [Gain([Keyword(Undaunted)])])",
-                'NextSpell(what: [Subtype("Spacecraft")], does: [Gain([Keyword(Undaunted)])])',
-            ],
-        )
-    ],
     # ---- Combat ----
-    "When ~ dies, you may cast Dinosaur spells this turn as though they had flash, and whenever you cast a Dinosaur spell this turn, it "
-    'gains "When ~ enters, you may have it fight another target creature."': [
-        triggered(
-            DIES,
-            [
-                "Rules(rules: [AsThoughFlash(of: Spells(cast_by: You, "
-                'what: [Subtype("Dinosaur")]))])',
-                'Delayed(this_turn: true, always: true, ability: (when: Casts(who: You, what: [Subtype("Dinosaur")]), '
-                "body: (effects: ["
-                + lasting(
-                    "Triggering",
-                    "Gain(["
-                    + triggered(
-                        ENTERS,
-                        ["May(then: [Fight(This, Target(0))])"],
-                        f"(what: [{CREATURE}, Other])",
-                    )
-                    + "])",
-                    until="Forever",
-                )
-                + "])))",
-            ],
-        )
-    ],
     "{T}: Non-Wall creatures the active player controls attack this turn if able. At the beginning of the next end step, destroy each of "
     "those creatures that didn't attack this turn. Activate only during an opponent's turn and only before combat.": [
         activated(
@@ -413,38 +353,6 @@ LINES: dict[str, list[str]] = {
         f"AdditionalCost([XIs(Le, Count(All([{LAND}, Supertype(Snow), {MINE}])))])"
     ],
     # ---- Spells ----
-    "Whenever you cast a noncreature spell that targets only ~, you may choose any number of other creatures that spell could target and pay "
-    "{2} for each of those creatures. If you do, for each of those creatures, copy that spell. The copy targets that creature.": [
-        triggered(
-            f"Casts(who: You, what: [Not({CREATURE}), TargetsOnly([This])])",
-            [
-                f'Choose(from: [{CREATURE}, Other, CouldTarget(Triggering)], {MANY}, slot: "some")',
-                when(
-                    'Compare(Count(Slot("some")), Ge, N(1))',
-                    [
-                        f'MayPay(cost: [Repeat(Count(Slot("some")), [{mana("{2}")}])], '
-                        'then: [Copy(what: Triggering, each: Slot("some"))])'
-                    ],
-                ),
-            ],
-        )
-    ],
-    "Whenever a player casts a spell, any other player may pay that spell's mana cost. If a player does, counter the spell.": [
-        triggered(
-            "Casts(who: Players)",
-            [
-                f'ForEach(what: All([Player, Not(Among({HERS}))]), slot: "p", do: ['
-                + when(
-                    'Compare(Count(Slot("did")), Eq, N(0))',
-                    [
-                        'MayPay(who: Slot("p"), cost: [ManaCostOf(of: Triggering)], '
-                        'then: [Note(what: Slot("p"), slot: "did"), Counter(Triggering)])'
-                    ],
-                )
-                + "])"
-            ],
-        )
-    ],
     "When ~ enters, change the target of target spell that targets only a single creature to ~.": [
         triggered(
             ENTERS,
@@ -457,14 +365,10 @@ LINES: dict[str, list[str]] = {
             f"{mana('{1}{B}')}, Tap",
             [
                 'Remember(slot: "many", value: HowOften(when: Casts(who: You)))',
-                "Rules(rules: [MayPayFor(who: You, cost: [Life(ManaValue(This))])], "
-                'until: While(Compare(HowOften(when: Casts(who: You)), Eq, Stored("many"))))',
+                'Rules(rules: [MayPayFor(who: You, what: [Where(Compare(HowOften(when: Casts(who: You)), Eq, Stored("many")))], '
+                "cost: [Life(ManaValue(This))])])",
             ],
         )
-    ],
-    "You may cast Aura spells with enchant creature as though they had flash.": [
-        "AsThoughFlash(of: Spells(cast_by: You, what: "
-        f'[Subtype("Aura"), HasExactly(Enchant([{CREATURE}]))]))'
     ],
     "All instances of color words in the text of spells and permanents are changed to the chosen color word.": [
         f'Static(what: [OneOf([In(Stack), In(Battlefield)])], only_if: Chose("color", "{to}"), does: ['
@@ -572,18 +476,6 @@ LINES: dict[str, list[str]] = {
             ],
         )
     ],
-    "Whenever you lose life, for each 1 life you lost, sacrifice a permanent other than ~ unless you discard a card.": [
-        triggered(
-            "LosesLife(who: You)",
-            [
-                'Remember(slot: "many", value: TriggeringAmount)',
-                'ChooseNumber(max: Min([Stored("many"), HandSize(You)]), slot: "cards")',
-                'Discard(who: You, count: Stored("cards"))',
-                'Remember(slot: "rest", value: Sum([Stored("many"), Times(-1, Stored("cards"))]))',
-                'Sacrifice(who: You, what: [Other], count: Stored("rest"))',
-            ],
-        )
-    ],
     "Whenever you play a land, if it wasn't the first land you played this turn, ~ deals 1 damage to you.": [
         triggered(
             "PlaysLand(who: You)",
@@ -681,25 +573,6 @@ LINES: dict[str, list[str]] = {
             ["May(then: [Destroy(Target(0))])"],
             f'(what: [{CREATURE}, Not(Subtype("Elf")), OneOf([TougherThanStrong, '
             'Power(Gt, Toughness(Slot("candidate")))])])',
-        )
-    ],
-    "When ~ enters, if you cast it, target opponent takes an extra turn after this one. Until your next turn, you and planeswalkers you "
-    "control gain protection from that player.": [
-        triggered(
-            ENTERS,
-            [
-                "ExtraTurn(who: Target(0))",
-                "Rules(rules: [PlayersHave(who: You, have: [@])], until: NextTurn(You))".replace(
-                    "@", FROM_THEM
-                ),
-                lasting(
-                    f"All([Type(Planeswalker), {MINE}])",
-                    f"Gain([{FROM_THEM}])",
-                    until="NextTurn(You)",
-                ),
-            ],
-            "(what: [Opponent])",
-            more_="only_if: WasCast(You), ",
         )
     ],
     'Equipped creature has "{T}: Put an aim counter on Hankyu" and "{T}, Remove all aim counters from Hankyu: ~ deals damage to any target '
