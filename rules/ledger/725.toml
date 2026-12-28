@@ -5,6 +5,7 @@ hash = "2ba8eed07934"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::zero",
   "crates/engine/src/ending.rs",
   "crates/engine/src/ending.rs::end_turn",
   "crates/engine/src/frame.rs",
@@ -12,6 +13,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/ending_turns.rs::end_the_turn",
   "crates/cards/tests/rules/ending_turns.rs::glorious_end",
+  "crates/cards/tests/rules/last_words_one.rs::never_the_monarch",
 ]
 
 ["725.1a"]

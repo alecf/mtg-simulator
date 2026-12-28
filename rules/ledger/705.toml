@@ -38,6 +38,8 @@ tests = [
   "crates/cards/tests/rules/chance.rs::flipping_until_one_is_lost",
   "crates/cards/tests/rules/chance.rs::heads_and_tails",
   "crates/cards/tests/rules/chance.rs::two_coins_for_one",
+  "crates/cards/tests/rules/last_words_five.rs::a_coin_for_a_blocker",
+  "crates/cards/tests/rules/last_words_five.rs::a_coin_for_a_creature",
 ]
 
 ["705.3"]

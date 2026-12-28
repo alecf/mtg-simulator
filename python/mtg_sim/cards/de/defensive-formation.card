@@ -1,0 +1,11 @@
+// Defensive Formation | 56c35095
+// untested: who divides the damage is in test_rules_engine4_2
+// despite: "each creature" is all that it says
+(name: "Defensive Formation", mana_cost: "{W}", types: [Enchantment], abilities: [AssignsForAttackers])
+
+- the one who is attacked divides the damage
+me: Defensive Formation; Memnite; Ornithopter
+opp: Hill Giant
+start: opp main
+opp attack Hill Giant | Memnite blocks Hill Giant; Ornithopter blocks Hill Giant -> 3 to Memnite
+= me board Defensive Formation; Ornithopter

@@ -1,0 +1,23 @@
+// Crafty Cutpurse | fa4cc62a
+(name: "Crafty Cutpurse", mana_cost: "{3}{U}", types: [Creature], subtypes: ["Human", "Pirate"], power: 2, toughness: 2, abilities: [Keyword(Flash), Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [Rules(rules: [Replace(would: CreateTokens(who: Opponents), does: [Under(You)])])]))])
+
+- a token of an opponent, before their own effect that doubles it
+me hand: Crafty Cutpurse
+opp: Anointed Procession
+opp hand: Raise the Alarm; Raise the Alarm
+start: opp main
+cast Crafty Cutpurse
+opp cast Raise the Alarm
+= me count Soldier 2
+= opp count Soldier 0
+to my main
+to opp main
+opp cast Raise the Alarm
+= me count Soldier 2
+= opp count Soldier 4
+
+- my own tokens are mine
+me hand: Crafty Cutpurse; Raise the Alarm
+cast Crafty Cutpurse
+cast Raise the Alarm
+= me count Soldier 2

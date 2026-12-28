@@ -4,7 +4,7 @@
 hash = "3f5725d6caa7"
 status = "implemented"
 code = [
-  "crates/engine/src/state.rs::before",
+  "crates/engine/src/state.rs::is_never",
   "crates/engine/src/teams.rs::check_teams",
 ]
 tests = [
@@ -16,7 +16,7 @@ tests = [
 hash = "5da93083c36c"
 status = "implemented"
 code = [
-  "crates/engine/src/layers.rs::makes_aura",
+  "crates/engine/src/layers.rs::has_layers",
   "crates/engine/src/teams.rs::deployable",
   "crates/engine/src/teams.rs::deploying",
 ]

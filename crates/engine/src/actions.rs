@@ -138,6 +138,10 @@ pub enum Act {
     /// "Becomes saddled", when the ability resolves. The number is how many creatures saddled it.
     /// [CR 702.171b]
     BecomeSaddled,
+    /// Tapped to pay a teamwork cost. Only as something that triggers. [CR 702.194a]
+    Teamwork,
+    /// `what` is tapped to pay for an ability of `to`. Only for what asks for that.
+    TapFor,
     /// "[Its] echo cost is paid". Only as something that triggers. [CR 702.30a]
     Echo,
     /// "Puts one or more cards on the bottom of their library while scrying". Only as something
@@ -308,7 +312,7 @@ impl Game {
         // Some give a number instead of objects.
         let note = |slot: Slot| {
             let number = Value::Stored("#number".into());
-            let number = Effect::Remember { slot: slot.clone(), value: number };
+            let number = Effect::Remember { slot: slot.clone(), value: number, by: None };
             [Effect::Note { what: Ref::Slot("#out".into()), slot, by: None }, number]
         };
         let after = Block::new(slot.into_iter().flat_map(note).collect());

@@ -1,0 +1,35 @@
+// Alchemist's Gambit | 2d4a7d3f
+(name: "Alchemist's Gambit", mana_cost: "{1}{R}{R}", types: [Sorcery], abilities: [Named(word: Cleave, cost: [Mana("{4}{U}{U}{R}")]), Spell(effects: [If(cond: Paid("Cleave"), then: [ExtraTurn(rules: [Cant(what: PreventDamage())])], or_else: [ExtraTurn(rules: [Cant(what: PreventDamage())], with: [(when: Step(step: End, whose: Players), body: (effects: [LoseGame(You)]))])])]), Spell(effects: [Move(what: This, to: Exile)])])
+
+- damage can't be prevented in the extra turn only, and I lose at the end of it
+me hand: Alchemist's Gambit; Holy Day; Holy Day
+me: Hill Giant
+me lands: 4 Mountain; 2 Plains
+cast Alchemist's Gambit
+= me exile Alchemist's Gambit
+cast Holy Day
+attack Hill Giant
+= opp life 20
+to my upkeep
+= me hand has Holy Day
+cast Holy Day
+to my main
+attack Hill Giant
+= opp life 17
+to my end
+= me lost
+
+- cleaved
+me: Hill Giant
+me hand: Alchemist's Gambit; Holy Day
+me lands: 5 Island; 2 Mountain; 1 Plains
+me library: Shock; Wastes; Wastes
+cast Alchemist's Gambit -> alt 2
+to my upkeep
+cast Holy Day
+attack Hill Giant
+= opp life 17
+to my end
+to opp upkeep
+= me life 20
+= opp life 17

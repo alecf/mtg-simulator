@@ -1,0 +1,13 @@
+// Scout's Warning | 0a62b631
+(name: "Scout's Warning", mana_cost: "{W}", types: [Instant], abilities: [Spell(effects: [NextSpell(what: [Type(Creature)], rules: [AsThoughFlash(of: Next())]), Draw(who: You)])])
+
+- one creature card, in the opponent's turn
+me hand: Scout's Warning; Memnite; Ornithopter
+me library: Shock; Shock
+start: opp upkeep
+= me cant cast Memnite
+cast Scout's Warning
+= me hand has Shock
+cast Memnite
+= me board Memnite
+= me cant cast Ornithopter

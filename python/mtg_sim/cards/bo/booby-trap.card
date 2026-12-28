@@ -1,0 +1,14 @@
+// Booby Trap | 132d0481
+(name: "Booby Trap", mana_cost: "{6}", types: [Artifact], abilities: [Replace(would: Enter(), does: [First([Choose(from: [Opponent], slot: "player"), Link("player"), ChooseWord(from: CardNames([Not(AllOf([Type(Land), Supertype(Basic)]))]), slot: "name"), Link("name")])]), RevealsDrawn(Linked("player")), Triggered(when: Draws(who: Linked("player"), what: [Chosen("name")]), body: (effects: [MayPay(must: true, cost: [Sacrifice(what: [This])], then: [Damage(to: TriggeringPlayer, amount: N(10))])]))])
+
+- the card with that name, and not another one
+me hand: Booby Trap
+opp library: Shock; Lightning Bolt; Wastes
+cast Booby Trap -> Lightning Bolt
+to opp main
+= me saw Shock
+= opp life 20
+to my main
+to opp main
+= opp life 10
+= me graveyard Booby Trap

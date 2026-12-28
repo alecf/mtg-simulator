@@ -51,6 +51,8 @@ Seat = Literal["human", "idle"]
 QUESTIONS = {
     "StartingPlayer": "Who goes first?",
     "Mulligan": "Take a mulligan?",
+    "KeepHand": "Which opening hand do you keep?",
+    "IgnoreRoll": "Which roll do you ignore?",
     "MulliganBottom": "Choose cards to put on the bottom of your library",
     "Priority": "Your move",
     "ManaAbilities": "Make mana to pay for this",
@@ -787,6 +789,7 @@ class Session:
                 {int(k): a for k, a in behind["waiting"].items()},
                 o["piles"],
                 gone,
+                o["players"][player]["hand"],
             )
             if about is None and top is not None and d["reason"] in ANNOUNCING:
                 about = cards.get((top["announced"] or {}).get("source") or top["id"])
@@ -973,6 +976,8 @@ class Asked:
     piles: list[list[int]] = field(default_factory=list)
     #: The sources of abilities that aren't there anymore, as they last were.
     gone: dict[int, Json] = field(default_factory=dict)
+    #: The hand of the player who is asked.
+    hand: list[int] = field(default_factory=list)
 
     def cost(self, i: int) -> str | None:
         """An ability of the spell that is being cast, such as its kicker."""
@@ -1164,6 +1169,8 @@ def label(pick: Json, cards: dict[int, Json], me: int, ask: Asked | None = None)
         case "Pile" if ask and v < len(ask.piles):
             pile = ", ".join(name(c) for c in ask.piles[v]) or "nothing"
             return result(f"Pile {v + 1}: {pile}")
+        case "Hand" if ask:
+            return result("Keep " + ", ".join(name(c) for c in ask.hand[v["from"] : v["to"]]))
         case "PayGeneric":
             return result(f"{{{v}}}")
         case "PayPart":
