@@ -21,18 +21,6 @@ def later(when: str, *does: str) -> str:
 #: The text, how the event has to begin that it is about, the targets, and what it does. "also": it
 #: comes after something with a target, and isn't about that.
 APART: dict[str, tuple[str, list[str], list[str]]] = {
-    "choose up to three target creature cards with total mana value 8 or less in your graveyard. Return each of them to the "
-    "battlefield with a necrodermis counter on it. They're artifacts in addition to their other types": (
-        "",
-        [
-            f"(what: {MINE}{CREATURE}], min: N(0), max: N(3), together: [Total(ManaValue, Le, N(8))])"
-        ],
-        [
-            # They are that as they enter. [CR 611.2e]
-            'Move(what: Target(0), to: Battlefield, counters: [("necrodermis", N(1))], '
-            "being: [CardTypes(types: [Artifact], keep: true)])",
-        ],
-    ),
     "exile all creature cards from target player's graveyard in a face-down pile, shuffle that pile, then manifest those "
     "cards": (
         "",

@@ -16,7 +16,6 @@ from .library import (
     known,
     put,
     remember,
-    rest_of,
     seen,
 )
 
@@ -75,63 +74,11 @@ def who_did_not(t: Text, m: re.Match[str]) -> list[str]:
     ]
 
 
-@first_rule(
-    r"each player who discarded a card with the greatest mana value among cards discarded this way loses life equal to that mana value"
-)
-def the_dearest(t: Text, m: re.Match[str]) -> list[str]:
-    s = seen(t)
-    if not s.pile or s.pile.how != "discarded":
-        raise Refused(m[0])
-    ref, n = s.pile.ref, t.new_slot()
-    forget(t)
-    whose = f'Owner(Those({ref}, [ManaValue(Eq, Stored("{n}"))]))'
-    return [
-        f'Remember(slot: "{n}", value: Highest(ManaValue, {ref}))',
-        f'LoseLife(who: {whose}, amount: Stored("{n}"))',
-    ]
-
-
-@first_rule(
-    r"each opponent who discarded a card that shares a card type with the card you discarded loses (\d+) life"
-)
-def like_mine(t: Text, m: re.Match[str]) -> list[str]:
-    s = seen(t)
-    if not s.pile or s.pile.how != "discarded":
-        raise Refused(m[0])
-    ref = s.pile.ref
-    forget(t)
-    mine = f"Those({ref}, [OwnedBy(You)])"
-    return [
-        f"LoseLife(who: Owner(Those({ref}, [OwnedBy(Opponents), SharesCardType({mine})])), amount: N({m[1]}))"
-    ]
-
-
-@first_rule(r"each player draws a card\. If ([^.,]+), instead only you draw a card")
-def only_you(t: Text, m: re.Match[str]) -> list[str]:
-    return [f"If(cond: {t.condition(m[1])}, then: [Draw(who: You)], or_else: [Draw(who: Players)])"]
-
-
 @rule(r"up to one target player mills cards equal to ~'s power")
 def perhaps_somebody(t: Text, m: re.Match[str]) -> list[str]:
     t.targets.append("(what: [Player], min: N(0))")
     t.players.append(True)
     return [f"Mill(who: Target({len(t.targets) - 1}), count: Power(This))"]
-
-
-@first_rule(
-    r"target opponent may have you draw a card\. If they don't, you may put a creature card with equal or lesser toughness from "
-    r"your hand onto the battlefield"
-)
-def or_a_creature(t: Text, m: re.Match[str]) -> list[str]:
-    if not re.match(r"Moves\(.*to: Graveyard", t.when) or t.together or t.targets:
-        raise Refused(m[0])
-    who, slot = t.player("target opponent"), t.new_slot()
-    f = [*MINE, "Type(Creature)", "Toughness(Le, Toughness(Triggering))"]
-    forget(t)
-    return [
-        f"May(who: {who}, then: [Draw(who: You)], or_else: ["
-        f'{chooses("You", f, "N(0)", "N(1)", slot, False, False)}, Move(what: Slot("{slot}"), to: Battlefield)])'
-    ]
 
 
 # ---- From graveyards ----
@@ -145,15 +92,6 @@ def at_random_from_there(t: Text, m: re.Match[str]) -> list[str]:
 @first_rule(r"return (one or two target [^.]*?cards) each (with [^.]+? from your graveyard) (.+)")
 def each_with(t: Text, m: re.Match[str]) -> list[str]:
     return t.clause(f"return {m[1]} {m[2]} {m[3]}")
-
-
-@first_rule(
-    r"choose (target [^.]*? card in your graveyard[^.]*)\. (Return) (?:it|that card) to your hand"
-)
-def chosen_to_hand(t: Text, m: re.Match[str]) -> list[str]:
-    ref = t.target(m[1])
-    forget(t)
-    return [f"Move(what: {ref}, to: Hand)"]
 
 
 @more(
@@ -175,27 +113,6 @@ def to_hand_first(t: Text, m: re.Match[str]) -> list[str]:
     ref = t.target(m[1])
     forget(t)
     return [f"Move(what: {ref}, to: Hand)"]
-
-
-@first_rule(
-    r"return target permanent card in an opponent's graveyard to the battlefield under their control\. When that permanent enters, "
-    r"return up to one target permanent card with equal or lesser mana value from your graveyard to the battlefield"
-)
-def one_for_one(t: Text, m: re.Match[str]) -> list[str]:
-    if t.targets:
-        raise Refused(m[0])
-    kind = listing(["In(Graveyard)", "OwnedBy(Opponents)", *kind_of(t, "permanent card")])
-    t.targets.append(f"(what: {kind})")
-    t.players.append(False)
-    slot = t.new_slot()
-    it = f'Slot("{slot}")'
-    f = listing([*BURIED, *kind_of(t, "permanent card"), f"ManaValue(Le, ManaValue({it}))"])
-    forget(t)
-    body = f"(targets: [(what: {f}, min: N(0))], effects: [Move(what: Target(0), to: Battlefield)])"
-    return [
-        f'Move(what: Target(0), to: Battlefield, under: Owner, slot: "{slot}")',
-        f"If(cond: Is({it}, [In(Battlefield)]), then: [Reflexive(body: {body})])",
-    ]
 
 
 @first_rule(
@@ -227,31 +144,6 @@ def as_many_again(t: Text, m: re.Match[str]) -> list[str]:
         f'Discard(who: You, count: {x}, slot: "{done}")',
         chooses("You", BURIED, n, n, back, False, False),
         f'Move(what: Slot("{back}"), to: Hand)',
-    ]
-
-
-@first_rule(
-    r"If you discard a ([a-z]+) card this way, put it from your graveyard onto the battlefield( tapped)?"
-)
-def if_it_was(t: Text, m: re.Match[str]) -> list[str]:
-    s = seen(t)
-    if not s.pile or s.pile.how != "discarded" or s.pile.many or s.pile.of != "You":
-        raise Refused(m[0])
-    f = listing([*BURIED, *kind_of(t, f"{m[1]} card")])
-    ref = s.pile.ref
-    forget(t)
-    tapped = ", tapped: true" if m[2] else ""
-    return [f"Move(what: Those({ref}, {f}), to: Battlefield{tapped})"]
-
-
-@first_rule(r"return (a [^.]+? card) from your graveyard to your hand\. If you can't, draw a card")
-def or_draw(t: Text, m: re.Match[str]) -> list[str]:
-    slot = t.new_slot()
-    f = [*BURIED, *kind_of(t, m[1].removeprefix("a "))]
-    forget(t)
-    return [
-        chooses("You", f, "N(1)", "N(1)", slot, False, False),
-        f'If(cond: Is(Slot("{slot}"), []), then: [Move(what: Slot("{slot}"), to: Hand)], or_else: [Draw(who: You)])',
     ]
 
 
@@ -306,38 +198,6 @@ def attached_there(t: Text, m: re.Match[str]) -> list[str]:
 # ---- From hands ----
 
 
-@first_rule(
-    r"discard all the cards in your hand, then draw that many cards\. You may choose an artifact or creature card with mana value 1 you "
-    r"discarded this way, then do the same for artifact or creature cards with mana values 2 and 3\. Return those cards to the battlefield"
-)
-def one_of_each_value(t: Text, m: re.Match[str]) -> list[str]:
-    gone, n = t.new_slot(), t.new_slot()
-    slots = [t.new_slot() for _ in range(3)]
-    where = "OneOf([In(Graveyard), In(Exile)])"
-    kind = "OneOf([Type(Artifact), Type(Creature)])"
-    forget(t)
-    return [
-        f'Remember(slot: "{n}", value: HandSize(You))',
-        f'Discard(who: You, count: Stored("{n}"), slot: "{gone}")',
-        f'Draw(who: You, count: Stored("{n}"))',
-        *(
-            chooses(
-                "You",
-                [where, f'Among(Slot("{gone}"))', kind, f"ManaValue(Eq, N({i + 1}))"],
-                "N(0)",
-                "N(1)",
-                slot,
-                False,
-                False,
-            )
-            for i, slot in enumerate(slots)
-        ),
-        "Move(what: Each(["
-        + ", ".join(f'Slot("{x}")' for x in slots)
-        + "]), to: Battlefield, under: Owner)",
-    ]
-
-
 @first_rule(r"shuffle (a|two) cards? from your hand into your library")
 def shuffled_away(t: Text, m: re.Match[str]) -> list[str]:
     slot, n = t.new_slot(), t.amount(m[1])
@@ -381,11 +241,6 @@ def no_lands(p: Parser, m: re.Match[str]) -> list[str]:
 # ---- From libraries ----
 
 
-@first_rule(r"search your graveyard and library for (.+)")
-def there_first(t: Text, m: re.Match[str]) -> list[str]:
-    return t.effects(f"Search your library and graveyard for {m[1]}.")
-
-
 @first_rule(
     r"look at the top card of your library\. You may play a land from the top of your library or cast a spell with mana value less than or equal "
     r"to the damage dealt from the top of your library without paying its mana cost\. If you don't, put that card into your hand"
@@ -403,25 +258,6 @@ def played_or_kept(t: Text, m: re.Match[str]) -> list[str]:
         f'slot: "{done}")',
         f'If(cond: Not(Is(Slot("{done}"), [])), then: [Move(what: {card}, to: Hand)])',
     ]
-
-
-@first_rule(
-    r"reveal the cards in your library\. An opponent chooses from among them a creature card, a land card, and a noncreature, nonland card\. You put "
-    r"the chosen cards into your hand\. Then shuffle"
-)
-def one_of_each_kind(t: Text, m: re.Match[str]) -> list[str]:
-    all_, who = "[In(Library), OwnedBy(You)]", t.new_slot()
-    slots = [t.new_slot() for _ in range(3)]
-    kinds = (["Type(Creature)"], ["Type(Land)"], ["Not(Type(Creature))", "Not(Type(Land))"])
-    out = [f"Reveal(what: All({all_}))", f'Choose(from: [Opponent], slot: "{who}")']
-    for i, (slot, kind) in enumerate(zip(slots, kinds, strict=True)):
-        # A land creature is chosen only once.
-        apart = [f'Not(Among(Slot("{x}")))' for x in slots[:i]]
-        f = ["In(Library)", "OwnedBy(You)", *kind, *apart]
-        out.append(chooses(f'Slot("{who}")', f, "N(1)", "N(1)", slot, False, False))
-    chosen = ", ".join(f'Slot("{x}")' for x in slots)
-    forget(t)
-    return [*out, f"Move(what: Each([{chosen}]), to: Hand)", "Shuffle()"]
 
 
 @first_rule(
@@ -469,70 +305,6 @@ def up_to_the_most_lands(t: Text, m: re.Match[str]) -> list[str]:
 
 
 @first_rule(
-    r"you may reveal up to two creature and/or land cards from among them, then put the rest on the bottom of your library in a random order\. Put all land "
-    r"cards revealed this way onto the battlefield tapped and put all creature cards revealed this way into your hand"
-)
-def lands_and_creatures(t: Text, m: re.Match[str]) -> list[str]:
-    s = seen(t)
-    if not s.pile or s.pile.zone != "Library" or s.taken:
-        raise Refused(m[0])
-    slot = t.new_slot()
-    f = ["In(Library)", f"Among({s.pile.ref})", "OneOf([Type(Creature), Type(Land)])"]
-    shown = f'Slot("{slot}")'
-    remember(t, taken=(shown,), one=None)
-    under = put(t, rest_of(t), Place("Library", bottom=True, order="random"))
-    forget(t)
-    return [
-        chooses("You", f, "N(0)", "N(2)", slot, False, False),
-        f"Reveal(what: {shown})",
-        *under,
-        f"Move(what: Those({shown}, [Type(Land)]), to: Battlefield, tapped: true)",
-        f"Move(what: Those({shown}, [Type(Creature), Not(Type(Land))]), to: Hand)",
-    ]
-
-
-@first_rule(
-    r"sacrifice any number of lands\. Reveal the top X cards of your library, where X is the number of lands sacrificed this way\. Choose any number of "
-    r"artifact and/or land cards revealed this way\. Put all nonland cards chosen this way onto the battlefield, then put all land cards chosen this way "
-    r"onto the battlefield tapped, then put the rest on the bottom of your library in a random order"
-)
-def the_forest_gone(t: Text, m: re.Match[str]) -> list[str]:
-    lands, gone, top, some = (t.new_slot() for _ in range(4))
-    forget(t)
-    pile, chosen = f'Slot("{top}")', f'Slot("{some}")'
-    f = ["In(Library)", f"Among({pile})", "OneOf([Type(Artifact), Type(Land)])"]
-    return [
-        f'Choose(from: [Type(Land), ControlledBy(You)], min: N(0), max: {ANY_NUMBER}, slot: "{lands}")',
-        f'Sacrifice(who: You, what: [Among(Slot("{lands}"))], count: Count(Slot("{lands}")), slot: "{gone}")',
-        f'Note(what: Top(count: Count(Slot("{gone}"))), slot: "{top}")',
-        f"Reveal(what: {pile})",
-        chooses("You", f, "N(0)", ANY_NUMBER, some, False, False),
-        f"Move(what: Those({chosen}, [Not(Type(Land))]), to: Battlefield)",
-        f"Move(what: Those({chosen}, [Type(Land)]), to: Battlefield, tapped: true)",
-        f"Move(what: Those({pile}, [Not(Among({chosen}))]), to: Library, bottom: true, random: true)",
-    ]
-
-
-@first_rule(
-    r"each player reveals a number of cards from the top of their library equal to the number of nonland permanents they control, puts all permanent cards "
-    r"they revealed this way onto the battlefield, and puts the rest into their graveyard"
-)
-def over_the_top(t: Text, m: re.Match[str]) -> list[str]:
-    """All of them are put there at the same time."""
-    one, all_ = t.new_slot(), t.new_slot()
-    who, pile = f'Slot("{one}")', f'Slot("{all_}")'
-    n = f"Count(All([Not(Type(Land)), ControlledBy({who})]))"
-    lasting = listing(kind_of(t, "permanent card"))
-    forget(t)
-    return [
-        f'ForEach(what: Players, slot: "{one}", do: [Note(what: Top(of: {who}, count: {n}), slot: "theirs"), '
-        f'Reveal(what: Slot("theirs")), Note(what: Each([{pile}, Slot("theirs")]), slot: "{all_}")])',
-        f"Move(what: Those({pile}, {lasting}), to: Battlefield, under: Owner)",
-        f"Move(what: Those({pile}, [In(Library)]), to: Graveyard)",
-    ]
-
-
-@first_rule(
     r"you may look at the top two cards of that library\. You may exile one of those cards\. Then put the rest on top of that library in any order"
 )
 def theirs_looked_at(t: Text, m: re.Match[str]) -> list[str]:
@@ -547,18 +319,6 @@ def theirs_looked_at(t: Text, m: re.Match[str]) -> list[str]:
         f"Reveal(what: {cards}, to: You), "
         f"{chooses('You', ['In(Library)', f'Among({cards})'], 'N(0)', 'N(1)', out, False, False)}, "
         f'Move(what: Slot("{out}"), to: Exile), {listing(put(t, left, Place("Library", order="any")))[1:]})'
-    ]
-
-
-@first_rule(
-    r"exile all cards from your library face down, then shuffle all cards from your graveyard into your library"
-)
-def turned_over(t: Text, m: re.Match[str]) -> list[str]:
-    forget(t)
-    return [
-        "Move(what: All([In(Library), OwnedBy(You)]), to: Exile, face_down: ())",
-        "Move(what: All([In(Graveyard), OwnedBy(You)]), to: Library)",
-        "Shuffle()",
     ]
 
 
@@ -658,10 +418,6 @@ def all_that_is_hidden(t: Text, m: re.Match[str]) -> list[str]:
     ]
 
 
-@first_rule(
-    r"the owner of (target [^.]*?permanent) shuffles it into their library, then exiles the top card of their library\. If it's a land card, they put it onto the "
-    r"battlefield\. Otherwise, they may cast it without paying its mana cost"
-)
 def swapped(t: Text, m: re.Match[str]) -> list[str]:
     ref, who, slot = t.target(m[1]), t.new_slot(), t.new_slot()
     forget(t)
@@ -673,29 +429,6 @@ def swapped(t: Text, m: re.Match[str]) -> list[str]:
         f'Move(what: Top(of: {owner}), to: Exile, slot: "{slot}")',
         f"If(cond: Is({card}, [Type(Land)]), then: [Move(what: {card}, to: Battlefield, under: Owner)], "
         f'or_else: [ForEach(what: {owner}, slot: "caster", do: [CastFree(who: Slot("caster"), what: {card})])])',
-    ]
-
-
-@first_rule(
-    r"shuffle all permanents you own into your library, then reveal that many cards from the top of your library\. Put all non-Aura permanent cards revealed this "
-    r"way onto the battlefield, then do the same for Aura cards, then put the rest on the bottom of your library in a random order"
-)
-def all_anew(t: Text, m: re.Match[str]) -> list[str]:
-    """Tokens are permanents too, as they are counted."""
-    n, slot = t.new_slot(), t.new_slot()
-    forget(t)
-    pile = f'Slot("{slot}")'
-    aura = 'Subtype("Aura")'
-    first = listing([*kind_of(t, "permanent card"), f"Not({aura})"])
-    return [
-        f'Remember(slot: "{n}", value: Count(All([OwnedBy(You)])))',
-        "Move(what: All([OwnedBy(You)]), to: Library)",
-        "Shuffle()",
-        f'Note(what: Top(count: Stored("{n}")), slot: "{slot}")',
-        f"Reveal(what: {pile})",
-        f"Move(what: Those({pile}, {first}), to: Battlefield)",
-        f"Move(what: Those({pile}, [{aura}, In(Library)]), to: Battlefield)",
-        f"Move(what: Those({pile}, [In(Library)]), to: Library, bottom: true, random: true)",
     ]
 
 
@@ -719,25 +452,6 @@ def more_than_usual(t: Text, m: re.Match[str]) -> list[str]:
     return [
         search.format(""),
         f"If(cond: AllOf([Is({card}, []), {cond}]), then: [{there}], or_else: [{hand}])",
-        "Shuffle()",
-    ]
-
-
-@first_rule(
-    r"search your library for (an? [A-Z][a-z]+ card) and reveal it\. If you reveal a card named ([^.]+?) this way, put it onto the battlefield\. Otherwise, put that card "
-    r"into your hand\. Then shuffle"
-)
-def by_name(t: Text, m: re.Match[str]) -> list[str]:
-    slot = t.new_slot()
-    f = listing(kind_of(t, re.sub(r"^an? ", "", m[1])))
-    # "Hammer of Nazahn", on "Nazahn, Revered Bladesmith".
-    named = m[2].replace("~", t.cards.name.split(",")[0])
-    card = f'Slot("{slot}")'
-    forget(t)
-    return [
-        f'Search(what: {f}, reveal: true, slot: "{slot}")',
-        f'If(cond: Is({card}, [Named("{named}")]), then: [Move(what: {card}, to: Battlefield)], '
-        f"or_else: [Move(what: {card}, to: Hand)])",
         "Shuffle()",
     ]
 
@@ -768,20 +482,6 @@ def paid_or_not(t: Text, m: re.Match[str]) -> list[str]:
     t.slots, t.used_x = max(one.slots, other.slots), one.used_x or other.used_x
     forget(t)
     return [f"If(cond: {cond}, then: {listing(first)}, or_else: {listing(second)})"]
-
-
-@first_rule(r"an opponent discards any number of cards, then draws that many cards")
-def a_new_hand_for_somebody(t: Text, m: re.Match[str]) -> list[str]:
-    slot, some, gone = t.new_slot(), t.new_slot(), t.new_slot()
-    who = f'Slot("{slot}")'
-    forget(t)
-    f = ["In(Hand)", f"OwnedBy({who})"]
-    return [
-        f'Choose(from: [Opponent], slot: "{slot}")',
-        chooses(who, f, "N(0)", ANY_NUMBER, some, False, False),
-        f'Discard(who: {who}, these: Slot("{some}"), slot: "{gone}")',
-        f'Draw(who: {who}, count: Count(Slot("{gone}")))',
-    ]
 
 
 @first_rule(
@@ -831,20 +531,6 @@ def or_cast_it(t: Text, m: re.Match[str]) -> list[str]:
     t.slots = max(first.slots, second.slots)
     forget(t)
     return [f"May(then: {listing(counter)}, or_else: {listing(cast)})"]
-
-
-@first_rule(
-    r"You may have ~ deal damage to that creature equal to the exiled card's mana value\. If you don't, you may play that card until end of turn"
-)
-def damage_or_card(t: Text, m: re.Match[str]) -> list[str]:
-    card = known(t, "that card")
-    if not card or card.zone != "Exile" or card.many or len(t.targets) != 1 or any(t.players):
-        raise Refused(m[0])
-    forget(t)
-    return [
-        f"May(then: [Damage(to: Target(0), amount: ManaValue({card.ref}))], "
-        f"or_else: [Rules(rules: [MayPlay(what: {card.ref})], until: EndOfTurn)])"
-    ]
 
 
 @first_rule(
@@ -934,12 +620,6 @@ def one_of_each_type(t: Text, m: re.Match[str]) -> list[str]:
 # ---- What is so ----
 
 
-@more("value", r"the number of cards (that player|you) owns? in exile")
-def owned_there(t: Text, m: re.Match[str]) -> str:
-    who = "You" if m[1] == "you" else t.player(m[1])
-    return f"Count(All([In(Exile), OwnedBy({who})]))"
-
-
 ALL_OF_IT = re.compile(r"If X is (\d+) or more, do all of the above\.")
 
 
@@ -993,29 +673,10 @@ def from_a_graveyard(t: Text, m: re.Match[str]) -> str:
 
 @more(
     "condition",
-    r"that creature entered from (a|your) graveyard or you cast it from (?:a|your) graveyard",
-)
-def from_the_grave(t: Text, m: re.Match[str]) -> str:
-    """[CR 400.7d]"""
-    if not re.match(r"Moves\(.*to: Battlefield", t.when) or t.together:
-        raise Refused(m[0])
-    came = "Happened(when: Moves(from: Graveyard, to: Battlefield), during: Turn)"
-    return (
-        f"AnyOf([Is(Triggering, [{came}]), Is(Triggering, [WasCast(You), WasCastFrom(Graveyard)])])"
-    )
-
-
-@more(
-    "condition",
     r"there are six or more card types among permanents you control and/or cards in your graveyard",
 )
 def six_types(t: Text, m: re.Match[str]) -> str:
     return "Compare(TypesAmong(Each([All([ControlledBy(You)]), All([In(Graveyard), OwnedBy(You)])])), Ge, N(6))"
-
-
-@more("condition", r"there are five colors among permanents you control")
-def five_colors(t: Text, m: re.Match[str]) -> str:
-    return "Compare(ColorsAmong(All([ControlledBy(You)])), Ge, N(5))"
 
 
 SPECIAL_LANDS = 'Type(Land), OneOf([Supertype(Basic), Subtype("Sphere"), Subtype("Locus")])'
@@ -1039,15 +700,6 @@ def nine_names(t: Text, m: re.Match[str]) -> str:
 
 
 @line_rule(
-    r"If a nontoken creature an opponent owns would die or a creature card not on the battlefield would be put into an opponent's graveyard, exile that card instead\."
-)
-def never_buried(p: Parser, m: re.Match[str]) -> list[str]:
-    """On the battlefield it has to be a creature there, and elsewhere a creature card."""
-    what = "[Type(Creature), Not(Token), OwnedBy(Opponents)]"
-    return [f"Replace(would: Move(what: {what}, to: Graveyard), does: [To(zone: Exile)])"]
-
-
-@line_rule(
     r"You may spend mana as though it were mana of any color to cast spells you don't own or to activate abilities of permanents you control but don't own\."
 )
 def for_what_is_theirs(p: Parser, m: re.Match[str]) -> list[str]:
@@ -1055,32 +707,6 @@ def for_what_is_theirs(p: Parser, m: re.Match[str]) -> list[str]:
     return [
         f"AnyMana(of: Some(Spells(cast_by: Some(You), what: [{theirs}])), colors_only: true)",
         f"AnyMana(of: Some(Abilities(activated_by: Some(You), of: [ControlledBy(You), {theirs}])), colors_only: true)",
-    ]
-
-
-@line_rule(
-    r"If you would draw a card while your library has no cards in it, instead put (\w+) (\+1/\+1) counters on ~\."
-)
-def nothing_to_draw(p: Parser, m: re.Match[str]) -> list[str]:
-    n = Text(p).amount(m[1])
-    return [
-        "Replace(would: Draw(who: You), only_if: Is(You, [HasCards(Library, Eq, N(0))]), "
-        f'does: [Do([PutCounters(kind: "{m[2]}", count: {n}, on: This)])])'
-    ]
-
-
-# ---- Second from the top, or beneath the top X ----
-
-
-@first_rule(
-    r"(target [^.]*?permanent)'s owner puts it into their library second from the top or on the bottom"
-)
-def second_or_last(t: Text, m: re.Match[str]) -> list[str]:
-    ref = t.target(m[1])
-    forget(t)
-    return [
-        f"May(who: Owner({ref}), then: [Move(what: {ref}, to: Library, nth: 2)], "
-        f"or_else: [Move(what: {ref}, to: Library, bottom: true)])"
     ]
 
 
@@ -1118,18 +744,3 @@ def ebb_and_flood(t: Text, m: re.Match[str]) -> list[str]:
 @more("cost", r"Remove an? ([a-z]+) counter from ~ and return it to its owner's hand")
 def off_and_back(t: Text, m: re.Match[str]) -> tuple[list[str], str]:
     return [f'RemoveCounters(kinds: ["{m[1]}"])', "Return(what: [This])"], "Battlefield"
-
-
-@first_rule(r"regenerate (target creature)\. Draw a card")
-def grown_again(t: Text, m: re.Match[str]) -> list[str]:
-    ref = t.target(m[1])
-    forget(t)
-    return [f"Regenerate({ref})", "Draw(who: You)"]
-
-
-@first_rule(r"also regenerate each other creature you control")
-def and_all_others(t: Text, m: re.Match[str]) -> list[str]:
-    """Other than the target: the spell is no creature."""
-    if "Regenerate target creature" not in t.cards.about:
-        raise Refused(m[0])
-    return ["Regenerate(All([Type(Creature), ControlledBy(You), Not(Among(Target(0)))]))"]

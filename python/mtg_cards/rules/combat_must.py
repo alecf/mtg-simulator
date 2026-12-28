@@ -67,29 +67,9 @@ def so_many_more(t: Text, m: re.Match[str]) -> list[str]:
     return [f"Rules(rules: [MoreBlocks(what: [Among({what})], n: {n_of(m[2])})])"]
 
 
-@rule(
-    r"(target opponent) chooses a creature they control\. Other creatures they control can't block this turn"
-)
-def only_that_one(t: Text, m: re.Match[str]) -> list[str]:
-    """Those that come later can't either. [CR 611.2c]"""
-    if t.targets:
-        raise Refused(m[0])
-    who = t.player(m[1])
-    theirs = f"Type(Creature), ControlledBy({who})"
-    return [
-        f'Choose(who: {who}, from: [{theirs}], slot: "it")',
-        f'Rules(rules: [Cant(what: Block(what: [{theirs}, Not(Among(Slot("it")))]))])',
-    ]
-
-
 @more("thing", r"(?:all )?creatures blocking (target [^.,\"]+)")
 def its_blockers(t: Text, m: re.Match[str]) -> str:
     return f"All([Type(Creature), BlockingWhat({one_target(t, m[1])})])"
-
-
-@more("filters", r"(.+?) that's attacking you")
-def at_you(t: Text, m: re.Match[str]) -> list[str]:
-    return [*t.filters(m[1]), "AttackingWhom(You)"]
 
 
 @more("filters", r"(.+?) with (island|swamp|forest|mountain|plains)walk")
@@ -183,12 +163,3 @@ def kept_away(t: Text, m: re.Match[str]) -> str:
     """[CR 615.13]"""
     t.much = "TriggeringAmount"
     return f"Prevented(to: [{'Among(You)' if m[1] == 'you' else 'This'}])"
-
-
-@rule(r"(destroy|exile|tap) ~ and (target [^.,\"]+)")
-def both_of_them(t: Text, m: re.Match[str]) -> list[str]:
-    """At the same time."""
-    if m[2].count("target ") != 1 or t.moved:
-        raise Refused(m[0])
-    them = f"Each([This, {one_target(t, m[2])}])"
-    return [f"Move(what: {them}, to: Exile)" if m[1] == "exile" else f"{m[1].title()}({them})"]

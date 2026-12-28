@@ -5,7 +5,6 @@ from __future__ import annotations
 import re
 
 from mtg_cards.parse import (
-    COUNTERS,
     PLAIN,
     WITH_COST,
     Parser,
@@ -13,13 +12,12 @@ from mtg_cards.parse import (
     Text,
     abilities_in,
     all_of,
-    line_rule,
     listing,
     more,
     one_of,
 )
 
-from .statics import clause, one, when_so
+from .statics import clause, one
 from .statics_combat import creatures
 from .statics_spells import Spells, chosen_name, no_lands
 from .statics_types import ELSEWHERE, chosen_slot
@@ -40,13 +38,6 @@ def either_kind(t: Text, m: re.Match[str], zone: str | None) -> list[str]:
         *t.filters(f"{m[1]}creatures{m[4]}", zone),
         f"OneOf([{first}, {t.subtype(m[3])}])",
     ]
-
-
-@more("filters", r"(.+? (?:you|your opponents) control) without ([a-z ]+?) or ([a-z ]+)")
-def without_either(t: Text, m: re.Match[str], zone: str | None) -> list[str]:
-    if m[2] not in PLAIN or m[3] not in PLAIN:
-        raise Refused(m[0])
-    return [*t.filters(m[1], zone), *(f"Not(Has({PLAIN[k]}))" for k in (m[2], m[3]))]
 
 
 @more("filters", r"(.+?) that (?:has|have) an Adventure")
@@ -106,15 +97,6 @@ def and_as_long(p: Parser, m: re.Match[str]) -> list[str]:
     return out
 
 
-@clause(r"(.+?) (gets? [^.]+)\. As long as ([^,]+), they also have ([^.]+)")
-def they_also(p: Parser, m: re.Match[str]) -> list[str]:
-    what = creatures(p, m[1])
-    have = listing(abilities_in(Text(p), m[4]))
-    found = f"Static(what: {listing(what)}, does: [Gain({have})])"
-    first = one(p, f"{m[1][:1].upper()}{m[1][1:]} {m[2]}")
-    return [*first, *when_so([found], Text(p).condition(m[3]))]
-
-
 # ---- What is worn ----
 
 
@@ -122,11 +104,6 @@ def they_also(p: Parser, m: re.Match[str]) -> list[str]:
 def stays_tapped(p: Parser, m: re.Match[str]) -> list[str]:
     what = "[This]" if m[1] == "~" else HOST
     return [f"Replace(would: Untap(what: {what}), does: [Do([])])"]
-
-
-@clause(rf"({WORN}) can't have counters put on it")
-def no_counters(p: Parser, m: re.Match[str]) -> list[str]:
-    return [f"Cant(what: PutCounters({HOST}))"]
 
 
 @clause(rf"({WORN}) can't be enchanted by other Auras")
@@ -149,15 +126,6 @@ def cant_block_big(p: Parser, m: re.Match[str]) -> list[str]:
 def by_its_own(p: Parser, m: re.Match[str]) -> list[str]:
     value = Text(p, it="Host(This)").value(m[2])
     return [f"Static(what: {HOST}, does: [Boost(power: {value}, toughness: {value})])"]
-
-
-@clause(
-    rf"((?:enchanted|equipped) creature) gets \+1/\+1 for each ({COUNTERS}) counter on other (.+)"
-)
-def for_their_counters(p: Parser, m: re.Match[str]) -> list[str]:
-    on = [*Text(p).filters(m[3]), "Not(Among(Host(This)))"]
-    n = f'Counters("{m[2]}", All({listing(on)}))'
-    return [f"Static(what: {HOST}, does: [Boost(power: {n}, toughness: {n})])"]
 
 
 @clause(r"the monarch controls enchanted creature")
@@ -211,17 +179,6 @@ def all_as_big(p: Parser, m: re.Match[str]) -> list[str]:
     value = Text(p).value(m[2])
     does = f"[Base(power: {value}, toughness: {value})]"
     return [f"Static(what: {listing(creatures(p, m[1]))}, does: {does})"]
-
-
-@clause(
-    r"(lands you control) are (\d+/\d+) creatures((?: with [^.]+)?)(?:\. They're| that are) still lands"
-)
-def living_lands(p: Parser, m: re.Match[str]) -> list[str]:
-    found = one(p, f"Enchanted land is a {m[2]} creature{m[3]}. It's still a land")
-    if len(found) != 1 or f"what: {HOST}, " not in found[0]:
-        raise Refused(m[0])
-    what = listing(Text(p).filters(m[1]))
-    return [found[0].replace(f"what: {HOST}, ", f"what: {what}, ")]
 
 
 @clause(
@@ -418,10 +375,3 @@ def tax_on_own(p: Parser, m: re.Match[str]) -> list[str]:
     of = Spells(p, f"{m[1]} spells").affected()
     what = listing([*Text(p).filters(m[2]), "ControlledBy(TriggeringPlayer)"])
     return [f'CostChange(of: {of}, by: More([Mana("{{1}}")]), times: Count(All({what})))']
-
-
-@line_rule(
-    r"If ~ is in your opening hand, you may begin the game with (?:~|it) on the battlefield\."
-)
-def opens(p: Parser, m: re.Match[str]) -> list[str]:
-    return ["OpeningHand(effects: [Move(what: This, to: Battlefield)])"]
