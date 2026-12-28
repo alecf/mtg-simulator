@@ -467,7 +467,8 @@ An effect can put what it did into a named `slot` for later ones (`Slot("name")`
 what gave it has left: right for what a spell gains as it is cast. "Spells you cast have cascade" is a
 static ability instead (611.3a), `Static(what: [In(Stack), Spell, ControlledBy(You)], ..)`, so that a
 giver that was sacrificed to pay for the spell gives nothing. Convoke, delve, and improvise given that
-way are an `AsCast` nevertheless, as what can be cast is otherwise not found from the hand.
+way are an `AsCast` nevertheless, as what can be cast is otherwise not found from the hand. With
+`meanwhile: true` they end when what gave them stops doing so.
 
 ### Several things together, and other fine print
 

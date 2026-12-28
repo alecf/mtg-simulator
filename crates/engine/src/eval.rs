@@ -2237,6 +2237,14 @@ impl Game {
                 let at = |t: Entity| whom.contains(&t);
                 self.attacks_of(id).any(|a| a.target.is_some_and(at))
             }
+            Filter::AttackingSideOf(r) => {
+                let whose = |e: Entity| match e {
+                    Entity::Player(p) => Some(p),
+                    Entity::Object(o) => self.obj(o).controller,
+                };
+                let whose: Vec<_> = self.refs(r, s).into_iter().filter_map(whose).collect();
+                self.attacks_of(id).any(|a| whose.iter().any(|p| self.same_side(a.defender, *p)))
+            }
             Filter::Blocked | Filter::Unblocked => {
                 let blocked = Some(*f == Filter::Blocked);
                 self.attacks_of(id).any(|a| a.blocked == blocked)

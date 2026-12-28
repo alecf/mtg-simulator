@@ -666,6 +666,10 @@ pub enum Ability {
     AsCast {
         of: Affected,
         gain: Vec<Modify>,
+        /// "[Spells] you cast *have* convoke": only as long as this ability works, so not any more if
+        /// what has it is sacrificed for mana before the spell is paid for. [CR 611.3a, 601.2g]
+        #[serde(default, skip_serializing_if = "is_false")]
+        meanwhile: bool,
     },
     /// "You may play [these cards]", which something has exiled. [CR 601.3]
     MayPlay(Arc<MayPlay>),
@@ -5833,6 +5837,10 @@ pub enum Filter {
     Paired,
     /// Attacking one of these: "attacking you".
     AttackingWhom(Ref),
+    /// "It blocks an attacking creature of your choice": one that this creature, or a player, can
+    /// block, since it attacks its controller, a planeswalker they control, or a battle they protect.
+    /// [CR 506.3e, 509.1a, 608.2d]
+    AttackingSideOf(Ref),
     /// An attacking creature that is, or isn't, blocked. [CR 509.1h]
     Blocked,
     Unblocked,
@@ -6151,6 +6159,7 @@ impl Filter {
             | Filter::AttackedLastCombat(r)
             | Filter::BandedWith(r)
             | Filter::AttackingWhom(r)
+            | Filter::AttackingSideOf(r)
             | Filter::BlockingWhat(r)
             | Filter::BlockedByWhat(r)
             | Filter::AttackedWhom(r)

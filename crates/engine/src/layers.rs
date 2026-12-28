@@ -167,6 +167,8 @@ pub enum Lasts {
     OnPlane,
     /// Until this happens.
     UntilEvent(Box<When>),
+    /// As long as the `AsCast` that gave it works. [CR 611.3a]
+    Meanwhile,
     Forever,
 }
 
@@ -1063,6 +1065,11 @@ impl Game {
                 .parts()
                 .iter()
                 .any(|w| events.iter().any(|x| !self.causes(w, x, events, &e.scope).is_empty())),
+            // [CR 611.3a]
+            Lasts::Meanwhile => !self.working(&[Has::AsCast]).any(|w| {
+                let s = w.scope();
+                (s.source, s.this) == (e.scope.source, e.scope.this)
+            }),
             _ => false,
         };
         let over: Vec<bool> = self.lasting.iter().map(over).collect();
@@ -1179,7 +1186,7 @@ impl Game {
     fn gained_as_cast(&self, spell: ObjId, by: PlayerId) -> Vec<Lasting> {
         let casting = Scope::new(spell, by).paying(Paying::Cast);
         let gains = self.working(&[Has::AsCast]).filter_map(|w| {
-            let Ability::AsCast { of, gain } = w.ability else { return None };
+            let Ability::AsCast { of, gain, meanwhile } = w.ability else { return None };
             let scope =
                 Scope { of_static: false, ..self.affects(of, &w.scope(), &casting, false)? };
             let same = |e: &Lasting| {
@@ -1196,7 +1203,7 @@ impl Game {
                 rules: vec![],
                 next: None,
                 becomes: None,
-                lasts: Lasts::Forever,
+                lasts: if *meanwhile { Lasts::Meanwhile } else { Lasts::Forever },
                 marker: 0,
                 end: None,
                 end_by: None,
