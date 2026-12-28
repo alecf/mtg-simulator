@@ -1,0 +1,10 @@
+// Ichor Elixir | 4c45f4b9
+// untested: the planar die is only in Planechase games; the rules test an_extra_planar_die has it
+(name: "Ichor Elixir", mana_cost: "{4}", types: [Artifact], abilities: [ExtraPlanarDie, Activated(cost: [Tap], body: (effects: [AddMana([Colorless, Colorless])]))])
+
+- its mana
+me: Ichor Elixir
+me lands: none
+me hand: Mind Stone
+cast Mind Stone
+= me board Ichor Elixir; Mind Stone

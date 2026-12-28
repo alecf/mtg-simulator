@@ -110,9 +110,22 @@ def only_if_so(t: Text, m: re.Match[str]) -> list[str]:
     """Who knows whether "gain 2 life and draw a card if ..." is about both?"""
     at = t.cards.about.lower().find(m[0].lower())
     before, then = t.cards.about[: max(at, 0)], t.cards.about[at + len(m[0]) :]
-    if " and " in m[1] or re.search(r"[^,] and $", before) or then.startswith(" and "):
+    if (
+        " and " in m[1]
+        or ", then " in m[1]
+        or re.search(r"[^,] and $", before)
+        or then.startswith(" and ")
+    ):
         raise Refused(m[0])
     return t.effects(first_the_condition(m[1], m[2]))
+
+
+@rule(r"([^.]+?), then ([^.,]+?) if ([^.,]+)")
+def more_if_so(t: Text, m: re.Match[str]) -> list[str]:
+    """ "Draw two cards, then draw another card if ...": the first happens anyway. [CR 608.2c]"""
+    if " and " in m[2] or not t.cards.about.lower().endswith(f"{m[0]}.".lower()):
+        raise Refused(m[0])
+    return [*t.clause(m[1]), *t.effects(first_the_condition(m[2], m[3]))]
 
 
 @more("condition", r"you put (an?) ([^.,]+?) onto the battlefield this way")

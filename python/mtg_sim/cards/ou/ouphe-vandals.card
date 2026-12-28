@@ -1,0 +1,26 @@
+// Ouphe Vandals | d188ae41
+(name: "Ouphe Vandals", mana_cost: "{2}{G}", types: [Creature], subtypes: ["Ouphe", "Rogue"], power: 2, toughness: 2, abilities: [Activated(cost: [Mana("{G}"), Sacrifice(what: [This])], body: (targets: [(what: [In(Stack), ActivatedAbility, SourceIs([Type(Artifact)])])], effects: [Note(what: SourceOf(Target(0)), slot: "it"), Counter(Target(0)), Destroy(Those(Slot("it"), [In(Battlefield)]))]))])
+
+- countered and destroyed
+me: Ouphe Vandals
+opp: Rod of Ruin
+opp activate Rod of Ruin -> me ...
+activate Ouphe Vandals
+= me life 20
+= opp graveyard Rod of Ruin
+= me graveyard Ouphe Vandals
+= me untapped 19
+
+- it has been sacrificed
+me: Ouphe Vandals
+opp: Aeolipile
+opp activate Aeolipile -> me ...
+activate Ouphe Vandals
+= me life 20
+= opp graveyard Aeolipile
+
+- not of a creature that is no artifact
+me: Ouphe Vandals
+opp: Prodigal Sorcerer
+opp activate Prodigal Sorcerer -> me ...
+= me cant activate Ouphe Vandals

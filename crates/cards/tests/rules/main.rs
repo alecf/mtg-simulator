@@ -110,6 +110,7 @@ mod stickers;
 mod teams;
 mod terms;
 mod text;
+mod the_rest;
 mod tokens;
 mod totals;
 mod triggers;

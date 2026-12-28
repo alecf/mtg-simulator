@@ -1,6 +1,6 @@
 // Hall of Gemstone | 300cdd17
 // despite: "any other color" is colored
-(name: "Hall of Gemstone", mana_cost: "{1}{G}{G}", supertypes: [World], types: [Enchantment], abilities: [Triggered(when: Step(step: Upkeep, whose: Players), body: (effects: [ChooseWord(who: TriggeringPlayer, from: Any(Color), slot: "color"), Rules(rules: [Replace(would: Mana(from: [Type(Land)], who: Players), does: [ManaOf(of: Chosen("color"), colored: true)])])]))])
+(name: "Hall of Gemstone", mana_cost: "{1}{G}{G}", supertypes: [World], types: [Enchantment], abilities: [Triggered(when: Step(step: Upkeep, whose: Players), body: (effects: [ChooseWord(who: TriggeringPlayer, from: Any(Color), slot: "color"), Rules(rules: [Replace(would: Mana(from: [Type(Land)], who: Players), does: [ManaOf(of: Chosen("color"), rather_than: [White, Blue, Black, Red, Green])])])]))])
 
 - green for everybody
 start: opp end

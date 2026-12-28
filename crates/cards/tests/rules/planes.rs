@@ -1051,3 +1051,26 @@ fn what_is_known_of_planar_decks() {
     }
     assert_eq!(tops.len(), 3);
 }
+
+// One more for each such effect, and the player who rolls ignores as many, whatever they show. What
+// they ignore has never happened. [CR 706.6, 901.3a, 901.9]
+#[test]
+fn an_extra_planar_die() {
+    let elixir = r#"[(name: "Elixir", types: [Artifact], abilities: [ExtraPlanarDie]),
+      (name: "Counting", types: [Enchantment], abilities: [Triggered(when: RollsPlanarDie(who: You),
+        body: (effects: [GainLife(who: You, amount: N(1))]))])]"#;
+    let s = scene(2).define(elixir).battlefield(A, "2 Elixir; Counting");
+    let mut s = s.command(A, "Void").planes(A, "Void").start(A, PrecombatMain);
+    let before = face_up(&s);
+    s.dice(6, &[WALK, BLANK, CHAOS]).choose(Choice::RollPlanarDie { cost: 0 });
+    s.expects(A, Reason::IgnoreRoll);
+    assert_eq!(s.options().len(), 3);
+    let first = s.options()[0];
+    s.choose(first).expects(A, Reason::IgnoreRoll);
+    assert_eq!(s.options().len(), 2);
+    let second = s.options()[1];
+    s.choose(second);
+    assert_eq!(s.stack(), ["Counting ability"]);
+    s.resolve();
+    assert_eq!((s.life(A), face_up(&s)), (21, before));
+}

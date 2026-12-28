@@ -16,6 +16,7 @@ tests = [
 hash = "f61164c5098b"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::add_instead",
   "crates/engine/src/card.rs::def",
   "crates/engine/src/limits.rs::keeps_loyalty",
   "crates/engine/src/replace.rs::apply_to",
@@ -38,6 +39,7 @@ tests = [
   "crates/cards/tests/rules/replacing.rs::rest_in_peace",
   "crates/cards/tests/rules/replacing.rs::worship",
   "crates/cards/tests/rules/single_cards.rs::turned_face_up_by_what_would_happen_to_it",
+  "crates/cards/tests/rules/the_rest.rs::white_whatever_is_added",
   "crates/cards/tests/rules/unnoticed.rs::two_mana_at_once_are_replaced",
   "crates/cards/tests/rules/wanted_costs.rs::a_spell_that_is_exiled_after_it_was_cast",
   "crates/cards/tests/rules/wanted_extra.rs::copies_instead_of_tokens",
@@ -251,6 +253,7 @@ tests = [
   "crates/cards/tests/rules/preventing.rs::redirecting_an_amount",
   "crates/cards/tests/rules/preventing.rs::two_giants",
   "crates/cards/tests/rules/second_look.rs::redirecting_to_somebody_who_left",
+  "crates/cards/tests/rules/the_rest.rs::damage_that_stays_on_a_creature",
 ]
 
 ["614.10"]
