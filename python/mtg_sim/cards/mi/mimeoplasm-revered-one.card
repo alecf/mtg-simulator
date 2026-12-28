@@ -1,0 +1,22 @@
+// Mimeoplasm, Revered One | b14fc631
+(name: "Mimeoplasm, Revered One", mana_cost: "{X}{B}{G}{U}", supertypes: [Legendary], types: [Creature], subtypes: ["Ooze"], power: 0, toughness: 0, abilities: [Replace(would: Enter(), does: [First([Choose(from: [Type(Creature), In(Graveyard), OwnedBy(You)], min: N(0), max: X, slot: "those"), Move(what: Slot("those"), to: Exile, slot: "exiled"), Link("exiled"), Change([Counters(kind: "+1/+1", count: Times(3, Count(Slot("exiled"))))])])]), Activated(cost: [Mana("{2}")], body: (targets: [(what: [Type(Creature), In(Exile), Among(Linked("exiled"))])], effects: [BecomeCopy(of: Target(0), except: [Is([Base(power: N(0), toughness: N(0))]), ThisAbility])]))])
+
+- two of them
+me hand: Mimeoplasm, Revered One
+me graveyard: Hill Giant; Serra Angel; Memnite
+me exile: Gray Ogre
+cast Mimeoplasm, Revered One -> 2; Serra Angel; Memnite
+= me exile Gray Ogre; Serra Angel; Memnite
+= Mimeoplasm, Revered One 6/6
+activate Mimeoplasm, Revered One -> Serra Angel
+= Serra Angel 6/6
+= Serra Angel has flying
+activate Serra Angel -> Memnite
+= Memnite 6/6
+= Memnite lacks flying
+
+- none
+me hand: Mimeoplasm, Revered One
+me graveyard: Hill Giant
+cast Mimeoplasm, Revered One -> 1; none
+= me graveyard Hill Giant; Mimeoplasm, Revered One

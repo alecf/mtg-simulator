@@ -1,0 +1,8 @@
+// Pardic Firecat | 9eb31ba9
+(name: "Pardic Firecat", mana_cost: "{3}{R}", types: [Creature], subtypes: ["Elemental", "Cat"], power: 2, toughness: 3, abilities: [Keyword(Haste), CountsAs("Flame Burst")])
+
+- for Flame Burst
+me hand: Flame Burst
+opp graveyard: Pardic Firecat
+cast Flame Burst -> opp
+= opp life 17
