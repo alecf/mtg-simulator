@@ -73,7 +73,9 @@ def test_glyph_of_reincarnation() -> None:
     graveyards = ("Grizzly Bears", "Memnite", "Gray Ogre")
     t = Three("", board=boards, graveyard=graveyards, hand=("", "Glyph of Reincarnation", ""))
     t.attackers()
-    t.answer_exactly({"Attack": [[t.the("Hill Giant")["id"], {"Player": 1}]]}, "attack the left one")
+    t.answer_exactly(
+        {"Attack": [[t.the("Hill Giant")["id"], {"Player": 1}]]}, "attack the left one"
+    )
     blocked(t, "Hill Giant", "Wall of Stone")
     t.until("PostcombatMain")
     t.act("left", "cast", "Glyph of Reincarnation", "Wall of Stone", "Grizzly Bears")
