@@ -45,6 +45,7 @@ impl Event {
                 | Event::PutOnStack { .. }
                 | Event::Link { .. }
                 | Event::Arrange { .. }
+                | Event::ReverseTurnOrder
                 | Event::Cease { .. }
                 | Event::Used { .. }
                 | Event::CreateDelayed(_)
@@ -141,6 +142,7 @@ impl When {
             When::Step { .. }
             | When::MainPhase { .. }
             | When::State(_)
+            | When::PlaysThisWay { .. }
             | When::Triggers(_)
             | When::TriggersOwn(_)
             | When::Room { .. }

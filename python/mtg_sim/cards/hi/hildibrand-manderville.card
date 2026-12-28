@@ -1,0 +1,31 @@
+// Hildibrand Manderville | c58f4f5e
+(name: "Hildibrand Manderville", mana_cost: "{1}{W}", supertypes: [Legendary], types: [Creature], subtypes: ["Human", "Detective"], power: 2, toughness: 2, abilities: [Static(what: [Type(Creature), Token, ControlledBy(You)], does: [Boost(power: N(1), toughness: N(1))]), Triggered(when: Moves(what: [This], from: Battlefield, to: Graveyard), body: (effects: [May(then: [Rules(rules: [MayPlay(what: Those(Now(This), [Subtype("Adventure")]), from: Graveyard)], until: EndOfNextTurn(You))])]))], other: Adventure(name: "Gentleman's Rise", mana_cost: "{2}{B}", types: [Instant], subtypes: ["Adventure"], abilities: [Spell(effects: [Create(token: New(colors: [Black], types: [Creature], subtypes: ["Zombie"], power: N(2), toughness: N(2)))])]))
+
+- not as the creature
+me: Hildibrand Manderville
+me lands: 4 Plains
+opp hand: Terminate
+opp cast Terminate -> Hildibrand Manderville
+= me cant cast Hildibrand Manderville
+
+- as an Adventure
+me: Hildibrand Manderville
+opp hand: Terminate
+opp cast Terminate -> Hildibrand Manderville
+cast Gentleman's Rise
+= me board Zombie
+= Zombie 2/2
+cast Hildibrand Manderville
+= Zombie 3/3
+= Hildibrand Manderville 2/2
+
+- until the end of the next turn
+me: Hildibrand Manderville
+opp hand: Terminate
+opp cast Terminate -> Hildibrand Manderville
+to opp main
+= me can cast Gentleman's Rise
+to my main
+= me can cast Gentleman's Rise
+to opp main
+= me cant cast Gentleman's Rise
