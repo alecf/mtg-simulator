@@ -215,13 +215,14 @@ def they_pay_or(t: Text, m: re.Match[str]) -> list[str]:
     r"for each (attacking creature|creature), its owner puts it on their choice of the top or bottom of their library"
 )
 def up_or_down(t: Text, m: re.Match[str]) -> list[str]:
-    """In any order that they like, on top and on the bottom. [CR 401.4]"""
-    kind = f'{", ".join(t.filters(m[1]))}, OwnedBy(Slot("p"))'
+    """They choose one after the other, and then all go at once, in any order. [CR 101.4, 401.4]"""
+    kind = ", ".join(t.filters(m[1]))
     return [
-        f'ForEach(what: Players, slot: "p", do: ['
-        f'Choose(who: Slot("p"), from: [{kind}], min: N(0), max: N(1000), slot: "up"), '
-        f'Note(what: Those(All([{kind}]), [Not(Among(Slot("up")))]), slot: "down"), '
-        'Move(what: Slot("up"), to: Library), Move(what: Slot("down"), to: Library, bottom: true)])'
+        f'ForEach(what: Players, slot: "p", do: [Choose(who: Slot("p"), from: [{kind}, OwnedBy(Slot("p"))], '
+        'min: N(0), max: N(1000), slot: "up"), Note(what: Each([Slot("top"), Slot("up")]), slot: "top")])',
+        f'Note(what: All([{kind}, Not(Among(Slot("top")))]), slot: "down")',
+        'Move(what: Each([Slot("top"), Slot("down")]), to: Library)',
+        'Move(what: Those(Now(Slot("down")), [In(Library)]), to: Library, bottom: true)',
     ]
 
 

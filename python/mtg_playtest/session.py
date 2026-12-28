@@ -51,6 +51,8 @@ Seat = Literal["human", "idle"]
 QUESTIONS = {
     "StartingPlayer": "Who goes first?",
     "Mulligan": "Take a mulligan?",
+    "KeepHand": "Which opening hand do you keep?",
+    "IgnoreRoll": "Which roll do you ignore?",
     "MulliganBottom": "Choose cards to put on the bottom of your library",
     "Priority": "Your move",
     "ManaAbilities": "Make mana to pay for this",
@@ -58,6 +60,7 @@ QUESTIONS = {
     "ManaColor": "Which mana do you add?",
     "Attackers": "Choose attackers",
     "Blockers": "Choose blockers",
+    "BlockPiles": "Make a pile for each attacker. Chance decides which of them each pile blocks",
     "CombatDamage": "Divide the combat damage",
     "HandSize": "Discard down to your maximum hand size",
     "Mode": "Choose a mode",
@@ -787,6 +790,7 @@ class Session:
                 {int(k): a for k, a in behind["waiting"].items()},
                 o["piles"],
                 gone,
+                o["players"][player]["hand"],
             )
             if about is None and top is not None and d["reason"] in ANNOUNCING:
                 about = cards.get((top["announced"] or {}).get("source") or top["id"])
@@ -973,6 +977,8 @@ class Asked:
     piles: list[list[int]] = field(default_factory=list)
     #: The sources of abilities that aren't there anymore, as they last were.
     gone: dict[int, Json] = field(default_factory=dict)
+    #: The hand of the player who is asked.
+    hand: list[int] = field(default_factory=list)
 
     def cost(self, i: int) -> str | None:
         """An ability of the spell that is being cast, such as its kicker."""
@@ -1174,6 +1180,8 @@ def label(pick: Json, cards: dict[int, Json], me: int, ask: Asked | None = None)
         case "Pile" if ask and v < len(ask.piles):
             pile = ", ".join(name(c) for c in ask.piles[v]) or "nothing"
             return result(f"Pile {v + 1}: {pile}")
+        case "Hand" if ask:
+            return result("Keep " + ", ".join(name(c) for c in ask.hand[v["from"] : v["to"]]))
         case "PayGeneric":
             return result(f"{{{v}}}")
         case "PayPart":
@@ -1182,6 +1190,13 @@ def label(pick: Json, cards: dict[int, Json], me: int, ask: Asked | None = None)
             return result(f"To the {words(str(v)).lower()}")
         case "Reroll":
             return result(f"Reroll the {v['result']}")
+        case "ExchangeRoll":
+            to = f"{v['result']} for its base {'power' if v['power'] else 'toughness'}"
+            return result(f"{name(v['obj'])} — exchange the {to} of {v['number']}", v["obj"])
+        case "IgnoreRoll" | "IgnoreFace":
+            return result(
+                f"Ignore the {v['result'] if 'result' in v else words(v['face']).lower()}"
+            )
         case "AfterRoll":
             to = f"{v['result']} into {v['result'] + v['change']}"
             what = f"turn {to}" if v["change"] else f"reroll the {v['result']}"

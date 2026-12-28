@@ -1,0 +1,38 @@
+// Cobra Trap | ade1de4e
+// parts: 2
+(name: "Cobra Trap", mana_cost: "{4}{G}{G}", types: [Instant], subtypes: ["Trap"], abilities: [AlternativeCost(cost: [Mana("{G}")], only_if: Happened(when: Destroyed(what: [Not(Type(Creature)), ControlledBy(You)], by: Opponents))), Spell(effects: [Create(count: N(4), token: New(colors: [Green], types: [Creature], subtypes: ["Snake"], power: N(1), toughness: N(1)))])])
+
+- they destroyed my artifact
+me hand: Cobra Trap
+me: Mind Stone
+opp hand: Disenchant
+opp cast Disenchant -> Mind Stone
+cast Cobra Trap -> alt
+= me untapped 19
+= me count Snake 4
+= Snake 1/1
+= Snake is green
+
+- a creature
+me hand: Cobra Trap
+me: Hill Giant
+me lands: Forest
+opp hand: Murder
+opp cast Murder -> Hill Giant
+= me cant cast Cobra Trap
+
+- by myself
+me hand: Cobra Trap; Disenchant
+me: Ornithopter
+me lands: 2 Plains; Forest
+cast Disenchant -> Ornithopter
+= me graveyard has Ornithopter
+= me cant cast Cobra Trap
+
+- their own
+me hand: Cobra Trap
+me lands: Forest
+opp: Mind Stone
+opp hand: Disenchant
+opp cast Disenchant -> Mind Stone
+= me cant cast Cobra Trap

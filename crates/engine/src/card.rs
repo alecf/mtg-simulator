@@ -306,6 +306,20 @@ pub enum Ability {
         #[serde(default, skip_serializing_if = "is_false")]
         once: bool,
     },
+    /// "If you would roll one or more [six]-sided dice, instead roll them and you may exchange one
+    /// result with this creature's base power or base toughness." [CR 706.2, 701.12g]
+    ExchangesRoll {
+        sides: u32,
+    },
+    /// "If you would roll one or more planar dice, instead roll that many planar dice plus one and
+    /// ignore one." [CR 901.3a, 706.6]
+    ExtraPlanarDie,
+    /// "Attacking doesn't cause [what] to tap [if ...]." [CR 508.1f]
+    AttacksUntapped {
+        what: Vec<Filter>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        only_if: Option<Condition>,
+    },
     /// "[what] can't block [whom] unless their controller pays [cost]."
     /// [CR 509.1c, 509.1d]
     BlockCost {
@@ -551,6 +565,9 @@ pub enum Ability {
         #[serde(default)]
         may: bool,
     },
+    /// "You choose how each player votes." Whether somebody votes an additional time is still up to
+    /// them. Of several of these, the one from the latest effect counts. [CR 701.38a, 613.7]
+    ChoosesVotes,
     /// "You may spend mana as though it were mana of any color to [of]", or of any type
     /// unless `colors_only`. For anything if `of` is absent. [CR 609.4b]
     AnyMana {
@@ -604,6 +621,10 @@ pub enum Ability {
         /// Together with `any_mana`: "as though it were mana of any color".
         #[serde(default, skip_serializing_if = "is_false")]
         colors_only: bool,
+        /// "And you may spend mana from snow sources as though it were mana of any color to cast
+        /// those spells." [CR 609.4b, 107.4h]
+        #[serde(default, skip_serializing_if = "is_false")]
+        snow_as_any: bool,
         /// "Once during each of your turns".
         #[serde(default, skip_serializing_if = "is_false")]
         once: bool,
@@ -669,8 +690,18 @@ pub enum Ability {
         #[serde(default, skip_serializing_if = "is_false")]
         blocks: bool,
     },
+    /// "Instead of declaring blockers, each defending player divides any number of creatures they
+    /// control into a number of piles equal to the number of attacking creatures. Assign each pile to
+    /// a different one of those at random. Each creature in a pile that can block that creature does
+    /// so." [CR 509.1]
+    BlocksInPiles,
     /// "Spend only [black] mana on X", for this spell or the abilities of this. [CR 107.3a, 601.2h]
     XOnly(ManaType),
+    /// "Spend only black and/or red mana on X": of any of these types. [CR 107.3a]
+    XOnlyAmong(Vec<ManaType>),
+    /// "Spend only colored mana on X. No more than one mana of each color may be spent this way."
+    /// [CR 107.3a]
+    XOneOfEach,
     /// "Spend only mana produced by [creatures] to cast this spell": what produced it is like this,
     /// or was when it was last there. [CR 106.3, 601.2h]
     OnlyManaFrom(Vec<Filter>),
@@ -755,6 +786,16 @@ pub enum Ability {
     BlankIsChaos,
     /// "You are the starting player." [CR 103.1c]
     StartingPlayer,
+    /// "Your starting deck can't have [these]": while there are any in it, this can't be put into
+    /// the command zone. [CR 905.4]
+    DeckWithout(Vec<Filter>),
+    /// "Your starting hand size is [five]." [CR 103.5]
+    StartingHand(u32),
+    /// "Before drawing your opening hand, [do this]." [CR 103.5]
+    BeforeHand(Arc<Body>),
+    /// "Draw an additional hand of [seven] cards as the game begins. Before taking mulligans,
+    /// shuffle all but one of your hands into your library." [CR 103.5]
+    ExtraHand(u32),
     /// "Hidden agenda", or "double agenda". What is chosen is `Chosen("name")`, and for the second one
     /// `Chosen("other name")`. [CR 702.106]
     HiddenAgenda {
@@ -770,6 +811,9 @@ pub enum Ability {
         /// "At least [twenty] cards more than the minimum deck size". [CR 100.2a, 100.2b, 903.5a]
         #[serde(default, skip_serializing_if = "is_zero")]
         larger: u32,
+        /// "Each [each] card has a different name", "shares a card type".
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        together: Vec<Together>,
     },
     /// "Before you shuffle your deck to start the game, you may reveal this card from your deck and
     /// exile" so many of these "you drafted that aren't in your deck." [CR 607.2n]
@@ -1006,6 +1050,12 @@ pub enum Would {
         #[serde(default = "one")]
         at_least: u32,
     },
+    /// Spells and abilities [who] controls would add mana, whether or not something is tapped for it.
+    /// [CR 106.4, 106.3]
+    AddsMana {
+        #[serde(default = "you")]
+        who: Ref,
+    },
     /// [who] would begin a turn. Doing nothing instead is skipping it. [CR 614.10]
     Turn {
         who: Ref,
@@ -1109,6 +1159,9 @@ pub enum Instead {
     Heads,
     /// "Roll that many dice plus one and ignore the lowest roll". [CR 706.6]
     ExtraDie,
+    /// "Roll that many dice plus one and [who] chooses one of those rolls to ignore", having seen
+    /// all of them. [CR 706.6]
+    ExtraDieFor(Ref),
     /// "It enters attached to that creature", if it can be. [CR 301.5b]
     AttachedTo(Ref),
     /// It enters tapped.
@@ -1172,9 +1225,9 @@ pub enum Instead {
         of: Palette,
         #[serde(default)]
         count: Option<Value>,
-        /// "[of] instead of any other color": colorless mana stays as it is.
-        #[serde(default, skip_serializing_if = "is_false")]
-        colored: bool,
+        /// "Colorless mana instead of white mana": only mana of these types becomes that.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        rather_than: Vec<ManaType>,
     },
     /// "Enters with a counter of that kind for each kind of counter on [of]".
     CountersLike(Ref),
@@ -1201,7 +1254,9 @@ impl Instead {
         }
         let mut out = vec![];
         match self {
-            Instead::ManaOf { of, .. } => out.push((of, false)),
+            Instead::ManaOf { of, rather_than, .. } if rather_than.is_empty() => {
+                out.push((of, false));
+            }
             Instead::First(effects) => {
                 let picks = effects.iter().filter_map(|e| match e {
                     Effect::ChooseWord { from: Words::Any(WordKind::Color), slot, .. } => {
@@ -1606,6 +1661,8 @@ pub enum Until {
     Planeswalk,
     /// "Until a player planeswalks away from a plane", not only from a phenomenon. [CR 901.11]
     LeavesPlane,
+    /// "This turn and next turn", whoever's that is. [CR 514.2]
+    EndOfFollowingTurn,
     /// It says nothing about that. [CR 611.2a]
     Forever,
 }
@@ -1673,6 +1730,11 @@ pub enum Cant {
     /// "Damage that would be dealt to [that] can't be dealt instead to another permanent or
     /// player." [CR 101.2, 614.9]
     RedirectDamage(Vec<Filter>),
+    /// The same for damage from [by] only.
+    RedirectDamageFrom {
+        by: Vec<Filter>,
+        to: Vec<Filter>,
+    },
     /// [CR 701.19c]
     BeRegenerated(Vec<Filter>),
     /// "[what] can't transform", which goes for converting as well. [CR 701.28g]
@@ -1689,6 +1751,9 @@ pub enum Cant {
     PhaseOut(Vec<Filter>),
     /// "[what] can't be destroyed". [CR 702.12b]
     BeDestroyed(Vec<Filter>),
+    /// "[what] can't be destroyed by lethal damage unless lethal damage dealt by a single source is
+    /// marked on it." Deathtouch isn't lethal damage. [CR 704.5g, 704.5h]
+    DieOfManySources(Vec<Filter>),
     /// "[what] can't be the target of [from] spells or abilities from [from] sources [that [of]
     /// control]". `This` can be a player who has the ability. [CR 702.11b, 702.11d, 702.16b]
     BeTargeted {
@@ -1700,6 +1765,9 @@ pub enum Cant {
         /// Only of abilities, not of spells: "can't be the target of abilities".
         #[serde(default, skip_serializing_if = "is_false")]
         abilities: bool,
+        /// "Of spells or activated abilities": triggered ones still can. [CR 113.3b, 113.3c]
+        #[serde(default, skip_serializing_if = "is_false")]
+        not_triggered: bool,
     },
     /// "[to] can't be enchanted, equipped, or fortified by [what]". What is attached already
     /// and is like `spares`, if that says anything, stays. [CR 702.16c, 702.16d, 702.16n]
@@ -2917,9 +2985,9 @@ pub enum When {
         /// [CR 602.2, 605.3]
         #[serde(default, skip_serializing_if = "is_false")]
         mana: bool,
-        /// "Without {T} in its activation cost".
-        #[serde(default, skip_serializing_if = "is_false")]
-        without_tap: bool,
+        /// "Without {T} in its activation cost", or if this is true, with it. [CR 602.1a]
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        tap: Option<bool>,
     },
     /// "Whenever [who] plays [a land that is what]". Together with `Casts` that is "plays a
     /// card". [CR 305.1, 601.1a]
@@ -2961,6 +3029,10 @@ pub enum Cost {
         of: Ref,
         #[serde(default)]
         less: u32,
+        /// "You may spend mana as though it were mana of any type to pay that spell's mana cost", in
+        /// the cost of a `MayPayFor`. Other costs are paid as always. [CR 609.4b]
+        #[serde(default, skip_serializing_if = "is_false")]
+        any_type: bool,
     },
     /// "{X}, where X is" this. Only for `Effect::MayPay`. [CR 702.1b]
     Generic(Value),
@@ -4139,6 +4211,11 @@ pub enum Effect {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         name: Option<Arc<str>>,
         abilities: Vec<Ability>,
+        /// Not an emblem: "until end of turn, any time you could activate a mana ability, you may
+        /// [cost]. If you do, add {C}." It is there like one with that ability until the end of the
+        /// turn. [CR 118.12, 605.3a, 514.2]
+        #[serde(default, skip_serializing_if = "is_false")]
+        this_turn: bool,
     },
     /// "Each player ...", "for each of them ...": all of this for the first, then for the next.
     /// Players come in turn order. Of several objects, the first player in turn order who
@@ -4153,10 +4230,11 @@ pub enum Effect {
         #[serde(default, skip_serializing_if = "is_false")]
         after_you: bool,
     },
-    /// "For each kind of counter on [on]": all of this for the first kind, then for the next. The
-    /// kind is `slot`, so it is put somewhere with `kind: "=slot"`.
+    /// "For each kind of counter on [of]": all of this for one kind, then for the next. A
+    /// `CounterKind` of "=" and `slot` in it is that kind, as after `Words::CountersOn`. Which kinds
+    /// there are is settled before the first. [CR 122.1]
     ForEachKind {
-        on: Ref,
+        of: Ref,
         slot: Slot,
         #[serde(rename = "do")]
         does: Effects,
@@ -4625,6 +4703,8 @@ pub enum Palette {
         #[serde(default)]
         colors_only: bool,
     },
+    /// "Any color chosen as you drafted cards named [this]". [CR 905.2b]
+    Noted(Arc<str>),
     /// "{U} or one mana of the chosen color": any of these.
     AnyOf(Vec<Palette>),
 }
@@ -5182,6 +5262,9 @@ pub enum Value {
     TotalToxic(Ref),
     /// How much of this mana was spent to cast this. [CR 601.2h]
     ManaSpent(ManaType),
+    /// How much of this mana was spent on X, if the spell says what can be: see `XOnly`. None for a
+    /// copy. [CR 601.2h, 707.10]
+    SpentOnX(ManaType),
     /// "The amount of mana spent to cast [that]", or activate it.
     SpentOn(Ref),
     /// How many Phyrexian mana symbols in the cost of the source were paid for with life.
@@ -5384,6 +5467,11 @@ pub enum Condition {
     Paid(Slot),
     /// What `Ability::NotesAsCast` has noted under this name.
     SoAsCast(Slot),
+    /// They noted this word as they drafted cards with this name. [CR 905.2b]
+    NotedWord(Arc<str>, Arc<str>),
+    /// "Every card in your card pool started the game in your library or in the command zone."
+    /// [CR 905.1d]
+    WholePool,
     /// No effect stops you from searching your library. [CR 101.2, 608.2d]
     CanSearchLibrary,
     /// "If [spell] would destroy [a land you control]": if it did so by itself when it resolved right
@@ -5547,6 +5635,11 @@ pub enum Filter {
     Colorless,
     /// "That shares a color with [it]".
     SharesColor(Ref),
+    /// "That shares a color with the spell most recently cast this turn", as that was when it was
+    /// cast. [CR 601.2i, 105.2]
+    SharesColorWithLastSpell,
+    /// "With {H} in its mana cost": with a Phyrexian mana symbol. [CR 107.4f, 107.4g]
+    PhyrexianCost,
     /// "That shares a card type with [it]", or with one of these. [CR 205.2a]
     SharesCardType(Ref),
     /// "That shares a permanent type with [it]". [CR 110.4]
@@ -5821,6 +5914,8 @@ pub enum Filter {
     NotedColor(Arc<str>),
     NotedName(Arc<str>),
     NotedType(Arc<str>),
+    /// "A player you noted for cards named [this]."
+    NotedPlayer(Arc<str>),
     /// A creature that is legendary, isn't a Villain, and is red or white. [CR 700.16]
     Worthy,
     /// It is "stickered", or has a sticker of this kind on it. [CR 123.4]

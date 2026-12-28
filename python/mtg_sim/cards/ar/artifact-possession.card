@@ -1,5 +1,5 @@
 // Artifact Possession | d3b020ac
-(name: "Artifact Possession", mana_cost: "{2}{B}", types: [Enchantment], subtypes: ["Aura"], abilities: [Enchant([Type(Artifact)]), Triggered(when: AnyOf([Tapped(what: [Among(Host(This))]), Activates(what: [Among(Host(This))], mana: true, without_tap: true)]), body: (effects: [Damage(to: Controller(Host(This)), amount: N(2))]))])
+(name: "Artifact Possession", mana_cost: "{2}{B}", types: [Enchantment], subtypes: ["Aura"], abilities: [Enchant([Type(Artifact)]), Triggered(when: AnyOf([Tapped(what: [Among(Host(This))]), Activates(what: [Among(Host(This))], mana: true, tap: false)]), body: (effects: [Damage(to: Controller(Host(This)), amount: N(2))]))])
 
 - tapped, or used without tapping
 me hand: Artifact Possession; Artifact Possession

@@ -33,6 +33,9 @@ pub struct Scope {
     pub given: u64,
     /// Which ability of its source it is, if it is one. [CR 113.7]
     pub this: Option<AbilityId>,
+    /// It is about a triggered ability on the stack. [CR 113.3c]
+    #[serde(default, skip_serializing_if = "crate::card::is_false")]
+    pub triggered: bool,
     pub x: i32,
     /// The player who has the ability, if it is one that a player has. `Filter::This` is them.
     /// [CR 702.11c, 702.16b]
@@ -87,28 +90,45 @@ pub(crate) struct Producer {
     from: Vec<(Vec<ObjId>, Kept)>,
 }
 
-/// Which of the mana that something else could produce counts.
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Kept {
-    All,
-    Colors,
-    Colorless,
+type Types = EnumSet<ManaType>;
+/// How many different effects say what is produced instead of some types.
+const MOST_STEPS: usize = 5;
+
+/// Which of the mana that something else could produce counts, and what is produced instead of it:
+/// one of the second types instead of any of the first.
+#[derive(Clone, Default)]
+pub(crate) struct Kept {
+    colors_only: bool,
+    instead: Vec<(Types, Types)>,
 }
 impl Kept {
     fn colors(only: bool) -> Self {
-        if only { Kept::Colors } else { Kept::All }
+        Kept { colors_only: only, instead: vec![] }
     }
 }
 
+/// What this type can become when each of these applies once, in any order. [CR 616.1]
+fn become_of(t: ManaType, instead: &[(Types, Types)]) -> Types {
+    let mut out = Types::EMPTY;
+    let applies = |i: &usize| instead[*i].0.contains(t);
+    if !(0..instead.len()).any(|i| applies(&i)) {
+        out.extend([t]);
+    }
+    for i in (0..instead.len()).filter(applies) {
+        let mut rest = instead.to_vec();
+        let (_, to) = rest.remove(i);
+        out.extend(to.iter().flat_map(|t| become_of(t, &rest).iter().collect::<Vec<_>>()));
+    }
+    out
+}
+
 /// What any of these could produce, as far as it is known.
-fn could_be(from: &[ObjId], kept: Kept, known: &Producers) -> EnumSet<ManaType> {
-    let mut out = EnumSet::EMPTY;
-    let fits = |t: &ManaType| match kept {
-        Kept::All => true,
-        Kept::Colors => *t != ManaType::Colorless,
-        Kept::Colorless => *t == ManaType::Colorless,
-    };
-    out.extend(from.iter().flat_map(|o| known[o].makes.iter()).filter(fits));
+fn could_be(from: &[ObjId], kept: &Kept, known: &Producers) -> Types {
+    let mut all = Types::EMPTY;
+    let fits = |t: &ManaType| !kept.colors_only || *t != ManaType::Colorless;
+    all.extend(from.iter().flat_map(|o| known[o].makes.iter()).filter(fits));
+    let mut out = Types::EMPTY;
+    all.iter().for_each(|t| out.extend(become_of(t, &kept.instead).iter()));
     out
 }
 
@@ -180,6 +200,7 @@ impl Scope {
             you,
             given: 0,
             this: None,
+            triggered: false,
             x: 0,
             bearer: None,
             cause: Cause::default(),
@@ -906,8 +927,9 @@ impl Game {
                 teams.iter().map(|v| self.counters_on(v[0].into(), kind) as i32).sum()
             }
             Value::Counters(kind, r) => {
+                let Some(kind) = self.chosen_kind(kind, s) else { return 0 };
                 let all = self.refs(r, s).into_iter();
-                all.map(|e| self.counters_on(e, kind) as i32).sum()
+                all.map(|e| self.counters_on(e, &kind) as i32).sum()
             }
             Value::AllCounters(r) => {
                 let all = self.refs(r, s).into_iter();
@@ -969,6 +991,9 @@ impl Game {
             Value::TimesPaid(name) => self.times_paid(name, s),
             Value::ManaSpent(kind) => self
                 .paid_costs(s, |a| Some(a.spent.iter().filter(|m| m.kind == *kind).count() as u32)),
+            Value::SpentOnX(kind) => {
+                self.paid_costs(s, |a| Some(a.on_x.iter().filter(|k| *k == kind).count() as u32))
+            }
             Value::SpentOn(r) => {
                 let of = self.refs(r, s).into_iter().filter_map(Entity::object);
                 let spent = |o| self.obj(o).announced.as_ref().map_or(0, |a| a.spent.len());
@@ -1356,6 +1381,10 @@ impl Game {
                 _ => vec![],
             },
             Palette::Circled => self.chars(s.source).circled.iter().map(|c| (*c).into()).collect(),
+            Palette::Noted(card) => {
+                let is = |c: &Color| self.words_noted(s.you, card).any(|w| format!("{c:?}") == **w);
+                colors().filter(is).map(ManaType::from).collect()
+            }
             Palette::Triggering => {
                 let made = |k: &ManaType| s.cause.mana.contains(k);
                 <ManaType as Flag>::ALL.iter().copied().filter(made).collect()
@@ -1370,7 +1399,7 @@ impl Game {
                 let from: Vec<_> =
                     self.refs(what, s).into_iter().filter_map(Entity::object).collect();
                 self.find_producers(&from, known);
-                could_be(&from, Kept::colors(*colors_only), known).iter().collect()
+                could_be(&from, &Kept::colors(*colors_only), known).iter().collect()
             }
             Palette::AnyOf(v) => {
                 let mut out = vec![];
@@ -1408,8 +1437,8 @@ impl Game {
             changed = false;
             for id in known.keys().copied().collect::<Vec<_>>() {
                 let mut makes = known[&id].makes;
-                for (from, colors_only) in &known[&id].from {
-                    makes.extend(could_be(from, *colors_only, known).iter());
+                for (from, kept) in &known[&id].from {
+                    makes.extend(could_be(from, kept, known).iter());
                 }
                 changed |= makes != known[&id].makes;
                 known.get_mut(&id).expect("it is there").makes = makes;
@@ -1459,7 +1488,11 @@ impl Game {
         let mut all = vec![];
         for w in self.working(&[Has::Replace]) {
             let Ability::Replace(r) = w.ability else { continue };
-            let Would::Mana { from, who, at_least } = &r.would else { continue };
+            let (from, who, at_least) = match &r.would {
+                Would::Mana { from, who, at_least } => (&from[..], who, at_least),
+                Would::AddsMana { who } => (&[][..], who, &1),
+                _ => continue,
+            };
             let scope = w.scope();
             let applies = self.ref_players(who, &scope).contains(&s.you)
                 && self.has_qualities(id.into(), from, &scope)
@@ -1476,24 +1509,7 @@ impl Game {
         let mut instead: Option<Producer> = None;
         for (_, does, scope) in all.iter().filter(|x| count >= x.0 as usize) {
             for (palette, chosen) in does.iter().flat_map(Instead::mana_instead) {
-                let mut new = Producer { makes: EnumSet::EMPTY, from: vec![] };
-                let keeps = |i: &Instead| matches!(i, Instead::ManaOf { colored: true, .. });
-                if does.iter().any(keeps) {
-                    // What is colorless stays.
-                    let before = instead.take();
-                    let before = before.as_ref().unwrap_or(made);
-                    let colorless = Kept::Colorless;
-                    if before.makes.contains(ManaType::Colorless) {
-                        new.makes.extend([ManaType::Colorless]);
-                    }
-                    let from = before.from.iter().filter(|(_, kept)| *kept != Kept::Colors);
-                    new.from.extend(from.map(|(of, _)| (of.clone(), colorless)));
-                    let is_colored = |t: ManaType| t != ManaType::Colorless;
-                    if before.from.is_empty() && !before.makes.iter().any(is_colored) {
-                        instead = Some(new);
-                        continue;
-                    }
-                }
+                let new = Producer { makes: EnumSet::EMPTY, from: vec![] };
                 let to = instead.get_or_insert(new);
                 match palette {
                     _ if chosen => to.makes.extend(self.palette(&Palette::AnyColor, scope)),
@@ -1501,9 +1517,35 @@ impl Game {
                 }
             }
         }
+        // "Instead of any other color". The same twice does nothing more.
+        let mut steps: Vec<(Types, Types)> = vec![];
+        for (_, does, scope) in all.iter().filter(|x| count >= x.0 as usize) {
+            for does in does.iter() {
+                let Instead::ManaOf { of, rather_than, .. } = does else { continue };
+                let to = self.palette(of, scope).into_iter().collect();
+                let step = (Types::of(rather_than), to);
+                if !rather_than.is_empty() && !steps.contains(&step) && steps.len() < MOST_STEPS {
+                    steps.push(step);
+                }
+            }
+        }
+        // What replaces all of it may be the last one.
+        let last = instead.is_some();
         if let Some(instead) = instead {
             *made = instead;
         }
+        if steps.is_empty() {
+            return;
+        }
+        let mut makes = if last { made.makes } else { Types::EMPTY };
+        made.makes.iter().for_each(|t| makes.extend(become_of(t, &steps).iter()));
+        let mut from = if last { made.from.clone() } else { vec![] };
+        for (of, kept) in &made.from {
+            let mut kept = kept.clone();
+            kept.instead.extend(steps.iter().copied());
+            from.push((of.clone(), kept));
+        }
+        *made = Producer { makes, from };
     }
     /// Add what one of these types can be, or what that depends on. [CR 106.7]
     fn may_make(&self, of: &Palette, s: &Scope, known: &mut Producers, out: &mut Producer) {
@@ -1578,6 +1620,8 @@ impl Game {
                 let noted = self.obj(s.source).announced.as_ref();
                 noted.is_some_and(|a| a.numbers.contains_key(&noted_as_cast(name)))
             }
+            Condition::NotedWord(card, word) => self.words_noted(s.you, card).any(|w| w == word),
+            Condition::WholePool => self.player(s.you).whole_pool,
             Condition::CanSearchLibrary => {
                 !self.zones_to_search(s.you, s.you, &[Zone::Library], s.you).is_empty()
             }
@@ -1854,6 +1898,7 @@ impl Game {
                     // It has the ability itself. [CR 702.11c]
                     Filter::This => s.bearer == Some(p),
                     Filter::Life(cmp, v) => cmp.holds(self.player(p).life, self.value(v, s, None)),
+                    Filter::NotedPlayer(card) => self.noted_player(s.you, card, p),
                     Filter::Controls(what, cmp, v) => {
                         let theirs = self.controlled_by(p);
                         let n = theirs.filter(|o| self.has_qualities((*o).into(), what, s)).count();
@@ -1963,6 +2008,7 @@ impl Game {
             | Filter::HurtByNamed(..)
             | Filter::VotedLike(..)
             | Filter::VotedUnlike(..)
+            | Filter::NotedPlayer(_)
             | Filter::Spared => false,
             // [CR 115.4]
             Filter::AnyTarget => {
@@ -1985,6 +2031,12 @@ impl Game {
                 let with = self.refs(r, s).into_iter().filter_map(Entity::object);
                 let mut with = with.map(|o| self.chars(o).colors);
                 with.any(|colors| colors.iter().any(|x| c.colors.contains(x)))
+            }
+            Filter::SharesColorWithLastSpell => c.colors.intersects(self.turn.last_colors),
+            Filter::PhyrexianCost => {
+                use crate::types::ManaSymbol::{HybridPhyrexian, Phyrexian};
+                let is = |m: &_| matches!(m, Phyrexian(_) | HybridPhyrexian(..));
+                c.mana_cost.as_ref().is_some_and(|c| c.0.iter().any(is))
             }
             Filter::SharesCardType(r) | Filter::SharesPermanentType(r) => {
                 let any = matches!(f, Filter::SharesCardType(_));
@@ -2098,7 +2150,7 @@ impl Game {
                 let spent = o.announced.as_ref().map_or(0, |a| a.spent.len());
                 cmp.holds(spent as i32, *n)
             }
-            Filter::Emblem => matches!(o.kind, ObjKind::Emblem(_)),
+            Filter::Emblem => matches!(o.kind, ObjKind::Emblem(_)) && !o.this_turn,
             Filter::Nameless => c.names().next().is_none(),
             Filter::CanBecome(d) => self.can_become(id.into(), *d),
             // [CR 508.4, 509.4]

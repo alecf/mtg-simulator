@@ -140,6 +140,7 @@ tests = [
   "crates/cards/tests/rules/crew_keywords.rs::umbra_armor_and_damage",
   "crates/cards/tests/rules/doing.rs::not_destroyed",
   "crates/cards/tests/rules/protecting.rs::indestructible",
+  "crates/cards/tests/rules/the_rest.rs::lethal_only_from_one_source",
 ]
 
 ["704.5g"]
@@ -147,8 +148,10 @@ hash = "be0a6e67b4c7"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::def",
+  "crates/engine/src/card.rs::zero",
   "crates/engine/src/combat.rs::lethal_to",
   "crates/engine/src/event.rs",
+  "crates/engine/src/frame.rs::is_lethal",
   "crates/engine/src/frame.rs::state_based_actions",
 ]
 tests = [
@@ -158,17 +161,20 @@ tests = [
   "crates/cards/tests/rules/interactions.rs::shield_counters_and_lethal_damage",
   "crates/cards/tests/rules/last_words_more.rs::lethal_by_power",
   "crates/cards/tests/rules/planeswalkers.rs::keeping_a_dying_legend",
+  "crates/cards/tests/rules/the_rest.rs::lethal_only_from_one_source",
 ]
 
 ["704.5h"]
 hash = "adcb9cf8f4b6"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::zero",
   "crates/engine/src/event.rs",
   "crates/engine/src/frame.rs::state_based_actions",
 ]
 tests = [
   "crates/cards/tests/rules/keywords.rs::deathtouch",
+  "crates/cards/tests/rules/the_rest.rs::lethal_only_from_one_source",
 ]
 
 ["704.5i"]

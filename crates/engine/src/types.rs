@@ -391,6 +391,11 @@ pub enum ManaSymbol {
     HybridPhyrexian(Color, Color),
     /// `{S}`
     Snow,
+    /// One mana of this type, for which mana of any type may be spent: written `{W*}`. No card has it
+    /// in its mana cost. [CR 609.4b]
+    Like(ManaType),
+    /// The same for `{W/P}`.
+    LikePhyrexian(Color),
 }
 
 impl ManaSymbol {
@@ -400,6 +405,11 @@ impl ManaSymbol {
         match self {
             Colored(c) | MonoHybrid(_, c) | ColorlessHybrid(c) | Phyrexian(c) => EnumSet::of(&[c]),
             Hybrid(a, b) | HybridPhyrexian(a, b) => EnumSet::of(&[a, b]),
+            LikePhyrexian(c) => EnumSet::of(&[c]),
+            Like(t) => match ManaSymbol::from(t) {
+                Colored(c) => EnumSet::of(&[c]),
+                _ => EnumSet::EMPTY,
+            },
             Generic(_) | X | Colorless | Snow => EnumSet::EMPTY,
         }
     }
@@ -411,7 +421,8 @@ impl ManaSymbol {
             Hybrid(a, b) | HybridPhyrexian(a, b) => vec![Colored(a), Colored(b)],
             MonoHybrid(n, c) => vec![Colored(c), Generic(n)],
             ColorlessHybrid(c) => vec![Colorless, Colored(c)],
-            Phyrexian(c) => vec![Colored(c)],
+            Phyrexian(c) | LikePhyrexian(c) => vec![Colored(c)],
+            Like(t) => vec![t.into()],
             Snow => vec![Generic(1)],
             X => vec![Generic(0)],
             Generic(_) | Colored(_) | Colorless => vec![self],
@@ -443,6 +454,11 @@ impl fmt::Display for ManaSymbol {
             Phyrexian(c) => write!(f, "{{{}/P}}", c.letter()),
             HybridPhyrexian(a, b) => write!(f, "{{{}/{}/P}}", a.letter(), b.letter()),
             Snow => write!(f, "{{S}}"),
+            Like(t) => match ManaSymbol::from(*t) {
+                Colored(c) => write!(f, "{{{}*}}", c.letter()),
+                _ => write!(f, "{{C*}}"),
+            },
+            LikePhyrexian(c) => write!(f, "{{{}*/P}}", c.letter()),
         }
     }
 }
@@ -458,6 +474,11 @@ impl FromStr for ManaSymbol {
             ["X"] => ManaSymbol::X,
             ["C"] => ManaSymbol::Colorless,
             ["S"] => ManaSymbol::Snow,
+            ["C*"] => ManaSymbol::Like(ManaType::Colorless),
+            [c] if c.ends_with('*') => ManaSymbol::Like(color(c.trim_end_matches('*'))?.into()),
+            [c, "P"] if c.ends_with('*') => {
+                ManaSymbol::LikePhyrexian(color(c.trim_end_matches('*'))?)
+            }
             [n] if n.parse::<u32>().is_ok() => ManaSymbol::Generic(n.parse().unwrap()),
             [c] => ManaSymbol::Colored(color(c)?),
             [c, "P"] => ManaSymbol::Phyrexian(color(c)?),
