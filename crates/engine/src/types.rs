@@ -110,6 +110,16 @@ impl<T> PartialEq for EnumSet<T> {
         self.0 == o.0
     }
 }
+impl<T> PartialOrd for EnumSet<T> {
+    fn partial_cmp(&self, o: &Self) -> Option<std::cmp::Ordering> {
+        Some(self.cmp(o))
+    }
+}
+impl<T> Ord for EnumSet<T> {
+    fn cmp(&self, o: &Self) -> std::cmp::Ordering {
+        self.0.cmp(&o.0)
+    }
+}
 impl<T> Eq for EnumSet<T> {}
 impl<T> Hash for EnumSet<T> {
     fn hash<H: std::hash::Hasher>(&self, h: &mut H) {

@@ -43,6 +43,9 @@ impl When {
             When::Copies { .. } => {
                 matches!(e, Event::PutOnStack { kind: ObjKind::Copy(_), .. })
             }
+            When::TargetsChosen { .. } => {
+                matches!(e, Event::PutOnStack { .. } | Event::Announce { .. })
+            }
             When::Attacks { .. } | When::AttacksWith { .. } => matches!(e, Event::Attack { .. }),
             When::GainsLife { .. } => matches!(e, Event::GainLife { .. }),
             When::Draws { .. } => matches!(e, Event::Draw { .. }),
@@ -275,6 +278,15 @@ impl Game {
             if p.ability.do_once && self.has_done(source, index, p.controller) {
                 return false;
             }
+            let once = c
+                .position(index)
+                .is_some_and(|i| matches!(&c.abilities[i], Ability::Triggered(a) if a.once));
+            if once {
+                let spent = &mut self.objects.aside(source).spent;
+                let first = !spent.contains(&index);
+                spent.extend(first.then_some(index));
+                return first;
+            }
             let Some(limit) = limit else { return true };
             let ok = self.times_used(source, index) < limit;
             if ok {
@@ -304,6 +316,23 @@ impl Game {
                 let (by, own) = match &a.when {
                     When::Triggers(by) => (by, false),
                     When::TriggersOwn(by) => (by, true),
+                    When::FinalChapterTriggers { of } => {
+                        let is = |p: &&Pending| {
+                            let saga = p.ability.source.into();
+                            self.is_final_chapter(&p.ability)
+                                && self.has_qualities(saga, of, &scope)
+                        };
+                        let all = found.iter().map(|(_, p, _)| p).filter(is);
+                        for p in all.filter(|_| o.works_in(a.zone)) {
+                            let ability = StackAbility::triggered(source, a, Some(which(index)));
+                            let cause = Cause { objects: vec![p.id], ..Cause::default() };
+                            let new = Pending::new(controller, ability, cause);
+                            let new = Pending { second: true, ..new };
+                            let n = self.additional_times(&[], &new, events, before, false);
+                            second.extend(vec![new; n + 1]);
+                        }
+                        continue;
+                    }
                     _ => continue,
                 };
                 let hit = found.iter().filter(|(from, p, _)| {
@@ -582,6 +611,25 @@ impl Game {
                 all.dedup_by_key(|(i, _)| i.clone());
             }
         }
+        // However many kinds of counters are put on it, that is once. [CR 603.2c]
+        let any_kind =
+            |w: &&When| matches!(w, When::CountersPut { kind: None, nth: None, each: false, .. });
+        if !a.together && all.len() > 1 && when.iter().all(any_kind) {
+            let mut merged: Vec<(Vec<usize>, Cause)> = vec![];
+            for (i, c) in all {
+                let same =
+                    |m: &Cause| (&m.objects, m.player, m.other) == (&c.objects, c.player, c.other);
+                match merged.iter_mut().find(|(_, m)| same(m)) {
+                    Some((from, m)) => {
+                        from.extend(i);
+                        m.amount += c.amount;
+                        m.counters.extend(c.counters);
+                    }
+                    None => merged.push((i, c)),
+                }
+            }
+            all = merged;
+        }
         if a.together && all.len() > 1 {
             // "One or more creatures deal damage to a player": once for each of these players. "This
             // deals damage": once for each that deals it. "A creature is dealt damage": once for each
@@ -608,6 +656,7 @@ impl Game {
                         from.extend(i);
                         m.objects.extend(c.objects);
                         m.amount += c.amount;
+                        m.counters.extend(c.counters);
                         // [CR 603.2c]
                         if a.to_all {
                             m.players.extend(c.player.filter(|p| !m.players.contains(p)));
@@ -653,6 +702,16 @@ impl Game {
         }
     }
 
+    /// Who controls the spell or ability that moves this, also if another effect has changed where
+    /// it goes. Nobody does if it pays for something, or if the rules move it.
+    /// [CR 109.5, 118.1, 614.6, 704.1]
+    fn moved_by(&self, m: &Move) -> Option<PlayerId> {
+        use MoveCause::{Destroy, Discard, Effect, Followed, Mill, Sacrifice};
+        let one = !m.as_cost
+            && matches!(m.cause, Destroy | Discard | Effect | Followed | Mill | Sacrifice);
+        m.caused_by.or_else(|| self.present(self.resolving.filter(|_| one)?)?.controller)
+    }
+
     /// What in this event is what the ability triggers on. The rest of the batch is there for
     /// what triggers once for several events.
     pub(crate) fn causes(&self, when: &When, e: &Event, batch: &[Event], s: &Scope) -> Vec<Cause> {
@@ -660,9 +719,12 @@ impl Game {
         let object = |o: ObjId| Cause { objects: vec![o], ..Cause::default() };
         let is = |o: ObjId, what: &[_]| self.has_qualities(Entity::Object(o), what, s);
         match (when, e) {
-            (When::Moves { what, from, to, resolving, unplayed }, Event::Move(m))
+            (When::Moves { what, from, to, resolving, unplayed, by }, Event::Move(m))
                 if (!resolving || m.cause == MoveCause::Done)
-                    && (!unplayed || m.cause != MoveCause::PlayLand) =>
+                    && (!unplayed || m.cause != MoveCause::PlayLand)
+                    && by.as_ref().is_none_or(|r| {
+                        self.moved_by(m).is_some_and(|p| self.ref_players(r, s).contains(&p))
+                    }) =>
             {
                 let old = self.obj(m.obj);
                 let fits = |new: &ObjId| {
@@ -854,11 +916,26 @@ impl Game {
                     let one = Cause {
                         objects: on.object().into_iter().collect(),
                         player: on.player(),
+                        other: Some((*putter).into()),
                         amount: amount as i32,
+                        counters: vec![(put.clone(), amount)],
                         ..Cause::default()
                     };
                     out.extend(std::iter::repeat_n(one, self.so_often(times as usize)));
                 }
+            }
+            (When::Regenerates { what }, Event::Regenerated { obj }) if is(*obj, what) => {
+                out.push(object(*obj));
+            }
+            (When::Voted, Event::Voted { votes }) => {
+                out.push(Cause { votes: votes.clone(), ..Cause::default() });
+            }
+            (When::Resolves { what }, Event::Cease { obj, resolved: true }) if is(*obj, what) => {
+                let source = match &self.obj(*obj).kind {
+                    ObjKind::Ability(a) => Some(a.source.into()),
+                    _ => None,
+                };
+                out.push(Cause { other: source, ..object(*obj) });
             }
             (When::BecomesLevel { what, n }, Event::Level { obj, to }) if n == to => {
                 if is(*obj, what) {
@@ -951,6 +1028,19 @@ impl Game {
                 },
             ) if self.ref_players(who, s).contains(controller) && is(*copy, what) => {
                 out.push(Cause { player: Some(*controller), ..object(*copy) });
+            }
+            (
+                When::TargetsChosen { what },
+                Event::Announce { obj, targets, changed: false, .. },
+            ) if !targets.is_empty() && is(*obj, what) => out.push(object(*obj)),
+            // A copy has them from the start. [CR 707.10]
+            (
+                When::TargetsChosen { what },
+                Event::PutOnStack { announced, became: Some(copy), .. },
+            ) if announced.parts.iter().any(|p| p.targets.iter().any(|t| !t.is_empty()))
+                && is(*copy, what) =>
+            {
+                out.push(object(*copy));
             }
             // [CR 601.2c, 115.7]
             (When::Targeted { what, by }, Event::Announce { obj, targets, .. }) => {

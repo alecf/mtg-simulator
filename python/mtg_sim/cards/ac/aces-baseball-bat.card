@@ -1,0 +1,21 @@
+// Ace's Baseball Bat | 414a95d4
+// parts: 2
+// untested: only an attacking creature can be blocked, so the second condition changes nothing
+(name: "Ace's Baseball Bat", mana_cost: "{2}", supertypes: [Legendary], types: [Artifact], subtypes: ["Equipment"], abilities: [Static(what: [Among(Host(This))], does: [Boost(power: N(3))]), Static(what: [Among(Host(This))], only_if: Is(Host(This), [Attacking]), does: [Gain([Keyword(FirstStrike)])]), Must(what: BeBlocked(what: [Among(Host(This))], by: [Subtype("Dalek")]), only_if: Is(Host(This), [Attacking])), Named(word: Equip, what: [Type(Creature), Supertype(Legendary)], cost: [Mana("{1}")]), Named(word: Equip, cost: [Mana("{3}")])])
+
+- a Dalek has to
+me: Hill Giant; Ace's Baseball Bat (on Hill Giant); Memnite
+opp: Dalek Drone; Gray Ogre
+= Hill Giant 6/3
+= Hill Giant lacks first strike
+attack Hill Giant; Memnite
+= opp life 19
+= opp board Gray Ogre
+= me board Hill Giant; Ace's Baseball Bat; Memnite
+= Hill Giant damage 0
+
+- others don't
+me: Hill Giant; Ace's Baseball Bat (on Hill Giant)
+opp: Gray Ogre
+attack Hill Giant
+= opp life 14

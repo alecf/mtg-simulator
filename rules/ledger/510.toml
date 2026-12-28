@@ -109,12 +109,14 @@ tests = [
 hash = "46f8d453d36b"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::holds",
   "crates/engine/src/combat.rs::step_combat_damage",
 ]
 tests = [
   "crates/cards/tests/rules/combat.rs::blocked_creatures_fight",
   "crates/cards/tests/rules/combat.rs::unblocked_attackers_damage_the_player",
   "crates/cards/tests/rules/details.rs::combat_damage_triggers_both_kinds",
+  "crates/cards/tests/rules/last_words.rs::whom_it_has_hurt",
 ]
 
 ["510.3"]

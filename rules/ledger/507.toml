@@ -6,6 +6,7 @@ status = "implemented"
 code = [
   "crates/engine/src/decision.rs",
   "crates/engine/src/event.rs",
+  "crates/engine/src/event.rs::apply",
   "crates/engine/src/frame.rs",
   "crates/engine/src/frame.rs::step_step",
   "crates/engine/src/observe.rs",

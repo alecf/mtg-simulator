@@ -1,0 +1,47 @@
+// Emissary of Grudges | da633de9
+(name: "Emissary of Grudges", mana_cost: "{5}{R}", types: [Creature], subtypes: ["Efreet"], power: 6, toughness: 5, abilities: [Keyword(Flying), Keyword(Haste), Replace(would: Enter(), does: [First([Choose(from: [Opponent], slot: "foe"), Link("foe"), Note(what: You, slot: "by"), Link("by")])]), Activated(cost: [], once: true, only_if: Exists([Player, Among(You), Among(Linked("by"))]), body: (targets: [(what: [In(Stack)])], effects: [If(cond: AllOf([Is(Target(0), [ControlledBy(Linked("foe"))]), Is(Target(0), [Targets([OneOf([Among(You), ControlledBy(You)])])])]), then: [ChangeTargets(what: Target(0), how: New)])]))])
+
+- another target
+me hand: Emissary of Grudges
+opp hand: Lightning Bolt; Shock
+cast Emissary of Grudges
+opp cast Lightning Bolt -> me ...
+activate Emissary of Grudges -> opp
+= opp life 17
+= me life 20
+opp cast Shock -> me ...
+= me cant activate Emissary of Grudges
+
+- one of my permanents
+me: Memnite
+me hand: Emissary of Grudges
+opp hand: Lightning Bolt
+cast Emissary of Grudges
+opp cast Lightning Bolt -> Memnite ...
+activate Emissary of Grudges -> opp
+= opp life 17
+= me board Memnite; Emissary of Grudges
+
+- not one that targets something else
+me hand: Emissary of Grudges
+opp hand: Lightning Bolt
+cast Emissary of Grudges
+opp cast Lightning Bolt -> opp ...
+activate Emissary of Grudges
+= opp life 17
+
+- only for who chose
+me hand: Emissary of Grudges; Lightning Bolt
+opp hand: Confiscate
+cast Emissary of Grudges
+to opp main
+opp cast Confiscate -> Emissary of Grudges
+cast Lightning Bolt -> opp ...
+= opp cant activate Emissary of Grudges
+
+- not my own spell
+me hand: Emissary of Grudges; Lightning Bolt
+cast Emissary of Grudges
+cast Lightning Bolt -> me ...
+activate Emissary of Grudges
+= me life 17
