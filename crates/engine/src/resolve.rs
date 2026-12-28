@@ -135,13 +135,14 @@ enum Doing {
         or_else: Effects,
         before: Option<Arc<Game>>,
     },
-    /// Add the excess damage that was just dealt to this number. [CR 120.10]
-    CountExcess(Slot),
     Total(Slot),
-    /// Remember what was just dealt damage.
-    Dealt(Slot),
-    /// The damage in the batch just committed, and what it was dealt to.
-    CountDamage(Slot, Option<Slot>),
+    /// The damage that was just dealt, if anything asks: all of it, what it was dealt to, and
+    /// how much was excess damage, which is added to what is there. [CR 120.10]
+    CountDamage {
+        total: Option<Slot>,
+        whom: Option<Slot>,
+        excess: Option<Slot>,
+    },
     /// Something was just exiled until this leaves the battlefield. [CR 610.3]
     PhasedUntil(ObjId, bool),
     ExiledUntil(ObjId, Vec<PlayerId>),
@@ -530,15 +531,6 @@ impl Game {
                     _ => vec![],
                 }));
             }
-            Doing::CountExcess(slot) => {
-                let all = self.committed.iter().map(|e| match e {
-                    Event::Excess { amount, .. } => *amount as i32,
-                    _ => 0,
-                });
-                // Besides what was dealt to others instead.
-                let so_far = f.scope.numbers.entry(slot).or_default();
-                *so_far = so_far.saturating_add(all.capped_sum());
-            }
             Doing::Total(slot) => {
                 let all = self.committed.iter().map(|e| match e {
                     Event::LoseLife { amount, .. } => *amount as i32,
@@ -547,21 +539,23 @@ impl Game {
                 });
                 f.scope.numbers.insert(slot, all.capped_sum());
             }
-            Doing::CountDamage(total, whom) => {
+            Doing::CountDamage { total, whom, excess } => {
                 let dealt = self.committed.iter().filter_map(|e| match e {
                     Event::Damage { target, amount, .. } => Some((*target, *amount as i32)),
                     _ => None,
                 });
-                let (whom_all, all): (Vec<_>, Vec<_>) = dealt.unzip();
-                f.scope.numbers.insert(total, all.into_iter().capped_sum());
-                f.scope.slots.extend(whom.map(|slot| (slot, whom_all)));
-            }
-            Doing::Dealt(slot) => {
-                let all = self.committed.iter().filter_map(|e| match e {
-                    Event::Damage { target, .. } => Some(*target),
-                    _ => None,
-                });
-                f.scope.slots.insert(slot, all.collect::<Vec<_>>());
+                let (to, all): (Vec<_>, Vec<_>) = dealt.unzip();
+                f.scope.numbers.extend(total.map(|slot| (slot, all.into_iter().capped_sum())));
+                f.scope.slots.extend(whom.map(|slot| (slot, to)));
+                if let Some(slot) = excess {
+                    let over = self.committed.iter().map(|e| match e {
+                        Event::Excess { amount, .. } => *amount as i32,
+                        _ => 0,
+                    });
+                    // Besides what was dealt to others instead.
+                    let so_far = f.scope.numbers.entry(slot).or_default();
+                    *so_far = so_far.saturating_add(over.capped_sum());
+                }
             }
             Doing::PhasedUntil(host, tapped) => {
                 let phased = self.committed.iter().filter_map(|e| match e {
@@ -1174,17 +1168,15 @@ impl Game {
                         deal(source, target, amount);
                     }
                 }
-                if let Some(slot) = whom {
-                    f.doing = Doing::Dealt(slot.clone());
-                }
                 // How much that is, is known only once it has been dealt.
-                if let Some(slot) = total {
-                    f.scope.numbers.insert(slot.clone(), 0);
-                    f.doing = Doing::CountDamage(slot.clone(), whom.clone());
-                }
-                if let Some(slot) = excess {
-                    f.scope.numbers.insert(slot.clone(), over);
-                    f.doing = Doing::CountExcess(slot.clone());
+                f.scope.numbers.extend(total.clone().map(|slot| (slot, 0)));
+                f.scope.numbers.extend(excess.clone().map(|slot| (slot, over)));
+                if total.is_some() || whom.is_some() || excess.is_some() {
+                    f.doing = Doing::CountDamage {
+                        total: total.clone(),
+                        whom: whom.clone(),
+                        excess: excess.clone(),
+                    };
                 }
                 self.go_on(f, events);
             }

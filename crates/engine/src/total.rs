@@ -11,7 +11,7 @@ use crate::{
     types::{
         Color, ColorSet, Entity, EnumSet, Flag, ManaCost, ManaSymbol, ManaType, ObjId, PlayerId,
     },
-    words::Word,
+    words::{Word, about_targets},
 };
 use serde::{Deserialize, Serialize};
 use std::{collections::BTreeMap, sync::Arc};
@@ -147,11 +147,11 @@ impl Game {
         let of_ability = self.changes_said(s).into_iter().filter_map(|(from, i, c)| {
             // While its targets aren't chosen, whatever they could make it cost less.
             let hopeful = guess && !matches!(c.by, Adjust::More(_));
-            let holds = |c: &Condition| hopeful && c.about_targets() || self.holds(c, &from);
+            let holds = |c: &Condition| hopeful && about_targets(c) || self.holds(c, &from);
             if !c.only_if.as_ref().is_none_or(holds) {
                 return None;
             }
-            let n = if hopeful && c.times.about_targets() {
+            let n = if hopeful && about_targets(&c.times) {
                 MANY_TIMES
             } else {
                 self.count(&c.times, &from)

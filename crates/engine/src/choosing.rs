@@ -9,7 +9,10 @@ use crate::{
     state::Game,
     types::{Color, Entity, ObjId, PlayerId, Subtype, SubtypeKind},
 };
-use std::{collections::BTreeSet, sync::Arc};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    sync::Arc,
+};
 
 impl Game {
     // ---- Modes ----
@@ -193,10 +196,80 @@ impl Game {
         if now.len() >= min {
             return Some(now.to_vec());
         }
-        (0..from.len()).filter(|i| !now.contains(&from[*i])).find_map(|i| {
+        let mut tries = (0..from.len()).filter(|i| !now.contains(&from[*i])).map(|i| {
             let now = [now, &[from[i]]].concat();
             self.complete(&now, &from[i + 1..], min, rules, s)
-        })
+        });
+        // Usually the first will do. If not, perhaps nothing can, and there are too many
+        // combinations to go through all of them.
+        if let Some(found) = tries.next().flatten() {
+            return Some(found);
+        }
+        let mut left = from.to_vec();
+        left.retain(|e| !now.contains(e) && self.go_together(&[now, &[*e]].concat(), rules, s));
+        let enough = |r: &Together| now.len() + self.how_many_fit(now, &left, r, s) >= min;
+        rules.iter().all(enough).then(|| tries.flatten().next()).flatten()
+    }
+    /// No more than this many of `left` can be chosen as well as `now`.
+    fn how_many_fit(&self, now: &[Entity], left: &[Entity], rule: &Together, s: &Scope) -> usize {
+        // What must be different for all of them, or the same.
+        let what = |e: &Entity| -> Vec<String> {
+            let o = e.object();
+            let stat = |stat| self.stat_of(stat, *e).map(|n| n.to_string()).into_iter().collect();
+            let types = |kind: SubtypeKind| {
+                let all = o.into_iter().flat_map(|o| self.chars(o).subtypes.iter());
+                all.filter(|t| t.kind() == kind).map(|t| format!("{t:?}")).collect()
+            };
+            match rule {
+                Together::DifferentNames | Together::SameName => {
+                    let names = o.into_iter().flat_map(|o| self.chars(o).names());
+                    names.map(|n| n.to_string()).collect()
+                }
+                Together::DifferentPlayers | Together::SamePlayer => {
+                    let whose = |o| self.obj(o).controller.unwrap_or(self.obj(o).owner);
+                    o.map(|o| format!("{:?}", whose(o))).into_iter().collect()
+                }
+                Together::Different(of) | Together::Same(of) | Together::Total(of, ..) => stat(*of),
+                Together::ShareCreatureType => types(SubtypeKind::Creature),
+                Together::ShareLandType => types(SubtypeKind::Land),
+                Together::ShareCardType => {
+                    let types = o.into_iter().flat_map(|o| self.chars(o).types.iter());
+                    types.map(|t| format!("{t:?}")).collect()
+                }
+                Together::ShareColor => {
+                    let colors = o.into_iter().flat_map(|o| self.chars(o).colors.iter());
+                    colors.map(|c| format!("{c:?}")).collect()
+                }
+                Together::OneEach(kinds) => {
+                    let is = |k: &usize| self.has_qualities(*e, &kinds[*k], s);
+                    (0..kinds.len()).filter(is).map(|k| k.to_string()).collect()
+                }
+            }
+        };
+        let mut among: BTreeMap<String, usize> = BTreeMap::new();
+        left.iter().flat_map(what).for_each(|w| *among.entry(w).or_default() += 1);
+        match rule {
+            Together::DifferentNames | Together::DifferentPlayers | Together::Different(_) => {
+                among.len().min(left.len())
+            }
+            Together::OneEach(kinds) => among.len().min(kinds.len() - now.len()),
+            // The smallest first.
+            Together::Total(of, cmp, most) => {
+                let mut all: Vec<i32> =
+                    left.iter().map(|e| self.stat_of(*of, *e).unwrap_or(0)).collect();
+                all.sort_unstable();
+                let so_far = now.iter().filter_map(|e| self.stat_of(*of, *e)).capped_sum();
+                let most = self.value(most, s, None);
+                let mut sum = so_far;
+                let sums = all.iter().map(|n| {
+                    sum = sum.saturating_add(*n);
+                    cmp.holds(sum, most)
+                });
+                let fits: Vec<bool> = sums.collect();
+                fits.iter().rposition(|fits| *fits).map_or(0, |i| i + 1)
+            }
+            _ => among.into_values().max().unwrap_or(0),
+        }
     }
     /// Those of these that can be chosen next, after `now`, so that there can still be `min`.
     pub(crate) fn next_together(
