@@ -66,6 +66,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/gaps.rs::mana_that_stays",
+  "crates/cards/tests/rules/last_words_four.rs::unspent_mana_burns",
   "crates/cards/tests/rules/layers.rs::switching_power_and_toughness",
   "crates/cards/tests/rules/turns.rs::both_mana_pools_empty",
   "crates/cards/tests/rules/turns.rs::unspent_mana_empties_after_a_main_phase",
@@ -120,6 +121,7 @@ tests = [
   "crates/cards/tests/rules/autotap.rs::rounds",
   "crates/cards/tests/rules/entering_combat.rs::an_extra_turn_for_each_player",
   "crates/cards/tests/rules/entering_combat.rs::extra_turns",
+  "crates/cards/tests/rules/last_words_four.rs::a_rule_for_an_extra_turn",
   "crates/cards/tests/rules/most_played.rs::a_turn_after_a_controlled_one",
   "crates/cards/tests/rules/most_played.rs::a_turn_for_each_of_two_effects",
   "crates/cards/tests/rules/skipping.rs::an_extra_turn_is_skipped",

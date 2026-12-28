@@ -63,6 +63,7 @@ impl Looks {
             | Modify::CardTypes { .. }
             | Modify::LoseCardTypes(_)
             | Modify::Subtypes { .. }
+            | Modify::ChosenName(_)
             | Modify::ChosenType { .. }
             | Modify::CreatureTypesOf(_)
             | Modify::CommanderColor
@@ -73,6 +74,7 @@ impl Looks {
             | Modify::Colors { .. }
             | Modify::Gain(_)
             | Modify::LoseAbilities
+            | Modify::GainNonmana(_)
             | Modify::LoseButMana
             | Modify::LoseThis
             | Modify::LoseAbility(_)

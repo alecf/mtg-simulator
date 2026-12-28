@@ -376,7 +376,8 @@ impl Game {
         obj: ObjId,
         kind: ManaType,
     ) -> Vec<(&Triggered, Scope)> {
-        let e = [Event::TappedForMana { player: p, obj, kinds: vec![kind], otherwise: false }];
+        let kinds = vec![kind];
+        let e = [Event::TappedForMana { player: p, obj, kinds, otherwise: false, ability: true }];
         let silence = self.silence();
         let on_field = self.battlefield.iter().filter(|o| self.has_kind(**o, Has::Triggered));
         let on_field = on_field.flat_map(|&o| {
@@ -609,6 +610,7 @@ impl Game {
                     Some((from, m)) => {
                         from.extend(i);
                         m.objects.extend(c.objects);
+                        m.most = Some(m.most.unwrap_or(m.amount).max(c.amount));
                         m.amount += c.amount;
                         // [CR 603.2c]
                         if a.to_all {
@@ -985,6 +987,12 @@ impl Game {
             {
                 out.push(Cause { player: Some(*from), ..object(*obj) });
             }
+            (When::GainsControl { who, what }, Event::ControlChanged { obj, from }) => {
+                let now = self.obj(*obj).controller.filter(|p| p != from);
+                if now.is_some_and(|p| self.ref_players(who, s).contains(&p)) && is(*obj, what) {
+                    out.push(Cause { player: now, ..object(*obj) });
+                }
+            }
             // [CR 708.8]
             (When::TurnedFaceUp { what, by: whose }, Event::TurnFaceUp { obj, by, .. })
                 if is(*obj, what)
@@ -1011,7 +1019,7 @@ impl Game {
             // Once, however many instructions added mana. [CR 106.12a, 603.2c]
             (
                 When::TappedForMana { what, kind, chosen },
-                Event::TappedForMana { player, obj, kinds, otherwise: false },
+                Event::TappedForMana { player, obj, kinds, otherwise: false, .. },
             ) if is(*obj, what)
                 && kind.is_none_or(|k| kinds.contains(&k))
                 && chosen.as_ref().is_none_or(|slot| self.is_of_chosen(slot, kinds, s)) =>
@@ -1021,9 +1029,10 @@ impl Game {
             }
             // [CR 605.1b]
             (
-                When::AddsMana { who, what, kind, chosen },
-                Event::TappedForMana { player, obj, kinds, .. },
+                When::AddsMana { who, what, kind, chosen, ability: only },
+                Event::TappedForMana { player, obj, kinds, ability, .. },
             ) if is(*obj, what)
+                && (*ability || !only)
                 && self.ref_players(who, s).contains(player)
                 && kind.is_none_or(|k| kinds.contains(&k))
                 && chosen.as_ref().is_none_or(|slot| self.is_of_chosen(slot, kinds, s)) =>
@@ -1269,17 +1278,21 @@ impl Game {
                 }
             }
             // [CR 706.2]
-            (When::Rolls { who, result: asked }, Event::Die { player, result, .. }) => {
-                let fits = asked.is_none_or(|a| a == *result);
+            (
+                When::Rolls { who, result: asked, highest },
+                Event::Die { player, result, natural, sides },
+            ) => {
+                let fits = asked.is_none_or(|a| a == *result) && (!highest || natural == sides);
                 if fits && self.ref_players(who, s).contains(player) {
                     let amount = *result;
                     out.push(Cause { player: Some(*player), amount, ..Cause::default() });
                 }
             }
             // It has no numerical result. [CR 706.7, 901.9d]
-            (When::Rolls { who, result: None }, Event::PlanarDie { player, .. })
-                if self.ref_players(who, s).contains(player) =>
-            {
+            (
+                When::Rolls { who, result: None, highest: false },
+                Event::PlanarDie { player, .. },
+            ) if self.ref_players(who, s).contains(player) => {
                 out.push(Cause { player: Some(*player), ..Cause::default() });
             }
             (When::RollsPlanarDie { who, face: asked }, Event::PlanarDie { player, face, .. })
@@ -1425,7 +1438,8 @@ impl Game {
         let away = self.turns_away().map(|(_, a)| &a.turn);
         let turns = std::iter::once(&self.turn).chain(away);
         let postponed = turns.flat_map(|t| &t.postponed).map(|(_, a)| &a.scope);
-        for s in self.lasting.iter().map(|e| &e.scope).chain(postponed) {
+        let lasting = self.lasting.iter().chain(self.turn.extra.iter().flat_map(|t| &t.rules));
+        for s in lasting.map(|e| &e.scope).chain(postponed) {
             out.push(s.source);
             let all = s.targets.iter().chain(s.slots.values()).flatten();
             out.extend(all.filter_map(|e| e.object()).chain(s.cause.objects.iter().copied()));

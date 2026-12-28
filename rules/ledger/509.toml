@@ -9,6 +9,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/combat.rs::illegal_declarations_are_refused",
+  "crates/cards/tests/rules/last_words_five.rs::the_attacker_arranges_blocks",
   "crates/cards/tests/rules/wanted_ways.rs::choosing_for_another",
 ]
 
@@ -18,6 +19,7 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::def",
   "crates/engine/src/combat.rs::blocks",
+  "crates/engine/src/combat.rs::is_up_to_block",
   "crates/engine/src/combat.rs::possible_blocks",
 ]
 tests = [
@@ -26,6 +28,7 @@ tests = [
   "crates/cards/tests/rules/combat.rs::illegal_declarations_are_refused",
   "crates/cards/tests/rules/combat_corners.rs::a_blocker_that_taps_to_pay",
   "crates/cards/tests/rules/declaring.rs::blocking_several",
+  "crates/cards/tests/rules/last_words_five.rs::tapped_creatures_that_block",
 ]
 
 ["509.1b"]
@@ -156,6 +159,7 @@ tests = [
   "crates/cards/tests/rules/declaring.rs::too_late_to_stop_them",
   "crates/cards/tests/rules/entering_combat.rs::curtain_of_light",
   "crates/cards/tests/rules/entering_combat.rs::removed_from_combat",
+  "crates/cards/tests/rules/last_words_five.rs::what_it_blocked_becomes_unblocked",
   "crates/cards/tests/rules/reviewed_keywords.rs::rampage_without_blockers",
 ]
 
