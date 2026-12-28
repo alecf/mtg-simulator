@@ -29,6 +29,7 @@ Set up, before anything else (zones: board hand graveyard exile library):
   me life: 5      me lands: 2 Island   instead of 4 of each basic, untapped      start: opp upkeep   instead of my main phase
 Do. All of it resolves, unless the line ends with ` ...`; then `resolve` does:
   cast X    cast X -> A; opp; 3; yes    activate X    activate X #2 -> A (its second one)    cast Ice   (of Fire // Ice; so with a back or an Adventure)    play X    opp cast Shock -> Hill Giant
+  pay    opp pay   (what a player can pay at any time to end an effect or to ignore one)
   attack X; Y    attack X | Wall blocks X   (or Wall cant block X)    attack X at Jace    to end   (also: my/opp upkeep draw main combat blocks main2 end)
 After `->` come the answers to all questions, in order: a name, me, opp, yes, no, a number (X), mode 2, kicked, alt
 (another cost), red, or words of the option. Not given: yes to "may", the least of anything else, no kicker.
@@ -438,6 +439,14 @@ class Table:
             self.submit({"Choose": found[nth]})
             (self.announce if hold else self.settle)(picks)
         elif verb == "resolve":
+            self.settle(picks)
+        elif what == "pay":
+            self.turn_to(player)
+            options = self.decision()["kind"]["Choose"]["options"]
+            ways = [i for i, o in enumerate(options) if variant(o)[0] in ("EndEffect", "Ignore")]
+            if not ways:
+                raise Wrong("there is nothing to pay for")
+            self.submit({"Choose": ways[0]})
             self.settle(picks)
         elif verb == "to":
             self.go(rest, picks)
