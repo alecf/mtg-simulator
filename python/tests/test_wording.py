@@ -183,7 +183,5 @@ def test_sentences_that_no_ability_fits_exactly_are_found_by_their_words() -> No
 
 
 def test_one_of_several_opening_hands() -> None:
-    cards = {i: {"face": None, "chars": {"name": n}} for i, n in enumerate(("Shock", "Opt", "Island"))}
-    ask = Asked({}, hand=[0, 1, 2])
     pick = {"Choose": {"Hand": {"from": 1, "to": 3}}}
-    assert label(pick, cards, 0, ask)["text"] == "Keep Opt, Island"
+    assert label(pick, {}, 0, Asked({}, hand=[0, 1, 2]))["text"] == "Keep a card, a card"

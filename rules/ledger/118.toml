@@ -177,6 +177,7 @@ tests = [
 hash = "d5406e0ecd93"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::of_any_type",
   "crates/engine/src/announce.rs::step_pay",
   "crates/engine/src/card.rs::this_one",
   "crates/engine/src/card.rs::within",
@@ -519,6 +520,7 @@ tests = [
   "crates/cards/tests/rules/examples.rs::dermoplasm_and_gather_specimens",
   "crates/cards/tests/rules/permissions.rs::a_hybrid_symbol_during_resolution",
   "crates/cards/tests/rules/spells.rs::counter_unless_they_pay",
+  "crates/cards/tests/rules/the_rest.rs::life_for_mana_this_turn",
   "crates/cards/tests/rules/triggers.rs::a_reflexive_trigger",
   "crates/cards/tests/rules/x.rs::paying_another_objects_mana_cost",
   "crates/cards/tests/rules/x.rs::x_chosen_on_resolution",

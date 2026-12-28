@@ -4,6 +4,7 @@
 hash = "ee16e62fcbea"
 status = "implemented"
 code = [
+  "crates/engine/src/limits.rs::allowed",
   "crates/engine/src/state.rs",
 ]
 tests = [
@@ -130,6 +131,7 @@ tests = [
   "crates/cards/tests/rules/reviewed_keywords.rs::persist_and_undying",
   "crates/cards/tests/rules/spells.rs::a_returned_creature_is_not_the_target",
   "crates/cards/tests/rules/spells.rs::the_only_target_is_gone",
+  "crates/cards/tests/rules/the_rest.rs::a_secret_that_is_new_each_time",
   "crates/cards/tests/rules/triggers.rs::a_delayed_trigger_finds_only_its_object",
   "crates/cards/tests/rules/wanted.rs::a_mode_never_chosen",
   "crates/cards/tests/rules/wanted_costs.rs::a_card_that_costs_more_no_longer",
