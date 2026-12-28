@@ -3013,8 +3013,6 @@ impl Game {
         }
     }
 
-    /// Only the player who does it knows which card is where, so they become new objects
-    /// to everybody else, as when shuffling.
     /// What becomes of this mana as a step ends, if it isn't lost. [CR 106.4, 500.5]
     pub(crate) fn mana_after(&self, p: PlayerId, mut m: Mana, step: Step) -> Option<Mana> {
         if !m.wears_off(step) {
@@ -3056,6 +3054,8 @@ impl Game {
         }
         out
     }
+    /// Only the player who does it knows which card is where, so they become new objects
+    /// to everybody else, as when shuffling.
     fn arrange(&mut self, player: PlayerId, by: PlayerId, cards: &[ObjId]) {
         // Everybody can follow which card is which. [CR 404.2]
         if cards.first().is_some_and(|c| self.obj(*c).zone == Zone::Graveyard) {
