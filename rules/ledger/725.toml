@@ -13,7 +13,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/ending_turns.rs::end_the_turn",
   "crates/cards/tests/rules/ending_turns.rs::glorious_end",
-  "crates/cards/tests/rules/last_words.rs::never_the_monarch",
+  "crates/cards/tests/rules/last_words_one.rs::never_the_monarch",
 ]
 
 ["725.1a"]

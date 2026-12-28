@@ -1,0 +1,29 @@
+// Goliath Hatchery | 62daccb2
+(name: "Goliath Hatchery", mana_cost: "{4}{G}{G}", types: [Enchantment], abilities: [Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [Create(count: N(2), token: New(colors: [Green], types: [Creature], subtypes: ["Phyrexian", "Beast"], power: N(3), toughness: N(3), abilities: [Named(word: Toxic, n: N(1))]))])), Triggered(when: Step(step: Upkeep, whose: You), only_if: Exists([Opponent, CounterCount("poison", Ge, N(3))]), body: (effects: [Choose(from: [Type(Creature), ControlledBy(You)], slot: "it"), Draw(who: You, count: TotalToxic(Slot("it")))]))])
+
+- two Beasts
+me hand: Goliath Hatchery
+cast Goliath Hatchery
+= me count Beast 2
+= Phyrexian Beast 3/3
+= Phyrexian Beast has toxic
+
+- three poison counters
+me: Goliath Hatchery; Tyrranax Rex; Memnite
+me hand: 3 Prologue to Phyresis
+start: opp end
+cast Prologue to Phyresis
+cast Prologue to Phyresis
+cast Prologue to Phyresis
+to my main -> Tyrranax Rex
+= opp poison 3
+= me hand 8 Wastes
+
+- two of them
+me: Goliath Hatchery; Tyrranax Rex
+me hand: 2 Prologue to Phyresis
+start: opp end
+cast Prologue to Phyresis
+cast Prologue to Phyresis
+to my main
+= me hand 3 Wastes

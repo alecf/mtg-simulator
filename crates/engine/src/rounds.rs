@@ -1,4 +1,5 @@
-//! Counting turns as players do: "turn 3" is the third one of each of them. No rule uses this.
+//! Counting turns as players do: "turn 3" is the third one of each of them. No rule uses that,
+//! only whether this is an extra turn.
 
 use crate::{state::Game, types::PlayerId};
 use serde::{Deserialize, Serialize};
@@ -14,9 +15,11 @@ pub struct Rounds {
     /// Who has had a turn in this round. One that was skipped counts. [CR 614.10]
     taken: Vec<PlayerId>,
 }
-/// How the game goes on doesn't depend on it.
+/// How the game goes on doesn't depend on the rest.
 impl Hash for Rounds {
-    fn hash<H: Hasher>(&self, _: &mut H) {}
+    fn hash<H: Hasher>(&self, h: &mut H) {
+        self.extra.hash(h);
+    }
 }
 
 impl Rounds {

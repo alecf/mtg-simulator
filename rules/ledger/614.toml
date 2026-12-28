@@ -17,11 +17,13 @@ hash = "f61164c5098b"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::def",
+  "crates/engine/src/limits.rs::keeps_loyalty",
   "crates/engine/src/replace.rs::apply_to",
 ]
 tests = [
   "crates/cards/tests/rules/actions.rs::kenessos",
   "crates/cards/tests/rules/entering.rs::containment_priest",
+  "crates/cards/tests/rules/last_words.rs::the_last_loyalty_counter",
   "crates/cards/tests/rules/last_words_more.rs::life_from_ones_own_spells",
   "crates/cards/tests/rules/library_costs.rs::discarded_onto_the_battlefield",
   "crates/cards/tests/rules/library_words.rs::instead_of_countering",
@@ -87,10 +89,12 @@ hash = "8c4367a1332a"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::def",
+  "crates/engine/src/replace.rs::turn_up_as",
 ]
 tests = [
   "crates/cards/tests/rules/entering.rs::aquamorph_entity",
   "crates/cards/tests/rules/entering.rs::hooded_hydra",
+  "crates/cards/tests/rules/last_words.rs::a_copy_as_it_is_turned_up",
 ]
 
 ["614.2"]
@@ -162,8 +166,10 @@ code = [
   "crates/engine/src/replace.rs::apply_to",
   "crates/engine/src/replace.rs::settle_items",
   "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/trigger.rs::moved_by",
 ]
 tests = [
+  "crates/cards/tests/rules/by_whom.rs::exiled_instead_by_your_spell",
   "crates/cards/tests/rules/fine_points.rs::nothing_else_is_replaced_either",
   "crates/cards/tests/rules/fine_points.rs::seeing_what_is_put_into_a_library_instead",
   "crates/cards/tests/rules/fine_points.rs::the_first_draw_of_the_draw_step",
@@ -227,6 +233,7 @@ hash = "ea7645c24300"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::def",
+  "crates/engine/src/card.rs::zero",
   "crates/engine/src/replace.rs::apply_to",
   "crates/engine/src/replace.rs::can_be_dealt_damage",
 ]
@@ -342,7 +349,7 @@ code = [
   "crates/engine/src/card.rs::def",
   "crates/engine/src/eval.rs::is_past",
   "crates/engine/src/event.rs::expect",
-  "crates/engine/src/event.rs::simple_move",
+  "crates/engine/src/event.rs::paid_with",
   "crates/engine/src/replace.rs::enters_specially",
   "crates/engine/src/replace.rs::own_shields",
   "crates/engine/src/replace.rs::prepare",

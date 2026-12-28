@@ -7,21 +7,12 @@ use std::{collections::BTreeMap, sync::Arc};
 use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::{
-    card::{During, Filter, Party, When},
+    card::{During, Filter, Party, Total, When},
     eval::Scope,
     event::Event,
     state::{Attacker, Cause, Game, Object, Step},
-    types::{Entity, ObjId, PlayerId},
+    types::{CardType, Entity, ObjId, PlayerId},
 };
-
-/// How things were at some time: what was on the battlefield, how much life players had, and how
-/// many cards in hand.
-#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
-pub struct Began {
-    there: Vec<Arc<Object>>,
-    life: Vec<i32>,
-    hands: Vec<usize>,
-}
 
 /// Events that happened at the same time.
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
@@ -31,6 +22,24 @@ pub struct Past {
     pub(crate) objects: Vec<Arc<Object>>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(crate) attackers: Vec<Attacker>,
+}
+
+/// What a player had as the turn began.
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub struct Dawn {
+    life: i32,
+    hand: u32,
+    untapped_lands: u32,
+}
+
+impl Dawn {
+    pub(crate) fn total(&self, what: Total) -> i32 {
+        match what {
+            Total::Life => self.life,
+            Total::Hand => self.hand as i32,
+            Total::UntappedLands => self.untapped_lands as i32,
+        }
+    }
 }
 
 impl Event {
@@ -56,6 +65,7 @@ impl Event {
                 | Event::Arrange { .. }
                 | Event::ReverseTurnOrder
                 | Event::Cease { .. }
+                | Event::Voted { .. }
                 | Event::Used { .. }
                 | Event::CreateDelayed(_)
                 | Event::CreateReturn(_)
@@ -158,6 +168,9 @@ impl When {
             | When::PlaysThisWay { .. }
             | When::Triggers(_)
             | When::TriggersOwn(_)
+            | When::FinalChapterTriggers { .. }
+            | When::Resolves { .. }
+            | When::Voted
             | When::Room { .. }
             | When::UnlocksThis { .. } => false,
             _ => true,
@@ -175,6 +188,24 @@ pub(crate) fn read<'a, D: Deserializer<'a>>(from: D) -> Result<Box<When>, D::Err
 }
 
 impl Game {
+    /// Remember what effects ask about the beginning of a turn, whether or not anything is there
+    /// yet that asks. [CR 608.2i]
+    pub(crate) fn remember_dawn(&mut self) {
+        let untapped = |o: &ObjId| !self.obj(*o).tapped;
+        let then: Vec<_> = self.battlefield.iter().copied().filter(untapped).collect();
+        let mut dawn: Vec<_> = self
+            .players
+            .iter()
+            .map(|p| Dawn { life: p.life, hand: self.hand_size(p) as u32, untapped_lands: 0 })
+            .collect();
+        for o in then.iter().filter(|o| self.chars(**o).is(CardType::Land)) {
+            if let Some(p) = self.obj(*o).controller {
+                dawn[p.index()].untapped_lands += 1;
+            }
+        }
+        self.turn.dawn = dawn;
+        self.turn.untapped_then = then;
+    }
     /// Remember these events before anything else sees what they have led to, so that what asks
     /// about them as it applies is right. The objects are still as they are. [CR 611.3a]
     pub(crate) fn begin_past(&mut self, events: &[Event]) {
@@ -209,29 +240,6 @@ impl Game {
         g
     }
 
-    pub(crate) fn as_it_is(&self) -> Arc<Began> {
-        Arc::new(Began {
-            there: self.battlefield.iter().filter_map(|o| self.objects.shared(*o)).collect(),
-            life: self.players.iter().map(|p| p.life).collect(),
-            hands: self.players.iter().map(|p| self.hand_size(p)).collect(),
-        })
-    }
-    /// The game as this turn began, as far as cards ask about it. [CR 608.2i]
-    pub(crate) fn as_turn_began(&self) -> Option<Game> {
-        let began = self.turn.began.as_ref()?;
-        let mut g = self.clone();
-        g.battlefield = began.there.iter().map(|o| o.id).collect();
-        began.there.iter().for_each(|o| g.objects.restore(o.clone()));
-        for ((p, life), hand) in g.players.iter_mut().zip(&began.life).zip(&began.hands) {
-            p.life = *life;
-            // Which cards those were isn't known any more.
-            p.hand.resize(*hand, Object::RULES);
-            if let Some(left) = &mut p.left {
-                left.hand = *hand;
-            }
-        }
-        Some(g)
-    }
     /// How often this player has ventured into the dungeon this turn. [CR 701.49a, 701.49b, 701.49c]
     pub(crate) fn times_ventured(&self, p: PlayerId) -> usize {
         let by = |e: &&Event| {

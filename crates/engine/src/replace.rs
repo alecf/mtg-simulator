@@ -725,7 +725,7 @@ impl Game {
                 let fits = is(x.id, what) && on(*host, to) && self.can_attach(x.id, *host, you);
                 fits.then(|| object(x.id))
             }
-            (Would::Enter { what, from, cast }, e) if self.enters(e) => {
+            (Would::Enter { what, from, cast, played }, e) if self.enters(e) => {
                 let (x, zone) = match e {
                     Event::Move(m) => (m.entry.as_ref()?, Some(self.obj(m.obj).zone)),
                     Event::CreateToken { entry, .. } => (entry.as_ref()?, None),
@@ -735,7 +735,17 @@ impl Game {
                 let was_cast =
                     zone == Some(Zone::Stack) && matches!(self.obj(x.id).kind, ObjKind::Card(_));
                 let fits = (from.is_empty() || zone.is_some_and(|z| from.contains(&z)))
-                    && cast.is_none_or(|c| c == was_cast);
+                    && cast.is_none_or(|c| c == was_cast)
+                    && played.as_ref().is_none_or(|by| {
+                        let who = match e {
+                            Event::Move(m) if m.cause == MoveCause::PlayLand => m.controller,
+                            _ if was_cast => {
+                                self.obj(x.id).announced.as_ref().and_then(|a| a.cast_by)
+                            }
+                            _ => None,
+                        };
+                        who.is_some_and(|p| self.ref_players(by, s).contains(&p))
+                    });
                 // "If a creature enters this way": the effect knows it as the card that it is until
                 // then. [CR 614.12]
                 let known = |f: &Filter| {
@@ -864,10 +874,11 @@ impl Game {
         *by != DestroyedBy::ForGood && !self.cants().into_iter().any(forbids)
     }
     /// [CR 615.12]
-    fn unpreventable(&self, source: ObjId, combat: bool) -> bool {
+    fn unpreventable(&self, source: ObjId, target: Entity, combat: bool) -> bool {
         self.cants().into_iter().any(|(s, c)| {
-            matches!(c, Cant::PreventDamage { by, combat: when }
-                if when.is_none_or(|w| w == combat)
+            matches!(c, Cant::PreventDamage { by, combat: when, to }
+                if (to.is_empty() || self.has_qualities(target, to, &s))
+                    && when.is_none_or(|w| w == combat)
                     && (by.is_empty() || self.has_qualities(source.into(), by, &s)))
         })
     }
@@ -1185,7 +1196,7 @@ impl Game {
                     };
                     let most = most.as_ref().map_or(*amount, |v| self.count(v, &scope) as u32);
                     let mut n = most.min(*amount).min(left);
-                    if self.unpreventable(*source, *combat) {
+                    if self.unpreventable(*source, *target, *combat) {
                         n = 0;
                     }
                     *amount -= n;
@@ -1202,6 +1213,16 @@ impl Game {
                 Instead::Redirect(to) => {
                     let to = self.refs(to, &scope).first().copied();
                     let to = to.filter(|e| self.can_be_dealt_damage(*e));
+                    // [CR 101.2]
+                    let stays = |at: Entity| {
+                        self.cants().into_iter().any(|(s, c)| {
+                            matches!(c, Cant::RedirectDamage(what)
+                                if self.has_qualities(at, what, &s))
+                        })
+                    };
+                    if matches!(&item.event, Event::Damage { target, .. } if stays(*target)) {
+                        continue;
+                    }
                     let (Some(to), Event::Damage { source, target, combat, .. }) =
                         (to, &mut item.event)
                     else {
@@ -1479,7 +1500,14 @@ impl Game {
                 Instead::CopyOf { of, except, then, until } => {
                     used = 1;
                     let of = self.refs(of, &scope).into_iter().find_map(Entity::object);
-                    if let Some(of) = of {
+                    let turned = match &item.event {
+                        Event::TurnFaceUp { obj, .. } => Some(*obj),
+                        _ => None,
+                    };
+                    if let (Some(of), Some(id)) = (of, turned) {
+                        let begin = self.turn_up_as(id, of, except, until, &scope);
+                        more.extend(begin.into_iter().map(open));
+                    } else if let Some(of) = of {
                         let lasts = self.how_long(until, &scope);
                         self.enter_as(&mut item.event, of, (except, then), lasts, &scope);
                     }
@@ -1546,6 +1574,33 @@ impl Game {
         f.items.splice(i..i, more);
         used
     }
+    /// Something becomes a copy as it is turned face up, so that what triggers then is what it has
+    /// copied. "Until it is turned face down" isn't over already because it is face down now.
+    /// [CR 614.1e, 708.8, 707.2]
+    fn turn_up_as(
+        &mut self,
+        id: ObjId,
+        of: ObjId,
+        except: &[Except],
+        until: &Until,
+        s: &Scope,
+    ) -> Vec<Event> {
+        let of_source = self.chars(s.source);
+        let this = s.this.and_then(|a| of_source.position(a)).map(|i| &of_source.abilities[i]);
+        let copy = Arc::new(self.copy_of(of, except, s, (Some(id), this)));
+        let (lasts, until) = match until {
+            Until::While(c) => (Some(Lasts::While(Box::new(c.clone()))), &Until::Forever),
+            other => (None, other),
+        };
+        let mut out = self.begin_lasting(vec![id], &[], until, s);
+        for e in &mut out {
+            if let Event::Lasting(e) = e {
+                e.becomes = Some(copy.clone());
+                e.lasts = lasts.clone().unwrap_or_else(|| e.lasts.clone());
+            }
+        }
+        out
+    }
     /// Something enters as a copy. Its abilities are new ones, even if it copies something
     /// with the same, and what an earlier copy effect did besides copying is gone.
     /// [CR 607.2h, 707.5, 707.6, 707.9e, 707.9f, 707.9g]
@@ -1607,7 +1662,7 @@ impl Game {
         let Some(at) = self.frames.iter().rposition(above) else { return };
         let Frame::Events(mut f) = self.frames.remove(at) else { unreachable!("just seen") };
         let i = f.during.expect("just seen");
-        let would = Would::Enter { what: itself(), from: vec![], cast: None };
+        let would = Would::Enter { what: itself(), from: vec![], cast: None, played: None };
         let by = Shield {
             id: f.items[i].applied.last().expect("the effect that this is a part of").clone(),
             scope: s.clone(),

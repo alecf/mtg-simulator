@@ -1,0 +1,28 @@
+// Hiveheart Shaman | a8054447
+(name: "Hiveheart Shaman", mana_cost: "{3}{G}", types: [Creature], subtypes: ["Human", "Shaman"], power: 3, toughness: 5, abilities: [Triggered(when: Attacks(what: [This]), body: (effects: [May(then: [Search(what: [Supertype(Basic), Type(Land), Not(SharesLandType(All([Type(Land), ControlledBy(You)])))], slot: "it"), Move(what: Slot("it"), to: Battlefield), Shuffle()])])), Activated(cost: [Mana("{5}{G}")], sorcery_speed: true, body: (effects: [Create(token: New(colors: [Green], types: [Creature], subtypes: ["Insect"], power: N(1), toughness: N(1)), slot: "made"), PutCounters(kind: "+1/+1", count: BasicLandTypes(All([Type(Land), ControlledBy(You)])), on: Slot("made"))]))])
+
+- a new land type
+me: Hiveheart Shaman
+me lands: 2 Forest; 1 Island
+me library: Forest; Island; Swamp; Command Tower
+attack Hiveheart Shaman -> yes; Swamp
+= me untapped 4
+
+- it is shuffled
+me: Hiveheart Shaman; Psychogenic Probe
+me lands: 1 Forest
+me library: Swamp
+attack Hiveheart Shaman -> yes; Swamp
+= me life 18
+
+- none there
+me: Hiveheart Shaman
+me lands: 2 Forest; 1 Swamp
+me library: Forest; Swamp
+attack Hiveheart Shaman -> yes; none
+= me untapped 3
+
+- an Insect
+me: Hiveheart Shaman
+activate Hiveheart Shaman
+= Insect 6/6

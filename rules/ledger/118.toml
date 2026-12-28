@@ -5,8 +5,11 @@ hash = "2866097d901f"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/event.rs::paid_with",
+  "crates/engine/src/trigger.rs::moved_by",
 ]
 tests = [
+  "crates/cards/tests/rules/by_whom.rs::a_cost_is_no_ability_that_exiles",
   "crates/cards/tests/rules/counters.rs::a_counter_as_a_cost",
   "crates/cards/tests/rules/paid_with.rs::a_die_rolled_as_a_cost",
   "crates/cards/tests/rules/wanted_costs.rs::life_for_black_mana_in_other_costs",
@@ -37,6 +40,8 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::exiling_cards_from_the_graveyard",
+  "crates/cards/tests/rules/as_it_began.rs::a_cost_repeated_to_activate",
+  "crates/cards/tests/rules/as_it_began.rs::counters_on_what_an_opponent_controls_as_a_cost",
   "crates/cards/tests/rules/casting.rs::an_unpaid_spell_is_taken_back",
   "crates/cards/tests/rules/casting.rs::cards_that_cannot_be_paid_for_are_not_offered",
   "crates/cards/tests/rules/corners.rs::a_payment_that_is_not_completed",
@@ -385,6 +390,7 @@ tests = [
   "crates/cards/tests/rules/each_of_them.rs::crewed_with_loyalty",
   "crates/cards/tests/rules/each_of_them.rs::cycling_for_nothing",
   "crates/cards/tests/rules/each_of_them.rs::the_first_equip_ability_for_nothing",
+  "crates/cards/tests/rules/last_words.rs::flash_that_comes_with_a_cost",
   "crates/cards/tests/rules/library_words.rs::paying_the_suspend_cost",
   "crates/cards/tests/rules/mana.rs::casting_a_spell_with_x_for_free",
   "crates/cards/tests/rules/more_ways.rs::a_land_that_is_played_for_nothing",

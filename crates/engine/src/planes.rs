@@ -356,7 +356,7 @@ impl Game {
             _ => false,
         };
         let all = self.stack.iter().filter(planeswalking);
-        all.map(|o| Event::Cease { obj: *o }).collect()
+        all.map(|o| Event::Cease { obj: *o, resolved: false }).collect()
     }
 
     // ---- Exceptions ----

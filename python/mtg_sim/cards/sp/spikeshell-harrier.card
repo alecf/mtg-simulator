@@ -1,0 +1,10 @@
+// Spikeshell Harrier | 6090e656
+// untested: with a speed of 1, or none, nothing is reduced; the rules test reducing_speed and python/tests/test_rules_engine3_three.py have more
+(name: "Spikeshell Harrier", mana_cost: "{4}{U}", types: [Artifact, Creature], subtypes: ["Robot", "Turtle"], power: 4, toughness: 4, abilities: [Triggered(when: Moves(what: [This], to: Battlefield), body: (targets: [(what: [OneOf([Type(Creature), Subtype("Vehicle")]), ControlledBy(Opponents)])], effects: [Note(what: Controller(Target(0)), slot: "them"), Move(what: Target(0), to: Hand), If(cond: Compare(Speed(Slot("them")), Gt, Highest(Speed, Those(Players, [Player, Not(Among(Slot("them")))]))), then: [IncreaseSpeed(who: Slot("them"), by: N(-1))])]))])
+
+- one creature
+me hand: Spikeshell Harrier
+opp: Memnite; Hill Giant; Mind Stone
+cast Spikeshell Harrier -> Hill Giant
+= opp hand Hill Giant
+= opp board Memnite; Mind Stone

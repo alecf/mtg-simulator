@@ -1,0 +1,41 @@
+// Elrond of the White Council | cadc09a2
+(name: "Elrond of the White Council", mana_cost: "{3}{G}{U}", supertypes: [Legendary], types: [Creature], subtypes: ["Elf", "Noble"], power: 3, toughness: 3, abilities: [Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [Vote(Secret(Words(["fellowship", "aid"]))), ForEach(what: Slot("fellowship"), slot: "voter", do: [Choose(who: Slot("voter"), from: [Type(Creature), ControlledBy(Slot("voter"))], slot: "one"), Note(what: Each([Slot("chosen"), Slot("one")]), slot: "chosen")]), Lasting(what: Slot("chosen"), does: [Control(You), Gain([Cant(what: Attack(what: [This], whom: Owner(This)))])], until: Forever), PutCounters(kind: "+1/+1", count: Stored("aid"), on: All([Type(Creature), ControlledBy(You)]))]))])
+
+- fellowship for both
+me: Memnite
+me hand: Elrond of the White Council
+opp: Hill Giant; Gray Ogre
+cast Elrond of the White Council -> mode 1; mode 1; Memnite; Hill Giant
+= me board Memnite; Elrond of the White Council; Hill Giant
+= opp board Gray Ogre
+= Hill Giant +1/+1 0
+to opp main
+to my main
+= me cant attack Hill Giant
+= me can attack Memnite
+
+- a planeswalker isn't its owner
+me hand: Elrond of the White Council
+opp: Hill Giant; Karn, Scion of Urza (loyalty 5)
+cast Elrond of the White Council -> mode 1; mode 1; Hill Giant
+to opp main
+to my main
+= me can attack Hill Giant at Karn, Scion of Urza
+
+- aid for both
+me: Memnite
+me hand: Elrond of the White Council
+opp: Hill Giant
+cast Elrond of the White Council -> mode 2; mode 2
+= Memnite +1/+1 2
+= Elrond of the White Council +1/+1 2
+= opp board Hill Giant
+= Hill Giant +1/+1 0
+
+- one of each
+me hand: Elrond of the White Council
+opp: Hill Giant; Gray Ogre
+cast Elrond of the White Council -> mode 2; mode 1; Gray Ogre
+= me board Elrond of the White Council; Gray Ogre
+= Gray Ogre +1/+1 1
+= Elrond of the White Council +1/+1 1
