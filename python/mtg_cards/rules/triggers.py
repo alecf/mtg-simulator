@@ -313,9 +313,10 @@ def enters(t: Text, s: Subject, m: re.Match[str]) -> str:
     return f"Moves(what: {listing(what)}, {origin}to: Battlefield)"
 
 
-@predicate(r"attacks( you)? and isn't blocked")
+@predicate(r"attacks(?: (you|a player))? and isn't blocked")
 def unblocked(t: Text, s: Subject, m: re.Match[str]) -> str:
-    what = [*s.what, *(["AttackingWhom(You)"] if m[1] else [])]
+    whom = {"you": "You", "a player": "Players"}
+    what = [*s.what, *([f"AttackingWhom({whom[m[1]]})"] if m[1] else [])]
     t.that_player = None if t.together else "TriggeringPlayer"
     return f"Unblocked(what: {listing(what)})"
 

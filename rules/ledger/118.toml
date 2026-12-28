@@ -53,6 +53,7 @@ tests = [
   "crates/cards/tests/rules/mode_keywords.rs::escalate_by_discarding",
   "crates/cards/tests/rules/more_ways.rs::cards_from_one_graveyard",
   "crates/cards/tests/rules/more_ways.rs::counters_of_several_kinds_from_one_permanent",
+  "crates/cards/tests/rules/most_played_rest.rs::what_triggered_abilities_spare",
   "crates/cards/tests/rules/paying_instead.rs::north_pole_patrol",
   "crates/cards/tests/rules/totals.rs::costing_life",
   "crates/cards/tests/rules/wanted_extra.rs::what_cant_be_paid_with",
