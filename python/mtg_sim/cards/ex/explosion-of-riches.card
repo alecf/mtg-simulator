@@ -1,0 +1,18 @@
+// Explosion of Riches | 4de221d3
+// untested: that chance decides matters only with several opponents
+(name: "Explosion of Riches", mana_cost: "{5}{R}", types: [Sorcery], abilities: [Spell(effects: [Draw(who: You, slot: "mine"), ForEach(what: All([Player, Not(Among(You))]), slot: "p", do: [May(who: Slot("p"), then: [Note(what: Each([Slot("all"), Slot("p")]), slot: "all")])]), Draw(who: Slot("all"), slot: "theirs"), Times(times: Count(Each([Slot("mine"), Slot("theirs")])), do: [Reflexive(body: (targets: [(what: [Opponent], random: true)], effects: [Damage(to: Target(0), amount: N(5))]))])])])
+
+- two cards
+me hand: Explosion of Riches
+cast Explosion of Riches -> yes
+= me hand Wastes
+= opp hand Wastes
+= opp life 10
+= me life 20
+
+- one card
+me hand: Explosion of Riches
+cast Explosion of Riches -> no
+= me hand Wastes
+= opp hand none
+= opp life 15

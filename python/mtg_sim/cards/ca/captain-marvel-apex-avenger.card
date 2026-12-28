@@ -1,0 +1,42 @@
+// Captain Marvel, Apex Avenger | 1d778bb7
+(name: "Captain Marvel, Apex Avenger", mana_cost: "{5}{R}{W}", supertypes: [Legendary], types: [Creature], subtypes: ["Human", "Kree", "Hero"], power: 4, toughness: 4, abilities: [Keyword(Flying), Keyword(DoubleStrike), Keyword(Indestructible), Triggered(when: CountersPut(what: [Type(Creature), Other], by: You), only_if: Not(Is(Triggering, [Subtype("Kree")])), body: (effects: [May(then: [TheseCounters(on: This)])]))])
+
+- the same number
+me: Captain Marvel, Apex Avenger; Memnite
+me hand: Increasing Savagery
+cast Increasing Savagery -> Memnite; yes
+= Memnite +1/+1 5
+= Captain Marvel, Apex Avenger +1/+1 5
+
+- the same kind
+me: Captain Marvel, Apex Avenger; Memnite; Coretapper
+activate Coretapper -> Memnite
+= Captain Marvel, Apex Avenger charge 1
+= Captain Marvel, Apex Avenger +1/+1 0
+
+- not if they don't want to
+me: Captain Marvel, Apex Avenger; Memnite
+me hand: Battlegrowth
+cast Battlegrowth -> Memnite; no
+= Captain Marvel, Apex Avenger +1/+1 0
+
+- not a Kree
+me: Captain Marvel, Apex Avenger; Amoeboid Changeling
+me hand: Battlegrowth
+cast Battlegrowth -> Amoeboid Changeling
+= Amoeboid Changeling +1/+1 1
+= Captain Marvel, Apex Avenger +1/+1 0
+
+- not one that another player puts there
+me: Captain Marvel, Apex Avenger; Memnite
+opp hand: Battlegrowth
+opp cast Battlegrowth -> Memnite
+= Memnite +1/+1 1
+= Captain Marvel, Apex Avenger +1/+1 0
+
+- another creature, even if this is no Kree now
+me: Captain Marvel, Apex Avenger; Unnatural Selection
+me hand: Battlegrowth
+activate Unnatural Selection -> Captain Marvel, Apex Avenger; Goblin
+cast Battlegrowth -> Captain Marvel, Apex Avenger
+= Captain Marvel, Apex Avenger +1/+1 1

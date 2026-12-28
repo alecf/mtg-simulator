@@ -7,11 +7,11 @@ use std::{collections::BTreeMap, sync::Arc};
 use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::{
-    card::{During, Filter, Party, When},
+    card::{During, Filter, Party, Total, When},
     eval::Scope,
     event::Event,
     state::{Attacker, Cause, Game, Object, Step},
-    types::{Entity, ObjId, PlayerId},
+    types::{CardType, Entity, ObjId, PlayerId},
 };
 
 /// Events that happened at the same time.
@@ -22,6 +22,24 @@ pub struct Past {
     pub(crate) objects: Vec<Arc<Object>>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(crate) attackers: Vec<Attacker>,
+}
+
+/// What a player had as the turn began.
+#[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
+pub struct Dawn {
+    life: i32,
+    hand: u32,
+    untapped_lands: u32,
+}
+
+impl Dawn {
+    pub(crate) fn total(&self, what: Total) -> i32 {
+        match what {
+            Total::Life => self.life,
+            Total::Hand => self.hand as i32,
+            Total::UntappedLands => self.untapped_lands as i32,
+        }
+    }
 }
 
 impl Event {
@@ -47,6 +65,7 @@ impl Event {
                 | Event::Arrange { .. }
                 | Event::ReverseTurnOrder
                 | Event::Cease { .. }
+                | Event::Voted { .. }
                 | Event::Used { .. }
                 | Event::CreateDelayed(_)
                 | Event::CreateReturn(_)
@@ -145,6 +164,9 @@ impl When {
             | When::PlaysThisWay { .. }
             | When::Triggers(_)
             | When::TriggersOwn(_)
+            | When::FinalChapterTriggers { .. }
+            | When::Resolves { .. }
+            | When::Voted
             | When::Room { .. }
             | When::UnlocksThis { .. } => false,
             _ => true,
@@ -162,6 +184,24 @@ pub(crate) fn read<'a, D: Deserializer<'a>>(from: D) -> Result<Box<When>, D::Err
 }
 
 impl Game {
+    /// Remember what effects ask about the beginning of a turn, whether or not anything is there
+    /// yet that asks. [CR 608.2i]
+    pub(crate) fn remember_dawn(&mut self) {
+        let untapped = |o: &ObjId| !self.obj(*o).tapped;
+        let then: Vec<_> = self.battlefield.iter().copied().filter(untapped).collect();
+        let mut dawn: Vec<_> = self
+            .players
+            .iter()
+            .map(|p| Dawn { life: p.life, hand: self.hand_size(p) as u32, untapped_lands: 0 })
+            .collect();
+        for o in then.iter().filter(|o| self.chars(**o).is(CardType::Land)) {
+            if let Some(p) = self.obj(*o).controller {
+                dawn[p.index()].untapped_lands += 1;
+            }
+        }
+        self.turn.dawn = dawn;
+        self.turn.untapped_then = then;
+    }
     /// Remember these events before anything else sees what they have led to, so that what asks
     /// about them as it applies is right. The objects are still as they are. [CR 611.3a]
     pub(crate) fn begin_past(&mut self, events: &[Event]) {

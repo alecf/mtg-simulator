@@ -3,7 +3,7 @@
 use crate::{
     card::{Ability, Keyword, Value},
     event::{Event, MoveCause, simple_move},
-    state::{Game, ObjKind, Zone},
+    state::{Game, ObjKind, StackAbility, Zone},
     types::{Entity, LORE, ObjId, PlayerId},
     view::Chars,
 };
@@ -80,6 +80,13 @@ impl Game {
             && !self.chapter_is_pending(obj);
         let event = simple_move(obj, Zone::Graveyard, MoveCause::Sacrifice);
         (over && !self.cant_happen(&event)).then_some(event)
+    }
+    /// Whether this ability, which has triggered, is the final chapter ability of its source, as that
+    /// is or last was. [CR 715.2d]
+    pub(crate) fn is_final_chapter(&self, a: &StackAbility) -> bool {
+        let c = self.chars(a.source);
+        let n = a.index.and_then(|i| c.chapter(c.position(i)?));
+        a.triggered && n.is_some_and(|n| n == c.final_chapter())
     }
     /// Whether one of its chapter abilities has triggered and hasn't left the stack.
     fn chapter_is_pending(&self, obj: ObjId) -> bool {

@@ -95,8 +95,11 @@ impl Game {
         let mut g = self.clone();
         g.objects.get_mut(obj).face_down = None;
         g.apply_layers();
+        let o = self.obj(obj);
+        // A cost that is less for each of something is worked out now. [CR 702.168d]
+        let s = Scope::new(obj, o.controller.unwrap_or(o.owner));
         let morphs = g.chars(obj).abilities.iter().filter_map(|a| match a {
-            Ability::Morph { cost, mega, .. } => Some((cost.clone(), *mega)),
+            Ability::Morph { cost, mega, .. } => Some((g.concrete(cost, &s)?, *mega)),
             _ => None,
         });
         // That goes by the card, without any effects.

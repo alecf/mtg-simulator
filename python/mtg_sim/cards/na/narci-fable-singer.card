@@ -1,0 +1,34 @@
+// Narci, Fable Singer | 70ac0d91
+(name: "Narci, Fable Singer", mana_cost: "{1}{W}{B}{G}", supertypes: [Legendary], types: [Creature], subtypes: ["Human", "Bard"], power: 3, toughness: 3, abilities: [Keyword(Lifelink), Triggered(when: Sacrifices(who: You, what: [Type(Enchantment)]), body: (effects: [Draw(who: You)])), Triggered(when: Resolves(what: [FinalChapter, SourceIs([Subtype("Saga"), ControlledBy(You)])]), body: (effects: [LoseLife(who: Opponents, amount: ManaValue(TriggeringOther)), GainLife(who: You, amount: ManaValue(TriggeringOther))]))])
+
+- three
+start: my upkeep
+me: Narci, Fable Singer; History of Benalia (lore 2)
+to main
+= opp life 17
+= me life 23
+= me board Narci, Fable Singer
+= me hand 2 Wastes
+
+- five
+start: my upkeep
+me: Narci, Fable Singer; The Eldest Reborn (lore 2)
+me graveyard: Memnite
+to main -> Memnite
+= opp life 15
+= me life 25
+
+- not another chapter
+start: my upkeep
+me: Narci, Fable Singer; History of Benalia (lore 1)
+to main
+= opp life 20
+= me life 20
+
+- not another player's
+start: opp upkeep
+me: Narci, Fable Singer
+opp: History of Benalia (lore 2)
+to main
+= opp life 20
+= me life 20

@@ -1,0 +1,11 @@
+// Knight Rampager | e6445738
+// untested: that chance decides matters only with several opponents
+(name: "Knight Rampager", mana_cost: "{4}{R}", types: [Artifact, Creature], subtypes: ["Knight"], power: 6, toughness: 5, abilities: [Keyword(Trample), Triggered(when: Step(step: BeginCombat, whose: You), body: (effects: [Choose(from: [Opponent], random: true, slot: "player"), Rules(rules: [Must(what: Attack(what: [Among(This)], whom: Some(Slot("player"))))], until: EndOfCombat)])), Triggered(when: Moves(what: [This], from: Battlefield, to: Graveyard), body: (targets: [(what: [Opponent], random: true)], effects: [Damage(to: Target(0), amount: N(4))]))])
+
+- it dies
+me: Knight Rampager
+me hand: Murder
+cast Murder -> Knight Rampager
+= opp life 16
+= me life 20
+= me graveyard Murder; Knight Rampager

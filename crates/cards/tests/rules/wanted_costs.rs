@@ -87,6 +87,11 @@ const CARDS: &str = r#"[
   (name: "Bitter End", types: [Creature], power: 0, toughness: 1, abilities: [
     Triggered(when: Moves(what: [This], from: Battlefield, to: Graveyard), body: (effects: [
       Destroy(All([Type(Creature), OneOf([BlockingWhat(This), BlockedByWhat(This)])]))]))]),
+  (name: "Claws", types: [Creature], power: 5, toughness: 4, abilities: [
+    Triggered(when: Moves(what: [Type(Creature), BlockingWhat(This)], from: Battlefield, to: Graveyard), body: (
+      effects: [LoseLife(who: Controller(Triggering), amount: N(1))])),
+    Triggered(when: Moves(what: [Type(Creature), BlockedByWhat(This)], from: Battlefield, to: Graveyard), body: (
+      effects: [LoseLife(who: Controller(Triggering), amount: N(2))]))]),
   (name: "Last Stand", types: [Creature], power: 0, toughness: 1, abilities: [
     Activated(cost: [Sacrifice(what: [This])], body: (
       targets: [(what: [Type(Creature), BlockedByWhat(This)])], effects: [Destroy(Target(0))]))]),
@@ -317,6 +322,21 @@ fn what_it_fought_as_it_died() {
     s.block(&[("B's Craw Wurm#1", "Bitter End")]);
     s.to(CombatDamage).pass().pass();
     assert_eq!((has(&s, A, "Bitter End"), has(&s, B, "Craw Wurm")), (0, 1));
+}
+// "Whenever a creature blocking this creature dies": as it was before, also if both die.
+// [CR 603.10a, 608.2h]
+#[test]
+fn what_blocked_it_dies() {
+    for (blocker, left) in [("Memnite", 1), ("Craw Wurm", 0)] {
+        let s = scene().battlefield(A, "Claws; Hill Giant").battlefield(B, "Memnite; Craw Wurm");
+        let mut s = s.start(A, PrecombatMain);
+        s.attack(&["Claws"]).block(&[(blocker, "Claws")]).to(EndCombat);
+        assert_eq!((has(&s, A, "Claws"), s.life(B), s.life(A)), (left, 19, 20), "{blocker}");
+    }
+    let s = scene().battlefield(A, "Memnite").battlefield(B, "Claws");
+    let mut s = s.start(A, PrecombatMain);
+    s.attack(&["Memnite"]).block(&[("Claws", "Memnite")]).to(EndCombat);
+    assert_eq!((has(&s, A, "Memnite"), s.life(A), s.life(B)), (0, 18, 20));
 }
 // A target that this creature blocked, for an ability whose cost was to sacrifice it.
 // [CR 608.2b, 608.2h]

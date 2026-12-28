@@ -261,8 +261,19 @@
     (name: "Make an Example", mana_cost: "{3}{B}", types: [Sorcery], abilities: [
         Spell(effects: [
             ForEach(what: Opponents, slot: "p", do: [
-                Piles(
+                Separate(
                     what: All([Type(Creature), ControlledBy(Slot("p"))]), by: Slot("p"),
+                    slot: "one", other: "two",
+                ),
+                Note(what: Each([Slot("first"), Slot("one")]), slot: "first"),
+                Note(what: Each([Slot("second"), Slot("two")]), slot: "second"),
+            ]),
+            ForEach(what: Opponents, slot: "p", do: [
+                ChoosePile(
+                    of: (
+                        Those(Slot("first"), [ControlledBy(Slot("p"))]),
+                        Those(Slot("second"), [ControlledBy(Slot("p"))]),
+                    ),
                     slot: "one", other: "two",
                 ),
                 Note(what: Each([Slot("all"), Slot("one")]), slot: "all"),

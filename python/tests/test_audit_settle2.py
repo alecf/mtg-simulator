@@ -8,7 +8,7 @@ import pytest
 from several_players import Several
 from test_audit_read11 import game
 from test_audit_settle import ANGEL, BEAR, ELF, FOREST, GIANT, Round
-from test_rules_choices import meaning, new, refused
+from test_rules_choices import meaning, new
 
 from mtg_sim import Permanent
 from mtg_sim import types as T
@@ -408,18 +408,6 @@ def test_cone_of_flame() -> None:
     assert t.boards()[1] == [] and t.lives() == [26, 20] and t.held() == [1, 0]
 
 
-# ---- Mindstorm Crown ----
-
-
-def test_a_hand_as_the_turn_began() -> None:
-    """With a second upkeep it isn't the hand as this triggers. [needs/settle2.md 1]"""
-    refused(
-        "At the beginning of your upkeep, draw a card if you had no cards in hand at the beginning of this "
-        "turn. If you had a card in hand, ~ deals 1 damage to you.",
-        "Artifact",
-    )
-
-
 # ---- Who is dealt two of the amounts that a source deals ----
 
 
@@ -547,7 +535,7 @@ def test_two_elementals_to_attack_each_opponent(extra: list[str], each: int) -> 
         t.game.submit(T.Choose(0))
     assert d and isinstance(d.kind, T.DeclareAttackers)
     made = {c.id for c in t.cards(player=0)} - before
-    wants = [d.kind.pairs[i] for (i,) in d.kind.wants]
+    wants = [d.kind.pairs[i] for (i,), _, _ in d.kind.wants]
     assert {a for a, _ in wants} == made and len(wants) == d.kind.needed == 2 * each
     assert [sum(whom == T.Player(p) for _, whom in wants) for p in (1, 2)] == [each, each]
 
@@ -788,19 +776,6 @@ def test_each_exiles_one_card_after_the_other() -> None:
     assert t.held()[0] == len(t.game.observe(0).exile) > 1
 
 
-@pytest.mark.parametrize(
-    "text",
-    [
-        "Each player who controls the most creatures investigates.",
-        "Each opponent may investigate. Each opponent who doesn't loses 1 life.",
-    ],
-)
-def test_several_who_investigate(text: str) -> None:
-    """Until the engine creates their Clues at the same time: Kambal, Profiteering Mayor saw the
-    first one only. [CR 608.2f, 701.16a]"""
-    refused(text, "Sorcery")
-
-
 # ---- Piles ----
 
 
@@ -822,11 +797,11 @@ def test_whichever_opponent_you_choose_sees_the_piles(who: int) -> None:
     those piles", "the pile of an opponent's choice". [CR 608.2c, 608.2d, 700.3]"""
     t = game(h0="Steam Augury", l0="Shock; Hill Giant; Squire; Ornithopter; Island")
     seen = piles_seen(t)
-    t.cast("Steam Augury", f"0:p{who}", "0:Shock", "0:Squire", f"{who}:Pile 1")
+    t.cast("Steam Augury", "0:Shock", "0:Squire", f"0:p{who}", f"{who}:Pile 1")
     assert (t.names("hand"), seen) == (["Shock", "Squire"], [[2, 3]])
     t = game(h0="Death or Glory", g0="Hill Giant; Squire")
     seen = piles_seen(t)
-    t.cast("Death or Glory", f"0:p{who}", "0:Squire", f"{who}:Pile 2")
+    t.cast("Death or Glory", "0:Squire", f"0:p{who}", f"{who}:Pile 2")
     assert (t.names(), t.names("exile"), seen) == (["Squire"], ["Hill Giant"], [[1, 1]])
 
 
@@ -834,19 +809,3 @@ def test_an_opponent_who_separates_is_chosen_first() -> None:
     t = game(h0="Fact or Fiction", l0="Shock; Hill Giant; Squire; Ornithopter; Island")
     t.cast("Fact or Fiction", "0:p2", "2:Shock", "2:Squire", "0:Pile 1")
     assert t.names("hand") == ["Shock", "Squire"]
-
-
-@pytest.mark.parametrize(
-    "text",
-    [
-        "Each opponent separates the creatures they control into two piles. For each opponent, you choose one of "
-        "their piles. Each opponent sacrifices the creatures in their chosen pile.",
-        "Each player separates all nontoken lands they control into two piles. For each player, one of their "
-        "piles is chosen by one of their opponents of their choice. Destroy all lands in the chosen piles. Tap "
-        "all lands in the other piles.",
-    ],
-)
-def test_all_separate_before_the_first_pile_is_chosen(text: str) -> None:
-    """Until `Piles` can be done in two steps: the second player knew which of the first one's piles
-    was chosen before they made theirs. [CR 608.2c, 101.4]"""
-    refused(text, "Sorcery")

@@ -1,0 +1,23 @@
+// Phyrexian Unlife | 78e77910
+(name: "Phyrexian Unlife", mana_cost: "{2}{W}", types: [Enchantment], abilities: [Cant(what: LoseForLife(You)), DamageAsThough(has: Infect, to: [Among(You)], only_if: Compare(Life(You), Le, N(0)))])
+
+- poison at 0 or less
+me: Phyrexian Unlife
+me life: 3
+opp hand: Lightning Bolt; Lightning Bolt; Lightning Bolt
+opp cast Lightning Bolt -> me
+= me life 0
+= me poison 0
+opp cast Lightning Bolt -> me
+= me life 0
+= me poison 3
+opp cast Lightning Bolt -> opp
+= opp life 17
+
+- as life at 1
+me: Phyrexian Unlife
+me life: 1
+opp hand: Lightning Bolt
+opp cast Lightning Bolt -> me
+= me life -2
+= me poison 0
