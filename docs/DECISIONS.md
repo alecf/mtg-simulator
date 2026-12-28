@@ -85,6 +85,16 @@ Interpretations of the CR and significant engineering choices, newest last.
   optional replacement: surveil two more. The player decides for each such permanent separately.
 - **Several players who would scry different numbers at once** (after "scry that many plus one"
   for one of them) do so one number after the other, not all at the same time (701.22c).
+- **"If a creature attacks, all of them attack if able"** (508.1d) is a requirement only in declarations in which
+  that creature attacks. A declaration is legal if it obeys as many of the requirements that apply in it as any
+  declaration in which the same ones apply. So nobody has to begin, but who begins has to go on. No more than
+  `MOST_IFS` such conditions are told apart in one combat.
+- **What is distributed as a spell resolves** goes to objects that are chosen first, none of them if "any number"
+  (107.1c), and each of these gets at least one.
+- **Whoever may pay to stop a delayed trigger** (116.2c) is found anew each time: "that planeswalker's controller" is
+  who controls it then.
+- **Secret votes and choices** are asked one after another, and nothing that a player can see tells them of the
+  others' until all have been made.
 
 ## Cards from outside the game (400.11, 100.4)
 

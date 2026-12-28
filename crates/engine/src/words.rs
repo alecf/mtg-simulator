@@ -34,6 +34,8 @@ pub enum WordKind {
     CreatureType,
     /// "Choose a card type". [CR 205.2a]
     CardType,
+    /// "Choose a planeswalker type". [CR 205.3j]
+    PlaneswalkerType,
 }
 
 impl Word {
@@ -47,6 +49,9 @@ impl Word {
                 .collect(),
             WordKind::LandType => types(SubtypeKind::Land).map(Word::Subtype).collect(),
             WordKind::CreatureType => types(SubtypeKind::Creature).map(Word::Subtype).collect(),
+            WordKind::PlaneswalkerType => {
+                types(SubtypeKind::Planeswalker).map(Word::Subtype).collect()
+            }
             WordKind::CardType => CardType::ALL.iter().copied().map(Word::CardType).collect(),
         }
     }

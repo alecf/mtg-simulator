@@ -860,6 +860,7 @@ impl Keyword {
                 what,
                 only_if: None,
                 unless_paid: None,
+                paid_by: None,
                 zone: Zone::Battlefield,
             };
             all.map(|(k, v)| (k, v.into_iter().map(cant).collect())).into()
