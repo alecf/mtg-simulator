@@ -3354,7 +3354,7 @@ impl Game {
                     }
                     let (kind, mut r) = left.remove(0);
                     r.announced.spent.clear(); // Mana isn't an object. [CR 707.10]
-            r.announced.on_x.clear();
+                    r.announced.on_x.clear();
                     self.settle_for_whom(&mut r.announced);
                     done.push(Event::PutOnStack {
                         kind: kind.expect("set above"),

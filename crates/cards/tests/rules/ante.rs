@@ -465,7 +465,9 @@ fn words_noted_in_a_draft() {
 fn what_drafted_cards_remember() {
     let power = |s: &Play, name: &str| s.game.chars(s.permanent(name)).power.unwrap();
     // The highest number, or the only one.
-    let s = Scenario::new().notes(A, "Custodi Peacekeeper", "2; 3").battlefield(A, "Custodi Peacekeeper");
+    let s = Scenario::new()
+        .notes(A, "Custodi Peacekeeper", "2; 3")
+        .battlefield(A, "Custodi Peacekeeper");
     let s = s.battlefield(A, "Plains").battlefield(B, "Hill Giant; Craw Wurm; Memnite");
     let mut s = s.start(A, PrecombatMain);
     s.activate("Custodi Peacekeeper").expects(A, Reason::Targets);
@@ -494,7 +496,7 @@ fn what_drafted_cards_remember() {
     let mut s = s.battlefield(A, "Paliano, the High City").start(A, PrecombatMain);
     s.activate("Paliano, the High City");
     assert_eq!(s.options().len(), 3);
-    s.choose(Choice::PayMana(mtg_engine::types::ManaType::Green));
+    s.choose(Choice::Mana(mtg_engine::types::ManaType::Green));
     assert_eq!(s.mana(A), [mtg_engine::types::ManaType::Green]);
     // Only the keywords that were noted.
     use mtg_engine::card::Keyword;
@@ -532,11 +534,11 @@ fn a_name_from_hand_or_library() {
     let mut names = s.candidates();
     names.sort();
     assert_eq!(names, ["Hill Giant", "Memnite"]);
-    s.select(&["Hill Giant"]).cast(A, "Hill Giant").resolve();
+    s.select(&["Hill Giant"]).select(&["Hill Giant"]).resolve();
     assert_eq!(s.names(A, Zone::Battlefield).len(), 7 + 2);
     let mut s = start();
     s.word(A, "hand").expects(A, Reason::Search);
     assert_eq!(s.candidates(), ["Memnite"]);
-    s.select(&["Memnite"]).cast(A, "Memnite").resolve();
-    assert_eq!(s.names(A, Zone::Library), ["Hill Giant", "Forest", "Island"]);
+    s.select(&["Memnite"]).select(&["Memnite"]).resolve();
+    assert_eq!(s.names(A, Zone::Library), ["Island", "Forest", "Hill Giant"]);
 }

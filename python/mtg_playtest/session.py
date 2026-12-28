@@ -60,6 +60,7 @@ QUESTIONS = {
     "ManaColor": "Which mana do you add?",
     "Attackers": "Choose attackers",
     "Blockers": "Choose blockers",
+    "BlockPiles": "Make a pile for each attacker. Chance decides which of them each pile blocks",
     "CombatDamage": "Divide the combat damage",
     "HandSize": "Discard down to your maximum hand size",
     "Mode": "Choose a mode",

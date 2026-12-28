@@ -36,6 +36,9 @@ pub enum Reason {
     SpendMana,
     Attackers,
     Blockers,
+    /// Which creatures are put into which pile. An attacking creature stands for each pile, and it is
+    /// chance which of them the pile is for.
+    BlockPiles,
     /// The order in which copies with different targets go on the stack. [CR 707.10d]
     CopyOrder,
     /// Divide combat damage among blockers. [CR 510.1c]

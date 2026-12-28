@@ -1,0 +1,31 @@
+// Johan | a5ae2836
+(name: "Johan", mana_cost: "{3}{R}{G}{W}", supertypes: [Legendary], types: [Creature], subtypes: ["Human", "Wizard"], power: 5, toughness: 4, abilities: [Triggered(when: Step(step: BeginCombat, whose: You), body: (effects: [May(then: [Lasting(what: This, until: EndOfCombat, does: [Gain([Cant(what: Attack(what: [This]))])]), Rules(until: EndOfCombat, rules: [AttacksUntapped(what: [Type(Creature), ControlledBy(You)], only_if: Exists([This, Not(Tapped)]))])])]))])
+
+- the others don't tap
+me: Johan; Hill Giant; Grizzly Bears
+to combat -> yes
+= me cant attack Johan
+attack Hill Giant; Grizzly Bears
+= Hill Giant untapped
+= opp life 15
+
+- he attacks himself
+me: Johan; Hill Giant
+to combat -> no
+attack Johan; Hill Giant
+= Hill Giant tapped
+= opp life 12
+
+- he is tapped
+me: Johan (tapped); Hill Giant
+to combat -> yes
+attack Hill Giant
+= Hill Giant tapped
+
+- without him
+me: Johan; Hill Giant
+opp hand: Murder
+to combat -> yes
+opp cast Murder -> Johan
+attack Hill Giant
+= Hill Giant tapped

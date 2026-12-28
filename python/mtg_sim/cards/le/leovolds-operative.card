@@ -1,0 +1,7 @@
+// Leovold's Operative | 1d72022f
+(name: "Leovold's Operative", mana_cost: "{2}{G}", types: [Creature], subtypes: ["Elf", "Rogue"], power: 3, toughness: 2)
+
+- as it is
+me hand: Leovold's Operative
+cast Leovold's Operative
+= Leovold's Operative 3/2

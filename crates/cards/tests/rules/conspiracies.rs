@@ -424,7 +424,9 @@ fn no_sideboard() {
 #[test]
 fn several_hands() {
     let mut s = scene_of(2, "30 Runner").sideboard(A, "2 Backup Plan").new_game();
-    s.expects(A, Reason::Conspiracies).select(&["Backup Plan", "Backup Plan"]);
+    s.expects(A, Reason::Conspiracies);
+    let Kind::Select { from, .. } = s.decision().kind.clone() else { panic!() };
+    s.answer(Answer::Select(from));
     s.expects(A, Reason::KeepHand);
     assert_eq!((s.game.observe(A).players[0].hand.len(), s.options().len()), (21, 3));
     let second = s.game.player(A).hand[7..14].to_vec();
@@ -443,20 +445,20 @@ fn a_number_before_the_first_hand() {
     const MORE: &str = r#"[
       (name: "One", mana_cost: "{R}", types: [Creature], power: 1, toughness: 1),
       (name: "Two", mana_cost: "{1}{R}", types: [Creature], power: 1, toughness: 1),
+      (name: "Rock", mana_cost: "{0}", types: [Artifact], abilities: [
+        Activated(cost: [Tap], body: (effects: [AddMana([Colorless])]))]),
       (name: "Shout", mana_cost: "{R}", types: [Sorcery], abilities: [Spell(effects: [])]),
     ]"#;
     for (n, one, two) in [(1, true, false), (2, false, true), (3, false, false)] {
         let s = Scenario::with(|c| c.hand_size = 8).define(CARDS).define(MORE);
-        let s = s.library(A, "2 One; 2 Two; 2 Shout; 2 Wastes").library(B, "20 Runner");
+        let s = s.library(A, "2 One; 2 Two; 2 Shout; 2 Rock").library(B, "20 Runner");
         let mut s = s.sideboard(A, "Emissary's Ploy").new_game();
         s.expects(A, Reason::Conspiracies).select(&["Emissary's Ploy"]);
         assert!(s.names(A, Zone::Hand).is_empty() && s.names(B, Zone::Hand).is_empty());
         s.answer(Answer::Number(n));
         keep(&mut s);
-        s.to(PrecombatMain).play_land(A, "Wastes").to_turn(B, PrecombatMain);
-        let mut g = s;
-        g.to_turn(A, PrecombatMain).play_land(A, "Wastes");
-        assert_eq!([g.offers("One"), g.offers("Two"), g.offers("Shout")], [one, two, false]);
+        s.to(PrecombatMain).cast_and_resolve(A, "Rock").cast_and_resolve(A, "Rock");
+        assert_eq!([s.offers("One"), s.offers("Two"), s.offers("Shout")], [one, two, false]);
     }
 }
 // Basic lands are only in the sideboard, and come from there. [CR 103.5, 305.1, 905.4]
@@ -470,9 +472,17 @@ fn lands_from_the_sideboard() {
     s.to(PrecombatMain).activate("Sovereign's Realm").select(&["Runner"]).resolve();
     s.play_land(A, "Forest").activate_nth("Forest", 1);
     assert_eq!(s.options().len(), 5);
-    s.choose(Choice::PayMana(mtg_engine::types::ManaType::White));
+    s.choose(Choice::Mana(mtg_engine::types::ManaType::White));
     assert_eq!(s.names(A, Zone::Exile), ["Runner"]);
     // Not without another card, and not with such a deck.
+    s.to_turn(B, PrecombatMain);
+    while s.decision().reason != Reason::HandSize {
+        match s.decision().reason {
+            Reason::Attackers => s.answer(Answer::Attack(vec![])),
+            _ => s.pass(),
+        };
+    }
+    s.select(&["Runner"]);
     s.to_turn(A, PrecombatMain);
     assert!(!s.options().iter().any(|c| matches!(c, Choice::PlayLand(_))));
     let s = scene_of(2, "19 Runner; Forest").sideboard(A, "Sovereign's Realm").new_game();

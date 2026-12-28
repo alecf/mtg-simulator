@@ -493,6 +493,10 @@ impl Play {
     #[track_caller]
     pub fn word(&mut self, p: PlayerId, chosen: &str) -> &mut Self {
         self.expects(p, Reason::ChooseWord);
+        if let Kind::Name { names } = &self.decision().kind {
+            let i = names.iter().position(|n| **n == *chosen);
+            return self.answer(Answer::Choose(i.expect("one of the words")));
+        }
         self.choose(Choice::Word(word(chosen)))
     }
 

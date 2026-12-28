@@ -354,8 +354,7 @@ impl Game {
                 for (power, number) in [(true, power), (false, toughness)] {
                     let Some(number) = number else { continue };
                     let result = d.result;
-                    let choice =
-                        Choice::ExchangeRoll { obj, ability, die, result, power, number };
+                    let choice = Choice::ExchangeRoll { obj, ability, die, result, power, number };
                     out.push((choice, vec![], w.scope(), None));
                 }
             }

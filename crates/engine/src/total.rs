@@ -512,7 +512,8 @@ fn life_for_mana(cost: &mut Vec<Cost>, colors: ColorSet) {
 /// can be paid for anyway doesn't need this.
 fn one_of(symbol: ManaSymbol, colors: ColorSet) -> bool {
     use ManaSymbol::*;
-    !matches!(symbol, Phyrexian(_) | HybridPhyrexian(..)) && symbol.colors().intersects(colors)
+    !matches!(symbol, Phyrexian(_) | HybridPhyrexian(..) | LikePhyrexian(_))
+        && symbol.colors().intersects(colors)
 }
 
 pub(crate) fn pad(mana: &mut Vec<Need>, least: usize) {

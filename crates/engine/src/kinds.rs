@@ -30,7 +30,7 @@ macro_rules! kinds {
 kinds! {
     AfterRoll AlsoDraws AlsoUntaps AnyMana AsCast AssignsAsUnblocked AsThoughFlash AsThoughHaste AsThoughOwn AsThoughUnused
     AssignsForAttackers AssignsNegative AttackAsThough AttacksUntapped
-    AttackCost BlankIsChaos BlockAsThough BlockCost BlockTapped Cant ChoosesCombat ChoosesVotes ControlPlayers CostChange DamageAsThough Defines ExchangesRoll
+    AttackCost BlankIsChaos BlockAsThough BlockCost BlockTapped BlocksInPiles Cant ChoosesCombat ChoosesVotes ControlPlayers CostChange DamageAsThough Defines ExchangesRoll
     ExtraPlanarDie
     DrawsFromBottom HandSize
     KeepsLoyalty KeepsMana Keyword Landwalk LethalByPower LifeFor LoyaltyAsInstant LoyaltyMore LoyaltyTwice ManaBurns MayAsAttacks MayPayEcho MayPayFor MayPayToActivate MayPlay MayPlayFrom MayStayTapped MoreActivations MoreBlocks MoreCopies MoreLands MoreVotes Must

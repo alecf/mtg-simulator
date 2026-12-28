@@ -253,7 +253,11 @@ fn claiming_a_prize() {
 fn when_a_prize_is_claimed() {
     let gamer = r#"[(name: "Gamer", types: [Enchantment], abilities: [Triggered(
       when: Does(act: ClaimPrize, who: You), body: (effects: [GainLife(who: You, amount: N(5))]))])]"#;
-    let s = scene().define(gamer).battlefield(A, "Gamer").battlefield(B, "Gamer").library(A, "9 Forest");
+    let s = scene()
+        .define(gamer)
+        .battlefield(A, "Gamer")
+        .battlefield(B, "Gamer")
+        .library(A, "9 Forest");
     let s = s.attractions(A, "Pick-a-Beeble (2 3 6); Clown Extruder").library(B, "9 Forest");
     let mut s = s.hand(A, "Open").start(A, Upkeep);
     s.cast(A, "Open").resolve().dice(6, &[3, 2]).to(PrecombatMain).resolve();

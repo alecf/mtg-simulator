@@ -1,0 +1,18 @@
+// Camouflage | 9e5d9abe
+// untested: chance decides who blocks what; the rules tests blockers_in_piles, piles_and_restrictions and piles_and_costs have it
+// despite: all of it is what BlocksInPiles means
+(name: "Camouflage", mana_cost: "{G}", types: [Instant], abilities: [CastOnlyIf(AllOf([TurnOf(You), During(DeclareAttackers)])), Spell(effects: [Rules(rules: [BlocksInPiles])])])
+
+- one attacker
+me hand: Camouflage
+me: Hill Giant
+opp: Grizzly Bears; Craw Wurm; Storm Crow (tapped)
+attack Hill Giant ...
+cast Camouflage
+to my main2
+= opp life 17
+
+- only while I attack
+me hand: Camouflage
+me: Hill Giant
+= me cant cast Camouflage

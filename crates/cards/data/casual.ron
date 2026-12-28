@@ -173,7 +173,7 @@
     ]),
     (name: "Backup Plan", types: [Conspiracy], abilities: [ExtraHand(7)]),
     (name: "Emissary's Ploy", types: [Conspiracy], abilities: [
-        BeforeHand((effects: [ChooseNumber(min: 1, max: N(3), slot: "n"), Link("n")])),
+        BeforeHand(effects: [ChooseNumber(min: 1, max: N(3), slot: "n"), Link("n")]),
         AnyMana(
             of: Spells(cast_by: You, what: [Type(Creature), ManaValue(Eq, Stored("n"))]),
             colors_only: true,

@@ -669,6 +669,11 @@ pub enum Ability {
         #[serde(default, skip_serializing_if = "is_false")]
         blocks: bool,
     },
+    /// "Instead of declaring blockers, each defending player divides any number of creatures they
+    /// control into a number of piles equal to the number of attacking creatures. Assign each pile to
+    /// a different one of those at random. Each creature in a pile that can block that creature does
+    /// so." [CR 509.1]
+    BlocksInPiles,
     /// "Spend only [black] mana on X", for this spell or the abilities of this. [CR 107.3a, 601.2h]
     XOnly(ManaType),
     /// "Spend only black and/or red mana on X": of any of these types. [CR 107.3a]
@@ -2938,6 +2943,10 @@ pub enum Cost {
         of: Ref,
         #[serde(default)]
         less: u32,
+        /// "You may spend mana as though it were mana of any type to pay that spell's mana cost", in
+        /// the cost of a `MayPayFor`. Other costs are paid as always. [CR 609.4b]
+        #[serde(default, skip_serializing_if = "is_false")]
+        any_type: bool,
     },
     /// "{X}, where X is" this. Only for `Effect::MayPay`. [CR 702.1b]
     Generic(Value),

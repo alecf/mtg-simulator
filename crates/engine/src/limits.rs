@@ -975,11 +975,14 @@ impl Game {
                 (Zone::Library, cards) => &cards[cards.len().saturating_sub(1)..],
                 (_, cards) => cards,
             };
+            // All of exile is one zone, whoever owns the cards. [CR 400.1]
+            let owns =
+                |q: PlayerId| move |c: &&ObjId| *from != Zone::Exile || self.obj(**c).owner == q;
             let mut cards: Vec<ObjId> = match whose {
                 Ref::You => of(*from, p).to_vec(),
                 _ => {
                     let all = self.ref_players(whose, &s).into_iter();
-                    all.flat_map(|q| of(*from, q)).copied().collect()
+                    all.flat_map(|q| of(*from, q).iter().filter(owns(q))).copied().collect()
                 }
             };
             cards.extend(or_from.iter().flat_map(|z| of(*z, p)));

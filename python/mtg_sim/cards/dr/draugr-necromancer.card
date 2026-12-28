@@ -1,0 +1,65 @@
+// Draugr Necromancer | 294f7959
+(name: "Draugr Necromancer", mana_cost: "{3}{B}", supertypes: [Snow], types: [Creature], subtypes: ["Zombie", "Cleric"], power: 4, toughness: 4, abilities: [Replace(would: Move(what: [Type(Creature), Not(Token), ControlledBy(Opponents)], from: Battlefield, to: Graveyard), does: [To(zone: Exile), Also([PutCounters(kind: "ice", count: N(1), on: Now(Triggering))])]), MayPlayFrom(from: Exile, what: [HasCounter("ice"), Not(Type(Land))], whose: Opponents, snow_as_any: true)])
+
+- a creature of theirs dies
+me: Draugr Necromancer
+me hand: Terminate
+opp: Hill Giant
+cast Terminate -> Hill Giant
+= opp exile Hill Giant
+= opp graveyard none
+cast Hill Giant
+= me board Draugr Necromancer; Hill Giant
+
+- not mine
+me: Draugr Necromancer; Grizzly Bears
+me hand: Terminate
+cast Terminate -> Grizzly Bears
+= me graveyard has Grizzly Bears
+
+- snow mana for any color
+me: Draugr Necromancer
+me lands: 4 Snow-Covered Swamp
+opp: Hill Giant
+opp hand: Murder
+opp cast Murder -> Hill Giant
+cast Hill Giant
+= me board has Hill Giant
+
+- other mana is what it is
+me: Draugr Necromancer
+me lands: 4 Swamp
+opp: Hill Giant
+opp hand: Murder
+opp cast Murder -> Hill Giant
+= opp exile Hill Giant
+= me cant cast Hill Giant
+
+- enough of the snow mana
+me: Draugr Necromancer
+me lands: 3 Swamp; Snow-Covered Swamp
+opp: Hill Giant
+opp hand: Murder
+opp cast Murder -> Hill Giant
+cast Hill Giant
+= me board has Hill Giant
+
+- only for those
+me: Draugr Necromancer
+me lands: 4 Snow-Covered Swamp
+me hand: Shock
+= me cant cast Shock
+
+- only with ice, only theirs, and no lands
+me: Draugr Necromancer; Gray Ogre
+opp: Mind Control (on Gray Ogre); Treetop Village
+opp exile: Hill Giant
+opp hand: 2 Murder
+opp cast Murder -> Gray Ogre
+= me exile Gray Ogre
+opp activate Treetop Village
+opp cast Murder -> Treetop Village
+= opp exile has Treetop Village
+= me cant cast Gray Ogre
+= me cant cast Hill Giant
+= me cant play Treetop Village
