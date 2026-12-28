@@ -339,6 +339,9 @@ pub enum Ability {
     TargetAsThough {
         what: Vec<Filter>,
         lacks: Keyword,
+        /// Whose spells and abilities, if not only yours.
+        #[serde(default = "you", skip_serializing_if = "is_you")]
+        by: Ref,
     },
     /// "[who] has [these abilities]", such as "you have hexproof". `This` in them is that player.
     /// [CR 702.11c, 702.16b, 702.18a]
@@ -516,6 +519,12 @@ pub enum Ability {
     NotesAsCast {
         name: Slot,
         only_if: Condition,
+    },
+    /// "Where X is the greatest power among creatures you controlled as you cast this spell": how
+    /// much that was, for `Value::AsCast(name)`. 0 for a copy. [CR 601.2i, 707.10]
+    NotesNumber {
+        name: Slot,
+        number: Value,
     },
     /// "Elemental spells you cast from your hand gain [evoke {4}] as you cast them." They keep it
     /// whatever happens to this. [CR 610.5, 601.2a]
@@ -1406,6 +1415,11 @@ pub enum Cant {
     WinGame(Ref),
     /// Spells or abilities like this can't be countered.
     BeCountered(Vec<Filter>),
+    /// "[what] can't be countered by [blue or black spells]".
+    BeCounteredBy {
+        what: Vec<Filter>,
+        by: Vec<Filter>,
+    },
     /// "This spell can't be copied." [CR 101.2, 113.6g]
     BeCopied(Vec<Filter>),
     /// Damage dealt by [by], or any damage, can't be prevented. [CR 615.12]
@@ -1472,6 +1486,11 @@ pub enum Cant {
     Trigger {
         when: When,
         #[serde(default)]
+        of: Vec<Filter>,
+    },
+    /// "[Ward] abilities of [these] don't trigger." [CR 603.2f]
+    TriggerWord {
+        word: Keyword,
         of: Vec<Filter>,
     },
     /// "[They] can cast spells only any time they could cast a sorcery": `unless` is asked when that
@@ -1728,6 +1747,12 @@ pub struct Body {
     /// "This ability can't be countered." It isn't part of the effect. [CR 603.1a]
     #[serde(default, skip_serializing_if = "is_false")]
     pub uncounterable: bool,
+    /// "This ability can't be copied." [CR 101.2, 707.10]
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub uncopiable: bool,
+    /// "This ability still resolves if its target becomes illegal." [CR 101.1, 608.2b]
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub always_resolves: bool,
     /// "This effect always happens before any other spell abilities of the card." [CR 702.174j]
     #[serde(default, skip_serializing_if = "is_false")]
     pub first: bool,
@@ -1789,6 +1814,10 @@ pub struct Modes {
     /// "Choose one at random": nobody chooses.
     #[serde(default, skip_serializing_if = "is_false")]
     pub random: bool,
+    /// "You may choose two": that many or none. Without a mode, the ability is removed from the
+    /// stack. [CR 603.3c, 700.2b]
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub optional: bool,
     /// "Each mode must target a different player."
     #[serde(default, skip_serializing_if = "is_false")]
     pub other_players: bool,
@@ -1846,6 +1875,9 @@ pub struct Target {
     /// An amount divided among these targets on announcement. [CR 601.2d]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub divide: Option<Value>,
+    /// "Distribute up to that many": how many of them is announced as well.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub up_to: bool,
     /// "Of an opponent's choice": who chooses, if that isn't the controller.
     /// [CR 601.7, 602.3]
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -2118,6 +2150,9 @@ pub enum When {
         /// "During its resolution", of an instant or sorcery. [CR 702.55a]
         #[serde(default, skip_serializing_if = "is_false")]
         resolving: bool,
+        /// "Without being played", of a land. [CR 305.4]
+        #[serde(default, skip_serializing_if = "is_false")]
+        unplayed: bool,
     },
     /// "At the beginning of [whose] [step]". [CR 603.2b, 703.1a]
     Step {
@@ -2851,6 +2886,9 @@ pub enum Words {
     AnySector,
     /// "Choose a [nonland] card name": of a card like this. [CR 201.4, 201.4a]
     CardNames(Vec<Filter>),
+    /// "Choose a counter on [these]": one of their kinds. What puts or removes counters of the kind
+    /// `"=slot"` is about the chosen one. [CR 122.1]
+    CountersOn(Ref),
 }
 
 /// What a creature's power is used for.
@@ -3706,6 +3744,8 @@ pub enum Effect {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         slot: Option<Slot>,
     },
+    /// "Double the value of X" of a spell on the stack. [CR 107.3a, 701.10a]
+    DoubleX(Ref),
     /// "Change the target(s) of" or "choose new targets for". [CR 115.7, 700.2f]
     ChangeTargets {
         what: Ref,
@@ -4196,6 +4236,8 @@ pub enum Ref {
     },
     /// The player the trigger event was about.
     TriggeringPlayer,
+    /// All of those that several events at once were about: "each of those opponents".
+    TriggeringPlayers,
     /// The defending player: whom the attacking creature that this is about attacks, or
     /// whose planeswalker, or who protects the battle. [CR 508.5, 508.5a]
     Defender,
@@ -4210,6 +4252,8 @@ pub enum Ref {
     TriggeringOther,
     /// What this attacks, or attacked last this turn. [CR 702.49c]
     WhomAttacked(Box<Ref>),
+    /// What is attached to these, or was as they left the battlefield. [CR 603.10a, 608.2h]
+    AttachedTo(Box<Ref>),
     /// The creatures paired with these. [CR 702.95b]
     PairedWith(Box<Ref>),
     /// What this spell or ability on the stack targets. [CR 115.1]
@@ -4308,6 +4352,8 @@ pub enum Value {
     /// Added up, if there are several objects.
     Power(Ref),
     Toughness(Ref),
+    /// What `Ability::NotesNumber` has noted under this name.
+    AsCast(Slot),
     /// Without what counters and other effects add. [CR 208.4b]
     BasePower(Ref),
     BaseToughness(Ref),
@@ -4833,6 +4879,9 @@ pub enum Filter {
     HasActivatedAbility {
         #[serde(default, skip_serializing_if = "is_false")]
         but_mana: bool,
+        /// "With {T} in its cost". [CR 107.5]
+        #[serde(default, skip_serializing_if = "is_false")]
+        tap: bool,
     },
     /// "That that spell could target": it could be the target each time the spell says "target".
     /// [CR 707.10d]
@@ -4935,7 +4984,7 @@ pub enum Filter {
     Chosen(Slot),
     /// "That could produce {C}": mana of this type. [CR 106.7]
     CouldProduce(ManaType),
-    /// "With {X} in its mana cost".
+    /// "With {X} in its mana cost", or for an ability on the stack, in its activation cost.
     HasX,
     /// "With a [kind] counter on it", or with any counter.
     HasCounter(Option<CounterKind>),
@@ -5002,6 +5051,7 @@ impl Ref {
             | Ref::ChosenBy(_, r)
             | Ref::DefenderFor(r)
             | Ref::Now(r)
+            | Ref::AttachedTo(r)
             | Ref::PairedWith(r)
             | Ref::TargetsOf(r)
             | Ref::TiedTo(r)

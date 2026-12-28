@@ -1329,6 +1329,7 @@ impl Game {
                 also: vec![],
                 followed: false,
                 modified: false,
+                had: vec![],
             }),
             ..o
         });
@@ -1410,12 +1411,12 @@ impl Game {
             self.apply(e);
         }
         // Whatever else happened to them at the same time isn't known of them. [CR 608.2h, 704.8]
-        for (id, last, modified) in leaving {
+        for (id, last, modified, had) in leaving {
             let o = self.objects.get_mut(id);
             let Object { counters, stamps, attached, tapped, .. } = last;
             (o.counters, o.stamps, o.attached, o.tapped) = (counters, stamps, attached, tapped);
             if let Some(d) = &mut o.departed {
-                d.modified = modified;
+                (d.modified, d.had) = (modified, had);
             }
         }
         // What moved together arrived together. [CR 406.4]
@@ -1626,7 +1627,7 @@ impl Game {
         self.zone_mut(zone, owner).retain(|x| *x != obj);
         self.off_other_stacks(obj);
         self.objects.get_mut(obj).departed =
-            Some(Departed { chars, became: None, also: vec![], followed: false, modified: false });
+            Some(Departed { chars, became: None, also: vec![], followed: false, modified: false, had: vec![] });
     }
     fn apply(&mut self, e: &mut Event) {
         // No two timestamps are the same. [CR 613.7, 613.7m]
@@ -2579,6 +2580,7 @@ impl Game {
             also: also.clone(),
             followed,
             modified: false,
+            had: vec![],
         });
         if let Some(with) = m.melds {
             let (from, chars) = (self.obj(with).zone, self.chars_arc(with));
@@ -2589,6 +2591,7 @@ impl Game {
                 also: vec![],
                 followed: false,
                 modified: false,
+                had: vec![],
             });
         }
         // What changed a permanent spell still applies to the permanent.
@@ -2867,8 +2870,8 @@ impl Game {
     }
 
     /// The permanents that these events take from the battlefield, as they are before that, and
-    /// whether each is modified.
-    fn leaving(&self, events: &[Event]) -> Vec<(ObjId, Object, bool)> {
+    /// whether each is modified, and what is attached to it.
+    fn leaving(&self, events: &[Event]) -> Vec<(ObjId, Object, bool, Vec<ObjId>)> {
         let moved = events.iter().flat_map(|e| match e {
             Event::Move(m) => [Some(m.obj), m.melds].into_iter().flatten().collect(),
             Event::Leave { players, .. } => {
@@ -2878,7 +2881,7 @@ impl Game {
             _ => vec![],
         });
         let there = moved.filter(|o| self.obj(*o).zone == Zone::Battlefield);
-        there.map(|o| (o, self.obj(o).clone(), self.is_modified(o))).collect()
+        there.map(|o| (o, self.obj(o).clone(), self.is_modified(o), self.attached_to(o))).collect()
     }
 
     /// The damage beyond what these permanents could take, before it is dealt.
