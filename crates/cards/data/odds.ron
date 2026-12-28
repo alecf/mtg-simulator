@@ -188,7 +188,7 @@
             Reveal(what: Slot("it")),
             If(
                 cond: Exists([In(Hand), Among(Slot("it")), Type(Land)]),
-                then: [Move(what: Slot("it"), to: Battlefield, under: Owner)],
+                then: [Move(what: Slot("it"), to: Battlefield, under: Owner, put_by: TriggeringPlayer)],
                 or_else: [CastFree(who: TriggeringPlayer, what: Slot("it"), must: true)],
             ),
         ])),

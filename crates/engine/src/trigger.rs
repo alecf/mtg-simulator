@@ -724,13 +724,17 @@ impl Game {
         let object = |o: ObjId| Cause { objects: vec![o], ..Cause::default() };
         let is = |o: ObjId, what: &[_]| self.has_qualities(Entity::Object(o), what, s);
         match (when, e) {
-            (When::Moves { what, from, to, resolving, unplayed, by }, Event::Move(m))
+            (When::Moves { what, from, to, resolving, unplayed, by, put_by }, Event::Move(m))
                 if (!resolving || m.cause == MoveCause::Done)
                     && (!unplayed || m.cause != MoveCause::PlayLand)
                     && by.as_ref().is_none_or(|r| {
                         self.moved_by(m).is_some_and(|p| self.ref_players(r, s).contains(&p))
+                    })
+                    && put_by.as_ref().is_none_or(|r| {
+                        m.putter().is_some_and(|p| self.ref_players(r, s).contains(&p))
                     }) =>
             {
+                let player = m.putter().filter(|_| put_by.is_some());
                 let old = self.obj(m.obj);
                 let fits = |new: &ObjId| {
                     from.is_none_or(|z| z == old.zone)
@@ -740,7 +744,8 @@ impl Game {
                 // Whichever object the ability is about, before or after. One permanent leaves, but
                 // it can be several cards that are put somewhere. [CR 713.8, 713.8e]
                 let about = if when.looks_back() { vec![old.id; new.len().min(1)] } else { new };
-                out.extend(about.into_iter().filter(|o| is(*o, what)).map(object));
+                let about = about.into_iter().filter(|o| is(*o, what));
+                out.extend(about.map(|o| Cause { player, ..object(o) }));
             }
             // Also what leaves with its owner. [CR 603.6c, 800.4a]
             (
@@ -873,9 +878,17 @@ impl Game {
             }
             // A token enters without having been anywhere. [CR 111.1, 603.6a]
             (
-                When::Moves { what, from: None, to: None | Some(Zone::Battlefield), .. },
-                Event::CreateToken { became: Some(o), .. },
-            ) if is(*o, what) => out.push(object(*o)),
+                When::Moves {
+                    what, from: None, to: None | Some(Zone::Battlefield), put_by, ..
+                },
+                Event::CreateToken { became: Some(o), by, .. },
+            ) if is(*o, what)
+                && put_by.as_ref().is_none_or(|r| self.ref_players(r, s).contains(by)) =>
+            {
+                // Whoever creates one puts it there. [CR 701.7a]
+                let player = put_by.as_ref().map(|_| *by);
+                out.push(Cause { player, ..object(*o) });
+            }
             // [CR 122.6, 122.7]
             (
                 When::CountersRemoved { kind, what, each, by },
@@ -1310,7 +1323,7 @@ impl Game {
                 // What it doesn't mention can be out of range. [CR 801.7]
                 if (*combat || !combat_only)
                     && asked.is_none_or(|c| c == *combat)
-                    && (source.is_empty() || is(*by, source))
+                    && self.is_source_like(*by, source, s)
                     && (to.is_empty() || self.has_qualities(*target, to, s))
                 {
                     out.push(Cause {

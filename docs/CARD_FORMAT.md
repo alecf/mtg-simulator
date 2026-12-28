@@ -817,6 +817,9 @@ way are an `AsCast` nevertheless, as what can be cast is otherwise not found fro
 | "You may foretell cards from your hand on any player's turn" | `AsThoughFlash(of: Special(of: Foretell, by: Some(You), what: [In(Hand)]))` |
 | "Put it onto the battlefield with two +1/+1 counters on it instead of putting it into your graveyard" | `does: [To(zone: Battlefield), Counters(kind: "+1/+1", count: N(2))]`, in this order |
 | "Whenever one or more lands enter without being played" | `Moves(what: [Type(Land)], to: Battlefield, unplayed: true)` |
+| "Whenever a player puts a Forest onto the battlefield", whoever controls it then | `Moves(what: [Subtype("Forest")], to: Battlefield, put_by: Players)`, and "that player" is `TriggeringPlayer` |
+| "If an opponent would put a land onto the battlefield" | `Enter(what: [Type(Land)], put_by: Opponents)` |
+| "That player puts it onto the battlefield", which only matters to the two above | `Move(what: Slot("it"), to: Battlefield, under: Owner, put_by: Owner(Slot("it")))`: without `put_by` you do |
 | "Whenever a spell or ability you control exiles one or more permanents" | `Moves(what: [], from: Battlefield, to: Exile, by: You)`, `together: true`; nobody does what the rules do or what pays a cost |
 | "When a player doesn't pay this enchantment's cumulative upkeep" | `Does(act: MissUpkeep, what: [This])`; the player is `TriggeringPlayer` |
 | "Choose a counter on target permanent. Give it another counter of that kind", or remove it | `ChooseWord(from: CountersOn(Target(0)), slot: "kind")`, then `PutCounters(kind: "=kind", on: Target(0))` or `RemoveCounters(kind: "=kind", ..)` |
@@ -858,6 +861,22 @@ way are an `AsCast` nevertheless, as what can be cast is otherwise not found fro
 | "If you had no cards in hand at the beginning of this turn" | `Compare(AsTurnBegan(Hand, You), Eq, N(0))`; also `AsTurnBegan(Life, ..)` and `AsTurnBegan(UntappedLands, ..)` |
 | "If this started the turn untapped" | `Is(This, [BeganTurnUntapped])` |
 | "Search your library and/or graveyard" | words to choose from, without the library unless `CanSearchLibrary` holds |
+| "Activated abilities with {T} in their costs can't be activated" | `Cant(what: Use(Abilities(of: [..], tap: true)))` |
+| "If a spell or ability that targets it would cause a source to deal damage to it" | `Replace(would: Damage(to: [Among(Target(0))], caused_by: [Targets([Among(Target(0))])]), does: [Prevent(None)])` |
+| "Black and/or red permanents and spells are colorless sources of damage" | `ColorlessSources([OneOf([Color(Black), Color(Red)]), OneOf([In(Battlefield), Spell])])` |
+| "For each colored mana symbol in its mana cost, add one mana of that color" | `AddManaCost(of: .., colored: true)` |
+| "Lands produce mana of the chosen color instead of any other color" (colorless mana stays) | `Replace(would: Mana(from: [Type(Land)], who: Players), does: [ManaOf(of: Chosen("color"), rather_than: [White, Blue, ..])])` |
+| "You may tap lands you don't control for mana. Spend this mana only to cast spells" | `Rules(rules: [TapsForMana(what: [Type(Land), Not(ControlledBy(You))], only: [Cast([])])])` |
+| "Enters with a counter on it for each kind of counter on this" | `Replace(would: Enter(what: [..]), does: [CountersLike(This)])` |
+| "Target creature of an opponent's choice they control", of a spell | `Spell(opponent: Some("they"), targets: [(what: [Type(Creature), ControlledBy(Slot("they"))], by: Some(Slot("they")))], ..)` |
+| "If it's unblocked, you may have it assign its combat damage to a creature defending player controls" | `AssignsElsewhere(what: [This])`; with `divided: true` "divided as you choose among defending player and/or any number of creatures they control" |
+| "Each player chooses artifact, creature, or land during their untap step. They can untap only permanents of that type" | `UntapsOneOf(types: [Artifact, Creature, Land], only_if: ..)` |
+| "Remove both from combat. Each one then blocks all creatures the other was blocking", if it could | `SwapBlocks(Target(0))` with two blocking creatures; with two attacking ones, what blocks one of them blocks the other |
+| "Until end of turn, you may pay {1} any time you could cast an instant. If you do, ..." | `Rules(rules: [Special(cost: [Mana("{1}")], when: AnyTime, zone: Battlefield, effects: [..])])` |
+| "Can't be the target of spells that can target only Walls" | `Cant(what: BeTargeted(what: [This], from: [Spell, CanTargetOnly([Subtype("Wall")])]))`; for abilities `[Not(Spell), ..]` and `abilities: true` |
+| "Counter target spell if it would destroy a land you control" | `If(cond: WouldDestroy(spell: Target(0), which: [Type(Land), ControlledBy(You)]), then: [..])`: what it does by itself, without a choice or luck |
+| "As an additional cost to cast this spell, choose a creature type" | `AdditionalCost([Do(does: [ChooseWord(from: Any(CreatureType), slot: "type")])])`, then `Chosen("type")`, also on the battlefield |
+| "It gains 'At the beginning of that player's upkeep, ...'" of a card that is put onto the battlefield | `Move(.., remembers: ["they"], being: [.., Gain([Triggered(when: Step(step: Upkeep, whose: Linked("they")), ..)])])` |
 | "The next time one or more creatures enter this turn, they enter as copies" | `Replace(would: Enter(what: [..]), next: Time, does: [CopyOf(..)])`: all that enter together |
 
 A delayed or reflexive ability knows the numbers and words that the effect which created it had
@@ -1077,6 +1096,7 @@ cost first. `mtg_cards::sticker_sheets()` finds them, and they are given to a ga
 | "stickered", "with a name sticker on it" | `Stickered(None)`, `Stickered(Name)` |
 | "three or more words in its name" | `WordsInName(Ge, N(3))` |
 | "the number of o's on name stickers on it" | `StickerLetters(letters: "o", on: ..)` |
+| "each name sticker on it with eight or more letters", "that begins with the chosen letter" | `Stickers(kind: Some(Name), on: .., at_least: 8)`, `begins: Some("letter")` after `ChooseWord(from: Named([..]), slot: "letter")` |
 | "the number of unique vowels on that sticker" | `UniqueVowels("it")` after `PutSticker(.., slot: "it")` |
 | "for each name sticker on it with seven or fewer letters" | `Stickers(on: This, letters: Some(7))` |
 | "has all abilities of ability stickers on [those]" | `GainStickers(..)` in a `Static` |

@@ -323,7 +323,10 @@ def test_all_lands_that_they_found_enter_at_once() -> None:
     # One search for all of them, and one move with all that they found. [CR 101.4, 608.2]
     assert winds.count("Search(") == 1
     assert winds.count("to: Battlefield") == 1
-    assert 'Move(what: Slot("found"), to: Battlefield, under: Owner, tapped: true)' in winds
+    assert (
+        'Move(what: Slot("found"), to: Battlefield, under: Owner, tapped: true, put_by: Owner(Slot("it")))'
+        in winds
+    )
 
 
 def test_basic_land_types_are_those_of_lands() -> None:
