@@ -37,6 +37,10 @@ def whose_it_is(t: Text, m: re.Match[str]) -> str:
     """ "Destroy target artifact an opponent controls. That player may ...": who controlled it."""
     if t.that_player or len(t.targets) != 1 or t.players != [False] or "max" in t.targets[0]:
         raise Refused(m[0])
+    from .persons_who import CHANGED  # Later, so that the order of the files stays.
+
+    if CHANGED in t.known_as:
+        raise Refused(m[0])  # Who controls it now is somebody else.
     if "In(" in t.targets[0] or "ControlledBy(Opponents)" not in t.targets[0]:
         raise Refused(m[0])
     return "Controller(Target(0))"
