@@ -7,10 +7,10 @@ like, which `with_slots` in `parse.py` adds to the cost once the text is read.
 import re
 
 from ..parse import MANY, Refused, Text, listing, more
+from ..words import STATS
 
 DONE = r"(sacrificed|discarded|exiled|revealed|tapped|returned)"
 NOUN = r"(?:nontoken )?(?:creature|card|permanent|artifact|land|enchantment|planeswalker|[A-Z]\w+)"
-STATS = {"power": "Power", "toughness": "Toughness", "mana value": "ManaValue"}
 
 
 def those(t: Text, done: str, noun: str) -> str:

@@ -1,6 +1,6 @@
 // Tazri, Stalwart Survivor | a7b4518c
 // despite: "another" is a part of its word
-(name: "Tazri, Stalwart Survivor", mana_cost: "{2}{W}", supertypes: [Legendary], types: [Creature], subtypes: ["Human", "Warrior"], power: 3, toughness: 3, abilities: [Static(what: [Type(Creature), ControlledBy(You)], does: [Gain([Activated(cost: [Tap], only_if: Is(This, [HasActivatedAbility(another: true)]), body: (effects: [AddManaOf(choices: ColorsOf(This), only: [Activate([Type(Creature)])])]))])]), Activated(cost: [Mana("{W}{U}{B}{R}{G}"), Tap], body: (effects: [Mill(who: You, count: N(5), slot: "milled"), Move(what: Those(Slot("milled"), [In(Graveyard), Type(Creature), HasActivatedAbility(but_mana: true)]), to: Hand)]))])
+(name: "Tazri, Stalwart Survivor", mana_cost: "{2}{W}", supertypes: [Legendary], types: [Creature], subtypes: ["Human", "Warrior"], power: 3, toughness: 3, abilities: [Static(what: [Type(Creature), ControlledBy(You)], does: [Gain([Activated(cost: [Tap], only_if: Is(This, [HasActivatedAbility(another: true)]), body: (effects: [AddManaOf(choices: ColorsOf(This), only: [Activate([In(Battlefield), Type(Creature)])])]))])]), Activated(cost: [Mana("{W}{U}{B}{R}{G}"), Tap], body: (effects: [Mill(who: You, count: N(5), slot: "milled"), Move(what: Those(Slot("milled"), [In(Graveyard), Type(Creature), HasActivatedAbility(but_mana: true)]), to: Hand)]))])
 
 - five cards
 me: Tazri, Stalwart Survivor
@@ -21,3 +21,11 @@ me hand: Shock
 activate Aetherflame Wall
 = Aetherflame Wall 1/4
 = me cant cast Shock
+
+- not for a creature card in a hand
+me: Tazri, Stalwart Survivor; Dragon Hatchling
+me lands: none
+me hand: Drannith Stinger
+activate Dragon Hatchling #2
+= me can activate Dragon Hatchling
+= me cant activate Drannith Stinger

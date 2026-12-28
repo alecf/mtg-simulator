@@ -5,8 +5,8 @@ from __future__ import annotations
 import re
 
 from ..parse import Parser, Refused, Text, line_rule, listing, more, rule
-from .library import chooses, first_rule, kind_of
-from .library_left import forget, slots
+from .library import chooses, first_rule, forget, kind_of
+from .library_left import slots
 from .library_single import INSTANT, aim
 
 FREE_COLORS = ", any_mana: true"

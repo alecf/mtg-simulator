@@ -18,11 +18,11 @@ from mtg_cards.parse import (
     words,
 )
 
+from ..words import BASIC_LANDS
 from .statics import clause, one
 from .statics_combat import creatures
 from .statics_values import chosen_as_entered
 
-LAND_TYPES = ("Plains", "Island", "Swamp", "Mountain", "Forest")
 #: The land types that aren't basic. [CR 205.3i]
 OTHER_LAND_TYPES = ("Cave", "Desert", "Gate", "Lair", "Locus", "Mine", "Planet", "Power-Plant", "Sphere", "Tower", "Town", "Urza's")  # fmt: skip
 Number = Callable[[str], str]
@@ -81,13 +81,13 @@ def is_also(t: Text, m: re.Match[str], out: Said, own: bool, number_of: Number) 
     r" in addition to (?:its|their) other (?:land )?types",
 )
 def every_basic_type(t: Text, m: re.Match[str], out: Said, own: bool, number_of: Number) -> None:
-    out.does.append(f"Subtypes(types: {listing(f'"{x}"' for x in LAND_TYPES)}, keep: true)")
+    out.does.append(f"Subtypes(types: {listing(f'"{x}"' for x in BASIC_LANDS)}, keep: true)")
 
 
 @more("says", r"(?:is|are) every land type in addition to (?:its|their) other types")
 def every_land_type(t: Text, m: re.Match[str], out: Said, own: bool, number_of: Number) -> None:
     """With the mana abilities of the basic ones. [CR 305.7]"""
-    every = listing(f'"{x}"' for x in LAND_TYPES + OTHER_LAND_TYPES)
+    every = listing(f'"{x}"' for x in BASIC_LANDS + OTHER_LAND_TYPES)
     out.does.append(f"Subtypes(types: {every}, keep: true)")
 
 

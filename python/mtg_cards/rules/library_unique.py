@@ -7,9 +7,8 @@ import re
 from ..parse import Refused, Text, listing, more, rule
 from .choices_lone import Table, any_of, as_said, when
 from .choices_single import look, pick
-from .library import first_rule, known
+from .library import first_rule, forget, known
 from .library_casting import ANY_MANA, any_mana
-from .library_left import forget
 from .library_more import EXILED
 
 CREATURE, LAND = "Type(Creature)", "Type(Land)"

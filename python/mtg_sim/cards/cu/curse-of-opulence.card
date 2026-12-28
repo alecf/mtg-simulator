@@ -1,5 +1,6 @@
 // Curse of Opulence | 821affc9
-(name: "Curse of Opulence", mana_cost: "{R}", types: [Enchantment], subtypes: ["Aura", "Curse"], abilities: [Enchant([Player]), Triggered(when: AttacksWith(who: Players, whom: [Among(Host(This))]), body: (effects: [Create(token: Named(Gold)), Create(who: Those(TriggeringPlayer, [Opponent]), token: Named(Gold))]))])
+// untested: that who has stopped attacking gets nothing, which needs a response: python/tests/test_audit_twice1_cards.py has it
+(name: "Curse of Opulence", mana_cost: "{R}", types: [Enchantment], subtypes: ["Aura", "Curse"], abilities: [Enchant([Player]), Triggered(when: AttacksWith(whom: [Among(Host(This))]), body: (effects: [Create(token: Named(Gold)), Create(who: Those(Opponents, [Controls([Type(Creature), AttackingWhom(Host(This))], Ge, N(1))]), token: Named(Gold))]))])
 
 - I attack them
 me: Curse of Opulence (on opp); Hill Giant; Memnite

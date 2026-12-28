@@ -13,11 +13,10 @@ from mtg_cards.parse import (
     rule,
 )
 
+from ..words import STATS
 from .library import kind_of, known
 from .library_play import DID, done_to
 from .sheets_more import all_of_it
-
-STAT = {"power": "Power", "toughness": "Toughness", "mana value": "ManaValue"}
 
 # ---- "Draw a card if you control a Wizard. Otherwise, ..." ----
 
@@ -54,7 +53,7 @@ def resolved(t: Text, m: re.Match[str]) -> str:
     "value", rf"the greatest (mana value|power|toughness) among (?:the )?(.*?cards) {DID} this way"
 )
 def most_of_those(t: Text, m: re.Match[str]) -> str:
-    return f"Highest({STAT[m[1]]}, {done_to(t, m[2], m[3])})"
+    return f"Highest({STATS[m[1]]}, {done_to(t, m[2], m[3])})"
 
 
 @more("each", rf"(card type|color) among (?:the )?(.*?cards) {DID} this way")

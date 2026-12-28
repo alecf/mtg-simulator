@@ -6,8 +6,9 @@ from __future__ import annotations
 import re
 
 from ..parse import Refused, Text, more, rule
+from ..words import STATS
 from .effects_said import what_left
-from .effects_values import STATS, one
+from .effects_values import one
 
 HOW = {"less than": "Lt", "greater than": "Gt", "less than or equal to": "Le", "equal to or less than": "Le",
        "greater than or equal to": "Ge", "equal to or greater than": "Ge", "equal to": "Eq"}  # fmt: skip

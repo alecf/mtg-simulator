@@ -7,7 +7,8 @@ from __future__ import annotations
 import re
 
 from ..parse import MADE, Refused, Text, about_it, exceptions, listing, more, rule
-from .effects_values import STATS, one
+from ..words import STATS
+from .effects_values import one
 
 # ---- Copies of each ----
 
