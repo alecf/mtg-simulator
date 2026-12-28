@@ -227,6 +227,7 @@ mod paid_with;
 mod schemes;
 mod second_look;
 mod settled_doubts;
+mod tokens_that_know;
 mod vanguards;
 mod variant_corners;
 mod wanted;

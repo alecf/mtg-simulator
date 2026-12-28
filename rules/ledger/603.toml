@@ -10,6 +10,7 @@ code = [
   "crates/engine/src/layers.rs::abilities_to_gain",
 ]
 tests = [
+  "crates/cards/tests/rules/tokens_that_know.rs::a_token_with_the_abilities_of_a_card",
   "crates/cards/tests/rules/triggers.rs::enters_the_battlefield",
 ]
 
