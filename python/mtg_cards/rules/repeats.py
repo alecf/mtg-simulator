@@ -10,7 +10,7 @@ import re
 
 from ..parse import FINISH, TOGETHER, Refused, Text, listing, more, rule
 from ..ron import Node, read, write
-from .library_play import done_to
+from .may_play import done_to
 
 AGAIN = 'Note(what: You, slot: "again")'
 ONCE = 'Note(what: You, slot: "once more")'

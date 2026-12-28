@@ -20,16 +20,31 @@
     (name: "Ghostly Dancers", mana_cost: "{3}{W}{W}", types: [Creature], subtypes: ["Spirit"],
      power: 2, toughness: 5, abilities: [
         Keyword(Flying),
-        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [May(
-            then: [
-                Choose(from: [In(Graveyard), OwnedBy(You), Type(Enchantment)], slot: "it"),
-                Move(what: Slot("it"), to: Hand),
-            ],
-            or_else: [
-                Choose(from: [Subtype("Room"), ControlledBy(You)], slot: "it"),
-                Door(what: Slot("it"), unlock: true),
-            ],
-        )])),
+        // Only what is possible can be chosen. [CR 608.2d]
+        Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [
+            Note(what: All([In(Graveyard), OwnedBy(You), Type(Enchantment)]), slot: "cards"),
+            Note(what: All([
+                Subtype("Room"), ControlledBy(You),
+                Where(Compare(UnlockedDoors(Slot("candidate")), Lt, N(2))),
+            ]), slot: "rooms"),
+            If(
+                cond: AllOf([
+                    Compare(Count(Slot("cards")), Ge, N(1)), Compare(Count(Slot("rooms")), Ge, N(1)),
+                ]),
+                then: [
+                    ChooseWord(from: Named(["return a card", "unlock a door"]), slot: "way"),
+                    If(
+                        cond: Chose("way", "return a card"),
+                        then: [Note(what: Each([]), slot: "rooms")],
+                        or_else: [Note(what: Each([]), slot: "cards")],
+                    ),
+                ],
+            ),
+            Choose(from: [In(Graveyard), Among(Slot("cards"))], slot: "card"),
+            Move(what: Slot("card"), to: Hand),
+            Choose(from: [Among(Slot("rooms"))], slot: "room"),
+            Door(what: Slot("room"), unlock: true),
+        ])),
         Triggered(
             when: AnyOf([
                 Moves(what: [Type(Enchantment), ControlledBy(You)], to: Battlefield),

@@ -1,5 +1,5 @@
 // The Darkness Crystal | 6a17346a
-(name: "The Darkness Crystal", mana_cost: "{2}{B}{B}", supertypes: [Legendary], types: [Artifact], abilities: [CostChange(of: Spells(cast_by: You, what: [Color(Black)]), by: Less(mana: "{1}")), Replace(would: Move(what: [Type(Creature), Not(Token), ControlledBy(Opponents)], from: Battlefield, to: Graveyard), does: [Do([Move(what: Triggering, to: Exile, slot: "it"), Link("it"), GainLife(who: You, amount: N(2))])]), Activated(cost: [Mana("{4}{B}{B}"), Tap], body: (targets: [(what: [In(Exile), Type(Creature), Among(Linked("it"))])], effects: [Move(what: Target(0), to: Battlefield, tapped: true, under: You, counters: [("+1/+1", N(2))])]))])
+(name: "The Darkness Crystal", mana_cost: "{2}{B}{B}", supertypes: [Legendary], types: [Artifact], abilities: [CostChange(of: Spells(cast_by: You, what: [Color(Black)]), by: Less(mana: "{1}")), Replace(would: Move(what: [Type(Creature), Not(Token), ControlledBy(Opponents)], from: Battlefield, to: Graveyard), does: [To(zone: Exile), Also([Note(what: Now(Triggering), slot: "exiled"), Link("exiled")]), Also([GainLife(who: You, amount: N(2))])]), Activated(cost: [Mana("{4}{B}{B}"), Tap], body: (targets: [(what: [Type(Creature), In(Exile), Among(Linked("exiled"))])], effects: [Move(what: Target(0), to: Battlefield, tapped: true, counters: [("+1/+1", N(2))], under: You)]))])
 
 - theirs
 me: The Darkness Crystal; Memnite
@@ -30,3 +30,11 @@ cast Shock -> Goblin
 cast Swords to Plowshares -> Memnite
 = opp exile Memnite
 = me cant activate The Darkness Crystal
+
+- all of them at once
+me: The Darkness Crystal; Ketramose, the New Dawn
+me hand: Pyroclasm
+opp: Memnite; Goblin Piker
+cast Pyroclasm
+= opp exile Memnite; Goblin Piker
+= me hand Wastes

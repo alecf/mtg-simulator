@@ -48,7 +48,7 @@ tests = [
   "crates/cards/tests/rules/fine_points.rs::a_token_turned_face_down",
   "crates/cards/tests/rules/fine_points.rs::the_order_of_face_down_cards",
   "crates/cards/tests/rules/more_ways.rs::turned_face_down_as_something",
-  "python/tests/test_rules_statics_last.py::test_all_others_face_down",
+  "python/tests/test_rules_statics_becoming.py::test_all_others_face_down",
 ]
 
 ["708.2b"]
@@ -160,7 +160,7 @@ tests = [
   "crates/cards/tests/rules/last_words.rs::a_copy_as_it_is_turned_up",
   "crates/cards/tests/rules/last_words_more.rs::whoever_turns_it_face_up",
   "crates/cards/tests/rules/single_cards.rs::turned_face_up_by_what_would_happen_to_it",
-  "python/tests/test_rules_statics_last.py::test_an_aura_that_was_a_creature",
+  "python/tests/test_rules_statics_becoming.py::test_an_aura_that_was_a_creature",
 ]
 
 ["708.9"]

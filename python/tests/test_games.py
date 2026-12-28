@@ -220,7 +220,11 @@ def test_ante_and_drafts() -> None:
     drafted = mtg_sim.DeckWithSideboard(
         lands | dict.fromkeys(names, 1) | {"Arcane Savant": 1, "Lurking Automaton": 1},
         "2 Divination",
-        notes={"Lurking Automaton": [3, 5], "Regicide": ["Red"]},
+        notes={
+            "Lurking Automaton": [3, 5],
+            "Regicide": ["Red"],
+            "Cogwork Tracker": [types.Player(1)],
+        },
     )
     with pytest.raises(ValueError, match="ante"):
         Game([drafted, GREEN])
@@ -231,6 +235,7 @@ def test_ante_and_drafts() -> None:
         ("Lurking Automaton", 3),
         ("Lurking Automaton", 5),
         ("Regicide", "Red"),
+        ("Cogwork Tracker", types.Player(1)),
     )
     choose = random_agent(3)
     while game.outcome is None:

@@ -192,7 +192,7 @@ tests = [
   "crates/cards/tests/rules/x.rs::a_target_for_some_x",
   "crates/cards/tests/rules/x.rs::x_defined_by_the_target",
   "crates/engine/src/card.rs::targets_that_depend_on_other_targets",
-  "python/tests/test_rules_statics_rare.py::test_a_flagbearer_has_to_be_a_target",
+  "python/tests/test_rules_statics_sums_and_attached.py::test_a_flagbearer_has_to_be_a_target",
 ]
 examples = [
   { hash = "c0b6c586aecc", tests = ["crates/cards/tests/rules/examples.rs::one_word_target_or_two"] },
@@ -298,7 +298,7 @@ tests = [
   "crates/engine/src/total.rs::the_order_of_reductions",
   "python/tests/test_audit_read8.py::test_an_attack_counts_after_the_combat",
   "python/tests/test_rules_statics.py::test_the_first_creature_spell_each_turn",
-  "python/tests/test_rules_statics_tail.py::test_less_for_each_target",
+  "python/tests/test_rules_statics_extra_tokens.py::test_less_for_each_target",
 ]
 
 ["601.2g"]
@@ -388,8 +388,8 @@ tests = [
   "crates/cards/tests/rules/wanted_ways.rs::only_black_for_x",
   "crates/cards/tests/rules/x.rs::discarding_the_rest_of_the_hand",
   "crates/sim/tests/properties.rs::games_with_mana_for_mana_keep_every_promise",
-  "python/tests/test_rules_statics_late.py::test_unless_two_colors_were_spent",
-  "python/tests/test_rules_triggers_tail.py::test_three_mana_of_one_color",
+  "python/tests/test_rules_events_hits_and_discards.py::test_three_mana_of_one_color",
+  "python/tests/test_rules_statics_same_is_true.py::test_unless_two_colors_were_spent",
 ]
 examples = [
   { hash = "72ddd9dae2a6", tests = ["crates/cards/tests/rules/examples.rs::the_total_cost_is_locked_in"] },
@@ -474,7 +474,7 @@ tests = [
   "python/tests/test_rules_statics.py::test_colorless_spells_are_not_lands",
   "python/tests/test_rules_statics.py::test_lands_from_the_graveyard",
   "python/tests/test_rules_statics.py::test_one_noncreature_spell_each_turn",
-  "python/tests/test_rules_statics_newer.py::test_too_early_in_the_game",
+  "python/tests/test_rules_statics_permissions.py::test_too_early_in_the_game",
   "python/tests/test_rules_statics_players.py::test_one_from_the_top_each_turn",
 ]
 
@@ -512,7 +512,7 @@ tests = [
   "crates/cards/tests/rules/limits.rs::as_though_they_had_flash",
   "crates/cards/tests/rules/limits.rs::flash_if_x_is_small",
   "crates/cards/tests/rules/setup.rs::a_leyline",
-  "python/tests/test_rules_statics_rare.py::test_the_first_creature_spell_at_any_time",
+  "python/tests/test_rules_statics_sums_and_attached.py::test_the_first_creature_spell_at_any_time",
 ]
 examples = [
   { hash = "3d7902ec7457", tests = ["crates/cards/tests/rules/examples.rs::bestowing_as_though_it_had_flash"] },

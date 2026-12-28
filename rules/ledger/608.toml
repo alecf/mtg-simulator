@@ -61,6 +61,7 @@ tests = [
   "crates/cards/tests/rules/counters.rs::counters_with_nowhere_to_go",
   "crates/cards/tests/rules/examples.rs::a_spell_whose_target_is_illegal",
   "crates/cards/tests/rules/insets.rs::an_adventure_without_a_target",
+  "crates/cards/tests/rules/interface.rs::a_target_that_is_gone_has_a_name",
   "crates/cards/tests/rules/mode_keywords.rs::awaken_with_another_target",
   "crates/cards/tests/rules/more_ways.rs::damage_divided_evenly",
   "crates/cards/tests/rules/most_played_more.rs::it_resolves_without_its_target",
@@ -126,6 +127,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/as_it_began.rs::whether_a_library_can_be_searched",
+  "crates/cards/tests/rules/auras.rs::attaching_an_aura_to_something_else",
   "crates/cards/tests/rules/copies.rs::cytoshape",
   "crates/cards/tests/rules/corners.rs::choosing_to_discard_or_mill",
   "crates/cards/tests/rules/costs.rs::an_impossible_option_during_resolution",
@@ -269,8 +271,8 @@ tests = [
   "crates/cards/tests/rules/wanted_more.rs::what_was_destroyed_this_way",
   "python/tests/test_audit_read5.py::test_as_much_life_as_cards",
   "python/tests/test_audit_read8.py::test_the_exiled_card_is_not_what_the_second_ability_targets",
-  "python/tests/test_rules_statics_late.py::test_what_others_have_is_found_out_once",
-  "python/tests/test_rules_tail.py::test_a_permanent_becomes_another",
+  "python/tests/test_rules_instructions_in_play.py::test_a_permanent_becomes_another",
+  "python/tests/test_rules_statics_same_is_true.py::test_what_others_have_is_found_out_once",
 ]
 
 ["608.2i"]
@@ -404,10 +406,12 @@ tests = [
 hash = "618686472930"
 status = "implemented"
 code = [
+  "crates/engine/src/event.rs::putter",
   "crates/engine/src/resolve.rs::begin_resolving",
 ]
 tests = [
   "crates/cards/tests/rules/casting.rs::casting_a_creature",
+  "crates/cards/tests/rules/the_rest.rs::who_puts_it_onto_the_battlefield",
 ]
 
 ["608.3b"]

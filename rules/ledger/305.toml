@@ -6,6 +6,7 @@ status = "implemented"
 code = [
   "crates/engine/src/announce.rs::play_land",
   "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/event.rs::putter",
   "crates/engine/src/frame.rs::actions",
   "crates/engine/src/frame.rs::step_priority",
   "crates/engine/src/limits.rs::allowed",
@@ -21,6 +22,7 @@ tests = [
   "crates/cards/tests/rules/library_costs.rs::lands_played_this_way_enter_tapped",
   "crates/cards/tests/rules/library_words.rs::up_to_two_of_those",
   "crates/cards/tests/rules/more_ways.rs::a_land_that_is_played_for_nothing",
+  "crates/cards/tests/rules/the_rest.rs::who_puts_it_onto_the_battlefield",
   "crates/cards/tests/rules/turns.rs::one_land_per_turn",
   "crates/cards/tests/rules/unnoticed.rs::who_played_a_land",
   "python/tests/test_rules_statics.py::test_colorless_spells_are_not_lands",
@@ -44,7 +46,7 @@ tests = [
   "crates/cards/tests/rules/permissions.rs::more_than_one_land",
   "crates/cards/tests/rules/turns.rs::one_land_per_turn",
   "crates/cards/tests/rules/wanted_too.rs::rules_for_somebody_else",
-  "python/tests/test_rules_statics_newer.py::test_a_creature_or_a_land",
+  "python/tests/test_rules_statics_permissions.py::test_a_creature_or_a_land",
 ]
 
 ["305.2a"]
@@ -134,8 +136,8 @@ tests = [
   "crates/cards/tests/rules/upheaval.rs::a_creature_is_no_forest",
   "crates/cards/tests/rules/upheaval.rs::no_longer_a_forest",
   "crates/cards/tests/rules/wanted_costs.rs::basic_land_types",
-  "python/tests/test_rules_statics_tail.py::test_every_land_type_with_its_mana",
-  "python/tests/test_rules_statics_tail.py::test_every_nonbasic_land_type",
+  "python/tests/test_rules_statics_extra_tokens.py::test_every_land_type_with_its_mana",
+  "python/tests/test_rules_statics_extra_tokens.py::test_every_nonbasic_land_type",
 ]
 
 ["305.7"]
@@ -156,8 +158,8 @@ tests = [
   "crates/cards/tests/rules/layers.rs::a_land_gets_its_abilities_back",
   "crates/cards/tests/rules/layers.rs::blood_moon_and_urborg",
   "python/tests/test_rules_statics.py::test_lands_that_are_something_else",
-  "python/tests/test_rules_statics_tail.py::test_every_land_type_with_its_mana",
-  "python/tests/test_rules_statics_tail.py::test_lands_with_all_basic_types",
+  "python/tests/test_rules_statics_extra_tokens.py::test_every_land_type_with_its_mana",
+  "python/tests/test_rules_statics_extra_tokens.py::test_lands_with_all_basic_types",
 ]
 
 ["305.8"]

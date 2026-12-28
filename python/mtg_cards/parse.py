@@ -147,13 +147,19 @@ MEANT = set(
     ).split(",")
 )
 
+#: With another word beside it, one of them is still no name: "Max power" isn't a flavor word, but something that
+#: isn't known, and without it the ability would be there at any speed. [CR 702.178a]
+MEANT_WITH_MORE = re.compile(r"\b(?:max|speed|boast|exhaust|power-up|forecast|solved?)\b", re.I)
+
 
 def is_name(word: str) -> bool:
     """Whether what is before " — " only names the ability: an ability word or a flavor word.
     [CR 207.2c, 207.2d]"""
     if word in ABILITY_WORDS:
         return True
-    if word.lower() in MEANT or re.search(r'[:"|{}+•]', word) or "choice" in word:
+    if word.lower() in MEANT or MEANT_WITH_MORE.search(word):
+        return False
+    if re.search(r'[:"|{}+•]', word) or "choice" in word:
         return False
     # Not chapters, nor results of dice.
     if not re.search(r"[A-Z][a-z]|[A-Z]{2,}|^\.\.\.", re.sub(r"\b[IVX]+\b", "", word)):
@@ -1318,7 +1324,7 @@ class Text(State):
 
     @open_to_more
     def excepted(self, p: str) -> str:
-        """What comes after "except" of a copy, which `rules.effects_copies` reads."""
+        """What comes after "except" of a copy, which `rules.copies` reads."""
         raise Refused(f"except {p!r}")
 
     @open_to_more
@@ -2463,6 +2469,8 @@ class Text(State):
             if re.fullmatch(DEALS_ONCE, when) and not when.startswith("Damage(source: [], "):
                 once = not re.search(r"TriggeringOther|TriggeringAmount", str(t.provided))
             extra += "together: true, " if t.together or once else ""
+            if t.together and re.match(r"Unblocked\(.*ControlledBy\(Opponents\)", when):
+                extra += "by_controller: true, "  # Several of them can attack at once. [CR 805.10]
             if least := t.notes.get("least"):  # "Is dealt 3 or more damage", all of it together.
                 extra += f"least: {least}, "
             extra += "by_player: true, " if t.by_player else ""
@@ -3172,6 +3180,8 @@ class Text(State):
             "crews a Vehicle": "Crew", "saddles a Mount": "Saddle",
         }  # fmt: skip
         if act := acts.get(p):
+            if p in ("mentors a creature", "exploits a creature"):
+                self.that_other = "TriggeringOther"  # "That creature" is the other one.
             return f"Does(act: {act}, what: {w})"
         if m := re.fullmatch(r"is tapped for mana", p):
             self.that_player = "TriggeringPlayer"
@@ -3790,7 +3800,14 @@ def may(t: Text, m: re.Match[str]) -> list[str]:
         raise Refused("whether it is decided now or then")
     if re.search(r" (?:unless (?!you\b)|if (?!able\b))", m[1]):
         raise Refused("who decides first")
-    return [f"May(then: {listing(t.effects(m[1] + '.'))})"]
+    return [f"May(then: {listing(even_if_empty(t.effects(m[1] + '.')))})"]
+
+
+def even_if_empty(found: list[str]) -> list[str]:
+    """Discarding a whole hand is possible with no cards in it, unlike discarding cards that aren't
+    there, and can be chosen for what comes after, as rulings of Clive and others say."""
+    whole = r"these: All\(\[In\(Hand\), OwnedBy\((\w+)\)\]\)"
+    return [re.sub(whole, r"count: HandSize(\1)", found[0]), *found[1:]] if found else found
 
 
 #: "The damage can't be prevented", for a spell that deals some only once.
@@ -5096,9 +5113,10 @@ DURATIONS = {
 LASTS = "|".join(sorted(DURATIONS, key=len, reverse=True))
 #: How a sentence begins that says first how long all of it lasts.
 OPENS = re.compile(rf"(?:{LASTS}), ", re.I)
-#: Keywords that a spell needs before it is paid for or as it is cast, so that having one later
-#: would be too late. The engine settles these as the spell is put on the stack.
-AS_CAST = {"Cascade", "Storm", "Convoke", "Delve", "Improvise", "Conspire", "Demonstrate"}
+#: Keywords that a spell needs as it is paid for. The engine settles these as the spell is put on the
+#: stack, so that it knows what can be cast. For what triggers then, see `rules/statics_spells.py`.
+PAYS = {"Convoke", "Delve", "Improvise"}
+AS_CAST = {*PAYS, "Cascade", "Storm", "Conspire", "Demonstrate"}
 
 
 @dataclass
@@ -6052,8 +6070,8 @@ def asked(t: Text, p: str) -> str | None:
         return f"Not({found})" if negate else found
     elif m[5] in STATES:
         what = STATES[m[5]]
-    elif m[5] == "on the battlefield" and ref == "This":
-        return "Not(Exists([This]))" if negate else "Exists([This])"
+    elif m[5] == "on the battlefield" and ref == "This" and not negate:
+        return "Exists([This])"
     else:
         phrase = re.sub(r"\b(?:an?|the) ", "", m[5])
         if re.search(r"\b(?:your|you|not|card|token|with|that)\b|, ", phrase):
@@ -6073,6 +6091,12 @@ def given_static(cards: Parser, line: str) -> list[str]:
     shown, quotes = hide(s)
     cond, subject_of_cond, value = "", None, None
     zone: str | None = None
+    if m := re.fullmatch(r"[Aa]s long as ~ isn't on the battlefield, it's ([^.]+)", shown):
+        # A card in a library as well as a spell. [CR 113.6c]
+        there = given_static(cards, f"~ is {m[1]}.")
+        if len(there) != 1 or not there[0].startswith("Static(what: [This], does: ["):
+            raise Refused(line)
+        return [there[0].replace("Static(", "Static(elsewhere: true, ", 1)]
     if m := re.fullmatch(r"[Aa]s long as (.+?), (.+)", shown):
         if MARK in m[1]:
             raise Refused(line)
@@ -6124,7 +6148,7 @@ def given_static(cards: Parser, line: str) -> list[str]:
     if m := re.fullmatch(r"(.*?)[Ss]pells you cast have (.+)", shown):
         have = abilities_in(t, show(m[2], quotes))
         # Anything else would have to go again if this left while the spell is on the stack.
-        if cond or not {k[8:-1] for k in have} <= AS_CAST:
+        if cond or not {k[8:-1] for k in have} <= PAYS:
             raise Refused(line)
         kind = kept(cards, m[1][:1].lower() + m[1][1:], True)
         return [f"AsCast(of: {your_spells(t, kind)}, gain: [Gain({listing(have)})])"]
@@ -7206,6 +7230,24 @@ STILL_THERE = re.compile(
     r"Target\(\d+\)), \[In\(Exile\)"
 )
 
+#: Somebody chooses what one Aura or Equipment is attached to.
+CHOSEN_HOST = re.compile(
+    r'(from: \[)((?:[^\[\]]|\[[^\[\]]*\])*\](?:, min: N\(0\))?, slot: ("[^"]+")\), '
+    r'Attach\(what: (Giver|Slot\("(?:it|one|new)"\)), to: Slot\(\3\)\))'
+)
+
+
+def host_that_can(m: re.Match[str]) -> str:
+    """Nobody can choose what is impossible, such as a creature with protection from it. [CR 608.2d]
+
+    `HostFor` is about permanents, not about players.
+    """
+    return (
+        m[0]
+        if m[2].startswith(("Player", "Opponent")) or "HostFor(" in m[2]
+        else f"{m[1]}HostFor({m[4]}), {m[2]}"
+    )
+
 
 class Parser(Card):
     """Needs to know all subtypes, to tell Elves from Merfolk."""
@@ -7324,7 +7366,9 @@ class Parser(Card):
         effect, some_x = NOT_ZERO.subn("", effect)
         t = Text(self)
         if modes := re.fullmatch(r"(Choose [^.]+\.) (Activate [^\n]+)\n(.+)", effect, re.S):
-            _, extra = limits(t, f"{modes[1]} {modes[2]}")
+            said, extra = limits(t, f"{modes[1]} {modes[2]}")
+            if said.strip() != modes[1]:
+                raise Refused(f"when it can be activated: {modes[2]!r}")
             effect = f"{modes[1]}\n{modes[3]}"
         else:
             effect, extra = limits(t, effect)
@@ -7556,7 +7600,8 @@ class Parser(Card):
     def card(self, c: Json) -> str:
         """The definition of a card, given as Scryfall has it, in RON."""
         # `Those` asks each one where it was last: what has left exile would still count.
-        return STILL_THERE.sub(r"All([In(Exile), Among(\1)", self.whole_card(c))
+        text = STILL_THERE.sub(r"All([In(Exile), Among(\1)", self.whole_card(c))
+        return CHOSEN_HOST.sub(host_that_can, text)
 
     def whole_card(self, c: Json) -> str:
         self.exiles_first = False

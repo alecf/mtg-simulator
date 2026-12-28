@@ -59,7 +59,7 @@ tests = [
   "crates/cards/tests/rules/the_rest.rs::colorless_instead_of_white",
   "crates/cards/tests/rules/wanted_more.rs::another_cost_this_turn",
   "crates/cards/tests/rules/wanted_too.rs::a_delayed_ability_until_your_next_turn",
-  "python/tests/test_rules_statics_last.py::test_as_large_as_was_paid",
+  "python/tests/test_rules_statics_becoming.py::test_as_large_as_was_paid",
 ]
 
 ["611.2b"]
@@ -112,8 +112,8 @@ tests = [
   "crates/cards/tests/rules/tokens_that_know.rs::an_ability_it_gains_knows_the_card",
   "crates/cards/tests/rules/wanted_too.rs::rules_for_somebody_else",
   "python/tests/test_audit_read8.py::test_the_chain_veil_is_good_for_later_planeswalkers",
-  "python/tests/test_rules_statics_more.py::test_no_spells_this_turn",
-  "python/tests/test_rules_statics_more.py::test_what_would_die_later_this_turn",
+  "python/tests/test_rules_statics_rules.py::test_no_spells_this_turn",
+  "python/tests/test_rules_statics_rules.py::test_what_would_die_later_this_turn",
 ]
 examples = [
   { hash = "de380ecc8242", tests = ["crates/cards/tests/rules/examples.rs::all_white_creatures_until_end_of_turn"] },
@@ -137,7 +137,7 @@ tests = [
   "crates/cards/tests/rules/layer_corners.rs::twice_a_number",
   "crates/cards/tests/rules/layers.rs::karn_animates_an_artifact",
   "crates/cards/tests/rules/layers.rs::numbers_are_settled_on_resolution",
-  "python/tests/test_rules_statics_tail.py::test_for_each_card_drawn_this_turn",
+  "python/tests/test_rules_statics_extra_tokens.py::test_for_each_card_drawn_this_turn",
 ]
 
 ["611.2e"]
@@ -249,5 +249,5 @@ tests = [
   "crates/cards/tests/rules/leftovers.rs::a_land_played_with_serra_paragon",
   "crates/cards/tests/rules/leftovers.rs::a_spell_cast_with_serra_paragon",
   "crates/cards/tests/rules/leftovers.rs::which_permission",
-  "python/tests/test_rules_statics_rare.py::test_a_creature_from_the_graveyard_enters_tapped",
+  "python/tests/test_rules_statics_sums_and_attached.py::test_a_creature_from_the_graveyard_enters_tapped",
 ]

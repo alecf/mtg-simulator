@@ -1,5 +1,5 @@
 // Out of the Tombs | 8d88978c
-(name: "Out of the Tombs", mana_cost: "{2}{B}", types: [Enchantment], abilities: [Triggered(when: Step(step: Upkeep, whose: You), body: (effects: [PutCounters(kind: "eon", count: N(2), on: This), Mill(who: You, count: Counters("eon", This))])), Replace(would: Draw(who: You), only_if: Compare(CardsIn(Library, You), Eq, N(0)), does: [Do([Choose(from: [Type(Creature), In(Graveyard), OwnedBy(You)], slot: "it"), If(cond: Compare(Count(Slot("it")), Ge, N(1)), then: [Move(what: Slot("it"), to: Battlefield)], or_else: [LoseGame(You)])])])])
+(name: "Out of the Tombs", mana_cost: "{2}{B}", types: [Enchantment], abilities: [Triggered(when: Step(step: Upkeep, whose: You), body: (effects: [PutCounters(kind: "eon", count: N(2), on: This), Mill(who: You, count: Counters("eon", This))])), Replace(would: Draw(who: You), only_if: Compare(CardsIn(Library, You), Eq, N(0)), does: [Do([Choose(from: [Type(Creature), In(Graveyard), OwnedBy(You)], slot: "it"), Move(what: Slot("it"), to: Battlefield, slot: "back"), If(cond: Not(Compare(Count(Slot("back")), Ge, N(1))), then: [LoseGame(You)])])])])
 
 - a library
 me: Out of the Tombs
@@ -27,6 +27,14 @@ to my main
 
 - nothing left
 me: Out of the Tombs (eon 28)
+start: opp main
+to my main
+= me lost
+
+- it can't come back
+me: Out of the Tombs (eon 28)
+opp: Grafdigger's Cage
+me graveyard: Hill Giant
 start: opp main
 to my main
 = me lost
