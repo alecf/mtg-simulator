@@ -7,13 +7,11 @@ from test_rules_engine4_1 import on
 from test_rules_engine4_2 import attack, block
 from test_rules_tail_three_players import Trio
 
-STONES = "Mind Stone"
-
 
 def test_jaws() -> None:
     """Whoever sacrifices it, each opponent is dealt damage, and only by a noncreature artifact."""
-    t = Trio("Jaws, Relentless Predator", STONES, "Ornithopter", hand="Shatter", lands="5 Mountain; 5 Island")
-    t.act("left", "activate", STONES, "Mind Stone")
+    t = Trio("Jaws, Relentless Predator", "Mind Stone", "Ornithopter", hand="Shatter")
+    t.act("left", "activate", "Mind Stone")
     assert t.life() == [20, 19, 19]
     t.act("me", "cast", "Shatter", "Ornithopter")
     assert t.life() == [20, 19, 19]
@@ -29,13 +27,15 @@ def test_evangelize() -> None:
 
 def test_hall_of_gemstone() -> None:
     """The player whose upkeep it is chooses, for the lands of everybody, until the turn ends."""
-    t = Trio("Hall of Gemstone", "", "", hand="Shock; Giant Growth", lands="2 Forest; 2 Wastes")
-    assert t.options(0, "cast", "Giant Growth") and not t.options(0, "cast", "Shock")
+    t = Trio("Hall of Gemstone", "", "", hand="Shock; Healing Salve", lands="2 Plains; 2 Wastes")
+    assert t.options(0, "cast", "Healing Salve") and not t.options(0, "cast", "Shock")
     on(t, "left", "PrecombatMain", "red")
     assert t.asked[-1] == "left ChooseWord"
-    assert t.options(0, "cast", "Shock") and not t.options(0, "cast", "Giant Growth")
-    on(t, "right", "PrecombatMain", "white")
-    assert not t.options(0, "cast", "Shock") and not t.options(0, "cast", "Giant Growth")
+    t.turn_to(0)
+    assert t.options(0, "cast", "Shock") and not t.options(0, "cast", "Healing Salve")
+    on(t, "right", "PrecombatMain", "green")
+    t.turn_to(0)
+    assert not t.options(0, "cast", "Shock") and not t.options(0, "cast", "Healing Salve")
 
 
 def test_damping_engine() -> None:
@@ -54,10 +54,18 @@ def test_storage_matrix() -> None:
     t = Trio(mine, "Gray Ogre (tapped); Mind Stone (tapped)", "", active=2, step="End")
     on(t, "me", "Upkeep", "creature")
     assert t.asked == ["me ChooseWord"]
-    assert [t.the(n)["tapped"] for n in ("Hill Giant", "Sol Ring", "Gray Ogre")] == [False, True, True]
+    assert [t.the(n)["tapped"] for n in ("Hill Giant", "Sol Ring", "Gray Ogre")] == [
+        False,
+        True,
+        True,
+    ]
     on(t, "left", "Upkeep", "artifact")
     assert t.asked[-1] == "left ChooseWord"
-    assert [t.the(n)["tapped"] for n in ("Mind Stone", "Sol Ring", "Gray Ogre")] == [False, True, True]
+    assert [t.the(n)["tapped"] for n in ("Mind Stone", "Sol Ring", "Gray Ogre")] == [
+        False,
+        True,
+        True,
+    ]
 
 
 def test_diseased_vermin() -> None:
@@ -109,7 +117,9 @@ def test_cunning_giant() -> None:
 
 def test_sorrows_path() -> None:
     """Two blocking creatures of the same opponent, who may be another one than is attacked."""
-    t = Trio("Sorrow's Path", "Hill Giant; Memnite", "Wall of Stone; Gray Ogre; Ornithopter", active=1)
+    t = Trio(
+        "Sorrow's Path", "Hill Giant; Memnite", "Wall of Stone; Gray Ogre; Ornithopter", active=1
+    )
     attack(t, ("Hill Giant", "right"), ("Memnite", "right"))
     block(t, ("Gray Ogre", "Hill Giant"), ("Wall of Stone", "Memnite"))
     t.act("me", "activate", "Sorrow's Path", "Gray Ogre", "Wall of Stone")
@@ -117,7 +127,10 @@ def test_sorrows_path() -> None:
     assert t.life() == [18, 20, 20]
     t.until("PostcombatMain")
     # Now the ogre fights the Memnite, and the wall stops the giant.
-    assert (t.board("left"), t.board("right")) == (["Hill Giant"], ["Gray Ogre", "Ornithopter", "Wall of Stone"])
+    assert (t.board("left"), t.board("right")) == (
+        ["Hill Giant"],
+        ["Gray Ogre", "Ornithopter", "Wall of Stone"],
+    )
 
 
 def test_general_jarkeld() -> None:
@@ -147,7 +160,7 @@ def test_trickbind_on_a_trigger() -> None:
     t.turn_to(0)
     t.submit({"Choose": t.options(0, "cast", "Shock")[0]})
     left = ["Festering Goblin", "Hill Giant"]
-    while left or not any("Goblin" in str(x) for x in t.view()["stack"]):
+    while left or not t.view()["stack"]:
         if t.decision()["reason"] == "Priority":
             t.passes()
         else:

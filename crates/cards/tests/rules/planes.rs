@@ -466,7 +466,8 @@ fn choosing_between_two_planes() {
     assert_eq!(face_up(&s), ["Blank Space"]);
     assert_eq!(deck(&s, A), ["Third Place", "Farewell", "Void"]);
     // Only one is left: it goes to the bottom, and is the top one.
-    let s = scene(2).command(A, "Void").planes(A, "Farewell").battlefield(A, "Guide").hand(A, "Walk");
+    let s =
+        scene(2).command(A, "Void").planes(A, "Farewell").battlefield(A, "Guide").hand(A, "Walk");
     let mut s = s.start(A, PrecombatMain);
     s.cast(A, "Walk").pass().pass();
     if s.decision().reason != Reason::Priority {

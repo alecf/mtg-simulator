@@ -1,6 +1,6 @@
 // Fight the _____ Fight | 5c47fb60
 // untested: stickers (in a Rust test)
-(name: "Fight the _____ Fight", mana_cost: "{1}{G}", types: [Enchantment], subtypes: ["Aura"], abilities: [Enchant([Type(Creature), ControlledBy(You)]), Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [PutSticker(on: This, kinds: [Name], optional: true, slot: "it"), If(cond: Compare(Stored("it"), Ge, N(0)), then: [Reflexive(body: (targets: [(what: [Type(Creature), Not(ControlledBy(You))], min: N(0), max: N(1), up_to: true)], effects: [Fight(Host(This), Target(0))]))])])), Static(what: [Among(Host(This))], does: [Boost(power: N(0), toughness: Product([N(2), Stickers(kind: Some(Name), on: This, letters: 8)]))])])
+(name: "Fight the _____ Fight", mana_cost: "{1}{G}", types: [Enchantment], subtypes: ["Aura"], abilities: [Enchant([Type(Creature), ControlledBy(You)]), Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [PutSticker(on: This, kinds: [Name], optional: true, slot: "it"), If(cond: Exists([Among(Slot("it"))]), then: [Reflexive(body: (targets: [(what: [Type(Creature), Not(ControlledBy(You))], min: N(0), max: N(1), up_to: true)], effects: [Fight(Host(This), Target(0))]))])])), Static(what: [Among(Host(This))], does: [Boost(power: N(0), toughness: Product([N(2), Stickers(kind: Some(Name), on: This, letters: 8)]))])])
 
 - without stickers
 me: Hill Giant; Fight the _____ Fight (on Hill Giant)

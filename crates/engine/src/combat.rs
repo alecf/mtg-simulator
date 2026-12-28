@@ -1394,8 +1394,7 @@ impl Game {
     /// block, if each could. See `Effect::SwapBlocks`. [CR 506.4, 509.1b, 509.1g]
     pub(crate) fn swapped_blocks(&self, a: ObjId, b: ObjId) -> Vec<Event> {
         let join = |obj: ObjId, attacker: ObjId| {
-            let joins =
-                Joins::Block { attacker: Some(attacker), unblocked: false, fresh: false };
+            let joins = Joins::Block { attacker: Some(attacker), unblocked: false, fresh: false };
             Event::Join { obj, joins: Some(joins) }
         };
         let all = &self.turn.attackers;

@@ -25,6 +25,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/last_words_five.rs::how_many_modes_were_chosen",
+  "crates/cards/tests/rules/last_words_six.rs::spells_that_can_target_only_some",
   "crates/cards/tests/rules/spells.rs::choosing_a_mode",
   "crates/cards/tests/rules/spells.rs::choosing_two_modes",
   "crates/cards/tests/rules/spells.rs::one_or_both_modes",
