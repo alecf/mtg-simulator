@@ -1,0 +1,8 @@
+// General Jarkeld | 9ce0d34a
+// untested: the swap itself (in a Rust test)
+// despite: "other" is part of what SwapBlocks says
+(name: "General Jarkeld", mana_cost: "{3}{W}", supertypes: [Legendary], types: [Creature], subtypes: ["Human", "Soldier"], power: 1, toughness: 2, abilities: [Activated(cost: [Tap], only_if: Some(During(DeclareBlockers)), body: (targets: [(what: [Type(Creature), Attacking, Blocked], min: N(2), max: N(2))], effects: [SwapBlocks(Target(0))]))])
+
+- only then
+me: General Jarkeld
+= me cant activate General Jarkeld

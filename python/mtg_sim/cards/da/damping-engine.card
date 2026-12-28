@@ -1,0 +1,30 @@
+// Damping Engine | 65a488be
+// parts: 2
+// despite: may pay is unless_paid; until end of turn is what Ignores is
+(name: "Damping Engine", mana_cost: "{4}", types: [Artifact], abilities: [Cant(what: PlayLands(Those(Players, [Player, Where(Compare(Count(All([ControlledBy(Slot("candidate"))])), Gt, Most(of: Those(Players, [Player, Not(Among(Slot("candidate")))]), each: Count(All([ControlledBy(Slot("it"))]))))), Not(Where(Ignores(Slot("candidate"))))]))), Cant(what: Use(Spells(cast_by: Some(Those(Players, [Player, Where(Compare(Count(All([ControlledBy(Slot("candidate"))])), Gt, Most(of: Those(Players, [Player, Not(Among(Slot("candidate")))]), each: Count(All([ControlledBy(Slot("it"))]))))), Not(Where(Ignores(Slot("candidate"))))])), what: [OneOf([Type(Artifact), Type(Creature), Type(Enchantment)])])), unless_paid: Some([Sacrifice(what: [])]), paid_by: Some(Those(Players, [Player, Where(Compare(Count(All([ControlledBy(Slot("candidate"))])), Gt, Most(of: Those(Players, [Player, Not(Among(Slot("candidate")))]), each: Count(All([ControlledBy(Slot("it"))])))))])))])
+
+- the one with the most
+me: Damping Engine; Ornithopter
+me hand: Memnite; Forest; Shock
+opp hand: Memnite
+= me cant cast Memnite
+= me can cast Shock
+= me cant play Forest
+pay -> Ornithopter
+= me graveyard Ornithopter
+= me can cast Memnite
+play Forest
+cast Memnite
+= me board Damping Engine; Memnite
+to opp main
+opp cast Memnite
+= opp board Memnite
+to my main
+= me cant play Forest
+
+- as many as somebody else
+me: Damping Engine
+opp: Hill Giant
+me hand: Memnite; Memnite
+cast Memnite
+= me cant cast Memnite

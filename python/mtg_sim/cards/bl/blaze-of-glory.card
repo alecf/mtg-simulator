@@ -1,0 +1,20 @@
+// Blaze of Glory | 43f8b5e0
+(name: "Blaze of Glory", mana_cost: "{W}", types: [Instant], abilities: [CastOnlyIf(Combat(during: true, before: Some(DeclareBlockers))), Spell(targets: [(what: [Type(Creature), ControlledBy(All([Defending]))])], effects: [Rules(rules: [MoreBlocks(what: [Among(Target(0))]), Must(what: BeBlocked(what: [Attacking], by: [Among(Target(0))]))])])])
+
+- not before combat
+me: Memnite
+me hand: Blaze of Glory
+opp: Hill Giant
+= me cant cast Blaze of Glory
+to my combat
+= cast Blaze of Glory targets Hill Giant
+
+- it blocks each of them
+me: Memnite; Frogmite
+me hand: Blaze of Glory
+opp: Colossal Dreadmaw
+to my combat
+cast Blaze of Glory -> Colossal Dreadmaw
+attack Memnite; Frogmite
+= opp life 20
+= Colossal Dreadmaw damage 3

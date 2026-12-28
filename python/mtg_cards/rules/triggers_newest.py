@@ -11,15 +11,6 @@ from .triggers_delayed import done
 # ---- What happens ----
 
 
-@more("event", r"([^,\"]+ )noncombat damage\b([^,\"]*)")
-def not_in_combat(t: Text, m: re.Match[str]) -> str:
-    """The same as for combat damage, but the other kind."""
-    when = t.event(f"{m[1]}combat damage{m[2]}")
-    if when.count("combat_only: true") != 1 or not when.startswith("Damage("):
-        raise Refused(m[0])
-    return when.replace("combat_only: true", "combat: false")
-
-
 @more("event", r"(an opponent|a player) (casts) or (copies) (an? [^,]+)")
 def casts_or_copies(t: Text, m: re.Match[str]) -> str:
     """[CR 707.10]"""
@@ -85,17 +76,3 @@ def extra_turn_with(t: Text, m: re.Match[str]) -> list[str]:
     t.slots = u.slots
     done(t)
     return [f"ExtraTurn(with: [(when: Step(step: End, whose: You), body: {body})])"]
-
-
-@first_rule(
-    r"there(?:'s| is) an additional combat phase after this phase"
-    r"(?:\. At the beginning of that combat, ([^.\"]+))?"
-)
-def extra_combat_with(t: Text, m: re.Match[str]) -> list[str]:
-    if not m[1]:
-        return ["Extra(what: [Combat])"]
-    u = Text(t.cards, slots=t.slots)
-    body = u.body(m[1] + ".")
-    t.slots = u.slots
-    done(t)
-    return [f"Extra(what: [Combat], with: [(when: Step(step: BeginCombat, whose: Players), body: {body})])"]  # fmt: skip

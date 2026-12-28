@@ -1741,6 +1741,107 @@ PLAYS = """\
   opp cast Lightning Bolt -> Hill Giant
   = me exile Hill Giant
   = me count Clue 1
+// Cast from a graveyard or exile, by cards that were read anew.
+- Mission Briefing, in the turn of an opponent
+  me hand: Mission Briefing
+  me graveyard: Shock
+  me library: Memnite; Ornithopter
+  start: opp main
+  cast Mission Briefing -> Shock
+  cast Shock -> opp
+  = opp life 18
+  = me exile Shock
+  = me cant cast Shock
+- Mission Briefing, only this turn
+  me hand: Mission Briefing
+  me graveyard: Shock
+  me library: Memnite; Ornithopter
+  start: opp main
+  cast Mission Briefing -> Shock
+  to my main
+  = me cant cast Shock
+- Havengul Lich, a creature of an opponent
+  me: Havengul Lich
+  opp graveyard: Prodigal Pyromancer
+  activate Havengul Lich -> Prodigal Pyromancer
+  cast Prodigal Pyromancer
+  = me board Havengul Lich; Prodigal Pyromancer
+  activate Havengul Lich -> opp
+  = opp life 19
+- Havengul Lich, that card only
+  me: Havengul Lich
+  me graveyard: Hill Giant; Craw Wurm
+  activate Havengul Lich -> Hill Giant
+  = me can cast Hill Giant
+  = me cant cast Craw Wurm
+- Zul Ashur, only a Zombie, and only this turn
+  me: Zul Ashur, Lich Lord
+  me graveyard: Scathe Zombies; Hill Giant
+  = me activate Zul Ashur, Lich Lord targets Scathe Zombies
+  activate Zul Ashur, Lich Lord
+  = me can cast Scathe Zombies
+  to opp main
+  to my main
+  = me cant cast Scathe Zombies
+- Mavinda, a spell for my own creature with no more mana than that
+  me: Mavinda, Students' Advocate; Memnite
+  me lands: Mountain; Forest
+  me graveyard: Giant Growth; Shock
+  activate Mavinda, Students' Advocate -> Giant Growth
+  cast Giant Growth -> Memnite
+  = Memnite 4/4
+  = me exile Giant Growth
+  = me cant activate Mavinda, Students' Advocate
+- Mavinda, eight more than there are
+  me: Mavinda, Students' Advocate
+  me lands: 8 Mountain
+  me graveyard: Lava Spike
+  activate Mavinda, Students' Advocate
+  cast Lava Spike -> opp
+  = opp life 20
+  = me untapped 8
+- Leyline of Combustion, two targets of one spell
+  me: Leyline of Combustion; Memnite; Ornithopter
+  opp hand: Electrolyze
+  opp cast Electrolyze -> Memnite; Ornithopter
+  = opp life 18
+- Kav Landseeker, made in my turn
+  me hand: Kav Landseeker
+  cast Kav Landseeker
+  to opp main
+  = me count Lander 1
+  to my main
+  = me count Lander 1
+  to opp main
+  = me count Lander 0
+- Mavinda, theirs for nine
+  me: Mavinda, Students' Advocate; Memnite
+  opp: Hill Giant
+  me lands: 12 Forest
+  me graveyard: Giant Growth
+  activate Mavinda, Students' Advocate
+  cast Giant Growth -> Hill Giant
+  = Hill Giant 6/6
+  = me untapped 3
+- Mavinda, not for theirs with too little mana
+  me: Mavinda, Students' Advocate; Memnite
+  opp: Hill Giant
+  me lands: 8 Forest
+  me graveyard: Giant Growth
+  activate Mavinda, Students' Advocate
+  cast Giant Growth -> Hill Giant
+  = me untapped 8
+  = Hill Giant 3/3
+- Mavinda, the same card from the hand
+  me: Mavinda, Students' Advocate
+  opp: Hill Giant
+  me lands: 2 Forest
+  me hand: Giant Growth
+  me graveyard: Giant Growth
+  activate Mavinda, Students' Advocate
+  cast Giant Growth -> Hill Giant
+  = Hill Giant 6/6
+  = me untapped 1
 """
 
 

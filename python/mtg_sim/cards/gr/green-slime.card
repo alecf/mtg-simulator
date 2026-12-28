@@ -1,0 +1,27 @@
+// Green Slime | 870241a0
+(name: "Green Slime", mana_cost: "{2}{G}", types: [Creature], subtypes: ["Ooze"], power: 2, toughness: 2, abilities: [Keyword(Flash), Triggered(when: Moves(what: [This], to: Battlefield), body: (targets: [(what: [In(Stack), Not(Spell), SourceIs([OneOf([Type(Artifact), Type(Enchantment)])])])], effects: [Counter(Target(0)), ThisWay("it"), Destroy(Those(SourceOf(Slot("it")), [In(Battlefield)]))])), Named(word: Foretell, cost: [Mana("{G}")])])
+
+- an artifact's ability
+me hand: Green Slime
+opp: Rod of Ruin; Prodigal Sorcerer
+opp lands: 3 Island
+opp activate Rod of Ruin -> me ...
+cast Green Slime
+= me life 20
+= opp graveyard Rod of Ruin
+
+- a creature's isn't
+me hand: Green Slime
+opp: Prodigal Sorcerer
+opp activate Prodigal Sorcerer -> me ...
+cast Green Slime
+= me life 19
+= opp board Prodigal Sorcerer
+
+- an artifact that was sacrificed isn't there to destroy
+me hand: Green Slime
+opp: Mind Stone
+opp activate Mind Stone ...
+cast Green Slime
+= opp hand none
+= opp graveyard Mind Stone

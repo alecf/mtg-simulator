@@ -333,6 +333,10 @@ mod _native {
         fn payment_advice(&self) -> PyResult<Option<String>> {
             self.0.payment_advice().map(|c| json(&c)).transpose()
         }
+        /// How often something was undone because it turned out to be illegal, or wasn't paid for.
+        fn undone(&self) -> u32 {
+            self.0.undone()
+        }
         /// The answer of somebody who leaves paying mana to the engine, if it is only about that.
         fn autotap(&self) -> PyResult<Option<String>> {
             self.0.autotap().map(|a| json(&a)).transpose()

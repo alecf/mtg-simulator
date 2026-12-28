@@ -425,13 +425,6 @@ def one_of_each(t: Text, m: re.Match[str]) -> list[str]:
     ]
 
 
-@rule(r"copy that spell and you may choose new targets for the copy")
-def copy_and_choose(t: Text, m: re.Match[str]) -> list[str]:
-    if not t.when.startswith("Casts(") or t.targets:
-        raise Refused(m[0])
-    return ["Copy(what: Triggering, new_targets: true)"]
-
-
 # ---- Words that are said of what makes mana ----
 
 

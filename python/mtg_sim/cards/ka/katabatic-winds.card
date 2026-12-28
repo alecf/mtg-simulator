@@ -1,0 +1,18 @@
+// Katabatic Winds | 32a2476b
+// parts: 3
+(name: "Katabatic Winds", mana_cost: "{2}{G}", types: [Enchantment], abilities: [Keyword(Phasing), Cant(what: Attack(what: [Type(Creature), Has(Flying)])), Cant(what: Block(what: [Type(Creature), Has(Flying)])), Cant(what: Use(Abilities(of: [Type(Creature), Has(Flying)], tap: true)))])
+
+- flying ones only
+me: Katabatic Winds; Shivan Dragon; Birds of Paradise; Llanowar Elves
+= me cant attack Shivan Dragon
+= me can attack Llanowar Elves
+= me cant activate Birds of Paradise
+= me can activate Llanowar Elves
+activate Shivan Dragon
+= Shivan Dragon 6/5
+
+- nor block
+me: Katabatic Winds; Memnite
+opp: Ornithopter; Llanowar Elves
+attack Memnite | Ornithopter cant block Memnite
+= opp life 19

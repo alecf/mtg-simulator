@@ -479,30 +479,6 @@ PARTS: Table = {
         ["Damage(to: Target(0), amount: Divided)"],
     ),
     # Druid of the Emerald Grove, in four parts
-    "search your library for up to two basic land cards and reveal them, then roll a d20": (
-        "",
-        [],
-        [
-            'Search(what: [Type(Land), Supertype(Basic)], max: N(2), reveal: true, slot: "it")',
-            'RollDice(sides: 20, slot: "roll")',
-        ],
-    ),
-    "put those cards into your hand, then shuffle": ("", [], [f"Move(what: {IT}, to: Hand)", "Shuffle()"]),
-    "put one of those cards onto the battlefield tapped and the other into your hand, then shuffle": (
-        "",
-        [],
-        [
-            f'Choose(from: [In(Library), Among({IT})], slot: "one")',
-            'Move(what: Slot("one"), to: Battlefield, tapped: true)',
-            f'Move(what: Those({IT}, [Not(Among(Slot("one")))]), to: Hand)',
-            "Shuffle()",
-        ],
-    ),
-    "put those cards onto the battlefield tapped, then shuffle": (
-        "",
-        [],
-        [f"Move(what: {IT}, to: Battlefield, tapped: true)", "Shuffle()"],
-    ),
     # Mission Briefing
     "surveil 2, then choose an instant or sorcery card in your graveyard. You may cast it this turn. If that spell would be put into "
     "your graveyard, exile it instead": (
@@ -620,7 +596,6 @@ PARTS: Table = {
         ],
     ),
     # Treasure Chest
-    "trapped! — You lose 3 life": ("", [], ["LoseLife(who: You, amount: N(3))"]),
     "search your library for a card. If it's an artifact card, you may put it onto the battlefield. Otherwise, put that card into your "
     "hand. Then shuffle": (
         "",
