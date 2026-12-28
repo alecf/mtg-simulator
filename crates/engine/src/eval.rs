@@ -2,6 +2,7 @@
 //! and filters. Nothing here changes anything.
 
 use crate::actions::Act;
+use crate::bounds::Capped;
 use crate::card::{Body, Cost, Instead, Pick, Would};
 use crate::kinds::Has;
 use crate::stickers::StickerKind;
@@ -653,10 +654,10 @@ impl Game {
     // [CR 608.2h, 107.1b, 107.2]
     pub(crate) fn value(&self, v: &Value, s: &Scope, it: Option<Entity>) -> i32 {
         let objects = |r: &Ref, f: &dyn Fn(ObjId) -> i32| {
-            self.refs(r, s).into_iter().filter_map(Entity::object).map(f).sum()
+            self.refs(r, s).into_iter().filter_map(Entity::object).map(f).capped_sum()
         };
         let players = |r: &Ref, f: &dyn Fn(&Player) -> i32| {
-            self.ref_players(r, s).into_iter().map(|p| f(self.player(p))).sum()
+            self.ref_players(r, s).into_iter().map(|p| f(self.player(p))).capped_sum()
         };
         match v {
             Value::N(n) => *n,
@@ -674,7 +675,7 @@ impl Game {
                     Ability::Named(a) if a.word == *k => a.n.as_ref(),
                     _ => None,
                 });
-                numbers.map(|n| self.value(n, &of, None)).sum()
+                numbers.map(|n| self.value(n, &of, None)).capped_sum()
             }),
             Value::TimesPaidFor(name, r) => objects(r, &|o| {
                 let paid = self.obj(o).announced.iter().flat_map(|a| &a.paid);
@@ -747,7 +748,7 @@ impl Game {
             }
             Value::NumberOf(slot, r) => {
                 let all = self.ref_players(r, s).into_iter();
-                all.filter_map(|p| s.numbers.get(&own_choice(slot, p))).sum()
+                all.filter_map(|p| s.numbers.get(&own_choice(slot, p))).copied().capped_sum()
             }
             // "Double the amount of mana" adds as much as there is. [CR 701.10f]
             Value::Unspent(kind, r) => {
@@ -822,7 +823,7 @@ impl Game {
             }
             Value::AmountFor(slot, r) => {
                 let all = self.refs(r, s).into_iter();
-                all.filter_map(|e| s.numbers.get(&amount_for(slot, e))).sum()
+                all.filter_map(|e| s.numbers.get(&amount_for(slot, e))).copied().capped_sum()
             }
             Value::CounterKinds(r) => {
                 let all = self.refs(r, s).into_iter();
@@ -882,17 +883,19 @@ impl Game {
             Value::HandSize(r) => players(r, &|p| self.hand_size(p) as i32),
             Value::AsTurnBegan(what, r) => {
                 let all = self.ref_players(r, s).into_iter();
-                all.filter_map(|p| self.turn.dawn.get(p.index())).map(|p| p.total(*what)).sum()
+                all.filter_map(|p| self.turn.dawn.get(p.index()))
+                    .map(|p| p.total(*what))
+                    .capped_sum()
             }
             // Those that a team shares count once. [CR 810.10a]
             Value::Counters(kind, r) if self.config.shares_poison() && *kind == *POISON => {
                 let teams = self.pools(&self.ref_players(r, s));
-                teams.iter().map(|v| self.counters_on(v[0].into(), kind) as i32).sum()
+                teams.iter().map(|v| self.counters_on(v[0].into(), kind) as i32).capped_sum()
             }
             Value::Counters(kind, r) => {
                 let Some(kind) = self.chosen_kind(kind, s) else { return 0 };
                 let all = self.refs(r, s).into_iter();
-                all.map(|e| self.counters_on(e, &kind) as i32).sum()
+                all.map(|e| self.counters_on(e, &kind) as i32).capped_sum()
             }
             Value::AllCounters(r) => {
                 let all = self.refs(r, s).into_iter();
@@ -900,7 +903,7 @@ impl Game {
                     Entity::Object(o) => &self.obj(o).counters,
                     Entity::Player(p) => &self.player(p).counters,
                 };
-                all.map(|e| of(e).values().sum::<u32>() as i32).sum()
+                all.flat_map(|e| of(e).values().map(|n| *n as i32)).capped_sum()
             }
             Value::Stickers { letters: Some(n), on, .. } => {
                 objects(on, &|o| self.short_names(o, *n))
@@ -1008,11 +1011,13 @@ impl Game {
                 of.map(colors).sum::<usize>() as i32
             }
             Value::DamageTaken(who) => {
-                self.ref_players(who, s).iter().map(|p| self.player(*p).hurt as i32).sum()
+                self.ref_players(who, s).iter().map(|p| self.player(*p).hurt as i32).capped_sum()
             }
-            Value::LifeLost(who) => {
-                self.ref_players(who, s).iter().map(|p| self.player(*p).life_lost as i32).sum()
-            }
+            Value::LifeLost(who) => self
+                .ref_players(who, s)
+                .iter()
+                .map(|p| self.player(*p).life_lost as i32)
+                .capped_sum(),
             Value::CastBefore(r) => {
                 let place = |o| self.turn.cast.iter().position(|(_, c)| *c == o);
                 let of = self.refs(r, s).into_iter().filter_map(Entity::object);
@@ -1639,7 +1644,6 @@ impl Game {
         }
     }
 
-    /// All players and objects matching, players first.
     /// This number of each of them that has it.
     fn stats(&self, stat: Stat, r: &Ref, s: &Scope) -> impl Iterator<Item = i32> {
         self.stats_of(stat, self.refs(r, s))
@@ -1656,6 +1660,7 @@ impl Game {
         })
     }
 
+    /// All players and objects matching, players first.
     pub(crate) fn find(&self, filters: &[Filter], s: &Scope) -> Vec<Entity> {
         // What something happened to can be a spell that has resolved since. [CR 608.2i]
         if let [Filter::Among(r @ Ref::Past { .. }), rest @ ..] = filters {
@@ -2247,7 +2252,7 @@ impl Game {
             }
             Filter::PowerAndToughness(cmp, v) => {
                 let both = c.power.zip(c.toughness);
-                both.is_some_and(|(p, t)| cmp.holds(p + t, self.own_value(v, s, id)))
+                both.is_some_and(|(p, t)| cmp.holds(p.saturating_add(t), self.own_value(v, s, id)))
             }
             Filter::Toughness(cmp, v) => {
                 c.toughness.is_some_and(|t| cmp.holds(t, self.own_value(v, s, id)))
