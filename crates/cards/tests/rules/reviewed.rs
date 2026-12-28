@@ -3,6 +3,7 @@
 
 use Step::*;
 use mtg_cards::scenario::*;
+use mtg_engine::decision::Next;
 
 const CARDS: &str = r#"[
   // Tokens.
@@ -65,6 +66,13 @@ const CARDS: &str = r#"[
   (name: "Count", mana_cost: "{0}", types: [Sorcery], abilities: [
     Spell(effects: [GainLife(who: You, amount: Counters("charge", All([Type(Creature)])))])]),
   (name: "Endless", types: [Enchantment], abilities: [Cant(what: LoseGame(You))]),
+  // Combat.
+  (name: "War Drums", types: [Enchantment], abilities: [Static(what: [Type(Creature)], does: [Gain([Keyword(Menace)])])]),
+  (name: "Melee", types: [Enchantment], abilities: [
+    Must(what: Attack(what: [Type(Creature)])), Must(what: Block(what: [Type(Creature)]))]),
+  (name: "Decoy", types: [Creature], power: 1, toughness: 9, abilities: [Must(what: Block(whom: [This]))]),
+  (name: "Six", types: [Creature], power: 6, toughness: 6, abilities: [Keyword(Trample)]),
+  (name: "Pack", types: [Creature], power: 1, toughness: 1, abilities: [Keyword(Banding)]),
   // Damage and what is known about it.
   (name: "Overkill", mana_cost: "{0}", types: [Sorcery], abilities: [
     Spell(effects: [Damage(amount: N(3), to: All([Type(Creature)]), total: "all", excess: "over", dealt: "them"),
@@ -85,7 +93,7 @@ const CARDS: &str = r#"[
   (name: "Sacrifices", mana_cost: "{0}", types: [Artifact], abilities: [Activated(
     cost: [Sacrifice(what: [Type(Creature), Power(Eq, X)])], body: (effects: [GainLife(who: You, amount: X)]))]),
   (name: "Emptying", mana_cost: "{0}", types: [Sorcery], abilities: [Spell(targets: [(what: [Type(Creature)])],
-    effects: [RemoveCounters(count: N(1000000), from: Target(0), up_to: true)])]),
+    effects: [PutCounters(on: Target(0), kind: "+1/+1", count: N(1000)), RemoveCounters(count: N(1000000), from: Target(0), up_to: true)])]),
 ]"#;
 fn scene() -> Scenario {
     Scenario::new().define(CARDS).library(A, "9 Forest").library(B, "9 Forest")
@@ -301,13 +309,44 @@ fn many_targets_that_have_to_go_together() {
     let cards = "10 Forest; 10 Llanowar Elves; 10 Raging Goblin; 10 Goblin Piker; 10 Hill Giant";
     for (spell, a, b, most) in [("Rest", cards, "", 4), ("Feast", "30 Forest", "29 Island", 30)] {
         for x in [most, most + 1] {
-            let t = std::time::Instant::now();
             let s = scene().hand(A, spell).graveyard(A, a).graveyard(B, b);
             let mut s = s.battlefield(A, "40 Forest").start(A, PrecombatMain);
             s.begin_cast(A, spell).x(x);
             let next = if x == most { Reason::Targets } else { Reason::Priority };
-            eprintln!("TIME {spell} {x} {:?}", t.elapsed());
             s.expects(A, next);
         }
     }
+}
+
+// Large boards take no longer than a player can wait. [CR 508.1d, 509.1c]
+#[test]
+fn combat_on_a_large_board() {
+    for (a, b) in [("War Drums; Melee", ""), ("Melee; 3 Decoy; Six; 5 Pack", "2 Six; 5 Pack")] {
+        let s = Scenario::with(|c| c.check_invariants = false).define(CARDS);
+        let s = s.battlefield(A, &format!("40 Memnite; {a}"));
+        let mut s = s.battlefield(B, &format!("40 Hill Giant; {b}")).start(A, PrecombatMain);
+        s.to(DeclareAttackers);
+        loop {
+            let d = s.decision().clone();
+            let combat = matches!(d.reason, Reason::Attackers | Reason::Blockers);
+            let (_, end) = d.walk(|of| Some(if combat { of.len() - 1 } else { 0 }));
+            let Next::Done(answer) = end else { unreachable!() };
+            s.answer(answer);
+            if d.reason == Reason::Blockers {
+                break;
+            }
+        }
+    }
+}
+// Any number of a thousand. [CR 608.2d]
+#[test]
+fn a_thousand_counters() {
+    let s = Scenario::with(|c| c.check_invariants = false).define(CARDS).hand(A, "Emptying");
+    let mut s = s.battlefield(A, "Memnite").start(A, PrecombatMain);
+    s.cast_at(A, "Emptying", "Memnite").pass().pass();
+    for _ in 0..1000 {
+        s.expects(A, Reason::PickCounter).answer(Answer::Choose(0));
+    }
+    let c = s.game.chars(s.permanent("Memnite"));
+    assert_eq!((c.power, c.toughness), (Some(1), Some(1)));
 }
