@@ -254,7 +254,7 @@ def anomaly(p: Parser, m: re.Match[str]) -> list[str]:
         f'Choose(from: [Among({those})], slot: "one")',
         f'Create(token: CopyOf(of: Slot("one"), except: [Is({listing(like)})]))',
     ]
-    return [f"Triggered(when: Casts(what: [This]), body: (effects: {listing(does)}))"]
+    return [f"Triggered(when: Casts(who: You, what: [This]), zone: Stack, body: (effects: {listing(does)}))"]
 
 
 # ---- Combat ----

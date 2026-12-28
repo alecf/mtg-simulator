@@ -5974,6 +5974,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/gaps.rs::a_companion_in_hand",
+  "crates/cards/tests/rules/later_keywords.rs::a_companion_of_large_decks",
   "crates/cards/tests/rules/later_keywords.rs::choosing_a_companion",
   "crates/cards/tests/rules/later_keywords.rs::using_a_companion",
 ]

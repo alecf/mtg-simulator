@@ -847,7 +847,7 @@ impl Game {
                     Cant::BeBlockedByFewerThanAll(what) => {
                         for a in attacks(&what[..]) {
                             let theirs = self.controlled_by(whom(a));
-                            let n = theirs.filter(|c| self.chars(**c).is(CardType::Creature));
+                            let n = theirs.filter(|c| self.chars(*c).is(CardType::Creature));
                             let (of, n) = (matching(&|_, x| x == a), n.count() as u32);
                             least.push(Least { if_any: of.clone(), of, n });
                         }

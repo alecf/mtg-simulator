@@ -507,6 +507,7 @@ hash = "67d4ab1140f3"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [

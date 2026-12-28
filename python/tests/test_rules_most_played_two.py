@@ -80,7 +80,7 @@ def test_new_blood() -> None:
 def test_a_command_of_squirrels() -> None:
     play("Verdant Command", """
     me hand: Verdant Command
-    cast Verdant Command -> mode 1; mode 4; me; me
+    cast Verdant Command -> mode 1; me; me
     = me count Squirrel 2
     = Squirrel tapped
     = me life 23
@@ -94,7 +94,7 @@ def test_no_loyalty() -> None:
     me hand: Verdant Command
     opp: Jace Beleren
     opp activate Jace Beleren ...
-    cast Verdant Command -> mode 2; mode 4; Jace Beleren; me
+    cast Verdant Command -> mode 2; mode 4; Ability; me
     = me hand none
     = opp hand none
     = me life 23
@@ -244,8 +244,9 @@ def test_an_elemental_that_comes_again() -> None:
     play("Ashling, the Limitless", """
     me: Ashling, the Limitless
     me hand: Air Elemental
-    cast Air Elemental -> alt
-    = me untapped 16
+    me lands: 5 Plains; Island; Swamp; Mountain; Forest
+    cast Air Elemental
+    = me untapped 5
     = me graveyard Air Elemental
     = Air Elemental is token
     = Air Elemental has haste
@@ -258,7 +259,8 @@ def test_an_elemental_that_stays() -> None:
     play("Ashling, the Limitless", """
     me: Ashling, the Limitless
     me hand: Air Elemental
-    cast Air Elemental -> alt
+    me lands: 5 Plains; Island; Swamp; Mountain; Forest
+    cast Air Elemental
     to opp upkeep -> yes
     = me board Ashling, the Limitless; Air Elemental
     = Air Elemental lacks haste
@@ -335,9 +337,10 @@ def test_dancers_open_a_door() -> None:
     """[CR 709.5g]"""
     play("Ghostly Dancers", """
     me hand: Ghostly Dancers; Dazzling Theater
+    me lands: 8 Plains
     cast Prop Room
     cast Ghostly Dancers
-    = me count Spirit 1
+    = me board Dazzling Theater; Ghostly Dancers; Spirit
     """)  # fmt: skip
 
 
@@ -395,7 +398,7 @@ def test_all_of_them_or_none() -> None:
     me: Tromokratis
     opp: Memnite; Hill Giant
     = Tromokratis has hexproof
-    attack Tromokratis | Memnite blocks Tromokratis; Hill Giant blocks Tromokratis
+    attack Tromokratis | Memnite blocks Tromokratis; Hill Giant blocks Tromokratis -> 5 to Memnite
     = opp life 20
     = opp board none
     """)  # fmt: skip
