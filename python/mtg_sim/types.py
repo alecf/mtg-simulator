@@ -1202,8 +1202,8 @@ class PlayerView:
     planar_rolls: int
     #: The stickers they have access to, which everybody knows.
     stickers: tuple[StickerView, ...]
-    #: What they noted while they drafted: for cards with which name, and a number or a word.
-    notes: tuple[tuple[str, int | str], ...]
+    #: What they noted while they drafted: for cards with which name, and a number, a word, or a player.
+    notes: tuple[tuple[str, int | str | Player], ...]
     #: Cards in hand that the viewer knows: all of them, for their own hand.
     hand: tuple[Card, ...]
     #: Known cards in the library by distance from the top.
@@ -1425,7 +1425,11 @@ def _player(j: Json) -> PlayerView:
         planar_deck_size=j.get("planar_deck_size", 0),
         planar_rolls=j.get("planar_rolls", 0),
         stickers=tuple(map(_sticker, j["stickers"])),
-        notes=tuple((n["card"], *n["noted"].values()) for n in j.get("notes", [])),
+        notes=tuple(
+            (n["card"], Player(v) if kind == "Player" else v)
+            for n in j.get("notes", [])
+            for kind, v in n["noted"].items()
+        ),
         hand=_cards(j["hand"]),
         library={depth: _card(c) for depth, c in j["library"]},
         graveyard=_cards(j["graveyard"]),

@@ -293,3 +293,21 @@ fn the_rest_after_some_were_put_back() {
     rest.sort();
     assert_eq!(rest, ["Forest", "Gray Ogre"]);
 }
+
+/// A target that has left is still known as it last was, as long as something on the stack has it.
+// [CR 113.7a, 608.2b]
+#[test]
+fn a_target_that_is_gone_has_a_name() {
+    let mut s = Scenario::new()
+        .hand(A, "2 Lightning Bolt")
+        .battlefield(A, "2 Mountain")
+        .battlefield(B, "Memnite")
+        .start(A, Step::PrecombatMain);
+    s.cast_at(A, "Lightning Bolt", "Memnite").cast_at(A, "Lightning Bolt", "Memnite");
+    assert!(s.game.abilities_behind(B).gone.is_empty());
+    s.resolve();
+    let gone = |p| s.game.abilities_behind(p).gone.into_values().map(|c| c.name.to_string());
+    for p in [A, B] {
+        assert_eq!(gone(p).collect::<Vec<_>>(), ["Memnite"]);
+    }
+}
