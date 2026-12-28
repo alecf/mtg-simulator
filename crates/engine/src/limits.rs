@@ -361,7 +361,16 @@ impl Game {
                 None => from.you == s.you && like(what),
             },
             (
-                Affected::Abilities { activated_by, of, mana, only_mana, loyalty, word, targets, first },
+                Affected::Abilities {
+                    activated_by,
+                    of,
+                    mana,
+                    only_mana,
+                    loyalty,
+                    word,
+                    targets,
+                    first,
+                },
                 Paying::Activate { mana: m, loyalty: l, word: w, .. },
             ) => {
                 (*mana || !m)

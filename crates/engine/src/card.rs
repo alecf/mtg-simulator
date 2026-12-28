@@ -707,7 +707,7 @@ pub enum Phase {
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum Next {
-    /// "The next time". [CR 615.8]
+    /// "The next time". With `Enter`, that is all that enter at the same time. [CR 615.8]
     Time,
     /// "The next [N] damage". [CR 615.7]
     Damage(Value),

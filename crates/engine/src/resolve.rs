@@ -2559,7 +2559,8 @@ impl Game {
                     && self.can_get(onto)
                 {
                     let has = |k: &CounterKind| self.counters(onto).contains_key(k);
-                    let moved = self.taken(from, kind, count, s).filter(|(k, _)| !(*lacking && has(k)));
+                    let moved =
+                        self.taken(from, kind, count, s).filter(|(k, _)| !(*lacking && has(k)));
                     for (kind, count) in moved {
                         events.extend(put_counters(onto, &kind, count, you));
                         let by = Some(you);
@@ -4004,7 +4005,7 @@ impl Game {
     }
     /// The mana spent to pay for the spell or ability that is resolving.
     fn spent_now(&self) -> &[Mana] {
-        let now = self.resolving.and_then(|o| self.obj(o).announced.as_ref());
+        let now = self.resolving.and_then(|o| self.present(o)?.announced.as_ref());
         now.map_or(&[], |a| &a.spent)
     }
     fn taken(

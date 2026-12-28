@@ -7,7 +7,7 @@ use std::{collections::BTreeMap, sync::Arc};
 use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::{
-    card::{During, Party, When},
+    card::{During, Filter, Party, When},
     eval::Scope,
     event::Event,
     state::{Attacker, Cause, Game, Object, Step},
@@ -197,7 +197,8 @@ impl Game {
     /// Whether this player has activated an ability this turn that targeted something like this, as
     /// it was then. [CR 602.2b]
     pub(crate) fn has_aimed_at(&self, p: PlayerId, what: &[Filter], s: &Scope) -> bool {
-        let all = || self.turn.past.iter().flat_map(|past| past.events.iter().map(move |e| (past, e)));
+        let all =
+            || self.turn.past.iter().flat_map(|past| past.events.iter().map(move |e| (past, e)));
         // Not the one that is being activated.
         let done: Vec<_> = all()
             .filter_map(|(_, e)| match e {
