@@ -312,9 +312,11 @@ impl Game {
     /// Mana spent as though it were of any color or type. This changes only what can be
     /// spent, so what was spent remains what it was. [CR 609.4b, 118.14]
     pub(crate) fn loosen(&self, mana: &mut [Need], s: &Scope) {
-        if self.spends_any_mana(s) {
+        if let Some(colors_only) = self.spends_any_mana(s) {
             for need in mana.iter_mut() {
-                if let Need::Type(t) = need {
+                if let Need::Type(t) = need
+                    && (*t != ManaType::Colorless || !colors_only)
+                {
                     *need = Need::Like(*t);
                 }
             }
@@ -389,14 +391,15 @@ impl Game {
         }
     }
 
-    /// Whether what lets this spell be cast says that mana of any type can be spent on it.
-    /// [CR 609.4b]
-    fn spends_any_mana(&self, s: &Scope) -> bool {
-        s.paying == Paying::Cast
-            && match self.obj(s.source) {
-                o if o.zone == Zone::Stack => o.any_mana,
-                o => self.allows_any_mana(s.you, o.id),
-            }
+    /// See `allows_any_mana`. [CR 609.4b]
+    fn spends_any_mana(&self, s: &Scope) -> Option<bool> {
+        if s.paying != Paying::Cast {
+            return None;
+        }
+        match self.obj(s.source) {
+            o if o.zone == Zone::Stack => o.any_mana,
+            o => self.allows_any_mana(s.you, o.id),
+        }
     }
     /// The same for colorless mana as though it were of any color.
     fn spends_colorless(&self, s: &Scope) -> bool {
@@ -407,7 +410,7 @@ impl Game {
             }
     }
     fn is_lenient(&self, s: &Scope) -> bool {
-        self.spends_any_mana(s) || self.spends_colorless(s)
+        self.spends_any_mana(s).is_some() || self.spends_colorless(s)
     }
     /// "Spend only [black] mana on X." [CR 107.3a]
     pub(crate) fn settle_x_mana(&self, mana: &mut [Need], s: &Scope) {

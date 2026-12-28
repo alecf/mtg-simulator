@@ -16,9 +16,12 @@ tests = [
 hash = "77956b9c8e28"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::holds",
   "crates/engine/src/event.rs",
+  "crates/engine/src/state.rs::cast_with",
 ]
 tests = [
+  "crates/cards/tests/rules/library_words.rs::who_exiled_it",
   "crates/cards/tests/rules/zones.rs::exiling",
 ]
 

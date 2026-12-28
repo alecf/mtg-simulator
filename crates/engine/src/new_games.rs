@@ -317,7 +317,7 @@ impl Game {
     }
     /// All players shuffle their decks. [CR 103.3, 103.3a, 718.2]
     pub(crate) fn shuffle_all(&self) -> Vec<Event> {
-        let shuffle = |player| Event::Shuffle { player, except: vec![], under: vec![] };
+        let shuffle = |player| Event::Shuffle { player, except: vec![], under: vec![], by: None };
         let decks = [Zone::Attractions, Zone::Schemes];
         let decks = self.apnap().flat_map(|p| decks.map(|z| (p, z)));
         let supplementary = decks.filter(|(p, z)| !self.zone(*z, *p).is_empty());

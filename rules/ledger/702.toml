@@ -1894,6 +1894,7 @@ code = [
 hash = "8a07c622c556"
 status = "implemented"
 code = [
+  "crates/engine/src/actions.rs",
   "crates/engine/src/card.rs::holds",
   "crates/engine/src/keywords.ron",
   "crates/engine/src/state.rs::wears_off",
@@ -1901,6 +1902,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/keyword_costs.rs::echo",
   "crates/cards/tests/rules/keyword_costs.rs::echo_after_a_change_of_control",
+  "crates/cards/tests/rules/library_words.rs::echo_paid",
 ]
 
 ["702.30b"]
@@ -2810,6 +2812,7 @@ code = [
   "crates/engine/src/keywords.ron",
 ]
 tests = [
+  "crates/cards/tests/rules/library_words.rs::cast_without_mana",
   "crates/cards/tests/rules/more_ways.rs::nothing_is_tapped_twice_for_one_cost",
   "crates/cards/tests/rules/spell_keywords.rs::convoke_and_colors",
   "crates/cards/tests/rules/spell_keywords.rs::siege_wurm",
@@ -3201,6 +3204,7 @@ tests = [
   "crates/cards/tests/rules/later_keywords.rs::not_cast_when_the_last_counter_is_removed",
   "crates/cards/tests/rules/later_keywords.rs::suspend",
   "crates/cards/tests/rules/later_keywords.rs::when_a_card_can_be_suspended",
+  "crates/cards/tests/rules/library_words.rs::paying_the_suspend_cost",
   "crates/cards/tests/rules/reviewed_keywords.rs::suspended_land",
   "crates/cards/tests/rules/reviewed_keywords.rs::suspended_land_not_playable",
   "crates/cards/tests/rules/reviewed_keywords.rs::time_travel_the_last_counter",
@@ -6178,6 +6182,7 @@ tests = [
   "crates/cards/tests/rules/later_keywords.rs::dream_devourer",
   "crates/cards/tests/rules/later_keywords.rs::foretell",
   "crates/cards/tests/rules/later_keywords.rs::foretelling_an_instant",
+  "crates/cards/tests/rules/library_costs.rs::foretelling_at_any_time",
 ]
 
 ["702.143b"]
@@ -6924,11 +6929,13 @@ tests = [
 hash = "a95f03b9145f"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::you",
   "crates/engine/src/event.rs::lower",
   "crates/engine/src/event.rs::total_toxic",
 ]
 tests = [
   "crates/cards/tests/rules/examples.rs::toxic_two_and_one",
+  "crates/cards/tests/rules/library_words.rs::total_toxic",
   "crates/cards/tests/rules/protecting.rs::toxic",
 ]
 examples = [
@@ -7655,6 +7662,7 @@ code = [
 hash = "a2d0283a6e8e"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::you",
   "crates/engine/src/event.rs",
   "crates/engine/src/frame.rs::state_based_actions",
 ]
@@ -7684,6 +7692,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/gaps.rs::increasing_speed_by_nothing",
+  "crates/cards/tests/rules/library_costs.rs::reducing_speed",
   "crates/cards/tests/rules/newest_keywords.rs::increasing_no_speed",
 ]
 
