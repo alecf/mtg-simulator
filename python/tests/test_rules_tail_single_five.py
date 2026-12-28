@@ -454,12 +454,6 @@ CARDS = {
         'As long as Torrent of Lava is on the stack, each creature has "{T}: Prevent the next 1 '
         'damage that would be dealt to this creature by Torrent of Lava this turn."',
     ),
-    "Uphill Battle": (
-        "Enchantment",
-        "{2}{R}",
-        "",
-        "Creatures played by your opponents enter tapped.",
-    ),
     "Urgent Necropsy": (
         "Instant",
         "{2}{B}{G}",
@@ -990,18 +984,6 @@ GAMES = {
         = me graveyard Jace Beleren
         = me exile Light Up the Night
         = me untapped 16
-    """,
-    "Uphill Battle": """
-        me: Uphill Battle
-        opp hand: Hill Giant; Raise the Alarm
-        me hand: Memnite
-        cast Memnite
-        = Memnite untapped
-        to opp main
-        opp cast Hill Giant
-        = Hill Giant tapped
-        opp cast Raise the Alarm
-        = Soldier untapped
     """,
     "Land Equilibrium": """
         me: Land Equilibrium

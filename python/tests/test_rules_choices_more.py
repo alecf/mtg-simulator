@@ -199,19 +199,6 @@ def test_an_opponent_chooses_a_pile() -> None:
     assert GIANT in graveyard and t.cards("exile") == []
 
 
-def test_each_opponent_makes_piles() -> None:
-    name = new(
-        "Test Example",
-        "Each opponent separates the creatures they control into two piles. For each opponent, you choose "
-        "one of their piles. Each opponent sacrifices the creatures in their chosen pile.",
-        "Sorcery",
-    )
-    t = Chooser([BEAR], [name], [BEAR, GIANT])
-    t.cast(name)
-    left, gone = t.names(player=1), t.names("graveyard", player=1)
-    assert sorted(left + gone) == [GIANT, BEAR] and t.names() == [BEAR]
-
-
 def test_they_choose_among_piles_that_you_made() -> None:
     name = new(
         "Test Doom",

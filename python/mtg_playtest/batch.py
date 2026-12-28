@@ -331,6 +331,10 @@ def assemble(e: Entry, card: Json, book: Book) -> Written:
         wanted = set(range(1, len(draft.holes) + 1))
         if missing := wanted - e.fills.keys():
             raise ValueError(f"TODO{min(missing)} is missing: {draft.holes[min(missing) - 1][0]}")
+        if extra := e.fills.keys() - wanted:
+            raise ValueError(
+                f"the draft has no TODO{min(extra)}: what is written there would be lost"
+            )
         fills = [e.fills[i].strip().rstrip(",") for i in sorted(wanted)]
         ron, parts = draft.filled(fills), counted(fills)
     return Written(

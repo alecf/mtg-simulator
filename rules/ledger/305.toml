@@ -87,10 +87,12 @@ hash = "99e1777a5d1e"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::play_land",
+  "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/frame.rs::step_priority",
 ]
 tests = [
   "crates/cards/tests/rules/doing.rs::playing_and_putting",
+  "crates/cards/tests/rules/most_played_more.rs::lands_that_were_not_played",
   "crates/cards/tests/rules/second_look.rs::whenever_an_opponent_plays_a_land",
 ]
 
@@ -128,6 +130,7 @@ tests = [
   "crates/cards/tests/rules/upheaval.rs::a_creature_is_no_forest",
   "crates/cards/tests/rules/upheaval.rs::no_longer_a_forest",
   "crates/cards/tests/rules/wanted_costs.rs::basic_land_types",
+  "python/tests/test_rules_statics_tail.py::test_every_land_type_with_its_mana",
   "python/tests/test_rules_statics_tail.py::test_every_nonbasic_land_type",
 ]
 
@@ -149,6 +152,7 @@ tests = [
   "crates/cards/tests/rules/layers.rs::a_land_gets_its_abilities_back",
   "crates/cards/tests/rules/layers.rs::blood_moon_and_urborg",
   "python/tests/test_rules_statics.py::test_lands_that_are_something_else",
+  "python/tests/test_rules_statics_tail.py::test_every_land_type_with_its_mana",
   "python/tests/test_rules_statics_tail.py::test_lands_with_all_basic_types",
 ]
 

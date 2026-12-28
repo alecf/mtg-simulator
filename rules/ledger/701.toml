@@ -153,6 +153,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::countering_an_ability",
+  "crates/cards/tests/rules/most_played_rest.rs::whose_ability_was_countered",
   "crates/cards/tests/rules/spells.rs::countering_a_spell",
   "crates/cards/tests/rules/triggers.rs::a_spell_is_countered",
   "crates/cards/tests/rules/triggers.rs::an_ability_that_triggers_from_a_trigger",
@@ -229,11 +230,13 @@ tests = [
 hash = "2b67784947e2"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/event.rs::lower",
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
   "crates/cards/tests/rules/doing.rs::not_destroyed",
+  "crates/cards/tests/rules/most_played_rest.rs::who_destroyed_it",
   "crates/cards/tests/rules/settled_doubts.rs::destroyed_this_way",
 ]
 
@@ -305,10 +308,12 @@ note = "The heading; 701.10a-g each double something else."
 hash = "c6376a61b7f3"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::any",
   "crates/engine/src/card.rs::itself",
 ]
 tests = [
   "crates/cards/tests/rules/doing.rs::unleash_fury",
+  "crates/cards/tests/rules/most_played_more.rs::twice_the_x",
 ]
 
 ["701.10b"]
@@ -438,6 +443,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/copies.rs::switcheroo",
+  "crates/cards/tests/rules/most_played_more.rs::it_resolves_without_its_target",
 ]
 
 ["701.12c"]
@@ -502,6 +508,7 @@ hash = "67d4ab1140f3"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
@@ -690,12 +697,14 @@ hash = "7e57d69b1e0f"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::hand",
   "crates/engine/src/resolve.rs",
 ]
 tests = [
   "crates/cards/tests/rules/doing.rs::milled_but_exiled",
   "crates/cards/tests/rules/doing.rs::mindshrieker_and_bruvac",
   "crates/cards/tests/rules/doing.rs::seed_of_hope",
+  "crates/cards/tests/rules/each_of_them.rs::one_of_the_milled_wherever_it_is",
   "python/tests/test_audit_read3.py::test_a_milled_card_is_found_in_exile",
   "python/tests/test_audit_read7.py::test_a_milled_spell_is_cast_from_exile",
   "python/tests/test_audit_read7.py::test_milled_cards_are_found_in_exile",
@@ -911,6 +920,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/costs.rs::sacrificing_a_creature_to_cast",
   "crates/cards/tests/rules/doing.rs::not_destroyed",
+  "crates/cards/tests/rules/most_played_rest.rs::who_destroyed_it",
   "crates/cards/tests/rules/spells.rs::each_player_sacrifices",
   "crates/cards/tests/rules/triggers.rs::sacrificing",
   "crates/cards/tests/rules/wanted_more.rs::what_cannot_be_sacrificed",
@@ -1101,6 +1111,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/doing.rs::aven_mindcensor",
+  "crates/cards/tests/rules/each_of_them.rs::a_land_for_each_that_is_gone",
   "crates/cards/tests/rules/wanted_last.rs::found_only_once",
 ]
 
@@ -1108,9 +1119,11 @@ tests = [
 hash = "d969e60668c0"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::any",
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
+  "crates/cards/tests/rules/each_of_them.rs::a_land_for_each_that_is_gone",
   "crates/cards/tests/rules/libraries.rs::everybody_searches",
   "crates/cards/tests/rules/two_headed.rs::teams_choose_who_goes_first",
 ]

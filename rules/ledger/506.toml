@@ -159,6 +159,7 @@ tests = [
   "crates/cards/tests/rules/keeping.rs::an_attacker_becomes_a_battle",
   "crates/cards/tests/rules/keeping.rs::the_protector_takes_the_siege",
   "crates/cards/tests/rules/layers.rs::control_changes_during_combat",
+  "crates/cards/tests/rules/most_played_two.rs::an_attack_on_somebody_else",
   "crates/cards/tests/rules/multiplayer.rs::attacking_somebody_who_leaves",
   "crates/cards/tests/rules/phasing.rs::removed_from_combat",
   "crates/cards/tests/rules/replacing.rs::regenerating_in_combat",
@@ -228,6 +229,7 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/card.rs::holds",
+  "crates/engine/src/card.rs::zero",
   "crates/engine/src/trigger.rs::causes",
 ]
 tests = [
@@ -235,6 +237,7 @@ tests = [
   "crates/cards/tests/rules/entering_combat.rs::attacking_alone",
   "crates/cards/tests/rules/entering_combat.rs::blocking_alone",
   "crates/cards/tests/rules/entering_combat.rs::cards_that_trigger_on_attacks",
+  "crates/cards/tests/rules/most_played_rest.rs::it_attacks_alone",
   "crates/cards/tests/rules/wanted_ways.rs::attacking_alone",
 ]
 

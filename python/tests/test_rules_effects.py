@@ -461,7 +461,7 @@ def test_nothing_of_the_kind(text: str) -> None:
         ("Attach target Equipment you control to target creature you control.",
          "Attach(what: Target(0), to: Target(1))"),
         ("Each player gains control of all creatures they own.",
-         'Lasting(what: All([Type(Creature), OwnedBy(Slot("owner"))]), '
+         'Lasting(what: Those(Slot("all of them"), [OwnedBy(Slot("owner"))]), '
          'does: [Control(Slot("owner"))], until: Forever)'),
         ("Any number of target creatures you control phase out.", "Phase(out: Target(0))"),
         ("Draw a card at the beginning of your next upkeep.",

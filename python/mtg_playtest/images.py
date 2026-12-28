@@ -7,6 +7,7 @@ The tokens that a deck can make come with its cards; `tokens.py` says which ones
 
 from __future__ import annotations
 
+import http.client
 import json
 import re
 import secrets
@@ -228,10 +229,11 @@ class Images:
         if card and (found is None or card[1].distance(look) <= found.look.distance(look)):
             return self.path(look.name), False
         if found is None:
-            # Of a type that was chosen, or a copy of something without a picture.
+            # Of a type that was chosen, or a copy of something without a picture. That card
+            # doesn't say which.
             spare = [s for n in ("Any", "Copy") for s in self._tokens if s.look.name == n]
-            found = spare[0] if spare else None
-        return (self._path_of(found.url), found.stand_in) if found else (None, False)
+            return (self._path_of(spare[0].url), True) if spare else (None, False)
+        return self._path_of(found.url), found.stand_in
 
     def _nearest(self, look: Look, maker: str) -> Shown | None:
         def far(s: Shown) -> tuple[bool, bool, bool, int]:
@@ -265,11 +267,19 @@ class Images:
         card, _ = self._cards.get(plain(name).lower(), (None, None))
         return [name, *names_of(card)] if card else [name]
 
-    def emblem(self, owners: Iterable[str]) -> str | None:
-        """The picture of an emblem, if only one of these cards can have made it."""
+    def emblem(self, owners: Iterable[str]) -> tuple[str | None, bool]:
+        """The picture of an emblem, if only one of these cards can have made it, and whether it
+        only stands in for one that was never printed."""
         names = {plain(n).lower() for n in owners}
-        urls = {s.url for s in self._tokens if "Emblem" in s.look.types and s.makers & names}
-        return self._path_of(urls.pop()) if len(urls) == 1 else None
+        found = {
+            (s.url, s.stand_in)
+            for s in self._tokens
+            if "Emblem" in s.look.types and s.makers & names
+        }
+        if len(found) != 1:
+            return None, False
+        url, stand_in = found.pop()
+        return self._path_of(url), stand_in
 
     def helper(self, name: str) -> str | None:
         """The picture of what helps to play, and is no token: "The Monarch", or a dungeon."""
@@ -355,7 +365,7 @@ class Images:
             return False
         try:
             content = self._get(self._addresses[number], None)
-        except OSError as e:
+        except (OSError, http.client.HTTPException) as e:
             print(f"A card image could not be fetched: {e}")
             return False
         with self._lock:

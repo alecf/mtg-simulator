@@ -76,6 +76,7 @@ tests = [
   "crates/cards/tests/rules/fine_points.rs::what_a_replacement_effect_is_about",
   "crates/cards/tests/rules/interactions.rs::all_the_damage_or_that_of_each_source",
   "crates/cards/tests/rules/making.rs::draws_come_after_the_rest_of_the_event",
+  "crates/cards/tests/rules/most_played_two.rs::both_learn_from_it",
   "crates/cards/tests/rules/preventing.rs::stormwild_capridor",
   "crates/cards/tests/rules/preventing.rs::swans",
   "crates/cards/tests/rules/preventing.rs::the_next_time",

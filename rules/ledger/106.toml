@@ -26,6 +26,7 @@ tests = [
 hash = "5f9751ece376"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::any",
   "crates/engine/src/types.rs::bit",
 ]
 tests = [
@@ -141,6 +142,7 @@ tests = [
   "crates/cards/tests/rules/mana.rs::restricted_mana_is_not_offered",
   "crates/cards/tests/rules/meld_pairs.rs::the_mightstone_and_weakstone",
   "crates/cards/tests/rules/more_ways.rs::mana_for_something_else_is_not_offered",
+  "crates/cards/tests/rules/most_played_rest.rs::mana_for_colors_only",
   "crates/cards/tests/rules/tokens.rs::powerstone",
   "crates/cards/tests/rules/wanted_extra.rs::mana_for_one_keyword",
   "crates/cards/tests/rules/wanted_ways.rs::kicked_spells",
