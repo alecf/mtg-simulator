@@ -189,7 +189,8 @@ fn what_its_own_attack_makes_trigger() {
 // [CR 500.7, 724.1]
 #[test]
 fn a_turn_after_a_controlled_one() {
-    let mut s = three().hand(A, "Promise").start(A, PrecombatMain);
+    let s = three().hand(A, "Promise");
+    let mut s = s.library(A, "9 Bear").library(B, "9 Bear").library(C, "9 Bear").start(A, PrecombatMain);
     s.cast_at(A, "Promise", "C").resolve();
     let mut turns = vec![];
     for _ in 0..4 {
@@ -202,7 +203,8 @@ fn a_turn_after_a_controlled_one() {
 // [CR 724.1a, 500.7]
 #[test]
 fn a_turn_for_each_of_two_effects() {
-    let mut s = scene().hand(A, "2 Promise").start(A, PrecombatMain);
+    let s = scene().hand(A, "2 Promise").library(A, "9 Bear").library(B, "9 Bear");
+    let mut s = s.start(A, PrecombatMain);
     s.cast_at(A, "Promise", "B").resolve().cast_at(A, "Promise", "B").resolve();
     let mut turns = vec![];
     for _ in 0..4 {
@@ -267,7 +269,7 @@ fn the_same_object_remembered_by_each() {
 // [CR 608.2c, 705.1]
 #[test]
 fn coins_for_each_opponent() {
-    let mut s = Scenario::of(4).define(CARDS).hand(A, "Vortex").start(A, PrecombatMain);
+    let mut s = Scenario::of(4).define(CARDS).hand(A, "Vortex").library(A, "9 Bear").start(A, PrecombatMain);
     s.coins(&[false, true, false]).cast(A, "Vortex").pass().pass().pass().pass();
     while s.decision().reason != Reason::Priority {
         s.answer(Answer::Choose(0));

@@ -193,7 +193,7 @@ def the_only_one(p: Parser, m: re.Match[str]) -> list[str]:
     aura = 'Is(Slot("made"), [Subtype("Aura")])'
     does = [
         f'Create(token: {copy}, slot: "made")',
-        f"If(cond: {aura}, then: [Untap(This), Scry(who: You, count: N(2))])",
+        f"If(cond: {aura}, then: [Untap(This), Act(act: Scry, count: N(2))])",
     ]
     body = f"(targets: [{target}], effects: {listing(does)})"
     return [f'Activated(cost: [Mana("{{2}}"), Tap], sorcery_speed: true, body: {body})']

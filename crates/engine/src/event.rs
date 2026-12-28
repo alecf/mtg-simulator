@@ -1303,6 +1303,7 @@ impl Game {
             *entry = Some(Box::new(Entry {
                 id,
                 copy: None,
+                lasts: None,
                 counters: with,
                 with_copy: Counters::new(),
                 then: None,
