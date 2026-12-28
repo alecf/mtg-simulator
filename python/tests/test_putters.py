@@ -1,6 +1,7 @@
 """Who the parser says puts a card onto the battlefield."""
 
 import pytest
+
 from mtg_cards.rules.putters import by_others, putter
 
 
