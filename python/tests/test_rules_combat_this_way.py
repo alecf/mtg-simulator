@@ -32,7 +32,7 @@ ME = T.Player(0)
         (
             "~ deals 4 damage to target player or planeswalker and 1 damage to each creature that "
             "player or that planeswalker's controller controls.",
-            "amount: N(4), and: [(All([Type(Creature), ControlledBy(Controller(Target(0)))]), N(1))])",
+            'If(Is(Slot("them"), [Among(All([Type(Creature), ControlledBy(Controller(Target(0)))]))]), N(1), N(0))',
         ),
         (
             "Counter target spell unless its controller discards their hand.",

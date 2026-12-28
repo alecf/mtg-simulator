@@ -213,6 +213,7 @@ tests = [
   "crates/cards/tests/rules/layers.rs::mutavault",
   "crates/cards/tests/rules/layers.rs::setting_comes_before_adding",
   "crates/cards/tests/rules/layers.rs::svogthos",
+  "crates/cards/tests/rules/most_played_rest.rs::as_the_last_one_exiled",
   "crates/cards/tests/rules/stickers.rs::power_and_toughness",
 ]
 

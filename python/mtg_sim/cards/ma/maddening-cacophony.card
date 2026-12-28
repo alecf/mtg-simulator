@@ -1,5 +1,5 @@
 // Maddening Cacophony | 14114e29
-(name: "Maddening Cacophony", mana_cost: "{1}{U}", types: [Sorcery], abilities: [Named(word: Kicker, cost: [Mana("{3}{U}")]), Spell(effects: [If(cond: Paid("Kicker"), then: [ForEach(what: Opponents, slot: "they", do: [Mill(who: Slot("they"), count: Half(of: CardsIn(Library, Slot("they")), up: true))])], or_else: [Mill(who: Opponents, count: N(8))])])])
+(name: "Maddening Cacophony", mana_cost: "{1}{U}", types: [Sorcery], abilities: [Named(word: Kicker, cost: [Mana("{3}{U}")]), Spell(effects: [If(cond: Paid("Kicker"), then: [Mill(who: Opponents, count: Half(of: CardsIn(Library, Slot("them")), up: true))], or_else: [Mill(who: Opponents, count: N(8))])])])
 
 - eight cards
 me hand: Maddening Cacophony
