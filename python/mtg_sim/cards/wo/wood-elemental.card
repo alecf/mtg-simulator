@@ -1,0 +1,17 @@
+// Wood Elemental | f28563a8
+(name: "Wood Elemental", mana_cost: "{3}{G}", types: [Creature], subtypes: ["Elemental"], power: 0, toughness: 0, abilities: [Replace(would: Enter(), does: [First([Choose(from: [Subtype("Forest"), Untapped, ControlledBy(You)], min: N(0), max: Count(All([Subtype("Forest"), Untapped, ControlledBy(You)])), slot: "fed"), Remember(slot: "many", value: Count(Slot("fed"))), Sacrifice(who: You, what: [Among(Slot("fed"))], count: Stored("many")), Link("many")])]), Defines([Base(power: Stored("many"), toughness: Stored("many"))])])
+
+- three Forests
+me hand: Wood Elemental
+me lands: 8 Forest
+cast Wood Elemental -> Forest; Forest; Forest
+= Wood Elemental 3/3
+= me untapped 1
+= me graveyard 3 Forest
+to opp main
+= Wood Elemental 3/3
+
+- none
+me hand: Wood Elemental
+cast Wood Elemental
+= me graveyard Wood Elemental
