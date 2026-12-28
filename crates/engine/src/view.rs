@@ -19,6 +19,10 @@ use crate::{
 use serde::{Deserialize, Serialize};
 use std::sync::{Arc, LazyLock};
 
+fn is_first(number: &u64) -> bool {
+    *number == 0
+}
+
 /// Tells the abilities of an object apart while effects add and remove some.
 /// Each instance is one of its own. [CR 113.2c]
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug, Serialize, Deserialize)]
@@ -28,6 +32,10 @@ pub struct AbilityId {
     pub n: u16,
     /// The source of that effect: several objects can have the same timestamp.
     pub by: ObjId,
+    /// Which of that object's abilities the effect is from: two of them give two. 0 for others.
+    /// [CR 113.2c]
+    #[serde(default, skip_serializing_if = "is_first")]
+    pub of: u64,
     /// Abilities of an object with the same number here were given to it together, and can
     /// be linked. [CR 607.1, 607.1a, 607.5]
     pub link: u64,
@@ -36,10 +44,25 @@ pub struct AbilityId {
 impl AbilityId {
     /// Of an ability that an effect gives. The two numbers make one that no other effect has.
     pub(crate) fn given(at: u64, n: u16, by: ObjId) -> Self {
-        AbilityId { at, n, by, link: at << 32 | u64::from(by.0) }
+        AbilityId { at, n, by, of: 0, link: at << 32 | u64::from(by.0) }
+    }
+    /// A number that stands for this one, for `of`. 0 for an object's own first ability.
+    fn number(self) -> u64 {
+        let parts = [self.at, self.n.into(), self.by.0.into(), self.of];
+        if parts[1..] == [0; 3] {
+            return 0;
+        }
+        // Always the same one, unlike with the hashers of the standard library.
+        parts.iter().fold(0xcbf2_9ce4_8422_2325, |h: u64, x| {
+            (h ^ x).wrapping_mul(0x0100_0000_01b3).rotate_left(29)
+        })
+    }
+    /// Of one that an effect of this ability gives.
+    pub(crate) fn gives(self, given: Self) -> Self {
+        AbilityId { of: self.number(), ..given }
     }
     pub const fn new(at: u64, n: u16) -> Self {
-        AbilityId { at, n, by: ObjId(0), link: at }
+        AbilityId { at, n, by: ObjId(0), of: 0, link: at }
     }
     /// Where the mana abilities of basic land types begin. [CR 305.6]
     /// Where rules text given by a text-changing effect begins. [CR 612.5]

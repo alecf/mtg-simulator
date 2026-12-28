@@ -143,7 +143,13 @@ def search_some(t: Text, m: re.Match[str], who: str, of: str, zones: list[str]) 
     slot, which = t.new_slot(), t.new_slot()
     some = [c for n in range(1, len(zones) + 1) for c in combinations(zones, n)]
     words = [" and ".join(c).lower() for c in some]
-    out = [f"ChooseWord(from: Named({json.dumps(words)}), slot: {json.dumps(which)})"]
+    choose = [f"ChooseWord(from: Named({json.dumps(words)}), slot: {json.dumps(which)})"]
+    out = choose
+    if "Library" in zones:
+        # Nobody chooses what they can't do. [CR 608.2d]
+        others = [w for w in words if "library" not in w]
+        rest = [f"ChooseWord(from: Named({json.dumps(others)}), slot: {json.dumps(which)})"]
+        out = [f"If(cond: CanSearchLibrary, then: {listing(choose)}, or_else: {listing(rest)})"]
     for word, these in zip(words, some, strict=True):
         bits = [] if these == ("Library",) else [f"zones: {listing(these)}"]
         bits += [f"what: {listing(f)}"] if f else []

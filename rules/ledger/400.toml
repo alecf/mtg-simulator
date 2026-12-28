@@ -36,6 +36,7 @@ code = [
   "crates/engine/src/event.rs::move_object",
 ]
 tests = [
+  "crates/cards/tests/rules/ante.rs::fiends_for_an_artifact",
   "crates/cards/tests/rules/zones.rs::cards_go_to_their_owner",
 ]
 
@@ -98,6 +99,7 @@ examples = [
 hash = "9ec31ef2bc42"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::holds",
   "crates/engine/src/card.rs::is_none_given",
   "crates/engine/src/choosing.rs::is_used_mode",
   "crates/engine/src/event.rs",
@@ -119,6 +121,7 @@ tests = [
   "crates/cards/tests/rules/details.rs::the_card_that_was_drawn",
   "crates/cards/tests/rules/details.rs::to_the_bottom_of_a_library",
   "crates/cards/tests/rules/hidden_keywords.rs::ninjutsu_without_the_card",
+  "crates/cards/tests/rules/last_words.rs::whom_it_has_hurt",
   "crates/cards/tests/rules/later_keywords.rs::epochrasite",
   "crates/cards/tests/rules/more_ways.rs::a_milled_card_that_is_shuffled_in",
   "crates/cards/tests/rules/reviewed_keywords.rs::earthbend_twice_returns_once",

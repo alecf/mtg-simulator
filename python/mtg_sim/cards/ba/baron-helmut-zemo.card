@@ -1,0 +1,24 @@
+// Baron Helmut Zemo | 227fcba5
+// despite: "up to three" is three castings, each of which can be declined
+(name: "Baron Helmut Zemo", mana_cost: "{B}{B}{B}", supertypes: [Legendary], types: [Creature], subtypes: ["Human", "Noble", "Villain"], power: 3, toughness: 3, abilities: [Triggered(when: Casts(who: You, what: [Color(Black), CastFrom(Hand)]), body: (effects: [Act(act: Connive, what: This)])), Named(word: Boast, ability: Activated(cost: [Exile(what: [In(Graveyard), OwnedBy(You), Color(Black)], total: (Symbols(Black), N(15)), slot: "paid")], body: (effects: [CopyCard(what: Those(Now(PaidWith("paid")), [In(Exile)]), slot: "copies"), CastFree(what: Slot("copies")), CastFree(what: Slot("copies")), CastFree(what: Slot("copies"))])))])
+
+- enough symbols
+me: Baron Helmut Zemo
+me graveyard: 3 Phyrexian Obliterator; 3 Duress
+attack Baron Helmut Zemo
+activate Baron Helmut Zemo -> Phyrexian Obliterator; Phyrexian Obliterator; Phyrexian Obliterator; Duress; Duress; Duress; Phyrexian Obliterator; Phyrexian Obliterator; Phyrexian Obliterator
+= me board Baron Helmut Zemo; 3 Phyrexian Obliterator
+
+- fewer of them
+me: Baron Helmut Zemo
+me graveyard: 4 Phyrexian Obliterator
+attack Baron Helmut Zemo
+activate Baron Helmut Zemo -> Phyrexian Obliterator; Phyrexian Obliterator; Phyrexian Obliterator; Phyrexian Obliterator; Phyrexian Obliterator; none; none
+= me board Baron Helmut Zemo; Phyrexian Obliterator
+= me exile 4 Phyrexian Obliterator
+
+- too few
+me: Baron Helmut Zemo
+me graveyard: 3 Phyrexian Obliterator; Duress; Duress
+attack Baron Helmut Zemo
+= me cant activate Baron Helmut Zemo

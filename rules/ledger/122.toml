@@ -21,6 +21,7 @@ tests = [
   "crates/cards/tests/rules/counters.rs::power_and_toughness",
   "crates/cards/tests/rules/details.rs::a_player_with_so_many",
   "crates/cards/tests/rules/details.rs::counters_on_something_that_is_gone",
+  "crates/cards/tests/rules/last_words.rs::kinds_of_counters",
   "crates/cards/tests/rules/library_words.rs::removing_counters",
   "crates/cards/tests/rules/most_played_more.rs::a_counter_of_the_chosen_kind",
   "crates/cards/tests/rules/planes.rs::aretopolis",
@@ -210,8 +211,9 @@ code = [
   "crates/engine/src/event.rs",
   "crates/engine/src/event.rs::entering_counters",
   "crates/engine/src/event.rs::lower",
-  "crates/engine/src/event.rs::simple_move",
+  "crates/engine/src/event.rs::paid_with",
   "crates/engine/src/resolve.rs::carry_out",
+  "crates/engine/src/state.rs::count",
   "crates/engine/src/trigger.rs::causes",
 ]
 tests = [
@@ -221,6 +223,7 @@ tests = [
   "crates/cards/tests/rules/entering.rs::counters_that_cant_be_put",
   "crates/cards/tests/rules/entering.rs::doubled_counters",
   "crates/cards/tests/rules/entering.rs::enters_with_counters",
+  "crates/cards/tests/rules/last_words.rs::the_same_counters",
   "crates/cards/tests/rules/library_costs.rs::discarded_onto_the_battlefield",
   "python/tests/test_audit_read8.py::test_counters_are_distributed_at_once",
   "python/tests/test_rules_statics_late.py::test_exiled_with_a_counter",
@@ -239,6 +242,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/entering.rs::counters_from_the_new_controller",
   "crates/cards/tests/rules/entering.rs::enters_with_counters",
+  "crates/cards/tests/rules/last_words.rs::counters_that_others_put",
 ]
 
 ["122.7"]

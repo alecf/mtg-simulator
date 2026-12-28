@@ -1,0 +1,41 @@
+// God-Eternal Kefnet | 3fb6df06
+// despite: casting the copy is only offered, and what is drawn is seen by whoever draws it
+(name: "God-Eternal Kefnet", mana_cost: "{2}{U}{U}", supertypes: [Legendary], types: [Creature], subtypes: ["Zombie", "God"], power: 4, toughness: 5, abilities: [Keyword(Flying), RevealsFirstDrawn(may: true, what: [OneOf([Type(Instant), Type(Sorcery)])], body: (effects: [CopyCard(what: Triggering, slot: "copy"), Rules(rules: [CostChange(of: Spells(what: [Among(Now(Slot("copy")))]), by: Less(mana: "{2}"))]), CastPaying(what: Slot("copy"))])), Triggered(when: AnyOf([Moves(what: [This], from: Battlefield, to: Graveyard), Moves(what: [This], from: Battlefield, to: Exile)]), body: (effects: [May(then: [Move(what: Now(This), to: Library, nth: 3)])]))])
+
+- a copy for less
+me: God-Eternal Kefnet
+me library: Mind Rot
+opp hand: Memnite; Ornithopter
+start: my upkeep
+to my main -> yes; Mind Rot; opp
+= me hand Mind Rot
+= opp saw Mind Rot
+= opp graveyard Memnite; Ornithopter
+= me untapped 19
+
+- not a creature card
+me: God-Eternal Kefnet
+me library: Hill Giant
+start: my upkeep
+to my main -> yes
+= me hand Hill Giant
+= me board God-Eternal Kefnet
+= opp saw Hill Giant
+
+- not the second one
+me: God-Eternal Kefnet
+me hand: Preordain
+me library: Wastes; Wastes; Mind Rot
+start: my upkeep
+to my main -> no
+cast Preordain
+= me hand Wastes; Mind Rot
+= opp unseen Mind Rot
+
+- declined
+me: God-Eternal Kefnet
+me library: Mind Rot
+start: my upkeep
+to my main -> no
+= opp unseen Mind Rot
+= me untapped 20

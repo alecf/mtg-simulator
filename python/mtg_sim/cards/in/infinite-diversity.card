@@ -1,0 +1,19 @@
+// Infinite Diversity | 7159ab31
+(name: "Infinite Diversity", mana_cost: "{7}{R}{R}", types: [Sorcery], abilities: [Spell(targets: [(what: [In(Graveyard), OwnedBy(You), OneOf([Type(Instant), Type(Sorcery)])])], effects: [Move(what: Target(0), to: Exile, slot: "it"), CopyCard(what: Slot("it"), times: CreatureTypesAmong(All([Type(Creature), ControlledBy(You), Not(Subtype("Borg"))])), slot: "copies"), CastFree(what: Slot("copies"), any_number: true), Move(what: This, to: Exile)])])
+
+- three types
+me hand: Infinite Diversity
+me: Hill Giant; Elvish Mystic
+opp: Merfolk Looter
+me graveyard: Shock
+cast Infinite Diversity -> Shock; Shock; opp; Shock; opp; Shock; opp
+= opp life 14
+= me exile Infinite Diversity; Shock
+
+- none
+me hand: Infinite Diversity
+me: Overflow Submatrix
+me graveyard: Shock
+cast Infinite Diversity -> Shock
+= opp life 20
+= me exile Infinite Diversity; Shock

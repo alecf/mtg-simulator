@@ -147,7 +147,7 @@ def comes_to_fight(t: Text, m: re.Match[str]) -> list[str]:
         raise Refused(m[0])
     top, new = t.new_slot(), t.new_slot()
     forget(t)
-    where = "combat: Some(Attacking(whom: Some(Each([Defender, All([Type(Planeswalker), ControlledBy(Defender)])]))))"
+    where = "combat: Some(AttackingEach(Defender))"  # Whom of them is asked then.
     return [
         f'Note(what: Top(), slot: "{top}")',
         f'Reveal(what: Slot("{top}"))',
@@ -226,13 +226,18 @@ def named_and_milled(t: Text, m: re.Match[str]) -> list[str]:
 
 
 @first_rule(
-    r"each player may draw up to (\w+) cards\. For each card less than \1 a player draws this way, that player gains (\d+) life"
+    r"each (other player|player|opponent) may draw up to (\w+) cards(?:\. For each card less than \2 a player draws this way, that player gains (\d+) life)?"
 )
 def cards_or_life(t: Text, m: re.Match[str]) -> list[str]:
     """All of them choose, then all draw, and then all gain life. [CR 101.4, 121.2c, 608.2c]"""
     n, one, drawn = t.new_slot(), t.new_slot(), t.new_slot()
-    many = int(number(m[1])[2:-1])
+    many = int(number(m[2])[2:-1])
     forget(t)
+    whom = {"player": "Players", "opponent": "Opponents"}.get(
+        m[1], "All([Player, Not(Among(You))])"
+    )
+    if m[3] and whom != "Players":
+        raise Refused(m[0])
     who, them = f'Slot("{one}")', 'Slot("them")'
     # Who draws at least one, at least two and so on.
     steps = [(i, t.new_slot()) for i in range(1, many + 1)]
@@ -244,11 +249,13 @@ def cards_or_life(t: Text, m: re.Match[str]) -> list[str]:
     theirs = f'Count(Those(Slot("{drawn}"), [OwnedBy({them})]))'
     left = f"Sum([N({many}), Times(-1, {theirs})])"
     choose = f'ChooseNumber(who: {who}, max: N({many}), slot: "{n}")'
-    return [
-        f'ForEach(what: Players, slot: "{one}", do: {listing([choose, *notes])})',
-        f'Draw(who: Players, count: Sum({listing(each)}), slot: "{drawn}")',
-        f"GainLife(who: Players, amount: Times({m[2]}, {left}))",
+    out = [
+        f'ForEach(what: {whom}, slot: "{one}", do: {listing([choose, *notes])})',
+        f'Draw(who: {whom}, count: Sum({listing(each)}), slot: "{drawn}")',
     ]
+    if not m[3]:
+        return [out[0], f"Draw(who: {whom}, count: Sum({listing(each)}))"]
+    return [*out, f"GainLife(who: Players, amount: Times({m[3]}, {left}))"]
 
 
 @first_rule(

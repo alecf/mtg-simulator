@@ -1,0 +1,32 @@
+// Close Encounter | 17c610df
+(name: "Close Encounter", mana_cost: "{1}{G}", types: [Instant], abilities: [AdditionalCost([Choose(what: [Type(Creature), OneOf([AllOf([In(Battlefield), ControlledBy(You)]), AllOf([In(Exile), OwnedBy(You), Designated(Warped)])])], slot: "one")]), Spell(targets: [(what: [Type(Creature)])], effects: [Damage(to: Target(0), amount: Power(PaidWith("one")))])])
+
+- a creature you control
+me: Hill Giant
+opp: Gray Ogre
+me hand: Close Encounter
+cast Close Encounter -> Gray Ogre
+= opp graveyard Gray Ogre
+
+- one of two
+me: Memnite; Hill Giant
+opp: Gray Ogre
+me hand: Close Encounter
+cast Close Encounter -> Gray Ogre; Memnite
+= opp board Gray Ogre
+
+- nothing to choose
+opp: Gray Ogre
+me hand: Close Encounter
+me exile: Hill Giant
+= me cant cast Close Encounter
+
+- a warped card
+me hand: Close Encounter; Bygone Colossus
+opp: Craw Wurm
+cast Bygone Colossus -> alt 2
+to opp main
+= me exile Bygone Colossus
+to my main
+cast Close Encounter
+= opp graveyard Craw Wurm

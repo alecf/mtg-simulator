@@ -165,8 +165,10 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/multiplayer.rs::fact_or_fiction",
+  "crates/cards/tests/rules/terms.rs::an_opponent_chooses_a_pile",
   "crates/cards/tests/rules/terms.rs::fact_or_fiction",
   "crates/cards/tests/rules/terms.rs::make_an_example",
+  "crates/cards/tests/rules/terms.rs::piles_of_several_players",
   "crates/cards/tests/rules/wanted_ways.rs::a_pile_that_is_face_down",
 ]
 
@@ -212,6 +214,7 @@ hash = "619daec7190f"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/resolve.rs::ask_to_separate",
 ]
 tests = [
   "crates/cards/tests/rules/terms.rs::an_empty_pile",

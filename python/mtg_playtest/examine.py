@@ -167,8 +167,8 @@ def lint(name: str, text: str, ron: str) -> list[str]:
 #: What a keyword remembers for the other abilities of its card.
 KEEPS = {"exiled": "Hideaway", "devoured": "Devour"}
 #: What the engine puts there itself: who or what an amount is worked out for, what a lasting
-#: effect is about, and the opponent who chooses the mode.
-GIVEN = {"them", "candidate", "#those", "chooser"}
+#: effect is about, the opponent who chooses the mode, and who votes.
+GIVEN = {"them", "candidate", "#those", "chooser", "voter"}
 #: Somebody who is only a target because they have more of something: Oath of Druids.
 COMPARED = "Player, Among(OpponentsOf("
 
@@ -180,7 +180,7 @@ def dangling(ron: str) -> list[str]:
         (
             "Slot",
             r'\b(?:slot|other|into|winners|as|called|dealt|excess|all|optional|opponent): (?:Some\()?"{}"'
-            r'|(?:ChooseOpponent|ThisWay)\("{}"\)|Vote\(Words\([^)]*"{}"',
+            r'|(?:ChooseOpponent|ThisWay)\("{}"\)|Vote\((?:Secret\()?Words\([^)]*"{}"',
         ),
         ("Linked", r'Link(?:Anew|To)?\("{}"[,)]|link: "{}"'),
     ):
@@ -188,7 +188,7 @@ def dangling(ron: str) -> list[str]:
             if used == "Linked" and f"word: {KEEPS.get(name)}," in ron:
                 continue
             if name == "it" and any(
-                x in ron for x in ("Rules(each: ", "NextSpell(", "AttackCost(")
+                x in ron for x in ("Rules(each: ", "NextSpell(", "AttackCost(", "if_attacks: ")
             ):
                 continue  # Each of them, or that spell, or each attacker, in the rules for it.
             if name in GIVEN:

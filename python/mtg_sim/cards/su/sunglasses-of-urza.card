@@ -1,0 +1,25 @@
+// Sunglasses of Urza | 30f19179
+// despite: how mana is spent is always the player's choice
+(name: "Sunglasses of Urza", mana_cost: "{3}", types: [Artifact], abilities: [AnyMana(spent: [White], like: [Red])])
+
+- white as red
+me: Sunglasses of Urza
+me lands: Plains
+me hand: Shock
+cast Shock -> opp
+= opp life 18
+= me untapped 0
+
+- not as anything else
+me: Sunglasses of Urza
+me lands: Plains
+me hand: Opt; Battlegrowth
+= me cant cast Opt
+= me cant cast Battlegrowth
+
+- no other mana as red
+me: Sunglasses of Urza
+me lands: Forest; Island
+me hand: Shock; Healing Salve
+= me cant cast Shock
+= me cant cast Healing Salve

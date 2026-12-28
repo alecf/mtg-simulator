@@ -380,7 +380,7 @@ tests = [
 hash = "e995bec35991"
 status = "implemented"
 code = [
-  "crates/engine/src/event.rs::simple_move",
+  "crates/engine/src/event.rs::paid_with",
   "crates/engine/src/replace.rs::apply_to",
 ]
 tests = [

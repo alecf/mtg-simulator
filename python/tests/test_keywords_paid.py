@@ -237,7 +237,6 @@ def test_craft(text: str, what: str, n: str) -> None:
         "When Test Card enters, draw a card if this spell's additional cost was paid.",
         # An optional cost that nothing asks about.
         "As an additional cost to cast this spell, you may sacrifice a creature.",
-        "Craft with two that share a card type {6}",
         "Craft with a Dinosaur {4}",
         "Craft with four or more nonlands with activated abilities {4}",
         "Reinforce X—{1}{W}",

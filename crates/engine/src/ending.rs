@@ -43,7 +43,7 @@ impl Game {
         self.frames.push(Frame::Run(f));
         // Abilities aren't represented by cards, so they cease to exist. [CR 725.1b, 725.2b]
         let exiled = self.stack.iter().rev().map(|o| match self.obj(*o).kind {
-            ObjKind::Ability(_) => Event::Cease { obj: *o },
+            ObjKind::Ability(_) => Event::Cease { obj: *o, resolved: false },
             _ => simple_move(*o, Zone::Exile, MoveCause::Effect),
         });
         let exiled = exiled.collect();

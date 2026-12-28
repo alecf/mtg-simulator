@@ -1,0 +1,27 @@
+// Idris, Soul of the TARDIS | 570bdcff
+(name: "Idris, Soul of the TARDIS", mana_cost: "{1}{U}{R}", supertypes: [Legendary], types: [Creature], subtypes: ["Human", "Incarnation"], power: 3, toughness: 3, abilities: [Named(word: Vanishing, n: N(3)), Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [Choose(from: [Type(Artifact), ControlledBy(You), Other], slot: "it"), ExileUntilLeaves(what: Slot("it")), Note(what: Those(Now(Slot("it")), [In(Exile)]), slot: "exiled"), Link("exiled")])), Static(what: [This], does: [GainActivated(Linked("exiled")), GainTriggered(Linked("exiled")), Boost(power: ManaValue(Linked("exiled")), toughness: ManaValue(Linked("exiled")))])])
+
+- an activated ability
+me: Prodigal Pyromancer; Staff of Nin
+me hand: Idris, Soul of the TARDIS
+cast Idris, Soul of the TARDIS
+= me exile Staff of Nin
+= Idris, Soul of the TARDIS 9/9
+to opp main
+to my upkeep
+= me hand Wastes
+to my main
+activate Idris, Soul of the TARDIS -> opp
+= opp life 19
+
+- it leaves
+me: Staff of Nin
+me hand: Idris, Soul of the TARDIS; Terminate
+cast Idris, Soul of the TARDIS
+cast Terminate -> Idris, Soul of the TARDIS
+= me board Staff of Nin
+
+- without another artifact
+me hand: Idris, Soul of the TARDIS
+cast Idris, Soul of the TARDIS
+= Idris, Soul of the TARDIS 3/3

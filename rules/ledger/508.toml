@@ -84,9 +84,12 @@ code = [
   "crates/engine/src/card.rs::def",
   "crates/engine/src/card.rs::zero",
   "crates/engine/src/combat.rs::attacks",
+  "crates/engine/src/combat.rs::starts",
+  "crates/engine/src/pairing.rs::enough",
 ]
 tests = [
   "crates/cards/tests/rules/bonding_keywords.rs::the_token_has_to_attack",
+  "crates/cards/tests/rules/by_whom.rs::in_their_next_combat_phase",
   "crates/cards/tests/rules/combat_corners.rs::attacking_again_if_able",
   "crates/cards/tests/rules/combat_corners.rs::the_most_requirements_for_attackers",
   "crates/cards/tests/rules/conditional_combat.rs::attacks_on_a_condition",
@@ -95,9 +98,13 @@ tests = [
   "crates/cards/tests/rules/declaring.rs::staying_home_is_illegal",
   "crates/cards/tests/rules/declaring.rs::the_only_legal_attack",
   "crates/cards/tests/rules/declaring.rs::unable_to_attack",
+  "crates/cards/tests/rules/last_cards.rs::all_or_none",
+  "crates/cards/tests/rules/last_cards.rs::joining_for_a_price",
+  "crates/cards/tests/rules/last_cards.rs::one_that_joins_and_one_that_leads",
   "crates/cards/tests/rules/more_ways.rs::only_in_their_next_turn",
   "crates/cards/tests/rules/most_played_two.rs::an_attack_on_somebody_else",
   "crates/engine/src/pairing.rs::agrees_with_trying_everything",
+  "crates/engine/src/pairing.rs::conditions_agree_with_trying_everything",
   "crates/engine/src/pairing.rs::costs_are_not_required",
 ]
 examples = [
@@ -313,7 +320,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/entering_combat.rs::cards_that_trigger_on_attacks",
   "crates/cards/tests/rules/entering_combat.rs::whenever_a_player_attacks",
-  "crates/cards/tests/rules/last_words.rs::attacking_with_enough_power",
+  "crates/cards/tests/rules/last_words_one.rs::attacking_with_enough_power",
   "crates/cards/tests/rules/most_played_two.rs::with_that_much_power",
   "crates/cards/tests/rules/unnoticed.rs::whom_they_attacked",
 ]
@@ -435,11 +442,13 @@ code = [
   "crates/engine/src/card.rs::you",
   "crates/engine/src/combat.rs::defended_by",
   "crates/engine/src/combat.rs::defender_of",
+  "crates/engine/src/layers.rs::is_fixed",
   "crates/engine/src/state.rs::is_never",
   "crates/engine/src/state.rs::plan",
 ]
 tests = [
   "crates/cards/tests/rules/battles.rs::blocking_for_a_battle",
+  "crates/cards/tests/rules/by_whom.rs::a_number_that_combat_decides",
   "crates/cards/tests/rules/combat_corners.rs::the_defending_player_of_a_dead_attacker",
   "crates/cards/tests/rules/conditional_combat.rs::attacks_on_a_condition",
   "crates/cards/tests/rules/declaring.rs::only_against_someone_with_an_island",
