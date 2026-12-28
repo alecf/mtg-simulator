@@ -94,10 +94,12 @@ code = [
   "crates/engine/src/announce.rs::pays_for",
   "crates/engine/src/announce.rs::step_announce",
   "crates/engine/src/announce.rs::step_mana_ability",
+  "crates/engine/src/card.rs::any",
   "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/card.rs::def",
   "crates/engine/src/card.rs::you",
   "crates/engine/src/decision.rs",
+  "crates/engine/src/eval.rs::quality",
   "crates/engine/src/resolve.rs",
   "crates/engine/src/total.rs::settle_x_mana",
 ]
@@ -262,6 +264,7 @@ tests = [
   "crates/cards/tests/rules/details.rs::x_of_a_permanent_that_entered",
   "crates/cards/tests/rules/entering.rs::enters_with_counters",
   "crates/cards/tests/rules/entering_keywords.rs::ravenous",
+  "crates/cards/tests/rules/most_played_more.rs::twice_the_x",
   "crates/cards/tests/rules/tokens.rs::a_copy_of_a_permanent_spell",
   "crates/cards/tests/rules/tokens.rs::an_entering_permanent_with_x",
 ]
@@ -417,10 +420,12 @@ status = "implemented"
 code = [
   "crates/engine/src/announce.rs::can_pay_one",
   "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/card.rs::holds",
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::tapping_another_creature",
   "crates/cards/tests/rules/casting.rs::basic_lands_tap_for_mana",
+  "crates/cards/tests/rules/most_played_more.rs::with_a_tap_symbol_in_its_cost",
 ]
 
 ["107.6"]
