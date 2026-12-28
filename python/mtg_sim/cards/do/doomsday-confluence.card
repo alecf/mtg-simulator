@@ -1,0 +1,28 @@
+// Doomsday Confluence | 6669e675
+(name: "Doomsday Confluence", mana_cost: "{X}{X}{B}", types: [Sorcery], abilities: [Spell(modes: (number: (X, X), repeat: true, options: [(effects: [Sacrifice(who: Players, what: [Type(Creature), Not(Type(Artifact))])]), (effects: [Create(token: New(colors: [Black], types: [Artifact, Creature], subtypes: ["Dalek"], power: N(3), toughness: N(3), abilities: [Keyword(Menace)]))]), (effects: [Discard(who: Opponents, count: N(1))])]))])
+
+- one of each
+me hand: Doomsday Confluence
+me: Memnite
+opp: Craw Wurm; Memnite
+opp hand: 2 Shock
+cast Doomsday Confluence -> 3; Mode 1; Mode 2; Mode 3
+= me board Dalek; Memnite
+= me count Dalek 1
+= Dalek 3/3
+= Dalek has menace
+= opp board Memnite
+= opp graveyard Craw Wurm; Shock
+= me life 20
+
+- the same twice
+me hand: Doomsday Confluence
+opp hand: 3 Shock
+cast Doomsday Confluence -> 2; Mode 3; Mode 3
+= opp graveyard Shock; Shock
+
+- nothing for X = 0
+me hand: Doomsday Confluence
+me lands: 1 Swamp
+cast Doomsday Confluence
+= me graveyard Doomsday Confluence
