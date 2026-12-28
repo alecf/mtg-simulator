@@ -177,7 +177,7 @@ impl Game {
                 let enters = when.iter().any(to_field);
                 // [CR 702.37f, 702.168e]
                 let turned = events.iter().find_map(|e| match e {
-                    Event::TurnFaceUp { obj, x } if *obj == source => *x,
+                    Event::TurnFaceUp { obj, x, .. } if *obj == source => *x,
                     _ => None,
                 });
                 let x = |c: &Cause| {
@@ -702,6 +702,16 @@ impl Game {
         }
     }
 
+    /// Who controls the spell or ability that moves this, also if another effect has changed where
+    /// it goes. Nobody does if it pays for something, or if the rules move it.
+    /// [CR 109.5, 118.1, 614.6, 704.1]
+    fn moved_by(&self, m: &Move) -> Option<PlayerId> {
+        use MoveCause::{Destroy, Discard, Effect, Followed, Mill, Sacrifice};
+        let one = !m.as_cost
+            && matches!(m.cause, Destroy | Discard | Effect | Followed | Mill | Sacrifice);
+        m.caused_by.or_else(|| self.present(self.resolving.filter(|_| one)?)?.controller)
+    }
+
     /// What in this event is what the ability triggers on. The rest of the batch is there for
     /// what triggers once for several events.
     pub(crate) fn causes(&self, when: &When, e: &Event, batch: &[Event], s: &Scope) -> Vec<Cause> {
@@ -709,9 +719,12 @@ impl Game {
         let object = |o: ObjId| Cause { objects: vec![o], ..Cause::default() };
         let is = |o: ObjId, what: &[_]| self.has_qualities(Entity::Object(o), what, s);
         match (when, e) {
-            (When::Moves { what, from, to, resolving, unplayed }, Event::Move(m))
+            (When::Moves { what, from, to, resolving, unplayed, by }, Event::Move(m))
                 if (!resolving || m.cause == MoveCause::Done)
-                    && (!unplayed || m.cause != MoveCause::PlayLand) =>
+                    && (!unplayed || m.cause != MoveCause::PlayLand)
+                    && by.as_ref().is_none_or(|r| {
+                        self.moved_by(m).is_some_and(|p| self.ref_players(r, s).contains(&p))
+                    }) =>
             {
                 let old = self.obj(m.obj);
                 let fits = |new: &ObjId| {
@@ -752,7 +765,10 @@ impl Game {
                     _ => true,
                 };
                 if because && self.ref_players(who, s).contains(&by) && is(now, what) {
-                    out.push(Cause { player: Some(by), ..object(now) });
+                    // "That player" is who controls what caused it.
+                    let other = m.caused_by.filter(|_| m.cause == MoveCause::Discard);
+                    let other = other.map(Entity::Player);
+                    out.push(Cause { player: Some(by), other, ..object(now) });
                 }
             }
             (When::Sacrifices { who, what }, Event::Move(m)) if m.cause == MoveCause::Sacrifice => {
@@ -856,10 +872,12 @@ impl Game {
             ) if is(*o, what) => out.push(object(*o)),
             // [CR 122.6, 122.7]
             (
-                When::CountersRemoved { kind, what, each },
-                Event::RemoveCounters { from, kind: taken, count, .. },
+                When::CountersRemoved { kind, what, each, by },
+                Event::RemoveCounters { from, kind: taken, count, by: who },
             ) => {
+                let theirs = |r| who.is_some_and(|p| self.ref_players(r, s).contains(&p));
                 if kind.as_ref().is_none_or(|k| k == taken)
+                    && by.as_ref().is_none_or(theirs)
                     && *count > 0
                     && self.has_qualities(*from, what, s)
                 {
@@ -1056,7 +1074,12 @@ impl Game {
                 out.push(Cause { player: Some(*from), ..object(*obj) });
             }
             // [CR 708.8]
-            (When::TurnedFaceUp { what }, Event::TurnFaceUp { obj, .. }) if is(*obj, what) => {
+            (When::TurnedFaceUp { what, by: whose }, Event::TurnFaceUp { obj, by, .. })
+                if is(*obj, what)
+                    && whose.as_ref().is_none_or(|r| {
+                        by.is_some_and(|p| self.ref_players(r, s).contains(&p))
+                    }) =>
+            {
                 out.push(object(*obj));
             }
             // [CR 702.140d]
@@ -1347,9 +1370,15 @@ impl Game {
             {
                 out.push(Cause { player: Some(*player), ..Cause::default() });
             }
+            // [CR 603.12a]
+            (When::PlaysThisWay { who }, Event::UsePermission { player, source, .. })
+                if *source == s.source && self.ref_players(who, s).contains(player) =>
+            {
+                out.push(Cause { player: Some(*player), ..Cause::default() });
+            }
             // [CR 701.24a, 701.24e]
-            (When::Shuffles { who }, Event::Shuffle { player, .. }) => {
-                if self.ref_players(who, s).contains(player) {
+            (When::Shuffles { who, own }, Event::Shuffle { player, by, .. }) => {
+                if self.ref_players(who, s).contains(player) && (!own || *by == Some(*player)) {
                     out.push(Cause { player: Some(*player), ..Cause::default() });
                 }
             }

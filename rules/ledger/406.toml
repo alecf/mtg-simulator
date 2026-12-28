@@ -16,9 +16,12 @@ tests = [
 hash = "77956b9c8e28"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::holds",
   "crates/engine/src/event.rs",
+  "crates/engine/src/state.rs::cast_with",
 ]
 tests = [
+  "crates/cards/tests/rules/library_words.rs::who_exiled_it",
   "crates/cards/tests/rules/zones.rs::exiling",
 ]
 
@@ -27,7 +30,7 @@ hash = "94555c88907d"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
-  "crates/engine/src/event.rs::simple_move",
+  "crates/engine/src/event.rs::paid_with",
   "crates/engine/src/face_down.rs::turning_up",
 ]
 tests = [

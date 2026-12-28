@@ -778,6 +778,8 @@ def all_together(v: Tree) -> Tree:
                 at_once = together(y)
                 if at_once == [y]:
                     at_once = attacking_at_once(y)
+                if at_once == [y]:
+                    at_once = clues_at_once(y)
                 found += created_at_once(y) if at_once == [y] else at_once
             else:
                 found.append(y)
@@ -785,17 +787,24 @@ def all_together(v: Tree) -> Tree:
     return Node(v.name, v.fields and [(k, all_together(x)) for k, x in v.fields])
 
 
-#: Several players who investigate: the engine creates the Clues of one after those of another. [CR 608.2f]
-CLUES = re.compile(
-    r"ForEach\(what: (?:Players|Opponents|Those\((?:Players|Opponents)|All\(\[Player)(?:(?!do: \[).)*do: \[Act\(act: Investigate"
-    r"|Act\(act: Investigate, who: (?:Players|Opponents|Those|All)"
-)
+CLUES = re.compile(r'slot: "([^"]+)", do: \[Act\(act: Investigate, who: Slot\("\1"\)')
+
+
+def clues_at_once(loop: Node) -> list[Tree]:
+    """Several players who investigate do it at the same time. [CR 608.2f, 701.16a]"""
+    does, one = loop.get("do"), Node("Slot", [("", loop.get("slot") or [])])
+    if not (isinstance(does, list) and len(does) == 1 and isinstance(act := does[0], Node)):
+        return [loop]
+    if act.name != "Act" or act.get("act") != Node("Investigate") or act.get("who") != one:
+        return [loop]
+    rest = [(k, v) for k, v in act.fields or [] if k != "who"]
+    if loop.get("after_you") or any(one in nodes(v) for _, v in rest):
+        return [loop]
+    return [Node("Act", [*rest, ("who", loop.get("what") or [])])]
 
 
 def not_in_turn(p: Parser, abilities: list[str]) -> list[str]:
-    if any(CLUES.search(a) for a in abilities):
-        raise Refused("several players who investigate at the same time")
-    loops = (ONE_THING, AT_EACH, CREATES)
+    loops = (ONE_THING, AT_EACH, CREATES, CLUES)
     return [
         write(all_together(read(a))) if any(x.search(a) for x in loops) else a for a in abilities
     ]

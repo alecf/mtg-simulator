@@ -1,0 +1,16 @@
+// Cosmos Charger | ad4bf7a4
+// parts: 2
+(name: "Cosmos Charger", mana_cost: "{3}{U}", types: [Creature], subtypes: ["Horse", "Spirit"], power: 3, toughness: 3, abilities: [Keyword(Flash), Keyword(Flying), CostChange(of: Special(of: Foretell, by: Some(You), what: [In(Hand)]), by: Less(mana: "{1}")), AsThoughFlash(of: Special(of: Foretell, by: Some(You), what: [In(Hand)])), Named(word: Foretell, cost: [Mana("{2}{U}")])])
+
+- on another turn
+me: Cosmos Charger
+me hand: Behold the Multiverse
+start: opp main
+activate Behold the Multiverse
+= me exile Behold the Multiverse
+= me untapped 19
+
+- not without it
+me hand: Behold the Multiverse
+start: opp main
+= me cant activate Behold the Multiverse

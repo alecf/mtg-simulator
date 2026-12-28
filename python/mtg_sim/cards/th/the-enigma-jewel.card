@@ -1,0 +1,20 @@
+// The Enigma Jewel | 9c8c0101
+// despite: new targets are only offered, and once each turn is what the word says
+(name: "The Enigma Jewel", mana_cost: "{U}", supertypes: [Legendary], types: [Artifact], abilities: [Replace(would: Enter(), does: [Tapped]), Activated(cost: [Tap], body: (effects: [AddManaOf(choices: These([Colorless]), count: N(2), only: [Activate([])])])), Named(word: Craft, what: [Not(Type(Land)), HasActivatedAbility()], n: OrMore(N(4)), cost: [Mana("{8}{U}")])], other: Back(name: "Locus of Enlightenment", color_indicator: [Blue], supertypes: [Legendary], types: [Artifact], abilities: [Static(what: [This], does: [GainActivatedOnce(CraftedWith)]), Triggered(when: Activates(), body: (effects: [Copy(what: TriggeringOther, new_targets: true)]))]))
+
+- mana for abilities
+me: The Enigma Jewel
+me hand: Shock
+me lands: none
+= me cant cast Shock
+
+- crafted
+me: The Enigma Jewel; Prodigal Pyromancer; Merfolk Looter; Aetherflame Wall
+me graveyard: Elvish Mystic; Memnite
+activate The Enigma Jewel
+= me exile Prodigal Pyromancer; Merfolk Looter; Aetherflame Wall; Elvish Mystic
+to opp main
+activate Locus of Enlightenment #1 -> opp; opp
+= opp life 18
+to my main
+= Locus of Enlightenment untapped

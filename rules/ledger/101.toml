@@ -21,6 +21,7 @@ hash = "41cab2cf2f7e"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::def",
+  "crates/engine/src/card.rs::holds",
   "crates/engine/src/card.rs::zero",
   "crates/engine/src/limits.rs::cant_be_caused",
   "crates/engine/src/limits.rs::cant_be_copied",
@@ -31,11 +32,13 @@ code = [
   "crates/engine/src/limits.rs::cants",
   "crates/engine/src/limits.rs::searchable",
   "crates/engine/src/limits.rs::triggers_spare",
+  "crates/engine/src/replace.rs::apply_to",
   "crates/engine/src/resolve.rs::carry_out",
   "crates/engine/src/resolve.rs::zones_to_search",
   "crates/engine/src/total.rs::loosen",
 ]
 tests = [
+  "crates/cards/tests/rules/as_it_began.rs::whether_a_library_can_be_searched",
   "crates/cards/tests/rules/corners.rs::a_player_who_cant_lose_to_an_effect",
   "crates/cards/tests/rules/examples.rs::an_additional_land_and_none",
   "crates/cards/tests/rules/for_a_time.rs::silence",
@@ -123,6 +126,7 @@ tests = [
   "crates/cards/tests/rules/multiplayer.rs::blocks_of_several_players",
   "crates/cards/tests/rules/multiplayer.rs::combat_damage_in_turn_order",
   "crates/cards/tests/rules/spells.rs::each_player_sacrifices",
+  "crates/cards/tests/rules/terms.rs::piles_of_several_players",
   "crates/cards/tests/rules/triggers.rs::the_order_of_triggers",
   "crates/cards/tests/rules/two_headed.rs::teams_choose_who_goes_first",
   "crates/cards/tests/rules/unnoticed.rs::blocks_in_turn_order_from_anywhere",

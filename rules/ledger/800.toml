@@ -45,6 +45,9 @@ code = [
   "crates/sim/src/check.rs::check_decision",
 ]
 tests = [
+  "crates/cards/tests/rules/as_it_began.rs::the_life_of_who_has_lost",
+  "crates/cards/tests/rules/by_whom.rs::attackers_of_a_player_who_has_lost",
+  "crates/cards/tests/rules/by_whom.rs::whom_they_attacked_has_lost",
   "crates/cards/tests/rules/leaving_corners.rs::an_attacked_player_leaves_during_the_declaration",
   "crates/cards/tests/rules/leaving_corners.rs::another_defending_player_leaves",
   "crates/cards/tests/rules/leaving_corners.rs::conceding_while_a_spell_is_cast",

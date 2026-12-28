@@ -1,0 +1,8 @@
+// Aeon Engine | e994c9b6
+// untested: with two players the order is the same; python/tests/test_rules_engine3_three.py has three
+(name: "Aeon Engine", mana_cost: "{5}", types: [Artifact], abilities: [Replace(would: Enter(), does: [Tapped]), Activated(cost: [Tap, Exile(what: [This])], body: (effects: [ReverseTurnOrder]))])
+
+- it is exiled
+me: Aeon Engine
+activate Aeon Engine
+= me exile Aeon Engine

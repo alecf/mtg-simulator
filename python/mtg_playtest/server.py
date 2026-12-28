@@ -47,8 +47,6 @@ class App:
             data = dict(data)
             if data.pop("now", self.now) != self.now and action in ANSWERS:
                 action = "state"
-            elif action != "state":
-                self.now = secrets.token_hex(8)
             if action == "new":
                 deck = read(str(data["deck"]))
                 why: dict[str, str] = {}
@@ -98,7 +96,11 @@ class App:
                 case _:
                     raise ValueError(f"no action {action}")
             made = library.cards.keys() & {*s.deck.main, *s.deck.commanders}
-            return {"game": s.view(PLAYER), "translated": sorted(made), "now": self.now}
+            shown = s.view(PLAYER)
+            if action != "state":
+                # Not before: after an error the page still shows the same question.
+                self.now = secrets.token_hex(8)
+            return {"game": shown, "translated": sorted(made), "now": self.now}
 
 
 def make_server(port: int, texts: Texts | None = None, get: Fetch = fetch) -> ThreadingHTTPServer:
