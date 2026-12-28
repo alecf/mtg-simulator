@@ -321,10 +321,11 @@ impl Game {
                 _ => {}
             }
         }
-        // Each player who has goaded it adds two requirements. [CR 701.15b, 701.15c, 701.15d]
+        // Each player who has goaded it adds two requirements, also one who has left since, until
+        // their next turn would have begun. [CR 701.15b, 701.15c, 701.15d, 800.4m]
         for c in creatures() {
             let by = self.chars(c).goaded_by;
-            for goader in self.apnap().filter(|p| by.contains(*p)) {
+            for goader in self.each_seat().filter(|p| by.contains(*p)) {
                 let mut attacks = all();
                 attacks.retain(|i| p.pairs[*i].0 == c);
                 let mut elsewhere = attacks.clone();
