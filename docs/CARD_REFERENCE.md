@@ -395,6 +395,7 @@ A quality an object or player may have. A list means all of them.  Objects are l
 | `BlockingWhat(Ref)` | Blocking one of these. |
 | `BlockedByWhat(Ref)` | "Blocked by [these]". [CR 509.1g] |
 | `Attacked` | It was declared as an attacker this turn. |
+| `BeganTurnUntapped` | "It started the turn untapped." |
 | `AttackedWhom(Ref)` | The same, as attacking one of these, whatever it attacks now. [CR 508.6, 508.7a] |
 | `Holds(Title)` | The player who has this. [CR 726.1, 727.1] |
 | `Commander` | It is a commander: "your commander" is that and `OwnedBy(You)`. [CR 903.3d] |
@@ -521,6 +522,7 @@ See [Cmp](#cmp), [Filter](#filter), [ManaType](#manatype), [Pick](#pick), [Ref](
 | `Is(Ref, [Filter])` | The object matches; with last-known information if it has left. |
 | `Paid(Slot)` | An optional cost was paid for this, such as collecting evidence. [CR 118.8b, 701.59c] |
 | `SoAsCast(Slot)` | What `Ability::NotesAsCast` has noted under this name. |
+| `CanSearchLibrary` | No effect stops you from searching your library. [CR 101.2, 608.2d] |
 | `WasCast(Ref)` | "If you cast it", of this object or the spell it was: it was cast, by them. [CR 400.7d] |
 | `Happened(when: When, during?: During)` | "If [you gained life] this turn": something has happened, whatever has become of what it happened to. See `Value::HowOften`. [CR 608.2i] |
 | `HasHit([Filter])` | "If a player was dealt combat damage this turn by a source that, at the time it dealt that damage, was under your control and" like this. [CR 702.76a, 702.173a] |
@@ -706,6 +708,7 @@ A number computed from the game. [CR 608.2h]
 | `ManaValue(Ref)` |  |
 | `Life(Ref)` |  |
 | `HandSize(Ref)` |  |
+| `AsTurnBegan(Total, Ref)` | "At the beginning of this turn", "as the turn began": the same for all in the game. |
 | `Counters(CounterKind, Ref)` | How many counters of this kind they have, together. |
 | `AllCounters(Ref)` | How many counters of all kinds. |
 | `Stored(Slot)` | A number remembered earlier while resolving. |
@@ -782,7 +785,7 @@ A number computed from the game. [CR 608.2h]
 | `Times(number, Value)` |  |
 | `Product([Value])` |  |
 
-See [Color](#color), [Condition](#condition), [During](#during), [Filter](#filter), [ManaType](#manatype), [Ref](#ref), [Rolls](#rolls), [SoFar](#sofar), [Stat](#stat), [StickerKind](#stickerkind), [When](#when), [Zone](#zone).
+See [Color](#color), [Condition](#condition), [During](#during), [Filter](#filter), [ManaType](#manatype), [Ref](#ref), [Rolls](#rolls), [SoFar](#sofar), [Stat](#stat), [StickerKind](#stickerkind), [Total](#total), [When](#when), [Zone](#zone).
 
 ## Keyword
 
@@ -1702,6 +1705,12 @@ How much a shield can take. [CR 614.3, 615.3]
 | `Damage(Value)` | "The next [N] damage". [CR 615.7] |
 
 See [Value](#value).
+
+## Total
+
+What is remembered of each player as a turn begins. [CR 608.2i]
+
+One of `Life`, `Hand`, `UntappedLands`.
 
 ## Rolls
 

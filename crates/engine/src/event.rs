@@ -1662,6 +1662,7 @@ impl Game {
         match e {
             Event::TurnBegins { player, skips, extra, with } => {
                 self.delayed.append(with);
+                self.remember_dawn();
                 self.record_turn(*player);
                 // Forget last-known information that nothing can refer to.
                 let keep = self.remembered();

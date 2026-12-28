@@ -1231,6 +1231,11 @@ pub struct Turn {
     /// The same of all turns since the last one of each player, that one too.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(crate) past_of: Vec<(PlayerId, Shared<Arc<crate::past::Past>>)>,
+    /// What each player had as the turn began, and what was untapped then. [CR 608.2i]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) dawn: Vec<crate::past::Dawn>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) untapped_then: Vec<ObjId>,
     /// Effects of static abilities that players ignore this turn. [CR 116.2d]
     pub(crate) ignored: Vec<(PlayerId, ObjId, AbilityId)>,
 }
@@ -1277,6 +1282,8 @@ impl Turn {
             past: Shared::default(),
             past_before: Shared::default(),
             past_of: vec![],
+            dawn: vec![],
+            untapped_then: vec![],
             discarded: vec![],
             worked: vec![],
             visited: vec![],

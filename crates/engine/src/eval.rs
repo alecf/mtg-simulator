@@ -222,6 +222,7 @@ impl Scope {
             | Value::XOf(r)
             | Value::Life(r)
             | Value::HandSize(r)
+            | Value::AsTurnBegan(_, r)
             | Value::CardsIn(_, r)
             | Value::Unspent(_, r) => self.about_lost(r),
             Value::Half { of, .. } | Value::Share { of, .. } | Value::Times(_, of) => {
@@ -778,6 +779,10 @@ impl Game {
             Value::ColorCount(r) => objects(r, &|o| self.chars(o).colors.len() as i32),
             Value::Life(r) => players(r, &|p| p.life),
             Value::HandSize(r) => players(r, &|p| self.hand_size(p) as i32),
+            Value::AsTurnBegan(what, r) => {
+                let all = self.ref_players(r, s).into_iter();
+                all.filter_map(|p| self.turn.dawn.get(p.index())).map(|p| p.total(*what)).sum()
+            }
             // Those that a team shares count once. [CR 810.10a]
             Value::Counters(kind, r) if self.config.shares_poison() && *kind == *POISON => {
                 let teams = self.pools(&self.ref_players(r, s));
@@ -1329,6 +1334,9 @@ impl Game {
                 let noted = self.obj(s.source).announced.as_ref();
                 noted.is_some_and(|a| a.numbers.contains_key(&noted_as_cast(name)))
             }
+            Condition::CanSearchLibrary => {
+                !self.zones_to_search(s.you, s.you, &[Zone::Library], s.you).is_empty()
+            }
             Condition::WasCast(by) => {
                 let by = self.ref_players(by, s);
                 let of = self.obj(s.source).announced.as_deref().and_then(|a| a.cast_by);
@@ -1828,6 +1836,7 @@ impl Game {
                         *b == id && self.obj(*a).departed.is_some() && what.contains(&(*a).into())
                     })
             }
+            Filter::BeganTurnUntapped => self.turn.untapped_then.contains(&id),
             Filter::Attacked => self.turn.attacked.iter().any(|a| a.obj == id),
             Filter::AttackedWhom(r) => {
                 let whom = self.refs(r, s);

@@ -692,6 +692,9 @@ put on the stack (601.2a), and the spell keeps the ability when what gave it has
 | "Counter target loyalty ability of a planeswalker" | `[In(Stack), LoyaltyAbility, SourceIs([Type(Planeswalker)])]` |
 | "For each land destroyed this way, its controller may search ... for a basic land card" | `ThisWay("gone")`, then `Search(who: Controller(Slot("gone")), optional: "searched", max: Count(Those(Slot("gone"), [ControlledBy(Slot("them"))])), ..)`: one search each, all at once |
 | "You may cast a spell from among those cards" (that were milled, wherever that has put them) | `MayPlay(what: .., milled: true, once: true)` |
+| "If you had no cards in hand at the beginning of this turn" | `Compare(AsTurnBegan(Hand, You), Eq, N(0))`; also `AsTurnBegan(Life, ..)` and `AsTurnBegan(UntappedLands, ..)` |
+| "If this started the turn untapped" | `Is(This, [BeganTurnUntapped])` |
+| "Search your library and/or graveyard" | words to choose from, without the library unless `CanSearchLibrary` holds |
 | "The next time one or more creatures enter this turn, they enter as copies" | `Replace(would: Enter(what: [..]), next: Time, does: [CopyOf(..)])`: all that enter together |
 
 A delayed or reflexive ability knows the numbers and words that the effect which created it had
@@ -1017,6 +1020,7 @@ keyword action made of known instructions is an entry there and in `Act`.
 |---|---|
 | "Whenever you scry" | `Triggered(when: Does(act: Scry, who: You), ...)` |
 | "Whenever a creature you control explores" | `Does(act: Explore, what: [Type(Creature), ControlledBy(You)])` |
+| "Whenever a creature you control explores a land card" | the same with `to: [Type(Land)]`: as the card was when it was revealed |
 | "If you would scry a number of cards, ... instead" | `Replace(would: Act(act: Scry, who: You), ...)` |
 | "Amass Orcs 2" | `Act(act: Amass, kind: "Orc", count: N(2))`; the Army is what `slot` names |
 | "Monstrosity 3"; "when this becomes monstrous, ... X" | `Act(act: Monstrosity, count: N(3))`; `Does(act: Monstrosity, what: [This])`, `TriggeringAmount` |

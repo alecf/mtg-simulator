@@ -1368,7 +1368,7 @@ impl Game {
             }
             Effect::Draw { who, count, slot: None } => {
                 let who = self.in_turn_order(self.ref_players(who, s));
-                let n = |p| self.value(count, s, Some(Entity::Player(p))).max(0) as u32;
+                let n = |p: PlayerId| self.count_for(count, s, p.into());
                 let draws = who.into_iter().map(|p| (p, n(p))).filter(|d| d.1 > 0).collect();
                 self.frames.push(Frame::Run(f));
                 self.frames.push(Frame::TeamDraws(draws));
@@ -1442,7 +1442,7 @@ impl Game {
                             hand.filter(|o| self.has_qualities((*o).into(), what, s)).collect()
                         }
                     };
-                    let n = self.value(count, s, Some(Entity::Player(p))).max(0) as usize;
+                    let n = self.count_for(count, s, p.into()) as usize;
                     // [CR 701.9b]
                     let mut from = from;
                     match effect {
@@ -1547,8 +1547,11 @@ impl Game {
                     _ => DestroyedBy::ForGood,
                 };
                 let on_battlefield = |o: &ObjId| self.obj(*o).zone == Zone::Battlefield;
-                let v = self.ref_objects(what, s).into_iter().filter(on_battlefield);
-                let events: Vec<_> = v.map(|obj| Event::Destroy { obj, by }).collect();
+                let mut v = self.ref_objects(what, s);
+                // What is said of it twice is still destroyed once. [CR 608.2c]
+                let mut seen = std::collections::BTreeSet::new();
+                v.retain(|o| on_battlefield(o) && seen.insert(*o));
+                let events: Vec<_> = v.into_iter().map(|obj| Event::Destroy { obj, by }).collect();
                 if matches!(f.instruction_next(), Some(Effect::ThisWay(_))) {
                     let aims = events.iter().filter_map(|e| match e {
                         Event::Destroy { obj, .. } => Some((*obj).into()),
@@ -3596,7 +3599,7 @@ impl Game {
         }
     }
     /// Which of these zones of `whose` a spell or ability of `you` can have `p` search. [CR 101.2]
-    fn zones_to_search(
+    pub(crate) fn zones_to_search(
         &self,
         p: PlayerId,
         whose: PlayerId,
