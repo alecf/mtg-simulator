@@ -555,22 +555,10 @@ def adapts_again(t: Text, m: re.Match[str]) -> list[str]:
 
 # ---- Companions ----
 
-EACH_CARD = {
-    "Each permanent card in your starting deck has an activated ability": (
-        "Not(OneOf([Type(Instant), Type(Sorcery)]))",
-        "HasActivatedAbility()",
-    ),
-    "No card in your starting deck has more than one of the same mana symbol in its mana cost": (
-        "",
-        "Not(RepeatedSymbol)",
-    ),
-}
 
-
-@line_rule(rf"Companion — ({'|'.join(EACH_CARD)})\.")
-def companion_of(p: Parser, m: re.Match[str]) -> list[str]:
-    each, what = EACH_CARD[m[1]]
-    return [f"Companion(each: [{each}], is: [{what}])"]
+@line_rule(r"Companion — No card in your starting deck has more than one of the same mana symbol in its mana cost\.")  # fmt: skip
+def no_two_alike(p: Parser, m: re.Match[str]) -> list[str]:
+    return ["Companion(each: [], is: [Not(RepeatedSymbol)])"]
 
 
 @line_rule(r"\{T\}: Add \{W\}\{U\}\{B\}\{R\}\{G\}\. This mana can't be spent to pay generic mana costs\.")  # fmt: skip
