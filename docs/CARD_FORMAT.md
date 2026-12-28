@@ -814,6 +814,9 @@ put on the stack (601.2a), and the spell keeps the ability when what gave it has
 | "You may foretell cards from your hand on any player's turn" | `AsThoughFlash(of: Special(of: Foretell, by: Some(You), what: [In(Hand)]))` |
 | "Put it onto the battlefield with two +1/+1 counters on it instead of putting it into your graveyard" | `does: [To(zone: Battlefield), Counters(kind: "+1/+1", count: N(2))]`, in this order |
 | "Whenever one or more lands enter without being played" | `Moves(what: [Type(Land)], to: Battlefield, unplayed: true)` |
+| "Whenever a player puts a Forest onto the battlefield", whoever controls it then | `Moves(what: [Subtype("Forest")], to: Battlefield, put_by: Players)`, and "that player" is `TriggeringPlayer` |
+| "If an opponent would put a land onto the battlefield" | `Enter(what: [Type(Land)], put_by: Opponents)` |
+| "That player puts it onto the battlefield", which only matters to the two above | `Move(what: Slot("it"), to: Battlefield, under: Owner, put_by: Owner(Slot("it")))`: without `put_by` you do |
 | "Whenever a spell or ability you control exiles one or more permanents" | `Moves(what: [], from: Battlefield, to: Exile, by: You)`, `together: true`; nobody does what the rules do or what pays a cost |
 | "When a player doesn't pay this enchantment's cumulative upkeep" | `Does(act: MissUpkeep, what: [This])`; the player is `TriggeringPlayer` |
 | "Choose a counter on target permanent. Give it another counter of that kind", or remove it | `ChooseWord(from: CountersOn(Target(0)), slot: "kind")`, then `PutCounters(kind: "=kind", on: Target(0))` or `RemoveCounters(kind: "=kind", ..)` |

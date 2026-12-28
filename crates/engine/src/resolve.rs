@@ -1001,6 +1001,7 @@ impl Game {
                         joins: self.joins(combat.as_ref(), s),
                         controller: Some(you),
                         by: Some(you),
+                        put_by: Some(you),
                         ..Move::new(a, Zone::Battlefield, MoveCause::Effect)
                     })],
                     _ => vec![],
@@ -1344,6 +1345,7 @@ impl Game {
                     Event::Move(Move {
                         attached: host,
                         controller: there.then_some(you),
+                        put_by: Some(you),
                         ..Move::new(o, *from, MoveCause::Effect)
                     })
                 }));
@@ -1631,6 +1633,7 @@ impl Game {
                 beneath,
                 random,
                 under,
+                put_by,
                 tied_to,
                 tapped,
                 attached,
@@ -1710,6 +1713,10 @@ impl Game {
                                 .then_some(controller),
                             as_spell: like,
                             by: Some(you),
+                            put_by: match put_by {
+                                Some(r) => self.about_card(r, obj, s),
+                                None => Some(you),
+                            },
                             face_down: face_down.as_ref().map(|f| self.put_face_down(f, *to, s)),
                             shown: s.shown.contains(&obj),
                             remembers: stored(remembers, s),
@@ -2687,6 +2694,7 @@ impl Game {
                         bottom: *bottom,
                         controller: (*to == Zone::Battlefield).then_some(controller),
                         by: Some(you),
+                        put_by: Some(you),
                         ..Move::new(obj, *to, MoveCause::Countered)
                     }));
                     Event::Counter { obj, instead, by: Some(you) }
@@ -4032,12 +4040,14 @@ impl Game {
         match under {
             Under::You => s.you,
             Under::Owner => self.obj(obj).owner,
-            Under::Player(r) => {
-                let mut s = s.clone();
-                s.slots.insert(crate::layers::IT.into(), vec![obj.into()]);
-                self.ref_players(r, &s).first().copied().unwrap_or(s.you)
-            }
+            Under::Player(r) => self.about_card(r, obj, s).unwrap_or(s.you),
         }
+    }
+    /// The player that this is, with the card as `Slot("it")`.
+    fn about_card(&self, r: &Ref, card: ObjId, s: &Scope) -> Option<PlayerId> {
+        let mut s = s.clone();
+        s.slots.insert(crate::layers::IT.into(), vec![card.into()]);
+        self.ref_players(r, &s).first().copied()
     }
     /// The source and position of an ability that says "do this only once each turn".
     /// Once done, others of it on the stack do nothing. [CR 603.2h]

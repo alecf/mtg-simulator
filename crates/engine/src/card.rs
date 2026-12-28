@@ -1071,6 +1071,9 @@ pub enum Would {
         /// Played by one of these players, as a land or as a spell. [CR 701.18b]
         #[serde(default, skip_serializing_if = "Option::is_none")]
         played: Option<Ref>,
+        /// "If [a player] would put [what] onto the battlefield", as in `Moves`.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        put_by: Option<Ref>,
     },
     /// "As [this] is turned face up". [CR 614.1e]
     TurnFaceUp {
@@ -2499,6 +2502,11 @@ pub enum When {
         /// "[Whose] spell or ability" does it, rather than the rules or somebody who pays a cost.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         by: Option<Ref>,
+        /// "Whenever [a player] puts [what] onto the battlefield": by playing a land, with a
+        /// permanent spell, or because an effect says so. Under whose control it is doesn't
+        /// matter. "That player" is `TriggeringPlayer`. [CR 110.2a, 305.1]
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        put_by: Option<Ref>,
     },
     /// "At the beginning of [whose] [step]". [CR 603.2b, 703.1a]
     Step {
@@ -3871,6 +3879,10 @@ pub enum Effect {
         /// Whose control they enter the battlefield under.
         #[serde(default)]
         under: Under,
+        /// Who puts them onto the battlefield, if it isn't you: "that player puts it onto the
+        /// battlefield". `Slot("it")` is the card. [CR 110.2a]
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        put_by: Option<Ref>,
         /// "Exile it haunting [that]", or "encoded on [that]". [CR 702.55a, 702.99a]
         #[serde(default, skip_serializing_if = "Option::is_none")]
         tied_to: Option<Ref>,

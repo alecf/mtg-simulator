@@ -413,9 +413,9 @@ LINES: dict[str, list[str]] = {
     "If an opponent who controls at least as many lands as you do would put a land onto the battlefield, that player instead puts that land "
     "onto the battlefield then sacrifices a land of their choice.": [
         replaced(
-            f"Enter(what: [{LAND}, ControlledBy(All([Opponent, Controls([{LAND}], Ge, "
-            f"Count(All([{LAND}, {MINE}])))]))])",
-            f"Also([Sacrifice(who: Controller(Triggering), what: [{LAND}])])",
+            f"Enter(what: [{LAND}], put_by: All([Opponent, Controls([{LAND}], Ge, "
+            f"Count(All([{LAND}, {MINE}])))]))",
+            f"Also([Sacrifice(who: TriggeringPlayer, what: [{LAND}])])",
         )
     ],
     "The first time you would create one or more tokens during each of your turns, you may instead choose a creature other than ~ and create "
