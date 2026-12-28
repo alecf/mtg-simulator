@@ -20,6 +20,14 @@ use crate::{
 use serde::{Deserialize, Serialize};
 use std::{collections::BTreeMap, sync::Arc};
 
+/// A card that may be revealed as it is drawn, because it says so itself, or because something else
+/// does.
+#[derive(Clone, Copy, Hash, Debug, Serialize, Deserialize)]
+pub struct AsDrawn {
+    card: ObjId,
+    own: bool,
+}
+
 #[derive(Clone, Hash, Debug, Serialize, Deserialize)]
 pub enum Frame {
     Setup(Setup),
@@ -72,7 +80,7 @@ pub enum Frame {
     /// Players who each draw this many cards.
     TeamDraws(Vec<(PlayerId, u32)>),
     /// Whether each of these cards is revealed as it is drawn, last first. [CR 121.9]
-    AsDrawn(Vec<ObjId>),
+    AsDrawn(Vec<AsDrawn>),
     /// A player with priority plays this card as a land.
     Land {
         player: PlayerId,
@@ -266,9 +274,10 @@ impl Game {
             && !self.first_drawn.iter().any(hidden)
         {
             let cards = std::mem::take(&mut self.first_drawn);
-            let can = |o: &ObjId| self.present(*o).is_some() && self.is_revealed_as_drawn(*o);
-            let may: Vec<_> = cards.iter().copied().filter(can).collect();
-            let shown = self.reveal_first_drawn(&cards);
+            let there = |o: &&ObjId| self.present(**o).is_some();
+            let may: Vec<_> =
+                cards.iter().filter(there).flat_map(|o| self.may_reveal(*o)).collect();
+            let shown = self.reveal_first_drawn(&cards, false);
             if !may.is_empty() || !shown.is_empty() {
                 self.frames.push(Frame::Committed(self.committed.clone()));
                 self.frames.push(Frame::AsDrawn(may));
@@ -335,18 +344,30 @@ impl Game {
         }
     }
 
-    fn is_revealed_as_drawn(&self, card: ObjId) -> bool {
-        self.chars(card).abilities.iter().any(|a| matches!(a, Ability::MayRevealAsDrawn(_)))
+    /// What lets its owner reveal this card as they draw it: what it says itself, and what others
+    /// say, which is asked about first.
+    fn may_reveal(&self, card: ObjId) -> impl Iterator<Item = AsDrawn> + use<> {
+        let mut own = self.chars(card).abilities.iter();
+        let own = own.any(|a| matches!(a, Ability::MayRevealAsDrawn(_)));
+        let owner = self.obj(card).owner;
+        let others = self.working(&[Has::RevealsFirstDrawn]).any(|w| {
+            w.you == owner && matches!(w.ability, Ability::RevealsFirstDrawn { may, .. } if *may)
+        });
+        let own = own.then_some(AsDrawn { card, own: true });
+        own.into_iter().chain(others.then_some(AsDrawn { card, own: false }))
     }
     /// Those that something says are revealed. "Whenever you reveal a card this way" triggers, for
-    /// each of the abilities that say so.
+    /// each of the abilities that say so, or that say that it may be done.
     // [CR 603.11, 607.2h]
-    fn reveal_first_drawn(&mut self, cards: &[ObjId]) -> Vec<ObjId> {
+    fn reveal_first_drawn(&mut self, cards: &[ObjId], optional: bool) -> Vec<ObjId> {
         let (mut shown, mut now) = (vec![], vec![]);
         for &card in cards.iter().filter(|o| self.present(**o).is_some()) {
             let owner = self.obj(card).owner;
             for w in self.working(&[Has::RevealsFirstDrawn]).filter(|w| w.you == owner) {
-                let Ability::RevealsFirstDrawn { what, body } = w.ability else { continue };
+                let Ability::RevealsFirstDrawn { what, body, may } = w.ability else { continue };
+                if *may != optional {
+                    continue;
+                }
                 if !shown.contains(&card) {
                     shown.push(card);
                 }
@@ -365,8 +386,8 @@ impl Game {
     }
     /// Each of these may be revealed. "When you reveal this card this way" triggers then.
     // [CR 121.9, 702.94a, 702.94b]
-    fn step_as_drawn(&mut self, mut cards: Vec<ObjId>) {
-        let Some(&card) = cards.last() else { return };
+    fn step_as_drawn(&mut self, mut cards: Vec<AsDrawn>) {
+        let Some(&AsDrawn { card, own }) = cards.last() else { return };
         let owner = self.obj(card).owner;
         let Some(yes) = self.take_yes() else {
             self.frames.push(Frame::AsDrawn(cards));
@@ -377,8 +398,11 @@ impl Game {
         if !yes {
             return;
         }
+        if !own {
+            self.reveal_first_drawn(&[card], true);
+        }
         let chars = self.chars_arc(card);
-        for (index, a) in chars.abilities.iter().enumerate() {
+        for (index, a) in chars.abilities.iter().enumerate().filter(|_| own) {
             let Ability::MayRevealAsDrawn(body) = a else { continue };
             let which = chars.ability_id(index);
             let ability = StackAbility::new(card, body.clone(), None, Some(which));
@@ -760,7 +784,7 @@ impl Game {
                 let all = f
                     .taking
                     .iter()
-                    .map(|p| Event::Shuffle { player: *p, except: vec![], under: vec![] })
+                    .map(|p| Event::Shuffle { player: *p, except: vec![], under: vec![], by: None })
                     .collect();
                 f.stage = MulliganStage::Draw;
                 self.frames.push(Frame::Mulligan(f));
@@ -1370,7 +1394,7 @@ impl Game {
             // [CR 116.2b, 701.40b, 702.37e]
             Choice::TurnFaceUp { obj, way } => {
                 let (cost, mega) = self.ways_up(obj).swap_remove(way);
-                let mut events = vec![Event::TurnFaceUp { obj, x: None }];
+                let mut events = vec![Event::TurnFaceUp { obj, x: None, by: Some(player) }];
                 // As it is turned face up. [CR 702.37b, 708.11]
                 if mega {
                     let kind = CounterKind::new("+1/+1");
@@ -1608,7 +1632,7 @@ impl Game {
             }
             let to_graveyard = |cause| simple_move(obj, Zone::Graveyard, cause);
             // [CR 122.1e, 306.9, 704.5i]
-            if c.is(CardType::Planeswalker) && c.loyalty == Some(0) {
+            if c.is(CardType::Planeswalker) && c.loyalty == Some(0) && !self.lives_without(obj) {
                 out.push(to_graveyard(MoveCause::StateBased));
                 continue;
             }

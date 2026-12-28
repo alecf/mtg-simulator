@@ -4,12 +4,14 @@
 hash = "6b18ae083a4b"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::any",
   "crates/engine/src/card.rs::def",
   "crates/engine/src/frame.rs::step_turn",
   "crates/engine/src/state.rs::plan",
   "crates/engine/src/state.rs::wears_off",
 ]
 tests = [
+  "crates/cards/tests/rules/library_words.rs::turns_the_other_way",
   "crates/cards/tests/rules/turns.rs::a_whole_turn",
 ]
 

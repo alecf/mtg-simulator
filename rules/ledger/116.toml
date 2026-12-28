@@ -135,6 +135,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/later_keywords.rs::foretell",
   "crates/cards/tests/rules/later_keywords.rs::foretelling_an_instant",
+  "crates/cards/tests/rules/library_costs.rs::foretelling_at_any_time",
   "crates/cards/tests/rules/wanted_ways.rs::mana_for_special_actions",
 ]
 

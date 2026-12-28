@@ -108,6 +108,9 @@ pub enum Event {
         /// These stay at the bottom. [CR 701.24g]
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         under: Vec<ObjId>,
+        /// Who controls the spell or ability that has them do it.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        by: Option<PlayerId>,
     },
     /// Randomize a supplementary deck. [CR 103.3a, 718.2]
     ShuffleDeck {
@@ -124,6 +127,9 @@ pub enum Event {
         obj: ObjId,
         /// The value of X in the cost paid for that. [CR 702.37f, 702.168e]
         x: Option<i32>,
+        /// Who did it.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        by: Option<PlayerId>,
     },
     /// A spell merges with a permanent, over or under it. [CR 702.140c, 702.140d, 731.2]
     Merge {
@@ -436,8 +442,10 @@ pub enum Event {
         player: PlayerId,
         card: ObjId,
     },
-    /// A player plays a card because this ability says that they may, once each turn.
+    /// A player plays a card because this ability says that they may. Only if it matters: once each
+    /// turn, or because something happens when they do.
     UsePermission {
+        player: PlayerId,
         source: ObjId,
         this: AbilityId,
     },
@@ -551,6 +559,7 @@ pub enum Event {
     },
     /// [CR 104.4b]
     DrawGame,
+    ReverseTurnOrder,
     /// Somebody is the defending player in this combat. [CR 507.1]
     Defending {
         player: PlayerId,
@@ -1115,6 +1124,14 @@ impl Game {
     pub(crate) fn can_attach(&self, obj: ObjId, host: Entity, you: PlayerId) -> bool {
         self.could_attach(self.chars(obj), Some(obj), host, you)
     }
+    /// Whether this Aura could enchant that, as it is or as it last was. [CR 303.4, 608.2h]
+    pub(crate) fn could_enchant(&self, aura: ObjId, host: Entity, you: PlayerId) -> bool {
+        let gone = host.object().is_some_and(|o| self.present(o).is_none());
+        self.can_attach(aura, host, you)
+            || gone
+                && self.has_qualities(host, &self.chars(aura).enchants(), &Scope::new(aura, you))
+                && !self.shakes_off(host, aura)
+    }
     fn is_no_creature(&self, obj: ObjId) -> Vec<Event> {
         let does = Modify::LoseCardTypes(vec![CardType::Creature]);
         let attached = Condition::Is(Ref::This, vec![Filter::AttachedTo(vec![])]);
@@ -1178,7 +1195,7 @@ impl Game {
     pub(crate) fn lower(&self, e: &Event) -> (bool, Vec<Event>) {
         match e {
             // Other moves from a library to a hand aren't draws. [CR 121.5]
-            Event::Draw { player } => match self.cards_from_top(*player).next() {
+            Event::Draw { player } => match self.next_draw(*player) {
                 Some(obj) => (true, vec![simple_move(obj, Zone::Hand, MoveCause::Draw)]),
                 None => (false, vec![Event::DrawFromEmpty { player: *player }]),
             },
@@ -1885,13 +1902,16 @@ impl Game {
             Event::Move(m) => {
                 let (allowed, used) = (self.cast_this_way(m), self.uses_up(m));
                 let by = m.controller.filter(|_| m.cause == MoveCause::Cast);
-                let any = by.is_some_and(|p| self.allows_any_mana(p, m.obj));
+                let any = by.and_then(|p| self.allows_any_mana(p, m.obj));
                 let colorless = by.is_some_and(|p| self.allows_colorless(p, m.obj));
                 m.became = self.move_object(m);
                 if let Some(new) = m.became {
                     self.find_on_stack(&allowed, m.obj, new);
                     let spell = self.objects.get_mut(new);
                     (spell.any_mana, spell.colorless_as_any) = (any, colorless);
+                    if m.to == Zone::Exile {
+                        spell.exiled_by = m.caused_by;
+                    }
                     used.into_iter().for_each(|at| self.has_used_up(at));
                     self.join_combat(new, &mut m.joins);
                 }
@@ -1936,7 +1956,7 @@ impl Game {
                 *from = o.attached;
                 (o.attached, o.timestamp) = (Some(*to), now);
             }
-            Event::Shuffle { player, except, under } => {
+            Event::Shuffle { player, except, under, .. } => {
                 self.note_chance();
                 self.shuffle(*player, except, under);
             }
@@ -2243,6 +2263,7 @@ impl Game {
             }
             Event::Own { player, obj } => self.now_owned_by(*obj, *player),
             Event::Defending { player } => self.turn.defending = Some(*player),
+            Event::ReverseTurnOrder => self.reversed = !self.reversed,
             Event::DrawGame => {
                 self.result.get_or_insert(GameResult::Draw);
             }
@@ -2348,7 +2369,7 @@ impl Game {
             Event::Speed { player, to } => self.players[player.index()].speed = Some(*to),
             Event::Activated { player, source, .. } => self.note_activation(*player, *source),
             Event::Find { .. } => {}
-            Event::UsePermission { source, this } => self.turn.used.push((*source, *this)),
+            Event::UsePermission { source, this, .. } => self.turn.used.push((*source, *this)),
             Event::Expend { player, now, .. } => self.players[player.index()].expended = *now,
             Event::Get { player, what } => {
                 self.players[player.index()].designations.insert(*what);
@@ -2385,9 +2406,9 @@ impl Game {
                 let (team, turn) = (self.active_players(), self.turn.number);
                 self.lasting.retain(|e| match e.lasts {
                     Lasts::ThisTurn => e.marker != marker,
-                    Lasts::EndOfTurnOf(p, after) | Lasts::DuringTurnOf(p, after) => {
-                        !team.contains(&p) || turn <= after
-                    }
+                    Lasts::EndOfTurnOf(p, after)
+                    | Lasts::EndOfCombatOf(p, after)
+                    | Lasts::DuringTurnOf(p, after) => !team.contains(&p) || turn <= after,
                     _ => true,
                 });
                 let hurt: Vec<_> = self
@@ -2454,7 +2475,12 @@ impl Game {
             Event::CombatEnds => {
                 // [CR 500.5a]
                 let marker = self.marker();
-                self.lasting.retain(|e| e.lasts != Lasts::ThisCombat || e.marker != marker);
+                let (team, turn) = (self.active_players(), self.turn.number);
+                self.lasting.retain(|e| match e.lasts {
+                    Lasts::ThisCombat => e.marker != marker,
+                    Lasts::EndOfCombatOf(p, after) => !team.contains(&p) || turn <= after,
+                    _ => true,
+                });
                 self.turn.attackers.clear();
                 self.turn.blockers.clear();
                 self.turn.struck = None;
@@ -2667,6 +2693,9 @@ impl Game {
             }
         }
         let chars = self.chars_arc(id);
+        // As it last was where it was. [CR 122.2, 603.10a]
+        let kept = (!to.is_hidden() && chars.abilities.contains(&Ability::KeepsCounters))
+            .then(|| (self.obj(id).counters.clone(), self.obj(id).stamps.clone()));
         let new = m.became.unwrap_or_else(|| self.new_id());
         self.next_obj = self.next_obj.max(new.0);
         self.zone_mut(from, owner).retain(|x| *x != id);
@@ -2784,6 +2813,10 @@ impl Game {
             // It has no counters. [CR 122.2]
             ..Object::new(new, kind, to, owner, self.clock)
         });
+        if let Some((counters, stamps)) = kept {
+            let o = self.objects.get_mut(new);
+            (o.counters, o.stamps) = (counters, stamps);
+        }
         let begins = to == Zone::Battlefield || cause == MoveCause::Cast;
         if let Some(e) = m.being.as_ref().filter(|_| begins) {
             let timestamp = self.clock;
@@ -2831,6 +2864,7 @@ impl Game {
         // [CR 121.9, 702.94a]
         if cause == MoveCause::Draw {
             self.objects.get_mut(new).drawn = Some(self.turn.number);
+            self.players[owner.index()].last_drawn = Some((self.turn.number, new));
         }
         if cause == MoveCause::Draw && self.players[owner.index()].drawn == 1 {
             self.first_drawn.push(new);
@@ -2906,6 +2940,12 @@ impl Game {
         (kept || change.is_some()).then_some(m)
     }
     fn arrange(&mut self, player: PlayerId, by: PlayerId, cards: &[ObjId]) {
+        // Everybody can follow which card is which. [CR 404.2]
+        if cards.first().is_some_and(|c| self.obj(*c).zone == Zone::Graveyard) {
+            let graveyard = &mut self.players[player.index()].graveyard;
+            graveyard.retain(|c| !cards.contains(c));
+            return graveyard.extend(cards.iter().rev());
+        }
         let library = &mut self.players[player.index()].library;
         library.retain(|c| !cards.contains(c));
         for old in cards.iter().rev() {
@@ -3160,7 +3200,8 @@ pub struct Move {
     pub cause: MoveCause,
     /// Who picked it, if somebody did.
     pub by: Option<PlayerId>,
-    /// Who controls the spell or ability that has a player discard it, or that destroys it.
+    /// Who controls the spell or ability that has a player discard it, or that destroys or
+    /// exiles it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub caused_by: Option<PlayerId>,
     /// It pays a cost, so that no spell or ability has done it. [CR 118.1]

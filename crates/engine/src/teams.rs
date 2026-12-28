@@ -282,7 +282,8 @@ impl Game {
     /// The seat whose turn comes after the last one that wasn't extra. [CR 500.7, 805.4]
     pub(crate) fn next_regular(&self) -> PlayerId {
         let (here, n) = (self.turn.regular, self.players.len());
-        let mut seats = (1..n).map(|i| PlayerId(((here.index() + i) % n) as u8));
+        let step = |i| if self.reversed { n - i } else { i };
+        let mut seats = (1..n).map(|i| PlayerId(((here.index() + step(i)) % n) as u8));
         seats.find(|q| !self.same_side(here, *q)).unwrap_or(here)
     }
     /// Who gets priority once this player has passed: first the rest of their team, and then the

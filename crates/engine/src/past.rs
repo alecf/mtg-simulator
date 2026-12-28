@@ -63,6 +63,7 @@ impl Event {
                 | Event::PutOnStack { .. }
                 | Event::Link { .. }
                 | Event::Arrange { .. }
+                | Event::ReverseTurnOrder
                 | Event::Cease { .. }
                 | Event::Voted { .. }
                 | Event::Used { .. }
@@ -160,6 +161,7 @@ impl When {
             When::Step { .. }
             | When::MainPhase { .. }
             | When::State(_)
+            | When::PlaysThisWay { .. }
             | When::Triggers(_)
             | When::TriggersOwn(_)
             | When::FinalChapterTriggers { .. }
