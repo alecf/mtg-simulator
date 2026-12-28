@@ -19,7 +19,7 @@ import mtg_playtest
 import mtg_sim
 from mtg_playtest.decks import Imported
 from mtg_playtest.server import App
-from mtg_playtest.session import Session, bound
+from mtg_playtest.session import Session, bound, likeness
 from mtg_sim import Permanent
 
 PAGE = (Path(mtg_playtest.__file__).parent / "index.html").read_text(encoding="utf-8")
@@ -93,18 +93,28 @@ def tokens_after(*texts: str, there: Sequence[str] = ()) -> list[int]:
         ((), [2]),
         (("Cast Raise the Alarm", "Pass"), [4]),
         (("Cast Glorious Anthem", "Pass", "Cast Raise the Alarm", "Pass"), [4]),
-        # Another maker, which can have another picture.
-        (("Cast Captain's Call", "Pass"), [2, 3]),
+        # Whatever made them.
+        (("Cast Captain's Call", "Pass"), [5]),
         (("Cast Giant Growth", "Choose Soldier Token", "Pass"), [1, 1]),
         (("Cast Battlegrowth", "Choose Soldier Token", "Pass"), [1, 1]),
         # One of them can't block, which its characteristics don't show.
         (("Cast Panic Attack", "Leave out Hill Giant", "Choose Soldier Token",
           "Leave out Soldier Token", "Pass"), [1, 1]),
-        (("Cast Cackling Counterpart", "Choose Soldier Token", "Pass"), [1, 2]),
+        (("Cast Cackling Counterpart", "Choose Soldier Token", "Pass"), [3]),
     ],
 )  # fmt: skip
 def test_which_tokens_are_in_one_pile(texts: tuple[str, ...], piles: list[int]) -> None:
     assert tokens_after(*texts) == piles
+
+
+def test_tokens_with_different_pictures_are_in_different_piles() -> None:
+    s = session(["Plains"] * 9, [], "Raise the Alarm", "Captain's Call")
+    for text in ("Cast Raise the Alarm", "Pass", "Cast Captain's Call", "Pass"):
+        click(s, text)
+    token = next(o for o in json.loads(s._game.observe(0))["battlefield"] if o["token"])
+    same = [likeness({**token, "id": i, "maker": m}, "1.jpg", False) for i, m in enumerate("ab")]
+    assert same[0] == same[1]
+    assert likeness(token, "2.jpg", False) not in same
 
 
 def test_what_is_sacrificed_later_is_not_like_the_others() -> None:
