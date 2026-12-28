@@ -3667,7 +3667,7 @@ impl Game {
 
     /// Not summoning sick, if it is a creature. [CR 302.6, 602.5a]
     fn may_tap_or_untap(&self, id: ObjId) -> bool {
-        !self.chars(id).is(CardType::Creature) || !self.is_held_back(id, HasteUse::Activate)
+        !self.chars(id).is(CardType::Creature) || !self.is_held_back(id, HasteUse::Activate, None)
     }
 
     /// How many have to be chosen. A card that isn't being cast yet won't be one of "your hand"
@@ -4021,8 +4021,8 @@ impl Game {
     }
     /// Without the mana that can't be spent on this. [CR 106.6]
     pub(crate) fn usable<'a>(&self, sources: &'a [Vec<Mana>], s: &Scope) -> Cow<'a, [Vec<Mana>]> {
-        let any = !self.takes_no_mana(s)
-            && (s.paying != Paying::Cast || self.only_from(s).is_none());
+        let any =
+            !self.takes_no_mana(s) && (s.paying != Paying::Cast || self.only_from(s).is_none());
         if any && sources.iter().flatten().all(|m| m.rider.is_none()) {
             return sources.into();
         }

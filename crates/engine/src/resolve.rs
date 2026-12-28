@@ -606,11 +606,13 @@ impl Game {
                 // [CR 106.12a, 605.4a]
                 None if !f.made.is_empty() => {
                     let (obj, made) = (f.scope.source, std::mem::take(&mut f.made));
-                    let otherwise = !f.tapped;
+                    // Those don't use the stack.
+                    let (otherwise, ability) = (!f.tapped, f.obj.is_none());
                     let who = self.apnap().filter(|p| made.iter().any(|(q, _)| p == q));
                     let event = |player| {
                         let kinds = made.iter().filter(|(p, _)| *p == player).map(|(_, k)| *k);
-                        Event::TappedForMana { player, obj, kinds: kinds.collect(), otherwise }
+                        let kinds = kinds.collect();
+                        Event::TappedForMana { player, obj, kinds, otherwise, ability }
                     };
                     let events = who.map(event).collect();
                     self.go_on(f, events);
@@ -891,10 +893,12 @@ impl Game {
             }
             Effect::EndTurn => self.end_turn(f, Ending::Turn),
             Effect::EndCombatPhase => self.end_turn(f, Ending::Combat),
-            Effect::ControlNextTurn { who, extra } => {
+            Effect::ControlNextTurn { who, by, extra } => {
                 let who = self.ref_players(who, s).into_iter();
-                let event = |player| Event::ControlNextTurn { player, by: you, extra: *extra };
-                let events = who.map(event).collect();
+                let by = self.ref_players(by, s).first().copied();
+                let event =
+                    |player| Some(Event::ControlNextTurn { player, by: by?, extra: *extra });
+                let events = who.filter_map(event).collect();
                 self.go_on(f, events);
             }
             Effect::Venture { .. } if self.cant_venture(you) => self.frames.push(Frame::Run(f)),
@@ -1041,7 +1045,7 @@ impl Game {
                 for player in self.ref_players(from, s) {
                     let mana = self.player(player).mana.clone();
                     if !mana.is_empty() {
-                        events.push(Event::EmptyMana { player, after: None });
+                        events.extend(self.empty_mana(player, None));
                         events.extend(to.map(|to| Event::AddMana {
                             player: to,
                             mana,
@@ -2078,8 +2082,12 @@ impl Game {
                 }
                 self.frames.push(Frame::Run(f));
             }
-            Effect::NextSpell { what, does, rules, until } => {
-                let events = self.begin_rules(rules, does, Some(what), until, s);
+            Effect::NextSpell { who, what, does, rules, until } => {
+                let mut events = vec![];
+                for p in self.ref_players(who, s) {
+                    let theirs = Scope { you: p, ..s.clone() };
+                    events.extend(self.begin_rules(rules, does, Some(what), until, &theirs));
+                }
                 self.go_on(f, events);
             }
             Effect::BecomeCopy { what, of, except, until } => {
@@ -2718,16 +2726,22 @@ impl Game {
             }
             // One at a time, in turn order. Several players of a team take one together.
             // [CR 500.7, 805.8]
-            Effect::ExtraTurn { who, count, skips, with } => {
+            Effect::ExtraTurn { who, count, skips, with, rules } => {
                 let with = self.delayed_ones(with, s);
+                let rules = self.begin_rules(rules, &[], None, &Until::EndOfTurn, s).into_iter();
+                let rules = rules.filter_map(|e| match e {
+                    Event::Lasting(e) => Some(*e),
+                    _ => None,
+                });
+                let rules: Vec<_> = rules.collect();
                 let n = self.so_often(self.count(count, s));
                 let who = self.ref_players(who, s).into_iter().map(|p| self.primary(p));
                 let mut who: Vec<_> = who.collect();
                 who.dedup();
                 let all = std::iter::repeat_n(who, n).flatten();
                 let extra = |player| {
-                    let (skips, with) = (skips.clone(), with.clone());
-                    Event::ExtraTurn { player, skips, with }
+                    let (skips, with, rules) = (skips.clone(), with.clone(), rules.clone());
+                    Event::ExtraTurn { player, skips, with, rules }
                 };
                 self.go_on(f, all.map(extra).collect());
             }
@@ -2780,16 +2794,33 @@ impl Game {
             }
             Effect::RemoveFromCombat(what) => {
                 let all = self.ref_objects(what, s).into_iter();
-                let events = all.map(|obj| Event::RemoveFromCombat { obj }).collect();
+                let events = all.map(|obj| Event::RemoveFromCombat { obj, unblocks: false });
+                let events = events.collect();
+                self.go_on(f, events);
+            }
+            Effect::Unblock(what) => {
+                let all = self.ref_objects(what, s).into_iter();
+                let events = all.map(|obj| Event::RemoveFromCombat { obj, unblocks: true });
+                let events = events.collect();
                 self.go_on(f, events);
             }
             // [CR 508.7, 508.7a, 508.7b, 508.7c, 508.7d, 508.7e, 801.5a]
-            Effect::Reselect { who, what } => {
+            // Whoever they attack now, they have attacked nobody else. [CR 508.7a]
+            Effect::Reselect { what, to: Some(to), .. } => {
+                let to = self.refs(to, s).first().copied();
+                let all = self.ref_objects(what, s).into_iter();
+                let all = all.filter(|o| self.turn.attackers.iter().any(|a| a.obj == *o));
+                let new = |obj| to.map(|target| Event::Reselect { obj, target });
+                let events = all.filter_map(new).collect();
+                self.go_on(f, events);
+            }
+            Effect::Reselect { who, what, players, .. } => {
                 let p = self.ref_players(who, s).first().copied();
                 let what = self.ref_objects(what, s).first().copied();
                 let what = what.filter(|o| self.turn.attackers.iter().any(|a| a.obj == *o));
                 let (Some(p), Some(obj)) = (p, what) else { return self.go_on(f, vec![]) };
                 let from = self.attackable().into_iter().map(|x| x.0);
+                let from = from.filter(|e| !players || matches!(e, Entity::Player(_)));
                 let from: Vec<_> = from.filter(|e| self.reaches(p, s.source, *e)).collect();
                 let target = match self.take_entities() {
                     Some(v) => v[0],
@@ -2821,9 +2852,11 @@ impl Game {
                 let events = who.map(event).collect();
                 self.go_on(f, events);
             }
-            Effect::Remember { slot, value } => {
+            Effect::Remember { slot, value, by } => {
                 let n = self.value(value, s, None);
-                f.scope.numbers.insert(slot.clone(), n);
+                let whose = by.as_ref().and_then(|r| self.ref_players(r, s).first().copied());
+                let slot = whose.map_or_else(|| slot.clone(), |p| own_choice(slot, p));
+                f.scope.numbers.insert(slot, n);
                 self.frames.push(Frame::Run(f));
             }
             Effect::RememberCopy { of, slot } => {
@@ -2891,6 +2924,15 @@ impl Game {
                     // [CR 205.3e]
                     Words::Any(kind) => Word::all(*kind),
                     Words::These(v) => v.clone(),
+                    Words::CreatureTypesOf(r) => {
+                        let of = self.ref_objects(r, s).into_iter();
+                        let mut all: Vec<_> =
+                            of.flat_map(|o| self.chars(o).subtypes.iter().cloned()).collect();
+                        all.retain(|t| t.kind() == crate::types::SubtypeKind::Creature);
+                        all.sort();
+                        all.dedup();
+                        all.into_iter().map(Word::Subtype).collect()
+                    }
                     Words::ColorsSpent => {
                         let of = self.obj(f.obj.unwrap_or(s.source));
                         let spent = of.announced.iter().flat_map(|a| &a.spent);
@@ -2928,7 +2970,8 @@ impl Game {
                     });
                     all.extend(named.map(|(i, w)| (Choice::Mode(i), Chosen::Named(w.clone()))));
                 }
-                let before: Vec<_> = other_than.iter().filter_map(|x| self.chosen(x, s)).collect();
+                let older = |x| self.chosen_before(x, s).iter().chain(self.chosen(x, s));
+                let before: Vec<_> = other_than.iter().flat_map(older).collect();
                 all.retain(|(_, word)| !before.contains(&word));
                 all.retain(|(_, w)| !matches!(w, Chosen::Word(w) if except.contains(w)));
                 let p = self.ref_players(who, s).first().copied().filter(|_| !all.is_empty());
@@ -3436,6 +3479,21 @@ impl Game {
                 let all =
                     Event::Link { obj, given, slot: slot.clone(), what, number, word, anew, also };
                 let events = std::iter::once(all).chain(own).collect();
+                self.go_on(f, events);
+            }
+            Effect::LinkTo(slot, to) => {
+                let what = s.slots.get(slot).cloned().unwrap_or_default();
+                let link = |obj| Event::Link {
+                    obj,
+                    given: 0,
+                    slot: slot.clone(),
+                    what: what.clone(),
+                    number: s.numbers.get(slot).copied(),
+                    word: s.words.get(slot).cloned(),
+                    anew: false,
+                    also: false,
+                };
+                let events = self.ref_objects(to, s).into_iter().map(link).collect();
                 self.go_on(f, events);
             }
             // [CR 104.2b, 104.3e]

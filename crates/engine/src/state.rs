@@ -333,6 +333,9 @@ pub struct Cause {
     pub players: Vec<PlayerId>,
     pub other: Option<Entity>,
     pub amount: i32,
+    /// The greatest of them, if there are several.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub most: Option<i32>,
     /// See `Value::LifeOtherwise`.
     pub life: i32,
     /// The types of mana a permanent was tapped for.
@@ -1359,6 +1362,9 @@ pub struct ExtraTurn {
     /// Triggers of that turn.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub with: Vec<Delayed>,
+    /// Rules for that turn.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub rules: Vec<Lasting>,
 }
 
 /// What can be skipped. [CR 614.10]
@@ -1411,6 +1417,12 @@ pub struct Attacker {
     /// `None` until blockers are declared. Stays true if the blockers leave. [CR 509.1h]
     pub blocked: Option<bool>,
     pub blockers: Vec<ObjId>,
+    /// All that have blocked it this combat, also those that have left it. [CR 509.1h]
+    #[serde(default)]
+    pub(crate) blocked_by: Vec<ObjId>,
+    /// Whether an effect said that it becomes blocked.
+    #[serde(default)]
+    pub(crate) blocked_anyway: bool,
     /// Which band it is in. That lasts until it is removed from combat.
     /// They stay creatures of their own. [CR 702.22e, 702.22f, 702.22g]
     pub band: Option<u32>,

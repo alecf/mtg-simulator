@@ -198,10 +198,7 @@ impl Game {
         let team = self.active_players();
         let able = |o: &ObjId| {
             let c = self.chars(*o);
-            c.is(CardType::Creature)
-                && !c.is(CardType::Battle)
-                && !self.obj(*o).tapped
-                && !self.is_held_back(*o, HasteUse::Attack)
+            c.is(CardType::Creature) && !c.is(CardType::Battle) && !self.obj(*o).tapped
         };
         let rules = self.rules();
         let mut p = Pairing::default();
@@ -209,6 +206,9 @@ impl Game {
         for c in team.iter().flat_map(|p| self.controlled_by(*p)).filter(able) {
             let active = self.pays_for(c);
             for (target, defender) in self.attackable() {
+                if self.is_held_back(c, HasteUse::Attack, Some(target)) {
+                    continue;
+                }
                 let though = self.attacks_as_though(&rules, c, target);
                 if self.cant_attack(&rules, (c, target), defender, &though) {
                     continue;
@@ -773,6 +773,9 @@ impl Game {
                     for a in self.turn.attackers.iter_mut().filter(|a| band.contains(&a.obj)) {
                         a.blocked = Some(true);
                         a.blockers.push(obj);
+                        if !a.blocked_by.contains(&obj) {
+                            a.blocked_by.push(obj);
+                        }
                     }
                     let now = self.clock;
                     if *fresh {
@@ -809,7 +812,7 @@ impl Game {
         let whom = |o: ObjId| against.iter().find(|a| a.obj == o).map_or(player, |a| a.defender);
         let able = |o: &ObjId| {
             let c = self.chars(*o);
-            c.is(CardType::Creature) && !c.is(CardType::Battle) && !self.obj(*o).tapped
+            c.is(CardType::Creature) && !c.is(CardType::Battle) && self.is_up_to_block(*o)
         };
         let rules = self.rules();
         let mut p = Pairing::default();
@@ -905,10 +908,17 @@ impl Game {
         p.settle();
         p
     }
+    /// Whether it is untapped, or can block as though it were. [CR 509.1a, 609.4]
+    fn is_up_to_block(&self, o: ObjId) -> bool {
+        !self.obj(o).tapped
+            || self.working(&[Has::BlockTapped]).any(|w| {
+                matches!(w.ability, Ability::BlockTapped(what) if self.is_like(o, what, &w.scope()))
+            })
+    }
     /// Which untapped creatures of this player could block which of these creatures, each pair by
     /// itself, whether or not these are attacking. [CR 509.1a, 509.1b]
     pub fn possible_blocks(&self, attackers: &[ObjId], by: PlayerId) -> Vec<Pair> {
-        let able = |o: &ObjId| self.chars(*o).is(CardType::Creature) && !self.obj(*o).tapped;
+        let able = |o: &ObjId| self.chars(*o).is(CardType::Creature) && self.is_up_to_block(*o);
         let rules = self.rules();
         let blockers = self.controlled_by(by).filter(able);
         let with = |b| attackers.iter().map(move |a| (b, *a));
@@ -1243,9 +1253,19 @@ impl Game {
         let shared = Shared { deathtouch, own: to.len(), needs, later };
         (ranks, Some(shared).filter(|s| !s.later.is_empty()))
     }
+    /// The player who assigns the combat damage of this creature that attacks them, if an effect
+    /// says so. [CR 510.1c]
+    fn assigned_by_attacked(&self, source: ObjId) -> Option<PlayerId> {
+        let mut all = self.working(&[Has::AssignsForAttackers]);
+        let a = self.turn.attackers.iter().find(|a| a.obj == source)?;
+        all.find(|w| a.target == Some(w.you.into())).map(|w| w.you)
+    }
     /// Who chooses how this creature's combat damage is divided, if that isn't its controller
     /// because of banding: the player whose creatures it fights. [CR 702.22j, 702.22k]
     fn divided_by_other(&self, source: ObjId) -> Option<PlayerId> {
+        if let Some(p) = self.assigned_by_attacked(source) {
+            return Some(p);
+        }
         let bands = |o: &ObjId| self.chars(*o).has(Keyword::Banding);
         let any = |these: &[ObjId]| {
             these.iter().any(bands)
@@ -1299,12 +1319,16 @@ impl Game {
         });
         c.power.unwrap_or(0) + more.sum::<i32>()
     }
-    /// Whether the "summoning sickness" rule stops it doing this. [CR 302.6, 609.4]
-    pub(crate) fn is_held_back(&self, o: ObjId, from: HasteUse) -> bool {
+    /// Whether the "summoning sickness" rule stops it doing this, or attacking this. [CR 302.6, 609.4]
+    pub(crate) fn is_held_back(&self, o: ObjId, from: HasteUse, target: Option<Entity>) -> bool {
         self.is_summoning_sick(o)
             && !self.working(&[Has::AsThoughHaste]).any(|w| {
-                matches!(w.ability, Ability::AsThoughHaste { what, to }
-                    if to.contains(&from) && self.is_like(o, what, &w.scope()))
+                let Ability::AsThoughHaste { what, to, whom } = w.ability else { return false };
+                let s = w.scope();
+                let there = |t| self.is_whom(t, whom.as_ref(), &s);
+                to.contains(&from)
+                    && self.is_like(o, what, &s)
+                    && target.map_or(whom.is_none(), there)
             })
     }
     fn may_assign_as_unblocked(&self, o: ObjId) -> bool {
@@ -1334,7 +1358,8 @@ impl Game {
                 let asks = f.through.is_none();
                 self.frames.push(Frame::CombatDamage(f));
                 if asks {
-                    let player = self.obj(source).controller.expect("it is a permanent");
+                    let own = self.obj(source).controller.expect("it is a permanent");
+                    let player = self.assigned_by_attacked(source).unwrap_or(own);
                     let (why, kind) = (Reason::AsUnblocked, Kind::YesNo);
                     self.ask_about(player, why, kind, Some(source));
                 }

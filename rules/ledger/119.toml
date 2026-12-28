@@ -81,6 +81,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/combat.rs::unblocked_attackers_damage_the_player",
+  "crates/cards/tests/rules/last_words_four.rs::unspent_mana_burns",
   "crates/cards/tests/rules/last_words_more.rs::life_from_ones_own_spells",
   "crates/cards/tests/rules/wanted_more.rs::who_lost_life",
 ]

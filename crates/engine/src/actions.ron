@@ -199,7 +199,7 @@
                 ]),
             ],
         ),
-        Did(act: Explore, who: Slot("#who"), what: Slot("#it")),
+        Did(act: Explore, who: Slot("#who"), what: Slot("#it"), to: Slot("#seen")),
     ])],
 
     // The opponent is `what`. [CR 701.29a]

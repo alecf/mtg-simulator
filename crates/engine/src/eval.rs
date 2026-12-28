@@ -229,6 +229,8 @@ impl Scope {
             | Value::CounterKinds(r)
             | Value::KeywordNumber(_, r)
             | Value::TimesPaidFor(_, r)
+            | Value::ModesOf(r)
+            | Value::WordsNoted(_, r)
             | Value::CommanderCastsOf(r)
             | Value::AllCounters(r)
             | Value::XOf(r)
@@ -594,7 +596,7 @@ impl Game {
         s.words.get(slot).or_else(|| self.links(s)?.words.get(slot))
     }
     /// Those chosen before the last one, if all of them count.
-    fn chosen_before<'a>(&'a self, slot: &Slot, s: &'a Scope) -> &'a [Chosen] {
+    pub(crate) fn chosen_before<'a>(&'a self, slot: &Slot, s: &'a Scope) -> &'a [Chosen] {
         self.links(s).and_then(|l| l.older.get(slot)).map_or(&[], |v| v)
     }
     pub(crate) fn has_chosen(&self, s: &Scope) -> bool {
@@ -657,6 +659,17 @@ impl Game {
                 let paid = self.obj(o).announced.iter().flat_map(|a| &a.paid);
                 paid.filter(|(k, _)| is_paid_as(k, name)).map(|(_, n)| *n as i32).sum()
             }),
+            Value::WordsNoted(slot, r) => objects(r, &|o| {
+                let all = self.obj(o).linked.values();
+                let noted = |l: &Links| {
+                    let older = l.older.get(slot).map_or(0, Vec::len);
+                    older + usize::from(l.words.contains_key(slot))
+                };
+                all.map(noted).sum::<usize>() as i32
+            }),
+            Value::ModesOf(r) => {
+                objects(r, &|o| self.obj(o).announced.as_ref().map_or(0, |a| a.modes.len() as i32))
+            }
             Value::TimesActivated => {
                 s.this.map_or(0, |this| self.times_used(s.source, this) as i32)
             }
@@ -1034,6 +1047,7 @@ impl Game {
                 names.map(alike).max().unwrap_or(0)
             }
             Value::TriggeringAmount => s.cause.amount,
+            Value::TriggeringMost => s.cause.most.unwrap_or(s.cause.amount),
             Value::LifeOtherwise => s.cause.life,
             Value::Divided => it.map_or(0, |it| s.share(it)),
             Value::Sum(v) => v.iter().map(|v| self.value(v, s, it)).fold(0, i32::saturating_add),
@@ -1677,11 +1691,6 @@ impl Game {
             Filter::Happened { when, during, to } => {
                 return self.it_happened_to(e, (when, during, *to), s);
             }
-            Filter::Where(c) => {
-                let mut s = s.clone();
-                s.slots.insert("candidate".into(), vec![e]);
-                return self.holds(c, &s);
-            }
             Filter::AllOf(v) | Filter::Bracketed(v) => {
                 return v.iter().all(|f| self.quality(e, f, s));
             }
@@ -1791,8 +1800,7 @@ impl Game {
             | Filter::AttackedBy(..)
             | Filter::AttackedLastTurn(..)
             | Filter::Holds(..)
-            | Filter::Spared
-            | Filter::Where(_) => false,
+            | Filter::Spared => false,
             // [CR 115.4]
             Filter::AnyTarget => {
                 o.zone == Zone::Battlefield
@@ -2088,6 +2096,13 @@ impl Game {
                 Some(Chosen::Sector(x)) => o.sector == Some(*x),
                 _ => false,
             },
+            // The source may have left: then as it was. [CR 608.2h]
+            Filter::OfWord(word) => {
+                let ObjKind::Ability(a) = &o.kind else { return false };
+                let of = self.chars(a.source);
+                let place = a.index.and_then(|id| of.position(id));
+                place.and_then(|i| of.keyword_of(i)) == Some(*word)
+            }
             Filter::Historic => c.is_historic(),
             Filter::Outlaw => c.is_outlaw(),
             Filter::SetAsideFor(name) => o.owner == s.you && o.set_aside.as_ref() == Some(name),

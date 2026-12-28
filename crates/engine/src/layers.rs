@@ -88,6 +88,7 @@ impl Modify {
             | Modify::NoBrackets
             | Modify::AddText(_)
             | Modify::AddWord { .. }
+            | Modify::ChosenName(_)
             | Modify::Text(_)
             | Modify::FullText { .. } => Layer::Text,
             Modify::CardTypes { .. }
@@ -106,6 +107,7 @@ impl Modify {
             | Modify::GainActivated(_)
             | Modify::GainActivatedOnce(_)
             | Modify::GainTriggered(_)
+            | Modify::GainNonmana(_)
             | Modify::GainLoyalty(_)
             | Modify::GainStickers(_)
             | Modify::LoseAbilities
@@ -139,6 +141,8 @@ pub enum Lasts {
     NextStepOf(Step, PlayerId),
     /// Until an untap step of this player's has ended. [CR 701.43b]
     AfterUntapOf(PlayerId),
+    /// Until so many untap steps of whoever controls this have ended.
+    AfterUntapsOf(ObjId, u32),
     /// Until the end of this player's turn, the first one after this turn number.
     EndOfTurnOf(PlayerId, u32),
     /// Until a combat phase of that turn has ended, or the turn. [CR 500.5a]
@@ -1005,6 +1009,11 @@ impl Game {
             Until::NextStepOf(step, r) => who(r).map(|p| Lasts::NextStepOf(*step, p)),
             Until::NextTurn(r) => who(r).map(Lasts::NextTurnOf),
             Until::AfterUntap(r) => who(r).map(Lasts::AfterUntapOf),
+            Until::AfterUntapsOf(r, n) => {
+                let of = self.ref_objects(r, s).into_iter().find(|o| self.present(*o).is_some());
+                let n = self.value(n, s, None);
+                of.filter(|_| n > 0).map(|o| Lasts::AfterUntapsOf(o, n as u32))
+            }
             Until::EndOfNextTurn(r) => who(r).map(|p| Lasts::EndOfTurnOf(p, self.turn.number)),
             Until::EndOfCombatNextTurn(r) => {
                 who(r).map(|p| Lasts::EndOfCombatOf(p, self.turn.number))
@@ -1286,6 +1295,10 @@ impl Game {
                 }
                 _ => Modify::Subtypes { types: vec![], keep: true },
             },
+            Modify::ChosenName(slot) => match self.chosen(slot, s) {
+                Some(Chosen::Named(name)) => Modify::Name(name.clone()),
+                _ => Modify::Subtypes { types: vec![], keep: true },
+            },
             Modify::CreatureTypesOf(r) => {
                 let of = self.refs(r, s).into_iter().find_map(Entity::object);
                 let all = of.into_iter().flat_map(|o| &self.chars(o).subtypes);
@@ -1336,6 +1349,7 @@ impl Game {
             Modify::GainActivated(from)
             | Modify::GainActivatedOnce(from)
             | Modify::GainTriggered(from)
+            | Modify::GainNonmana(from)
             | Modify::GainLoyalty(from) => {
                 let from = self.refs(from, s).into_iter().filter_map(Entity::object);
                 Modify::Gain(from.flat_map(|o| self.abilities_to_gain(o, m)).collect())
@@ -1350,7 +1364,8 @@ impl Game {
     }
 
     /// Those of its abilities that this gives to something else: its activated or triggered ones,
-    /// or only its loyalty abilities. [CR 603.1, 606.1]
+    /// only its
+    /// loyalty abilities, or all activated ones but mana abilities. [CR 603.1, 605.1a, 606.1]
     fn abilities_to_gain(&self, o: ObjId, m: &Modify) -> Vec<Ability> {
         let c = self.chars(o);
         let once = matches!(m, Modify::GainActivatedOnce(_));
@@ -1362,6 +1377,7 @@ impl Game {
                 Ability::Activated(a) => match m {
                     Modify::GainLoyalty(_) => a.is_loyalty(),
                     Modify::GainTriggered(_) => false,
+                    Modify::GainNonmana(_) => !a.is_mana_ability(),
                     _ => true,
                 },
                 Ability::Triggered(_) => matches!(m, Modify::GainTriggered(_)),
@@ -1389,6 +1405,7 @@ impl Game {
                     Modify::GainActivated(from)
                     | Modify::GainActivatedOnce(from)
                     | Modify::GainTriggered(from)
+                    | Modify::GainNonmana(from)
                     | Modify::GainLoyalty(from) => {
                         let from = g.refs(from, &scope).into_iter().filter_map(Entity::object);
                         let gain = |o| Modify::Gain(g.abilities_to_gain(o, m));
@@ -1561,6 +1578,7 @@ fn could_depend(e: &Active, layer: Layer, types: bool) -> bool {
         | Modify::GainActivated(_)
         | Modify::GainActivatedOnce(_)
         | Modify::GainTriggered(_)
+        | Modify::GainNonmana(_)
         | Modify::GainLoyalty(_) => false,
         _ => true,
     };
@@ -1703,6 +1721,7 @@ impl Chars {
             Modify::FullText { .. } => unreachable!("needs another object"),
             Modify::CreatureNames => unreachable!("needs the card reference"),
             Modify::ChosenType { .. }
+            | Modify::ChosenName(_)
             | Modify::CreatureTypesOf(_)
             | Modify::ChosenColor { .. }
             | Modify::CommanderColor
@@ -1711,6 +1730,7 @@ impl Chars {
             | Modify::GainLoyalty(_)
             | Modify::GainActivatedOnce(_)
             | Modify::GainTriggered(_)
+            | Modify::GainNonmana(_)
             | Modify::GainActivated(_) => unreachable!("worked out"),
             // What other name it could have been given goes with it. [CR 201.3a, 612.8]
             Modify::Name(name) => {

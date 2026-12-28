@@ -17,6 +17,7 @@ status = "implemented"
 code = [
   "crates/engine/src/announce.rs::activation_cost",
   "crates/engine/src/card.rs::def",
+  "crates/engine/src/card.rs::holds",
   "crates/engine/src/keywords.rs",
   "crates/engine/src/keywords.rs::keywords_behind",
 ]
