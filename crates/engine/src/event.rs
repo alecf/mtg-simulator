@@ -2118,7 +2118,9 @@ impl Game {
                 if *anew {
                     things.clear();
                 }
-                things.extend(what.iter().copied());
+                // What is remembered already isn't remembered twice, or it would be destroyed twice.
+                let more: Vec<_> = what.iter().filter(|e| !things.contains(e)).copied().collect();
+                things.extend(more);
                 l.numbers.extend(number.map(|n| (slot.clone(), n)));
                 if let Some(w) = word
                     && let Some(old) = l.words.insert(slot.clone(), w.clone())
