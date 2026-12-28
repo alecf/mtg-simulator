@@ -5,11 +5,11 @@ from __future__ import annotations
 
 import re
 
-from ..parse import MILLED_TO, Refused, Text, listing, rule
+from ..parse import MILLED_TO, Refused, Text, found_for_each, listing, rule
 from .choices_players import from_you
 
 ONE, IT, TOP, ALL = 'Slot("one")', 'Slot("it")', 'Slot("top")', 'Slot("all")'
-MANY = "N(1000)"
+MANY, REST = "N(1000)", 'Slot("rest")'
 AWAY = f"Move(what: Those({TOP}, [In(Library)]), to: Library, bottom: true, random: true)"
 ALL_AWAY = AWAY.replace(TOP, ALL)
 MINE = "OwnedBy(You)"
@@ -103,7 +103,9 @@ SINGLE: dict[str, tuple[list[str], list[str]]] = {
             'ForEach(what: Players, slot: "p", do: ['
             + look("N(5)", 'Slot("p")', ', to: Slot("p")')
             + f", {pick('Type(Land)', who='Slot("p")')}, {pick(SPELLS, slot='it', who='Slot("p")')}, "
-            f"Reveal(what: Each([{ONE}, {IT}])), Move(what: Each([{ONE}, {IT}]), to: Hand), {AWAY}])",
+            f'Note(what: Each([{ALL}, {ONE}, {IT}]), slot: "all"), Note(what: Each([{REST}, {TOP}]), slot: "rest")])',
+            f"Reveal(what: {ALL}), Move(what: {ALL}, to: Hand)",
+            f"Move(what: Those({REST}, [In(Library)]), to: Library, bottom: true, random: true)",
             "GainLife(who: Players, amount: N(3))",
         ],
     ),
@@ -296,9 +298,9 @@ SINGLE: dict[str, tuple[list[str], list[str]]] = {
         ["(what: [], each: Players)"],
         [
             f'Sacrifice(who: Players, what: [Among(Target(0))], count: {MANY}, slot: "all")',
-            f'ForEach(what: Controller({ALL}), slot: "p", do: [Note(what: Top(of: Slot("p")), slot: "one"), '
-            f"Reveal(what: {ONE}), Move(what: Those({ONE}, [Not({SPELLS})]), to: Battlefield, "
-            'under: Player(Slot("p")))])',
+            # All of them reveal theirs, and then all of it enters. [CR 608.2f]
+            f'Note(what: Top(of: Controller({ALL})), slot: "one"), Reveal(what: {ONE})',
+            f"Move(what: Those({ONE}, [Not({SPELLS})]), to: Battlefield, under: Owner)",
         ],
     ),
     "for each nonland permanent, choose a player at random. Then each player gains control of each permanent for which "
@@ -747,8 +749,8 @@ SINGLE: dict[str, tuple[list[str], list[str]]] = {
             'Note(what: Controller(Target(0)), slot: "player"), Note(what: Owner(Target(0)), slot: "owner")',
             'Move(what: Target(0), to: Library), Shuffle(who: Slot("owner"))',
             f'ForEach(what: {PLAYER}, slot: "p", do: [ExileUntil(who: Slot("p"), until: [Not(Type(Land))], slot: "it", '
-            f'all: "top"), Move(what: Those({TOP}, [In(Exile), Not(Among({IT}))]), to: Library, bottom: true, random: true), '
-            f'Note(what: Each([{ALL}, {IT}]), slot: "all")])',
+            f'all: "top"), Note(what: Each([{ALL}, {IT}]), slot: "all"), Note(what: Each([{REST}, {TOP}]), slot: "rest")])',
+            f"Move(what: Those({REST}, [In(Exile), Not(Among({ALL}))]), to: Library, bottom: true, random: true)",
             f'ForEach(what: {PLAYER}, slot: "p", do: [CastFree(who: Slot("p"), what: Those({ALL}, [OwnedBy(Slot("p"))]))])',
         ],
     ),
@@ -944,8 +946,8 @@ SINGLE: dict[str, tuple[list[str], list[str]]] = {
         [],
         [
             f'ForEach(what: Opponents, slot: "p", do: [ExileUntil(who: Slot("p"), until: [{SPELLS}], slot: "it", all: "top"), '
-            f'Move(what: Those({TOP}, [In(Exile), Not(Among({IT}))]), to: Library), Shuffle(who: Slot("p")), '
-            f'Note(what: Each([{ALL}, {IT}]), slot: "all")])',
+            f'Note(what: Each([{ALL}, {IT}]), slot: "all"), Note(what: Each([{REST}, {TOP}]), slot: "rest")])',
+            f"Move(what: Those({REST}, [In(Exile), Not(Among({ALL}))]), to: Library), Shuffle(who: Opponents)",
         ],
     ),
     "each of X target creatures you control connive. You may have any number of them phase out": (
@@ -1315,11 +1317,10 @@ SINGLE: dict[str, tuple[list[str], list[str]]] = {
         [],
         [
             'ForEach(what: Players, slot: "p", do: [Choose(from: [Type(Land), Not(Supertype(Basic)), ControlledBy(Slot("p"))], '
-            f'min: N(0), slot: "one"), Note(what: Each([{ALL}, {ONE}]), slot: "all")]), Destroy({ALL})',
-            # What is there still wasn't destroyed.
-            f'ForEach(what: {ALL}, slot: "two", do: [If(cond: Not(Is(Now(Slot("two")), [In(Battlefield)])), then: [Note(what: Controller(Slot("two")), '
-            f'slot: "player"), May(who: {PLAYER}, then: [Search(who: {PLAYER}, what: [Supertype(Basic), Type(Land)], '
-            f'slot: "it"), Move(what: {IT}, to: Battlefield, tapped: true, under: Player({PLAYER})), Shuffle(who: {PLAYER})])])])',
+            f'min: N(0), slot: "one"), Note(what: Each([{ALL}, {ONE}]), slot: "all")]), Destroy({ALL}), ThisWay("gone")',
+            *found_for_each(
+                'Slot("gone")', "[Supertype(Basic), Type(Land)]", may=True, tapped=True
+            ),
         ],
     ),
     "destroy X target artifacts and/or creatures. For each permanent destroyed this way, its controller reveals cards from the "

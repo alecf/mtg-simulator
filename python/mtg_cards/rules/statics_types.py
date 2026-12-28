@@ -25,6 +25,8 @@ from .statics_combat import creatures
 from .statics_values import chosen_as_entered
 
 LAND_TYPES = ("Plains", "Island", "Swamp", "Mountain", "Forest")
+#: The land types that aren't basic. [CR 205.3i]
+OTHER_LAND_TYPES = ("Cave", "Desert", "Gate", "Lair", "Locus", "Mine", "Planet", "Power-Plant", "Sphere", "Tower", "Town", "Urza's")  # fmt: skip
 Number = Callable[[str], str]
 
 
@@ -87,7 +89,9 @@ def every_basic_type(t: Text, m: re.Match[str], out: Said, own: bool, number_of:
 
 @more("says", r"(?:is|are) every land type in addition to (?:its|their) other types")
 def every_land_type(t: Text, m: re.Match[str], out: Said, own: bool, number_of: Number) -> None:
-    out.does.append("EverySubtype(Land)")
+    """With the mana abilities of the basic ones. [CR 305.7]"""
+    every = listing(f'"{x}"' for x in LAND_TYPES + OTHER_LAND_TYPES)
+    out.does.append(f"Subtypes(types: {every}, keep: true)")
 
 
 @more("says", r"are (Mountains|Islands|Swamps|Forests|Plains)")

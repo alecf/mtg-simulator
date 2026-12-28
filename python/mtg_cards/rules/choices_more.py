@@ -380,7 +380,8 @@ def piles(t: Text, m: re.Match[str]) -> list[str]:
     by = "by: Opponents, " if them else ""
     who = "" if chooser == "You" else f"chooser: {chooser}, "
     if chooser == "Opponents":
-        # You say which one.
+        # You say which one. The text has it after the piles, but `Piles` needs to know it. Nobody
+        # else does or learns anything between these two choices of yours. [CR 608.2c, 608.2d]
         first = [*first, 'Choose(from: [Opponent], slot: "whose pile")']
         who = 'chooser: Slot("whose pile"), '
     t.unclear = t.gone = True
@@ -416,16 +417,11 @@ def brought(t: Text, p: str) -> list[str]:
 
 
 @rule(
-    r"each opponent separates the creatures they control into two piles\. For each opponent, you "
-    r"choose one of their piles\. Each opponent sacrifices the creatures in their chosen pile"
+    r"each (?:opponent|player) separates (?:.+?) they control into two piles\. For each (?:opponent|player), .+"
 )
 def piles_of_each(t: Text, m: re.Match[str]) -> list[str]:
-    own = 'Piles(what: All([Type(Creature), ControlledBy(Slot("p"))]), by: Slot("p"), slot: "one", other: "two")'  # fmt: skip
-    keep = f'Note(what: Each([Slot("gone"), {A}]), slot: "gone")'
-    return [
-        f'ForEach(what: Opponents, slot: "p", do: [{own}, {keep}])',
-        'Sacrifice(who: Opponents, what: [Among(Slot("gone"))], count: N(1000))',
-    ]
+    """All of them separate before the first pile is chosen, and `Piles` is both. [CR 608.2c]"""
+    raise Refused("several players who separate before one chooses")
 
 
 # ---- Cards that somebody else chooses ----

@@ -30,8 +30,14 @@ from .tail_single_four import AN_OPPONENT, SELF, THEY
 from .tail_single_four import token as creature
 
 EITHER = "OneOf([Type(Creature), Type(Planeswalker)])"
-SURE = "Rules(rules: [Cant(what: PreventDamage(by: [Among(This)]))])"
-WHILE_HERE = "While(Is(This, [In(Battlefield)]))"
+DEALS = "HowOften(when: Damage(source: [This]))"
+#: Only this damage can't be prevented, not what it deals later in the turn. [CR 615.12]
+SURE = [
+    f'Remember(slot: "dealt before", value: {DEALS})',
+    "Rules(rules: [Cant(what: PreventDamage(by: [Among(This)]))],"
+    f' until: While(Compare({DEALS}, Eq, Stored("dealt before"))))',
+]
+WHILE_HERE = "While(Exists([This]))"
 ANY_OF_THREE = f"OneOf([{ARTIFACT}, {CREATURE}, {LAND}])"
 FROM_THEM = "Named(word: Protection, what: [BelongsTo(Target(0))])"
 #: What is in brackets isn't there if it was cast for its cleave cost. [CR 702.148a]
@@ -150,8 +156,10 @@ LINES: dict[str, list[str]] = {
             ENTERS,
             [
                 'ChooseNumber(max: N(9999), slot: "much")',
-                SURE,
-                'Damage(to: Each([You, Target(0)]), amount: Stored("much"))',
+                when(
+                    'Compare(Stored("much"), Ge, N(1))',
+                    [*SURE, 'Damage(to: Each([You, Target(0)]), amount: Stored("much"))'],
+                ),
             ],
             f"(what: [{CREATURE}])",
         )
@@ -399,9 +407,8 @@ LINES: dict[str, list[str]] = {
         )
     ],
     # ---- What enters ----
-    "Creatures played by your opponents enter tapped.": [
-        replaced(f"Enter(what: [{CREATURE}, WasCast(Opponents)])", "Tapped")
-    ],
+    # "Creatures played by your opponents enter tapped" (Uphill Battle) would leave out a land that is a
+    # creature: nothing can ask yet whether what enters is being played. [CR 601.1a]
     "If an opponent who controls at least as many lands as you do would put a land onto the battlefield, that player instead puts that land "
     "onto the battlefield then sacrifices a land of their choice.": [
         replaced(
@@ -437,14 +444,22 @@ LINES: dict[str, list[str]] = {
             [
                 "Tap(Target(0))",
                 put("stun", "Target(0)"),
-                "BecomeCopy(what: This, of: Target(0), until: While(Is(Target(0), [In(Battlefield), Tapped])))",
+                "BecomeCopy(what: This, of: Target(0), until: While(Exists([Among(Target(0)), Tapped])))",
             ],
             f"(what: [{CREATURE}, Other])",
             "sorcery_speed: true, ",
         )
     ],
     "When ~ enters, create a 2/2 white Alien creature token. If ~'s emerge cost was paid, instead create X of those tokens, where X is the "
-    "sacrificed creature's toughness.": [],
+    "sacrificed creature's toughness.": [
+        triggered(
+            ENTERS,
+            [
+                'Create(count: If(Paid("Emerge"), Toughness(PaidWith("Emerge")), N(1)), token: New(colors: [White], '
+                'types: [Creature], subtypes: ["Alien"], power: N(2), toughness: N(2)))'
+            ],
+        )
+    ],
     # ---- Upkeeps and such ----
     "At the beginning of each player's upkeep, that player simultaneously untaps each tapped artifact, creature, and land they control and "
     "taps each untapped artifact, creature, and land they control.": [
@@ -528,7 +543,7 @@ LINES: dict[str, list[str]] = {
     "step.": [
         activated(
             f'{mana("{4}")}, Sacrifice(what: [{CREATURE}, Other, Not(Token)], slot: "gone")',
-            [next_end('Move(what: Now(Slot("gone")), to: Battlefield)')],
+            [next_end('Move(what: Now(Slot("gone")), to: Battlefield, under: Owner)')],
         )
     ],
     "When equipped creature dies, you may have ~ become a 2/1 Construct artifact creature with flying and ward {1}. If you do, it isn't an "
@@ -664,9 +679,14 @@ def as_strong(t: Text, m: re.Match[str]) -> list[str]:
     r"[Tt]he next time one or more enchantment creatures you control enter this turn, each enters with two additional \+1/\+1 counters on it"
 )
 def next_enchantments(t: Text, m: re.Match[str]) -> list[str]:
+    """Several can enter at once: a shield that is used up would only be there for the first."""
+    entering = f"{CREATURE}, Type(Enchantment), {MINE}"
+    entered = f"HowOften(when: Moves(what: [{entering}], to: Battlefield))"
+    none_since = f'Where(Compare({entered}, Eq, Stored("before")))'
     return [
-        f"Rules(rules: [Replace(would: Enter(what: [{CREATURE}, Type(Enchantment), {MINE}]), "
-        'next: Time, does: [Counters(kind: "+1/+1", count: N(2))])])'
+        f'Remember(slot: "before", value: {entered})',
+        f"Rules(rules: [Replace(would: Enter(what: [{entering}, {none_since}]), "
+        'does: [Counters(kind: "+1/+1", count: N(2))])])',
     ]
 
 

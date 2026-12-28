@@ -1,0 +1,26 @@
+// Vindictive Triumph | f4123233
+(name: "Vindictive Triumph", mana_cost: "{W}{B}{B}", types: [Instant], abilities: [Spell(targets: [(what: [OneOf([Type(Creature), Type(Planeswalker)])])], effects: [Move(what: Target(0), to: Exile, slot: "it"), If(cond: Is(Target(0), [ManaValue(Le, N(3))]), then: [Move(what: Slot("it"), to: Battlefield, tapped: true, under: You, slot: "back"), Delayed(ability: (when: Step(step: End, whose: Players), body: (effects: [Move(what: Slot("back"), to: Exile)])), next: true)])])])
+
+- a small one comes back until the end of the turn
+me hand: Vindictive Triumph
+opp: Scathe Zombies
+cast Vindictive Triumph -> Scathe Zombies
+= me board Scathe Zombies
+= Scathe Zombies tapped
+to opp upkeep
+= me board none
+= opp exile Scathe Zombies
+
+- a large one doesn't
+me hand: Vindictive Triumph
+opp: Hill Giant
+cast Vindictive Triumph -> Hill Giant
+= opp exile Hill Giant
+= me board none
+
+- a planeswalker
+me hand: Vindictive Triumph
+opp: Liliana of the Veil; Mind Stone
+= cast Vindictive Triumph targets Liliana of the Veil
+cast Vindictive Triumph -> Liliana of the Veil
+= me board Liliana of the Veil

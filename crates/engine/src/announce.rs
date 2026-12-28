@@ -283,7 +283,8 @@ impl Need {
         match self {
             Need::Type(t) => m.kind == t,
             Need::Snow => m.snow,
-            Need::Like(_) | Need::Water | Need::Any => true,
+            Need::Like(_) => true,
+            Need::Water | Need::Any => !m.is_picky(),
             Need::Nothing => false,
         }
     }
@@ -1361,6 +1362,7 @@ impl Game {
                     options.push(Choice::AllModes);
                 }
                 let enough = n >= min
+                    || m.optional && n == 0
                     || other.as_ref().is_some_and(|(o, ..)| n >= o.min) && with_cost(chosen);
                 if !enough && options.is_empty() {
                     return self.fail(*f);
@@ -1390,6 +1392,10 @@ impl Game {
                     if choice == Choice::AllModes {
                         f.announced.modes = every;
                         f.announced.paid.extend(all_for.map(|name| (name, 1)));
+                    }
+                    // [CR 603.3c, 700.2b]
+                    if m.optional && f.announced.modes.is_empty() {
+                        return self.fail(*f);
                     }
                     // Carried out in printed order. [CR 700.2d, 608.2c, 702.42b]
                     f.announced.modes.sort_unstable();
@@ -1797,13 +1803,32 @@ impl Game {
             }
             // [CR 601.2d]
             Stage::Divide(p, t) => {
+                let slot: crate::card::Slot = format!("#total {p} {t}").as_str().into();
                 let part = &mut f.announced.parts[p];
                 let among = part.targets[t].clone();
+                let spec = &part.body.targets[t];
+                // "Up to that many": the number comes first.
+                let most = spec.divide.as_ref().filter(|_| spec.up_to && !among.is_empty());
+                if let Some(most) = most
+                    && !f.announced.numbers.contains_key(&slot)
+                {
+                    let (min, max) = (among.len() as u32, self.count(most, &scope) as u32);
+                    let n = if min >= max { Some(min) } else { self.take_number() };
+                    f.stage = Stage::Divide(p, t);
+                    if let Some(n) = n {
+                        f.announced.numbers.insert(slot, n as i32);
+                        return self.frames.push(Frame::Announce(f));
+                    }
+                    self.frames.push(Frame::Announce(f));
+                    let kind = Kind::Number { min, max };
+                    return self.ask(player, Reason::Amount, kind);
+                }
                 let shares = match &part.body.targets[t].divide {
                     Some(total) if !among.is_empty() => match self.take_division() {
                         Some(shares) => shares,
                         None => {
-                            let total = self.count(total, &scope) as u32;
+                            let fixed = f.announced.numbers.get(&slot).map(|n| *n as u32);
+                            let total = fixed.unwrap_or_else(|| self.count(total, &scope) as u32);
                             self.frames.push(Frame::Announce(f));
                             let kind = Kind::Divide {
                                 total,
@@ -1857,7 +1882,8 @@ impl Game {
                 if f.spends_all && self.player(player).mana.iter().any(made) {
                     return self.fail(*f);
                 }
-                self.trigger_on_spending(&receipt.spent, &scope);
+                let ability = matches!(f.what, What::Activate { .. }).then_some(obj);
+                self.trigger_on_spending(&receipt.spent, &scope, ability);
                 f.announced.spent = receipt.spent;
                 f.announced.slots.extend(receipt.slots);
                 // How things are once it has been cast. [CR 601.2i]
@@ -1865,6 +1891,10 @@ impl Game {
                     let noted = self.chars(obj).abilities.iter().filter_map(|a| match a {
                         Ability::NotesAsCast { name, only_if } if self.holds(only_if, &scope) => {
                             Some((crate::eval::noted_as_cast(name), 1))
+                        }
+                        Ability::NotesNumber { name, number } => {
+                            let number = self.value(number, &scope, None);
+                            Some((crate::eval::noted_as_cast(name), number))
                         }
                         _ => None,
                     });
@@ -2719,7 +2749,7 @@ impl Game {
                 for m in spent.iter() {
                     pool.remove(pool.iter().position(|x| x == m).expect("it is still there"));
                 }
-                pool.retain(|m| self.may_spend(m, &f.scope));
+                pool.retain(|m| Need::Any.met_by(m) && self.may_spend(m, &f.scope));
                 pool.sort_by_key(|m| (m.kind, m.source, m.snow));
                 pool.dedup_by(|a, b| (a.kind, a.snow, &a.rider) == (b.kind, b.snow, &b.rider));
                 if spent.len() < generic && !pool.is_empty() {
@@ -2763,6 +2793,13 @@ impl Game {
                     }
                     return;
                 }
+                // To find out again what could be chosen would take long.
+                if let Some(Choice::Activate { obj, ability }) = self.chosen.take() {
+                    self.answer = None;
+                    self.frames.push(Frame::Pay(f));
+                    let a = self.mana_ability(player, obj, ability);
+                    return self.frames.push(Frame::ManaAbility(a));
+                }
                 let mut options = self.mana_abilities(player);
                 options.push(Choice::Pay);
                 let helpers = self.helpers(player, &f.cost, &f.scope);
@@ -2774,7 +2811,7 @@ impl Game {
                 }
                 let enough =
                     covers(&left, &self.usable(&pool, &f.scope), &helpers) && payable(self);
-                match self.take_choice().map(|i| options[i]) {
+                match self.take_choice() {
                     None => {
                         // Abilities that cost only mana can be activated without end, and may never
                         // be enough. If there are no others, giving up is a choice like any other.
@@ -2791,11 +2828,6 @@ impl Game {
                         self.frames.push(Frame::Pay(f));
                         let kind = Kind::Choose { options, reverses };
                         self.ask(player, Reason::ManaAbilities, kind);
-                    }
-                    Some(Choice::Activate { obj, ability }) => {
-                        self.frames.push(Frame::Pay(f));
-                        let a = self.mana_ability(player, obj, ability);
-                        self.frames.push(Frame::ManaAbility(a));
                     }
                     Some(_) if enough => {
                         f.stage = match f.assisted_by {
@@ -3278,8 +3310,10 @@ impl Game {
         pick: &Pick,
         s: &Scope,
     ) -> Vec<ObjId> {
+        // Most often only one thing will do, whatever else there is.
+        let this = pick.what.contains(&Filter::This);
         // While a card is being cast, it is no longer in the hand.
-        let gone = self.obj(s.source).zone == Zone::Hand && !pick.what.contains(&Filter::This);
+        let gone = self.obj(s.source).zone == Zone::Hand && !this;
         // [CR 702.122d, 702.196b]
         let cants = pick.act.map(|_| self.cants()).unwrap_or_default();
         let barred = |o: ObjId| {
@@ -3289,7 +3323,8 @@ impl Game {
             })
         };
         let ok = |o: &ObjId| {
-            !barred(*o)
+            !(this && *o != s.source)
+                && !barred(*o)
                 && !(gone && *o == s.source)
                 && self.has_qualities(Entity::Object(*o), &pick.what, s)
                 && !self.is_moving(*o)
@@ -3985,6 +4020,9 @@ impl Game {
         kinds.sort();
         kinds.dedup();
         let mut more: Vec<Vec<Mana>> = vec![];
+        if self.delayed.is_empty() && !self.kinds_at_work().meets(Kinds::ADDS_MANA) {
+            return Some(more);
+        }
         for kind in kinds {
             let mut n = 0;
             for (a, s) in self.triggered_by_mana(p, obj, kind) {
@@ -4168,7 +4206,8 @@ impl Game {
         })
     }
     /// "When that mana is spent". Each mana triggers by itself. [CR 106.6]
-    fn trigger_on_spending(&mut self, spent: &[Mana], s: &Scope) {
+    /// `ability`: the one on the stack, if it is spent on that.
+    fn trigger_on_spending(&mut self, spent: &[Mana], s: &Scope, ability: Option<ObjId>) {
         for m in spent {
             let Some(rider) = &m.rider else { continue };
             let Some(when) = &rider.when_spent else { continue };
@@ -4181,8 +4220,9 @@ impl Game {
                     self.frames.push(Frame::Run(Box::new(run)));
                     continue;
                 }
+                let other = ability.map(Entity::Object);
                 let ability = StackAbility::new(m.source, when.body.clone(), None, None);
-                let cause = Cause { objects: vec![s.source], ..Cause::default() };
+                let cause = Cause { objects: vec![s.source], other, ..Cause::default() };
                 let id = self.new_id();
                 let now = Pending { id, ..Pending::new(rider.controller, ability, cause) };
                 self.triggered.push(now);
@@ -4232,7 +4272,7 @@ impl Game {
             return;
         }
         if let Some(receipt) = self.paid.take() {
-            self.trigger_on_spending(&receipt.spent, &scope);
+            self.trigger_on_spending(&receipt.spent, &scope, None);
             let heard = self.hears_of_mana_abilities();
             if !heard {
                 self.note_activation(f.player, f.obj);
@@ -4621,8 +4661,9 @@ pub(crate) fn covers(cost: &[Need], sources: &[Vec<Mana>], helpers: &[Helper]) -
     if cost.len() > all {
         return false;
     }
-    // Without helpers, anything pays for generic mana.
-    let picky = |n: &Need| *n != Need::Any || !helpers.is_empty();
+    // Without helpers, nearly any mana pays for generic mana.
+    let all_pay = helpers.is_empty() && !sources.iter().flatten().any(Mana::is_picky);
+    let picky = |n: &Need| *n != Need::Any || !all_pay;
     let table = Table { cost: cost.iter().copied().filter(picky).collect(), sources, helpers };
     let mut used = vec![None; all];
     (0..table.cost.len()).all(|p| table.assign(p, &mut used, &mut vec![false; all]))

@@ -48,6 +48,7 @@ tests = [
   "crates/cards/tests/rules/declaring.rs::too_late_to_stop_them",
   "crates/cards/tests/rules/declaring.rs::unblockable_on_a_condition",
   "crates/cards/tests/rules/declaring.rs::void_winnower",
+  "crates/cards/tests/rules/most_played_two.rs::all_that_the_defender_has",
   "crates/engine/src/pairing.rs::agrees_with_trying_everything",
   "crates/engine/src/pairing.rs::menace_agrees_with_trying_everything",
 ]
@@ -293,6 +294,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/entering_combat.rs::a_token_that_isnt_blocked",
   "crates/cards/tests/rules/entering_combat.rs::cards_that_trigger_on_blocks",
+  "crates/cards/tests/rules/most_played_rest.rs::the_player_it_attacks_is_left_with_one",
 ]
 
 ["509.4"]

@@ -23,6 +23,10 @@ AGAIN = " You may choose the same mode more than once."
 
 
 def which(t: Text, head: str, there: int) -> str | None:
+    if m := re.fullmatch(r"You may (choose .+)", head):
+        if t.spell:
+            raise Refused(head)
+        return "optional: true, " + t.how_many_modes(m[1][0].upper() + m[1][1:], there)
     if m := re.fullmatch(r"(.+?[.—]) ?Each mode must target a different player\.", head):
         return "other_players: true, " + t.how_many_modes(m[1], there)
     if m := re.fullmatch(r"Choose one that hasn't been chosen( this turn)?(?: —|\.)", head):

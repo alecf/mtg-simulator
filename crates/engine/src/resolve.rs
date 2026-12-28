@@ -139,7 +139,7 @@ enum Doing {
     CountDamage(Slot, Option<Slot>),
     /// Something was just exiled until this leaves the battlefield. [CR 610.3]
     PhasedUntil(ObjId, bool),
-    ExiledUntil(ObjId),
+    ExiledUntil(ObjId, Vec<PlayerId>),
     /// They will pay and are about to choose X. [CR 107.3f]
     ChoosingX,
     /// New targets are being chosen, for copies about to be made (with what they
@@ -324,6 +324,8 @@ impl Game {
                 }
             }
         }
+        // [CR 101.1]
+        legal |= parts.iter().any(|p| p.body.always_resolves);
         // [CR 702.140a, 702.140b]
         let merges = parts.iter().any(|p| {
             !p.targets.concat().is_empty()
@@ -555,11 +557,11 @@ impl Game {
                     _ => None,
                 });
                 let phased = phased.collect();
-                let back = Return { host, objects: vec![], phased, tapped };
+                let back = Return { host, objects: vec![], phased, tapped, crowned: vec![] };
                 return self.go_on(f, vec![Event::CreateReturn(back)]);
             }
             // If that has left as well, they return at once.
-            Doing::ExiledUntil(host) => {
+            Doing::ExiledUntil(host, crowned) => {
                 let moves = self.committed.iter().filter_map(|e| match e {
                     Event::Move(m) => Some(m),
                     _ => None,
@@ -573,6 +575,7 @@ impl Game {
                         objects,
                         phased: vec![],
                         tapped: false,
+                        crowned,
                     })],
                 );
             }
@@ -805,6 +808,7 @@ impl Game {
                     return self.frames.push(Frame::Run(f));
                 }
                 let answer = self.take_choice().map(|i| options[i]);
+                self.chosen = None;
                 if let Some(Choice::Activate { obj, .. }) = answer {
                     done.push(obj);
                 }
@@ -1567,6 +1571,7 @@ impl Game {
                 tied_to,
                 tapped,
                 attached,
+                onto,
                 combat,
                 being,
                 face_down,
@@ -1616,6 +1621,7 @@ impl Game {
                             tapped: *tapped,
                             counters: with.clone(),
                             attached: host.flatten(),
+                            onto: onto.clone(),
                             tied,
                             being: self
                                 .begin_lasting(vec![obj], being, &Until::Forever, s)
@@ -2499,10 +2505,11 @@ impl Game {
             Effect::PutCounters { kind, count, on, who, slot } => {
                 let slot = slot.clone();
                 let mut events = vec![];
+                let Some(kind) = self.chosen_kind(kind, s) else { return self.go_on(f, vec![]) };
                 let mut put = |by: PlayerId, on: Vec<Entity>| {
                     for on in on.into_iter().filter(|e| self.can_have_counters(*e)) {
                         let count = self.count_for(count, s, on);
-                        events.extend(put_counters(on, kind, count, by));
+                        events.extend(put_counters(on, &kind, count, by));
                     }
                 };
                 match who {
@@ -2520,6 +2527,10 @@ impl Game {
                 self.go_on(f, events);
             }
             Effect::RemoveCounters { kind, count, from, up_to } => {
+                let kind = &match kind.as_ref().map(|kind| self.chosen_kind(kind, s)) {
+                    Some(None) => return self.go_on(f, vec![]),
+                    kind => kind.flatten(),
+                };
                 if kind.is_none() && count.is_some() || *up_to {
                     return self.pick_counters(f, kind, count, from, None, *up_to);
                 }
@@ -2535,8 +2546,8 @@ impl Game {
                 self.go_on(f, events);
             }
             // Both or neither, also if the other can't get any. [CR 122.5, 614.17d]
-            Effect::MoveCounters { kind, count, from, onto, up_to } => {
-                if kind.is_none() && count.is_some() || *up_to {
+            Effect::MoveCounters { kind, count, from, onto, up_to, lacking } => {
+                if kind.is_none() && count.is_some() && !lacking || *up_to {
                     return self.pick_counters(f, kind, count, from, Some(onto), *up_to);
                 }
                 let here = |r| {
@@ -2548,7 +2559,10 @@ impl Game {
                     && from != onto
                     && self.can_get(onto)
                 {
-                    for (kind, count) in self.taken(from, kind, count, s) {
+                    let has = |k: &CounterKind| self.counters(onto).contains_key(k);
+                    let moved =
+                        self.taken(from, kind, count, s).filter(|(k, _)| !(*lacking && has(k)));
+                    for (kind, count) in moved {
                         events.extend(put_counters(onto, &kind, count, you));
                         let by = Some(you);
                         events.push(Event::RemoveCounters { from, kind, count, by });
@@ -2853,6 +2867,21 @@ impl Game {
                 if *from == Words::AnySector {
                     all.extend(Sector::ALL.map(|x| (Choice::Sector(x), Chosen::Sector(x))));
                 }
+                if let Words::CountersOn(on) = from {
+                    let kinds = self.refs(on, s).into_iter().flat_map(|e| self.counters(e).keys());
+                    let mut kinds: Vec<_> = kinds.map(|k| Arc::<str>::from(k.name())).collect();
+                    kinds.sort_unstable();
+                    kinds.dedup();
+                    let named = kinds.into_iter().map(Chosen::Named).enumerate();
+                    all.extend(named.map(|(i, w)| (Choice::Mode(i), w)));
+                }
+                if *from == Words::ManaSpent {
+                    let mut kinds: Vec<_> = self.spent_now().iter().map(|m| m.kind).collect();
+                    kinds.sort_unstable();
+                    kinds.dedup();
+                    let named = kinds.iter().map(|k| Chosen::Named(format!("{k:?}").into()));
+                    all.extend(named.enumerate().map(|(i, w)| (Choice::Mode(i), w)));
+                }
                 if let Words::Named(v) | Words::Fresh(v) = from {
                     let fresh = matches!(from, Words::Fresh(_));
                     let named = v.iter().enumerate().filter(|(_, w)| {
@@ -2869,7 +2898,8 @@ impl Game {
                 };
                 let Some(i) = self.take_choice() else {
                     let source = s.source;
-                    let kind = if let Words::Named(_) | Words::Fresh(_) = from {
+                    use Words::{CountersOn, Fresh, ManaSpent, Named};
+                    let kind = if let Named(_) | Fresh(_) | CountersOn(_) | ManaSpent = from {
                         let name =
                             |w: Chosen| if let Chosen::Named(n) = w { Some(n) } else { None };
                         Kind::Name { names: all.into_iter().filter_map(|(_, w)| name(w)).collect() }
@@ -3066,6 +3096,15 @@ impl Game {
                 self.go_on(f, done);
             }
             // [CR 115.7]
+            Effect::DoubleX(what) => {
+                let doubled = |obj| {
+                    let mut announced = (**self.obj(obj).announced.as_ref()?).clone();
+                    announced.x = Some(announced.x?.saturating_mul(2));
+                    Some(Event::Announce { obj, announced: Arc::new(announced), targets: vec![] })
+                };
+                let events = self.ref_objects(what, s).into_iter().filter_map(doubled).collect();
+                self.go_on(f, events);
+            }
             Effect::ChangeTargets { what, how, to } => {
                 let (mut left, mut done) = match std::mem::replace(&mut f.doing, Doing::Nothing) {
                     Doing::Retarget { left, done } => (left, done),
@@ -3275,8 +3314,23 @@ impl Game {
                 f.scope.slots.insert(slot.clone(), chosen);
                 self.frames.push(Frame::Run(f));
             }
-            // [CR 610.3a, 610.3b]
-            // [CR 610.3, 610.3a]
+            // Not if it has happened since the ability triggered. [CR 610.3, 610.3b]
+            Effect::ExileUntilMonarch { what, who } => {
+                let crowned = self.ref_players(who, s);
+                let since = f.obj.map_or(0, |o| self.obj(o).timestamp);
+                let over = self.crowned.iter().any(|(p, at)| *at > since && crowned.contains(p));
+                let moves = |o| {
+                    let to = Move::new(o, Zone::Exile, MoveCause::Effect);
+                    Event::Move(Move { by: Some(you), ..to })
+                };
+                let all = self.ref_objects(what, s).into_iter().filter(|_| !over);
+                let events: Vec<_> = all.map(moves).collect();
+                if !events.is_empty() {
+                    f.doing = Doing::ExiledUntil(s.source, crowned);
+                }
+                self.go_on(f, events);
+            }
+            // [CR 610.3, 610.3a, 610.3b]
             Effect::ExileUntilLeaves { what, host } => {
                 let on_field =
                     |o: &ObjId| self.present(*o).is_some_and(|o| o.zone == Zone::Battlefield);
@@ -3287,7 +3341,7 @@ impl Game {
                 };
                 let events: Vec<_> = self.ref_objects(what, s).into_iter().map(moves).collect();
                 if let Some(host) = host.filter(|_| !events.is_empty()) {
-                    f.doing = Doing::ExiledUntil(host);
+                    f.doing = Doing::ExiledUntil(host, vec![]);
                     return self.go_on(f, events);
                 }
                 self.frames.push(Frame::Run(f));
@@ -3671,7 +3725,7 @@ impl Game {
         };
         let (hidden, open): (Vec<_>, Vec<_>) =
             all.filter(fits).partition(|o| self.obj(*o).zone.is_hidden());
-        let max = self.count(max, s);
+        let max = self.count_for(max, s, p.into()) as usize;
         // One after the other. Cards in a hidden zone need not be found. [CR 701.23b]
         if !together.is_empty() {
             let found = |v: &[Entity]| v.iter().filter_map(|e| e.object()).collect::<Vec<_>>();
@@ -3942,6 +3996,19 @@ impl Game {
         self.go_on(f, events);
     }
     /// The counters an instruction talks about, of one player or object.
+    /// The kind itself, or the one chosen for this slot, if one could be. See `Words::CountersOn`.
+    fn chosen_kind(&self, kind: &CounterKind, s: &Scope) -> Option<CounterKind> {
+        let Some(slot) = kind.name().strip_prefix('=') else { return Some(kind.clone()) };
+        match self.chosen(&slot.into(), s) {
+            Some(Chosen::Named(name)) => Some(CounterKind::new(name)),
+            _ => None,
+        }
+    }
+    /// The mana spent to pay for the spell or ability that is resolving.
+    fn spent_now(&self) -> &[Mana] {
+        let now = self.resolving.and_then(|o| self.present(o)?.announced.as_ref());
+        now.map_or(&[], |a| &a.spent)
+    }
     fn taken(
         &self,
         from: Entity,

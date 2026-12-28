@@ -233,21 +233,21 @@
 
 <script>
 const $ = id => document.getElementById(id);
-let game = null, menu = null, busy = false, viewing = null;
+let game = null, now, menu = null, busy = false, viewing = null;
 
 async function call(action, data = {}) {
   if (busy) return;
   busy = true;
   try {
     const r = await fetch("/api/" + action, {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...data, now }) });
     const out = await r.json();
     const problem = out.error ?? (out.missing && "These cards can't be played yet:\n" +
       Object.entries(out.missing).map(([n, c]) => `• ${n}` + (out.why?.[n] ? ` — ${out.why[n]}` : "") +
         (c.length && !out.why?.[n]?.startsWith("not understood") ? ` (did you mean ${c.join(", ")}?)` : "")).join("\n") + askClaude(out.why));
     $("problem").textContent = problem ?? "";
     if (problem) { if (game) $("question").textContent = problem; return; }
-    game = out.game; menu = null;
+    game = out.game; now = out.now; menu = null;
     const made = out.translated ?? [];
     $("made").hidden = !made.length;
     $("made").textContent = "Made automatically from their card text, so watch that they do what they say: " + made.join(", ");
@@ -453,15 +453,16 @@ function goingOn() {
   const out = { attacking: new Map(), blocking: new Map(), targeted: new Set(), chosen: new Set(), players: new Set() };
   const target = t => "Player" in t ? out.players.add(t.Player) : out.targeted.add(t.Object);
   for (const c of game.stack) c.targets.forEach(target);
-  for (const { kind, what } of game.question?.picked ?? []) {
+  const blocks = (by, attacker) => out.blocking.set(by, `${out.blocking.get(by) ?? ""} ${attacker}`), blocked = {};
+  for (const { kind, what, attacker } of game.question?.picked ?? []) {
     if (kind === "attack") out.attacking.set(what.Object, "");
-    else if (kind === "block") out.blocking.set(what.Object, "");
+    else if (kind === "block") { blocks(what.Object, attacker); (blocked[attacker] ??= []).push(what.Object); }
     else if (game.question.targets) target(what);
     else if ("Object" in what) out.chosen.add(what.Object);
   }
   for (const a of game.combat) {
-    out.attacking.set(a.card, JSON.stringify([a.target, a.blockers]));
-    for (const b of a.blockers) out.blocking.set(b, `${out.blocking.get(b) ?? ""} ${a.card}`);
+    out.attacking.set(a.card, JSON.stringify([a.target, a.blockers, blocked[a.card] ?? []]));
+    for (const b of a.blockers) blocks(b, a.card);
   }
   for (const [id, what] of attack) out.attacking.set(id, JSON.stringify(what));
   return out;
@@ -769,9 +770,11 @@ function drawPermanent(c, cards, at, behind) {
 /** Without those that say the same about something that is the same in every way. */
 function unlike(all) {
   const objects = new Map([...game.battlefield, ...game.players[game.me].hand].map(c => [c.id, c.like])), seen = new Set();
+  // What is on something isn't said by that itself.
+  const under = new Set(game.battlefield.map(c => c.attached?.Object));
   return all.filter(o => {
-    if (o.card === null || !objects.has(o.card)) return true;
-    const key = JSON.stringify([o.text, objects.get(o.card), statesOf(o.card)]);
+    if (o.card === null || !objects.has(o.card) || under.has(o.card)) return true;
+    const key = JSON.stringify([o.text, objects.get(o.card), statesOf(o.card), objects.get(o.attacker), going.attacking.get(o.attacker)]);
     return !seen.has(key) && seen.add(key);
   });
 }
@@ -828,7 +831,7 @@ function awaitMore() {
       const r = await fetch("/api/state", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
       const out = await r.json();
       const news = JSON.stringify(out.game) !== JSON.stringify(before);
-      if (news && game === before && !busy && out.game) { game = out.game; draw(); }
+      if (news && game === before && !busy && out.game) { game = out.game; now = out.now; draw(); }
     } catch { /* The next click says so. */ }
     awaitMore();
   }, 1000);
@@ -1176,7 +1179,7 @@ $("viewer").onclick = e => { if (e.target === $("viewer")) closeViewer(); };
 $("viewer").oncancel = e => { e.preventDefault(); closeViewer(); };
 // Not if it was drawn for this size: that would stop what moves.
 new ResizeObserver(() => { if (game && roomNow() !== room) { drawFields(); fade(); } }).observe($("board"));
-$("leave").onclick = () => { game = null; draw(); };
+$("leave").onclick = () => { if (!busy) { clearTimeout(waiting); game = null; draw(); } };
 addEventListener("keydown", e => {
   if (!game || $("viewer").open || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
   // Keys work there as everywhere.
@@ -1187,8 +1190,9 @@ addEventListener("keydown", e => {
     else if (primary() !== undefined) call("pick", { index: primary() });
   }
   if (e.key === "Escape") shrink();
-  if (e.key === "z") undo();
-  if (e.key === "r") call("restart");
+  // Also with Caps Lock.
+  if (e.key.toLowerCase() === "z") undo();
+  if (e.key.toLowerCase() === "r") call("restart");
 });
 call("state");
 </script>

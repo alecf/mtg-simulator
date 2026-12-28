@@ -300,8 +300,9 @@ impl Game {
                 let Kind::Choose { options, .. } = &d.kind else { return None };
                 let best = |i: usize| {
                     let after = self.outcomes(base, Answer::Choose(i))?;
-                    let scores = after.iter().filter_map(|g| {
-                        let harm = self.harm(g, d.player);
+                    let scores = after.into_iter().filter_map(|mut g| {
+                        g.run();
+                        let harm = self.harm(&g, d.player);
                         let (_, score) = g.purse()?.0.plan(&mut g.no_means())?;
                         Some((harm, score))
                     });
@@ -617,14 +618,23 @@ impl Game {
         g
     }
     /// Answer, and whatever comes then with a single answer that isn't about mana.
-    fn answer_and_go_on(&mut self, mut a: Answer) -> Option<()> {
+    fn answer_and_go_on(&mut self, a: Answer) -> Option<()> {
+        self.answer_until(a, |_| false).map(|_| ())
+    }
+    /// The same, but whether it stopped where this `is_at_window`.
+    fn answer_up_to(&mut self, base: usize, a: Answer) -> Option<bool> {
+        self.answer_until(a, |g| g.is_at_window(base))
+    }
+    fn answer_until(&mut self, mut a: Answer, enough: impl Fn(&Game) -> bool) -> Option<bool> {
         loop {
             self.submit(a).ok()?;
-            self.run();
+            if self.run_until(&enough) {
+                return Some(true);
+            }
             let d = self.decision()?;
             match d.next(&[]) {
                 Next::Done(only) if !matches!(d.reason, Reason::ManaAbilities) => a = only,
-                _ => return Some(()),
+                _ => return Some(false),
             }
         }
     }
@@ -676,12 +686,30 @@ impl Game {
         best.map(|b| Answer::Choose(b.1))
     }
 
+    /// Whether the next step is to ask which mana ability to activate for the payment that is this deep,
+    /// and nothing can come in between.
+    fn is_at_window(&self, base: usize) -> bool {
+        let Some(Frame::Pay(f)) = self.frames.last() else { return false };
+        self.frames.len() == base
+            && matches!(f.stage, PayStage::Window)
+            && !f.mana.is_empty()
+            && self.answer.is_none()
+            && self.unseen.is_empty()
+            && self.first_drawn.is_empty()
+            && self.stand_in.is_none()
+            && self.players.iter().all(Player::is_playing)
+            && self.decisions < self.config.decision_limit
+    }
     /// The games in which paying goes on once this has been answered, one for each choice of mana.
-    /// `None` if something else has to be chosen.
+    /// `None` if something else has to be chosen. They are left just before the question which mana
+    /// ability comes next: to find out what all of them could do takes longer than all the rest.
     fn outcomes(&self, base: usize, first: Answer) -> Option<Vec<Game>> {
         let (mut open, mut out) = (vec![(self.to_try_out(), first)], vec![]);
         while let Some((mut g, answer)) = open.pop() {
-            g.answer_and_go_on(answer)?;
+            if g.answer_up_to(base, answer)? {
+                out.push(g);
+                continue;
+            }
             let d = g.decision().filter(|d| d.player == self.decision().unwrap().player)?;
             match (&d.kind, d.reason) {
                 (_, Reason::ManaAbilities) if g.frames.len() == base => out.push(g),

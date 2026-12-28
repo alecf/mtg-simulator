@@ -7,11 +7,11 @@ use std::{collections::BTreeMap, sync::Arc};
 use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::{
-    card::{During, Party, When},
+    card::{During, Filter, Party, When},
     eval::Scope,
     event::Event,
     state::{Attacker, Cause, Game, Object, Step},
-    types::{Entity, ObjId},
+    types::{Entity, ObjId, PlayerId},
 };
 
 /// Events that happened at the same time.
@@ -192,6 +192,46 @@ impl Game {
         }
         g.turn.attackers = past.attackers.clone();
         g
+    }
+
+    /// Whether this player has activated an ability this turn that targeted something like this, as
+    /// it was then. [CR 602.2b]
+    pub(crate) fn has_aimed_at(&self, p: PlayerId, what: &[Filter], s: &Scope) -> bool {
+        let all =
+            || self.turn.past.iter().flat_map(|past| past.events.iter().map(move |e| (past, e)));
+        // Not the one that is being activated.
+        let done: Vec<_> = all()
+            .filter_map(|(_, e)| match e {
+                Event::Activated { player, on_stack, .. } if *player == p => *on_stack,
+                _ => None,
+            })
+            .collect();
+        all().any(|(past, e)| match e {
+            Event::Announce { obj, targets, .. } if !targets.is_empty() && done.contains(obj) => {
+                let then = self.back_then(past);
+                targets.iter().any(|t| then.has_qualities(*t, what, s))
+            }
+            _ => false,
+        })
+    }
+    /// Whether this player attacked one of these during their own last turn. [CR 508.6]
+    pub(crate) fn attacked_last_turn(&self, p: PlayerId, whom: &[PlayerId]) -> bool {
+        // [CR 805.2, 805.4]
+        let turn = self.turn.past_of.iter().rfind(|(q, _)| *q == self.primary(p));
+        turn.is_some_and(|(_, past)| {
+            past.iter().any(|then| {
+                let by = |id: ObjId| {
+                    let as_it_was = then.objects.iter().find(|o| o.id == id).map(|o| &**o);
+                    as_it_was.or_else(|| self.object(id)).and_then(|o| o.controller)
+                };
+                then.events.iter().any(|e| match e {
+                    Event::Attack { attackers, .. } => attackers.iter().any(|(id, at)| {
+                        at.player().is_some_and(|q| whom.contains(&q)) && by(*id) == Some(p)
+                    }),
+                    _ => false,
+                })
+            })
+        })
     }
 
     /// Each time that this happened, as it would have been for an ability that triggers on it.
