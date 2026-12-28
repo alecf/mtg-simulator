@@ -5,8 +5,8 @@ from __future__ import annotations
 
 import re
 
-from ..parse import AFTER, NUM, Refused, Text, listing, more, number, rule
-from .choices_chance import reflexive
+from ..parse import AFTER, Refused, Text, listing, more, rule
+from . import choices_chance  # noqa: F401  Its rules come before these.
 
 # ---- Several times ----
 
@@ -23,11 +23,6 @@ def repeated(t: Text, does: list[str], times: str) -> list[str]:
         f'Remember(slot: "{slot}", value: {times})',
         f"If(cond: {again}, then: [Process(does: {listing([*does, less])}, again: {again})])",
     ]
-
-
-@rule(rf"({DEEDS}) (X|that many) times")
-def so_many_times(t: Text, m: re.Match[str]) -> list[str]:
-    return repeated(t, t.clause(m[1]), t.amount(m[2]))
 
 
 @rule(rf"({DEEDS}) (?:once )?for each (.+)")
@@ -58,11 +53,6 @@ def and_again(t: Text, m: re.Match[str]) -> list[str]:
 def explores_twice(t: Text, m: re.Match[str]) -> list[str]:
     """It does so even if it has left. [CR 701.44c]"""
     return t.clause(f"{m[1]} explores") * 2
-
-
-@rule(r"(it|~) explores X times")
-def explores_often(t: Text, m: re.Match[str]) -> list[str]:
-    return repeated(t, t.clause(f"{m[1]} explores"), t.amount("X"))
 
 
 # ---- What a target was before it left ----
@@ -153,36 +143,7 @@ def of_their_library(t: Text, m: re.Match[str]) -> list[str]:
     return [f'Move(what: Top(of: {who}), to: Battlefield, under: You, face_down: ({m[1]}: true), slot: "{slot}")']  # fmt: skip
 
 
-# ---- Paying several times ----
-
-
-@rule(
-    rf"you may pay ((?:\{{[^}}]+\}})+) up to ({NUM}) times\. When (?:you pay this cost one or more times|you do), (.+)"
-)
-def pays_often(t: Text, m: re.Match[str]) -> list[str]:
-    """X is how often it was paid then. [CR 603.12a]"""
-    if not re.search(r"\b(?:that many|X)\b", m[3]):
-        body = reflexive(t, m[3].rstrip("."))
-        return [f'MayPay(cost: [Mana("{m[1]}")], any_number: true, max_x: {number(m[2])}, then: [Reflexive(body: {body})])']  # fmt: skip
-    raise Refused(m[0])
-
-
 # ---- For each player ----
-
-
-@rule(
-    r"for each player, choose (an? (?:[^.]+? )?card) in that player's graveyard\. Put those cards onto the battlefield under your control"
-)
-def one_of_each_graveyard(t: Text, m: re.Match[str]) -> list[str]:
-    [kind] = [re.sub(r"^an? | card$", "", m[1])]
-    f = t.noun(kind, card=True)
-    t.group, t.made = 'Slot("chosen")', "many"
-    return [
-        'ForEach(what: Players, slot: "p", do: ['
-        f'Choose(from: {listing(["In(Graveyard)", *f, 'OwnedBy(Slot("p"))'])}, slot: "theirs"), '
-        'Note(what: Each([Slot("chosen"), Slot("theirs")]), slot: "chosen")])',
-        'Move(what: Slot("chosen"), to: Battlefield, under: You, slot: "chosen")',
-    ]
 
 
 @rule(

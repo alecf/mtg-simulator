@@ -5,19 +5,7 @@ from __future__ import annotations
 
 import re
 
-from ..parse import (
-    COLORS,
-    COUNTERS,
-    NUM,
-    PLAIN,
-    SPELL_TYPES,
-    TYPES,
-    Refused,
-    Text,
-    all_of,
-    more,
-    one_of,
-)
+from ..parse import COUNTERS, NUM, PLAIN, Refused, Text, all_of, more, one_of
 from .effects_values import ONES, STAT, STATS, one
 
 HOW = {
@@ -151,25 +139,6 @@ def that_is(t: Text, m: re.Match[str]) -> list[str]:
     return [*t.filters(m[1]), f"Not({kind})" if m[2] else kind]
 
 
-STANDS = {
-    "attacking": "Attacking", "blocking": "Blocking", "tapped": "Tapped", "untapped": "Untapped",
-    "blocked": "Blocked", "enchanted": 'enchanted', "equipped": "equipped",
-    "attacking or blocking": "OneOf([Attacking, Blocking])",
-    "enchanted or equipped": "",
-}  # fmt: skip
-
-
-@more("filters", rf"(.+?) that(?:'s| is|'re| are) ({'|'.join(STANDS)})")
-def that_stands(t: Text, m: re.Match[str]) -> list[str]:
-    if m[2] in ("enchanted", "equipped", "enchanted or equipped"):
-        return [*t.filters(m[1]), one_of([is_attached(w) for w in m[2].split(" or ")])]
-    return [*t.filters(m[1]), STANDS[m[2]]]
-
-
-def is_attached(word: str) -> str:
-    return f'Among(Host(All([Subtype("{"Aura" if word == "enchanted" else "Equipment"}")])))'
-
-
 @more(
     "filters",
     r"(.+?) attached to (~|it|that creature|that permanent|equipped creature|enchanted creature|a creature|a permanent|creatures|creatures you control|permanents you control|a creature you control)",
@@ -199,7 +168,6 @@ def other_than(t: Text, m: re.Match[str]) -> list[str]:
     return [*t.filters(m[1]), f"Not(Among({one(t, m[2])}))"]
 
 
-@more("filters", rf"(.+?) that shares? a (color|creature type) with ({ONES})")
 def shares(t: Text, m: re.Match[str]) -> list[str]:
     how = "SharesColor" if m[2] == "color" else "SharesCreatureType"
     return [*t.filters(m[1]), f"{how}({one(t, m[3])})"]
@@ -209,18 +177,3 @@ def shares(t: Text, m: re.Match[str]) -> list[str]:
 def but_not(t: Text, m: re.Match[str]) -> list[str]:
     kinds = [t.subtype(w) for w in re.split(r",? and |, ", m[2]) if w]
     return [*t.filters(m[1]), f"Not({one_of(kinds)})"]
-
-
-@more(
-    "filters",
-    rf"((?:non)?(?:{'|'.join([*TYPES, *SPELL_TYPES, *COLORS, 'token'])})(?:, (?:non)?[a-z]+)*,? (?:non)[a-z]+) ([a-z]+)(?P<rest> .+)?",
-)
-def several_nots(t: Text, m: re.Match[str]) -> list[str]:
-    """ "Noncreature, nonland permanent": all of these are so. Only what is denied can be listed."""
-    front = []
-    for w in re.split(r", | ", m[1]):
-        f = t.adjective(w)
-        if f is None or not w.startswith("non"):
-            raise Refused(m[0])
-        front.append(f)
-    return [*t.filters(m[2] + (m["rest"] or "")), *front]

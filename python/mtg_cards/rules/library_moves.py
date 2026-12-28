@@ -396,16 +396,6 @@ def exile_top(t: Text, m: re.Match[str]) -> list[str]:
     return [out]
 
 
-@rule(rf"(?:({WHO}) )?(?:puts?) {TOP} into {POSS} (hand|graveyard)s?")
-def top_into(t: Text, m: re.Match[str]) -> list[str]:
-    who = by_whom(t, m[1], m[0])
-    top, several, of = top_cards(t, m, 2, who)
-    slot = t.new_slot()
-    cards = Cards(f'Slot("{slot}")', several, m[9].title(), of, "moved")
-    remember(t, pile=cards, taken=(), one=cards, chosen=False)
-    return [f'Move(what: {top}, to: {m[9].title()}, slot: "{slot}")']
-
-
 @rule(rf"(?:({WHO}) )?(may )?reveals? (.+)")
 def reveals(t: Text, m: re.Match[str]) -> list[str]:
     """ "Reveal it", "you may reveal a creature card from among them"."""

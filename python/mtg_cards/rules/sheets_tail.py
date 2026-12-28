@@ -6,9 +6,6 @@ import re
 
 from mtg_cards.parse import NUM, Refused, Text, listing, more, number, rule
 
-from ..parse import exceptions
-from .library import kind_of
-
 # ---- The spell that is cast next ----
 
 
@@ -52,24 +49,6 @@ def next_gains(t: Text, m: re.Match[str]) -> list[str]:
     return [f"Lasting(what: Triggering, does: [Gain([Keyword({m[1].title()})])]{until})"]
 
 
-@rule(
-    r"copy (?:it|that spell) (twice|X times|for each time you've cast your commander from the command zone this game)"
-    r"\. You may choose new targets for the copies"
-)
-def copied_often(t: Text, m: re.Match[str]) -> list[str]:
-    of_next_spell(t, m[0])
-    count = {"twice": "N(2)", "X times": "X"}.get(m[1], "CommanderCasts")
-    if count == "X":
-        raise Refused("X of what")
-    return [f"Copy(what: Triggering, count: {count}, new_targets: true)"]
-
-
-@rule(r"copy it, except (the copy isn't legendary)")
-def copied_but(t: Text, m: re.Match[str]) -> list[str]:
-    of_next_spell(t, m[0])
-    return [f"Copy(what: Triggering, except: {exceptions(t, 'it isn' + chr(39) + 't legendary')})"]
-
-
 # ---- Turning over ----
 
 
@@ -110,15 +89,9 @@ def enough_counters(t: Text, m: re.Match[str]) -> list[str]:
     ]
 
 
-@more("condition", rf"~ has ({NUM}) or fewer ([a-z]+) counters on it")
-def few_counters(t: Text, m: re.Match[str]) -> str:
-    return f'Compare(Counters("{m[2]}", This), Le, {number(m[1])})'
-
-
 # ---- Crews ----
 
 
-@more("filters", r"(.+?)s? that crewed (?:~|it) this turn")
 def crew(t: Text, m: re.Match[str]) -> list[str]:
     """[CR 702.122c]"""
     return [*t.filters(m[1]), "TappedFor(Crew, This)"]
@@ -134,36 +107,6 @@ def crewed_by(t: Text, m: re.Match[str]) -> str:
 # ---- One of each ----
 
 
-@rule(r"(you may )?exile an? ([^.,]+?) card from each graveyard")
-def from_each_graveyard(t: Text, m: re.Match[str]) -> list[str]:
-    slot = t.new_slot()
-    f = listing([*kind_of(t, f"{m[2]} card"), "In(Graveyard)", 'OwnedBy(Slot("each"))'])
-    do = f'Choose(from: {f}, slot: "{slot}"), Move(what: Slot("{slot}"), to: Exile)'
-    each = f'ForEach(what: Players, slot: "each", do: [{do}])'
-    return [f"May(then: [{each}])"] if m[1] else [each]
-
-
-@rule(
-    r"(?:(you|each player|each opponent|target player|target opponent|that player|its controller) )?mills? cards equal to (.+)"
-)
-def mill_equal(t: Text, m: re.Match[str]) -> list[str]:
-    who = t.player(m[1] or "you")
-    if re.search(r"\btheir\b", m[2]):
-        raise Refused(m[0])  # Each has a number of their own.
-    return [f"Mill(who: {who}, count: {t.value(m[2])})"]
-
-
-@rule(r"exile all cards from your hand( face down)?, then draw that many cards")
-def new_hand(t: Text, m: re.Match[str]) -> list[str]:
-    slot = t.new_slot()
-    face = ", face_down: ()" if m[1] else ""
-    return [
-        f'Note(what: All([In(Hand), OwnedBy(You)]), slot: "{slot}")',
-        f'Move(what: Slot("{slot}"), to: Exile{face})',
-        f'Draw(who: You, count: Count(Slot("{slot}")))',
-    ]
-
-
 @rule(r"if ([^,]+), ((?:sacrifice|discard) [^.]+\. If you do, .+)")
 def if_so_and_done(t: Text, m: re.Match[str]) -> list[str]:
     cond = t.condition(m[1])
@@ -176,20 +119,6 @@ def if_so_and_done(t: Text, m: re.Match[str]) -> list[str]:
 # ---- Tokens with names ----
 
 
-@rule(r"create ([A-Z][^.\"]*?), (a legendary [^,.\"]*? token)((?: with|,(?! then))? .+)?")
-def a_legend(t: Text, m: re.Match[str]) -> list[str]:
-    """ "Create Ashaya, the Awoken World, a legendary … token"."""
-    return t.clause(f"create {m[2]} named {m[1]}{m[3] or ''}")
-
-
 @more("value", r"(?:the )?total number of (rad|poison|experience) counters among players")
 def player_counters(t: Text, m: re.Match[str]) -> str:
     return f'Counters("{m[1]}", Players)'
-
-
-@more(
-    "filters",
-    r"nontoken (artifact|creature|enchantment|land|planeswalker)s? (?:or|and/or) (artifact|creature|enchantment|land|planeswalker)s?",
-)
-def neither_token(t: Text, m: re.Match[str]) -> list[str]:
-    return [f"OneOf([Type({m[1].title()}), Type({m[2].title()})])", "Not(Token)"]

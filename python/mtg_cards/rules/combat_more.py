@@ -16,7 +16,7 @@ from ..parse import (
     more,
     rule,
 )
-from .combat import QUANTITY, aim, deal
+from .combat import QUANTITY, deal
 from .combat_if_so import named
 from .combat_moves import attacked, rules
 
@@ -68,18 +68,6 @@ def chosen(t: Text, whose: str) -> str:
 )
 def the_one(t: Text, m: re.Match[str]) -> str:
     return chosen(t, m[1])
-
-
-@rule(
-    r"choose (target creature you control) and (target creature (?:you don't control|an opponent controls))"
-)
-def choose_two(t: Text, m: re.Match[str]) -> list[str]:
-    """What is done to them comes later."""
-    if t.targets:
-        raise Refused(m[0])
-    aim(t, m[1])
-    aim(t, m[2])
-    return []
 
 
 @rule(r"(?:those|the chosen) creatures fight each other")

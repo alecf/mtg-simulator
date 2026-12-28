@@ -18,11 +18,6 @@ def every_time_until(t: Text, m: re.Match[str]) -> list[str]:
     return later(t, "Whenever", m[2], m[3], f"until: {until}")
 
 
-@rule(r"whenever ([^.]+?) this combat, (.+)")
-def every_time_this_combat(t: Text, m: re.Match[str]) -> list[str]:
-    return later(t, "Whenever", m[1], m[2], "until: EndOfCombat")
-
-
 # ---- What happens ----
 
 
@@ -45,16 +40,6 @@ def one_counter(t: Text, m: re.Match[str]) -> str:
     kind = f'kind: "{m[1]}", ' if m[1] else ""
     act = "CountersPut" if m[2] == "put on" else "CountersRemoved"
     return f"{act}({kind}what: {listing(s.what)}, each: true)"
-
-
-@more("event", rf"one or more (?:({COUNTERS}) )?counters are removed from (~|{HOST}|an? .+)")
-def counters_removed(t: Text, m: re.Match[str]) -> str:
-    s = subject(t, m[2])
-    if s.card or t.together:
-        raise Refused(m[0])
-    t.it, t.much = s.it, "TriggeringAmount"
-    kind = f'kind: "{m[1]}", ' if m[1] else ""
-    return f"CountersRemoved({kind}what: {listing(s.what)})"
 
 
 @more("event", rf"an? ({COUNTERS}) counter is removed from this card while it's exiled")
@@ -117,25 +102,6 @@ def one_lost_so_much(t: Text, m: re.Match[str]) -> str:
     return f"Compare(Most(of: {those}, each: {each}), Ge, {number(m[3])})"
 
 
-@more("condition", r"an opponent (?:was|has been) dealt noncombat damage this turn")
-def dealt_otherwise(t: Text, m: re.Match[str]) -> str:
-    """More damage than all the combat damage."""
-    each = 'HowMuch(when: Damage(source: [], to: [Among(Slot("it"))]{}))'
-    parts = f"{each.format('')}, Times(-1, {each.format(', combat_only: true')})"
-    return f"Compare(Most(of: Opponents, each: Sum([{parts}])), Gt, N(0))"
-
-
-@more("condition", r"it's your first, second, or third turn of the game")
-def early_turn(t: Text, m: re.Match[str]) -> str:
-    return "AllOf([TurnOf(You), Compare(TurnsTaken(You), Le, N(3))])"
-
-
-@more("condition", rf"you control ({NUM}) or more (.+?) with the same name(?: as one another)?")
-def of_one_name(t: Text, m: re.Match[str]) -> str:
-    what = [*t.filters(m[2]), "ControlledBy(You)"]
-    return f"Compare(MostOfOneName(All({listing(what)})), Ge, {number(m[1])})"
-
-
 @more(
     "condition",
     rf"(you control|defending player controls) ({NUM}) or more creatures that share a creature type",
@@ -143,11 +109,6 @@ def of_one_name(t: Text, m: re.Match[str]) -> str:
 def of_one_type(t: Text, m: re.Match[str]) -> str:
     who = "You" if m[1] == "you control" else "Defender"
     return f"Compare(MostOfOneType(All([Type(Creature), ControlledBy({who})])), Ge, {number(m[2])})"
-
-
-@more("condition", rf"there are ({NUM}) or more mana values among cards in your graveyard")
-def many_values(t: Text, m: re.Match[str]) -> str:
-    return f"Compare(Different(ManaValue, All([In(Graveyard), OwnedBy(You)])), Ge, {number(m[1])})"
 
 
 @more(
@@ -158,20 +119,6 @@ def many_land_types(t: Text, m: re.Match[str]) -> str:
     who = "You" if m[2] == "you control" else t.player("that player")
     lands = f"All([Type(Land), ControlledBy({who})])"
     return f"Compare(BasicLandTypes({lands}), Ge, {number(m[1])})"
-
-
-@more("condition", r"you control a creature with power greater than its base power")
-def one_is_stronger(t: Text, m: re.Match[str]) -> str:
-    return "Exists([Type(Creature), Pumped, ControlledBy(You)])"
-
-
-@more("event", r"a creature you control with power greater than its base power (.+)")
-def stronger_one_does(t: Text, m: re.Match[str]) -> str:
-    when = t.event(f"a creature you control {m[1]}")
-    if t.it != "Triggering" or t.together:
-        raise Refused(m[0])
-    t.provided.append("Is(Triggering, [Pumped])")
-    return when
 
 
 @more(
@@ -206,14 +153,3 @@ def anybody_puts(t: Text, m: re.Match[str]) -> str:
         raise Refused(m[0])
     t.that_player = "TriggeringPlayer"
     return when.removesuffix(")") + ", put_by: Players)"
-
-
-@rule(r"that player returns an? ([a-z]+) they control to its owner's hand")
-def they_return_one(t: Text, m: re.Match[str]) -> list[str]:
-    who = t.player("that player")
-    slot = t.new_slot()
-    those = listing([*t.noun(m[1]), f"ControlledBy({who})"])
-    return [
-        f'Choose(who: {who}, from: {those}, slot: "{slot}")',
-        f'Move(what: Slot("{slot}"), to: Hand)',
-    ]

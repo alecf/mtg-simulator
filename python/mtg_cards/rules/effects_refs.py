@@ -68,25 +68,9 @@ def the_one(t: Text, p: str) -> str:
     return ref
 
 
-@more("thing", rf"({THAT})")
-def the_thing(t: Text, m: re.Match[str]) -> str:
-    return the_one(t, m[1])
-
-
-@more("value", rf"({THAT})'s {STAT}")
-def its_stat(t: Text, m: re.Match[str]) -> str:
-    return f"{STATS[m[2]]}({the_one(t, m[1])})"
-
-
 @more("value", rf"the {STAT} of ({THAT})")
 def stat_of_it(t: Text, m: re.Match[str]) -> str:
     return f"{STATS[m[1]]}({the_one(t, m[2])})"
-
-
-@more("condition", rf"({THAT}) (?:was|is) (not )?(.+)")
-def it_was(t: Text, m: re.Match[str]) -> str:
-    found = f"Is({the_one(t, m[1])}, {listing(t.is_like(m[3], 'it'))})"
-    return f"Not({found})" if m[2] else found
 
 
 # ---- What X is ----
@@ -207,16 +191,6 @@ def put_or_remove(t: Text, m: re.Match[str]) -> list[str]:
 
 
 # ---- "Choose target ..." ----
-
-
-@rule(r"choose (target (?:player|opponent)|any target|up to one (?:other )?target [^.]+|"
-      r"(?:one or two|up to (?:two|three|four|five|X)|two|three|X) target [^.]+)")  # fmt: skip
-def choose_first(t: Text, m: re.Match[str]) -> list[str]:
-    """What is done with it comes later."""
-    if t.targets or t.begun and t.spell or re.search(r"\band (?:up to|target)\b", m[1]):
-        raise Refused(m[0])
-    t.target(m[1])
-    return []
 
 
 @more(

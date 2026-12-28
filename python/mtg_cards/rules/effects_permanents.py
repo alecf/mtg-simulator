@@ -165,7 +165,6 @@ def back_home(t: Text, m: re.Match[str]) -> list[str]:
 # ---- Sacrifices ----
 
 
-@rule(r"(.+?) sacrifices? all (.+?) (?:they control|you control)")
 @rule(r"()sacrifice all (.+?) you control")
 def sacrifice_all(t: Text, m: re.Match[str]) -> list[str]:
     who = t.player(m[1])
