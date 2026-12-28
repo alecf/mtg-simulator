@@ -1,5 +1,5 @@
 // Tempt with Discovery | b5bf22aa
-(name: "Tempt with Discovery", mana_cost: "{3}{G}", types: [Sorcery], abilities: [Spell(effects: [Search(what: [Type(Land)], slot: "it"), Move(what: Slot("it"), to: Battlefield), Search(who: Opponents, optional: "searched", what: [Type(Land)], slot: "theirs"), Move(what: Slot("theirs"), to: Battlefield, under: Owner), ForEach(what: Slot("searched"), slot: "one", do: [Search(what: [Type(Land)], slot: "more"), Move(what: Slot("more"), to: Battlefield)]), Shuffle(who: Each([You, Slot("searched")]))])])
+(name: "Tempt with Discovery", mana_cost: "{3}{G}", types: [Sorcery], abilities: [Spell(effects: [Search(what: [Type(Land)], slot: "it"), Move(what: Slot("it"), to: Battlefield), Search(who: Opponents, optional: "searched", what: [Type(Land)], slot: "theirs"), Move(what: Slot("theirs"), to: Battlefield, under: Owner, put_by: Owner(Slot("it"))), ForEach(what: Slot("searched"), slot: "one", do: [Search(what: [Type(Land)], slot: "more"), Move(what: Slot("more"), to: Battlefield)]), Shuffle(who: Each([You, Slot("searched")]))])])
 
 - they do
 me hand: Tempt with Discovery

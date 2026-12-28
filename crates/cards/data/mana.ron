@@ -150,9 +150,9 @@
     (name: "Omnispell Adept", mana_cost: "{4}{U}", types: [Creature], subtypes: ["Human", "Wizard"],
      power: 3, toughness: 4, abilities: [
         Activated(cost: [Mana("{2}{U}"), Tap], body: (effects: [
-            CastFree(what: All([
-                In(Hand), OwnedBy(You), OneOf([Type(Instant), Type(Sorcery)]),
-            ])),
+            CastFree(
+                what: All([In(Hand), OwnedBy(You)]), only: [OneOf([Type(Instant), Type(Sorcery)])],
+            ),
         ])),
     ]),
     // Mana for mana, for creatures, and for cards.

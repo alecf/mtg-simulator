@@ -1842,6 +1842,204 @@ PLAYS = """\
   cast Giant Growth -> Hill Giant
   = Hill Giant 6/6
   = me untapped 1
+// Abilities whose effect no other play would miss.
+- Baneclaw Marauder, blocked
+  me hand: Baneblade Scoundrel
+  opp: Wall of Stone; Hill Giant
+  cast Baneblade Scoundrel
+  to my main
+  attack Baneclaw Marauder | Wall of Stone blocks Baneclaw Marauder
+  = Wall of Stone -1/7
+  = Hill Giant 3/3
+- Callow Jushi, spells
+  me: Callow Jushi
+  me hand: Shock; Reach Through Mists; Kami of Fire's Roar
+  cast Shock -> opp
+  = Callow Jushi ki 0
+  cast Reach Through Mists -> yes
+  = Callow Jushi ki 1
+  cast Kami of Fire's Roar -> no
+  = Callow Jushi ki 1
+- Vessel of the All-Consuming, ten
+  me: Hidetsugu Consumes All (transformed) (+1/+1 7)
+  opp life: 30
+  attack Vessel of the All-Consuming
+  = opp life 20
+  = opp lost
+- Vessel of the All-Consuming, nine
+  me: Hidetsugu Consumes All (transformed) (+1/+1 6)
+  opp life: 30
+  attack Vessel of the All-Consuming
+  = opp life 21
+  = Vessel of the All-Consuming +1/+1 7
+  to end
+  = opp life 21
+- Goka the Unjust, four damage
+  me: Initiate of Blood
+  me hand: 2 Shock
+  opp: Hill Giant; Craw Wurm
+  cast Shock -> Hill Giant
+  activate Initiate of Blood -> Hill Giant
+  to my main
+  = me cant activate Goka the Unjust
+  cast Shock -> Craw Wurm
+  activate Goka the Unjust -> Craw Wurm
+  = opp graveyard Hill Giant; Craw Wurm
+- Defiled Crypt
+  me hand: Defiled Crypt; 2 Raise Dead
+  me graveyard: Hill Giant; Runeclaw Bear
+  cast Defiled Crypt
+  = me count Horror 0
+  cast Raise Dead -> Hill Giant
+  = me count Horror 1
+  = Horror 2/2
+  cast Raise Dead -> Runeclaw Bear
+  = me count Horror 1
+- Howlpack Avenger, more power
+  me: Ill-Tempered Loner (transformed)
+  activate Howlpack Avenger
+  = Howlpack Avenger 6/4
+- Smoky Lounge, mana for Rooms
+  me lands: 3 Mountain
+  me hand: Smoky Lounge; Glassworks; Fire Elemental
+  cast Smoky Lounge
+  to my main
+  resolve
+  = me cant cast Fire Elemental
+  cast Shattered Yard
+  = me board Smoky Lounge; Shattered Yard
+- Thelon's Chant asks who puts the Swamp there, not who gets it
+  me: Thelon's Chant
+  me hand: Yavimaya Dryad
+  me library: Bayou
+  opp: Hill Giant
+  cast Yavimaya Dryad -> opp; yes; Bayou; no
+  = opp board has Bayou
+  = me life 17
+  = opp life 20
+- Thelon's Chant, a counter on one of their own
+  me: Thelon's Chant; Hill Giant
+  opp hand: Yavimaya Dryad
+  opp library: Bayou
+  start: opp main
+  opp cast Yavimaya Dryad -> me; yes; Bayou; yes
+  = me board has Bayou
+  = opp graveyard Yavimaya Dryad
+  = Hill Giant -1/-1 0
+  = me life 20
+  = opp life 20
+- Land Equilibrium, a land put under the control of another
+  me: Land Equilibrium
+  me lands: 2 Island
+  opp hand: Yavimaya Dryad
+  opp library: Bayou
+  start: opp main
+  opp cast Yavimaya Dryad -> me; yes; Bayou; Mountain
+  = me board has Bayou
+  = opp graveyard Mountain
+  = opp count land 19
+- Land Equilibrium, its own controller gives a land away
+  me: Land Equilibrium
+  me lands: 3 Forest
+  me hand: Yavimaya Dryad
+  me library: Bayou
+  cast Yavimaya Dryad -> opp; yes; Bayou
+  = opp board has Bayou
+  = opp count land 21
+  = me count land 3
+// "Its controller may search": they put it there.
+- Ghost Quarter and Thelon's Chant
+  me: Thelon's Chant; Ghost Quarter
+  opp: Maze of Ith
+  opp lands: none
+  opp library: Swamp
+  activate Ghost Quarter -> Maze of Ith; yes; Swamp
+  = opp count Swamp 1
+  = opp life 17
+  = me life 20
+// "Each other player may put".
+- Hunted Wumpus and Overburden
+  me: Overburden
+  me hand: Hunted Wumpus
+  opp hand: Hill Giant
+  cast Hunted Wumpus -> Overburden; Hill Giant; Mountain; Forest
+  = me hand Forest
+  = opp hand Mountain
+  = opp board Hill Giant
+// "That player puts this card onto the battlefield under their control".
+- Endless Whispers and Overburden
+  me: Overburden; Endless Whispers; Runeclaw Bear
+  me hand: Shock
+  cast Shock -> Runeclaw Bear; opp
+  to end
+  = opp board Runeclaw Bear
+  = opp count land 19
+  = me count land 20
+// One player chooses and puts one, and you put the rest.
+- Dubious Challenge and Overburden
+  me: Overburden
+  me hand: Dubious Challenge
+  me library: Hill Giant; Runeclaw Bear
+  cast Dubious Challenge -> opp; Hill Giant; Runeclaw Bear; Hill Giant
+  = opp board Hill Giant
+  = me board Overburden; Runeclaw Bear
+  = opp count land 19
+  = me count land 19
+// "Target opponent puts target creature card from your graveyard".
+- The Beamtown Bullies and Overburden
+  me: Overburden; The Beamtown Bullies
+  me graveyard: Hill Giant
+  start: opp main
+  activate The Beamtown Bullies -> opp; Hill Giant
+  = opp board Hill Giant
+  = opp count land 19
+  = me count land 20
+// "Each player returns to the battlefield all cards they own".
+- Parallax Wave and Overburden
+  me: Overburden; Parallax Wave (fade 2); Runeclaw Bear
+  me hand: Disenchant
+  opp: Hill Giant
+  activate Parallax Wave -> Runeclaw Bear
+  activate Parallax Wave -> Hill Giant
+  cast Disenchant -> Parallax Wave
+  = me board Overburden; Runeclaw Bear
+  = opp board Hill Giant
+  = me count land 19
+  = opp count land 19
+// "The first player puts that card onto the battlefield".
+- Oath of Druids and Overburden
+  me: Overburden; Oath of Druids; Runeclaw Bear
+  opp library: Hill Giant
+  to opp upkeep -> yes; Forest
+  = opp board Hill Giant
+  = opp hand Forest
+  = me count land 20
+// "Named" means the name that is written there, also on a copy that is called something else.
+- Akron Legionnaire, copied by Sakashima
+  me: Akron Legionnaire; Hill Giant
+  me hand: Sakashima the Impostor
+  cast Sakashima the Impostor -> Akron Legionnaire
+  to my main
+  = me can attack Akron Legionnaire
+  = me cant attack Sakashima the Impostor
+  = me cant attack Hill Giant
+- Burning-Rune Demon, copied by Sakashima
+  me: Burning-Rune Demon
+  me hand: Sakashima the Impostor
+  me library: Burning-Rune Demon; Hill Giant; Runeclaw Bear
+  cast Sakashima the Impostor -> Burning-Rune Demon; yes; Hill Giant; Runeclaw Bear; Hill Giant
+  = me hand Hill Giant
+  = me graveyard Runeclaw Bear
+// Without being able to search a library, only the graveyard is searched, and nothing is shuffled.
+- Agency Outfitter and Leonin Arbiter
+  opp: Leonin Arbiter
+  me lands: 6 Island
+  me hand: Agency Outfitter
+  me graveyard: Thinking Cap
+  me library: Magnifying Glass
+  cast Agency Outfitter -> yes; graveyard
+  = me board Agency Outfitter; Thinking Cap
+  = me top Magnifying Glass
 """
 
 
@@ -2031,3 +2229,14 @@ def test_veteran_soldier(life: int, made: int) -> None:
     t.attacks({"Hill Giant": "p1"})
     assert t.names().count("Soldier") == made
     assert t.life() == [20, 17 - (made > 0), life - (made > 0)]
+
+
+@pytest.mark.parametrize(("name", "picks"), [("Agency Outfitter", "yes; graveyard"), ("Ajani's Aid", "yes")])  # fmt: skip
+def test_a_library_that_cannot_be_searched_is_not_offered(name: str, picks: str) -> None:
+    """[CR 608.2d]"""
+    lines = f"me hand: {name}\nopp: Leonin Arbiter\ncast {name} -> {picks}"
+    [test] = script.tests_in(f"- game\n{lines}")
+    t = script.Table(test)
+    for line in t.lines:
+        t.do(line)
+    assert t.asked and not any("library" in a for a in t.asked)

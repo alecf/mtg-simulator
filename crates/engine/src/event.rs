@@ -3416,6 +3416,9 @@ pub struct Move {
     /// exiles it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub caused_by: Option<PlayerId>,
+    /// Whom an effect has put it onto the battlefield. [CR 110.2a]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub put_by: Option<PlayerId>,
     /// It pays a cost, so that no spell or ability has done it. [CR 118.1]
     #[serde(default, skip_serializing_if = "crate::card::is_false")]
     pub as_cost: bool,
@@ -3504,6 +3507,7 @@ impl Move {
             cause,
             by: None,
             caused_by: None,
+            put_by: None,
             as_cost: false,
             onto: None,
             as_spell: None,
@@ -3520,6 +3524,16 @@ impl Move {
     }
     pub(crate) fn controlled(self, by: PlayerId) -> Self {
         Move { controller: Some(by), ..self }
+    }
+    /// Who puts it onto the battlefield: whoever plays a land, controls the spell that becomes a
+    /// permanent, or is told to by an effect. Nobody does if it is only back because a time is
+    /// over. [CR 110.2a, 305.1, 608.3a, 610.3]
+    pub(crate) fn putter(&self) -> Option<PlayerId> {
+        match self.cause {
+            _ if self.to != Zone::Battlefield => None,
+            MoveCause::PlayLand | MoveCause::Resolve => self.controller,
+            _ => self.put_by,
+        }
     }
 }
 

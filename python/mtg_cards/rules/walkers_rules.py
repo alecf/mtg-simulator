@@ -6,7 +6,7 @@ from __future__ import annotations
 import re
 
 from ..parse import NUM, Parser, Refused, Text, listing, more, number, rule
-from .choices_players import CHOSEN
+from .chosen_objects_and_players import CHOSEN
 
 # ---- What players can't do ----
 
