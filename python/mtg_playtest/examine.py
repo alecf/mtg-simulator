@@ -168,8 +168,7 @@ KEEPS = {"exiled": "Hideaway", "devoured": "Devour"}
 #: What the engine puts there itself: who or what an amount is worked out for, what a lasting
 #: effect is about, and the opponent who chooses the mode.
 GIVEN = {"them", "candidate", "#those", "chooser"}
-#: Somebody who is only a target because they have more of something: Oath of Druids; and with
-#: `as_chosen`, the Keepers.
+#: Somebody who is only a target because they have more of something: Oath of Druids.
 COMPARED = "Player, Among(OpponentsOf("
 
 
@@ -220,7 +219,8 @@ def dangling(ron: str) -> list[str]:
                     and "Targets" not in body
                     and "AllTargets" not in body
                     and COMPARED not in body
-                    and "as_chosen: " not in body
+                    # "Choose target opponent who has more life than you do. You gain 3 life."
+                    and "as_chosen: [" not in body
                 ):
                     out.append(f"nothing happens to Target({n})")
     if (

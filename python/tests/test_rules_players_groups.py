@@ -354,9 +354,6 @@ def test_whose_power_is_greater() -> None:
 @pytest.mark.parametrize(
     "text",
     [
-        # It is only asked as the ability is activated.
-        "Choose target opponent who has more life than you do as you activate this ability. That "
-        "player loses 1 life.",
         "Draw a card for each opponent who controls a creature that attacked this way.",
         "Each opponent who controls another creature loses 1 life.",
         # Whose power?

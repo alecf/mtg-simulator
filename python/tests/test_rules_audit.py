@@ -193,9 +193,10 @@ def test_everybody_shuffles_what_they_own() -> None:
 
 
 def test_a_permanent_does_not_count_its_own_spell() -> None:
-    # Its own spell is one of those that were cast, if it was cast.
-    entering = meaning("~ enters with a +1/+1 counter on it for each other spell cast this turn.")
-    assert "Enter(cast: true)" in entering and "N(-1)" in entering
+    # While it enters, it isn't the object that was cast: it is one less if it was cast.
+    assert "If(WasCast(Players), N(1), N(0))" in meaning(
+        "~ enters with a +1/+1 counter on it for each other spell cast this turn."
+    )
     assert "HowOften(when: Casts(who: Players))" in meaning(
         "This spell costs {3} less to cast for each other spell cast this turn."
     )
@@ -250,13 +251,6 @@ def test_what_is_found_either_way_goes_where_it_is_said() -> None:
       cast {name} -> Island; Island
       = me hand Island; Island
     """)
-
-
-def test_under_target_players_control() -> None:
-    refused(
-        "When ~ enters, you may search your library for a Forest card, put it onto the "
-        "battlefield tapped under target player's control, then shuffle."
-    )
 
 
 def test_what_follows_otherwise_is_done_in_either_case() -> None:

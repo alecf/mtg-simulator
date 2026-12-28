@@ -291,10 +291,12 @@ hash = "db0403aee6bc"
 status = "implemented"
 code = [
   "crates/engine/src/announce.rs::is_characteristic",
+  "crates/engine/src/total.rs::only_chosen",
   "crates/engine/src/types.rs::power_toughness",
 ]
 tests = [
   "crates/cards/tests/rules/corners.rs::rarer_hybrid_symbols",
+  "crates/cards/tests/rules/most_played.rs::only_mana_of_the_chosen_color",
 ]
 
 ["107.4a"]

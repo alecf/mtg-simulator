@@ -183,12 +183,6 @@ LINES: dict[str, list[str]] = {
             ],
         )
     ],
-    "~ enters with a +1/+1 counter on it for each other spell cast this turn.": [
-        'Replace(would: Enter(cast: true), does: [Counters(kind: "+1/+1", count: Sum(['
-        "HowOften(when: Casts(who: Players)), N(-1)]))])",
-        'Replace(would: Enter(cast: false), does: [Counters(kind: "+1/+1", '
-        "count: HowOften(when: Casts(who: Players)))])",
-    ],
     "At the beginning of your upkeep, put a +1/+1 counter on each creature each opponent controls.": [
         triggered(UPKEEP, [put("+1/+1", f"All([{CREATURE}, {THEIRS}])")])
     ],
