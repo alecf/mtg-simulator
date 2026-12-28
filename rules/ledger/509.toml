@@ -293,6 +293,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/entering_combat.rs::a_token_that_isnt_blocked",
   "crates/cards/tests/rules/entering_combat.rs::cards_that_trigger_on_blocks",
+  "crates/cards/tests/rules/most_played_rest.rs::the_player_it_attacks_is_left_with_one",
 ]
 
 ["509.4"]

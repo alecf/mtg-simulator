@@ -44,7 +44,7 @@ INSTEAD = " If that spell is countered this way, exile it instead of putting it 
         (
             "For each spell and ability your opponents control, counter it unless its controller "
             "pays {4}.",
-            "ForEach(what: All([In(Stack), ControlledBy(Opponents)])",
+            "ForEach(what: Those(All([In(Stack), ControlledBy(Opponents)]), [ControlledBy(Slot(",
         ),
     ],
 )
