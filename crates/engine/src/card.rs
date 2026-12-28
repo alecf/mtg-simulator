@@ -636,8 +636,13 @@ pub enum Ability {
     },
     /// "Companion — Each [each] card in your starting deck is [is]." [CR 702.139a]
     Companion {
+        #[serde(default)]
         each: Vec<Filter>,
+        #[serde(default)]
         is: Vec<Filter>,
+        /// "At least [twenty] cards more than the minimum deck size". [CR 100.2a, 100.2b, 903.5a]
+        #[serde(default, skip_serializing_if = "is_zero")]
+        larger: u32,
     },
     /// "Before you shuffle your deck to start the game, you may reveal this card from your deck and
     /// exile" so many of these "you drafted that aren't in your deck." [CR 607.2n]
@@ -966,6 +971,8 @@ pub enum Instead {
         #[serde(default = "forever", skip_serializing_if = "is_forever")]
         until: Until,
     },
+    /// "Exchange [its] text box and another creature's". [CR 612.5, 701.12h]
+    ExchangeText(Ref),
     /// It is this as well: a part of its copiable values. [CR 208.2b, 707.2]
     Being(Vec<Modify>),
     /// Another permanent says that it is or has this as well, as long as it is there: that isn't
@@ -1115,6 +1122,9 @@ pub enum Affected {
         /// False if it says "unless they're mana abilities".
         #[serde(default = "yes")]
         mana: bool,
+        /// "Mana abilities of [of]": no others.
+        #[serde(default, skip_serializing_if = "is_false")]
+        only_mana: bool,
         /// Only loyalty abilities.
         #[serde(default)]
         loyalty: bool,
@@ -1124,6 +1134,9 @@ pub enum Affected {
         /// "That target [this]": one of its targets is like this. Only for what they cost.
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         targets: Vec<Filter>,
+        /// "The first activated ability you activate each turn that targets [this]".
+        #[serde(default, skip_serializing_if = "is_false")]
+        first: bool,
     },
     /// "Those abilities": the activated ones that this has given itself. [CR 613.1f]
     OwnGiven,
@@ -1375,6 +1388,9 @@ pub enum Until {
     EndOfNextTurn(Ref),
     /// "During [their] next turn": it does nothing before that turn. Only for `Rules`.
     DuringNextTurn(Ref),
+    /// "That combat": during the phase after this one, which `Effect::Extra` has just added. It does
+    /// nothing before that. Only for `Rules`. [CR 500.8]
+    DuringNextPhase,
     /// "For as long as". What the effect affects is `Slot("#those")`, be it a spell or the
     /// permanent it becomes. [CR 611.2b]
     While(Condition),
@@ -1615,6 +1631,8 @@ pub enum Cant {
         n: u32,
         what: Vec<Filter>,
     },
+    /// "[what] can't be blocked unless all creatures defending player controls block it."
+    BeBlockedByFewerThanAll(Vec<Filter>),
     /// "[what] can't be blocked except by [n] or more creatures."
     BeBlockedByFewerThan {
         n: u32,
@@ -2285,6 +2303,9 @@ pub enum When {
         whom: Vec<Filter>,
         #[serde(default = "one")]
         least: u32,
+        /// "With creatures with total power 6 or greater".
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        power: Option<i32>,
     },
     /// "Whenever [what] blocks [n or more creatures]", or if `each`, "blocks a [whom]",
     /// once for each of those, which are the other party. [CR 509.3a, 509.3b, 509.3e]
@@ -2914,6 +2935,9 @@ pub enum Words {
     /// "Choose a counter on [these]": one of their kinds. What puts or removes counters of the kind
     /// `"=slot"` is about the chosen one. [CR 122.1]
     CountersOn(Ref),
+    /// "The type of mana spent to pay this activation cost", one of them if there are several. Mana
+    /// of it is `Palette::Chosen`. [CR 106.1b, 602.2b]
+    ManaSpent,
 }
 
 /// What a creature's power is used for.
@@ -3622,6 +3646,9 @@ pub enum Effect {
         onto: Ref,
         #[serde(default, skip_serializing_if = "is_false")]
         up_to: bool,
+        /// "Of each kind not on [onto]": the count is for each of those.
+        #[serde(default, skip_serializing_if = "is_false")]
+        lacking: bool,
     },
     /// "Put its counters on": as many as something has, or had when it left.
     /// [CR 122.8, 122.9]
@@ -4098,6 +4125,8 @@ pub enum Spending {
     },
     /// "This mana can't be spent to pay generic mana costs": on anything else. [CR 107.4b]
     NotGeneric,
+    /// "To cast a spell or activate an ability": one of these.
+    AnyOf(Vec<Spending>),
     /// Anything else: "this mana can't be spent to ...".
     Except(Box<Spending>),
 }
@@ -4121,7 +4150,7 @@ pub enum Keep {
 }
 
 /// "When that mana is spent to [on], [body]." The spell, or the source of the
-/// ability, is `Ref::Triggering`. [CR 106.6]
+/// ability, is `Ref::Triggering`, and an ability on the stack `TriggeringOther`. [CR 106.6]
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct WhenSpent {
@@ -4852,6 +4881,8 @@ pub enum Filter {
     /// An ability on the stack.
     TriggeredAbility,
     ActivatedAbility,
+    /// [CR 606.1]
+    LoyaltyAbility,
     ControlledBy(Ref),
     /// A battle that one of these players protects. [CR 310.9e]
     ProtectedBy(Ref),
