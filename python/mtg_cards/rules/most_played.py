@@ -429,3 +429,159 @@ def breeches(p: Parser, m: re.Match[str]) -> list[str]:
     return [
         f"Triggered(when: {PIRATES}, together: true, to_all: true, body: (effects: {listing(does)}))"
     ]
+
+
+# ---- Attacking ----
+
+
+@line_rule(r"~ can only attack alone\.")
+def only_alone(p: Parser, m: re.Match[str]) -> list[str]:
+    """[CR 506.5]"""
+    return ["Cant(what: AttackBeside([This]))"]
+
+
+@line_rule(r"At the beginning of combat on your turn, each player rolls a d20\. If one or more opponents had the highest result, ~ can't attack those players or planeswalkers they control this combat\.")  # fmt: skip
+def chaos_dragon(p: Parser, m: re.Match[str]) -> list[str]:
+    """All of those with the highest result are in the slot. [CR 706.2]"""
+    keep = 'Remember(slot: "best", value: Stored("roll"))'
+    also = 'Note(what: Each([Slot("high"), Slot("they")]), slot: "high")'
+    more = f'If(cond: Compare(Stored("roll"), Eq, Stored("best")), then: [{also}])'
+    new = f'Note(what: Slot("they"), slot: "high"), {keep}'
+    each = [
+        'RollDice(who: Slot("they"), sides: 20, slot: "roll")',
+        f'If(cond: Compare(Stored("roll"), Gt, Stored("best")), then: [{new}], or_else: [{more}])',
+    ]
+    those = 'Those(Slot("high"), [Opponent])'
+    whom = f"Each([{those}, All([Type(Planeswalker), ControlledBy({those})])])"
+    does = [
+        'Remember(slot: "best", value: N(0))',
+        f'ForEach(what: Players, slot: "they", do: {listing(each)})',
+        f"Rules(rules: [Cant(what: Attack(what: [This], whom: {whom}))], until: EndOfCombat)",
+    ]
+    when = "Step(step: BeginCombat, whose: You)"
+    return [f"Triggered(when: {when}, body: (effects: {listing(does)}))"]
+
+
+# ---- What is destroyed, exiled or countered ----
+
+
+@line_rule(r"Whenever a spell or ability an opponent controls destroys a noncreature permanent you control, you may destroy target permanent that opponent controls\.")  # fmt: skip
+def karmic_justice(p: Parser, m: re.Match[str]) -> list[str]:
+    """[CR 701.8b]"""
+    when = "Destroyed(what: [Not(Type(Creature)), ControlledBy(You)], by: Opponents)"
+    target = "(what: [ControlledBy(TriggeringPlayer)])"
+    does = "May(then: [Destroy(Target(0))])"
+    return [f"Triggered(when: {when}, body: (targets: [{target}], effects: [{does}]))"]
+
+
+@rule(r"exile target creature an opponent controls until an opponent becomes the monarch")
+def until_crowned(t: Text, m: re.Match[str]) -> list[str]:
+    """[CR 610.3]"""
+    if t.targets:
+        raise Refused(m[0])
+    t.targets.append("(what: [Type(Creature), ControlledBy(Opponents)])")
+    t.players.append(False)
+    return ["ExileUntilMonarch(what: Target(0), who: Opponents)"]
+
+
+@rule(r"counter up to one target activated or triggered ability\. If an ability of an artifact, creature, or planeswalker is countered this way, that permanent loses all abilities for as long as ~ remains on the battlefield")  # fmt: skip
+def tidebinder(t: Text, m: re.Match[str]) -> list[str]:
+    """[CR 113.7a]"""
+    if t.targets:
+        raise Refused(m[0])
+    t.targets.append("(what: [In(Stack), OneOf([ActivatedAbility, TriggeredAbility])], min: N(0))")
+    t.players.append(False)
+    kinds = "OneOf([Type(Artifact), Type(Creature), Type(Planeswalker)])"
+    those = f'Those(SourceOf(Slot("it")), [In(Battlefield), {kinds}])'
+    return [
+        "Counter(Target(0))",
+        'ThisWay("it")',
+        f"Lasting(what: {those}, does: [LoseAbilities], until: While(Exists([This])))",
+    ]
+
+
+@line_rule(r"Imprint — When ~ enters, you may exile target nontoken creature\.")
+def duplicant(p: Parser, m: re.Match[str]) -> list[str]:
+    """[CR 607.2a]"""
+    target = "(what: [Type(Creature), Not(Token)])"
+    away = 'Move(what: Target(0), to: Exile, slot: "exiled")'
+    does = f'May(then: [{away}, Link("exiled")])'
+    when = "Moves(what: [This], to: Battlefield)"
+    return [f"Triggered(when: {when}, body: (targets: [{target}], effects: [{does}]))"]
+
+
+@line_rule(r"As long as a card exiled with ~ is a creature card, ~ has the power, toughness, and creature types of the last creature card exiled with it\. It's still a Shapeshifter\.")  # fmt: skip
+def as_the_last_exiled(p: Parser, m: re.Match[str]) -> list[str]:
+    """[CR 607.2a]"""
+    last = 'Last(Those(Linked("exiled"), [In(Exile), Type(Creature)]))'
+    does = [
+        f"Base(power: Power({last}), toughness: Toughness({last}))",
+        f"CreatureTypesOf({last})",
+        'Subtypes(types: ["Shapeshifter"], keep: true)',
+    ]
+    there = 'Exists([In(Exile), Type(Creature), Among(Linked("exiled"))])'
+    return [f"Static(what: [This], does: {listing(does)}, only_if: {there})"]
+
+
+@line_rule(r"Triggered abilities you control can't cause you to sacrifice or exile creature tokens you control\.")  # fmt: skip
+def the_master(p: Parser, m: re.Match[str]) -> list[str]:
+    what = "[In(Battlefield), Type(Creature), Token, ControlledBy(You)]"
+    return [f"Cant(what: TriggersRemove(by: You, what: {what}))"]
+
+
+@line_rule(r"Stun counters can't be removed from permanents your opponents control\.")
+def stunned_for_good(p: Parser, m: re.Match[str]) -> list[str]:
+    return ['Cant(what: RemoveCounters(kind: "stun", from: [ControlledBy(Opponents)]))']
+
+
+@rule(r"return each Aura card from your graveyard to the battlefield\. Only creatures can be enchanted this way")  # fmt: skip
+def retether(t: Text, m: re.Match[str]) -> list[str]:
+    """[CR 303.4f, 303.4g]"""
+    what = 'All([In(Graveyard), OwnedBy(You), Subtype("Aura")])'
+    return [f"Move(what: {what}, to: Battlefield, onto: Some([Type(Creature)]))"]
+
+
+@rule(r"the next time target creature adapts this turn, it adapts as though it had no \+1/\+1 counters on it")  # fmt: skip
+def adapts_again(t: Text, m: re.Match[str]) -> list[str]:
+    """That is what adapting does then. [CR 701.46a]"""
+    if t.targets:
+        raise Refused(m[0])
+    t.targets.append("(what: [Type(Creature)])")
+    t.players.append(False)
+    put = 'PutCounters(kind: "+1/+1", count: TriggeringAmount, on: Triggering)'
+    would = "Act(act: Adapt, what: [Among(Target(0))])"
+    return [f"Rules(rules: [Replace(would: {would}, next: Time, does: [Do([{put}])])])"]
+
+
+# ---- Companions ----
+
+EACH_CARD = {
+    "Each permanent card in your starting deck has an activated ability": (
+        "Not(OneOf([Type(Instant), Type(Sorcery)]))",
+        "HasActivatedAbility()",
+    ),
+    "No card in your starting deck has more than one of the same mana symbol in its mana cost": (
+        "",
+        "Not(RepeatedSymbol)",
+    ),
+}
+
+
+@line_rule(rf"Companion — ({'|'.join(EACH_CARD)})\.")
+def companion_of(p: Parser, m: re.Match[str]) -> list[str]:
+    each, what = EACH_CARD[m[1]]
+    return [f"Companion(each: [{each}], is: [{what}])"]
+
+
+@line_rule(r"\{T\}: Add \{W\}\{U\}\{B\}\{R\}\{G\}\. This mana can't be spent to pay generic mana costs\.")  # fmt: skip
+def for_colors_only(p: Parser, m: re.Match[str]) -> list[str]:
+    each = [
+        f"AddManaOf(choices: These([{t}]), only: [NotGeneric])" for t in MANA if t != "Colorless"
+    ]
+    return [f"Activated(cost: [Tap], body: (effects: {listing(each)}))"]
+
+
+@line_rule(r"~ can attack players who attacked you during their last turn as though it didn't have defender\.")  # fmt: skip
+def against_attackers(p: Parser, m: re.Match[str]) -> list[str]:
+    whom = "Those(Players, [AttackedLastTurn(You)])"
+    return [f"AttackAsThough(what: [This], lacks: Defender, whom: {whom})"]

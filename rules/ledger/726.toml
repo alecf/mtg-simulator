@@ -35,6 +35,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/dungeons.rs::the_monarch",
+  "crates/cards/tests/rules/most_played_rest.rs::until_an_opponent_is_the_monarch",
 ]
 
 ["726.4"]

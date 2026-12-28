@@ -712,6 +712,13 @@ impl Game {
                     out.push(Cause { player: by, ..object(m.obj) });
                 }
             }
+            (When::Destroyed { what, by }, Event::Move(m))
+                if m.cause == MoveCause::Destroy
+                    && is(m.obj, what)
+                    && by.as_ref().is_none_or(|r| self.is_caused_by(m, r, s)) =>
+            {
+                out.push(Cause { player: m.caused_by, ..object(m.obj) });
+            }
             (When::Countered { what, by }, Event::Counter { obj, by: who, .. })
                 if is(*obj, what)
                     && by.as_ref().is_none_or(|r| {

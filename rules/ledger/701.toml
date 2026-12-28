@@ -153,6 +153,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/abilities.rs::countering_an_ability",
+  "crates/cards/tests/rules/most_played_rest.rs::whose_ability_was_countered",
   "crates/cards/tests/rules/spells.rs::countering_a_spell",
   "crates/cards/tests/rules/triggers.rs::a_spell_is_countered",
   "crates/cards/tests/rules/triggers.rs::an_ability_that_triggers_from_a_trigger",
@@ -229,11 +230,13 @@ tests = [
 hash = "2b67784947e2"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/event.rs::lower",
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
   "crates/cards/tests/rules/doing.rs::not_destroyed",
+  "crates/cards/tests/rules/most_played_rest.rs::who_destroyed_it",
   "crates/cards/tests/rules/settled_doubts.rs::destroyed_this_way",
 ]
 
@@ -914,6 +917,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/costs.rs::sacrificing_a_creature_to_cast",
   "crates/cards/tests/rules/doing.rs::not_destroyed",
+  "crates/cards/tests/rules/most_played_rest.rs::who_destroyed_it",
   "crates/cards/tests/rules/spells.rs::each_player_sacrifices",
   "crates/cards/tests/rules/triggers.rs::sacrificing",
   "crates/cards/tests/rules/wanted_more.rs::what_cannot_be_sacrificed",
