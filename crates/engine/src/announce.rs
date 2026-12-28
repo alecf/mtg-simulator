@@ -11,7 +11,7 @@ use crate::{
     decision::{Answer, Choice, Decision, Form, Kind, Reason},
     eval::{Paying, Producers, Scope},
     event::{Event, Move, MoveCause, paid_with},
-    face_down::{MORPH, as_cast},
+    face_down::{MORPH, as_cast, masked},
     frame::Frame,
     keywords,
     kinds::{Has, Kinds},
@@ -1256,7 +1256,7 @@ impl Game {
         permit: Permit,
     ) {
         if let What::Cast { card, .. } = what
-            && !matches!(what, What::Cast { form: Some(Form::FaceDown), .. })
+            && !matches!(what, What::Cast { form: Some(Form::FaceDown | Form::Masked), .. })
         {
             self.turn_up_to_play(card);
         }
@@ -2511,7 +2511,11 @@ impl Game {
             let event = match &f.what {
                 // Turned face down before it is put there. [CR 708.4]
                 What::Cast { card, form, .. } => Event::Move(Move {
-                    face_down: (*form == Some(Form::FaceDown)).then(|| as_cast(self.chars(*card))),
+                    face_down: match form {
+                        Some(Form::FaceDown) => Some(as_cast(self.chars(*card))),
+                        Some(Form::Masked) => Some(masked()),
+                        _ => None,
+                    },
                     bestowed: *form == Some(Form::Bestowed),
                     side: if let Some(Form::Side(n)) = form { *n } else { 0 },
                     being: because.1,
@@ -4245,6 +4249,9 @@ impl Game {
                     if !any.is_empty() {
                         out.extend(vec![any; self.so_often(self.count(count, s))]);
                     }
+                }
+                Effect::AddNotedMana { slot, only } if s.you == p => {
+                    out.extend(self.noted_mana(slot, only, s).into_iter().map(|m| vec![m]));
                 }
                 Effect::If { cond, then, or_else } if is_steady_condition(cond) => {
                     let does = if self.holds(cond, s) { then } else { or_else };

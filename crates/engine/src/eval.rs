@@ -1966,6 +1966,7 @@ impl Game {
             Filter::Blocking => {
                 self.turn.blockers.contains(&id) || self.turn.fell_blocking.contains(&id)
             }
+            Filter::PaidByX => self.is_paid_by_x(id),
             Filter::ChosenToAttack => self.is_chosen_to_attack(id),
             Filter::SummoningSick => self.is_summoning_sick(id),
             Filter::NewlyControlled => self.is_newly_controlled(id),

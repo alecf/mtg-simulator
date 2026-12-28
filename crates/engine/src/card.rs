@@ -960,6 +960,14 @@ pub enum Would {
     Untap {
         what: Vec<Filter>,
     },
+    /// [what] would become tapped.
+    Tap {
+        what: Vec<Filter>,
+    },
+    /// [what] would assign combat damage, before any is assigned. [CR 510.1]
+    Assign {
+        what: Vec<Filter>,
+    },
     /// [what] would enter the battlefield, as it would be there. An ability about how its own
     /// source enters has `This`; one about others never applies to its source.
     /// [CR 614.1c, 614.1d, 614.12]
@@ -3222,6 +3230,15 @@ pub enum Effect {
         who: Ref,
         mana: Vec<ManaType>,
     },
+    /// "Note the type and amount of mana spent to pay this activation cost", for a linked
+    /// ability, instead of what was noted before. [CR 607.2]
+    NoteManaSpent(Slot),
+    /// "Add [this]'s last noted type and amount of mana." [CR 106.4, 607.2]
+    AddNotedMana {
+        slot: Slot,
+        #[serde(default)]
+        only: Vec<Spending>,
+    },
     /// "Add mana equal to [of]'s mana cost". [CR 106.8, 106.9, 106.10, 106.11]
     AddManaCost {
         of: Ref,
@@ -4240,6 +4257,9 @@ pub enum Effect {
         /// "Cast it transformed". [CR 310.12b, 712.8a]
         #[serde(default, skip_serializing_if = "is_false")]
         transformed: bool,
+        /// "Cast it face down as a 2/2 creature spell", whatever it is. [CR 708.2, 708.4]
+        #[serde(default, skip_serializing_if = "is_false")]
+        masked: bool,
         /// The spells that were cast, or the lands played, for "if you do" and "if you don't".
         #[serde(default, skip_serializing_if = "Option::is_none")]
         slot: Option<Slot>,
@@ -5324,6 +5344,9 @@ pub enum Filter {
         #[serde(default)]
         to: Party,
     },
+    /// "Whose mana cost could be paid by some amount of, or all of, the mana you spent on {X}" for
+    /// the ability that is resolving. [CR 202.1a, 601.2h]
+    PaidByX,
     /// A player has just chosen to attack with it, and pays what that costs. [CR 508.1g]
     ChosenToAttack,
     /// It can't attack because its controller hasn't controlled it since their turn began.
@@ -5797,6 +5820,7 @@ impl Effect {
                 | Effect::AddManaTo { .. }
                 | Effect::AddManaOf { .. }
                 | Effect::AddManaCost { .. }
+                | Effect::AddNotedMana { .. }
         )
     }
 }
