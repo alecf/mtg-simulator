@@ -644,6 +644,7 @@ LINES: dict[str, list[str]] = {
         triggered(
             ENTERS,
             'Search(max: N(5), slot: "it")',
+            'Did(act: Pile, who: You)',
             f'Move(what: {IT}, to: Exile, random: true, face_down: (), slot: "pile")',
             'Link("pile")',
             "Shuffle()",

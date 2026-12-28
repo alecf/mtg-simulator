@@ -266,6 +266,7 @@ LINES: dict[str, list[str]] = {
         triggered(
             ENTERS,
             'Search(what: [], max: N(7), slot: "it")',
+            'Did(act: Pile, who: You)',
             f'Move(what: {IT}, to: Exile, face_down: (), slot: "exiled")',
             'Link("exiled")',
             "Shuffle()",

@@ -28,6 +28,64 @@ const CARDS: &str = r#"[
     Activated(cost: [Mana("{0}")], body: (effects: [
       Lasting(what: This, does: [Become(Solved)], until: Forever)])),
     Triggered(when: Does(act: Solve, who: You), body: (effects: [GainLife(who: You, amount: N(1))]))]),
+  // X is what an opponent, who is chosen before it, has.
+  (name: "Spoils", mana_cost: "{X}", types: [Sorcery], abilities: [
+    AdditionalCost([ChooseOpponent("they"),
+      XIs(Eq, Count(All([In(Graveyard), OwnedBy(Slot("they"))])))]),
+    Spell(effects: [GainLife(who: You, amount: X)])]),
+  // Mana values noted for it.
+  (name: "Notary", types: [Creature], power: 0, toughness: 1, abilities: [
+    NotesExiled, Defines([Base(power: GreatestNoted)])]),
+  (name: "Exile", mana_cost: "{0}", types: [Instant], abilities: [
+    Spell(targets: [(what: [Type(Creature)])], effects: [Move(what: Target(0), to: Exile)])]),
+  (name: "Two", mana_cost: "{2}", types: [Creature], power: 1, toughness: 1),
+  (name: "Three", mana_cost: "{3}", types: [Creature], power: 1, toughness: 1),
+  // Spells that have made piles, however many, and guesses.
+  (name: "Heap", mana_cost: "{0}", types: [Instant], abilities: [Spell(effects: [
+    Separate(what: All([Type(Land)]), slot: "a", other: "b"),
+    Separate(what: All([Type(Land)]), slot: "a", other: "b")])]),
+  (name: "Guess", mana_cost: "{0}", types: [Instant], abilities: [
+    Spell(effects: [Did(act: Guess, who: Opponents)])]),
+  (name: "Umpire", types: [Artifact], abilities: [Activated(cost: [Mana("{0}")], body: (effects: [
+    GainLife(who: You, amount: HowMany(when: AnyOf([
+      Does(act: Guess, who: Players), Does(act: Pile, who: Players)])))]))]),
+  // Those that were blocked, and who controlled them then.
+  (name: "Barrier", types: [Creature], power: 0, toughness: 9),
+  (name: "Blame", mana_cost: "{0}", types: [Instant], abilities: [Spell(effects: [
+    Destroy(All([Type(Creature), Among(Past(when:
+      BecomesBlocked(what: [], by: [Named("Barrier")], each: true)))])), ThisWay("gone"),
+    LoseLife(who: ControllerThen(of: Slot("gone"), when:
+      BecomesBlocked(what: [], by: [Named("Barrier")], each: true)), amount: N(1))])]),
+  (name: "Undo", mana_cost: "{0}", types: [Instant], abilities: [
+    Spell(targets: [(what: [Type(Creature)])], effects: [
+      DestroyForGood(All([Type(Creature), Among(Past(when:
+        BecomesBlocked(what: [Type(Creature)], by: [Among(Target(0))], each: true)))]))])]),
+  // The spell itself, wherever it is since.
+  (name: "Zap", mana_cost: "{0}", types: [Sorcery], abilities: [
+    Spell(effects: [Damage(to: Opponents, amount: N(5))])]),
+  (name: "Echo", mana_cost: "{0}", types: [Instant], abilities: [Spell(effects: [
+    Choose(from: [Among(Past(when: Casts(who: Players, what: [Type(Sorcery)])))], slot: "one"),
+    Damage(to: You, amount: HowMuch(when: Damage(source: [Among(Slot("one"))])))])]),
+  (name: "Steal", mana_cost: "{0}", types: [Instant], abilities: [
+    Spell(targets: [(what: [Type(Creature)])], effects: [
+      Lasting(what: Target(0), does: [Control(You)], until: Forever)])]),
+  // Cast face down because of the mana that was spent, and turned up by what would happen to it.
+  (name: "Mask", types: [Artifact], abilities: [
+    Activated(cost: [Mana("{X}")], body: (effects: [
+      CastFree(what: All([In(Hand), OwnedBy(You), Type(Creature), PaidByX]), masked: true, slot: "it"),
+      Rules(each: Some(Slot("it")), until: While(Is(Now(Slot("it")), [FaceDown])), rules: [
+        Replace(would: Tap(what: [Among(Now(Slot("it")))]), does: [
+          First([TurnFaceUp(Now(Slot("it")))])]),
+        Replace(would: Assign(what: [Among(Now(Slot("it")))]), does: [
+          First([TurnFaceUp(Now(Slot("it")))])])])]))]),
+  (name: "Hidden", mana_cost: "{1}{G}", types: [Creature], power: 4, toughness: 4),
+  // Mana that is noted.
+  (name: "Pot", types: [Artifact], abilities: [
+    Activated(cost: [Mana("{X}"), Tap], body: (effects: [
+      Move(what: All([In(Hand), OwnedBy(You), Named("Two")]), to: Exile, slot: "e"), Link("e"),
+      Rules(rules: [MayPlay(what: Slot("e"))], until: Forever), NoteManaSpent("mana")])),
+    Activated(cost: [Tap], body: (effects: [
+      AddNotedMana(slot: "mana", only: [Cast([Among(Last(Linked("e")))])])]))]),
 ]"#;
 fn scene() -> Scenario {
     Scenario::new().define(CARDS).library(A, "20 Forest").library(B, "20 Forest")
@@ -120,4 +178,119 @@ fn solving_a_case() {
         settle(&mut s);
         assert_eq!(s.life(A), 21);
     }
+}
+// The opponent is chosen first, and so X is settled. [CR 107.3c, 601.2b]
+#[test]
+fn x_is_what_the_chosen_opponent_has() {
+    let s = Scenario::of(3).define(CARDS).battlefield(A, "3 Forest").hand(A, "Spoils");
+    let s = s.graveyard(B, "2 Opt").graveyard(C, "4 Opt").graveyard(A, "Opt");
+    let mut s = s.start(A, PrecombatMain);
+    // Three lands aren't enough for the four cards of the other one, who isn't offered.
+    s.begin_cast(A, "Spoils");
+    s.x(2).pay().resolve();
+    assert_eq!(s.life(A), 22);
+}
+// Only what goes to exile while it is there, and only this turn. [CR 202.3, 607.2]
+#[test]
+fn mana_values_noted_for_a_permanent() {
+    let s = scene().battlefield(A, "Notary; Two").battlefield(B, "Three").hand(A, "2 Exile");
+    let mut s = s.start(A, PrecombatMain);
+    let power = |s: &Play| s.game.chars(s.permanent("Notary")).power;
+    assert_eq!(power(&s), Some(0));
+    s.cast_at(A, "Exile", "Three").resolve();
+    assert_eq!(power(&s), Some(3));
+    s.cast_at(A, "Exile", "Two").resolve();
+    assert_eq!(power(&s), Some(3));
+    s.to_turn(B, Upkeep);
+    assert_eq!(power(&s), Some(0));
+}
+// Each spell counts once, however many piles it makes. [CR 700.3]
+#[test]
+fn spells_that_made_piles_or_had_somebody_guess() {
+    let s = scene().battlefield(A, "Umpire; 2 Forest").hand(A, "2 Heap; Guess");
+    let mut s = s.start(A, PrecombatMain);
+    for spell in ["Heap", "Heap", "Guess"] {
+        s.cast(A, spell).pass().pass();
+        while s.decision().reason != Reason::Priority {
+            s.select(&[]);
+        }
+    }
+    s.activate("Umpire").resolve();
+    assert_eq!(s.life(A), 23);
+}
+// Also after that combat, and whoever controls it now. [CR 509.3d, 608.2i]
+#[test]
+fn who_controlled_it_as_it_was_blocked() {
+    let s = scene().battlefield(A, "Two; Three").battlefield(B, "Barrier").hand(B, "Steal; Blame");
+    let mut s = s.start(A, PrecombatMain);
+    s.attack(&["Two", "Three"]).block(&[("Barrier", "Two")]).to(PostcombatMain).priority(B);
+    s.cast_at(B, "Steal", "Two").resolve().priority(B);
+    s.cast_and_resolve(B, "Blame");
+    assert_eq!((s.life(A), s.life(B)), (20 - 1, 20 - 1));
+    assert_eq!(s.names(A, Zone::Graveyard), ["Two"]);
+}
+// The wall is a target, and only what it blocked is destroyed. [CR 509.3d, 608.2i]
+#[test]
+fn destroying_what_a_target_blocked() {
+    let s = scene().battlefield(A, "Two; Three").battlefield(B, "Barrier").hand(A, "Undo");
+    let mut s = s.start(A, PrecombatMain);
+    s.attack(&["Two", "Three"]).block(&[("Barrier", "Two")]).to(PostcombatMain);
+    s.cast_at(A, "Undo", "Barrier").resolve();
+    assert_eq!(s.names(A, Zone::Battlefield), ["Three"]);
+}
+// A spell that has resolved can still be chosen for what it did. [CR 608.2i]
+#[test]
+fn choosing_a_spell_that_was_cast_earlier() {
+    let mut s = scene().hand(A, "Zap; Echo").start(A, PrecombatMain);
+    s.cast_and_resolve(A, "Zap");
+    s.cast(A, "Echo").pass().pass().select(&["Zap"]);
+    assert_eq!((s.life(A), s.life(B)), (15, 15));
+}
+fn masked(lands: &str, x: u32) -> Play {
+    let s = scene().battlefield(A, &format!("Mask; {lands}")).battlefield(B, "Two");
+    let mut s = s.hand(A, "Hidden").start(A, PrecombatMain);
+    s.activate("Mask").x(x).pay().pass().pass();
+    s
+}
+// The mana that was spent has to pay for its mana cost, with its colors. [CR 202.1a, 708.4]
+#[test]
+fn face_down_for_the_mana_that_was_spent() {
+    for (lands, x, can) in [
+        ("2 Forest", 2, true),
+        ("Forest; Mountain", 2, true),
+        ("2 Mountain", 2, false),
+        ("Forest", 1, false),
+        ("3 Forest", 3, true),
+    ] {
+        let s = masked(lands, x);
+        assert_eq!(s.decision().reason == Reason::CastNow, can, "{lands}");
+    }
+}
+// [CR 510.1, 614.1a, 708.8]
+#[test]
+fn turned_face_up_by_what_would_happen_to_it() {
+    let mut s = masked("2 Forest", 2);
+    s.select(&["Hidden"]).resolve();
+    let it = *s.game.battlefield().last().unwrap();
+    assert_eq!(s.game.chars(it).power, Some(2));
+    // It blocks as a 2/2, and assigns damage as what it is.
+    s.to_turn(B, PrecombatMain);
+    assert!(s.game.object(it).unwrap().is_face_down());
+    s.attack(&["Two"]).block(&[("Hidden", "Two")]).to(EndCombat);
+    assert_eq!((s.damage("Hidden"), s.names(B, Zone::Graveyard)), (1, vec!["Two".to_string()]));
+    assert!(!s.tapped("Hidden"));
+    s.to_turn(A, PrecombatMain).attack(&["Hidden"]);
+    assert!(s.tapped("Hidden"));
+}
+// As much as was spent, of the same types, and only for the card exiled last. [CR 106.6, 607.2]
+#[test]
+fn noted_mana() {
+    let s = scene().battlefield(A, "Pot; Forest; Mountain").hand(A, "Two; Three");
+    let mut s = s.start(A, PrecombatMain);
+    s.activate("Pot").x(2).pay().resolve();
+    s.to_turn(A, PrecombatMain).activate_nth("Pot", 1);
+    assert_eq!(s.mana(A), vec![ManaType::Red, ManaType::Green]);
+    assert!(s.offers("Two") && !s.offers("Three"));
+    s.cast_and_resolve(A, "Two");
+    assert!(s.names(A, Zone::Battlefield).contains(&"Two".to_string()));
 }
