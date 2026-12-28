@@ -252,7 +252,6 @@ fn creatures_played_by_opponents() {
     assert!(s.tapped("Runner"));
     s.play_land(B, "Arbor");
     assert!(s.tapped("Arbor"));
-    // That one is put onto the battlefield, not played.
     // Those are put onto the battlefield, not played.
     s.cast(B, "Bringer").resolve();
     let arbors = s.game.battlefield().iter().filter(|o| s.name(**o) == "Arbor");
