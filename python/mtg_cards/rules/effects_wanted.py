@@ -266,7 +266,7 @@ def until_combat_ends(t: Text, m: re.Match[str]) -> list[str]:
         made = made[:-1] + ', slot: "made")'
     does = 'Move(what: Slot("made"), to: Exile)'
     if m[3].lower() == "sacrifice":
-        does = 'Sacrifice(who: You, what: [Among(Slot("made"))])'
+        does = 'Sacrifice(who: You, what: [Among(Slot("made"))], count: N(1000))'
     later = f"Delayed(ability: (when: Step(step: EndCombat, whose: Players), body: (effects: [{does}])))"
     t.made = None
     return [f"May(then: [{made}, {later}])"] if m[1] else [made, later]
