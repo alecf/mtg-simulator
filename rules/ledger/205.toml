@@ -60,14 +60,17 @@ note = "Heading of 205.2a to 205.2c."
 hash = "7a02274e68d6"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::types_among",
   "crates/engine/src/card.rs::any",
   "crates/engine/src/card.rs::holds",
+  "crates/engine/src/card.rs::is_highest",
   "crates/engine/src/card.rs::is_one",
   "crates/engine/src/types.rs::bit",
   "crates/engine/src/words.rs",
 ]
 tests = [
   "crates/cards/tests/rules/card_parts.rs::the_card_types",
+  "crates/cards/tests/rules/library_costs.rs::three_card_types_among_them",
   "crates/cards/tests/rules/wanted_too.rs::protection_from_a_card_type",
 ]
 
@@ -195,10 +198,12 @@ tests = [
 hash = "6dc5577acbbb"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::holds",
   "crates/engine/src/subtypes.rs",
 ]
 tests = [
   "crates/cards/tests/rules/card_parts.rs::the_lists_of_subtypes",
+  "crates/cards/tests/rules/library_words.rs::sharing_a_land_type",
   "crates/cards/tests/rules/wanted_costs.rs::basic_land_types",
   "python/tests/test_rules_statics_tail.py::test_every_nonbasic_land_type",
 ]
@@ -207,10 +212,13 @@ tests = [
 hash = "ff733da21850"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::you",
   "crates/engine/src/subtypes.rs",
+  "crates/engine/src/words.rs",
 ]
 tests = [
   "crates/cards/tests/rules/card_parts.rs::the_lists_of_subtypes",
+  "crates/cards/tests/rules/last_words.rs::as_many_times_as_types",
 ]
 
 ["205.3k"]

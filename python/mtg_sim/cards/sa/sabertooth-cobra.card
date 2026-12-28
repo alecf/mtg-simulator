@@ -1,0 +1,29 @@
+// Sabertooth Cobra | 83bc4dd4
+(name: "Sabertooth Cobra", mana_cost: "{2}{G}", types: [Creature], subtypes: ["Snake"], power: 2, toughness: 2, abilities: [Triggered(when: Damage(source: [This], to: [Player]), body: (effects: [PutCounters(kind: "poison", on: TriggeringOther), Note(what: TriggeringOther, slot: "they"), Delayed(unless: (Slot("they"), [Mana("{2}")]), ability: (when: Step(step: Upkeep, whose: Slot("they")), body: (effects: [PutCounters(kind: "poison", on: Slot("they"))])))]))])
+
+- another one
+me: Sabertooth Cobra
+attack Sabertooth Cobra
+= opp poison 1
+to opp main
+= opp poison 2
+to my main
+to opp main
+= opp poison 2
+
+- paid
+me: Sabertooth Cobra
+attack Sabertooth Cobra
+opp pay
+= opp untapped 18
+= opp poison 1
+to opp main
+= opp poison 1
+
+- damage that isn't combat damage
+me: Sabertooth Cobra; Viridian Longbow (on Sabertooth Cobra)
+activate Sabertooth Cobra -> opp
+= opp poison 1
+= opp life 19
+to opp main
+= opp poison 2

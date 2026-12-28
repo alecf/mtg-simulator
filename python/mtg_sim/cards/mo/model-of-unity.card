@@ -1,0 +1,28 @@
+// Model of Unity | 07b08a0b
+(name: "Model of Unity", mana_cost: "{3}", types: [Artifact], abilities: [Triggered(when: Voted, body: (effects: [ForEach(what: Each([You, All([Opponent, VotedLike(You)])]), slot: "p", do: [May(who: Slot("p"), then: [Act(act: Scry, who: Slot("p"), count: N(2))])])])), Activated(cost: [Tap], body: (effects: [AddManaOf(choices: AnyColor)]))])
+
+- the same vote
+me: Model of Unity
+me hand: Plea for Power
+me library: Shock; Hill Giant; Opt
+opp library: Shock; Hill Giant; Opt
+cast Plea for Power -> mode 1; mode 1; yes; Shock; Hill Giant; yes; Shock
+= me top Opt
+= opp top Hill Giant; Opt
+
+- different votes
+me: Model of Unity
+me hand: Plea for Power
+me library: 3 Wastes; Shock; Hill Giant; Opt
+cast Plea for Power -> mode 1; mode 2; yes; Hill Giant
+= me hand 3 Wastes
+= me top Shock; Opt
+
+- neither has to
+me: Model of Unity
+me hand: Plea for Power
+me library: Shock; Opt
+opp library: Shock; Opt
+cast Plea for Power -> mode 1; mode 1; no; no
+= me top Shock; Opt
+= opp top Shock; Opt

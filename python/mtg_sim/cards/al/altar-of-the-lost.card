@@ -1,0 +1,23 @@
+// Altar of the Lost | 86d3a559
+(name: "Altar of the Lost", mana_cost: "{3}", types: [Artifact], abilities: [Replace(would: Enter(), does: [Tapped]), Activated(cost: [Tap], body: (effects: [AddManaOf(choices: AnyColor, count: N(2), only: [Cast([Has(Flashback), OneOf([CastFrom(Graveyard), In(Graveyard)])])])]))])
+
+- flashback
+me: Altar of the Lost
+me lands: 1 Island
+me hand: Merfolk Looter
+me graveyard: Think Twice
+= me cant cast Merfolk Looter
+cast Think Twice
+= me hand Merfolk Looter; Wastes
+= me exile Think Twice
+
+- two mana
+me: Altar of the Lost
+me lands: none
+me graveyard: Think Twice
+= me cant cast Think Twice
+
+- it enters
+me hand: Altar of the Lost
+cast Altar of the Lost
+= Altar of the Lost tapped

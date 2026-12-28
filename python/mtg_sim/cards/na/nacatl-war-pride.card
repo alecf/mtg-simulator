@@ -1,0 +1,30 @@
+// Nacatl War-Pride | 493bc83c
+// despite: only a creature can block it
+(name: "Nacatl War-Pride", mana_cost: "{3}{G}{G}{G}", types: [Creature], subtypes: ["Cat", "Warrior"], power: 3, toughness: 3, abilities: [Must(what: BeBlocked(what: [This], exactly: true)), Triggered(when: Attacks(what: [This]), body: (effects: [Create(count: Count(All([Type(Creature), ControlledBy(Defender)])), token: CopyOf(of: This), tapped: true, combat: Attacking(), slot: "they"), Delayed(ability: (when: Step(step: End, whose: Players), body: (effects: [Move(what: Slot("they"), to: Exile)])))]))])
+
+- one for each
+me: Nacatl War-Pride; Hill Giant
+opp: Memnite; Memnite; Mox Emerald
+attack Nacatl War-Pride
+= opp life 17
+= opp graveyard Memnite; Memnite
+= me count Nacatl War-Pride 3
+to opp main
+= me board Nacatl War-Pride; Hill Giant
+= me exile none
+
+- with menace it can't be blocked by exactly one
+me: Nacatl War-Pride; Goblin War Drums
+opp: Memnite; Memnite
+attack Nacatl War-Pride
+= opp life 11
+
+- they are tapped
+me: Nacatl War-Pride
+opp: Memnite
+attack Nacatl War-Pride ...
+resolve
+= me count Nacatl War-Pride 2
+= Nacatl War-Pride tapped
+to end
+= me untapped 20

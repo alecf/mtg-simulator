@@ -1,0 +1,16 @@
+// Tam, the Possibility | 64e0ff75
+(name: "Tam, the Possibility", mana_cost: "{1}{G}{U}", supertypes: [Legendary], types: [Creature], subtypes: ["Gorgon", "Wizard"], power: 2, toughness: 4, abilities: [CostChange(of: Spells(cast_by: You, what: [Type(Planeswalker)]), by: Less(mana: "{1}")), Activated(cost: [Mana("{W}{U}{B}{R}{G}"), Tap], body: (effects: [Times(times: PlaneswalkerTypesAmong(All([Type(Planeswalker), ControlledBy(You)])), do: [Act(act: Proliferate)])]))])
+
+- two types
+me: Tam, the Possibility; Jace Beleren (loyalty 3); Jace, Architect of Thought (loyalty 4); Ob Nixilis Reignited (loyalty 5)
+opp: Karn, Scion of Urza (loyalty 5)
+activate Tam, the Possibility -> Jace Beleren; Jace Beleren
+= Jace Beleren loyalty 5
+= Tam, the Possibility tapped
+= me untapped 15
+
+- none
+me: Tam, the Possibility; Memnite (+1/+1 1)
+opp: Karn, Scion of Urza (loyalty 5)
+activate Tam, the Possibility
+= Memnite +1/+1 1

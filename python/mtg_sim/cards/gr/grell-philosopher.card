@@ -1,0 +1,38 @@
+// Grell Philosopher | 728ade75
+// despite: how mana is spent is always the player's choice
+(name: "Grell Philosopher", mana_cost: "{2}{U}", types: [Creature], subtypes: ["Horror", "Wizard"], power: 1, toughness: 4, abilities: [Triggered(when: AnyOf([Moves(what: [This], to: Battlefield), Step(step: Upkeep, whose: You)]), body: (targets: [(what: [Type(Artifact), ControlledBy(Opponents)])], effects: [Lasting(what: All([Subtype("Horror"), ControlledBy(You)]), does: [GainActivated(Target(0)), Gain([AnyMana(of: Some(OwnGiven), colors_only: true, spent: [Blue])])])]))])
+
+- as it enters
+me: Phyrexian Rager; Memnite; Pyrite Spellbomb
+me lands: 5 Island
+me hand: Grell Philosopher
+opp: Pyrite Spellbomb
+opp lands: none
+cast Grell Philosopher
+= me cant activate Memnite
+activate Phyrexian Rager -> opp
+= opp life 18
+= me graveyard Phyrexian Rager
+= me untapped 1
+activate Grell Philosopher
+= opp life 18
+= me graveyard Phyrexian Rager; Grell Philosopher
+
+- in the upkeep
+start: opp main
+me: Grell Philosopher
+me lands: Island
+opp: Pyrite Spellbomb
+to my main
+= me can activate Grell Philosopher
+to opp main
+= me cant activate Grell Philosopher
+
+- no other mana
+start: opp main
+me: Grell Philosopher
+me lands: Plains
+me library: 2 Plains
+opp: Moonglove Extract; Executioner's Capsule
+to my main -> Executioner's Capsule
+= me cant activate Grell Philosopher

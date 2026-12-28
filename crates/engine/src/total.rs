@@ -6,7 +6,7 @@ use crate::{
     eval::{Paying, Scope},
     kinds::Has,
     state::{Game, Zone, is_paid_as, paid_as},
-    types::{ColorSet, Entity, EnumSet, ManaCost, ManaSymbol, ManaType, ObjId, PlayerId},
+    types::{ColorSet, Entity, EnumSet, Flag, ManaCost, ManaSymbol, ManaType, ObjId, PlayerId},
     words::Word,
 };
 use serde::{Deserialize, Serialize};
@@ -312,9 +312,11 @@ impl Game {
     /// Mana spent as though it were of any color or type. This changes only what can be
     /// spent, so what was spent remains what it was. [CR 609.4b, 118.14]
     pub(crate) fn loosen(&self, mana: &mut [Need], s: &Scope) {
-        if self.spends_any_mana(s) {
+        if let Some(colors_only) = self.spends_any_mana(s) {
             for need in mana.iter_mut() {
-                if let Need::Type(t) = need {
+                if let Need::Type(t) = need
+                    && (*t != ManaType::Colorless || !colors_only)
+                {
                     *need = Need::Like(*t);
                 }
             }
@@ -322,21 +324,51 @@ impl Game {
         if self.spends_colorless(s) {
             for need in mana.iter_mut() {
                 if let Need::Type(t) = need {
-                    *need = Need::OrColorless(*t);
+                    *need = Need::Of(*t, EnumSet::of(&[*t, ManaType::Colorless]));
                 }
             }
         }
+        let mut rest_colorless = None;
         for w in self.working(&[Has::AnyMana]) {
-            let Ability::AnyMana { of, colors_only } = w.ability else { continue };
+            let Ability::AnyMana { of, colors_only, spent, like, others_colorless } = w.ability
+            else {
+                continue;
+            };
             let applies = w.you == s.you
                 && of.as_ref().is_none_or(|of| self.affects(of, &w.scope(), s, false).is_some());
             for need in mana.iter_mut().filter(|_| applies) {
-                let color = |t: &ManaType| *t != ManaType::Colorless || !colors_only;
-                if let Need::Type(t) | Need::OrColorless(t) = need
-                    && color(t)
-                {
-                    *need = Need::Like(*t);
+                let color = |t: ManaType| t != ManaType::Colorless || !colors_only;
+                let meant = |t: ManaType| color(t) && (like.is_empty() || like.contains(&t));
+                match *need {
+                    Need::Type(t) | Need::Of(t, _) if meant(t) && spent.is_empty() => {
+                        *need = Need::Like(t);
+                    }
+                    Need::Type(t) if meant(t) => {
+                        *need = Need::Of(t, EnumSet::of(spent).union(EnumSet::of(&[t])));
+                    }
+                    Need::Of(t, any) if meant(t) => {
+                        *need = Need::Of(t, any.union(EnumSet::of(spent)));
+                    }
+                    _ => {}
                 }
+            }
+            if applies && *others_colorless {
+                rest_colorless.get_or_insert(EnumSet::of(spent));
+            }
+        }
+        // "Only" is stronger than whatever says "may". [CR 101.2, 609.4b]
+        let Some(spent) = rest_colorless else { return };
+        let others = <ManaType as Flag>::ALL.iter().copied().filter(|t| !spent.contains(*t));
+        let others: EnumSet<ManaType> = others.collect();
+        for need in mana.iter_mut() {
+            match *need {
+                Need::Type(ManaType::Colorless) => {
+                    *need = Need::Of(ManaType::Colorless, others);
+                }
+                Need::Type(t) | Need::Of(t, _) | Need::Like(t) if t != ManaType::Colorless => {
+                    *need = Need::Of(t, spent);
+                }
+                _ => {}
             }
         }
     }
@@ -359,14 +391,15 @@ impl Game {
         }
     }
 
-    /// Whether what lets this spell be cast says that mana of any type can be spent on it.
-    /// [CR 609.4b]
-    fn spends_any_mana(&self, s: &Scope) -> bool {
-        s.paying == Paying::Cast
-            && match self.obj(s.source) {
-                o if o.zone == Zone::Stack => o.any_mana,
-                o => self.allows_any_mana(s.you, o.id),
-            }
+    /// See `allows_any_mana`. [CR 609.4b]
+    fn spends_any_mana(&self, s: &Scope) -> Option<bool> {
+        if s.paying != Paying::Cast {
+            return None;
+        }
+        match self.obj(s.source) {
+            o if o.zone == Zone::Stack => o.any_mana,
+            o => self.allows_any_mana(s.you, o.id),
+        }
     }
     /// The same for colorless mana as though it were of any color.
     fn spends_colorless(&self, s: &Scope) -> bool {
@@ -377,7 +410,7 @@ impl Game {
             }
     }
     fn is_lenient(&self, s: &Scope) -> bool {
-        self.spends_any_mana(s) || self.spends_colorless(s)
+        self.spends_any_mana(s).is_some() || self.spends_colorless(s)
     }
     /// "Spend only [black] mana on X." [CR 107.3a]
     pub(crate) fn settle_x_mana(&self, mana: &mut [Need], s: &Scope) {

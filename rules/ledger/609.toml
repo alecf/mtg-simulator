@@ -50,6 +50,7 @@ tests = [
   "crates/cards/tests/rules/declaring.rs::as_though_the_attacker_had_no_shadow",
   "crates/cards/tests/rules/declaring.rs::as_though_without_defender",
   "crates/cards/tests/rules/declaring.rs::shadow",
+  "crates/cards/tests/rules/last_words.rs::as_though_with_infect",
   "crates/cards/tests/rules/most_played_more.rs::nothing_protects_them",
   "crates/cards/tests/rules/most_played_rest.rs::who_attacked_last_turn",
   "crates/cards/tests/rules/permissions.rs::mana_of_any_color",
@@ -81,6 +82,7 @@ examples = [
 hash = "38a7e8738a98"
 status = "implemented"
 code = [
+  "crates/engine/src/announce.rs::is_characteristic",
   "crates/engine/src/card.rs::def",
   "crates/engine/src/card.rs::hand",
   "crates/engine/src/limits.rs::allows_any_mana",
@@ -92,6 +94,10 @@ code = [
 tests = [
   "crates/cards/tests/rules/by_whom.rs::colorless_as_though_it_were_colored",
   "crates/cards/tests/rules/each_of_them.rs::any_mana_for_what_is_cast_like_this",
+  "crates/cards/tests/rules/last_words.rs::any_color_for_what_was_given",
+  "crates/cards/tests/rules/last_words.rs::one_type_as_another",
+  "crates/cards/tests/rules/last_words.rs::other_mana_only_as_colorless",
+  "crates/cards/tests/rules/library_words.rs::everybody_plays_them",
   "crates/cards/tests/rules/most_played.rs::any_color_for_the_given_abilities",
   "crates/cards/tests/rules/most_played.rs::only_mana_of_the_chosen_color",
   "crates/cards/tests/rules/permissions.rs::mana_of_any_color",

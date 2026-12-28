@@ -1,0 +1,28 @@
+// Serene Sleuth | 13947fe5
+(name: "Serene Sleuth", mana_cost: "{1}{W}", types: [Creature], subtypes: ["Human", "Detective"], power: 2, toughness: 2, abilities: [Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [Act(act: Investigate)])), Triggered(when: Step(step: BeginCombat, whose: You), body: (effects: [Act(act: Investigate, count: Count(All([Type(Creature), ControlledBy(You), Goaded]))), NoLongerGoaded(All([Type(Creature), ControlledBy(You)]))]))])
+
+- two of them
+start: opp main
+me: Serene Sleuth; Memnite; Hill Giant (tapped)
+opp hand: Disrupt Decorum
+opp cast Disrupt Decorum
+= Memnite is goaded
+to my main
+to combat
+= me count Clue 3
+= Memnite isnt goaded
+= Hill Giant isnt goaded
+
+- none
+me: Serene Sleuth; Memnite
+to combat
+= me board Serene Sleuth; Memnite
+
+- not in their combat
+start: opp main
+me: Serene Sleuth
+opp hand: Disrupt Decorum
+opp cast Disrupt Decorum
+to combat
+= me board Serene Sleuth
+= Serene Sleuth is goaded

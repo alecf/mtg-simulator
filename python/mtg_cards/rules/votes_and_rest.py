@@ -32,9 +32,9 @@ def council(p: Parser, m: re.Match[str]) -> list[str]:
     they = 'Slot("they")'
     card = f"[In(Hand), OwnedBy({they}), Not(OneOf([Type(Instant), Type(Sorcery)]))]"
     does = [
-        'Vote(Players(who: Players, slot: "votes"))',
-        f'ForEach(what: Players, slot: "they", do: [Draw(who: {they}, count: NumberOf("votes", {they}))])',
-        'ForEach(what: All([Player, ChoseNumber("votes", Eq, N(0))]), slot: "they", do: ['
+        'Vote(Secret(Each(what: [Player], slot: "votes")))',
+        f'ForEach(what: Players, slot: "they", do: [Draw(who: {they}, count: AmountFor("votes", {they}))])',
+        'ForEach(what: All([Player, Not(Among(Slot("votes")))]), slot: "they", do: ['
         f'Choose(who: {they}, from: {card}, min: N(0), slot: "card"), '
         f'Move(what: Slot("card"), to: Battlefield, under: Player({they}))])',
     ]
@@ -46,7 +46,7 @@ def council(p: Parser, m: re.Match[str]) -> list[str]:
 def dilemma(t: Text, m: re.Match[str]) -> list[str]:
     most = 'Slot("most")'
     return [
-        f'Vote(Objects(what: [{CREATURE}], slot: "most", optional: true))',
+        f'Vote(Secret(Objects(what: [{CREATURE}], slot: "most", up_to: true)))',
         f"If(cond: Compare(Count({most}), Eq, N(0)), then: [Draw(who: Players)], or_else: [Destroy({most})])",
     ]
 
