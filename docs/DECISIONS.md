@@ -412,6 +412,9 @@ decklist) until a card has been brought in without being shown.
 - **When a team wins, the ante stays with its owners**: 407.2 knows only one winner.
 - **A draft isn't simulated.** Games start from decks, and what was noted (905.2b) is part of a deck (`Deck.notes`). The
   cards that were drafted and aren't played are the sideboard, from which cards are set aside before the game (607.2n).
+  In the playtester, they are entered in the decklist under a line `Draft notes`; the page says which cards need them.
+- **In the playtester, conspiracies count as part of the sideboard** wherever the decklist has them, because the game asks
+  which of them to use. Of the sideboard of a Commander deck, only a companion is brought along.
 
 ## Making decks (100.2, 100.4, 903.5)
 - **Checking a deck is apart from playing** (`decks.rs`, `deck_problems` in Python): games take any deck,
