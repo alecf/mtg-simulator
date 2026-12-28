@@ -714,6 +714,13 @@ impl Game {
                     out.push(Cause { player: by, ..object(m.obj) });
                 }
             }
+            (When::Destroyed { what, by }, Event::Move(m))
+                if m.cause == MoveCause::Destroy
+                    && is(m.obj, what)
+                    && by.as_ref().is_none_or(|r| self.is_caused_by(m, r, s)) =>
+            {
+                out.push(Cause { player: m.caused_by, ..object(m.obj) });
+            }
             (When::Countered { what, by }, Event::Counter { obj, by: who, .. })
                 if is(*obj, what)
                     && by.as_ref().is_none_or(|r| {
@@ -1055,7 +1062,7 @@ impl Game {
             }
             // [CR 508.3b, 508.3d, 508.3e]
             (
-                When::AttacksWith { who, what, whom, least, total },
+                When::AttacksWith { who, what, whom, least, power },
                 Event::Attack { attackers, .. },
             ) => {
                 // Each attacking player attacks with their own creatures. [CR 805.10c]
@@ -1075,11 +1082,9 @@ impl Game {
                         }
                     }
                     for (other, objects) in groups {
-                        let enough = total.as_ref().is_none_or(|(stat, n)| {
-                            let each = objects.iter().map(|o| (*o).into()).collect::<Vec<_>>();
-                            self.stats_of(*stat, each).sum::<i32>() >= self.value(n, s, None)
-                        });
-                        if objects.len() >= *least as usize && enough {
+                        let sum =
+                            || objects.iter().filter_map(|o| self.chars(*o).power).sum::<i32>();
+                        if objects.len() >= *least as usize && power.is_none_or(|n| sum() >= n) {
                             let (player, amount) = (Some(active), objects.len() as i32);
                             out.push(Cause { objects, player, other, amount, ..Cause::default() });
                         }

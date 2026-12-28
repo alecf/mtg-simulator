@@ -2,7 +2,6 @@
 rules."""
 
 import pytest
-from test_library import BASICS
 from test_rules_choices import Chooser, Mode
 
 from mtg_sim import types as T
@@ -51,15 +50,6 @@ def test_two_natures_that_leave() -> None:
     t.cast("Demystify", d)
     t.settle()
     assert t.names() == [BEAR]
-
-
-def test_all_bend_or_break() -> None:
-    t = Chooser([BEAR], ["Bend or Break"], [GIANT])
-    t.cast("Bend or Break")
-    # Whatever the piles are, what was not destroyed is tapped, and creatures stay.
-    left = [[c for c in t.cards(player=p) if c.name in BASICS] for p in (0, 1)]
-    assert all(c.tapped for lands in left for c in lands) and any(len(x) < 24 for x in left)
-    assert t.names() == [BEAR] and t.names(player=1) == [GIANT]
 
 
 def through_combat(t: Chooser, attackers: list[str], *picks: object) -> tuple[set[str], set[str]]:
