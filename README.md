@@ -85,10 +85,13 @@ frame = results.to_frame("turns")       # needs pandas: the extra mtg-sim[pandas
 
 | Agent | What it does | Games per second and core |
 |---|---|---|
-| `"Random"` | any legal choice | 120 to 140 |
-| `"Heuristic"` | tries out what it could do now, takes what leaves it best off | 45 to 115 |
-| `MonteCarlo(playouts)` | plays games to the end in its head, in sampled worlds | 0.2 to 0.6 with 40 playouts |
+| `"Random"` | any legal choice | 160 to 190 |
+| `"Heuristic"` | tries out what it could do now, takes what leaves it best off | 50 to 165 |
+| `MonteCarlo(playouts)` | plays games to the end in its head, in sampled worlds | 0.3 to 0.9 with 40 playouts |
 | `"Idle"` | keeps its hand and passes: for goldfishing | |
+
+The speeds are for three simple decks (`cargo run --release -p mtg-sim --example speed`). A deck with
+many ways to pay for things is slower: 24, 49, and 0.12.
 
 With three simple decks, Heuristic won all of 300 games against Random with each, and
 `MonteCarlo(40)` won 69%, 59%, and 58% of 200 games against Heuristic (each ±7). A Python function
