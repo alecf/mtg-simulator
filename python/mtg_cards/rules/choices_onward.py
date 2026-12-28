@@ -803,6 +803,7 @@ PARTS: Table = {
         "",
         [],
         [
+            'Did(act: Pile, who: You)',
             *(
                 f'Move(what: Top(count: N(3)), to: Exile, face_down: (), slot: "{pile}")'
                 for pile in ("one", "two")

@@ -1,0 +1,27 @@
+// Spoils of War | 0a3e43ca
+// parts: 2
+(name: "Spoils of War", mana_cost: "{X}{B}", types: [Sorcery], abilities: [AdditionalCost([ChooseOpponent("they"), XIs(Eq, Count(All([In(Graveyard), OwnedBy(Slot("they")), OneOf([Type(Artifact), Type(Creature)])])))]), Spell(targets: [(what: [Type(Creature)], min: N(0), max: X, divide: X)], effects: [PutCounters(kind: "+1/+1", count: Divided, on: Target(0))])])
+
+- two creatures
+me: Hill Giant; Memnite
+me hand: Spoils of War
+opp graveyard: Memnite; Mox Ruby; Gray Ogre; Shock
+me graveyard: Gray Ogre
+cast Spoils of War -> Hill Giant; Memnite; 2 to Hill Giant
+= Hill Giant +1/+1 2
+= Memnite +1/+1 1
+= me untapped 16
+
+- none in the graveyard
+me: Hill Giant
+me hand: Spoils of War
+opp graveyard: Shock
+cast Spoils of War
+= Hill Giant 3/3
+= me untapped 19
+
+- not enough mana
+me lands: 3 Swamp
+me hand: Spoils of War
+opp graveyard: Memnite; Mox Ruby; Gray Ogre
+= me cant cast Spoils of War

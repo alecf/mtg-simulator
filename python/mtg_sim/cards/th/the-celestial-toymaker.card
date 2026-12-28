@@ -1,0 +1,46 @@
+// The Celestial Toymaker | 278744db
+(name: "The Celestial Toymaker", mana_cost: "{W}{U}{B}", supertypes: [Legendary], types: [Creature], subtypes: ["Rogue", "Artificer"], power: 2, toughness: 4, abilities: [Triggered(when: Attacks(what: [This]), body: (effects: [Note(what: Top(count: N(3)), slot: "it"), Reveal(what: Slot("it"), to: You), Choose(from: [In(Library), Among(Slot("it"))], min: N(0), max: N(999), slot: "one"), Did(act: Pile, who: You), Note(what: Those(Slot("it"), [Not(Among(Slot("one")))]), slot: "two"), Move(what: Slot("one"), to: Exile, face_down: (), slot: "down"), Move(what: Slot("two"), to: Exile, slot: "up"), ChooseWord(who: Defender, from: Named(["face-up pile", "face-down pile"]), slot: "pile"), If(cond: Chose("pile", "face-up pile"), then: [Move(what: Slot("up"), to: Hand)], or_else: [Move(what: Slot("down"), to: Hand)])])), Triggered(when: Step(step: End, whose: Players), body: (effects: [LoseLife(who: Opponents, amount: Times(2, HowMany(when: AnyOf([Does(act: Guess, who: Players), Does(act: Pile, who: Players)]))))]))])
+
+- the pile face up
+me: The Celestial Toymaker
+me library: Shock; Opt; Hill Giant
+attack The Celestial Toymaker -> Shock; face-up pile
+= me hand Opt; Hill Giant
+= me exile Shock
+= opp life 18
+to end
+= opp life 16
+= me life 20
+
+- the pile face down
+me: The Celestial Toymaker
+me library: Shock; Opt; Hill Giant
+attack The Celestial Toymaker -> Shock; face-down pile
+= me hand Shock
+= me exile Opt; Hill Giant
+
+- nothing face down
+me: The Celestial Toymaker
+me library: Shock; Opt; Hill Giant
+attack The Celestial Toymaker -> none; face-up pile
+= me hand Shock; Opt; Hill Giant
+
+- all in one
+me: The Celestial Toymaker
+me library: Shock; Opt; Hill Giant
+attack The Celestial Toymaker -> Shock; Opt; Hill Giant; face-up pile
+= me hand none
+= me exile Shock; Opt; Hill Giant
+
+- a guess and piles of others
+me: The Celestial Toymaker; Liar's Pendulum
+opp hand: Fact or Fiction
+activate Liar's Pendulum -> opp; Shock; not in their hand; no
+opp cast Fact or Fiction
+to end
+= opp life 16
+
+- a turn without any
+me: The Celestial Toymaker
+to opp end
+= opp life 20

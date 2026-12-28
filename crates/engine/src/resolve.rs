@@ -4264,7 +4264,7 @@ impl Game {
         }
     }
     /// The mana spent to pay for the spell or ability that is resolving.
-    fn spent_now(&self) -> &[Mana] {
+    pub(crate) fn spent_now(&self) -> &[Mana] {
         let now = self.resolving.and_then(|o| self.present(o)?.announced.as_ref());
         now.map_or(&[], |a| &a.spent)
     }

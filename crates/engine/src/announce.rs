@@ -2617,7 +2617,7 @@ impl Game {
     }
     /// The card whose cycling ability is resolving, if one is. [CR 702.29a]
     pub(crate) fn cycled_now(&self) -> Option<ObjId> {
-        let ObjKind::Ability(a) = &self.obj(self.resolving?).kind else { return None };
+        let ObjKind::Ability(a) = &self.present(self.resolving?)?.kind else { return None };
         let word = a.index.filter(|_| !a.triggered).and_then(|i| self.word_for(a.source, i));
         (word == Some(Keyword::Cycling)).then_some(a.source)
     }

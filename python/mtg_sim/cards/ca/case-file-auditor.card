@@ -1,0 +1,32 @@
+// Case File Auditor | c5b3e4eb
+(name: "Case File Auditor", mana_cost: "{2}{W}", types: [Creature], subtypes: ["Human", "Detective"], power: 1, toughness: 4, abilities: [Triggered(when: AnyOf([Moves(what: [This], to: Battlefield), Does(act: Solve, who: You)]), body: (effects: [Note(what: Top(count: N(6)), slot: "it"), Reveal(what: Slot("it"), to: You), Choose(from: [In(Library), Among(Slot("it")), Type(Enchantment)], min: N(0), slot: "it 2"), Reveal(what: Slot("it 2")), Move(what: Slot("it 2"), to: Hand), Move(what: Those(Slot("it"), [Not(Among(Slot("it 2")))]), to: Library, bottom: true, random: true)])), AnyMana(of: Some(Spells(cast_by: You, what: [Subtype("Case")])), colors_only: true)])
+
+- it enters
+me hand: Case File Auditor
+me library: Shock; 4 Hill Giant; Glorious Anthem; Pacifism
+cast Case File Auditor -> Glorious Anthem
+= me hand Glorious Anthem
+= opp saw Glorious Anthem
+= me top Pacifism
+= me library 36
+
+- none taken
+me hand: Case File Auditor
+me library: Shock; Glorious Anthem; 4 Hill Giant; Pacifism
+cast Case File Auditor
+= me hand none
+= me top Pacifism
+
+- a Case is solved
+me: Case File Auditor; Case of the Shattered Pact; Sliver Legion
+me library: 5 Shock; Pacifism; Hill Giant
+to end -> Pacifism
+= me hand Pacifism
+= me top Hill Giant
+
+- of any color
+me: Case File Auditor
+me hand: Case of the Filched Falcon; Opt
+me lands: 1 Plains
+= me can cast Case of the Filched Falcon
+= me cant cast Opt

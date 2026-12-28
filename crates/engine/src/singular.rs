@@ -3,7 +3,7 @@
 use crate::{
     actions::Act,
     announce::{covers, every_way, split_cost},
-    card::{Ability, Cost, Slot, Spending},
+    card::{Ability, Cost, Filter, Ref, Slot, Spending},
     eval::Scope,
     event::{Event, Move},
     state::{Game, Mana, ObjKind, Rider, Zone},
@@ -46,11 +46,6 @@ impl Game {
         }
     }
 
-    /// The mana that was spent to activate the ability that is resolving. [CR 602.2b]
-    fn spent_on_this(&self) -> &[Mana] {
-        let announced = self.resolving.and_then(|o| self.object(o)?.announced.as_ref());
-        announced.map_or(&[], |a| &a.spent)
-    }
     /// How much of each type that was, for the source of the ability.
     pub(crate) fn note_mana_spent(&self, slot: &Slot, s: &Scope) -> Vec<Event> {
         let note = |kind: &ManaType| Event::Link {
@@ -58,18 +53,32 @@ impl Game {
             given: s.given,
             slot: of_type(slot, *kind),
             what: vec![],
-            number: Some(self.spent_on_this().iter().filter(|m| m.kind == *kind).count() as i32),
+            number: Some(self.spent_now().iter().filter(|m| m.kind == *kind).count() as i32),
             word: None,
             anew: true,
             also: false,
         };
         ManaType::ALL.iter().map(note).collect()
     }
+    /// The same with the cards that the source knows now, which it may not when the mana is spent.
+    /// As one is cast it becomes a new object. [CR 106.6, 400.7]
+    fn on_these(&self, on: Spending, s: &Scope) -> Spending {
+        let Spending::Cast(mut filters) = on else { return on };
+        for f in &mut filters {
+            if let Filter::Among(cards) = f {
+                let each = self.ref_objects(cards, s).into_iter().map(Ref::Maker);
+                let each = each.flat_map(|o| [o.clone(), Ref::Now(Box::new(o))]);
+                *cards = Ref::Each(each.collect());
+            }
+        }
+        Spending::Cast(filters)
+    }
     /// As much of each type as was noted last.
     pub(crate) fn noted_mana(&self, slot: &Slot, only: &[Spending], s: &Scope) -> Vec<Mana> {
         let links = self.object(s.source).and_then(|o| o.linked.get(&s.given));
         let rider = (!only.is_empty()).then(|| {
-            let only = self.settled_spending(only, s);
+            let only = self.settled_spending(only, s).into_iter();
+            let only = only.map(|on| self.on_these(on, s)).collect();
             Arc::new(Rider { controller: s.you, only, when_spent: None })
         });
         let of = |kind: &ManaType| {
@@ -85,8 +94,8 @@ impl Game {
     /// [CR 107.3g, 118.6, 202.1a]
     pub(crate) fn is_paid_by_x(&self, card: ObjId) -> bool {
         let Some(cost) = self.chars(card).mana_cost.clone() else { return false };
-        let x = self.resolving.map_or(0, |o| self.x_of(o)).max(0) as usize;
-        let spent: Vec<_> = self.spent_on_this().iter().map(|m| vec![m.clone()]).collect();
+        let x = self.resolving.filter(|o| self.present(*o).is_some()).map_or(0, |o| self.x_of(o)).max(0) as usize;
+        let spent: Vec<_> = self.spent_now().iter().map(|m| vec![m.clone()]).collect();
         every_way(vec![Cost::Mana(cost)]).iter().any(|way| {
             let (needs, others) = split_cost(way, 0);
             others.is_empty() && needs.len() <= x && covers(&needs, &spent, &[])
