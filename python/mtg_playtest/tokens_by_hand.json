@@ -61,5 +61,10 @@
 "Chicken Egg": [["Giant Bird", "Creature — Giant Bird", "R", "4/4", "", "p03/7"]],
 "Bottle of Suleiman": [["Djinn", "Artifact Creature — Djinn", "", "5/5", "Flying", "tdtk/2"]],
 "Volrath's Laboratory": [["Any", "Creature", "", "2/2", "", "tmh1/1"]],
-"Riptide Replicator": [["Any", "Creature", "", "*/*", "", "tmh1/1"]]
+"Riptide Replicator": [["Any", "Creature", "", "*/*", "", "tmh1/1"]],
+"Sarpadian Empires, Vol. VII": [["Camarid", "Creature — Camarid", "U", "1/1", "", "tmh2/2"]],
+"One Dozen Eyes": [["Beast", "Creature — Beast", "G", "5/5", "", "tc14/20"]],
+"Elephant Resurgence": [["Elephant", "Creature — Elephant", "G", "*/*", "This creature's power and toughness are each equal to the number of creature cards in its controller's graveyard.", "twwk/4"]],
+"Saproling Burst": [["Saproling", "Creature — Saproling", "G", "*/*", "This creature's power and toughness are each equal to the number of fade counters on Saproling Burst.", "t10e/5"]],
+"Karn, Living Legacy": [["Karn, Living Legacy Emblem", "Emblem — Karn", "", "", "Tap an untapped artifact you control: This emblem deals 1 damage to any target.", "tneo/19"]]
 }

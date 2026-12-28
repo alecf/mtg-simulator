@@ -437,15 +437,16 @@ function goingOn() {
   const out = { attacking: new Map(), blocking: new Map(), targeted: new Set(), chosen: new Set(), players: new Set() };
   const target = t => "Player" in t ? out.players.add(t.Player) : out.targeted.add(t.Object);
   for (const c of game.stack) c.targets.forEach(target);
-  for (const { kind, what } of game.question?.picked ?? []) {
+  const blocks = (by, attacker) => out.blocking.set(by, `${out.blocking.get(by) ?? ""} ${attacker}`), blocked = {};
+  for (const { kind, what, attacker } of game.question?.picked ?? []) {
     if (kind === "attack") out.attacking.set(what.Object, "");
-    else if (kind === "block") out.blocking.set(what.Object, "");
+    else if (kind === "block") { blocks(what.Object, attacker); (blocked[attacker] ??= []).push(what.Object); }
     else if (game.question.targets) target(what);
     else if ("Object" in what) out.chosen.add(what.Object);
   }
   for (const a of game.combat) {
-    out.attacking.set(a.card, JSON.stringify([a.target, a.blockers]));
-    for (const b of a.blockers) out.blocking.set(b, `${out.blocking.get(b) ?? ""} ${a.card}`);
+    out.attacking.set(a.card, JSON.stringify([a.target, a.blockers, blocked[a.card] ?? []]));
+    for (const b of a.blockers) blocks(b, a.card);
   }
   for (const [id, what] of attack) out.attacking.set(id, JSON.stringify(what));
   return out;
@@ -747,7 +748,7 @@ function unlike(all) {
   const under = new Set(game.battlefield.map(c => c.attached?.Object));
   return all.filter(o => {
     if (o.card === null || !objects.has(o.card) || under.has(o.card)) return true;
-    const key = JSON.stringify([o.text, objects.get(o.card), statesOf(o.card)]);
+    const key = JSON.stringify([o.text, objects.get(o.card), statesOf(o.card), objects.get(o.attacker), going.attacking.get(o.attacker)]);
     return !seen.has(key) && seen.add(key);
   });
 }
