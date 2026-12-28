@@ -111,7 +111,7 @@ def new(name: str, text: str, types: str = "Creature — Bear", **more: str) -> 
         (
             "Artifact spells you cast have convoke.",
             "AsCast(of: Spells(cast_by: You, what: [Type(Artifact)]), "
-            "gain: [Gain([Keyword(Convoke)])])",
+            "gain: [Gain([Keyword(Convoke)])], meanwhile: true)",
         ),
         (
             "{1}{U}: This creature gains flying until end of turn. Activate only during your upkeep "
