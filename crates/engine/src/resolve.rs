@@ -2952,8 +2952,7 @@ impl Game {
                             if g.cant_be_copied(o.id) {
                                 return None;
                             }
-                            let mut announced =
-                                g.with_current_text(o.id, o.announced.as_deref()?);
+                            let mut announced = g.with_current_text(o.id, o.announced.as_deref()?);
                             let kind = match &o.kind {
                                 ObjKind::Ability(a) => ObjKind::Ability(a.clone()),
                                 _ => {
@@ -2982,7 +2981,8 @@ impl Game {
                             let change = Change::New;
                             Some((Some(kind), Retarget::new(o.id, None, scope, change, announced)))
                         };
-                        let more = self.working(&[Has::MoreCopies]).filter(|w| w.you == you).count();
+                        let more =
+                            self.working(&[Has::MoreCopies]).filter(|w| w.you == you).count();
                         // As many of a spell, if there is any copy of it.
                         let added = |g: &Game, of: &[(Option<ObjKind>, Retarget)]| {
                             let mut seen: Vec<ObjId> = vec![];
@@ -3036,8 +3036,10 @@ impl Game {
                             (left, vec![])
                         } else {
                             let n = self.so_often(self.count(count, &f.scope));
-                            let mut left: Vec<_> =
-                                all.flat_map(|e| vec![e; n]).filter_map(|e| copy(self, e)).collect();
+                            let mut left: Vec<_> = all
+                                .flat_map(|e| vec![e; n])
+                                .filter_map(|e| copy(self, e))
+                                .collect();
                             left.extend(added(self, &left));
                             (left, vec![])
                         }
