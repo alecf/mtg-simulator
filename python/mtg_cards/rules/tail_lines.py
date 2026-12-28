@@ -86,8 +86,9 @@ LINES: dict[str, list[str]] = {
                     f"If(cond: {some('one')}, then: [{also('given', 'Slot("one")')}], "
                     f"or_else: [{also('not', 'Slot("p")')}])])",
                     f'Sacrifice(who: Opponents, what: [Among(Slot("given"))], count: {ALL})',
-                    'ForEach(what: Slot("not"), slot: "p", do: '
-                    '[LoseLife(who: Slot("p"), amount: N(2)), Draw(who: You)])',
+                    # All of them lose it at the same time. [CR 608.2f]
+                    'LoseLife(who: Slot("not"), amount: N(2))',
+                    'Draw(who: You, count: Count(Slot("not")))',
                 ]
             )
             + "])",

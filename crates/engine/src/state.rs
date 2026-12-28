@@ -424,6 +424,9 @@ pub struct Return {
     pub phased: Vec<(ObjId, u64)>,
     /// "Tap it as it phases in this way".
     pub tapped: bool,
+    /// Until one of these players becomes the monarch, whatever becomes of `host`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub crowned: Vec<PlayerId>,
 }
 
 /// [CR 109.1]
@@ -920,6 +923,10 @@ pub struct Mana {
     pub keep: Option<crate::card::Keep>,
 }
 impl Mana {
+    /// Whether it can't pay for generic mana. See `Spending::NotGeneric`.
+    pub(crate) fn is_picky(&self) -> bool {
+        self.rider.as_ref().is_some_and(|r| r.only.contains(&Spending::NotGeneric))
+    }
     /// Whether it is lost as this step ends. [CR 106.4, 500.5, 511.3, 514.2]
     pub(crate) fn wears_off(&self, step: Step) -> bool {
         use crate::card::Keep;
@@ -1634,7 +1641,8 @@ pub struct Game {
     pub(crate) frames: Vec<Frame>,
     pub(crate) pending: Option<Decision>,
     pub(crate) answer: Option<Answer>,
-    /// The action the answer stands for, if it is about what to do with priority.
+    /// The action the answer stands for, if it is about what to do with priority, or which mana
+    /// ability to activate.
     pub(crate) chosen: Option<Choice>,
     /// The batch most recently committed, for the frame that proposed it.
     pub(crate) committed: Vec<Event>,
@@ -1645,6 +1653,9 @@ pub struct Game {
     pub(crate) triggered: Vec<Pending>,
     pub(crate) delayed: Vec<Delayed>,
     pub(crate) returns: Vec<Return>,
+    /// When each player last became the monarch.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) crowned: Vec<(PlayerId, u64)>,
     /// Cards drawn while something was being cast, which nobody has seen yet. [CR 121.8]
     pub(crate) unseen: Vec<ObjId>,
     /// Cards that were just drawn as the first of a turn, until it is settled whether they are
@@ -1718,6 +1729,7 @@ impl Hash for Game {
             quiet,
             stir,
             stand_in,
+            crowned,
             result,
             decisions: _,
             steps: _,
@@ -1729,7 +1741,7 @@ impl Hash for Game {
         (players, objects, battlefield, phased_out, stack, exile, ante, command, turn).hash(h);
         (next_obj, clock, rng, shufflers, frames, pending, answer, committed, paid, result).hash(h);
         (chosen, triggered, delayed, returns, lasting, unseen, first_drawn, quiet, stir).hash(h);
-        stand_in.hash(h);
+        (stand_in, crowned).hash(h);
         (time, titles, in_control, to_control, afterwards, resolving, main).hash(h);
         (markers, at_marker, owed).hash(h);
     }
@@ -1798,6 +1810,10 @@ impl Game {
     }
     pub fn log(&self) -> &[LogEntry] {
         &self.log
+    }
+    /// The same, and it is empty afterwards. A copy of this game keeps its own.
+    pub fn take_log(&mut self) -> crate::Shared<LogEntry> {
+        std::mem::take(&mut self.log)
     }
     /// Decisions made so far, automatic ones included.
     pub fn decisions(&self) -> u64 {

@@ -4,7 +4,19 @@ from __future__ import annotations
 
 import re
 
-from ..parse import NUM, Parser, Refused, Text, all_of, line_rule, listing, more, one_of, rule
+from ..parse import (
+    NUM,
+    Parser,
+    Refused,
+    Text,
+    all_of,
+    found_for_each,
+    line_rule,
+    listing,
+    more,
+    one_of,
+    rule,
+)
 from .library import (
     PLACE,
     Cards,
@@ -267,20 +279,14 @@ def taken_from_there(t: Text, m: re.Match[str]) -> list[str]:
     r"those cards onto the battlefield tapped, then shuffle"
 )
 def land_for_each(t: Text, m: re.Match[str]) -> list[str]:
-    """Each of them looks for as many as they have lost, and then all of it enters at once."""
+    """Each of them looks for as many as they have lost, and all of it enters at once."""
     what = t.thing(m[1])
-    gone, one, land, all_ = "gone", t.new_slot(), t.new_slot(), t.new_slot()
-    theirs = f'Count(Those(Slot("{gone}"), [ControlledBy(Slot("{one}"))]))'
     basic = "[Type(Land), Supertype(Basic)]"
     remember(t, pile=None, one=None, taken=())
     return [
-        f'Note(what: {what}, slot: "{gone}")',
+        f'Note(what: {what}, slot: "gone")',
         f"Move(what: {what}, to: Exile)",
-        f'ForEach(what: Controller(Slot("{gone}")), slot: "{one}", do: ['
-        f'Search(who: Slot("{one}"), what: {basic}, max: {theirs}, slot: "{land}"), '
-        f'Note(what: Each([Slot("{all_}"), Slot("{land}")]), slot: "{all_}")])',
-        f'Move(what: Slot("{all_}"), to: Battlefield, tapped: true, under: Owner)',
-        f'Shuffle(who: Controller(Slot("{gone}")))',
+        *found_for_each('Slot("gone")', basic, may=False, tapped=True),
     ]
 
 

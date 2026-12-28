@@ -15,8 +15,8 @@ from mtg_playtest.decks import Imported, Printing, read
 from mtg_playtest.images import LONGEST, Images, match, searches
 from mtg_playtest.server import make_server
 from mtg_playtest.session import Session
-from mtg_playtest.token_table import created_by, is_near, wanted_by
-from mtg_playtest.tokens import Look, Table, table
+from mtg_playtest.token_table import created_by, helpers_by, is_near, wanted_by
+from mtg_playtest.tokens import Look, Table, keywords_in, table
 from mtg_sim import _native, library
 
 
@@ -393,6 +393,12 @@ def test_a_stand_in_says_so() -> None:
     assert path and stand_in
 
 
+def test_the_card_for_any_copy_does_not_say_of_what() -> None:
+    images = tokens_of(printed("Cloner", "new", "1"))
+    path, stand_in = images.token(in_game("Unheard Of", "Creature — Elf", "1/1", "Green"))
+    assert path and stand_in
+
+
 def test_a_token_that_nobody_expected_is_fetched_without_waiting() -> None:
     images = tokens_of(printed("Maker", "com", "1"))
     goat = in_game("Goat Token", "Creature — Goat", "0/1")
@@ -402,9 +408,39 @@ def test_a_token_that_nobody_expected_is_fetched_without_waiting() -> None:
     assert picture(images, goat) == "goat-com"
 
 
+def test_a_set_whose_token_card_does_not_say_haste() -> None:
+    table = token_table()
+    quick = ["Soldier", "Creature — Soldier", "W", "1/1", "Haste", [["quick", "tcom"]]]
+    [kind] = Table.of({"kinds": [quick], "cards": {}, "sets": {}}).kinds
+    table.kinds.append(kind)
+    assert table.print_for(kind, {"set": "old"}).id == "s-old"
+    assert table.print_for(kind, {"set": "new"}).id == "quick"  # Its Commander decks have it.
+    assert table.print_for(kind, {"set": "bare"}).id == "quick"
+
+
+def test_landwalk_and_umbra_armor_by_any_name() -> None:
+    assert keywords_in("Islandwalk")[0] == {"landwalk"}
+    assert keywords_in("Totem armor (Words.)")[0] == keywords_in("Umbra armor")[0]
+
+
+def test_what_scryfall_leaves_out() -> None:
+    def names(card: str) -> set[str]:
+        return {k.look.name for k in table().of_card(card)}
+
+    assert "The Monarch" in names("Ginger, Queen of Sweets")
+    assert "Camarid" in names("Sarpadian Empires, Vol. VII")
+    [emblem] = [k for k in table().of_card("Karn, Living Legacy") if "Emblem" in k.look.types]
+    assert emblem.stand_in
+    [beast] = [k for k in table().of_card("One Dozen Eyes") if k.look.name == "Beast"]
+    assert beast.look.size == ("5", "5") and not beast.look.keywords
+    assert helpers_by("Ascend (Words.)") == ["City's Blessing"]
+    assert helpers_by("Return it with Ascend from Avernus") == []
+
+
 def test_emblems_and_helpers() -> None:
     images = tokens_of(printed("Ajani", "new", "1"), printed("Maker", "new", "2"))
-    assert images.emblem(["Ajani"]) and not images.emblem(["Maker"])
+    path, stand_in = images.emblem(["Ajani"])
+    assert path and not stand_in and images.emblem(["Maker"]) == (None, False)
     assert images.helper("The Monarch") and images.helper("Test Dungeon")
     assert images.helper("The Initiative") is None
 

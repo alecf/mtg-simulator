@@ -61,6 +61,8 @@ tests = [
   "crates/cards/tests/rules/declaring.rs::needing_a_stronger_companion",
   "crates/cards/tests/rules/declaring.rs::only_against_someone_with_an_island",
   "crates/cards/tests/rules/declaring.rs::two_that_cant_attack_alone",
+  "crates/cards/tests/rules/most_played_rest.rs::it_attacks_alone",
+  "crates/cards/tests/rules/most_played_two.rs::an_attack_on_somebody_else",
   "crates/cards/tests/rules/second_look.rs::one_attacker_each_turn",
   "crates/engine/src/pairing.rs::agrees_with_trying_everything",
   "python/tests/test_rules_statics_newer.py::test_one_condition_within_another",
@@ -89,6 +91,7 @@ tests = [
   "crates/cards/tests/rules/declaring.rs::the_only_legal_attack",
   "crates/cards/tests/rules/declaring.rs::unable_to_attack",
   "crates/cards/tests/rules/more_ways.rs::only_in_their_next_turn",
+  "crates/cards/tests/rules/most_played_two.rs::an_attack_on_somebody_else",
   "crates/engine/src/pairing.rs::agrees_with_trying_everything",
   "crates/engine/src/pairing.rs::costs_are_not_required",
 ]
@@ -305,6 +308,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/entering_combat.rs::cards_that_trigger_on_attacks",
   "crates/cards/tests/rules/entering_combat.rs::whenever_a_player_attacks",
+  "crates/cards/tests/rules/most_played_two.rs::with_that_much_power",
   "crates/cards/tests/rules/unnoticed.rs::whom_they_attacked",
 ]
 
@@ -456,6 +460,7 @@ hash = "d6ff7ec4dd2d"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::holds",
+  "crates/engine/src/past.rs::attacked_last_turn",
   "crates/engine/src/state.rs::before",
   "crates/engine/src/state.rs::plan",
 ]
@@ -464,6 +469,7 @@ tests = [
   "crates/cards/tests/rules/entering_combat.rs::a_token_that_is_attacking",
   "crates/cards/tests/rules/entering_combat.rs::creatures_you_attacked_with",
   "crates/cards/tests/rules/entering_combat.rs::whom_a_creature_attacked",
+  "crates/cards/tests/rules/most_played_rest.rs::who_attacked_last_turn",
 ]
 
 ["508.7"]

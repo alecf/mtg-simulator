@@ -668,9 +668,8 @@ put on the stack (601.2a), and the spell keeps the ability when what gave it has
 | "The greatest amount of damage dealt by a source to a permanent or player this turn" | `HowMuch(when: Damage(source: []), to_one: true)` |
 | "The total power of the creatures that died this turn" | `TotalOf(stat: Power, when: Moves(what: [Type(Creature)], from: Battlefield, to: Graveyard))` |
 | "The controller of the last red spell that dealt damage to you this turn" | `Controller(Latest(when: Damage(source: [Spell, Color(Red)], to: [Among(You)])))` |
-| "Whenever you attack with creatures with total power 12 or greater" | `AttacksWith(who: You, total: (Power, N(12)))` |
 | "If it was attacking or blocking alone" | `[OneOf([AttackingAlone, BlockingAlone])]` |
-| "A creature without a name", "target loyalty ability" | `[Nameless]`, `[In(Stack), LoyaltyAbility]` |
+| "A creature without a name" | `[Nameless]` |
 | "Can't become the monarch", "can't become suspected" | `Cant(what: Take(You, Monarch))`, `Cant(what: Become([..], Suspected))` |
 | "Your opponents can't venture into the dungeon more than once each turn" | `Cant(what: VentureMoreThan(who: Opponents, each_turn: 1))` |
 | "Other players can't gain control of them" | `Cant(what: GainControl(who: .., what: [..]))` |
@@ -699,6 +698,44 @@ put on the stack (601.2a), and the spell keeps the ability when what gave it has
 | "Reveals each card they draw", "when they draw a card with the chosen name" | `RevealsDrawn(REF)`, `Draws(who: REF, what: [Chosen("name")])` |
 | "Except for creatures that couldn't attack" | `CouldAttack` in the description of the others |
 | "If this leaves the battlefield, this effect continues until end of turn" | the same `Static` in `Rules(rules: [..])`, in a `Replace` of leaving with `Also` |
+| "Whenever one or more lands enter without being played" | `Moves(what: [Type(Land)], to: Battlefield, unplayed: true)` |
+| "Choose a counter on target permanent. Give it another counter of that kind", or remove it | `ChooseWord(from: CountersOn(Target(0)), slot: "kind")`, then `PutCounters(kind: "=kind", on: Target(0))` or `RemoveCounters(kind: "=kind", ..)` |
+| "For each Aura you controlled that was attached to it", also after it has left | `Count(Those(AttachedTo(Triggering), [ControlledBy(You), Subtype("Aura")]))` |
+| "Whenever one or more Pirates you control deal damage to your opponents, each of those opponents ..." | `together: true, to_all: true` with `TriggeringPlayers` |
+| "You may choose two" (modes; that many or none) | `modes: (optional: true, min: 2, max: 2, ..)` |
+| "Distribute up to that many counters among any number of target creatures" | a target with `divide: N(3), up_to: true`: how many is announced as well |
+| "Double the value of X" of a spell on the stack | `DoubleX(Triggering)` |
+| "This ability can't be copied"; "this ability still resolves if its target becomes illegal" | `uncopiable: true`; `always_resolves: true` in the body |
+| "Where X is the greatest power among creatures you controlled as you cast this spell" | `NotesNumber(name: "power", number: Highest(Power, ..))`, then `AsCast("power")` |
+| "Can't be countered by blue or black spells" | `Cant(what: BeCounteredBy(what: [Spell, ControlledBy(You)], by: [Spell, OneOf([Color(Blue), Color(Black)])]))` |
+| "Ward abilities of those creatures don't trigger" | `Cant(what: TriggerWord(word: Ward, of: [..]))` |
+| "Can be the targets of spells and abilities as though they didn't have hexproof", for everybody | `TargetAsThough(what: [..], lacks: Hexproof, by: Players)` |
+| "Has an activated ability with {T} in its cost" | `HasActivatedAbility(tap: true)` |
+| "Can only attack alone" | `Cant(what: AttackBeside([This]))` |
+| "Can attack players who attacked you during their last turn as though it didn't have defender" | `AttackAsThough(what: [This], lacks: Defender, whom: Those(Players, [AttackedLastTurn(You)]))` |
+| "Whenever a spell or ability an opponent controls destroys a permanent you control" | `Destroyed(what: [ControlledBy(You)], by: Opponents)`; the player is who controls that spell or ability |
+| "Exile target creature until an opponent becomes the monarch" | `ExileUntilMonarch(what: Target(0), who: Opponents)` |
+| "If an ability of a creature is countered this way, that permanent loses all abilities" | `Those(SourceOf(Slot("it")), [In(Battlefield), Type(Creature)])` after `ThisWay("it")` |
+| "Has the power, toughness, and creature types of the last creature card exiled with it" | `Last(Those(Linked("exiled"), [Type(Creature)]))` in `Base` and in `CreatureTypesOf(..)` |
+| "Triggered abilities you control can't cause you to sacrifice or exile creature tokens you control" | `Cant(what: TriggersRemove(by: You, what: [..]))` |
+| "Stun counters can't be removed from permanents your opponents control" | `Cant(what: RemoveCounters(kind: "stun", from: [ControlledBy(Opponents)]))` |
+| "Return each Aura card from your graveyard to the battlefield. Only creatures can be enchanted this way" | `Move(what: .., to: Battlefield, onto: Some([Type(Creature)]))` |
+| "This mana can't be spent to pay generic mana costs" | `AddManaOf(choices: .., only: [NotGeneric])` |
+| "More than one of the same mana symbol in its mana cost" | `RepeatedSymbol` |
+| "Can't be blocked unless all creatures defending player controls block it" | `Cant(what: BeBlockedByFewerThanAll([This]))` |
+| "Mana abilities of this cost an additional 1 life to activate" | `CostChange(of: Abilities(of: [This], only_mana: true), by: More([Life(N(1))]))` |
+| "The first activated ability you activate during your turn that targets a creature you control costs {2} less" | `CostChange(of: Abilities(activated_by: You, targets: [..], first: true), by: Less(mana: "{2}"), only_if: TurnOf(You))` |
+| "Move a counter of each kind not on this from another permanent onto this" | `MoveCounters(count: N(1), from: Target(0), onto: This, lacking: true)` |
+| "When you spend this mana to cast a spell or activate an ability, copy that spell or ability" | `when_spent: (on: AnyOf([Cast([]), Activate([])]), ..)`; the spell is `Those(Triggering, [Spell])`, the ability `TriggeringOther` |
+| "Whenever you attack with creatures with total power 6 or greater" | `AttacksWith(who: You, power: 6)` |
+| "Your starting deck contains at least twenty cards more than the minimum deck size" | `Companion(larger: 20)` |
+| "As this enters, you may exchange its text box and another creature's" | `Change([ExchangeText(Slot("it"))])` after `Choose` in `First` |
+| "There is an additional combat phase. They attack that combat if able" | `Extra(what: [Combat])`, then `Rules(rules: [..], until: DuringNextPhase)` |
+| "Note the type of mana spent to pay this activation cost" | `ChooseWord(from: ManaSpent, slot: "mana"), LinkAnew("mana")`, then `AddManaOf(choices: Chosen("mana"))` |
+| "Counter target loyalty ability of a planeswalker" | `[In(Stack), LoyaltyAbility, SourceIs([Type(Planeswalker)])]` |
+| "For each land destroyed this way, its controller may search ... for a basic land card" | `ThisWay("gone")`, then `Search(who: Controller(Slot("gone")), optional: "searched", max: Count(Those(Slot("gone"), [ControlledBy(Slot("them"))])), ..)`: one search each, all at once |
+| "You may cast a spell from among those cards" (that were milled, wherever that has put them) | `MayPlay(what: .., milled: true, once: true)` |
+| "The next time one or more creatures enter this turn, they enter as copies" | `Replace(would: Enter(what: [..]), next: Time, does: [CopyOf(..)])`: all that enter together |
 
 A delayed or reflexive ability knows the numbers and words that the effect which created it had
 found out (`Stored("n")`, `Chosen("type")`), and an emblem also what its maker is linked to.

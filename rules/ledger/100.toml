@@ -27,19 +27,23 @@ code = [
 hash = "1e5702236b90"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/decks.rs",
   "crates/engine/src/decks.rs::copies",
   "crates/engine/src/decks.rs::name",
   "crates/engine/src/decks.rs::size",
+  "crates/engine/src/limits.rs::companions",
 ]
 tests = [
   "crates/cards/tests/rules/decks.rs::constructed_decks",
+  "crates/cards/tests/rules/later_keywords.rs::a_companion_of_large_decks",
 ]
 
 ["100.2b"]
 hash = "4925cc36a987"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::def",
   "crates/engine/src/decks.rs",
   "crates/engine/src/decks.rs::copies",
   "crates/engine/src/decks.rs::size",
