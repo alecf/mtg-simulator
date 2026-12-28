@@ -603,6 +603,7 @@ code = [
   "crates/engine/src/eval.rs",
   "crates/engine/src/eval.rs::all_refs",
   "crates/engine/src/eval.rs::attacks_of",
+  "crates/engine/src/eval.rs::quality",
   "crates/engine/src/event.rs::fall",
   "crates/engine/src/state.rs::plan",
   "crates/engine/src/trigger.rs::additional_times",
@@ -624,6 +625,7 @@ tests = [
   "crates/cards/tests/rules/triggers.rs::one_or_more",
   "crates/cards/tests/rules/triggers.rs::returned_to_the_hand",
   "crates/cards/tests/rules/triggers.rs::sacrificing",
+  "crates/cards/tests/rules/wanted_costs.rs::what_blocked_it_dies",
   "crates/cards/tests/rules/wanted_costs.rs::what_it_fought_as_it_died",
   "crates/cards/tests/rules/wanted_last.rs::an_attacking_creature_dies",
 ]

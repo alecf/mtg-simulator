@@ -1828,9 +1828,9 @@ impl Game {
                 let what = self.refs(r, s);
                 let mut all = self.turn.attackers.iter().filter(|a| a.obj == id);
                 all.any(|a| a.blockers.iter().any(|b| what.contains(&(*b).into())))
-                    // As it was when that left. [CR 608.2h]
+                    // As it was when one of the two left. [CR 603.10a, 608.2h]
                     || self.turn.last_blocks.iter().any(|(a, b)| {
-                        *a == id && self.obj(*b).departed.is_some() && what.contains(&(*b).into())
+                        *a == id && what.contains(&(*b).into())
                     })
             }
             Filter::MadeFor(r) => {
@@ -1841,9 +1841,11 @@ impl Game {
                 let what = self.refs(r, s);
                 let mut all = self.turn.attackers.iter();
                 all.any(|a| a.blockers.contains(&id) && what.contains(&a.obj.into()))
-                    || self.turn.last_blocks.iter().any(|(a, b)| {
-                        *b == id && self.obj(*a).departed.is_some() && what.contains(&(*a).into())
-                    })
+                    || self
+                        .turn
+                        .last_blocks
+                        .iter()
+                        .any(|(a, b)| *b == id && what.contains(&(*a).into()))
             }
             Filter::BeganTurnUntapped => self.turn.untapped_then.contains(&id),
             Filter::Attacked => self.turn.attacked.iter().any(|a| a.obj == id),
