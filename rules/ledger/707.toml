@@ -203,6 +203,7 @@ code = [
   "crates/engine/src/card.rs::itself",
   "crates/engine/src/layers.rs::copy_of",
   "crates/engine/src/state.rs::new",
+  "crates/engine/src/view.rs::tap_for",
 ]
 tests = [
   "crates/cards/tests/rules/copies.rs::dimir_doppelganger",
@@ -211,6 +212,7 @@ tests = [
   "crates/cards/tests/rules/entering.rs::a_clone_of_vesuvan_doppelganger",
   "crates/cards/tests/rules/entering.rs::wall_of_stolen_identity",
   "crates/cards/tests/rules/examples.rs::a_clone_of_a_shapeshifter",
+  "crates/cards/tests/rules/library_costs.rs::a_kept_ability_stays_linked",
   "crates/cards/tests/rules/most_played.rs::a_copy_with_its_other_abilities",
 ]
 examples = [
@@ -486,6 +488,7 @@ tests = [
   "crates/cards/tests/rules/characteristics.rs::casting_some_of_the_copies",
   "crates/cards/tests/rules/copies.rs::isochron_scepter",
   "crates/cards/tests/rules/insets.rs::casting_a_copy_of_a_split_card",
+  "crates/cards/tests/rules/library_costs.rs::copied_three_times",
   "crates/cards/tests/rules/reviewed_cards.rs::a_copied_card_with_two_faces",
 ]
 

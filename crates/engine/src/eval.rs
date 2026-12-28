@@ -217,6 +217,8 @@ impl Scope {
             | Value::PermanentTypesAmong(r)
             | Value::BasicLandTypes(r)
             | Value::CreatureTypesAmong(r)
+            | Value::DifferentCosts(r)
+            | Value::TotalToxic(r)
             | Value::Counters(_, r)
             | Value::AllCounters(r)
             | Value::XOf(r)
@@ -344,7 +346,7 @@ impl Game {
             Ref::Team => self.team(s.you).map(Entity::Player).collect(),
             Ref::LeftOf(r) => {
                 let of = self.ref_players(r, s);
-                of.into_iter().map(|p| Entity::Player(self.next_player(p))).collect()
+                of.into_iter().map(|p| Entity::Player(self.beside(p, false))).collect()
             }
             Ref::Toward(slot, r) => match self.chosen(slot, s) {
                 Some(Chosen::Named(w)) if &**w == "left" => self.refs(&Ref::LeftOf(r.clone()), s),
@@ -352,8 +354,8 @@ impl Game {
                 _ => vec![],
             },
             Ref::RightOf(r) => {
-                let last = |p| self.players_from(p).filter(|q| *q != p).last().unwrap_or(p);
-                self.ref_players(r, s).into_iter().map(|p| Entity::Player(last(p))).collect()
+                let of = self.ref_players(r, s);
+                of.into_iter().map(|p| Entity::Player(self.beside(p, true))).collect()
             }
             Ref::OpponentsOf(r) => {
                 let of = self.ref_players(r, s);
@@ -564,7 +566,9 @@ impl Game {
             }
             Ref::ChosenBy(slot, by) => {
                 let by = self.ref_players(by, s).into_iter();
-                let theirs = by.filter_map(|p| s.slots.get(&own_choice(slot, p)));
+                let linked = |x: &_| self.links(s).and_then(|l| l.things.get(x));
+                let theirs = by.map(|p| own_choice(slot, p));
+                let theirs = theirs.filter_map(|x| s.slots.get(&x).or_else(|| linked(&x)));
                 theirs.flatten().copied().collect()
             }
             Ref::Slot(name) => s.slots.get(name).cloned().unwrap_or_default(),
@@ -740,6 +744,20 @@ impl Game {
                 let types = all.flat_map(|o| self.chars(o).subtypes.iter());
                 let types = types.filter(|t| t.kind() == SubtypeKind::Creature);
                 types.collect::<std::collections::BTreeSet<_>>().len() as i32
+            }
+            Value::DifferentCosts(r) => {
+                let all = self.refs(r, s).into_iter().filter_map(Entity::object);
+                let mut costs = vec![];
+                for cost in all.filter_map(|o| self.chars(o).mana_cost.as_ref()) {
+                    if !costs.contains(&cost) {
+                        costs.push(cost);
+                    }
+                }
+                costs.len() as i32
+            }
+            Value::TotalToxic(r) => {
+                let all = self.refs(r, s).into_iter().filter_map(Entity::object);
+                all.map(|o| self.total_toxic(o) as i32).sum()
             }
             Value::Highest(stat, r) => self.stats(*stat, r, s).max().unwrap_or(0),
             Value::Lowest(stat, r) => self.stats(*stat, r, s).min().unwrap_or(0),
@@ -1113,8 +1131,16 @@ impl Game {
         let filters: Vec<_> = filters.iter().map(|f| paid(f, s)).collect();
         self.has_qualities(s.source.into(), &filters, &scope)
     }
+    /// "You can't spend mana to cast this spell." [CR 118.14, 601.2h]
+    pub(crate) fn takes_no_mana(&self, s: &Scope) -> bool {
+        s.paying == Paying::Cast
+            && self.chars(s.source).abilities.contains(&Ability::CastWithoutMana)
+    }
     /// Whether it may be spent on this. [CR 106.6]
     pub(crate) fn may_spend(&self, m: &Mana, s: &Scope) -> bool {
+        if self.takes_no_mana(s) {
+            return false;
+        }
         m.rider
             .as_ref()
             .is_none_or(|r| r.only.is_empty() || r.only.iter().any(|on| self.is_spent_on(on, m, s)))
@@ -1325,6 +1351,13 @@ impl Game {
                 let now = self.resolving.filter(|o| self.present(*o).is_some());
                 now.is_some_and(|o| self.ref_objects(what, s).contains(&o))
             }
+            Condition::Announcing { who, what, word } => {
+                self.announcing().is_some_and(|(by, of, with)| {
+                    let fits = word.map_or(with.is_none(), |k| with.is_some_and(|w| w.is(k)));
+                    fits && self.ref_players(who, s).contains(&by)
+                        && self.has_qualities(of.into(), what, s)
+                })
+            }
             Condition::SoAsCast(name) => {
                 let noted = self.obj(s.source).announced.as_ref();
                 noted.is_some_and(|a| a.numbers.contains_key(&noted_as_cast(name)))
@@ -1408,9 +1441,11 @@ impl Game {
     fn stats(&self, stat: Stat, r: &Ref, s: &Scope) -> impl Iterator<Item = i32> {
         self.refs(r, s).into_iter().filter_map(move |e| match (stat, e) {
             (Stat::Life, Entity::Player(p)) => Some(self.player(p).life),
+            (Stat::Speed, Entity::Player(p)) => Some(self.player(p).speed.unwrap_or(0) as i32),
             (Stat::Power, Entity::Object(o)) => self.chars(o).power,
             (Stat::Toughness, Entity::Object(o)) => self.chars(o).toughness,
             (Stat::ManaValue, Entity::Object(o)) => Some(self.mana_value(o)),
+            (Stat::Symbols(kind), Entity::Object(o)) => Some(self.symbols(o, kind)),
             _ => None,
         })
     }
@@ -1527,6 +1562,9 @@ impl Game {
         filters.iter().all(|f| self.quality(e, f, s))
     }
 
+    fn is_spell_named(&self, o: ObjId, name: &str) -> bool {
+        self.obj(o).zone == Zone::Stack && self.has_name(self.chars(o), name)
+    }
     /// How it attacks, or did when it left the battlefield. [CR 603.10a, 608.2h]
     fn attacks_of(&self, id: ObjId) -> impl Iterator<Item = &Attacker> {
         let all = self.turn.attackers.iter().chain(&self.turn.fell_attacking);
@@ -1535,6 +1573,11 @@ impl Game {
 
     fn quality(&self, e: Entity, f: &Filter, s: &Scope) -> bool {
         match f {
+            Filter::Where(c) => {
+                let mut s = s.clone();
+                s.slots.insert("candidate".into(), vec![e]);
+                return self.holds(c, &s);
+            }
             Filter::OneOf(v) => return v.iter().any(|f| self.quality(e, f, s)),
             Filter::Happened { when, during, to } => {
                 return self.it_happened_to(e, (when, *during, *to), s);
@@ -1638,7 +1681,8 @@ impl Game {
             | Filter::AttackedBy(..)
             | Filter::AttackedLastTurn(..)
             | Filter::Holds(..)
-            | Filter::Spared => false,
+            | Filter::Spared
+            | Filter::Where(_) => false,
             // [CR 115.4]
             Filter::AnyTarget => {
                 o.zone == Zone::Battlefield
@@ -1677,6 +1721,10 @@ impl Game {
             Filter::DrawnNow => {
                 o.zone == Zone::Hand && o.drawn.is_some_and(|turn| turn == self.turn.number)
             }
+            Filter::LastDrawn => {
+                let last = self.player(o.owner).last_drawn;
+                o.zone == Zone::Hand && last == Some((self.turn.number, o.id))
+            }
             Filter::WasCast(by) => {
                 let by = self.ref_players(by, s);
                 o.announced.as_ref().and_then(|a| a.cast_by).is_some_and(|p| by.contains(&p))
@@ -1694,10 +1742,14 @@ impl Game {
                 let base = c.base_power_toughness().0;
                 c.power.is_some_and(|p| base.is_some_and(|b| p > b))
             }
-            Filter::SharesCreatureType(r) => {
+            Filter::SharesCreatureType(r) | Filter::SharesLandType(r) => {
+                let kind = match f {
+                    Filter::SharesLandType(_) => SubtypeKind::Land,
+                    _ => SubtypeKind::Creature,
+                };
                 let with = self.refs(r, s).into_iter().filter_map(Entity::object);
                 let mut with = with.map(|o| self.chars(o));
-                let mine = || c.subtypes.iter().filter(|t| t.kind() == SubtypeKind::Creature);
+                let mine = || c.subtypes.iter().filter(|t| t.kind() == kind);
                 with.any(|o| mine().any(|t| o.subtypes.contains(t)))
             }
             Filter::CanGetCounters => self.can_get(id.into()),
@@ -1711,11 +1763,22 @@ impl Game {
             Filter::HasDealtDamage => o.harmed,
             Filter::HasExactly(a) => c.abilities.contains(a),
             // An object without a name shares it with nothing. [CR 201.2a]
-            Filter::Named(name) => self.has_name(c, name),
+            // "Effects from spells named [name] count it as a card named [name]."
+            Filter::Named(name) => {
+                self.has_name(c, name)
+                    || o.zone == Zone::Graveyard
+                        && c.abilities
+                            .iter()
+                            .any(|a| matches!(a, Ability::CountsAs(n) if n == name))
+                        && self.is_spell_named(s.source, name)
+            }
             Filter::FirstPrintedIn(set) => c.names().any(|n| set.has(n)),
             Filter::HostFor(r) => {
                 let mut what = self.refs(r, s).into_iter().filter_map(Entity::object);
                 what.any(|o| self.can_attach(o, id.into(), s.you))
+            }
+            Filter::CouldEnchant(r) => {
+                c.is_aura() && self.refs(r, s).into_iter().any(|e| self.could_enchant(id, e, s.you))
             }
             Filter::Chosen(slot) => {
                 let is = |word: &Chosen| match word {
@@ -1741,11 +1804,6 @@ impl Game {
                 cmp.holds(spent as i32, *n)
             }
             Filter::Emblem => matches!(o.kind, ObjKind::Emblem(_)),
-            Filter::Where(c) => {
-                let mut s = s.clone();
-                s.slots.insert("candidate".into(), vec![e]);
-                self.holds(c, &s)
-            }
             Filter::Spell => o.zone == Zone::Stack && !is_ability,
             Filter::TriggeredAbility => matches!(&o.kind, ObjKind::Ability(a) if a.triggered),
             Filter::LoyaltyAbility => {
@@ -1795,9 +1853,12 @@ impl Game {
                 Ability::Triggered(t) => t.is_mana_ability(),
                 _ => false,
             }),
-            Filter::HasActivatedAbility { but_mana, tap } => c.activated().any(|(_, a)| {
-                (!but_mana || !a.is_mana_ability()) && (!tap || a.cost.contains(&Cost::Tap))
-            }),
+            Filter::HasActivatedAbility { but_mana, tap, another } => {
+                let like = |a: &Activated| {
+                    (!but_mana || !a.is_mana_ability()) && (!tap || a.cost.contains(&Cost::Tap))
+                };
+                c.activated().filter(|(_, a)| like(a)).count() > usize::from(*another)
+            }
             Filter::CouldTarget(r) => {
                 self.ref_objects(r, s).into_iter().any(|spell| self.could_be_aimed(spell, id))
             }
@@ -1849,6 +1910,18 @@ impl Game {
                     )
                 });
                 last == Some(&id)
+            }
+            Filter::ExiledBy(r) => o.exiled_by.is_some_and(|p| self.ref_players(r, s).contains(&p)),
+            // The last one is the top one.
+            Filter::Above { of, next } => {
+                let pile = match o.zone {
+                    Zone::Graveyard | Zone::Library => self.zone(o.zone, o.owner),
+                    _ => return false,
+                };
+                let place = |x: ObjId| pile.iter().position(|y| *y == x);
+                let Some(mine) = place(id) else { return false };
+                let of = self.refs(of, s).into_iter().filter_map(Entity::object);
+                of.filter_map(place).any(|at| if *next { mine == at + 1 } else { mine > at })
             }
             Filter::NewSinceUpkeep => {
                 o.controller.is_some_and(|p| o.controlled_since > self.player(p).last_upkeep_began)
