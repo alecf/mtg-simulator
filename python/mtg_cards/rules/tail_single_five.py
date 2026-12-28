@@ -31,7 +31,7 @@ from .tail_single_four import token as creature
 
 EITHER = "OneOf([Type(Creature), Type(Planeswalker)])"
 SURE = "Rules(rules: [Cant(what: PreventDamage(by: [Among(This)]))])"
-WHILE_HERE = "While(Is(This, [In(Battlefield)]))"
+WHILE_HERE = "While(Exists([This]))"
 ANY_OF_THREE = f"OneOf([{ARTIFACT}, {CREATURE}, {LAND}])"
 FROM_THEM = "Named(word: Protection, what: [BelongsTo(Target(0))])"
 #: What is in brackets isn't there if it was cast for its cleave cost. [CR 702.148a]
@@ -436,7 +436,7 @@ LINES: dict[str, list[str]] = {
             [
                 "Tap(Target(0))",
                 put("stun", "Target(0)"),
-                "BecomeCopy(what: This, of: Target(0), until: While(Is(Target(0), [In(Battlefield), Tapped])))",
+                "BecomeCopy(what: This, of: Target(0), until: While(Exists([Among(Target(0)), Tapped])))",
             ],
             f"(what: [{CREATURE}, Other])",
             "sorcery_speed: true, ",

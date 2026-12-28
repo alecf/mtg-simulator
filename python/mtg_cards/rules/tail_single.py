@@ -179,8 +179,12 @@ LINES: dict[str, list[str]] = {
         triggered(
             ENTERS,
             [
-                f'ForEach(what: All([{CREATURE}, Other, HasCounter("+1/+1")]), slot: "one", '
-                f'do: [MoveCounters(kind: "+1/+1", from: {ONE}, onto: This)])'
+                # All at once: what adds to them does so only once.
+                f'Remember(slot: "n", value: Counters("+1/+1", All([{CREATURE}, Other])))',
+                "If(cond: Exists([This]), then: ["
+                f'RemoveCounters(kind: "+1/+1", from: All([{CREATURE}, Other])), '
+                + put("+1/+1", "This", 'Stored("n")')
+                + "])",
             ],
         )
     ],
@@ -719,7 +723,7 @@ LINES: dict[str, list[str]] = {
         activated(
             f"{mana('{2}')}, Tap",
             [
-                "Rules(rules: [TriggersAgain(of: [Among(Target(0))])], until: While(Is(This, [Tapped])))"
+                "Rules(rules: [TriggersAgain(of: [Among(Target(0))])], until: While(Exists([This, Tapped])))"
             ],
             f"(what: [{CREATURE}, {MINE}, Other])",
         )
