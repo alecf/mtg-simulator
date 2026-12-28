@@ -1031,6 +1031,8 @@ def cast_as(form: Json, o: Json | None, texts: Texts | None) -> str:
     if kind == "FaceDown":
         how = next(iter(told.own_words("Morph", "Megamorph", "Disguise")), None)
         return f"{c['name']} face down for {{3}}" + (f" ({how})" if how else "")
+    if kind == "Masked":
+        return f"{c['name']} face down"
     how = next(iter(told.own_words("Bestow")), None)
     return f"{c['name']} — {how or words(kind)}"
 

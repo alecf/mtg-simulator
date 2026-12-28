@@ -521,6 +521,11 @@ pub enum Event {
         /// known already.
         became: Option<ObjId>,
     },
+    /// A creature is about to assign combat damage. Only proposed if something is waiting for it.
+    /// [CR 510.1]
+    Assigns {
+        obj: ObjId,
+    },
     /// Record what was announced for a spell or ability. [CR 601.2b, 601.2c]
     Announce {
         obj: ObjId,
@@ -1979,7 +1984,7 @@ impl Game {
                 self.note_chance();
             }
             // The draws themselves come after this. [CR 121.2a]
-            Event::DrawCards { .. } => {}
+            Event::DrawCards { .. } | Event::Assigns { .. } => {}
             // [CR 121.8]
             Event::SeeDrawn { cards } => {
                 for id in cards {

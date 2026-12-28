@@ -2,11 +2,19 @@
 
 use crate::{
     actions::Act,
-    card::Ability,
+    announce::{covers, every_way, split_cost},
+    card::{Ability, Cost, Slot, Spending},
+    eval::Scope,
     event::{Event, Move},
-    state::{Game, ObjKind, Zone},
-    types::PlayerId,
+    state::{Game, Mana, ObjKind, Rider, Zone},
+    types::{Flag, ManaType, ObjId, PlayerId},
 };
+use std::sync::Arc;
+
+/// Under which name it is kept how much mana of this type was noted.
+fn of_type(slot: &Slot, kind: ManaType) -> Slot {
+    format!("{slot}#{kind:?}").as_str().into()
+}
 
 impl Game {
     /// Whatever is resolving has made this player put things into a pile. [CR 700.3]
@@ -36,5 +44,52 @@ impl Game {
                 *noted = Some((turn, same_turn.max(most)));
             }
         }
+    }
+
+    /// The mana that was spent to activate the ability that is resolving. [CR 602.2b]
+    fn spent_on_this(&self) -> &[Mana] {
+        let announced = self.resolving.and_then(|o| self.object(o)?.announced.as_ref());
+        announced.map_or(&[], |a| &a.spent)
+    }
+    /// How much of each type that was, for the source of the ability.
+    pub(crate) fn note_mana_spent(&self, slot: &Slot, s: &Scope) -> Vec<Event> {
+        let note = |kind: &ManaType| Event::Link {
+            obj: s.source,
+            given: s.given,
+            slot: of_type(slot, *kind),
+            what: vec![],
+            number: Some(self.spent_on_this().iter().filter(|m| m.kind == *kind).count() as i32),
+            word: None,
+            anew: true,
+            also: false,
+        };
+        ManaType::ALL.iter().map(note).collect()
+    }
+    /// As much of each type as was noted last.
+    pub(crate) fn noted_mana(&self, slot: &Slot, only: &[Spending], s: &Scope) -> Vec<Mana> {
+        let links = self.object(s.source).and_then(|o| o.linked.get(&s.given));
+        let rider = (!only.is_empty()).then(|| {
+            let only = self.settled_spending(only, s);
+            Arc::new(Rider { controller: s.you, only, when_spent: None })
+        });
+        let of = |kind: &ManaType| {
+            let n = links.and_then(|l| l.numbers.get(&of_type(slot, *kind))).copied().unwrap_or(0);
+            let one = Mana { rider: rider.clone(), ..self.mana_from(*kind, s.source) };
+            vec![one; n.max(0) as usize]
+        };
+        ManaType::ALL.iter().flat_map(of).collect()
+    }
+
+    /// Whether its mana cost could be paid with some of the mana that was spent on {X} for what is
+    /// resolving. If more was spent than X, any of it can have been for something else.
+    /// [CR 107.3g, 118.6, 202.1a]
+    pub(crate) fn is_paid_by_x(&self, card: ObjId) -> bool {
+        let Some(cost) = self.chars(card).mana_cost.clone() else { return false };
+        let x = self.resolving.map_or(0, |o| self.x_of(o)).max(0) as usize;
+        let spent: Vec<_> = self.spent_on_this().iter().map(|m| vec![m.clone()]).collect();
+        every_way(vec![Cost::Mana(cost)]).iter().any(|way| {
+            let (needs, others) = split_cost(way, 0);
+            others.is_empty() && needs.len() <= x && covers(&needs, &spent, &[])
+        })
     }
 }

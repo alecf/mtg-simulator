@@ -710,6 +710,14 @@ impl Game {
                 let mana = kinds.iter().map(|k| self.mana_from(*k, source)).collect();
                 self.add_mana(f, vec![Event::AddMana { player: you, mana, tapped: None }]);
             }
+            Effect::NoteManaSpent(slot) => {
+                let noted = self.note_mana_spent(slot, s);
+                self.go_on(f, noted);
+            }
+            Effect::AddNotedMana { slot, only } => {
+                let mana = self.noted_mana(slot, only, s);
+                self.add_mana(f, vec![Event::AddMana { player: you, mana, tapped: None }]);
+            }
             Effect::AddManaTo { who, mana } => {
                 let source = s.source;
                 let events = self.ref_players(who, s).into_iter().map(|player| Event::AddMana {
@@ -3617,25 +3625,44 @@ impl Game {
                 }
                 let s = &f.scope;
                 let (what, permit, how) = match effect {
-                    Effect::CastFree { what, play, only, transformed, .. } => {
-                        let (play, transformed) = (*play, *transformed);
-                        (what, None, Offer { permit: None, play, transformed, only: (only, s) })
+                    Effect::CastFree { what, play, only, transformed, masked, .. } => {
+                        let (play, transformed, masked) = (*play, *transformed, *masked);
+                        let only = (&only[..], s);
+                        (what, None, Offer { permit: None, play, transformed, masked, only })
                     }
                     Effect::CastFor { what, cost, name, play, only, .. } => {
                         let name = name.as_ref().map(|n| paid_as(n, s.given));
                         let permit = Permit::only(cost.clone(), name);
                         let only = (&only[..], s);
-                        let how = Offer { permit: None, play: *play, transformed: false, only };
+                        let how = Offer {
+                            permit: None,
+                            play: *play,
+                            transformed: false,
+                            masked: false,
+                            only,
+                        };
                         (what, Some(permit), how)
                     }
                     Effect::CastPaying { what, play, word: Some(word), only, .. } => {
                         let only = (&only[..], s);
-                        let how = Offer { permit: None, play: *play, transformed: false, only };
+                        let how = Offer {
+                            permit: None,
+                            play: *play,
+                            transformed: false,
+                            masked: false,
+                            only,
+                        };
                         (what, Some(Permit::for_cost_of(*word)), how)
                     }
                     Effect::CastPaying { what, play, plus, only, .. } => {
                         let only = (&only[..], s);
-                        let how = Offer { permit: None, play: *play, transformed: false, only };
+                        let how = Offer {
+                            permit: None,
+                            play: *play,
+                            transformed: false,
+                            masked: false,
+                            only,
+                        };
                         (what, Some(Permit::with(plus)), how)
                     }
                     _ => unreachable!(),
@@ -3873,6 +3900,7 @@ impl Game {
             permit: Some(&Permit::USUAL),
             play: false,
             transformed: false,
+            masked: false,
             only: (&[], &run.scope.clone()),
         };
         // As what they cast it. [CR 702.37c, 709.3]

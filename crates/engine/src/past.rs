@@ -55,6 +55,7 @@ impl Event {
                 | Event::SpendMana { .. }
                 | Event::EmptyMana { .. }
                 | Event::DrawCards { .. }
+                | Event::Assigns { .. }
                 | Event::SeeDrawn { .. }
                 | Event::CreateTokens { .. }
                 | Event::Find { .. }
