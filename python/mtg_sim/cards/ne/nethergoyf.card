@@ -1,0 +1,13 @@
+// Nethergoyf | c3fd671b
+(name: "Nethergoyf", mana_cost: "{B}", types: [Creature], subtypes: ["Lhurgoyf"], power: 0, toughness: 1, abilities: [Defines([Base(power: TypesAmong(All([In(Graveyard), OwnedBy(You)])), toughness: Sum([TypesAmong(All([In(Graveyard), OwnedBy(You)])), N(1)]))]), Named(word: Escape, cost: [Mana("{2}{B}"), Exile(what: [In(Graveyard), OwnedBy(You), Other], types: N(4))])])
+
+- four types
+me graveyard: Nethergoyf; Memnite; Shock; Forest; Opt
+cast Nethergoyf -> Memnite; Shock; Forest; none
+= me exile Memnite; Shock; Forest
+= me graveyard Opt
+= Nethergoyf 1/2
+
+- too few types
+me graveyard: Nethergoyf; Memnite; Shock; Opt; Lightning Bolt
+= me cant cast Nethergoyf

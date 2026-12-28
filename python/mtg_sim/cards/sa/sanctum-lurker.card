@@ -1,0 +1,33 @@
+// Sanctum Lurker | de958d67
+(name: "Sanctum Lurker", mana_cost: "{2}{B}", types: [Creature], subtypes: ["Horror"], power: 3, toughness: 2, abilities: [Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [Act(act: EmpowerJace, count: N(1))])), Cant(what: DieWithoutLoyalty([Type(Planeswalker), ControlledBy(You)])), Static(what: [Type(Planeswalker), ControlledBy(You)], does: [Gain([Activated(cost: [Loyalty(N(2))], body: (effects: [Damage(to: Opponents, amount: N(1)), GainLife(who: You, amount: N(1))]))])])])
+
+- yours stay
+me: Sanctum Lurker; Liliana of the Veil (loyalty 2)
+opp: Memnite
+activate Liliana of the Veil #2 -> opp
+= me board has Liliana of the Veil
+= Liliana of the Veil loyalty 0
+
+- until it is gone
+me: Sanctum Lurker; Liliana of the Veil (loyalty 2)
+opp hand: Terminate
+activate Liliana of the Veil #2 -> opp
+opp cast Terminate -> Sanctum Lurker
+= me graveyard has Liliana of the Veil
+
+- not theirs, nor a creature
+me: Sanctum Lurker; Memnite
+opp: Liliana of the Veil
+opp hand: Shock
+me hand: Lightning Bolt
+cast Lightning Bolt -> Liliana of the Veil
+opp cast Shock -> Memnite
+= opp graveyard has Liliana of the Veil
+= me graveyard has Memnite
+
+- their new ability
+me: Sanctum Lurker; Liliana of the Veil
+activate Liliana of the Veil #3
+= opp life 19
+= me life 21
+= Liliana of the Veil loyalty 5

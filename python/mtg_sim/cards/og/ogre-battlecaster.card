@@ -1,0 +1,27 @@
+// Ogre Battlecaster | ea8a36bc
+// despite: casting it is only offered, and "other costs" are those that it has
+(name: "Ogre Battlecaster", mana_cost: "{2}{R}", types: [Creature], subtypes: ["Ogre", "Shaman"], power: 3, toughness: 3, abilities: [Keyword(FirstStrike), Triggered(when: Attacks(what: [This]), body: (targets: [(what: [In(Graveyard), OwnedBy(You), OneOf([Type(Instant), Type(Sorcery)])])], effects: [CastPaying(what: Target(0), plus: [Mana("{R}{R}")], slot: "spell"), If(cond: Compare(Count(Slot("spell")), Ge, N(1)), then: [Rules(rules: [Replace(would: Move(what: [Among(Slot("spell"))], from: Stack, to: Graveyard), does: [To(zone: Exile)])], until: Forever), Reflexive(body: (effects: [Lasting(what: This, does: [Boost(power: ManaValue(Slot("spell")))])]))])]))])
+
+- cast
+me: Ogre Battlecaster
+me graveyard: Divination; Hill Giant
+attack Ogre Battlecaster -> Divination; Divination
+= me exile Divination
+= me hand 2 Wastes
+= opp life 14
+= me untapped 15
+
+- countered
+me: Ogre Battlecaster
+me graveyard: Shock
+opp: Chalice of the Void (charge 1)
+attack Ogre Battlecaster -> Shock; Shock; opp
+= opp life 16
+= me exile Shock
+
+- declined
+me: Ogre Battlecaster
+me graveyard: Shock
+attack Ogre Battlecaster -> Shock; none
+= me graveyard Shock
+= opp life 17

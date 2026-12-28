@@ -1,0 +1,32 @@
+// Maestros Ascendancy | 1b675a0e
+// despite: "other costs" are those that it has
+(name: "Maestros Ascendancy", mana_cost: "{U}{B}{R}", types: [Enchantment], abilities: [MayPlayFrom(from: Graveyard, what: [OneOf([Type(Instant), Type(Sorcery)])], once: true, plus: [Sacrifice(what: [Type(Creature)])], gains: [Gain([Replace(would: Move(what: [This], to: Graveyard), zone: Stack, does: [To(zone: Exile)])])])])
+
+- one each turn
+me: Maestros Ascendancy; Memnite; Ornithopter
+me graveyard: Shock; Lightning Bolt; Hill Giant
+cast Shock -> opp; Memnite
+= opp life 18
+= me exile Shock
+= me graveyard has Memnite
+= me cant cast Lightning Bolt
+= me cant cast Hill Giant
+
+- countered
+me: Maestros Ascendancy; Memnite
+me graveyard: Shock
+opp hand: Counterspell
+cast Shock -> opp ...
+opp cast Counterspell -> Shock
+= me exile Shock
+
+- without a creature
+me: Maestros Ascendancy
+me graveyard: Shock
+= me cant cast Shock
+
+- not in their turn
+me: Maestros Ascendancy; Memnite
+me graveyard: Shock
+to opp main
+= me cant cast Shock

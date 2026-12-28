@@ -1,0 +1,25 @@
+// Inquisitor Eisenhorn | 8789921b
+// despite: showing the card is only offered
+(name: "Inquisitor Eisenhorn", mana_cost: "{2}{U}{B}", supertypes: [Legendary], types: [Creature], subtypes: ["Human", "Inquisitor"], power: 2, toughness: 3, abilities: [RevealsFirstDrawn(may: true, what: [OneOf([Type(Instant), Type(Sorcery)])], body: (effects: [Create(token: New(name: "Cherubael", supertypes: [Legendary], colors: [Black], types: [Creature], subtypes: ["Demon"], power: N(4), toughness: N(4), abilities: [Keyword(Flying)]))])), Triggered(when: Damage(source: [This], to: [Player], combat_only: true), body: (effects: [Remember(slot: "it", value: TriggeringAmount), If(cond: Compare(Stored("it"), Ge, N(1)), then: [Process(does: [Act(act: Investigate), Remember(slot: "it", value: Sum([Stored("it"), N(-1)]))], again: Compare(Stored("it"), Ge, N(1)))])]))])
+
+- an instant card
+me: Inquisitor Eisenhorn
+me library: Shock
+start: my upkeep
+to my main -> yes
+= me board Inquisitor Eisenhorn; Cherubael
+= Cherubael 4/4
+= Cherubael has flying
+
+- another card
+me: Inquisitor Eisenhorn
+me library: Memnite
+start: my upkeep
+to my main -> yes
+= me board Inquisitor Eisenhorn
+
+- damage
+me: Inquisitor Eisenhorn
+attack Inquisitor Eisenhorn
+= opp life 18
+= me count Clue 2

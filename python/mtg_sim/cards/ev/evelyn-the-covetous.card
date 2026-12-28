@@ -1,0 +1,29 @@
+// Evelyn, the Covetous | 0cb7d2dc
+(name: "Evelyn, the Covetous", mana_cost: "{2}{U/B}{B}{B/R}", supertypes: [Legendary], types: [Creature], subtypes: ["Vampire", "Rogue"], power: 2, toughness: 5, abilities: [Keyword(Flash), Triggered(when: Moves(what: [OneOf([This, AllOf([Subtype("Vampire"), ControlledBy(You)])])], to: Battlefield), body: (effects: [Move(what: Top(of: Players), to: Exile, slot: "it"), PutCounters(kind: "collection", on: Slot("it"))])), MayPlayFrom(from: Exile, what: [HasCounter("collection"), ExiledBy(You)], whose: Players, once: true, any_turn: true, any_mana: true, colors_only: true)])
+
+- one of either
+me hand: Evelyn, the Covetous; Vampire Nighthawk
+me lands: 12 Swamp
+me library: Shock; Memnite
+opp library: Lightning Bolt; Hill Giant
+cast Evelyn, the Covetous
+= me exile Shock
+= opp exile Lightning Bolt
+cast Shock -> opp
+= opp life 18
+cast Vampire Nighthawk
+= opp exile Lightning Bolt; Hill Giant
+= me cant cast Memnite
+to opp main
+= me can cast Lightning Bolt
+
+- not without a counter
+me: Evelyn, the Covetous
+me exile: Shock
+= me cant cast Shock
+
+- not for another creature
+me: Evelyn, the Covetous
+me hand: Memnite
+cast Memnite
+= me exile none

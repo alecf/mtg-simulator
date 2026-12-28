@@ -1,0 +1,31 @@
+// Jandor's Ring | 1b469bc5
+(name: "Jandor's Ring", mana_cost: "{6}", types: [Artifact], abilities: [Activated(cost: [Mana("{2}"), Tap, Discard(what: [LastDrawn])], body: (effects: [Draw(who: You)]))])
+
+- the last one
+me: Jandor's Ring
+me hand: Divination; Hill Giant
+me library: Shock; Opt; Memnite
+= me cant activate Jandor's Ring
+cast Divination
+activate Jandor's Ring
+= me graveyard Divination; Opt
+= me hand Hill Giant; Shock; Memnite
+
+- it is gone
+me: Jandor's Ring
+me hand: Divination; Hill Giant
+me library: Hill Giant; Memnite; Shock
+cast Divination
+cast Memnite
+= me cant activate Jandor's Ring
+
+- drawn before this turn
+me: Jandor's Ring
+me hand: Opt
+me library: Shock; Memnite
+start: opp main
+cast Opt -> none
+to my main
+= me can activate Jandor's Ring
+to opp main
+= me cant activate Jandor's Ring

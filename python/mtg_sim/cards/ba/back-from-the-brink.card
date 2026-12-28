@@ -1,0 +1,16 @@
+// Back from the Brink | c52814e2
+(name: "Back from the Brink", mana_cost: "{4}{U}{U}", types: [Enchantment], abilities: [Activated(cost: [Exile(what: [In(Graveyard), OwnedBy(You), Type(Creature)], early: true, slot: "it"), ManaCostOf(of: PaidWith("it"))], sorcery_speed: true, body: (effects: [Create(token: CopyOf(of: PaidWith("it")))]))])
+
+- its mana cost
+me: Back from the Brink
+me graveyard: Hill Giant; Shock
+activate Back from the Brink
+= me exile Hill Giant
+= me board Back from the Brink; Hill Giant
+= me untapped 16
+
+- not without the mana
+me: Back from the Brink
+me graveyard: Hill Giant
+me lands: 1 Mountain
+= me cant activate Back from the Brink
