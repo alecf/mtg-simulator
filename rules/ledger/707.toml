@@ -274,7 +274,7 @@ hash = "0ff2f790680e"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::itself",
-  "crates/engine/src/event.rs::simple_move",
+  "crates/engine/src/event.rs::paid_with",
   "crates/engine/src/layers.rs::changed_copy",
   "crates/engine/src/replace.rs::enter_as",
 ]
@@ -310,7 +310,7 @@ hash = "7e3d30b587ea"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::def",
-  "crates/engine/src/event.rs::simple_move",
+  "crates/engine/src/event.rs::paid_with",
   "crates/engine/src/replace.rs::enter_as",
 ]
 tests = [

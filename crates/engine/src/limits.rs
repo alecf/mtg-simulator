@@ -450,8 +450,9 @@ impl Game {
             return vec![];
         }
         for w in self.working(&[Has::MayPlayFrom]).filter(|w| w.you == p) {
-            let Ability::MayPlayFrom { from, or_from, what, once, paying, plus, word, whose, .. } =
-                w.ability
+            let Ability::MayPlayFrom {
+                from, or_from, what, once, paying, plus, word, whose, ..
+            } = w.ability
             else {
                 continue;
             };
@@ -531,11 +532,20 @@ impl Game {
             {
                 let within = |p: &Range<usize>| p.contains(&i);
                 let place = keywords::places(abilities).find(within).expect("each is somewhere");
+                let id = c.ability_id(i);
+                // What gives it can be spoken of in what is done to pay. [CR 201.5a]
+                let speaks = |c: &Cost| !matches!(c, Cost::Mana(_) | Cost::ManaCostOf { .. });
+                let paying = match paying {
+                    Some(v) if id.by != ObjId(0) && v.iter().any(speaks) => {
+                        Some(crate::words::given_by(v, id.by))
+                    }
+                    other => other.clone(),
+                };
                 Some(OwnPermit {
                     ability: i,
-                    id: c.ability_id(i),
+                    id,
                     written: Some(abilities[place.start].clone()),
-                    paying: paying.clone(),
+                    paying,
                     plus: plus.clone(),
                     word: *word,
                     uses: None,
@@ -857,8 +867,9 @@ impl Game {
     fn allowed(&self, p: PlayerId, as_usual: bool) -> Vec<ObjId> {
         let mut out = vec![];
         for w in self.working(&[Has::MayPlayFrom]).filter(|w| w.you == p) {
-            let Ability::MayPlayFrom { from, or_from, what, once, paying, plus, word, whose, .. } =
-                w.ability
+            let Ability::MayPlayFrom {
+                from, or_from, what, once, paying, plus, word, whose, ..
+            } = w.ability
             else {
                 continue;
             };
@@ -939,8 +950,18 @@ impl Game {
         }
         let mut out = vec![];
         for w in self.working(&[Has::MayPlayFrom]).filter(|w| w.you == p) {
-            let Ability::MayPlayFrom { from, or_from, what, once, paying, plus, word, gains, whose, .. } =
-                w.ability
+            let Ability::MayPlayFrom {
+                from,
+                or_from,
+                what,
+                once,
+                paying,
+                plus,
+                word,
+                gains,
+                whose,
+                ..
+            } = w.ability
             else {
                 continue;
             };
@@ -952,7 +973,9 @@ impl Game {
             let once = &(*once && !costs);
             let s = w.scope();
             let own = self.is_one_of(p, self.obj(card), whose, &s);
-            let fits = (*from == zone || *or_from == Some(zone)) && own && self.has_qualities(card.into(), what, &s);
+            let fits = (*from == zone || *or_from == Some(zone))
+                && own
+                && self.has_qualities(card.into(), what, &s);
             if !fits || *once && !self.may_use_again(&w) {
                 continue;
             }

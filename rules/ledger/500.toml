@@ -195,6 +195,7 @@ tests = [
 hash = "d363cf8a625e"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::zero",
   "crates/engine/src/frame.rs::step",
   "crates/engine/src/frame.rs::step_step",
 ]

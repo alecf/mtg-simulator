@@ -311,7 +311,9 @@ impl Helper {
         match need {
             Need::Any => self.any,
             Need::Water => self.any || self.water,
-            Need::Type(t) | Need::Like(t) | Need::OrColorless(t) => self.colors.iter().any(|c| t == (*c).into()),
+            Need::Type(t) | Need::Like(t) | Need::OrColorless(t) => {
+                self.colors.iter().any(|c| t == (*c).into())
+            }
             Need::Snow | Need::Nothing => false,
         }
     }
@@ -910,10 +912,12 @@ impl Game {
     /// With "its mana cost" and "{X}, where X is ..." as mana. It can't be paid if there is no
     /// mana cost. [CR 118.6, 702.1a]
     fn activation_cost<'a>(&self, a: &'a Activated, s: &Scope) -> Option<Cow<'a, [Cost]>> {
-        if a.cost
-            .iter()
-            .any(|c| matches!(c, Cost::ManaCostOf { .. } | Cost::Generic(_) | Cost::WaterbendX(_) | Cost::Repeat(..)))
-        {
+        if a.cost.iter().any(|c| {
+            matches!(
+                c,
+                Cost::ManaCostOf { .. } | Cost::Generic(_) | Cost::WaterbendX(_) | Cost::Repeat(..)
+            )
+        }) {
             return self.concrete(&a.cost, s).map(Cow::Owned);
         }
         Some(Cow::Borrowed(&a.cost))
@@ -1001,7 +1005,8 @@ impl Game {
             && a.only_if.as_ref().is_none_or(|c| self.holds(c, s))
     }
 
-    /// How often it can be activated beyond its own limit for each turn. [CR 602.5b]
+    /// How often it can be activated beyond its own limit, be it for each turn or for good.
+    /// [CR 602.5b]
     fn more_activations(&self, s: &Scope, index: usize) -> u32 {
         let word = self.chars(s.source).keyword_of(index);
         let more = |w: Working| match w.ability {
@@ -1022,7 +1027,10 @@ impl Game {
     fn is_spent(&self, s: &Scope, index: usize) -> bool {
         let c = self.chars(s.source);
         let word = c.keyword_of(index);
-        self.obj(s.source).spent.contains(&c.ability_id(index))
+        let id = c.ability_id(index);
+        let times = self.obj(s.source).spent.iter().filter(|x| **x == id).count() as u32;
+        times > 0
+            && times > self.more_activations(s, index)
             && !self.working(&[Has::AsThoughUnused]).any(|w| {
                 matches!(w.ability, Ability::AsThoughUnused { word: like, only_if }
                     if word.is_some_and(|w| w.is(*like))
@@ -2233,6 +2241,12 @@ impl Game {
                     | Cost::Return(p)
                     | Cost::Reveal(p) => {
                         p.count = Value::Times(times, Box::new(p.count.clone()));
+                        // "Exile the top card" so often is as many cards from the top.
+                        for f in &mut p.what {
+                            if let Filter::Among(Ref::Top { count, .. }) = f {
+                                **count = Value::Times(times, count.clone());
+                            }
+                        }
                         out.push(c);
                     }
                     Cost::Life(n)
@@ -4480,7 +4494,11 @@ pub(crate) fn uses_x(c: &Cost) -> bool {
     }
     match c {
         Cost::Mana(m) | Cost::Waterbend(m) => m.0.contains(&ManaSymbol::X),
-        Cost::ManaCostOf { .. } | Cost::Generic(_) | Cost::WaterbendX(_) | Cost::AddMana(_) | Cost::Given => false,
+        Cost::ManaCostOf { .. }
+        | Cost::Generic(_)
+        | Cost::WaterbendX(_)
+        | Cost::AddMana(_)
+        | Cost::Given => false,
         Cost::Repeat(n, all) => x(n) || all.iter().any(uses_x),
         Cost::Life(v) | Cost::Energy(v) | Cost::Loyalty(v) | Cost::Mill(v) | Cost::Draw(v) => x(v),
         Cost::OneOf(v) => v.iter().flatten().any(uses_x),

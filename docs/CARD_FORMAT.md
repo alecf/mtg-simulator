@@ -106,10 +106,6 @@ a target from `targets: [(what: [Type(Creature)])]`, or whatever else the text s
 | "[This] deals 2 damage to each creature and each player." | `Damage(to: Each([All([Type(Creature)]), Players]), amount: N(2))` |
 | "Target creature deals damage equal to its power to target creature." | `Damage(source: Target(0), to: Target(1), amount: Power(Target(0)))` |
 | "Destroy target creature." | `Destroy(Target(0))` |
-| "Damage that would be dealt to that creature this turn can't be prevented or dealt instead to another permanent or player" | `Rules(rules: [Cant(PreventDamage(to: [Among(Target(0))])), Cant(RedirectDamage([Among(Target(0))]))], until: EndOfTurn)` |
-| "Return it to the battlefield with the noted number and kind of counters on it": what that had as it left | `Move(what: Slot("card"), to: Battlefield, counters_of: Slot("was"))` |
-| "Discards all cards with the same name as a card spliced onto that spell" | the filter `NamedAsSplicedOnto(Target(0))` |
-| "The next [creature] spell you cast this turn can be cast without paying its mana cost" | `NextSpell(what: [Type(Creature)], rules: [MayPayFor(who: You, what: [Type(Creature)], cost: [])])` |
 | "Destroy all creatures. They can't be regenerated." | `DestroyForGood(All([Type(Creature)]))` |
 | "Exile target creature." | `Move(what: Target(0), to: Exile)` |
 | "Exile target creature until this leaves the battlefield." | `ExileUntilLeaves(what: Target(0))` |
@@ -145,7 +141,6 @@ a target from `targets: [(what: [Type(Creature)])]`, or whatever else the text s
 | "Create two 1/1 white Soldier creature tokens with vigilance." | `Create(count: N(2), token: New(types: [Creature], subtypes: ["Soldier"], colors: [White], power: N(1), toughness: N(1), abilities: [Keyword(Vigilance)]))` |
 | "Create a Treasure token." | `Create(token: Named(Treasure))` |
 | "Create a token that's a copy of target creature." | `Create(token: CopyOf(of: Target(0)))` |
-| "For each creature attacking you, create a token that's a copy of that creature and that's blocking that creature" | `Create(token: CopyOf(of: All([..])), combat: BlockingCopied)` |
 | "Each player sacrifices a creature of their choice." | `Sacrifice(who: Players, what: [Type(Creature)])` |
 | "Sacrifice this creature at the beginning of the next end step." | `Delayed(ability: (when: Step(step: End, whose: Players), body: (effects: [Sacrifice(who: You, what: [This])])))` |
 | "Copy target spell. You may choose new targets for the copy." | `Copy(what: Target(0), new_targets: true)` |
@@ -612,7 +607,7 @@ put on the stack (601.2a), and the spell keeps the ability when what gave it has
 | "Exile two creature cards from a single graveyard", "tap two creatures you control that share a creature type" as a cost | `Exile(what: [Type(Creature), In(Graveyard)], count: N(2), together: [SamePlayer])`, `TapUntapped(.., together: [ShareCreatureType])` |
 | "Can't attack you unless its controller pays {X}, where X is the number of counters on that creature" | `AttackCost(whom: You, cost: [Generic(AllCounters(Slot("it")))])`: `Slot("it")` is the creature, also in `BlockCost` |
 | "Whenever this creature is dealt 3 or more damage" | `Damage(source: [], to: [This])` with `together: true, least: 3`: all that is dealt at once counts together |
-| "Creatures you control can boast twice during each of your turns rather than once" | `MoreActivations(what: [Type(Creature), ControlledBy(You)], word: Boast)`: one more each turn, or `n: 2` |
+| "Creatures you control can boast twice during each of your turns rather than once" | `MoreActivations(what: [Type(Creature), ControlledBy(You)], word: Boast)`: one more each turn, or `n: 2`. For what can be activated only once it is one more altogether: `word: PowerUp` |
 | "Turn target creature face down. It's a 2/2 Cyberman artifact creature" | `TurnFaceDownAs(what: Target(0), being: [CardTypes(types: [Artifact, Creature]), Subtypes(types: ["Cyberman"]), Base(power: N(2), toughness: N(2))])` |
 | "For each unlocked door among Rooms you control", "for each different name among" them | `UnlockedDoors(All([Subtype("Room"), ControlledBy(You)]))`, `DoorNames(All([..]))` |
 | "Equal to the number of colors of mana spent to cast that spell" | `ColorsSpentOn(Triggering)`, where `ColorsSpent` is about this |
@@ -934,6 +929,11 @@ cost first. `mtg_cards::sticker_sheets()` finds them, and they are given to a ga
 | "This enters transformed" | `Replace(would: Enter(what: [This]), does: [Transformed])` |
 | "Craft with creature {4}{B}" (702.167) | `Named(word: Craft, what: [Type(Creature)], n: N(1), cost: [Mana("{4}{B}")])` |
 | "Craft with two that share a card type"; "choose a card type shared among the cards used to craft it" | `together: [ShareCardType]` in the `Craft`; `ChooseWord(from: SharedCardTypes(CraftedWith), slot: "type")` |
+| "Damage that would be dealt to that creature this turn can't be prevented or dealt instead to another permanent or player" | `Rules(rules: [Cant(what: PreventDamage(to: [Among(Target(0))])), Cant(what: RedirectDamage([Among(Target(0))]))])` |
+| "Return it to the battlefield with the noted number and kind of counters on it": what that had as it left | `Move(what: Slot("card"), to: Battlefield, counters_of: Slot("was"))` |
+| "Discards all cards with the same name as a card spliced onto that spell" | `Discard(who: Controller(Target(0)), these: All([In(Hand), NamedAsSplicedOnto(Target(0))]))`, before it is countered |
+| "The next [creature] spell you cast this turn can be cast without paying its mana cost" | `NextSpell(what: [Type(Creature)], rules: [MayPayFor(who: You, what: [Type(Creature)], cost: [])])` |
+| "For each creature attacking you, create a token that's a copy of that creature and that's blocking that creature" | `Create(token: CopyOf(of: All([Attacking])), combat: BlockingCopied)` |
 | A Siege (310.12) | Subtype `Siege`, a `defense`, and the back face. That it is exiled and cast when it is defeated comes with the subtype |
 
 ### What a spell is cast for, and from where

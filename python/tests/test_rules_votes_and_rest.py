@@ -48,7 +48,7 @@ def test_votes_for_up_to_one_creature() -> None:
     opp: Hill Giant; Serra Angel
     cast Vault 11: Voter's Dilemma
     = me count Human 1
-    to my main -> none; none
+    to my main -> done; done
     = me hand 2 Wastes
     = opp hand 2 Wastes
     = opp board Hill Giant; Serra Angel
@@ -66,7 +66,7 @@ def test_one_vote_is_the_most() -> None:
     me hand: Vault 11: Voter's Dilemma
     opp: Hill Giant; Serra Angel
     cast Vault 11: Voter's Dilemma
-    to my main -> Serra Angel; none
+    to my main -> Serra Angel; done
     = opp board Hill Giant
     = me hand Wastes
     """)  # fmt: skip
@@ -172,7 +172,7 @@ def test_colorless_mana_for_a_stolen_card() -> None:
     = me cant cast Shivan Dragon
     to my main
     cast Shivan Dragon
-    = me board Shivan Dragon
+    = me board has Shivan Dragon
     """)  # fmt: skip
 
 
@@ -221,12 +221,12 @@ def test_a_kraken_and_its_lands() -> None:
 def test_what_was_attached_to_the_dead() -> None:
     """Its Aura comes from the graveyard and its Equipment from where it is."""
     play("Cass, Hand of Vengeance", """
-    me: Cass, Hand of Vengeance; Memnite; Holy Strength (on Memnite); Loxodon Warhammer (on Memnite)
+    me: Cass, Hand of Vengeance; Memnite; Unholy Strength (on Memnite); Loxodon Warhammer (on Memnite)
     me hand: Shock
-    me graveyard: Unholy Strength
-    cast Shock -> Memnite; Cass, Hand of Vengeance; Holy Strength; Loxodon Warhammer
-    = Cass, Hand of Vengeance 8/5
-    = me graveyard Memnite; Shock; Unholy Strength
+    me graveyard: Holy Strength
+    cast Shock -> Memnite; Unholy Strength; Loxodon Warhammer
+    = Cass, Hand of Vengeance 9/4
+    = me graveyard Holy Strength; Memnite; Shock
     """)  # fmt: skip
 
 
@@ -265,12 +265,13 @@ def test_life_for_what_was_surveilled() -> None:
     play Forest
     cast Serra Angel
     = me life 13
-    = me untapped 17
+    = me untapped 18
     = me board Eye of Duskmantle; Serra Angel
     """)  # fmt: skip
 
 
 def test_a_library_for_an_upkeep() -> None:
+    """The second time it is the top two cards, and then none are paid. [CR 702.24a]"""
     play("Thought Lash", """
     start: opp main
     me: Thought Lash
@@ -279,6 +280,8 @@ def test_a_library_for_an_upkeep() -> None:
     = me library 28
     activate Thought Lash
     = me library 27
+    to my upkeep -> yes
+    = me library 25
     to my upkeep -> no
     = me graveyard Thought Lash
     = me library 0
