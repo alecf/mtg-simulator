@@ -218,21 +218,21 @@
 
 <script>
 const $ = id => document.getElementById(id);
-let game = null, menu = null, busy = false, viewing = null;
+let game = null, now, menu = null, busy = false, viewing = null;
 
 async function call(action, data = {}) {
   if (busy) return;
   busy = true;
   try {
     const r = await fetch("/api/" + action, {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...data, now }) });
     const out = await r.json();
     const problem = out.error ?? (out.missing && "These cards can't be played yet:\n" +
       Object.entries(out.missing).map(([n, c]) => `• ${n}` + (out.why?.[n] ? ` — ${out.why[n]}` : "") +
         (c.length && !out.why?.[n]?.startsWith("not understood") ? ` (did you mean ${c.join(", ")}?)` : "")).join("\n") + askClaude(out.why));
     $("problem").textContent = problem ?? "";
     if (problem) { if (game) $("question").textContent = problem; return; }
-    game = out.game; menu = null;
+    game = out.game; now = out.now; menu = null;
     const made = out.translated ?? [];
     $("made").hidden = !made.length;
     $("made").textContent = "Made automatically from their card text, so watch that they do what they say: " + made.join(", ");
@@ -744,8 +744,10 @@ function drawPermanent(c, cards, at, behind) {
 /** Without those that say the same about something that is the same in every way. */
 function unlike(all) {
   const objects = new Map([...game.battlefield, ...game.players[game.me].hand].map(c => [c.id, c.like])), seen = new Set();
+  // What is on something isn't said by that itself.
+  const under = new Set(game.battlefield.map(c => c.attached?.Object));
   return all.filter(o => {
-    if (o.card === null || !objects.has(o.card)) return true;
+    if (o.card === null || !objects.has(o.card) || under.has(o.card)) return true;
     const key = JSON.stringify([o.text, objects.get(o.card), statesOf(o.card), objects.get(o.attacker), going.attacking.get(o.attacker)]);
     return !seen.has(key) && seen.add(key);
   });
@@ -799,7 +801,7 @@ function awaitMore() {
       const r = await fetch("/api/state", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
       const out = await r.json();
       const news = JSON.stringify(out.game) !== JSON.stringify(before);
-      if (news && game === before && !busy && out.game) { game = out.game; draw(); }
+      if (news && game === before && !busy && out.game) { game = out.game; now = out.now; draw(); }
     } catch { /* The next click says so. */ }
     awaitMore();
   }, 1000);
@@ -979,7 +981,7 @@ $("viewer").onclick = e => { if (e.target === $("viewer")) closeViewer(); };
 // With Escape.
 $("viewer").oncancel = e => { e.preventDefault(); closeViewer(); };
 new ResizeObserver(() => { if (game) { drawFields(); fade(); } }).observe($("board"));
-$("leave").onclick = () => { game = null; draw(); };
+$("leave").onclick = () => { if (!busy) { clearTimeout(waiting); game = null; draw(); } };
 addEventListener("keydown", e => {
   if (!game || $("viewer").open || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
   // Keys work there as everywhere.
@@ -990,8 +992,9 @@ addEventListener("keydown", e => {
     else if (primary() !== undefined) call("pick", { index: primary() });
   }
   if (e.key === "Escape") shrink();
-  if (e.key === "z") undo();
-  if (e.key === "r") call("restart");
+  // Also with Caps Lock.
+  if (e.key.toLowerCase() === "z") undo();
+  if (e.key.toLowerCase() === "r") call("restart");
 });
 call("state");
 </script>
