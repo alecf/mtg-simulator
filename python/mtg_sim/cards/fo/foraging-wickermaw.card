@@ -1,0 +1,47 @@
+// Foraging Wickermaw | 118a882c
+(name: "Foraging Wickermaw", mana_cost: "{2}", types: [Artifact, Creature], subtypes: ["Scarecrow"], power: 1, toughness: 3, abilities: [Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [Act(act: Surveil)])), Activated(cost: [Mana("{1}")], per_turn: 1, body: (effects: [ChooseWord(from: Any(Color), slot: "color"), AddManaOf(choices: Chosen("color")), If(cond: Chose("color", "White"), then: [Lasting(what: This, does: [Colors(colors: [White])])]), If(cond: Chose("color", "Blue"), then: [Lasting(what: This, does: [Colors(colors: [Blue])])]), If(cond: Chose("color", "Black"), then: [Lasting(what: This, does: [Colors(colors: [Black])])]), If(cond: Chose("color", "Red"), then: [Lasting(what: This, does: [Colors(colors: [Red])])]), If(cond: Chose("color", "Green"), then: [Lasting(what: This, does: [Colors(colors: [Green])])])]))])
+
+- the color it becomes
+me: Foraging Wickermaw
+me lands: 1 Wastes
+me hand: Shock
+activate Foraging Wickermaw -> Red
+= Foraging Wickermaw is red
+cast Shock -> opp
+= opp life 18
+= me cant activate Foraging Wickermaw
+
+- white for a turn
+me: Foraging Wickermaw
+activate Foraging Wickermaw -> White
+= Foraging Wickermaw is white
+to opp main
+= Foraging Wickermaw isnt white
+
+- blue for a turn
+me: Foraging Wickermaw
+activate Foraging Wickermaw -> Blue
+= Foraging Wickermaw is blue
+to opp main
+= Foraging Wickermaw isnt blue
+
+- black for a turn
+me: Foraging Wickermaw
+activate Foraging Wickermaw -> Black
+= Foraging Wickermaw is black
+to opp main
+= Foraging Wickermaw isnt black
+
+- green for a turn
+me: Foraging Wickermaw
+activate Foraging Wickermaw -> Green
+= Foraging Wickermaw is green
+to opp main
+= Foraging Wickermaw isnt green
+
+- surveil
+me hand: Foraging Wickermaw
+me library: Shock; Memnite
+cast Foraging Wickermaw -> Shock
+= me graveyard Shock
+= me top Memnite

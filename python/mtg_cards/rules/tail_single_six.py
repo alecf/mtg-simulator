@@ -72,6 +72,18 @@ LINES: dict[str, list[str]] = {
             f"(what: [Not(Type(Land)), Where(Compare(HowMany(when: {PIRATES}), Ge, N(3)))])",
         )
     ],
+    # Prophecy
+    "Reveal the top card of target opponent's library. If it's a land, you gain 1 life. Then that player shuffles.": [
+        spell(
+            [
+                'Note(what: Top(of: Target(0)), slot: "it")',
+                'Reveal(what: Slot("it"))',
+                'If(cond: Is(Slot("it"), [Type(Land)]), then: [GainLife(who: You, amount: N(1))])',
+                "Shuffle(who: Target(0))",
+            ],
+            "(what: [Opponent])",
+        )
+    ],
     # Vazi, Keen Negotiator
     "{T}: Target opponent creates X Treasure tokens, where X is the number of Treasure tokens you created this turn.": [
         activated(

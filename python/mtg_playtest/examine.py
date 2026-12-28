@@ -123,11 +123,11 @@ def lint(name: str, text: str, ron: str) -> list[str]:
         lacks("target", "targets:", "Named(", "Keyword(")
     if re.search(r"\bmay\b", low):
         lacks("may", "May", "min:", "anybody:", "AlternativeCost", "OptionalCost", "MoreLands",
-              "ptional", "AsThough", "Named(", "up_to", "Search")  # fmt: skip
+              "ptional", "AsThough", "Named(", "up_to", "Search", "repeat: true")  # fmt: skip
     if re.search(r"\bother\b|(?<!or )\banother\b", low):
         lacks("other", "Other", "Not(", "Named(", "ifferent", "Target(1)")
     if re.search(r"\bopponents?\b", low):
-        lacks("opponent", "Opponent", "Defend", "Not(You)", "Named(")
+        lacks("opponent", "Opponent", "Defend", "Not(You)", "Named(", "opponent: ")
     if "at random" in low:
         lacks("at random", "andom")
     if "once each turn" in low:
