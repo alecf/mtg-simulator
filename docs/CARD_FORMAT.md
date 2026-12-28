@@ -658,6 +658,72 @@ put on the stack (601.2a), and the spell keeps the ability when what gave it has
 | "Spend only mana of the chosen color to activate this ability" | `Activated(.., only_mana: "color")` |
 | "It has all activated abilities of [those]. You may spend mana as though it were mana of any color to activate those abilities" | `Static(what: [This], does: [GainActivated(..)])`, `AnyMana(of: Some(OwnGiven), colors_only: true)` |
 | "A triggered ability of an emblem you own" | `[Emblem, OwnedBy(You)]` |
+| "If a creature an opponent controls attacks, all creatures that opponent controls attack if able" (508.1d) | `Must(what: Attack(what: [Type(Creature), ControlledBy(Opponents)], if_attacks: [Type(Creature), ControlledBy(Controller(Slot("it")))]))` |
+| "This must be blocked by exactly one creature if able", "by two or more", "by an Eldrazi" | `Must(what: BeBlocked(what: [This], exactly: true))`, `BeBlocked(.., least: 2)`, `BeBlocked(.., by: [Subtype("Eldrazi")])` |
+| "This can block an additional creature each combat for each Equipment attached to it" | `MoreBlocks(what: [This], n: 1, times: Count(..))` |
+| "This can't attack during extra turns" | `Cant(what: Attack(what: [This]), only_if: ExtraTurn)` |
+| "Whenever you put one or more counters on another creature, put the same number and kind of counters on this" | `CountersPut(what: [Type(Creature), Other], by: You)`, then `TheseCounters(on: This)`; `one_each: true` for "one of each of those kinds"; who put them is `TriggeringOther` |
+| "Whenever players finish voting, each opponent who voted for a choice you didn't vote for loses 2 life" (701.38) | `Triggered(when: Voted, body: (effects: [LoseLife(who: All([Opponent, VotedUnlike(You)]), amount: N(2))]))`, and `VotedLike(You)` |
+| "Each player secretly votes for another player. For each vote ..." | `Vote(Secret(Each(what: [Player, Not(Among(Slot("voter")))], slot: "v")))`, then `Slot("v")` and `AmountFor("v", Slot("them"))` |
+| "Each player secretly votes for up to one creature" | the same with `up_to: true`: whoever votes for none is done, and nobody has a vote then |
+| "Whenever the final chapter ability of a Saga you control resolves" or "triggers" (715.2d) | `Resolves(what: [FinalChapter, SourceIs([Subtype("Saga"), ControlledBy(You)])])`, the Saga is `TriggeringOther`; `FinalChapterTriggers(of: [Subtype("Saga"), ControlledBy(You)])` |
+| "If you were the monarch as the turn began" | `Held(You, Monarch)` |
+| "If damage would result in all loyalty counters on it being removed, instead all but one are removed" | `KeepsLoyalty(what: [..])` |
+| "Proliferate X times, where X is the number of planeswalker types among planeswalkers you control" | `Times(times: PlaneswalkerTypesAmong(All([..])), do: [Act(act: Proliferate)])` |
+| "The number of different kinds of counters among permanents you control" | `CounterKinds(All([ControlledBy(You)]))` |
+| "Target spell that's the second spell cast this turn" | `[In(Stack), Spell, NthSpell(2)]` |
+| "Each creature you control is no longer goaded" | `NoLongerGoaded(All([Type(Creature), ControlledBy(You)]))` |
+| "Each time it regenerated this turn" | `Regenerates(what: [This])` in `Happened` or `HowOften` |
+| "Hasn't dealt combat damage yet"; "each opponent it has dealt damage to this game"; "dealt combat damage this game by a creature named ..." | `Not(HasDealtCombatDamage)`; `HurtBy(This)`; `HurtByNamed("..")` |
+| "This ability triggers only once" | `Triggered(once: true, ..)` |
+| "All damage is dealt to you as though its source had infect" | `DamageAsThough(has: Infect, to: [Among(You)])` |
+| "Until a player casts a creature spell" | `until: Event(Casts(who: Players, what: [Type(Creature)]))` |
+| "You may spend white mana as though it were red mana" (609.4b) | `AnyMana(spent: [White], like: [Red])` |
+| "You may spend white mana as though it were mana of any color. You may spend other mana only as though it were colorless mana" | `AnyMana(colors_only: true, spent: [White], others_colorless: true)` |
+| "Spend only mana produced by creatures to cast this spell" (106.6) | `OnlyManaFrom([Type(Creature)])` |
+| "When this dies, return it to the battlefield flipped" (710.2) | `Move(what: Now(Triggering), to: Battlefield, flipped: true)` |
+| "Target opponent chosen at random" | `(what: [Opponent], random: true)` |
+| "Reselect the targets at random" | `ChangeTargets(what: Target(0), how: Random)` |
+| "You may cast creature spells by paying {E} rather than their mana costs. If you cast a spell this way, you may cast it as though it had flash" | `MayPayFor(who: You, what: [Type(Creature)], cost: [Energy(N(1))], name: Some("prayers"))`, `AsThoughFlash(of: Spells(cast_by: You, what: [Type(Creature)], paid: Some("prayers")))` |
+| "Enchanted creature can't attack, and its activated abilities can't be activated. That creature's controller may sacrifice a permanent for that player to ignore this effect" (116.2d) | each `Cant` with `only_if: Not(Ignores(Controller(Host(This))))`, and one of them with `unless_paid: Some([..]), paid_by: Some(Controller(Host(This)))` |
+| "Whenever a spell or ability is put onto the stack, if it has a single target" | `Triggered(when: TargetsChosen(), only_if: Is(Triggering, [In(Stack), TargetCount(Eq, 1)]), ..)` |
+| "Distribute three +1/+1 counters among any number of creatures you control", without targets | `Choose(from: [Type(Creature), ControlledBy(You)], min: N(0), max: N(3), slot: "c"), Divide(total: N(3), among: Slot("c"), slot: "c"), PutCounters(kind: "+1/+1", on: Slot("c"), count: AmountFor("c", Slot("them")))` |
+| "At the beginning of their next draw step unless they pay {2} before that step" (116.2c) | `Delayed(unless: (Slot("they"), [Mana("{2}")]), ability: (when: Step(step: Draw, whose: Slot("they")), ..))` |
+| "Above [it]" in a graveyard, "directly above it" | `Above(of: This)`, `Above(of: This, next: true)`; the bottom card is `Not(Above(of: All([In(Graveyard), OwnedBy(You)])))` |
+| "That shares a land type with it"; "an Aura card that could enchant it" | `SharesLandType(Target(0))`; `CouldEnchant(Target(0))` |
+| "Cards you exiled", whatever did it | `ExiledBy(You)` |
+| "The number of different mana costs among ..."; "its total toxic value" | `DifferentCosts(All([..]))`; `TotalToxic(Target(0))` |
+| "Each player may play lands and cast spells from among cards exiled with ~"; "when they do" | `MayPlayFrom(from: Exile, what: [Among(Linked("exiled"))], whose: Players, who: Players)`; `Triggered(when: PlaysThisWay(who: Players), ..)` |
+| "Mana as though it were mana of any color" to cast those | `any_mana: true, colors_only: true`; without `colors_only` it is "mana of any type" |
+| "You may play up to two of those cards" | `Rules(rules: [MayPlay(what: Slot("it"), most: Some(2))])` |
+| "Until end of combat on your next turn" | `until: EndOfCombatNextTurn(You)` |
+| "You may cast it by paying {1} more", "by paying its suspend cost", as part of an effect | `CastPaying(what: .., plus: [Mana("{1}")])`, `CastPaying(what: .., word: Some(Suspend))` |
+| "You may reveal the first card you draw each turn"; "draw from the bottom of your library" | `RevealsFirstDrawn(may: true, ..)`; `DrawsFromBottom` |
+| "Whenever you put cards on the bottom of your library while scrying"; "when its echo cost is paid" | `Does(act: ScryAway, who: You)`, how many is `TriggeringAmount`; `Does(act: Echo, what: [This])` |
+| "Whenever you remove a counter from it" | `CountersRemoved(.., by: Some(You))` |
+| "While you're casting a sorcery spell", "while activating a craft ability" | `Announcing(what: [Type(Sorcery)])`, `Announcing(word: Craft)`, mostly as `provided` |
+| "You can't spend mana to cast this spell" | `CastWithoutMana` |
+| "If this card is in a graveyard, effects from spells named Muscle Burst count it as ..." | `CountsAs("Muscle Burst")`: what those spells count with `Named("Muscle Burst")` includes it |
+| "Counters remain on ~ as it moves to any zone other than a player's hand or library" | `KeepsCounters` |
+| "Assigns combat damage as though its power were positive" | `AssignsNegative([This])` |
+| "Planeswalkers you control aren't put into their owners' graveyards for having 0 loyalty" | `Cant(what: DieWithoutLoyalty([Type(Planeswalker), ControlledBy(You)]))` |
+| "If a spell or ability you control would counter a spell, instead ..." | `Replace(would: Counter(what: [Spell], by: You), does: [Do([..])])` |
+| "Has all triggered abilities of ..."; "each of those abilities only once each turn" | `GainTriggered(..)`; `GainActivatedOnce(..)` |
+| "That has another activated ability", said by one of its abilities | `HasActivatedAbility(another: true)` |
+| "Reverse the game's turn order" | `ReverseTurnOrder` |
+| "Exile a creature card from your graveyard and pay its mana cost" | `cost: [Exile(what: [..], early: true, slot: "it"), ManaCostOf(of: PaidWith("it"))]`; targets can be about it too: `ManaValue(Le, ManaValue(PaidWith("it")))` |
+| "Exile any number of other cards from your graveyard with four or more card types among them" | `Exile(what: [In(Graveyard), OwnedBy(You), Other], types: N(4))` |
+| "With fifteen or more black mana symbols among their mana costs" (a cost) | `total: (Symbols(Black), N(15))` |
+| "As an additional cost, choose a creature you control or a warped creature card you own in exile" | `Choose(what: [OneOf([..])], slot: "one")`, then `PaidWith("one")`. Nothing happens to it |
+| "Copy that card X times" | `CopyCard(what: .., times: X, slot: "copies")` |
+| "For each card you put on top of your library", after surveilling | `Act(act: Surveil, count: N(2), slot: "kept")`, then `Stored("kept")` |
+| "Reduce that opponent's speed by 1. This effect can't reduce their speed below 1" | `IncreaseSpeed(who: .., by: N(-1))` |
+| "If you turned a permanent face up"; "whenever a spell or ability causes its controller to shuffle their library" | `TurnedFaceUp(what: [], by: Some(You))`; `Shuffles(who: Players, own: true)` |
+| "The last card you drew this turn" | the filter `LastDrawn` |
+| "If that opponent's speed is greater than each other player's speed" | `Compare(Speed(Slot("them")), Gt, Highest(Speed, Those(Players, [..])))` |
+| "Cards they exiled with this", said by each player | `Note(what: Slot("it"), slot: "it", by: TriggeringPlayer), Link("it")`, then `ChosenBy("it", You)` in the linked ability |
+| "You may foretell cards from your hand on any player's turn" | `AsThoughFlash(of: Special(of: Foretell, by: Some(You), what: [In(Hand)]))` |
+| "Put it onto the battlefield with two +1/+1 counters on it instead of putting it into your graveyard" | `does: [To(zone: Battlefield), Counters(kind: "+1/+1", count: N(2))]`, in this order |
 | "Whenever one or more lands enter without being played" | `Moves(what: [Type(Land)], to: Battlefield, unplayed: true)` |
 | "Whenever a spell or ability you control exiles one or more permanents" | `Moves(what: [], from: Battlefield, to: Exile, by: You)`, `together: true`; nobody does what the rules do or what pays a cost |
 | "When a player doesn't pay this enchantment's cumulative upkeep" | `Does(act: MissUpkeep, what: [This])`; the player is `TriggeringPlayer` |
@@ -1063,8 +1129,7 @@ Some have code of their own:
 | "Any number of [these] with total power 3 or greater" in a cost | `total: (Power, N(3))` in what a cost picks |
 | "Forage or pay {B}" as a cost | `OneOf([[Forage], [Mana("{B}")]])` |
 | "Each player votes for time or knowledge" | `Vote(Words(["time", "knowledge"]))`, then `Stored("time")` or `Slot("time")` |
-| "Each player votes for a creature" | `Vote(Objects(what: [Type(Creature)], slot: "most"))`, with `optional: true` for "up to one creature" |
-| "Each player votes for a player" | `Vote(Players(who: Players, slot: "votes"))`: `Slot("votes")` has the most, `NumberOf("votes", Slot("they"))` is how many somebody received |
+| "Each player votes for a creature" | `Vote(Objects(what: [Type(Creature)], slot: "most"))`, with `up_to: true` for "up to one creature" |
 | "Target opponent faces a villainous choice" | `VillainousChoice(who: Target(0), slot: "they", options: [[...], [...]])` |
 | "Airbend target creature"; "earthbend 2" | `Act(act: Airbend, what: Target(0))`; a target land you control and `Act(act: Earthbend, what: Target(0), count: N(2))` |
 | "Its owner may cast it for {2} rather than its mana cost" | `Lasting(..., does: [Gain([MayCastFrom(zones: [Exile], paying: [Mana("{2}")])])], until: Forever)` |
@@ -1074,6 +1139,8 @@ Some have code of their own:
 | "With a name originally printed in the Homelands expansion" (206.3) | the filter `FirstPrintedIn(Homelands)`; also `ArabianNights`, `Antiquities` |
 | "Players can't play lands with ..." | `Cant(what: PlayLandsLike([...]))` |
 | "As this Aura is turned face up, you may attach it to a creature" (303.4k) | `Replace(would: TurnFaceUp(), does: [Also([Choose(from: [Type(Creature), HostFor(This)], min: N(0), slot: "it"), Attach(to: Slot("it"))])])` |
+| "As this is turned face up, you may choose another creature. If you do, until this is turned face down, it becomes a copy of it" | `Replace(would: TurnFaceUp(), does: [First([Choose(from: [Type(Creature), Other], min: N(0), slot: "it"), Change([CopyOf(of: Slot("it"), until: While(Not(Is(This, [FaceDown]))))])])])` |
+| "[It] gains protection from the chosen player" (702.16k) | `Note(what: Linked("foe"), slot: "foe")`, then `Gain([Named(word: Protection, what: [BelongsTo(Slot("foe"))])])`: the ability is given with who that is |
 | "All damage already dealt to it is healed" | `Heal(Target(0))` |
 | "Double target creature's power and toughness" | `Lasting(what: Target(0), does: [Multiply(power: 2, toughness: 2)])` |
 | "Double target player's life total" | `SetLife(who: Target(0), to: Times(2, Life(Target(0))))` |

@@ -1,0 +1,34 @@
+// Bold Plagiarist | 122bc876
+// untested: the condition is for a third player, who puts counters on a creature of the second
+(name: "Bold Plagiarist", mana_cost: "{3}{B}", types: [Creature], subtypes: ["Vampire", "Rogue"], power: 2, toughness: 2, abilities: [Keyword(Flash), Triggered(when: CountersPut(what: [Type(Creature), ControlledBy(Opponents)], by: Opponents), provided: Is(Triggering, [ControlledBy(TriggeringOther)]), body: (effects: [TheseCounters(on: This, who: TriggeringOther)]))])
+
+- the same number
+start: opp main
+me: Bold Plagiarist
+opp: Memnite
+opp hand: Increasing Savagery
+opp cast Increasing Savagery -> Memnite
+= Memnite +1/+1 5
+= Bold Plagiarist +1/+1 5
+
+- it is that player who puts them there
+me: Bold Plagiarist
+opp: Memnite; Vorinclex, Monstrous Raider
+opp hand: Battlegrowth
+opp cast Battlegrowth -> Memnite
+= Memnite +1/+1 2
+= Bold Plagiarist +1/+1 4
+
+- on one of theirs
+me: Bold Plagiarist; Memnite
+opp hand: Battlegrowth
+opp cast Battlegrowth -> Memnite
+= Bold Plagiarist +1/+1 0
+
+- not when I do it
+me: Bold Plagiarist
+me hand: Battlegrowth
+opp: Memnite
+cast Battlegrowth -> Memnite
+= Memnite +1/+1 1
+= Bold Plagiarist +1/+1 0

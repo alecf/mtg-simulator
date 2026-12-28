@@ -639,6 +639,10 @@ class GatherObjects:
     total: int
 
 
+#: Which pairs, how many of them at least, and at most if there is a limit.
+type Want = tuple[tuple[int, ...], int, int | None]
+
+
 @dataclass(frozen=True, slots=True)
 class Pairs:
     """Which creatures attack or block what, and which of that is legal together.
@@ -656,12 +660,18 @@ class Pairs:
     #: If any of the first pairs is chosen, at least `n` creatures have to be in the
     #: second ones: `(if_any, of, n)`.
     least: tuple[tuple[tuple[int, ...], tuple[int, ...], int], ...]
-    #: Requirements ("attacks if able"): each is obeyed if one of its pairs is chosen.
-    wants: tuple[tuple[int, ...], ...]
+    #: Requirements ("attacks if able"): each is obeyed if at least `least`, and at most `most`,
+    #: of its pairs are chosen: `(pairs, least, most)`.
+    wants: tuple[Want, ...]
     #: How many requirements have to be obeyed.
     needed: int
     #: Pairs that something has to be paid for.
     costly: tuple[int, ...]
+    #: Requirements that there are only if one of the first pairs is chosen: `(if_any, wants)`.
+    ifs: tuple[tuple[tuple[int, ...], tuple[Want, ...]], ...]
+    #: For each set of `ifs` that apply, as bits: how many of all requirements have to be obeyed.
+    #: Empty if there are no `ifs`.
+    needed_if: tuple[int, ...]
 
     @property
     def options(self) -> dict[int, tuple[Entity, ...]]:
@@ -845,15 +855,21 @@ class Decision:
         return _native.allows(self._json, answer_to_json(answer))
 
 
+def _want(j: Json) -> Want:
+    return tuple(j["of"]), j["least"], j.get("most")
+
+
 def _pairs(j: Json) -> Any:
     return (
         tuple((creature, _entity(what)) for creature, what in j["pairs"]),
         dict(j["several"]),
         tuple((tuple(m["pairs"]), m["n"]) for m in j["most"]),
         tuple((tuple(m["if_any"]), tuple(m["of"]), m["n"]) for m in j["least"]),
-        tuple(map(tuple, j["wants"])),
+        tuple(map(_want, j["wants"])),
         j["needed"],
         tuple(j["costly"]),
+        tuple((tuple(x["if_any"]), tuple(map(_want, x["wants"]))) for x in j.get("ifs", ())),
+        tuple(j.get("needed_if", ())),
     )
 
 

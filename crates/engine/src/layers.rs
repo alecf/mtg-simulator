@@ -9,7 +9,7 @@ use crate::{
     calm::Looks,
     card::{
         Ability, Affected, Cant, Chosen, Condition, Cost, Except, Filter, HandSize, Keyword,
-        Modify, Ref, Slot, Stat, Static, Until, Value,
+        Modify, Ref, Slot, Stat, Static, Until, Value, When,
     },
     eval::{Paying, Scope},
     event::Event,
@@ -104,6 +104,8 @@ impl Modify {
             Modify::Gain(_)
             | Modify::GainLike { .. }
             | Modify::GainActivated(_)
+            | Modify::GainActivatedOnce(_)
+            | Modify::GainTriggered(_)
             | Modify::GainLoyalty(_)
             | Modify::GainStickers(_)
             | Modify::LoseAbilities
@@ -138,6 +140,8 @@ pub enum Lasts {
     AfterUntapOf(PlayerId),
     /// Until the end of this player's turn, the first one after this turn number.
     EndOfTurnOf(PlayerId, u32),
+    /// Until a combat phase of that turn has ended, or the turn. [CR 500.5a]
+    EndOfCombatOf(PlayerId, u32),
     /// The same, but it does nothing before that turn.
     DuringTurnOf(PlayerId, u32),
     /// Only in the phase with this number of this turn.
@@ -153,6 +157,8 @@ pub enum Lasts {
     /// Until a player planeswalks, or does so away from a plane. [CR 901.11]
     UntilPlaneswalk,
     OnPlane,
+    /// Until this happens.
+    UntilEvent(Box<When>),
     Forever,
 }
 
@@ -180,6 +186,9 @@ pub struct Lasting {
     /// What its controller may pay to end it. [CR 116.2c]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub end: Option<Vec<Cost>>,
+    /// Who may, if that is somebody else.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub end_by: Option<Ref>,
 }
 impl Lasting {
     /// Whether what it is on can enchant something because of it. [CR 303.4f]
@@ -542,6 +551,8 @@ impl Game {
             let each = sides.each.iter().map(change).collect();
             c.other = Some(Arc::new(Sides { each, ..(*sides).clone() }.numbered()));
         }
+        // Another object has exiled nothing with it. [CR 607.5]
+        c.kept = None;
         // An embalmed token stays that, whatever it copies. [CR 702.128b]
         if let Some(id) = onto {
             c.designations = self.base_chars(self.obj(id)).designations;
@@ -557,6 +568,10 @@ impl Game {
                 }
                 Except::ThisAbility => {
                     if let Some(a) = this {
+                        // It still finds what it exiled before.
+                        if onto == Some(s.source) {
+                            c.kept = Some((c.abilities.len() as u16, s.given));
+                        }
                         c.abilities.extend(spelled_out(std::slice::from_ref(a)));
                         c.ids = None;
                     }
@@ -975,6 +990,9 @@ impl Game {
             Until::NextTurn(r) => who(r).map(Lasts::NextTurnOf),
             Until::AfterUntap(r) => who(r).map(Lasts::AfterUntapOf),
             Until::EndOfNextTurn(r) => who(r).map(|p| Lasts::EndOfTurnOf(p, self.turn.number)),
+            Until::EndOfCombatNextTurn(r) => {
+                who(r).map(|p| Lasts::EndOfCombatOf(p, self.turn.number))
+            }
             Until::DuringNextPhase => {
                 let next = self.turn.queue.iter().find(|s| s.phase != self.turn.phase);
                 next.map(|s| Lasts::DuringPhase(s.phase))
@@ -987,10 +1005,40 @@ impl Game {
                 let is = |o: &ObjId| self.obj(*o).zone == Zone::Exile;
                 self.ref_objects(r, s).into_iter().find(is).map(Lasts::UntilCast)
             }
+            Until::Event(when) => Some(Lasts::UntilEvent(when.clone())),
             Until::Planeswalk => Some(Lasts::UntilPlaneswalk),
             Until::LeavesPlane => Some(Lasts::OnPlane),
             Until::Forever => Some(Lasts::Forever),
         }
+    }
+    /// End what lasts until one of these events. Whether there was any.
+    pub(crate) fn end_until(&mut self, events: &[Event]) -> bool {
+        let over = |e: &Lasting| match &e.lasts {
+            Lasts::UntilEvent(when) => when
+                .parts()
+                .iter()
+                .any(|w| events.iter().any(|x| !self.causes(w, x, events, &e.scope).is_empty())),
+            _ => false,
+        };
+        let over: Vec<bool> = self.lasting.iter().map(over).collect();
+        let mut each = over.iter();
+        self.lasting.retain(|_| !each.next().copied().unwrap_or(false));
+        over.contains(&true)
+    }
+    /// What has goaded it doesn't do so any more. What else those effects do goes on.
+    pub(crate) fn end_goading(&mut self, obj: ObjId) {
+        let goads = |e: &Lasting| e.does.contains(&Modify::Goaded) && e.on.contains(&obj);
+        let mut rest = vec![];
+        for e in self.lasting.iter_mut().filter(|e| goads(e)) {
+            if e.does.len() > 1 {
+                let does = e.does.iter().filter(|m| **m != Modify::Goaded).cloned().collect();
+                rest.push(Lasting { on: vec![obj], does, ..e.clone() });
+            }
+            e.on.retain(|o| *o != obj);
+        }
+        self.lasting.retain(|e| !e.on.is_empty() || !e.does.contains(&Modify::Goaded));
+        self.lasting.extend(rest);
+        self.lasting.sort_by_key(|e| e.timestamp);
     }
     /// What something is for as long as a condition holds that is about to begin to.
     pub(crate) fn lasting_while(
@@ -1069,6 +1117,7 @@ impl Game {
             lasts,
             marker: 0,
             end: None,
+            end_by: None,
         }))]
     }
     /// Effects about the next spell of a player begin with this one if it is like that.
@@ -1104,6 +1153,7 @@ impl Game {
                 lasts: Lasts::Forever,
                 marker: 0,
                 end: None,
+                end_by: None,
             })
         });
         gains.collect()
@@ -1191,6 +1241,7 @@ impl Game {
                     lasts: lasts.clone(),
                     marker: 0,
                     end: None,
+                    end_by: None,
                 }),
             }
         }
@@ -1278,6 +1329,14 @@ impl Game {
             Modify::Gain(v) if self.has_chosen(s) => {
                 Modify::Gain(v.iter().map(|a| self.bound(a, s)).collect())
             }
+            Modify::Gain(v) if v.iter().any(|a| about_player(a).is_some()) => {
+                let known = |a: &Ability| {
+                    let slot = about_player(a)?;
+                    let who = s.slots.get(slot)?.iter().find_map(|e| e.player())?;
+                    Some(words::knowing(a, slot, who))
+                };
+                Modify::Gain(v.iter().map(|a| known(a).unwrap_or_else(|| a.clone())).collect())
+            }
             // [CR 702.1c]
             Modify::GainLike { words, from } => {
                 let from: Vec<_> =
@@ -1298,12 +1357,12 @@ impl Game {
                 Modify::Gain(all)
             }
             // [CR 607.5]
-            Modify::GainActivated(from) | Modify::GainLoyalty(from) => {
-                let mut all: Vec<Ability> = vec![];
-                for o in self.refs(from, s).into_iter().filter_map(Entity::object) {
-                    all.extend(self.activated_of(o, matches!(m, Modify::GainLoyalty(_))));
-                }
-                Modify::Gain(all)
+            Modify::GainActivated(from)
+            | Modify::GainActivatedOnce(from)
+            | Modify::GainTriggered(from)
+            | Modify::GainLoyalty(from) => {
+                let from = self.refs(from, s).into_iter().filter_map(Entity::object);
+                Modify::Gain(from.flat_map(|o| self.abilities_to_gain(o, m)).collect())
             }
             Modify::GainStickers(on) => {
                 let on = self.refs(on, s).into_iter().filter_map(Entity::object);
@@ -1314,16 +1373,26 @@ impl Game {
         }
     }
 
-    /// Its activated abilities, or only its loyalty abilities. [CR 606.1]
-    fn activated_of(&self, o: ObjId, loyalty: bool) -> Vec<Ability> {
+    /// Those of its abilities that this gives to something else: its activated or triggered ones,
+    /// or only its loyalty abilities. [CR 603.1, 606.1]
+    fn abilities_to_gain(&self, o: ObjId, m: &Modify) -> Vec<Ability> {
         let c = self.chars(o);
+        let once = matches!(m, Modify::GainActivatedOnce(_));
         let (mut all, mut i) = (vec![], 0);
         while let Some(a) = c.abilities.get(i) {
             // What a keyword means comes after it, and again with it.
             let means = a.means();
-            let is = |a: &Ability| matches!(a, Ability::Activated(a) if !loyalty || a.is_loyalty());
+            let is = |a: &Ability| match a {
+                Ability::Activated(a) => match m {
+                    Modify::GainLoyalty(_) => a.is_loyalty(),
+                    Modify::GainTriggered(_) => false,
+                    _ => true,
+                },
+                Ability::Triggered(_) => matches!(m, Modify::GainTriggered(_)),
+                _ => false,
+            };
             if is(a) || means.iter().any(is) {
-                all.push(a.clone());
+                all.push(if once { a.only_once() } else { a.clone() });
             }
             i += 1 + means.len();
         }
@@ -1341,10 +1410,12 @@ impl Game {
                 let to = match &**m {
                     Modify::Control(r) => g.new_controller(r, &scope, *o),
                     // Those of one object can be linked, but not to those of another. [CR 607.5]
-                    Modify::GainActivated(from) | Modify::GainLoyalty(from) => {
-                        let loyalty = matches!(**m, Modify::GainLoyalty(_));
+                    Modify::GainActivated(from)
+                    | Modify::GainActivatedOnce(from)
+                    | Modify::GainTriggered(from)
+                    | Modify::GainLoyalty(from) => {
                         let from = g.refs(from, &scope).into_iter().filter_map(Entity::object);
-                        let gain = |o| Modify::Gain(g.activated_of(o, loyalty));
+                        let gain = |o| Modify::Gain(g.abilities_to_gain(o, m));
                         let each = from.map(|o| (gain(o), None, Some(o)));
                         return each.collect();
                     }
@@ -1513,7 +1584,11 @@ fn could_depend(e: &Active, layer: Layer, types: bool) -> bool {
         }
         Modify::Boost { power, toughness } => is_fixed(power, layer) && is_fixed(toughness, layer),
         // What it gives is what other objects have by then. [CR 613.8a]
-        Modify::GainLike { .. } | Modify::GainActivated(_) | Modify::GainLoyalty(_) => false,
+        Modify::GainLike { .. }
+        | Modify::GainActivated(_)
+        | Modify::GainActivatedOnce(_)
+        | Modify::GainTriggered(_)
+        | Modify::GainLoyalty(_) => false,
         _ => true,
     };
     // Who "you" are can change. [CR 109.5]
@@ -1525,6 +1600,14 @@ fn could_depend(e: &Active, layer: Layer, types: bool) -> bool {
     s.only_if.is_some()
         || !e.parts(layer).all(plain)
         || e.on.is_none() && !s.what.iter().all(|f| same(f) || is_settled(f, layer))
+}
+/// The slot with the player that "protection from the chosen player" is about.
+fn about_player(a: &Ability) -> Option<&Slot> {
+    let Ability::Named(a) = a else { return None };
+    a.what.iter().find_map(|f| match f {
+        Filter::BelongsTo(Ref::Slot(slot)) => Some(slot),
+        _ => None,
+    })
 }
 /// Whether its numbers can't depend on which object it changes. If in doubt, they do.
 fn is_same_for_all(m: &Modify) -> bool {
@@ -1673,6 +1756,8 @@ impl Chars {
             | Modify::GainLike { .. }
             | Modify::GainStickers(_)
             | Modify::GainLoyalty(_)
+            | Modify::GainActivatedOnce(_)
+            | Modify::GainTriggered(_)
             | Modify::GainActivated(_) => unreachable!("worked out"),
             // What other name it could have been given goes with it. [CR 201.3a, 612.8]
             Modify::Name(name) => {

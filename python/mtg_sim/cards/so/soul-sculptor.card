@@ -1,0 +1,29 @@
+// Soul Sculptor | fd661728
+(name: "Soul Sculptor", mana_cost: "{2}{W}", types: [Creature], subtypes: ["Human"], power: 1, toughness: 1, abilities: [Activated(cost: [Mana("{1}{W}"), Tap], body: (targets: [(what: [Type(Creature)])], effects: [Lasting(what: Target(0), does: [CardTypes(types: [Enchantment]), LoseAbilities], until: Event(Casts(who: Players, what: [Type(Creature)])))]))])
+
+- until then
+me: Soul Sculptor
+me hand: Shock
+opp: Serra Angel
+opp hand: Memnite
+activate Soul Sculptor -> Serra Angel
+= Serra Angel is enchantment
+= Serra Angel isnt creature
+= Serra Angel lacks flying
+= me untapped 18
+= Soul Sculptor tapped
+cast Shock -> opp
+to opp main
+= Serra Angel isnt creature
+opp cast Memnite ...
+= Serra Angel is creature
+= Serra Angel isnt enchantment
+= Serra Angel has flying
+
+- my own creature spell
+me: Soul Sculptor
+me hand: Memnite
+opp: Serra Angel
+activate Soul Sculptor -> Serra Angel
+cast Memnite
+= Serra Angel has flying

@@ -332,6 +332,12 @@ pub struct Cause {
     pub life: i32,
     /// The types of mana a permanent was tapped for.
     pub mana: Vec<ManaType>,
+    /// How many counters of which kinds were put on something. [CR 122.6]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub counters: Vec<(CounterKind, u32)>,
+    /// Who voted for what, as positions on the ballot. [CR 701.38d]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub votes: Vec<(PlayerId, u32)>,
 }
 
 /// An ability that has triggered and waits to go on the stack. [CR 603.3]
@@ -399,6 +405,9 @@ pub struct Delayed {
     /// The timestamp of the effect that does nothing but end when this does.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub with: Option<u64>,
+    /// Who can pay what so that it doesn't trigger. [CR 116.2c]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unless: Option<(crate::card::Ref, Vec<crate::card::Cost>)>,
     /// Only in this phase of the turn, one that an effect has added.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub in_phase: Option<u32>,
@@ -480,6 +489,9 @@ pub struct Object {
     /// A card in exile was set aside before the game for cards with this name. [CR 607.2n]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub set_aside: Option<Arc<str>>,
+    /// Who controlled the spell or ability that put this card into exile. [CR 109.5, 406.2]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) exiled_by: Option<PlayerId>,
     /// The player who protects a battle, whatever else it is now. [CR 310.9, 310.9g]
     pub protector: Option<PlayerId>,
     /// [CR 120.6]
@@ -487,9 +499,16 @@ pub struct Object {
     /// It has dealt damage since it came to where it is.
     #[serde(default, skip_serializing_if = "crate::card::is_false")]
     pub(crate) harmed: bool,
-    /// Mana of any type can be spent to cast it, because of what lets it be cast. [CR 609.4b]
+    /// It was combat damage.
     #[serde(default, skip_serializing_if = "crate::card::is_false")]
-    pub(crate) any_mana: bool,
+    pub(crate) fought: bool,
+    /// The players and planeswalkers that it has dealt damage to.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) has_hurt: Vec<Entity>,
+    /// Mana of any type can be spent to cast it, or if this is true, of any color, because of what
+    /// lets it be cast. [CR 609.4b]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) any_mana: Option<bool>,
     /// The same for colorless mana as though it were of any color.
     #[serde(default, skip_serializing_if = "crate::card::is_false")]
     pub(crate) colorless_as_any: bool,
@@ -627,6 +646,7 @@ impl Object {
             zone,
             owner,
             controller: None,
+            exiled_by: None,
             first_controller: None,
             timestamp: now,
             controlled_since: now,
@@ -641,7 +661,9 @@ impl Object {
             protector: None,
             damage: 0,
             harmed: false,
-            any_mana: false,
+            fought: false,
+            has_hurt: vec![],
+            any_mana: None,
             colorless_as_any: false,
             touched: false,
             counters: Counters::new(),
@@ -1036,8 +1058,13 @@ pub struct Player {
     pub(crate) flipped: bool,
     /// Cards drawn this turn.
     pub(crate) drawn: u32,
+    /// The last card they drew, and in which turn.
+    pub(crate) last_drawn: Option<(u32, ObjId)>,
     /// How much damage has been dealt to them this turn.
     pub(crate) hurt: u32,
+    /// The names of the creatures that have dealt combat damage to them this game.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeSet::is_empty")]
+    pub(crate) hurt_by: std::collections::BTreeSet<Arc<str>>,
     /// Life they have lost this turn.
     pub(crate) life_lost: u32,
     /// Cards drawn since the current step began.
@@ -1159,6 +1186,9 @@ pub struct Turn {
     pub(crate) active_before: Option<PlayerId>,
     /// Who cast each of the spells of the turn before this one.
     pub(crate) cast_before: Vec<PlayerId>,
+    /// Who was the monarch, and so on, as this turn began.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub(crate) titles_before: BTreeMap<Title, PlayerId>,
     /// Who took the last turn that wasn't an extra one.
     pub(crate) regular: PlayerId,
     /// Extra turns to come, the next one last. [CR 500.7]
@@ -1301,6 +1331,7 @@ impl Turn {
             visited: vec![],
             done: vec![],
             resolutions: vec![],
+            titles_before: BTreeMap::new(),
             activated: vec![],
             cast_for: vec![],
         }
@@ -1548,6 +1579,9 @@ pub struct Game {
     pub(crate) phased_out: Vec<ObjId>,
     /// [CR 732.1]
     pub(crate) time: Option<TimeOfDay>,
+    /// Turns go to the right. See `Effect::ReverseTurnOrder`.
+    #[serde(default, skip_serializing_if = "crate::card::is_false")]
+    pub(crate) reversed: bool,
     /// The Oracle card reference, if a card of this game has a player choose a card name or
     /// creates a token by the name of a card.
     /// [CR 108.1, 201.4]
@@ -1662,6 +1696,7 @@ impl Hash for Game {
             battlefield,
             phased_out,
             time,
+            reversed,
             stack,
             exile,
             ante,
@@ -1702,7 +1737,7 @@ impl Hash for Game {
         (next_obj, clock, rng, shufflers, frames, pending, answer, committed, paid, result).hash(h);
         (chosen, triggered, delayed, returns, lasting, unseen, first_drawn, quiet, stir).hash(h);
         (stand_in, crowned).hash(h);
-        (time, titles, in_control, to_control, afterwards, resolving, main).hash(h);
+        (time, reversed, titles, in_control, to_control, afterwards, resolving, main).hash(h);
         (markers, at_marker, owed).hash(h);
     }
 }
@@ -1875,10 +1910,19 @@ impl Game {
 
     /// Players still in the game, in turn order starting with `from`.
     pub fn players_from(&self, from: PlayerId) -> impl Iterator<Item = PlayerId> + use<'_> {
+        self.around(from, self.reversed)
+    }
+    /// Those who are still playing, from this one on: to the left, or to the right.
+    fn around(&self, from: PlayerId, right: bool) -> impl Iterator<Item = PlayerId> + use<'_> {
         let n = self.players.len();
         (0..n)
+            .map(move |i| if right { n - i } else { i })
             .map(move |i| PlayerId(((from.index() + i) % n) as u8))
             .filter(|p| self.is_playing(*p))
+    }
+    /// Who sits to the left of this player, among those who are still playing, or to the right.
+    pub(crate) fn beside(&self, p: PlayerId, right: bool) -> PlayerId {
+        self.around(p, right).find(|q| *q != p).unwrap_or(p)
     }
     /// Everybody, whether or not they are still playing.
     pub(crate) fn each_seat(&self) -> impl Iterator<Item = PlayerId> + use<> {

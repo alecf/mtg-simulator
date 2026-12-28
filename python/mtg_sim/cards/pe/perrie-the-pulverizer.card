@@ -1,0 +1,19 @@
+// Perrie, the Pulverizer | 6d57170d
+(name: "Perrie, the Pulverizer", mana_cost: "{1}{G}{W}{U}", supertypes: [Legendary], types: [Creature], subtypes: ["Rhino", "Soldier"], power: 3, toughness: 3, abilities: [Triggered(when: Moves(what: [This], to: Battlefield), body: (targets: [(what: [Type(Creature)])], effects: [PutCounters(kind: "shield", on: Target(0))])), Triggered(when: Attacks(what: [This]), body: (targets: [(what: [Type(Creature), ControlledBy(You)])], effects: [Lasting(what: Target(0), does: [Gain([Keyword(Trample)]), Boost(power: CounterKinds(All([ControlledBy(You)])), toughness: CounterKinds(All([ControlledBy(You)])))])]))])
+
+- three kinds
+me: Perrie, the Pulverizer; Memnite (+1/+1 2); Jace Beleren (loyalty 3); Mind Stone (charge 1)
+opp: Hill Giant (stun 1); Ornithopter
+attack Perrie, the Pulverizer | Ornithopter blocks Perrie, the Pulverizer -> Perrie, the Pulverizer
+= Perrie, the Pulverizer 6/6
+= Perrie, the Pulverizer has trample
+= opp life 16
+to opp main
+= Perrie, the Pulverizer 3/3
+= Perrie, the Pulverizer lacks trample
+
+- another one
+me: Perrie, the Pulverizer; Memnite (+1/+1 2)
+attack Perrie, the Pulverizer -> Memnite
+= Memnite 4/4
+= Perrie, the Pulverizer 3/3

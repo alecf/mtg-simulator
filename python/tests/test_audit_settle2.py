@@ -535,7 +535,7 @@ def test_two_elementals_to_attack_each_opponent(extra: list[str], each: int) -> 
         t.game.submit(T.Choose(0))
     assert d and isinstance(d.kind, T.DeclareAttackers)
     made = {c.id for c in t.cards(player=0)} - before
-    wants = [d.kind.pairs[i] for (i,) in d.kind.wants]
+    wants = [d.kind.pairs[i] for (i,), _, _ in d.kind.wants]
     assert {a for a, _ in wants} == made and len(wants) == d.kind.needed == 2 * each
     assert [sum(whom == T.Player(p) for _, whom in wants) for p in (1, 2)] == [each, each]
 

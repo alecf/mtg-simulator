@@ -337,6 +337,12 @@
             Arrange(Those(Slot("#rest"), [OwnedBy(Slot("#p"))])),
         ]),
         ForEach(what: Slot("#who"), slot: "#p", do: [
+            If(cond: Compare(Count(Those(Slot("#away"), [OwnedBy(Slot("#p"))])), Ge, N(1)), then: [
+                Did(
+                    act: ScryAway, who: Slot("#p"),
+                    count: Count(Those(Slot("#away"), [OwnedBy(Slot("#p"))])),
+                ),
+            ]),
             // "The number of cards looked at while scrying this way": there may be fewer.
             Did(act: Scry, who: Slot("#p"), count: Count(Top(of: Slot("#p"), count: Stored("#n")))),
         ]),
@@ -366,6 +372,8 @@
             Note(what: Each([Slot("#rest"), Slot("#mine")]), slot: "#rest"),
         ]),
         Move(what: Slot("#away"), to: Graveyard, slot: "#down"),
+        // "For each card you put on top". Once they are arranged they are other objects.
+        Remember(slot: "#number", value: Count(Slot("#rest"))),
         ForEach(what: Slot("#who"), slot: "#p", do: [
             Arrange(Those(Slot("#rest"), [OwnedBy(Slot("#p"))])),
         ]),
@@ -376,6 +384,8 @@
                 what: Those(Slot("#down"), [In(Graveyard), OwnedBy(Slot("#p"))]),
             ),
         ]),
+        // "For each card you put on top".
+        Note(what: Slot("#rest"), slot: "#out"),
     ])],
 
     // It has the abilities as long as it is suspected, unless it loses them.

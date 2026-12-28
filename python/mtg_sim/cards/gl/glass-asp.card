@@ -1,0 +1,28 @@
+// Glass Asp | 7b9a9e57
+(name: "Glass Asp", mana_cost: "{1}{G}{G}", types: [Creature], subtypes: ["Snake"], power: 2, toughness: 1, abilities: [Triggered(when: Damage(source: [This], to: [Player], combat_only: true), body: (effects: [Note(what: TriggeringOther, slot: "they"), Delayed(unless: (Slot("they"), [Mana("{2}")]), ability: (when: Step(step: Draw, whose: Slot("they")), body: (effects: [LoseLife(who: Slot("they"), amount: N(2))])))]))])
+
+- not paid
+me: Glass Asp
+attack Glass Asp
+= opp life 18
+to opp upkeep
+= opp life 18
+to opp main
+= opp life 16
+to my main
+to opp main
+= opp life 16
+
+- paid
+me: Glass Asp
+attack Glass Asp
+opp pay
+= opp untapped 18
+to opp main
+= opp life 18
+
+- damage that isn't combat damage
+me: Glass Asp; Viridian Longbow (on Glass Asp)
+activate Glass Asp -> opp
+to opp main
+= opp life 19

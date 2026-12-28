@@ -93,6 +93,8 @@ code = [
 tests = [
   "crates/cards/tests/rules/as_it_began.rs::destroyed_once_though_said_twice",
   "crates/cards/tests/rules/counters.rs::losing_poison_counters",
+  "crates/cards/tests/rules/last_words.rs::as_many_times_as_types",
+  "crates/cards/tests/rules/last_words.rs::distributed_as_it_resolves",
   "crates/cards/tests/rules/libraries.rs::revealing_cards_from_a_library",
   "crates/cards/tests/rules/limits.rs::a_spell_that_cant_be_countered",
   "crates/cards/tests/rules/most_played.rs::a_copy_of_each_for_its_controller",
@@ -219,6 +221,7 @@ code = [
   "crates/engine/src/eval.rs::quality",
   "crates/engine/src/eval.rs::value",
   "crates/engine/src/event.rs::carry_out_batch",
+  "crates/engine/src/event.rs::could_enchant",
   "crates/engine/src/event.rs::fall",
   "crates/engine/src/resolve.rs::carry_out",
   "crates/engine/src/resolve.rs::for_them",
@@ -233,6 +236,7 @@ tests = [
   "crates/cards/tests/rules/copies.rs::a_copy_of_a_sacrificed_creature",
   "crates/cards/tests/rules/costs.rs::sacrificing_a_creature_to_cast",
   "crates/cards/tests/rules/counters.rs::losing_poison_counters",
+  "crates/cards/tests/rules/library_costs.rs::an_aura_for_what_is_gone",
   "crates/cards/tests/rules/mana.rs::an_amount_of_mana",
   "crates/cards/tests/rules/mana.rs::food_chain",
   "crates/cards/tests/rules/more_ways.rs::what_got_counters_by_proliferating",
@@ -356,9 +360,12 @@ tests = [
 hash = "91c4c434f20c"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/resolve.rs::leave_stack",
 ]
 tests = [
+  "crates/cards/tests/rules/last_words.rs::the_last_chapter",
+  "crates/cards/tests/rules/last_words.rs::the_last_chapter_countered",
   "crates/cards/tests/rules/odds.rs::the_third_time",
 ]
 

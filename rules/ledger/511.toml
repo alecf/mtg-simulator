@@ -31,4 +31,5 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/combat.rs::combat_ends",
+  "crates/cards/tests/rules/library_words.rs::until_combat_on_the_next_turn",
 ]
