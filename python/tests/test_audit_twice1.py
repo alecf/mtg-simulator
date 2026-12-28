@@ -4,9 +4,11 @@ Oracle text decided, and here is what one of them got wrong."""
 from typing import Any
 
 import pytest
+from test_audit_hand1 import play
 from test_audit_settle import BEAR, ELF, GIANT, Round, until_turn
 from test_rules_choices import all_printed, new
 
+from mtg_cards import Refused
 from mtg_sim import Permanent
 from mtg_sim import types as T
 
@@ -33,6 +35,24 @@ class Steps(Round):
         """Its last ability that can be activated now."""
         self.game.submit(T.Choose(self.options(T.Activate, name)[-1]))
         self.settle(*picks)
+
+    def step(self, *picks: Any) -> None:
+        """One answer, or a pass."""
+        d = self.game.decision
+        assert d
+        if d.reason == "Priority":
+            self.game.submit(T.Choose(0))
+        else:
+            self.answer(list(picks), True, False)
+
+    def copied(self, spell: int) -> int:
+        """Double Major makes a copy of this creature spell."""
+        self.put("Double Major", spell)
+        major = set(self.on_the_stack()) - {spell}
+        while major & set(self.on_the_stack()):
+            self.game.submit(T.Choose(0))
+        [copy] = set(self.on_the_stack()) - {spell}
+        return copy
 
     def on_the_stack(self) -> list[int]:
         return [o.id for o in self.game.observe(0).stack]
@@ -212,18 +232,30 @@ def test_a_copy_of_a_spell_is_no_card() -> None:
         "Whenever another creature dies, or a creature card is put into a graveyard from anywhere other than the "
         "battlefield, or a creature card leaves your graveyard, this creature deals 1 damage to each opponent.",
     )
-    for copied, life in (False, 19), (True, 20):
-        t = Steps([n], [], hands=[[BEAR, "Double Major", "Essence Scatter"]])
+    cards = (n, "Syr Konrad, the Grim")
+    for name, copied, life in ((c, f, 20 if f else 19) for c in cards for f in (False, True)):
+        t = Steps([name], [], hands=[[BEAR, "Double Major", "Essence Scatter"]])
         t.put(BEAR)
         [spell] = t.on_the_stack()
         if copied:
-            t.put("Double Major", spell)
-            while len(t.on_the_stack()) != 2 or spell not in t.on_the_stack() or t.names("graveyard") == []:  # fmt: skip
-                t.game.submit(T.Choose(0))
-            [spell] = set(t.on_the_stack()) - {spell}
+            spell = t.copied(spell)
         t.put("Essence Scatter", spell)
         t.settle()
         assert t.lives() == [20, life]
+
+
+def test_a_copy_of_a_spell_is_not_counted() -> None:
+    """Dimir Strandcatcher: "three or more cards were put into your graveyard". [CR 111.7]"""
+    n = "Dimir Strandcatcher"
+    for spells, drawn in ((BEAR, "Essence Scatter"), 0), ((BEAR, "Essence Scatter", "Shock"), 1):
+        t = Steps([n], [GIANT], hands=[[*spells, "Double Major"]])
+        t.put(BEAR)
+        t.put("Essence Scatter", t.copied(*t.on_the_stack()))
+        t.settle()
+        for _ in spells[2:]:
+            t.cast("Shock", GIANT)
+        t.to("End")
+        assert t.held()[0] == drawn
 
 
 def test_a_spell_is_no_permanent() -> None:
@@ -264,12 +296,72 @@ def test_no_land_is_cast(name: str, card: str, cast: bool) -> None:
 
 
 @pytest.mark.parametrize(
-    "name", ["Zul Ashur, Lich Lord", "Hama, the Bloodbender", "Intrepid Paleontologist"]
+    "name",
+    [
+        "Zul Ashur, Lich Lord",
+        "Hama, the Bloodbender",
+        "Intrepid Paleontologist",
+        "Dire Fleet Daredevil",
+    ],
 )
 def test_only_what_is_no_land(name: str) -> None:
     cards, parser = all_printed()
     said = parser.card(cards[name])
     assert LAND in said[said.index("MayPlay") :]
+
+
+@pytest.mark.parametrize(
+    ("name", "said"),
+    [
+        ("Quest for the Holy Relic", True),
+        ("Lynde, Cheerful Tormentor", False),
+        ("Maddening Hex", False),
+    ],
+)
+def test_only_what_it_can_be_attached_to(name: str, said: bool) -> None:
+    """Nobody can choose what is impossible. It is about permanents, not players. [CR 608.2d]"""
+    cards, parser = all_printed()
+    assert ("HostFor(" in parser.card(cards[name])) == said
+
+
+PLAYED = {
+    # The Curse has triggered for its first player, who has no Curses by then. [CR 608.2h]
+    "Lynde, Cheerful Tormentor": """
+        me: Lynde, Cheerful Tormentor; Curse of Thirst (on me)
+        me hand: none
+        start: opp main
+        to my main -> Curse of Thirst; Curse of Thirst
+        = me life 20
+        = opp life 20
+        to opp main
+        = me life 20
+        = opp life 19""",
+    "Nettlevine Blight": """
+        me: Hill Giant; Memnite; Nettlevine Blight (on Hill Giant)
+        to my end -> Memnite
+        = me board Memnite; Nettlevine Blight""",
+}
+
+
+@pytest.mark.parametrize("name", PLAYED)
+def test_it_moves_on(name: str) -> None:
+    play(PLAYED[name])
+
+
+def test_what_the_day_turns_is_attached_to_nobody() -> None:
+    """[CR 701.27i, 702.145f]"""
+    cards, parser = all_printed()
+    with pytest.raises(Refused):
+        parser.card(cards["Curse of Leeches"])
+
+
+def test_a_creature_with_protection_from_equipment() -> None:
+    """Stonehewer Giant: the sword goes to who can have it. [CR 608.2d]"""
+    n, sword, knight = "Stonehewer Giant", "Bone Saw", "Test Saint"
+    new(knight, "Protection from artifacts")
+    t = Steps([knight, n], [], libraries=[{sword: 1}])
+    t.use(n, sword)
+    assert t.size(n) == (5, 4)
 
 
 def test_only_in_their_next_turn() -> None:

@@ -5,8 +5,8 @@ from __future__ import annotations
 import re
 
 from ..parse import Parser, Refused, Text, line_rule, listing, more, rule
-from .library import ANY_NUMBER, chooses, first_rule, kind_of
-from .library_left import forget, slots
+from .library import ANY_NUMBER, chooses, first_rule, forget, kind_of
+from .library_left import slots
 
 BURIED = "In(Graveyard), OwnedBy(You)"
 INSTANT = "OneOf([Type(Instant), Type(Sorcery)])"
@@ -134,16 +134,6 @@ def may_have_mana(t: Text, m: re.Match[str]) -> list[str]:
 
 
 # ---- Libraries ----
-
-
-@first_rule(
-    r"put (target nonland permanent) into its owner's library just beneath the top X cards of that library"
-)
-def so_far_down(t: Text, m: re.Match[str]) -> list[str]:
-    """On the bottom, if there are fewer. [CR 401.7]"""
-    ref = t.target(m[1])
-    forget(t)
-    return [f"Move(what: {ref}, to: Library, beneath: {t.x()})"]
 
 
 @first_rule(

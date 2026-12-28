@@ -16,13 +16,12 @@ from mtg_cards.parse import (
     number,
 )
 
+from ..words import WORN
 from .statics import clause
 from .statics_combat import creatures
 from .statics_replace import WAYS, Event, event
 from .statics_spells import WHO, Spells, player, some_abilities
 from .statics_values import chosen_kind
-
-WORN = r"(?:enchanted|equipped) (?:creature|permanent|land|artifact)"
 
 
 def those(p: Parser, phrase: str) -> list[str]:

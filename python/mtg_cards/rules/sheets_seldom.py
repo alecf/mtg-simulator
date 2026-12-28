@@ -15,9 +15,9 @@ from mtg_cards.parse import (
     rule,
 )
 
+from ..parse import all_of
+from ..words import STATS
 from .library import kind_of
-
-STATS = {"power": "Power", "toughness": "Toughness", "mana value": "ManaValue"}
 
 
 def only_target(t: Text) -> str:
@@ -192,17 +192,13 @@ def others_stay(t: Text, m: re.Match[str]) -> list[str]:
 def one_and_or_other(t: Text, m: re.Match[str]) -> list[str]:
     kinds = ", ".join(listing(kind_of(t, k)) for k in (m[1], m[2]))
     slot = t.new_slot()
-    either = one_of([_all(kind_of(t, k)) for k in (m[1], m[2])])
+    either = one_of([all_of(kind_of(t, k)) for k in (m[1], m[2])])
     return [
         f"Search(what: [{either}], max: N(2), reveal: true, together: [OneEach([{kinds}])], "
         f'slot: "{slot}")',
         f'Move(what: Slot("{slot}"), to: Hand)',
         "Shuffle()",
     ]
-
-
-def _all(filters: list[str]) -> str:
-    return filters[0] if len(filters) == 1 else f"AllOf({listing(filters)})"
 
 
 @rule(r"you may put (an?|up to \w+) (cards?) you own from outside the game on top of your library")

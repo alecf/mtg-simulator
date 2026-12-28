@@ -9,15 +9,11 @@ from .library import (
     ANY_NUMBER,
     chooses,
     first_rule,
-    remember,
+    forget,
     seen,
 )
 
 BOTTOM = "to: Library, bottom: true, random: true"
-
-
-def forget(t: Text) -> None:
-    remember(t, pile=None, taken=(), one=None)
 
 
 def hand_of(who: str, *like: str) -> str:

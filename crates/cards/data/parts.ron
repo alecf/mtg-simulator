@@ -16,10 +16,26 @@
      types: [Creature], subtypes: ["Human", "Scout"], power: 5, toughness: 6, abilities: [
         Triggered(
             when: AnyOf([
-                Moves(what: [Subtype("Lhurgoyf"), Not(Token), OwnedBy(You)], from: Library, to: Graveyard),
-                Moves(what: [Subtype("Lhurgoyf"), Not(Token), OwnedBy(You)], from: Hand, to: Graveyard),
-                Moves(what: [Subtype("Lhurgoyf"), Not(Token), OwnedBy(You)], from: Stack, to: Graveyard),
-                Moves(what: [Subtype("Lhurgoyf"), Not(Token), OwnedBy(You)], from: Exile, to: Graveyard),
+                Moves(what: [
+                    Subtype("Lhurgoyf"), Not(Token), Not(SpellCopy), Not(OneOf([Type(Instant), Type(Sorcery)])),
+                    OwnedBy(You),
+                ], from: Library, to: Graveyard),
+                Moves(what: [
+                    Subtype("Lhurgoyf"), Not(Token), Not(SpellCopy), Not(OneOf([Type(Instant), Type(Sorcery)])),
+                    OwnedBy(You),
+                ], from: Hand, to: Graveyard),
+                Moves(what: [
+                    Subtype("Lhurgoyf"), Not(Token), Not(SpellCopy), Not(OneOf([Type(Instant), Type(Sorcery)])),
+                    OwnedBy(You),
+                ], from: Stack, to: Graveyard),
+                Moves(what: [
+                    Subtype("Lhurgoyf"), Not(Token), Not(SpellCopy), Not(OneOf([Type(Instant), Type(Sorcery)])),
+                    OwnedBy(You),
+                ], from: Exile, to: Graveyard),
+                Moves(what: [
+                    Subtype("Lhurgoyf"), Not(Token), Not(SpellCopy), Not(OneOf([Type(Instant), Type(Sorcery)])),
+                    OwnedBy(You),
+                ], from: Command, to: Graveyard),
             ]),
             body: (effects: [Move(what: Triggering, to: Battlefield)]),
         ),

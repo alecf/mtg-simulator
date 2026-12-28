@@ -17,13 +17,13 @@ from mtg_cards.parse import (
     one_of,
 )
 
+from ..words import WORN
 from .statics import clause, one
 from .statics_combat import creatures
 from .statics_spells import Spells, chosen_name, no_lands
 from .statics_types import ELSEWHERE, chosen_slot
 
 HOST = "[Among(Host(This))]"
-WORN = r"(?:enchanted|equipped) (?:creature|permanent|land|artifact)"
 
 # ---- Descriptions ----
 

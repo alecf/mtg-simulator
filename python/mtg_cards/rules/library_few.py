@@ -12,6 +12,7 @@ from .library import (
     Place,
     chooses,
     first_rule,
+    forget,
     kind_of,
     put,
     remember,
@@ -21,10 +22,6 @@ from .library import (
 MINE = ["In(Hand)", "OwnedBy(You)"]
 BURIED = ["In(Graveyard)", "OwnedBy(You)"]
 SPELLS = "OneOf([Type(Instant), Type(Sorcery)])"
-
-
-def forget(t: Text) -> None:
-    remember(t, pile=None, taken=(), one=None)
 
 
 # ---- Your library ----

@@ -6,9 +6,8 @@ import re
 
 from ..parse import Parser, Text, line_rule, rule
 from .choices_lone import Table, any_of, as_said, when
-from .library import first_rule
+from .library import first_rule, forget
 from .library_extra import HERS, IMPRINTED, SPELL
-from .library_left import forget
 from .library_unique import (
     ALL,
     CREATURE,

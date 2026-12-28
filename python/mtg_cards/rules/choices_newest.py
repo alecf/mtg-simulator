@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 
 from ..parse import Parser, Refused, Text, line_rule, rule
+from ..words import COLOR_NAMES
 from .choices_lines import (
     ALL,
     CARDS,
@@ -25,7 +26,6 @@ from .choices_single import look
 from .choices_solo import token
 
 FOREVER = ", until: Forever"
-FIVE = "White", "Blue", "Black", "Red", "Green"
 ONES = "BasePower(Eq, N(1)), BaseToughness(Eq, N(1))"
 SOON = "Happened(when: Discards(who: You))"
 WALKER = "Type(Planeswalker)"
@@ -178,7 +178,7 @@ LINES: dict[str, list[str]] = {
             "Tap",
             *(
                 when(f"Exists([In(Exile), Among(CraftedWith), Color({c})])", [f"AddMana([{c}])"])
-                for c in FIVE
+                for c in COLOR_NAMES
             ),
         )
     ],
@@ -245,7 +245,7 @@ LINES: dict[str, list[str]] = {
     "+1: Create a 3/3 Kavu creature token with trample that's all colors.": [
         activated(
             "Loyalty(N(1))",
-            f"Create(token: {token(3, 3, ', '.join(FIVE), 'Kavu', 'Keyword(Trample)')})",
+            f"Create(token: {token(3, 3, ', '.join(COLOR_NAMES), 'Kavu', 'Keyword(Trample)')})",
         )
     ],
     "−6: Return target multicolored card from your graveyard to your hand. If that card was all colors, draw a card and create two "

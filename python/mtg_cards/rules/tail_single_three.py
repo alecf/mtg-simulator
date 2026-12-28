@@ -5,13 +5,13 @@ from __future__ import annotations
 import re
 
 from ..parse import Parser, Refused, Text, line_rule, rule
+from ..words import COLOR_NAMES, DIES
 from .choices_lone import when
-from .library_leftovers import COLORS, COMMON, next_end, triggered
+from .library_leftovers import COMMON, next_end, triggered
 from .tail_single import (
     ALL,
     ARTIFACT,
     CREATURE,
-    DIES,
     EACH_UPKEEP,
     ENTERS,
     HERS,
@@ -51,7 +51,9 @@ FOUND = (
     "Has(Trample)",
     "Has(Vigilance)",
 )
-LAND_COLORS = tuple(zip(COLORS, ("Plains", "Island", "Swamp", "Mountain", "Forest"), strict=True))
+LAND_COLORS = tuple(
+    zip(COLOR_NAMES, ("Plains", "Island", "Swamp", "Mountain", "Forest"), strict=True)
+)
 #: The only shield that both cats have.
 SHIELD = "Replace(would: Damage(to: [This]), does: [Prevent(None)])"
 #: A Musician's song, which a creature has only once.
