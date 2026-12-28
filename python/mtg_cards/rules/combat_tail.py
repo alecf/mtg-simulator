@@ -35,13 +35,6 @@ def blocked_all_turn(t: Text, m: re.Match[str]) -> list[str]:
     return t.clause(f"{m[1]} must be blocked this turn if able")
 
 
-@rule(r"([^.,\"]+?) (gains? [^.\"]+? until end of turn),? and ((?:attacks|blocks) this (?:turn|combat) if able)")  # fmt: skip
-def gains_and_must(t: Text, m: re.Match[str]) -> list[str]:
-    first = t.clause(f"{m[1]} {m[2]}")
-    who = "that creature" if "target" in m[1] else m[1]
-    return [*first, *t.clause(f"{who} {m[3]}")]
-
-
 @rule(r"each opponent can't block with more than one creature this combat")
 def one_blocker_each(t: Text, m: re.Match[str]) -> list[str]:
     """The number is for each of them, who are counted together otherwise."""
@@ -81,10 +74,6 @@ def each_and_each(t: Text, m: re.Match[str]) -> str:
 # ---- What is waited for ----
 
 
-@more(
-    "event",
-    r"((?:~|(?:equipped|enchanted) creature|an? [^,]+?|one or more [^,]+?) (?:attacks?|blocks?)) while ([^,]+)",
-)
 def while_so(t: Text, m: re.Match[str]) -> str:
     """It is asked as they attack, and not again later. [CR 603.2]"""
     if re.search(r"\b(?:it|its|that|they|their)\b", m[2]):
@@ -95,19 +84,11 @@ def while_so(t: Text, m: re.Match[str]) -> str:
     return found
 
 
-@more("event", r"combat damage is dealt to you")
-def you_are_hit(t: Text, m: re.Match[str]) -> str:
-    """Once for all that is dealt at the same time. [CR 603.2c]"""
-    t.together = True
-    return "Damage(source: [], to: [Among(You)], combat_only: true)"
-
-
 @more("condition", r"you have the most life or are tied for most life")
 def most_life(t: Text, m: re.Match[str]) -> str:
     return "Compare(Life(You), Ge, Highest(Life, Players))"
 
 
-@more("condition", r"it's the (first|second|third|fourth) time")
 def nth_time(t: Text, m: re.Match[str]) -> str:
     """After "if this is the first time this ability has resolved this turn"."""
     if "time this ability has resolved this turn" not in t.cards.about:
@@ -139,7 +120,6 @@ def by_what_they_have(t: Text, m: re.Match[str]) -> list[str]:
     return t.clause(f"{m[1]} deals damage to {m[2]} equal to {much}")
 
 
-@rule(r"(it|~|target [^.,\"]+?) (explores|connives), then it \2 again")
 def again(t: Text, m: re.Match[str]) -> list[str]:
     first = t.clause(f"{m[1]} {m[2]}")
     if len(first) != 1:
@@ -210,24 +190,10 @@ def with_those(t: Text, m: re.Match[str]) -> list[str]:
     return [*notes, f"Delayed(this_turn: true, ability: (when: {when}, {once}body: {body}))"]
 
 
-@more("value", r"that damage")
-def how_much_damage(t: Text, m: re.Match[str]) -> str:
-    if "Damage(" not in t.when or t.much != "TriggeringAmount":
-        raise Refused(m[0])
-    return t.much
-
-
 @rule(r"sacrifice ~ and it (deals? [^.\"]+)")
 def and_it_deals(t: Text, m: re.Match[str]) -> list[str]:
     """Even if something else has entered: "it" is what was named last."""
     return [*t.clause("sacrifice ~"), *t.clause(f"~ {m[1]}")]
-
-
-@rule(r"if (enchanted|equipped) creature ([^.,\"]+), that creature ([^.\"]+)")
-def the_one_it_is_on(t: Text, m: re.Match[str]) -> list[str]:
-    if re.search(r"\b(?:target|another|other)\b", m[2]):
-        raise Refused(m[0])
-    return t.clause(f"if {m[1]} creature {m[2]}, {m[1]} creature {m[3]}")
 
 
 @more("says", r"attacks? a player other than you(?: each combat)? if able")

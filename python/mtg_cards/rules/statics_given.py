@@ -7,7 +7,6 @@ import re
 
 from mtg_cards.parse import (
     COLORS,
-    COUNTERS,
     MANA,
     NUM,
     NUMBERS,
@@ -57,11 +56,6 @@ def whose(p: Parser, phrase: str) -> str:
 def abilities_of_top(p: Parser, m: re.Match[str]) -> list[str]:
     what = Text(p).filters(m[1].partition(" ")[2], "card")
     return [f"Static(what: [This], does: [GainActivated(Those(Top(), {listing(what)}))])"]
-
-
-@more("condition", r"~ is on the battlefield")
-def is_here(t: Text, m: re.Match[str]) -> str:
-    return "Is(This, [In(Battlefield)])"
 
 
 # ---- What can't be a target ----
@@ -184,22 +178,6 @@ def in_hand_have(p: Parser, m: re.Match[str]) -> list[str]:
 # ---- Conditions ----
 
 
-@more("condition", r"(~|it) (attacked|blocked|attacked or blocked) this turn")
-def fought_now(t: Text, m: re.Match[str]) -> str:
-    of = "This" if m[1] == "~" else t.thing("it")
-    events = {
-        "attacked": f"Attacks(what: [Among({of})])",
-        "blocked": f"Blocks(what: [Among({of})])",
-    }
-    found = [f"Happened(when: {events[w]})" for w in m[2].split(" or ")]
-    return found[0] if len(found) == 1 else f"AnyOf({listing(found)})"
-
-
-@more("condition", r"the top card of your library is (an? .+? card)")
-def top_is(t: Text, m: re.Match[str]) -> str:
-    return f"Is(Top(), {listing(t.filters(m[1].partition(' ')[2], 'card'))})"
-
-
 @more(
     "condition", r"(an opponent|a player|defending player|that player|enchanted player) is poisoned"
 )
@@ -210,12 +188,6 @@ def poisoned(t: Text, m: re.Match[str]) -> str:
     return t.said_of(m[1], 'CounterCount("poison", Ge, N(1))')
 
 
-@more("condition", r"any (player|opponent) controls (.+)")
-def anyone_controls(t: Text, m: re.Match[str]) -> str:
-    return t.condition(f"{'an opponent' if m[1] == 'opponent' else 'a player'} controls {m[2]}")
-
-
-@more("condition", r"(an? .+? card)(?: and (an? .+? card))? (?:is|are) in your graveyard")
 def in_graveyard(t: Text, m: re.Match[str]) -> str:
     found = [
         f"Exists({listing([*t.filters(c.partition(' ')[2], 'card'), 'In(Graveyard)', 'OwnedBy(You)'])})"
@@ -223,18 +195,6 @@ def in_graveyard(t: Text, m: re.Match[str]) -> str:
         if c
     ]
     return found[0] if len(found) == 1 else f"AllOf({listing(found)})"
-
-
-@more("condition", rf"(~|it) has ({NUM}) or (more|fewer) counters on it")
-def any_counters(t: Text, m: re.Match[str]) -> str:
-    of = "This" if m[1] == "~" else t.thing("it")
-    return f"Compare(AllCounters({of}), {'Ge' if m[3] == 'more' else 'Le'}, N({NUMBERS[m[2]]}))"
-
-
-@more("condition", rf"there are ({NUM}) or more ({COUNTERS}) counters among (.+)")
-def counters_among(t: Text, m: re.Match[str]) -> str:
-    on = f"All({listing(t.filters(m[3]))})"
-    return f'Compare(Counters("{m[2]}", {on}), Ge, N({NUMBERS[m[1]]}))'
 
 
 @more("condition", r"you control more (.+?) than (?:defending|attacking) player")
@@ -245,11 +205,6 @@ def more_than_them(t: Text, m: re.Match[str]) -> str:
     return f"Compare({mine}, Gt, {theirs})"
 
 
-@more("condition", r"your life total is (greater|less) than your starting life total")
-def life_and_start(t: Text, m: re.Match[str]) -> str:
-    return f"Compare(Life(You), {'Gt' if m[1] == 'greater' else 'Lt'}, StartingLife)"
-
-
 @more(
     "condition", rf"your life total is at least (\d+|{NUM}) greater than your starting life total"
 )
@@ -257,15 +212,6 @@ def life_over_start(t: Text, m: re.Match[str]) -> str:
     from mtg_cards.parse import number
 
     return f"Compare(Life(You), Ge, Sum([StartingLife, {number(m[1])}]))"
-
-
-@more(
-    "condition",
-    r"(an opponent|you|a player)(?: has| have|'ve)? (?:been|was|were) dealt damage this turn",
-)
-def dealt_damage(t: Text, m: re.Match[str]) -> str:
-    who = {"you": "You", "an opponent": "Opponents", "a player": "Players"}[m[1]]
-    return f"Compare(DamageTaken({who}), Ge, N(1))"
 
 
 @more("condition", r"(it|(?:enchanted|equipped) creature|~)(?:'s| is) attacking alone")
@@ -284,22 +230,6 @@ def attacks_alone(t: Text, m: re.Match[str]) -> str:
 def already(t: Text, m: re.Match[str]) -> str:
     """Before what is entering now. [CR 614.12]"""
     return f"Count(All({listing(t.filters(m[1] + ' you control'))}))"
-
-
-@more("each", r"(opponent|player) who (lost|gained) life this turn")
-def who_lost(t: Text, m: re.Match[str]) -> str:
-    verb = "LosesLife" if m[2] == "lost" else "GainsLife"
-    return f"Count(All([{m[1].title()}, Happened(when: {verb}(who: Players), to: Player)]))"
-
-
-@more("each", r"([^,.]+?) that entered(?: the battlefield)? under your control this turn")
-@more(
-    "value",
-    r"the number of ([^,.]+?) that entered(?: the battlefield)? under your control this turn",
-)
-def entered_yours(t: Text, m: re.Match[str]) -> str:
-    """Whatever has become of them. [CR 608.2i]"""
-    return f"HowOften(when: {t.moved_then(m[1], 'to: Battlefield', True)})"
 
 
 # ---- This and others ----

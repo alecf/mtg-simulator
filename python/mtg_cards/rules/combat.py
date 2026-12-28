@@ -238,12 +238,6 @@ def whose(t: Text, m: re.Match[str]) -> str:
     return f"{m[2].title()}({of})"
 
 
-@more("player", r"(?:enchanted|equipped) (creature|land|permanent|artifact)'s (controller|owner)")
-def whose_host(t: Text, m: re.Match[str]) -> str:
-    return f"{m[2].title()}(Host(This))"
-
-
-@more("player", r"that player or that planeswalker's controller")
 def either_player(t: Text, m: re.Match[str]) -> str:
     """The controller of a player is that player."""
     found = [i for i, x in enumerate(t.targets) if "Player" in x or "Opponent" in x]
@@ -509,11 +503,6 @@ def sure(t: Text, m: re.Match[str]) -> list[str]:
     if not t.spell or not found[-1].startswith("Damage(to: "):
         raise Refused(m[0])
     return [SURELY, *found]
-
-
-@rule(r"damage can't be prevented this turn")
-def sure_now(t: Text, m: re.Match[str]) -> list[str]:
-    return ["Rules(rules: [Cant(what: PreventDamage())])"]
 
 
 @rule(

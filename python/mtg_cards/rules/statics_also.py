@@ -38,15 +38,9 @@ LANDS = {
 }
 
 
-@keyword_rule(r"(?i)(nonbasic|legendary|snow|artifact) landwalk")
 def landwalk(p: Parser, m: re.Match[str]) -> list[str]:
     """[CR 702.14a]"""
     return [f"Landwalk([{LANDS[m[1].lower()]}])"]
-
-
-@keyword_rule(r"(?i)snow (plains|island|swamp|mountain|forest)walk")
-def snow_walk(p: Parser, m: re.Match[str]) -> list[str]:
-    return [f'Landwalk([Supertype(Snow), Subtype("{m[1].title()}")])']
 
 
 @keyword_rule(r"landwalk of the chosen type")
@@ -200,9 +194,6 @@ def by_turns(p: Parser, m: re.Match[str]) -> list[str]:
     ]
 
 
-@clause(
-    r"((?:enchanted|equipped) creature) has protection from the chosen color\. This effect doesn't remove (~|.+)"
-)
 def spared(p: Parser, m: re.Match[str]) -> list[str]:
     slot = chosen_slot(Text(p), "color")
     spares = {
@@ -269,7 +260,6 @@ def cant_do_much(p: Parser, m: re.Match[str]) -> list[str]:
     return out
 
 
-@clause(r"(.+?) attacks? or blocks? each combat if able")
 def fights(p: Parser, m: re.Match[str]) -> list[str]:
     what = listing(creatures(p, m[1]))
     return [f"Must(what: Attack(what: {what}))", f"Must(what: Block(what: {what}))"]
@@ -284,12 +274,6 @@ def attack_them(p: Parser, m: re.Match[str]) -> list[str]:
 def and_lures(p: Parser, m: re.Match[str]) -> list[str]:
     first = one(p, f"{m[1][:1].upper()}{m[1][1:]} {m[2]}")
     return [*first, "Must(what: Block(whom: [Among(Host(This))]))"]
-
-
-@clause(r"~ can't attack a player it has already attacked this turn")
-def not_again(p: Parser, m: re.Match[str]) -> list[str]:
-    before = "Happened(when: Attacks(what: [This]), to: Other)"
-    return [f"Cant(what: Attack(what: [This], whom: All([Player, {before}])))"]
 
 
 @clause(
@@ -393,15 +377,6 @@ def free_or_else(p: Parser, m: re.Match[str]) -> list[str]:
     return [
         f"AsCast(of: {spells.affected()}, gain: [Gain([AlternativeCost(cost: {listing(cost)})])])"
     ]
-
-
-@clause(r"you (?:can|may) spend mana of any type to cast (.*?spells(?: .+)?)")
-def any_type(p: Parser, m: re.Match[str]) -> list[str]:
-    spells = Spells(p, m[1])
-    if spells.by is not None:
-        raise Refused(m[0])
-    spells.by = "You"
-    return [f"AnyMana(of: {spells.affected()})"]
 
 
 @clause(r"(.*?spells(?: .+?)?) cost an additional (\d+) life to cast")

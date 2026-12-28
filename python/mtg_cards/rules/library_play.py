@@ -200,13 +200,6 @@ def from_their_hand(t: Text, m: re.Match[str]) -> str:
     return f"Count({FROM_HAND})"
 
 
-@rule(r"choose (target [^.]*cards? [^.]+)")
-def choose_target(t: Text, m: re.Match[str]) -> list[str]:
-    """Only a target, for what the next sentences do."""
-    t.target(m[1])
-    return []
-
-
 @more("condition", rf"(an?|{NUM} or more|no) (.*?cards?) (?:is|are|was|were) {DID} this way")
 @more("condition", rf"you {DID} (an?|{NUM} or more|no) (.*?cards?) this way")
 def were_there(t: Text, m: re.Match[str]) -> str:

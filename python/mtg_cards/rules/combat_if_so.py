@@ -70,16 +70,6 @@ def named(t: Text, before: int, does: list[str]) -> None:
         t.known_as = {**t.known_as, "it": ref, "that creature": ref}
 
 
-@last_rule(rf"({SAID}) if ([^.\"]+)")
-def if_so(t: Text, m: re.Match[str]) -> list[str]:
-    before = len(t.targets)
-    is_so, does = only_if(t, m[1], m[2])
-    named(t, before, does)
-    if "slot: " in str(does):
-        t.unclear, t.made = True, None  # Perhaps nothing was found or made.
-    return [f"If(cond: {is_so}, then: {listing(does)})"]
-
-
 @last_rule(rf"({SAID}) unless ([^.\"]+)")
 def unless_so(t: Text, m: re.Match[str]) -> list[str]:
     """ "Sacrifice this creature unless it attacked this turn": not what somebody may do for it."""

@@ -156,7 +156,6 @@ def not_alone(
         out.rules.append(f"Cant(what: {word.title()}Without(what: WHAT))")
 
 
-@more("says", r"(?:can|may) be blocked only by (.+)")
 @more("says", r"can't be blocked except by (.+)")
 def only_blocked_by(
     t: Text, m: re.Match[str], out: Said, own: bool, number_of: Callable[[str], str]
@@ -175,14 +174,6 @@ def blockers(t: Text, p: str) -> list[str]:
     if re.match(rf"(?:more|fewer|{NUM}|all|exactly|at|target)\b", p) or " or more " in p:
         raise Refused(f"blockers {p!r}")
     return against(t, re.sub(r" and/or ", " or ", p))
-
-
-@more("says", r"can block only (.+)")
-def blocks_only(
-    t: Text, m: re.Match[str], out: Said, own: bool, number_of: Callable[[str], str]
-) -> None:
-    what = all_of(blockers(t, m[1]))
-    out.rules.append(f"Cant(what: Block(what: WHAT, whom: [Not({what})]))")
 
 
 @more("says", r"can't block (~|[A-Z][^.,]*)")
@@ -222,15 +213,6 @@ def must(t: Text, m: re.Match[str], out: Said, own: bool, number_of: Callable[[s
     out.rules.append(f"Must(what: {m[1].rstrip('s').title()}(what: WHAT))")
 
 
-@more("says", r"assigns? (?:its |their )?combat damage equal to (?:its|their) toughness rather than "
-              r"(?:its|their) power")  # fmt: skip
-def by_toughness(
-    t: Text, m: re.Match[str], out: Said, own: bool, number_of: Callable[[str], str]
-) -> None:
-    """[CR 510.1a]"""
-    out.own.append("UsesToughness(what: WHAT, to: [AssignDamage])")
-
-
 @more("static", r"(?:As long as ([^.,]+), |(During your turn), )?(?:[Ee]ach (.+?)|(~|it|[Ee]nchanted creature|"
                 r"[Ee]quipped creature)) assigns combat damage equal to its toughness rather than its power\.")  # fmt: skip
 def toughness_always(p: Parser, m: re.Match[str]) -> list[str]:
@@ -252,18 +234,6 @@ def toughness_always(p: Parser, m: re.Match[str]) -> list[str]:
                 r"weren't blocked\.")  # fmt: skip
 def past_blockers(p: Parser, m: re.Match[str]) -> list[str]:
     return [f"AssignsAsUnblocked([{'This' if m[1] == '~' else 'Among(Host(This))'}])"]
-
-
-@more("static", r"[Cc]reatures with ([a-z]+walk) can be blocked as though they didn't have \1\.")
-def no_walking(p: Parser, m: re.Match[str]) -> list[str]:
-    """Each kind of landwalk is another ability, and this one is about one of them. [CR 702.14e]"""
-    [walk] = p.keyword(m[1])
-    if not (land := re.fullmatch(r"Landwalk\((\[.+\])\)", walk)):
-        raise Refused(m[0])
-    return [
-        "BlockAsThough(what: [], whom: [], attackers: true, keyword: Landwalk, has: false, "
-        f"land: {land[1]})"
-    ]
 
 
 # ---- This turn if able ----
@@ -335,37 +305,11 @@ def all_block(t: Text, m: re.Match[str]) -> list[str]:
     return rules([f"Must(what: Block(whom: {whom}))"], m[2] or m[3])
 
 
-@rule(
-    r"((?:up to one )?target [^.,\"]+?|that creature|~) can't (block|be blocked by) (~|target [^.,\"]+?|that creature|it) this turn"
-)
-def one_not_other(t: Text, m: re.Match[str]) -> list[str]:
-    known = f"[Among({t.thing(m[3])})]" if m[3] in ("it", "that creature") else None
-    first = "[This]" if m[1] == "~" else subject(t, m[1])
-    if m[3] == "~":
-        second = "[This]"
-    elif known:
-        second = known
-    else:
-        second = subject(t, m[3])
-    a, b = (first, second) if m[2] == "block" else (second, first)
-    return rules([f"Cant(what: Block(what: {a}, whom: {b}))"])
-
-
 @rule(r"([^.,\"]+?) can't be blocked this turn except by ([^.,\"]+)")
 def except_by(t: Text, m: re.Match[str]) -> list[str]:
     what = "[This]" if m[1] == "~" else subject(t, m[1])
     those = all_of(blockers(t, m[2]))
     return rules([rule_about(f"Cant(what: Block(what: [Not({those})], whom: WHAT))", what)])
-
-
-@rule(r"([^.,\"]+?) can't be blocked by ([^.,\"]+) this turn")
-def not_by(t: Text, m: re.Match[str]) -> list[str]:
-    if "target" in m[2]:
-        raise Refused(m[0])  # Whose they are would be a target as well.
-    what = "[This]" if m[1] == "~" else subject(t, m[1])
-    return rules(
-        [rule_about(f"Cant(what: Block(what: {listing(blockers(t, m[2]))}, whom: WHAT))", what)]
-    )
 
 
 # ---- What attacking costs ----
@@ -414,14 +358,6 @@ def attack_cost_now(t: Text, m: re.Match[str]) -> list[str]:
     until = DURATIONS[m["when"]]
     end = "" if until == "EndOfTurn" else f", until: {until}"
     return [f"Rules(rules: [{tax(t, m)}]{end})"]
-
-
-@more("static", rf"~ can't (attack|block|attack or block) unless you pay ({MANA})\.")
-def own_cost_to_fight(p: Parser, m: re.Match[str]) -> list[str]:
-    if "X" in m[2]:
-        raise Refused(m[0])
-    words = m[1].split(" or ")
-    return [f'{w.title()}Cost(what: [This], cost: [Mana("{m[2]}")])' for w in words]
 
 
 # ---- Exerting ----
@@ -574,19 +510,9 @@ def fewer_counters(t: Text, m: re.Match[str]) -> list[str]:
 # ---- What was so ----
 
 
-@more("condition", r"you attacked with (?:a|one or more) (.+?) this turn")
-def attacked_with(t: Text, m: re.Match[str]) -> str:
-    return f"Happened(when: Attacks(what: {listing([*t.filters(m[1]), 'ControlledBy(You)'])}))"
-
-
 @more("condition", r"you didn't attack(?: with a creature)? this turn")
 def stayed_home(t: Text, m: re.Match[str]) -> str:
     return "Compare(AttackedWith(You), Eq, N(0))"
-
-
-@more("condition", rf"you attacked with ({NUM}) or more creatures this turn")
-def attacked_with_many(t: Text, m: re.Match[str]) -> str:
-    return f"Compare(AttackedWith(You), Ge, {number(m[1])})"
 
 
 @more("condition", r"a creature is attacking")

@@ -123,22 +123,6 @@ def each_unless(t: Text, does: str, cost: list[str]) -> list[str]:
     ]
 
 
-@rule(
-    rf"({CLAUSE}) unless you (return|exile|tap|sacrifice) (?:another ([^.\",]+)|(an? [^.\",]+) other than ~)"
-)
-def unless_you(t: Text, m: re.Match[str]) -> list[str]:
-    """What is paid has to be another object than the one that asks for it."""
-    if m[2] == "exile" and "the exiled card" in t.cards.about:
-        raise Refused(m[0])  # That it was exiled as a cost isn't remembered.
-    is_single(t, m[1])
-    does = t.clause(m[1])
-    cost, zone = Text(t.cards).cost(f"{m[2].title()} {m[4] or f'a {m[3]}'}")
-    if zone != "Battlefield" or len(cost) != 1 or cost[0].count("what: [") != 1:
-        raise Refused(m[0])
-    other = cost[0].replace("what: [", "what: [Other, ", 1)
-    return [f"MayPay(cost: [{other}], or_else: {listing(does)})"]
-
-
 @more("player", r"that source's controller")
 def whose_source(t: Text, m: re.Match[str]) -> str:
     """What dealt the damage is what the event is about."""
