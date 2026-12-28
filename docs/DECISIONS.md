@@ -28,8 +28,8 @@ Interpretations of the CR and significant engineering choices, newest last.
 - **A draw by 104.4b** is declared when the same state comes back three times
   after 50 checks for priority in which nobody could do anything but pass. Choices
   that have to be made, such as targets, count as a way out only if they are one:
-  a copy of the game tries them all, up to 300 states, and if that isn't enough the
-  game goes on. A
+  a copy of the game tries them all, up to 300 states (more when the loop goes on,
+  up to 2,400), and if that isn't enough the game goes on. A
   mandatory loop in which something grows never repeats a state, so it ends at
   the decision limit, as `aborted`.
 - **Undoing an action** (734.1): a player decides for each mana ability whether to
@@ -733,6 +733,17 @@ Known, and left as it is, because it is rare or would cost much:
   color" at most, and leaves out what a sixth would add. Only Hall of Gemstone, False Dawn, and Quarum Trench Gnomes have
   one: it takes four Halls with different colors in one turn, though Hall is a world enchantment, and both of the others.
 - **Work that is too much ends the game** (`bounds.rs`) as `Aborted`, though by the rules it would go on.
+- **A loop of mandatory actions in which something grows** isn't seen to be one (104.4b, `repeat.rs`): life, counters,
+  abilities given until end of turn, a list of what was noted. By the rules it is a draw if nothing ever comes of that, but
+  whether that is so can't be told in general. It ends as `Aborted`. What waits on the stack below the loop may grow, and
+  amounts of this turn count as "a lot" from 30 on.
+- **Which choices could end a loop** is looked for in 300 states, and in twice as many each time it comes round again, up to
+  2,400. What waits on the stack is compared by which kinds of abilities there are, not how many or in which order.
+- **Requirements to attack or block are left out on large boards** (508.1d, 509.1c, `MOST_WORK` in `pairing.rs`) if they come
+  together with restrictions that connect all creatures: from about 15 attackers with menace and as many blockers that all
+  have to block. Restrictions always count, and requirements that are about one creature each have no limit.
+- **Whoever chooses so many targets that nothing is left for a later one** ("up to two target creatures you control", then
+  "another target creature") is only told so afterwards: the spell is taken back (601.2c, 734.1).
 
 ## What has happened this turn
 - **Everything that happens is remembered** (`past.rs`): each batch of events of this turn and the one before,

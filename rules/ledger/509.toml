@@ -90,7 +90,9 @@ tests = [
   "crates/cards/tests/rules/last_cards.rs::by_exactly_one",
   "crates/cards/tests/rules/last_cards.rs::by_one_of_a_kind",
   "crates/cards/tests/rules/last_cards.rs::by_two_or_more",
+  "crates/cards/tests/rules/reviewed.rs::combat_on_a_large_board",
   "crates/cards/tests/rules/the_rest.rs::piles_and_costs",
+  "crates/engine/src/pairing.rs::a_limit_for_large_boards",
   "crates/engine/src/pairing.rs::agrees_with_trying_everything",
   "crates/engine/src/pairing.rs::attackers_that_are_alike_agree_with_trying_everything",
 ]

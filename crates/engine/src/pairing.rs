@@ -72,6 +72,9 @@ pub struct If {
 /// Every set of `ifs` is looked at, so there can't be many. The last one stands for all that are
 /// beyond that.
 const MOST_IFS: usize = 6;
+/// How many situations may have to be looked at for a whole answer, or a player would wait for
+/// seconds. If there are more, requirements are left out, and only restrictions count.
+const MOST_WORK: usize = 20_000_000;
 
 /// At most `n` creatures can be in these pairs: "no more than one creature can attack".
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
@@ -110,6 +113,11 @@ struct Solver<'a> {
     info: Vec<(u32, bool)>,
     /// For each of `most`, both lists of `least`, and `wants`: the last pair in it.
     last: [Vec<Option<usize>>; 4],
+    /// For each pair, which of `most`, `least` and `wants` it can make a difference to: those that
+    /// have it in one of their lists. The others stay as they are.
+    concerns: Vec<[Vec<usize>; 3]>,
+    /// The same for the last pair of a creature: those that have any of its pairs.
+    ending: BTreeMap<usize, [Vec<usize>; 3]>,
     /// Attackers that make no difference to each other, and so can change places: for each of
     /// them, which of `most`, `least` and `wants` are about it alone.
     alike: Vec<Vec<[Vec<usize>; 3]>>,
@@ -171,28 +179,48 @@ impl Pairing {
                 (creatures, vec![], vec![], vec![])
             })
             .collect();
+        // Those that some of a rule's pairs are with, but not all of theirs: each is like no other.
+        let mut apart = std::collections::BTreeSet::new();
         for (k, m) in self.most.iter().enumerate() {
             let Some(t) = only(&m.pairs) else {
-                if m.pairs.len() == self.pairs.len() { continue } else { return vec![] }
+                if m.pairs.len() < self.pairs.len() {
+                    apart.extend(m.pairs.iter().map(|i| self.pairs[*i].1));
+                }
+                continue;
             };
             at[t][0].push(k);
             about[t].1.push((m.n, 0));
         }
         for (k, l) in self.least.iter().enumerate() {
             let Some(t) = only(&l.of).filter(|t| only(&l.if_any) == Some(*t)) else {
-                return vec![];
+                apart.extend(l.of.iter().chain(&l.if_any).map(|i| self.pairs[*i].1));
+                continue;
             };
             at[t][1].push(k);
             about[t].2.push((l.n, 0));
         }
+        let mut in_it = vec![false; self.pairs.len()];
         for (k, w) in self.wants.iter().enumerate() {
-            let Some(t) = only(&w.of) else { return vec![] };
+            let Some(t) = only(&w.of) else {
+                // "This creature blocks if able" is about all attackers alike.
+                w.of.iter().for_each(|i| in_it[*i] = true);
+                let whole = w.of.iter().all(|i| {
+                    let same = |j: &usize| self.pairs[*j].0 == self.pairs[*i].0;
+                    (*i..in_it.len()).take_while(same).all(|j| in_it[j])
+                        && (0..*i).rev().take_while(same).all(|j| in_it[j])
+                });
+                w.of.iter().for_each(|i| in_it[*i] = false);
+                if !whole {
+                    apart.extend(w.of.iter().map(|i| self.pairs[*i].1));
+                }
+                continue;
+            };
             at[t][2].push(k);
             about[t].3.push((w.least, w.most));
         }
         let mut groups: Vec<(About, Vec<[Vec<usize>; 3]>)> = vec![];
-        for (what, at) in about.into_iter().zip(at) {
-            if at.iter().all(Vec::is_empty) {
+        for ((what, at), (target, _)) in about.into_iter().zip(at).zip(&whole) {
+            if at.iter().all(Vec::is_empty) || apart.contains(target) {
                 continue;
             }
             match groups.iter_mut().find(|g| g.0 == what) {
@@ -213,6 +241,10 @@ impl Pairing {
         self.join_ifs();
         self.most.retain(|m| m.pairs.len() > m.n as usize);
         self.least.retain(|l| !l.if_any.is_empty() && l.n > 0);
+        if self.takes_too_long() {
+            self.wants.clear();
+            self.ifs.clear();
+        }
         let most_wants = |p: &Pairing| {
             if p.wants.is_empty() {
                 return 0;
@@ -238,6 +270,22 @@ impl Pairing {
         while !sets.clone().any(|set| legal(self, set)) {
             self.needed_if.iter_mut().for_each(|n| *n = n.saturating_sub(1));
         }
+    }
+
+    /// Whether there is too much to look at to find out how many requirements can be obeyed. That is
+    /// done for each pair again as the answer is built.
+    fn takes_too_long(&self) -> bool {
+        let sets = 1 << self.ifs.len();
+        (!self.wants.is_empty() || sets > 1)
+            && (0..sets).any(|set| {
+                let all = self.with_ifs(set);
+                all.parts().iter().any(|creatures| {
+                    let part = all.part(creatures);
+                    let s = Solver::new(&part);
+                    let most = MOST_WORK / sets / part.pairs.len();
+                    s.best_within(0, s.start(), most).is_err()
+                })
+            })
     }
 
     /// Those with the same condition are one, and there are at most `MOST_IFS`.
@@ -288,8 +336,106 @@ impl Pairing {
 
     /// The highest number of requirements that can be obeyed, if there is a legal choice.
     fn most_wants(&self) -> Option<u32> {
-        let s = Solver::new(self);
-        s.best(0, s.start())
+        let best = |p: &Pairing| {
+            let s = Solver::new(p);
+            s.best(0, s.start())
+        };
+        match self.parts() {
+            v if v.len() < 2 => best(self),
+            v => v.iter().map(|creatures| best(&self.part(creatures))).sum(),
+        }
+    }
+
+    /// The creatures, in groups that no restriction and no requirement is about several of. What some
+    /// of them do makes no difference to the others.
+    fn parts(&self) -> Vec<Vec<ObjId>> {
+        let mut at: BTreeMap<ObjId, usize> = BTreeMap::new();
+        for (c, _) in &self.pairs {
+            let n = at.len();
+            at.entry(*c).or_insert(n);
+        }
+        // For each, another one of its group, or itself.
+        let mut with: Vec<usize> = (0..at.len()).collect();
+        fn find(with: &[usize], mut i: usize) -> usize {
+            while with[i] != i {
+                i = with[i];
+            }
+            i
+        }
+        let mut join = |pairs: &mut dyn Iterator<Item = &usize>| {
+            let mut first = None;
+            for i in pairs {
+                let i = find(&with, at[&self.pairs[*i].0]);
+                let first = *first.get_or_insert(i);
+                with[i] = find(&with, first);
+            }
+        };
+        self.most.iter().for_each(|m| join(&mut m.pairs.iter()));
+        self.least.iter().for_each(|l| join(&mut l.of.iter().chain(&l.if_any)));
+        self.wants.iter().for_each(|w| join(&mut w.of.iter()));
+        let mut parts: BTreeMap<usize, Vec<ObjId>> = BTreeMap::new();
+        for (c, i) in &at {
+            parts.entry(find(&with, *i)).or_default().push(*c);
+        }
+        parts.into_values().collect()
+    }
+
+    /// Only what there is about these creatures, one of the `parts`.
+    fn part(&self, creatures: &[ObjId]) -> Pairing {
+        let mine = |i: &usize| creatures.contains(&self.pairs[*i].0);
+        let kept: Vec<usize> = (0..self.pairs.len()).filter(mine).collect();
+        let new = |v: &[usize]| -> Vec<usize> {
+            v.iter().filter_map(|i| kept.binary_search(i).ok()).collect()
+        };
+        let is_here = |v: &[usize]| v.first().is_some_and(mine);
+        let most = self.most.iter().filter(|m| is_here(&m.pairs));
+        let least = self.least.iter().filter(|l| is_here(&l.of) || is_here(&l.if_any));
+        let wants = self.wants.iter().filter(|w| is_here(&w.of));
+        Pairing {
+            pairs: kept.iter().map(|i| self.pairs[*i]).collect(),
+            several: self.several.clone(),
+            most: most.map(|m| Most { pairs: new(&m.pairs), n: m.n }).collect(),
+            least: least
+                .map(|l| Least { if_any: new(&l.if_any), of: new(&l.of), n: l.n })
+                .collect(),
+            wants: wants.map(|w| Want { of: new(&w.of), ..w.clone() }).collect(),
+            ..Pairing::default()
+        }
+    }
+
+    /// If the next step is about a creature that isn't connected with all others: only what matters
+    /// for it, and the steps that were about that. Together as many requirements have to be obeyed as
+    /// in each part, unless a cost is paid to obey more in one of them.
+    fn part_of_next(&self, taken: &[Option<Pair>]) -> Option<(Pairing, Vec<Option<Pair>>)> {
+        if self.wants.is_empty() || !self.costly.is_empty() {
+            return None;
+        }
+        let parts = self.parts();
+        if parts.len() < 2 {
+            return None;
+        }
+        let (mut next, mut whose) = (0, vec![]);
+        let mut mine = 0;
+        for t in taken {
+            let creature = self.pairs[next].0;
+            whose.push(creature);
+            let all = self.pairs[next..].iter().take_while(|p| p.0 == creature).count();
+            let at = t.and_then(|t| self.pairs[next..next + all].iter().position(|p| *p == t));
+            next += at.map_or(all, |i| i + 1);
+            mine = if at.is_some() { mine + 1 } else { 0 };
+            if mine >= self.capacity(creature) {
+                next += self.pairs[next..].iter().take_while(|p| p.0 == creature).count();
+            }
+            if self.pairs.get(next).is_none_or(|p| p.0 != creature) {
+                mine = 0;
+            }
+        }
+        let creature = self.pairs.get(next)?.0;
+        let creatures = parts.into_iter().find(|v| v.contains(&creature))?;
+        let mut part = self.part(&creatures);
+        part.needed = part.most_wants().expect("doing nothing is legal");
+        let about = taken.iter().zip(whose).filter(|(_, c)| creatures.contains(c));
+        Some((part, about.map(|(t, _)| *t).collect()))
     }
 
     /// Whether these pairs can be chosen, all of them and nothing else.
@@ -336,7 +482,11 @@ impl Pairing {
     /// answer, or nothing if it is complete.
     pub fn steps(&self, taken: &[Option<Pair>]) -> Vec<(ObjId, Option<Pair>)> {
         if self.ifs.is_empty() {
-            return self.steps_of_one(taken).expect("it was offered");
+            let steps = match self.part_of_next(taken) {
+                Some((part, taken)) => part.steps_of_one(&taken),
+                None => self.steps_of_one(taken),
+            };
+            return steps.expect("it was offered");
         }
         let cases = (0..1 << self.ifs.len()).filter_map(|set| self.case(set).steps_of_one(taken));
         let mut out: Vec<_> = cases.flatten().collect();
@@ -397,8 +547,42 @@ impl<'a> Solver<'a> {
             (of.capacity(c), of.pairs.get(i + 1).is_none_or(|p| p.0 != c))
         };
         let last = |v: &Vec<usize>| v.iter().max().copied();
+        let mut concerns = vec![<[Vec<usize>; 3]>::default(); of.pairs.len()];
+        let mut add = |kind: usize, k: usize, pairs: &mut dyn Iterator<Item = usize>| {
+            for i in pairs {
+                if concerns[i][kind].last() != Some(&k) {
+                    concerns[i][kind].push(k);
+                }
+            }
+        };
+        // What is about nothing is looked at once.
+        let first = |v: &[usize]| (v.is_empty() && !of.pairs.is_empty()).then_some(0);
+        for (k, m) in of.most.iter().enumerate() {
+            add(0, k, &mut m.pairs.iter().copied());
+        }
+        for (k, l) in of.least.iter().enumerate() {
+            add(1, k, &mut l.of.iter().chain(&l.if_any).copied().chain(first(&l.of)));
+        }
+        for (k, w) in of.wants.iter().enumerate() {
+            add(2, k, &mut w.of.iter().copied());
+        }
+        let info: Vec<_> = (0..of.pairs.len()).map(info).collect();
+        let mut ending = BTreeMap::new();
+        let mut mine = <[Vec<usize>; 3]>::default();
+        for (i, all) in concerns.iter().enumerate() {
+            mine.iter_mut().zip(all).for_each(|(mine, all)| mine.extend(all));
+            if info[i].1 {
+                for v in &mut mine {
+                    v.sort_unstable();
+                    v.dedup();
+                }
+                ending.insert(i, std::mem::take(&mut mine));
+            }
+        }
         Solver {
-            info: (0..of.pairs.len()).map(info).collect(),
+            info,
+            concerns,
+            ending,
             last: [
                 of.most.iter().map(|m| last(&m.pairs)).collect(),
                 of.least.iter().map(|l| last(&l.if_any)).collect(),
@@ -423,11 +607,13 @@ impl<'a> Solver<'a> {
     fn decide(&self, i: usize, s: &mut State, take: bool) -> Option<u32> {
         let (capacity, ends) = self.info[i];
         let over = |last: Option<usize>| last.is_none_or(|l| l <= i);
+        let [most, least, wants] = &self.concerns[i];
         s.mine += u32::from(take);
         if s.mine > capacity {
             return None;
         }
-        for (k, (n, mine)) in s.most.iter_mut().enumerate() {
+        for &k in most {
+            let (n, mine) = &mut s.most[k];
             if take && !*mine && self.of.most[k].pairs.contains(&i) {
                 (*n, *mine) = (*n + 1, true);
                 if *n > self.of.most[k].n {
@@ -437,9 +623,9 @@ impl<'a> Solver<'a> {
             if over(self.last[0][k]) {
                 *n = 0;
             }
-            *mine &= !ends;
         }
-        for (k, (n, mine, applies)) in s.least.iter_mut().enumerate() {
+        for &k in least {
+            let (n, mine, applies) = &mut s.least[k];
             let l = &self.of.least[k];
             if take && !*mine && l.of.contains(&i) {
                 (*n, *mine) = (l.n.min(*n + 1), true);
@@ -451,10 +637,10 @@ impl<'a> Solver<'a> {
             if !*applies && over(self.last[1][k]) {
                 *n = 0; // It never will.
             }
-            *mine &= !ends;
         }
         let mut gained = 0;
-        for (k, met) in s.met.iter_mut().enumerate() {
+        for &k in wants {
+            let met = &mut s.met[k];
             let w = &self.of.wants[k];
             let before = *met;
             if take && w.of.contains(&i) {
@@ -475,6 +661,9 @@ impl<'a> Solver<'a> {
         }
         if ends {
             s.mine = 0;
+            let [most, least, _] = &self.ending[&i];
+            most.iter().for_each(|k| s.most[*k].1 = false);
+            least.iter().for_each(|k| s.least[*k].1 = false);
         }
         Some(gained)
     }
@@ -503,6 +692,9 @@ impl<'a> Solver<'a> {
     /// Whether what is missing for each of these `groups` can be found among the pairs from the
     /// `i`th on. Following every possibility takes far too long if there are many of both.
     fn can_complete(&self, i: usize, s: &State, groups: &[Option<usize>]) -> bool {
+        if s.least.iter().zip(&self.of.least).all(|((n, _, applies), l)| !applies || *n >= l.n) {
+            return true;
+        }
         // For each creature, how many more pairs it can be in, and the groups of those.
         let mut left: Vec<(u32, Vec<usize>)> = vec![];
         for (j, pair) in self.of.pairs.iter().enumerate().skip(i) {
@@ -531,8 +723,14 @@ impl<'a> Solver<'a> {
     /// The highest number of requirements that can still be met beginning with the `i`th
     /// pair, or `None` if there is no legal way to go on.
     fn best(&self, i: usize, s: State) -> Option<u32> {
+        self.best_within(i, s, usize::MAX).expect("there is no limit")
+    }
+    /// The same if no more than so many situations have to be looked at.
+    fn best_within(&self, i: usize, s: State, most: usize) -> Result<Option<u32>, TooMany> {
         let mut all = BTreeMap::from([(s, 0)]);
+        let mut left = most;
         for i in i..self.info.len() {
+            left = left.checked_sub(all.len()).ok_or(TooMany)?;
             let mut next = BTreeMap::new();
             for (s, n) in all {
                 for take in [false, true] {
@@ -548,9 +746,11 @@ impl<'a> Solver<'a> {
             }
             all = next;
         }
-        all.into_values().max()
+        Ok(all.into_values().max())
     }
 }
+#[derive(Debug)]
+struct TooMany;
 
 /// One more creature for a group. Others may have to change to another group for that.
 fn find_one(
@@ -675,6 +875,24 @@ mod tests {
         assert!(kinds.len() > 10, "{kinds:?}");
     }
 
+    // With menace and a requirement for each creature. [CR 509.1c]
+    #[test]
+    fn a_limit_for_large_boards() {
+        for (n, limited) in [(8, false), (60, true)] {
+            let mut p = grid(n, n);
+            let of = |f: &dyn Fn(usize) -> bool| (0..n * n).filter(|i| f(*i)).collect::<Vec<_>>();
+            for j in 0..n {
+                let on = of(&|i| i % n == j);
+                p.least.push(Least { if_any: on.clone(), of: on, n: 2 });
+                p.wants.push(of(&|i| i / n == j).into());
+            }
+            p.settle();
+            assert_eq!(p.needed, if limited { 0 } else { n as u32 });
+            assert_eq!(p.wants.is_empty(), limited);
+            assert_eq!(p.least.len(), n);
+        }
+    }
+
     // The same if there is nothing but menace, for which there is a shorter way. [CR 509.1b, 702.111b]
     #[test]
     fn menace_agrees_with_trying_everything() {
@@ -722,6 +940,15 @@ mod tests {
                 p.wants.push(Want { of: of.clone(), least, most });
                 if rng.below(3) == 0 {
                     p.least.push(Least { if_any: of.clone(), of, n: 2 });
+                }
+            }
+            for i in 0..n {
+                let of: Vec<_> = (0..p.pairs.len()).filter(|k| p.pairs[*k].0 == c(i)).collect();
+                match rng.below(4) {
+                    0 => p.wants.push(of.into()),
+                    // "All creatures able to block this do so."
+                    1 => p.wants.push(of[..of.len().min(1)].to_vec().into()),
+                    _ => {}
                 }
             }
             p.several = vec![(c(0), 1 + rng.below(3) as u32)];
