@@ -114,7 +114,6 @@ def two_piles(t: Text, m: re.Match[str]) -> list[str]:
     return [
         f'Note(what: Top(count: {n}), slot: "cards")',
         'Reveal(what: Slot("cards"))',
-        # You say which opponent.
         f'Piles(what: Slot("cards"), {who}, slot: "one", other: "two")',
         'Move(what: Slot("one"), to: Hand)',
         'Move(what: Slot("two"), to: Graveyard)',
