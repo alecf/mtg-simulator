@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 
 from ..parse import COLORS, Refused, Text, listing, more, rule, slotted
+from ..tucking import tuck
 from .choices_players import PAYS_IN, from_you
 from .combat_moves import postponed
 from .library import known
@@ -176,7 +177,7 @@ def split_decision(t: Text, m: re.Match[str]) -> list[str]:
 
 @rule(r"the owner of each card exiled with ~ puts that card on the bottom of their library")
 def exiled_to_bottom(t: Text, m: re.Match[str]) -> list[str]:
-    return ['Move(what: Those(Linked("exiled"), [In(Exile)]), to: Library, bottom: true)']
+    return [tuck('Those(Linked("exiled"), [In(Exile)])', "on the bottom of their library")]
 
 
 @rule(r"each player starting with you may pay any amount of mana\. (.+)")

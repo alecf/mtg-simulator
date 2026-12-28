@@ -6,6 +6,7 @@ from __future__ import annotations
 import re
 
 from ..parse import NUM, Refused, Text, listing, more, number, rule
+from ..tucking import shuffled_in
 
 # ---- Some of a hand is shown ----
 
@@ -77,8 +78,7 @@ def both_go(t: Text, m: re.Match[str]) -> list[str]:
     slot = t.new_slot()
     return [
         f'Note(what: Owner({both}), slot: "{slot}")',
-        f"Move(what: {both}, to: Library)",
-        f'Shuffle(who: Slot("{slot}"))',
+        *shuffled_in(both, f'Slot("{slot}")'),
     ]
 
 

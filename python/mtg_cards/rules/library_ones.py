@@ -5,10 +5,10 @@ from __future__ import annotations
 import re
 
 from ..parse import TOGETHER, Parser, Refused, Text, line_rule, listing, more, rule
+from ..tucking import Place, shuffled_in, tuck
 from .library import (
     ANY_NUMBER,
     Cards,
-    Place,
     chooses,
     first_rule,
     forget,
@@ -200,8 +200,7 @@ def shuffled_away(t: Text, m: re.Match[str]) -> list[str]:
     forget(t)
     return [
         chooses("You", MINE, n, n, slot, False, False),
-        f'Move(what: Slot("{slot}"), to: Library)',
-        "Shuffle()",
+        *shuffled_in(f'Slot("{slot}")'),
     ]
 
 
@@ -273,7 +272,7 @@ def two_and_two(t: Text, m: re.Match[str]) -> list[str]:
         f'together: [DifferentNames], reveal: true, slot: "{found}")',
         f'Choose(from: [Opponent], slot: "{who}")',
         chosen,
-        f'Move(what: Those(Slot("{two}"), [In(Graveyard)]), to: Library)',
+        tuck(f'Those(Slot("{two}"), [In(Graveyard)])', "into your library"),
         # Shuffling loses sight of what is still in the library.
         f'Move(what: Those(Slot("{found}"), [Not(Among(Slot("{two}")))]), to: Battlefield)',
         "Shuffle()",
@@ -330,7 +329,9 @@ def hidden_among_them(t: Text, m: re.Match[str]) -> list[str]:
     # Only what comes from the library, if it isn't there any more, doesn't do it.
     return [
         f"If(cond: Is(Now(This), [In(Graveyard)]), then: [Did(act: Pile, who: You), Move(what: Each([Now(This), Top(count: N(6))]), to: Exile, "
-        f'face_down: (), slot: "{slot}"), Move(what: Those({pile}, [In(Exile)]), to: Library, random: true)])'
+        f'face_down: (), slot: "{slot}"), '
+        + tuck(f"Those({pile}, [In(Exile)])", "on top of your library in a random order")
+        + "])"
     ]
 
 
@@ -361,7 +362,9 @@ def another_of_it(t: Text, m: re.Match[str]) -> list[str]:
     pile, name = f'Slot("{slot}")', f'Named("{t.cards.name}")'
     owner = f'Slot("{who}")'
     return [
-        f'If(cond: Exists([This]), then: [Note(what: Owner(This), slot: "{who}"), Move(what: This, to: Library), '
+        f'If(cond: Exists([This]), then: [Note(what: Owner(This), slot: "{who}"), '
+        + tuck("This", "into their library")
+        + ", "
         f'Shuffle(who: {owner}), Note(what: TopUntil(of: {owner}, what: [{name}]), slot: "{slot}"), '
         f"Reveal(what: {pile}), Move(what: Those({pile}, [{name}]), to: Battlefield, under: Owner), "
         f"Move(what: Those({pile}, [Not({name})]), to: Graveyard)])"
@@ -392,7 +395,7 @@ def hand_or_bottom(t: Text, m: re.Match[str]) -> list[str]:
     slot = t.new_slot()
     forget(t)
     card = f'Slot("{slot}")'
-    under = f"May(then: [Move(what: {card}, to: Library, bottom: true)])"
+    under = "May(then: [" + tuck(card, "on the bottom of your library") + "])"
     return [
         f'Note(what: Top(), slot: "{slot}")',
         f"Reveal(what: {card}, to: You)",
@@ -420,8 +423,7 @@ def swapped(t: Text, m: re.Match[str]) -> list[str]:
     owner, card = f'Slot("{who}")', f'Slot("{slot}")'
     return [
         f'Note(what: Owner({ref}), slot: "{who}")',
-        f"Move(what: {ref}, to: Library)",
-        f"Shuffle(who: {owner})",
+        *shuffled_in(ref, owner),
         f'Move(what: Top(of: {owner}), to: Exile, slot: "{slot}")',
         f"If(cond: Is({card}, [Type(Land)]), then: [Move(what: {card}, to: Battlefield, under: Owner)], "
         f'or_else: [ForEach(what: {owner}, slot: "caster", do: [CastFree(who: Slot("caster"), what: {card})])])',
@@ -609,7 +611,7 @@ def one_of_each_type(t: Text, m: re.Match[str]) -> list[str]:
     return [
         *out,
         f"Move(what: {all_}, to: Hand)",
-        f"Move(what: Those({ref}, [In(Library)]), to: Library, bottom: true, random: true)",
+        tuck(f"Those({ref}, [In(Library)])", "on the bottom of your library in a random order"),
     ]
 
 

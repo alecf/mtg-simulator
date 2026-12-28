@@ -6,6 +6,7 @@ from __future__ import annotations
 import re
 
 from ..parse import Parser, Refused, Text, is_name, last_rule, line_rule, listing, more, rule
+from ..tucking import tuck
 from .combat import aim
 
 STAT = r"(power|toughness|mana value)"
@@ -259,7 +260,7 @@ def back_from_there(t: Text, m: re.Match[str]) -> list[str]:
     [CR 701.24c]"""
     if not t.moved or t.when or t.it is not None:
         raise Refused(m[0])
-    return ["Move(what: Those(Now(This), [In(Graveyard)]), to: Library)", "Shuffle(who: You)"]
+    return [tuck("Those(Now(This), [In(Graveyard)])", "into your library"), "Shuffle(who: You)"]
 
 
 # ---- Names that say nothing ----

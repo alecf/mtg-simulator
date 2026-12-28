@@ -10,6 +10,7 @@ from dataclasses import replace
 from ..parse import COUNTERS, NUM, Parser, Refused, Text, line_rule, listing, more, rule
 from ..ron import nodes, read
 from ..several import ACTS
+from ..tucking import tuck
 from .choices_votes import all_who_want
 from .library import (
     KEPT,
@@ -83,7 +84,7 @@ def owner_does(t: Text, m: re.Match[str]) -> list[str]:
         raise Refused(m[0])
     t.subject = owner
     if m[2].startswith("shuffles"):
-        return [f"Move(what: {ref}, to: Library)", f"Shuffle(who: {owner})"]
+        return [tuck(ref, "into their library"), f"Shuffle(who: {owner})"]
     return put(t, Cards(ref), place(t, m[2].removeprefix("puts it "), owner), owner)
 
 

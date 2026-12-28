@@ -6,6 +6,7 @@ from __future__ import annotations
 import re
 
 from ..parse import Refused, Text, listing, rule
+from ..tucking import top_or_bottom, tuck
 from .choices_apart import later
 from .choices_single import EVERY, announce, look
 
@@ -148,7 +149,7 @@ LONE: Table = {
                     f"May(then: [BecomeCopy(what: All([{CREATURE}, ControlledBy(You), Other]), of: {IT}, until: EndOfTurn)])"
                 ],
             ),
-            f"May(then: [Move(what: {IT}, to: Library, bottom: true)])",
+            "May(then: [" + tuck(IT, "on the bottom of your library") + "])",
         ],
     ),
     "reveal the top X cards of your library. For each card type, you may exile a card of that type from among them. Put the rest "
@@ -182,7 +183,7 @@ LONE: Table = {
                 ['Damage(to: Target(0), amount: Times(2, Stored("much")))'],
                 ['Damage(to: Target(0), amount: Stored("much"))'],
             ),
-            f"Move(what: {TOP}, to: Library, bottom: true)",
+            tuck(TOP, "on the bottom of your library in any order"),
         ],
     ),
     "if an opponent has more cards in hand than you, draw two cards. Draw three cards instead if an opponent has at least four "
@@ -489,10 +490,7 @@ LONE: Table = {
         [
             when(
                 "Is(Target(0), [])",
-                [
-                    "May(who: Owner(Target(0)), then: [Move(what: Target(0), to: Library)], "
-                    "or_else: [Move(what: Target(0), to: Library, bottom: true)])"
-                ],
+                [top_or_bottom("Target(0)", "Owner(Target(0))")],
             )
         ],
     ),

@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 
 from ..parse import Parser, Refused, Text, listing, more, rule
+from ..tucking import shuffled_in, tuck
 from .library import (
     ANY_NUMBER,
     Cards,
@@ -16,7 +17,6 @@ from .library import (
     seen,
 )
 
-BOTTOM = "to: Library, bottom: true, random: true"
 HAND = "All([In(Hand), OwnedBy({0})])"
 
 
@@ -337,7 +337,7 @@ def as_if_they_scried(t: Text, m: re.Match[str]) -> list[str]:
         f'Reveal(what: Slot("{pile}"), to: You)',
         f'Choose(from: [In(Library), Among(Slot("{pile}"))], min: N(0), max: {ANY_NUMBER}, ordered: true, slot: "{down}")',
         f'Choose(from: [In(Library), Among({rest})], min: {n}, max: {n}, ordered: true, slot: "{up}")',
-        f'Move(what: Slot("{down}"), to: Library, bottom: true)',
+        tuck(f'Slot("{down}")', "on the bottom of that library in any order"),
         f'Arrange(Slot("{up}"))',
     ]
 
@@ -439,7 +439,9 @@ def top_to_top(t: Text, m: re.Match[str]) -> list[str]:
     top = f"All([In(Graveyard), OwnedBy({ref}), Topmost([])])"
     return [
         f'Note(what: {top}, slot: "{slot}")',
-        f'If(cond: Is(Slot("{slot}"), [Type(Creature)]), then: [Move(what: Slot("{slot}"), to: Library)])',
+        f'If(cond: Is(Slot("{slot}"), [Type(Creature)]), then: ['
+        + tuck(f'Slot("{slot}")', "on top of that player's library")
+        + "])",
     ]
 
 
@@ -657,8 +659,7 @@ def start_again(t: Text, m: re.Match[str]) -> list[str]:
     return [
         "Move(what: All([]), to: Hand)",
         chooses("Players", f, "N(0)", t.amount(m[1]), kept, False, False),
-        f'Move(what: All([In(Hand), Not(Among(Slot("{kept}")))]), to: Library)',
-        "Shuffle(who: Players)",
+        *shuffled_in(f'All([In(Hand), Not(Among(Slot("{kept}")))])', "Players"),
         "TakeMana(from: Players)",
     ]
 

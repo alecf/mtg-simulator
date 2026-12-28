@@ -6,6 +6,7 @@ from __future__ import annotations
 import re
 
 from ..parse import Refused, Text, more, number, rule
+from ..tucking import tuck
 from .choices_players import CHOSEN, EACH
 
 CREATURE = "Type(Creature)"
@@ -157,7 +158,9 @@ def abundance(t: object, m: re.Match[str]) -> list[str]:
         return (
             f'Note(what: TopUntil(what: [{what}]), slot: "it"), Reveal(what: Slot("it")), '
             f'Move(what: Those(Slot("it"), [{what}]), to: Hand), '
-            f'Move(what: Those(Slot("it"), [Not({what})]), to: Library, bottom: true)'
+            + tuck(
+                f'Those(Slot("it"), [Not({what})])', "on the bottom of your library in any order"
+            )
         )
 
     does = (

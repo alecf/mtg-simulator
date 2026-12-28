@@ -656,6 +656,10 @@ fn changing_one_of_several_targets() {
     s.target(&["Hill Giant"]).target(&["Craw Wurm"]);
     skite(&mut s);
     s.expects(B, Reason::WhichTarget);
+    let now = s.game.abilities_behind(B).targets;
+    let now: Vec<_> = now.iter().map(|e| s.name(e.object().unwrap())).collect();
+    assert_eq!(now, ["Hill Giant", "Craw Wurm"], "in the order of the choices");
+    assert!(s.game.abilities_behind(A).targets.is_empty());
     s.choose(Choice::ChangeTarget { part: 0, target: 1, nth: 0 }).resolve();
     assert_eq!((s.damage("Hill Giant"), s.damage("Spellskite"), s.damage("Craw Wurm")), (2, 1, 0));
 

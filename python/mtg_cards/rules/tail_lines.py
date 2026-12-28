@@ -11,6 +11,8 @@ import re
 
 from mtg_cards.parse import Parser, Refused, Text, line_rule, rule
 
+from ..tucking import tuck
+
 ALL = "N(1000)"
 TURN = "until: EndOfTurn"
 YOUR_HAND = "In(Hand), OwnedBy(You)"
@@ -114,7 +116,10 @@ LINES: dict[str, list[str]] = {
             'Note(what: Top(count: Stored("x")), slot: "seen")',
             'Reveal(what: Slot("seen"), to: You)',
             'Choose(from: [In(Library), Among(Slot("seen"))], min: N(0), slot: "kept")',
-            'Move(what: Those(Slot("seen"), [Not(Among(Slot("kept")))]), to: Library, bottom: true, random: true)',
+            tuck(
+                'Those(Slot("seen"), [Not(Among(Slot("kept")))])',
+                "on the bottom of your library in a random order",
+            ),
             'If(cond: Compare(Stored("x"), Ge, CardsIn(Library, You)), then: [WinGame(You)])',
         )
     ],
@@ -501,7 +506,10 @@ CLAUSES: dict[str, tuple[list[str], list[str]]] = {
             'Reveal(what: Slot("shown"))',
             'Note(what: Those(Slot("shown"), [Type(Land)]), slot: "lands")',
             'Move(what: Slot("lands"), to: Battlefield, tapped: true)',
-            'Move(what: Those(Slot("shown"), [Not(Among(Slot("lands")))]), to: Library, bottom: true, random: true)',
+            tuck(
+                'Those(Slot("shown"), [Not(Among(Slot("lands")))])',
+                "on the bottom of your library in a random order",
+            ),
         ],
     ),
     # Mutational Advantage

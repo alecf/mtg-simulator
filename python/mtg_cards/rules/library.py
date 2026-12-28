@@ -33,18 +33,14 @@ from ..parse import (
     one_of,
     refers,
 )
-from ..words import BASIC_LANDS, NTH
+from ..tucking import IN_LIBRARY, Place, in_library, into, top_or_bottom
+from ..words import BASIC_LANDS, POSS
 
 #: Who does something, at the beginning of a clause.
 WHO = (
     r"(?:you|target player|target opponent|each player|each opponent|each other player|that player|they|"
     r"its controller|its owner|that (?:creature|permanent|land|artifact|spell|card)'s (?:controller|owner)|"
     r"defending player|that opponent|the player|the owner)"
-)
-POSS = (
-    r"(?:your|their|his or her|its owner's|their owner's|their owners'|that card's owner's|that player's|"
-    r"its controller's|that library's owner's|target player's|target opponent's|an opponent's|"
-    r"each player's|each opponent's|defending player's|the player's|the owner's)"
 )
 ANY_NUMBER = "N(999)"
 #: What the source has exiled with its other abilities. Those are in exile only for now.
@@ -148,7 +144,7 @@ def innermost(effect: str) -> tuple[str, str]:
 
 def after(t: Text, clause: str, found: list[str]) -> None:
     bring_up(t, clause, found)
-    if (what := t.notes.get("shuffled in")) and f"Move(what: {what}, to: Library)" in found[-2:]:
+    if (what := t.notes.get("shuffled in")) and into(what, Place("Library")) in found[-2:]:
         t.much = SHUFFLED  # "Draw that many cards".
         return
     one = seen(t).one
@@ -690,7 +686,6 @@ def the_player(t: Text, m: re.Match[str]) -> str:
 
 # ---- Where to ----
 
-IN_ORDER = r"(?: in (?:any|a random) order)?"
 ON_IT = (
     rf" with (?:an additional |an? |{NUM} (?:additional )?)(?:{COUNTERS}) counters?"
     rf"(?: and an? (?:{COUNTERS}) counter)? on (?:it|them|each of them)"
@@ -703,55 +698,22 @@ ENTERS = (
 )
 PLACE = (
     rf"(?:(?:in)?to {POSS} (?:hand|graveyard)s?|onto the battlefield{ENTERS}|to the battlefield{ENTERS}|"
-    rf"(?:back )?(?:on|to)(?: the)? (?:top|bottom)(?: of (?:{POSS}|that) librar(?:y|ies))?{IN_ORDER}|"
-    rf"on (?:your|their|its owner's) choice of the top or(?: the)? bottom of (?:{POSS}|that) library|"
-    rf"(?:back )?into {POSS} library (?:just )?(?:\w+ from the top(?: or on the bottom)?|"
-    rf"beneath the top (?:card|(?:{NUM}) cards)(?: of that library)?)|"
-    rf"back{IN_ORDER}|into exile)"
+    rf"{IN_LIBRARY}|into exile)"
 )
-
-
-@dataclass(frozen=True)
-class Place:
-    zone: str
-    #: Of a library: at the bottom, so many from the top, or whichever somebody wants.
-    bottom: bool = False
-    nth: int = 0
-    #: Beneath so many cards, where that isn't known before.
-    beneath: str = ""
-    either: bool = False
-    #: "any" or "random": how several cards are put there.
-    order: str = ""
-    #: Whatever else a `Move` says about what enters the battlefield.
-    more: str = ""
 
 
 def place(t: Text, p: str, who: str, own: bool = True) -> Place:
     """Reads a `PLACE`. `own`: whether the cards belong to `who`, who puts them there."""
     p = p.strip()
-    m = re.search(r" in (any|a random) order$", p)
-    order = {"any": "any", "a random": "random"}[m[1]] if m else ""
-    if m:
-        p = p[: m.start()]
+    if to := in_library(p or "back", t.amount):
+        return to
     p = p.removeprefix("back ")
-    if p == "back" or p == "":
-        return Place("Library", order=order)
     if p == "into exile":
         return Place("Exile")
     if re.fullmatch(rf"(?:in)?to {POSS} hands?", p):
         return Place("Hand")
     if re.fullmatch(rf"(?:in)?to {POSS} graveyards?", p):
         return Place("Graveyard")
-    if "choice of the top or" in p:
-        return Place("Library", either=True)
-    if m := re.search(r"library (?:just )?beneath the top (.+) cards", p):
-        return Place("Library", beneath=t.amount(m[1]))
-    if m := re.search(r"library (?:just )?(?:(\w+) from the top( or)?|beneath the top card)", p):
-        if m[1] and m[1] not in NTH:
-            raise Refused(p)
-        return Place("Library", nth=NTH[m[1]] if m[1] else 2, either=bool(m[2]))
-    if m := re.match(r"(?:on|to)(?: the)? (top|bottom)\b", p):
-        return Place("Library", bottom=m[1] == "bottom", order=order)
     if m := re.fullmatch(r"(?:on)?to the battlefield(.*)", p):
         return Place("Battlefield", more=entering(t, m[1], who, own))
     raise Refused(f"where to: {p!r}")
@@ -814,23 +776,13 @@ def put(t: Text, cards: Cards, to: Place, who: str = "You") -> list[str]:
     if to.either:
         if cards.many:
             raise Refused("each of them on the top or the bottom")
-        chooser = "" if who == "You" else f"who: {who}, "
-        top = put(t, cards, Place("Library", nth=to.nth), who)
-        return [
-            f"May({chooser}then: {listing(top)}, or_else: [Move(what: {what}, to: Library, bottom: true)])"
-        ]
-    if to.nth or to.beneath:
-        if cards.many:
-            raise Refused("which one first")
-        # With fewer cards there, it goes to the bottom. [CR 401.7]
-        deep = f"beneath: {to.beneath}" if to.beneath else f"nth: {to.nth}"
-        return [f"Move(what: {what}, to: Library, {deep})"]
-    if to.bottom:
+        return [top_or_bottom(what, who, to.nth)]
+    if (to.nth or to.beneath) and cards.many:
+        raise Refused("which one first")
+    if to.nth or to.beneath or to.bottom or to.order == "random":
         # The order of cards at the bottom isn't asked for.
-        order = ", random: true" if to.order == "random" else ""
-        return [f"Move(what: {what}, to: Library, bottom: true{order})"]
-    if to.order == "random":
-        return [f"Move(what: {what}, to: Library, random: true)"]
+        return [into(what, to)]
+    on_top = Place("Library")
     there = cards.zone == "Library"
     if cards.many and to.order != "chosen":
         # First to last, and so the last one ends up on top, or as `Arrange` has it, the first.
@@ -845,14 +797,14 @@ def put(t: Text, cards: Cards, to: Place, who: str = "You") -> list[str]:
                 f'ForEach(what: Owner({what}), slot: "each", do: [Choose(who: Slot("each"), '
                 f"from: [{place_}, Among({what}), {own}], min: {n}, max: {n}, ordered: true, "
                 f'slot: "{theirs}"), Note(what: Each([Slot("{slot}"), Slot("{theirs}")]), slot: "{slot}")])',
-                f'Move(what: Slot("{slot}"), to: Library)',
+                into(f'Slot("{slot}")', on_top),
             ]
         return [
             f"Choose({by}from: [{place_}, Among({what})], min: {n}, max: {n}, ordered: true, "
             f'slot: "{slot}")',
-            f'Arrange(Slot("{slot}"))' if there else f'Move(what: Slot("{slot}"), to: Library)',
+            f'Arrange(Slot("{slot}"))' if there else into(f'Slot("{slot}")', on_top),
         ]
-    return [f"Arrange({what})" if there else f"Move(what: {what}, to: Library)"]
+    return [f"Arrange({what})" if there else into(what, on_top)]
 
 
 def zone_of(t: Text, ref: str) -> str:

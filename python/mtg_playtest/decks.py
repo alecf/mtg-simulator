@@ -22,6 +22,8 @@ SECTIONS = {
     "notes": "notes",
     "draft notes": "notes",
 }
+#: Whom somebody noted, if that is the player who passed them the card.
+OPPONENT = "the opponent"
 COLORS = {c.lower(): c for c in ("White", "Blue", "Black", "Red", "Green")}
 LINE = re.compile(r"(?:(\d+)\s*x?\s+)?(.+)", re.IGNORECASE)
 # What sites write after a name: "(M21) 123", "*F*", "[Ramp]", "^Have,#0a0^".
@@ -46,7 +48,7 @@ class Imported:
     #: What effects may bring into the game: a companion, conspiracies, and what wishes find. A
     #: Commander deck has only a companion there.
     side: Counter[str] = field(default_factory=Counter)
-    #: What was noted in a draft, by the card that asked for it: numbers and words.
+    #: What was noted in a draft, by the card that asked for it: numbers, words, and `OPPONENT`.
     notes: dict[str, list[int | str]] = field(default_factory=dict)
     #: Cards of the sideboard that the engine doesn't have. The deck can be played without them.
     left_out: list[str] = field(default_factory=list)
@@ -129,6 +131,11 @@ def _note(notes: dict[str, list[int | str]], line: str, known: dict[str, str]) -
         raise ValueError(
             f"under “Draft notes” there should be lines such as “Lurking Automaton: 3”, not “{line}”"
         )
+    if '"NotedPlayer":' in (_native.definition_with(name) or ""):
+        if said.strip().lower() not in ("opponent", OPPONENT):
+            raise ValueError(f"for {name}, a player is noted, as in “{name}: opponent”")
+        notes[name] = [OPPONENT]
+        return
     # The names of some cards have a comma.
     whole = said.strip().lower() in known
     for x in [said] if whole else re.split(r"[;,]" if ";" not in said else ";", said):
@@ -138,6 +145,6 @@ def _note(notes: dict[str, list[int | str]], line: str, known: dict[str, str]) -
 
 
 def takes_notes(name: str) -> bool:
-    """Whether this card asks for a number or a word that was noted in a draft."""
+    """Whether this card asks for a number, a word, or a player that was noted in a draft."""
     definition = _native.definition_with(name) or ""
-    return re.search(r'"Noted(Name|Word|Type|Color)?":', definition) is not None
+    return re.search(r'"Noted(Name|Word|Type|Color|Player)?":', definition) is not None

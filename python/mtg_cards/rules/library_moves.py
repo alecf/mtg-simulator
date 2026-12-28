@@ -6,12 +6,12 @@ import re
 from dataclasses import replace
 
 from ..parse import NUM, Refused, Text, listing, rule
+from ..tucking import Place, shuffled_in
+from ..words import POSS
 from .library import (
     PLACE,
-    POSS,
     WHO,
     Cards,
-    Place,
     by_whom,
     first_rule,
     kind_of,
@@ -198,8 +198,7 @@ def shuffles_in(t: Text, m: re.Match[str]) -> list[str]:
     what = refs[0] if len(refs) == 1 else f"Each({listing(refs)})"
     owners = [*dict.fromkeys(owners)]
     owner = owners[0] if len(owners) == 1 else f"Each({listing(owners)})"
-    shuffle = "Shuffle()" if owner == "You" else f"Shuffle(who: {owner})"
-    out = [f"Move(what: {what}, to: Library)", shuffle]
+    out = shuffled_in(what, owner)
     if len(refs) == 1 and what.startswith("All([In(") and owner == "You" and not m[2]:
         # "Draw that many cards": as many as were shuffled in.
         t.notes["shuffled in"] = what
