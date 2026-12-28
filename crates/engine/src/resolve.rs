@@ -1969,9 +1969,16 @@ impl Game {
                 }
                 self.go_on(f, events);
             }
-            Effect::Note { what, slot } => {
+            Effect::Note { what, slot, by } => {
                 let v = self.refs(what, s);
-                f.scope.slots.insert(slot.clone(), v);
+                let of = by.as_ref().map(|r| self.ref_players(r, s));
+                match of {
+                    None => drop(f.scope.slots.insert(slot.clone(), v)),
+                    Some(of) => {
+                        let each = of.into_iter().map(|p| (own_choice(slot, p), v.clone()));
+                        f.scope.slots.extend(each);
+                    }
+                }
                 self.frames.push(Frame::Run(f));
             }
             // [CR 611.2, 611.2c, 611.2d]
@@ -2488,12 +2495,23 @@ impl Game {
                 self.go_on(f, events);
             }
             // [CR 122.1, 122.6]
-            Effect::PutCounters { kind, count, on, slot } => {
+            Effect::PutCounters { kind, count, on, who, slot } => {
                 let slot = slot.clone();
                 let mut events = vec![];
-                for on in self.refs(on, s).into_iter().filter(|e| self.can_have_counters(*e)) {
-                    let count = self.count_for(count, s, on);
-                    events.extend(put_counters(on, kind, count, you));
+                let mut put = |by: PlayerId, on: Vec<Entity>| {
+                    for on in on.into_iter().filter(|e| self.can_have_counters(*e)) {
+                        let count = self.count_for(count, s, on);
+                        events.extend(put_counters(on, kind, count, by));
+                    }
+                };
+                match who {
+                    None => put(you, self.refs(on, s)),
+                    // [CR 101.4, 608.2e]
+                    Some(who) => {
+                        for by in self.in_turn_order(self.ref_players(who, s)) {
+                            put(by, self.refs(on, &about_them(s, by.into())));
+                        }
+                    }
                 }
                 if let Some(slot) = slot {
                     f.doing = Doing::Total(slot);
@@ -2577,7 +2595,9 @@ impl Game {
                     }
                     how => vec![self.joins(how.as_ref(), s)],
                 };
-                let tokens = self.tokens_of(token, s);
+                // "Each of them creates a token that's a copy of a creature they control."
+                let own = token.can_differ() && !s.slots.contains_key("them");
+                let all_alike = if own { vec![] } else { self.tokens_of(token, s) };
                 let to = attached.as_ref().map(|r| self.refs(r, s));
                 let mut events = vec![];
                 for by in self.in_turn_order(self.ref_players(who, s)) {
@@ -2587,6 +2607,8 @@ impl Game {
                     if count == 0 {
                         continue;
                     }
+                    let theirs = own.then(|| self.tokens_of(token, &about_them(s, by.into())));
+                    let tokens = theirs.as_ref().unwrap_or(&all_alike);
                     let all = each.iter().flat_map(|j| tokens.iter().map(move |t| (*j, t)));
                     for (joins, token) in all {
                         let some = |attached| Event::CreateTokens {
@@ -2871,6 +2893,7 @@ impl Game {
                         number,
                         word: None,
                         anew: false,
+                        also: false,
                     };
                     return self.go_on(f, vec![e]);
                 }
@@ -3264,12 +3287,13 @@ impl Game {
                 self.go_on(f, vec![Event::CreateDelayed(Box::new(d))]);
             }
             // [CR 607.1, 607.1c, 607.2b, 614.14]
-            Effect::Link(slot) | Effect::LinkAnew(slot) => {
+            Effect::Link(slot) | Effect::LinkAnew(slot) | Effect::LinkAlso(slot) => {
                 let anew = matches!(effect, Effect::LinkAnew(_));
+                let also = matches!(effect, Effect::LinkAlso(_));
                 let what = s.slots.get(slot).cloned().unwrap_or_default();
                 let (number, word) = (s.numbers.get(slot).copied(), s.words.get(slot).cloned());
                 let (obj, given, slot) = (s.source, s.given, slot.clone());
-                let e = Event::Link { obj, given, slot, what, number, word, anew };
+                let e = Event::Link { obj, given, slot, what, number, word, anew, also };
                 self.go_on(f, vec![e]);
             }
             // [CR 104.2b, 104.3e]
@@ -3936,9 +3960,7 @@ impl Game {
         if matches!(amount, Value::N(_) | Value::X | Value::Divided) {
             return self.value(amount, s, Some(them));
         }
-        let mut s = s.clone();
-        s.slots.insert("them".into(), vec![them]);
-        self.value(amount, &s, Some(them))
+        self.value(amount, &about_them(s, them), Some(them))
     }
 
     /// The same for one of several that get something at once, unless the card has something of
@@ -4010,6 +4032,13 @@ const MOST_ROUNDS: i32 = 5_000;
 /// Where it is kept how many cards a player's search is limited to.
 fn top_of(p: PlayerId) -> Slot {
     format!("#top {}", p.0).into()
+}
+
+/// With this as `Slot("them")`.
+fn about_them(s: &Scope, them: Entity) -> Scope {
+    let mut s = s.clone();
+    s.slots.insert("them".into(), vec![them]);
+    s
 }
 
 pub(crate) fn put_counters(

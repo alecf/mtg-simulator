@@ -257,6 +257,7 @@ impl Game {
             number: None,
             word,
             anew: false,
+            also: false,
         }]);
     }
     /// The player whom a conspiracy makes the starting player, if there is one. Of several, one is

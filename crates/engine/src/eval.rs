@@ -244,6 +244,8 @@ impl Scope {
             | Ref::LeftOf(r)
             | Ref::RightOf(r)
             | Ref::Toward(_, r)
+            | Ref::ChosenBy(_, r)
+            | Ref::DefenderFor(r)
             | Ref::Now(r)
             | Ref::PairedWith(r)
             | Ref::TargetsOf(r)
@@ -525,8 +527,26 @@ impl Game {
                 paid.or_else(|| s.slots.get(name)).cloned().unwrap_or_default()
             }
             Ref::Defender => self.defender_of(s).map(Entity::Player).into_iter().collect(),
+            Ref::DefenderFor(r) => {
+                let against = |e: Entity| {
+                    let cause = Cause { objects: vec![e.object()?], ..Cause::default() };
+                    self.defender_of(&Scope { cause, defender: None, ..s.clone() })
+                };
+                let all = self.refs(r, s).into_iter().filter_map(against);
+                all.fold(vec![], |mut out, p| {
+                    if !out.contains(&p.into()) {
+                        out.push(p.into());
+                    }
+                    out
+                })
+            }
             Ref::AttackingPlayer => s.attacker.map(Entity::Player).into_iter().collect(),
             Ref::TriggeringPlayer => s.cause.player.map(Entity::Player).into_iter().collect(),
+            Ref::ChosenBy(slot, by) => {
+                let by = self.ref_players(by, s).into_iter();
+                let theirs = by.filter_map(|p| s.slots.get(&own_choice(slot, p)));
+                theirs.flatten().copied().collect()
+            }
             Ref::Slot(name) => s.slots.get(name).cloned().unwrap_or_default(),
         }
     }
@@ -538,17 +558,26 @@ impl Game {
     pub(crate) fn chosen<'a>(&'a self, slot: &Slot, s: &'a Scope) -> Option<&'a Chosen> {
         s.words.get(slot).or_else(|| self.links(s)?.words.get(slot))
     }
+    /// Those chosen before the last one, if all of them count.
+    fn chosen_before<'a>(&'a self, slot: &Slot, s: &'a Scope) -> &'a [Chosen] {
+        self.links(s).and_then(|l| l.older.get(slot)).map_or(&[], |v| v)
+    }
     pub(crate) fn has_chosen(&self, s: &Scope) -> bool {
         !s.words.is_empty() || self.links(s).is_some_and(|l| !l.words.is_empty())
     }
     /// What has the chosen quality. Nothing has it if there is none. [CR 607.5a]
     pub(crate) fn chosen_quality(&self, slot: &Slot, s: &Scope) -> Filter {
-        match self.chosen(slot, s) {
+        let quality = |word: Option<&Chosen>| match word {
             Some(Chosen::Word(Word::Subtype(t))) => Filter::Subtype(*t),
             Some(Chosen::Word(Word::Color(c))) => Filter::Color(*c),
             Some(Chosen::Word(Word::CardType(t))) => Filter::Type(*t),
             Some(Chosen::Named(name)) => Filter::Named(name.clone()),
             Some(Chosen::Copy(_) | Chosen::Sector(_)) | None => Filter::OneOf(vec![]),
+        };
+        let last = quality(self.chosen(slot, s));
+        match self.chosen_before(slot, s) {
+            [] => last,
+            older => Filter::OneOf(older.iter().map(|w| quality(Some(w))).chain([last]).collect()),
         }
     }
     pub(crate) fn ref_players(&self, r: &Ref, s: &Scope) -> Vec<PlayerId> {
@@ -1646,13 +1675,16 @@ impl Game {
                 let mut what = self.refs(r, s).into_iter().filter_map(Entity::object);
                 what.any(|o| self.can_attach(o, id.into(), s.you))
             }
-            Filter::Chosen(slot) => match self.chosen(slot, s) {
-                Some(Chosen::Word(Word::Color(x))) => c.colors.contains(*x),
-                Some(Chosen::Word(Word::Subtype(t))) => c.subtypes.contains(t),
-                Some(Chosen::Word(Word::CardType(t))) => c.is(*t),
-                Some(Chosen::Named(name)) => c.is_named(name),
-                Some(Chosen::Copy(_) | Chosen::Sector(_)) | None => false,
-            },
+            Filter::Chosen(slot) => {
+                let is = |word: &Chosen| match word {
+                    Chosen::Word(Word::Color(x)) => c.colors.contains(*x),
+                    Chosen::Word(Word::Subtype(t)) => c.subtypes.contains(t),
+                    Chosen::Word(Word::CardType(t)) => c.is(*t),
+                    Chosen::Named(name) => c.is_named(name),
+                    Chosen::Copy(_) | Chosen::Sector(_) => false,
+                };
+                self.chosen(slot, s).is_some_and(is) || self.chosen_before(slot, s).iter().any(is)
+            }
             Filter::OtherNameThan(r) => {
                 let mut others = self.refs(r, s).into_iter().filter_map(Entity::object);
                 let same = |o| self.chars(o).names().any(|n| c.names().any(|m| m == n));

@@ -1,2 +1,23 @@
 // Mercadia's Downfall | 198402f9
-needs: in a lasting effect on several attackers, a number that is about whom each of them attacks (`Defender` for each) [CR 508.5a]
+(name: "Mercadia's Downfall", mana_cost: "{2}{R}", types: [Instant], abilities: [Spell(effects: [Lasting(what: All([Type(Creature), Attacking]), does: [Boost(power: Count(All([Type(Land), Not(Supertype(Basic)), ControlledBy(DefenderFor(Slot("it")))])))])])])
+
+- each land that isn't basic
+me: Memnite; Hill Giant
+me hand: Mercadia's Downfall
+opp: Strip Mine; Wasteland
+attack Memnite; Hill Giant ...
+cast Mercadia's Downfall
+= Memnite 3/1
+= Hill Giant 5/3
+
+- only attackers, and only theirs
+me: Memnite; Hill Giant; Strip Mine
+me hand: Mercadia's Downfall
+opp: Wasteland
+attack Memnite ...
+cast Mercadia's Downfall
+= Memnite 2/1
+= Hill Giant 3/3
+to my end
+to opp main
+= Memnite 1/1

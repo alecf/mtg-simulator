@@ -87,6 +87,7 @@ code = [
   "crates/engine/src/total.rs::spends_any_mana",
 ]
 tests = [
+  "crates/cards/tests/rules/each_of_them.rs::any_mana_for_what_is_cast_like_this",
   "crates/cards/tests/rules/permissions.rs::mana_of_any_color",
   "crates/cards/tests/rules/permissions.rs::mana_of_any_color_is_not_colorless",
   "crates/cards/tests/rules/permissions.rs::mana_of_any_type_for_creature_spells",
