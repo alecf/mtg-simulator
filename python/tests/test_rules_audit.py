@@ -193,8 +193,9 @@ def test_everybody_shuffles_what_they_own() -> None:
 
 
 def test_a_permanent_does_not_count_its_own_spell() -> None:
-    # While it enters, it isn't the object that was cast.
-    refused("~ enters with a +1/+1 counter on it for each other spell cast this turn.")
+    # Its own spell is one of those that were cast, if it was cast.
+    entering = meaning("~ enters with a +1/+1 counter on it for each other spell cast this turn.")
+    assert "Enter(cast: true)" in entering and "N(-1)" in entering
     assert "HowOften(when: Casts(who: Players))" in meaning(
         "This spell costs {3} less to cast for each other spell cast this turn."
     )

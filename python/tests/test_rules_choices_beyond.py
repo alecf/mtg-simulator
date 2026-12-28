@@ -882,8 +882,6 @@ def test_a_commander_unbound() -> None:
         "{T}: The player whose turn it is may end the game.",
         "{T}: Choose target permanent or suspended card. If that permanent or card has a time counter on it, you may "
         "remove a time counter from it or put another time counter on it.",
-        "When this creature dies, return it to the battlefield. It's an Aura enchantment with enchant creature you control "
-        'and "{G}{W}: Enchanted creature gains indestructible until end of turn," and it loses all other abilities.',
     ],
 )
 def test_what_stays_refused(text: str) -> None:

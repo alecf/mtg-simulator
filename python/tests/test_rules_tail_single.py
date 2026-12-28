@@ -676,6 +676,17 @@ GAMES = {
         = Ancient Imperiosaur 12/12
         = Memnite tapped
     """,
+    "Convoked by one that is gone": """
+        me: Memnite; Ornithopter; Hill Giant
+        me lands: 4 Forest
+        me hand: Ancient Imperiosaur
+        opp hand: Murder
+        cast Ancient Imperiosaur ...
+        opp cast Murder -> Memnite ...
+        resolve
+        resolve
+        = Ancient Imperiosaur 12/12
+    """,
     "Harold and Bob grow on a Forest": """
         me: Harold and Bob, First Numens
         me lands: Forest; 3 Swamp
