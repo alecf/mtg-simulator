@@ -583,21 +583,29 @@ impl Decision {
     /// If a pick is out of range or there are too many picks.
     pub fn next(&self, picks: &[usize]) -> Next {
         let mut picks = picks.iter().copied();
-        let mut taken: Vec<Pick> = vec![];
+        let (_, next) = self.walk(|_| picks.next());
+        assert!(picks.next().is_none(), "too many picks");
+        next
+    }
+    /// The same, with each pick made once its options are known, until there is none. Also returns
+    /// what was picked, without the steps that had one option.
+    ///
+    /// # Panics
+    /// If a pick is out of range.
+    pub fn walk(&self, mut pick: impl FnMut(&[Pick]) -> Option<usize>) -> (Vec<Pick>, Next) {
+        let (mut taken, mut picked) = (vec![], vec![]);
         loop {
             let options = self.options(&taken);
-            let i = match options.len() {
-                0 => {
-                    assert!(picks.next().is_none(), "too many picks");
-                    return Next::Done(self.finish(&taken));
+            let one = match options[..] {
+                [] => return (picked, Next::Done(self.finish(&taken))),
+                [only] => only,
+                _ => {
+                    let Some(i) = pick(&options) else { return (picked, Next::Pick(options)) };
+                    picked.push(options[i]);
+                    options[i]
                 }
-                1 => 0,
-                _ => match picks.next() {
-                    Some(i) => i,
-                    None => return Next::Pick(options),
-                },
             };
-            taken.push(options[i]);
+            taken.push(one);
         }
     }
 
@@ -792,8 +800,11 @@ impl Game {
             });
         }
         self.note_choice(d, &answer);
-        if let (Reason::Priority, Kind::Choose { options, .. }, Answer::Choose(i)) =
-            (d.reason, &d.kind, &answer)
+        if let (
+            Reason::Priority | Reason::ManaAbilities,
+            Kind::Choose { options, .. },
+            Answer::Choose(i),
+        ) = (d.reason, &d.kind, &answer)
         {
             self.chosen = Some(options[*i]);
         }
