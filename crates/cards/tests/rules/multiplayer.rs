@@ -589,6 +589,25 @@ fn goaded_among_several() {
     s.attack_at(&[("Hill Giant", "C")]);
 }
 
+// Also once who goaded it has left, until their next turn would have begun.
+// [CR 701.15b, 800.4m]
+#[test]
+fn goaded_by_somebody_who_has_left() {
+    let s = scene(3).define(
+        r#"[(name: "Goad", mana_cost: "{0}", types: [Instant], abilities: [
+      Spell(targets: [(what: [Type(Creature)])], effects: [
+        Lasting(what: Target(0), does: [Goaded], until: NextTurn(You))])])]"#,
+    );
+    let mut s = s.battlefield(B, "Hill Giant").hand(A, "Goad").start(A, PrecombatMain);
+    s.cast_at(A, "Goad", "Hill Giant").resolve();
+    s.game.concede(A);
+    s.game.run();
+    s.to_turn(B, DeclareAttackers);
+    s.refuses(Answer::Attack(vec![])).attack_at(&[("Hill Giant", "C")]);
+    s.to_turn(B, DeclareAttackers).answer(Answer::Attack(vec![]));
+    assert_eq!(s.life(C), 17);
+}
+
 // Myriad: tokens for the other opponents. [CR 702.116a, 508.4]
 #[test]
 fn broodbirth_viper() {

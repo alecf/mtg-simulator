@@ -29,22 +29,21 @@ PLAYS = """\
 - Timothar, Baron of Bats
   me: Timothar, Baron of Bats; Child of Night
   me hand: Murder
-  cast Murder -> Child of Night -> yes
+  cast Murder -> Child of Night; yes
   = me exile Child of Night
   = Bat 1/1
-  next turn
-  next turn
+  to my main
   attack Bat
   = Child of Night tapped
   = me exile none
-  = no Bat
+  = me board lacks Bat
   = opp life 19
 - Timothar, Baron of Bats, not paid for
   me: Timothar, Baron of Bats; Child of Night
   me hand: Murder
-  cast Murder -> Child of Night -> no
+  cast Murder -> Child of Night; no
   = me graveyard Murder; Child of Night
-  = no Bat
+  = me board lacks Bat
 // It has the ability of the Eye that triggers as it enters, and what the other two do later.
 - The Book of Vile Darkness
   me: The Book of Vile Darkness; Eye of Vecna; Hand of Vecna
@@ -59,31 +58,56 @@ PLAYS = """\
   me graveyard: Grizzly Bears
   me: Hill Giant
   opp: Serra Angel
-  cast Invoke Justice -> Grizzly Bears; me -> Hill Giant; Grizzly Bears -> 3; 1
+  cast Invoke Justice -> Grizzly Bears; me; Hill Giant; Grizzly Bears; 3 to Hill Giant
   = Hill Giant +1/+1 3
   = Grizzly Bears +1/+1 1
 - Celestial Reunion
   me: Llanowar Elves; Elvish Mystic
   me hand: Celestial Reunion
   me library: Elvish Archdruid
-  cast Celestial Reunion x=3 -> yes; Llanowar Elves; Elvish Mystic; Elf; Elvish Archdruid
+  cast Celestial Reunion -> kicked; 3; Elf; Elvish Archdruid
   = Elvish Archdruid 2/2
 - Celestial Reunion, another type
   me: Llanowar Elves; Elvish Mystic
   me hand: Celestial Reunion
   me library: Hill Giant
-  cast Celestial Reunion x=4 -> yes; Llanowar Elves; Elvish Mystic; Elf; Hill Giant
+  cast Celestial Reunion -> kicked; 4; Elf; Hill Giant
   = me hand Hill Giant
 - Celestial Reunion, not paid
   me: Llanowar Elves; Elvish Mystic
   me hand: Celestial Reunion
   me library: Elvish Archdruid
-  cast Celestial Reunion x=3 -> no; Elvish Archdruid
+  cast Celestial Reunion -> 3; Elvish Archdruid
   = me hand Elvish Archdruid
+// The spell comes back with its target, for its controller, and without being cast.
+- Ertai's Meddling
+  me hand: Ertai's Meddling
+  me: Grizzly Bears; Hill Giant
+  start: opp main
+  opp hand: Murder
+  opp cast Murder -> Hill Giant ...
+  cast Ertai's Meddling -> 1; Murder
+  = opp exile Murder
+  = me board has Hill Giant
+  to opp upkeep
+  = me graveyard Ertai's Meddling; Hill Giant
+  = opp graveyard Murder
+- Ertai's Meddling, a creature after two of its controller's upkeeps
+  me hand: Ertai's Meddling
+  start: opp main
+  opp hand: Hill Giant
+  opp cast Hill Giant ...
+  cast Ertai's Meddling -> 2; Hill Giant
+  to opp upkeep
+  = opp exile Hill Giant
+  = opp board none
+  to opp upkeep
+  = Hill Giant 3/3
+  = opp exile none
 """
 TESTS = script.tests_in(PLAYS)
 
 
-@pytest.mark.parametrize("test", TESTS, ids=[t.name for t in TESTS])
+@pytest.mark.parametrize("test", TESTS, ids=[t.title for t in TESTS])
 def test_play(test: script.Test) -> None:
     assert script.run(test) is None
