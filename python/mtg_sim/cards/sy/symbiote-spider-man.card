@@ -1,0 +1,22 @@
+// Symbiote Spider-Man | 3641160c
+(name: "Symbiote Spider-Man", mana_cost: "{2}{U/B}", supertypes: [Legendary], types: [Creature], subtypes: ["Symbiote", "Spider", "Hero"], power: 2, toughness: 4, abilities: [Triggered(when: Damage(source: [This], to: [Player], combat_only: true), body: (effects: [Note(what: Top(count: TriggeringAmount), slot: "it"), Reveal(what: Slot("it"), to: You), Choose(from: [In(Library), Among(Slot("it"))], slot: "it 2"), Move(what: Slot("it 2"), to: Hand), Move(what: Those(Slot("it"), [Not(Among(Slot("it 2")))]), to: Graveyard)])), Activated(cost: [Mana("{2}{U/B}"), Exile(what: [This])], zone: Graveyard, sorcery_speed: true, body: (targets: [(what: [Type(Creature), ControlledBy(You)])], effects: [PutCounters(kind: "+1/+1", on: Target(0)), Lasting(what: Target(0), does: [Gain([Triggered(when: Damage(source: [This], to: [Player], combat_only: true), body: (effects: [Note(what: Top(count: TriggeringAmount), slot: "it"), Reveal(what: Slot("it"), to: You), Choose(from: [In(Library), Among(Slot("it"))], slot: "it 2"), Move(what: Slot("it 2"), to: Hand), Move(what: Those(Slot("it"), [Not(Among(Slot("it 2")))]), to: Graveyard)]))])], until: Forever)]))])
+
+- a new host
+me: Hill Giant
+me graveyard: Symbiote Spider-Man
+me library: Shock; Opt; Memnite; Forest; Island
+activate Symbiote Spider-Man -> Hill Giant
+= me exile Symbiote Spider-Man
+= Hill Giant 4/4
+to opp main
+to my main
+attack Hill Giant -> Forest
+= opp life 16
+= me hand Shock; Forest
+= me graveyard Opt; Memnite; Island
+
+- only as a sorcery
+me: Hill Giant
+me graveyard: Symbiote Spider-Man
+start: opp main
+= me cant activate Symbiote Spider-Man
