@@ -882,14 +882,6 @@ def plays(t: Text, who: str, m: re.Match[str]) -> str:
     return f"PlaysLand(who: {who}{with_what([f for f in t.filters(p) if f != 'Type(Land)'])})"
 
 
-@does(r"play an? (.*?)land or cast an? (.*?)spell")
-def plays_or_casts(t: Text, who: str, m: re.Match[str]) -> str:
-    t.it = "Triggering"
-    land, spell = (t.noun(x.strip(), card=True) if x else [] for x in (m[1], m[2]))
-    whens = [f"PlaysLand(who: {who}{with_what(land)})", f"Casts(who: {who}{with_what(spell)})"]
-    return any_of(whens)
-
-
 @does(r"draw (?:your|their) (\w+)(?: or (\w+))? card (?:each turn|in a turn)")
 def nth_card(t: Text, who: str, m: re.Match[str]) -> str:
     nths = [w for w in (m[1], m[2]) if w]

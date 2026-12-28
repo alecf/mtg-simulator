@@ -125,31 +125,12 @@ def others_gain(t: Text, m: re.Match[str]) -> Costs:
     return [f"GainLife(who: {others}, amount: N({m[1]}))"], HERE
 
 
-@more("cost", r"Pay life equal to (.+)")
-def life_equal(t: Text, m: re.Match[str]) -> Costs:
-    return [f"Life({t.value(m[1])})"], HERE
-
-
-@more("cost", rf"Exile ({NUM}|another) (.+) from (your hand|your graveyard)")
-def exile_cards(t: Text, m: re.Match[str]) -> Costs:
-    """With what is said of them after the word: "a blue card with mana value X"."""
-    zone = "in your hand" if m[3] == "your hand" else "from your graveyard"
-    what = t.filters(f"{m[2]} {zone}")
-    if m[1] == "another":
-        return [f"Exile(what: {listing([*what, 'Other'])})"], HERE
-    return [f"Exile(what: {listing(what)}{count(m[1])})"], HERE
-
-
 @more("cost", r"Discard another card")
 def discard_another(t: Text, m: re.Match[str]) -> Costs:
     """It isn't the one that has been discarded, which is no longer there."""
     return ["Discard(what: [])"], HERE
 
 
-@more(
-    "cost",
-    r"Put (a|two) cards? an opponent owns from exile into (?:that player's|its owner's|their owners?') graveyards?",
-)
 @more(
     "cost",
     r"Put (a|two) cards? (?:an opponent owns|your opponents own) from exile into (?:that player's|its owner's|their owners?') graveyards?",
@@ -267,9 +248,6 @@ def one_of_three(t: Text, m: re.Match[str]) -> Costs:
     return one_way(t, list(m.groups()))
 
 
-@more(
-    "cost", r"(.+?) or ((?:pay|discard|sacrifice|remove|reveal|exile|tap|return|blight|forage) ?.*)"
-)
 def either(t: Text, m: re.Match[str]) -> Costs:
     return one_way(t, list(m.groups()))
 

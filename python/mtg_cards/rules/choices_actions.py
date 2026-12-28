@@ -31,11 +31,6 @@ def another_monarch(t: Text, m: re.Match[str]) -> list[str]:
     return [f"Take(who: {t.player(m[1])}, title: Monarch)"]
 
 
-@more("condition", r"(that player|defending player|they) (?:is|are|'re) (the monarch)")
-def they_are_monarch(t: Text, m: re.Match[str]) -> str:
-    return f"Exists([Player, Among({t.player(m[1])}), Holds(Monarch)])"
-
-
 # ---- Energy ----
 
 
@@ -57,22 +52,9 @@ def energy(n: str) -> str:
     return f'PutCounters(kind: "energy"{"" if n == "N(1)" else f", count: {n}"}, on: You)'
 
 
-@rule(rf"(?:you )?get an amount of {ENERGY} equal to (.+)")
-def get_amount(t: Text, m: re.Match[str]) -> list[str]:
-    if t.subject not in (None, "You"):
-        raise Refused(m[0])
-    return [energy(t.value(m[1]))]
-
-
 @more("value", rf"the (?:amount|number) of {ENERGY} you have")
 def energy_there(t: Text, m: re.Match[str]) -> str:
     return 'Counters("energy", You)'
-
-
-@more("event", rf"you get one or more {ENERGY}")
-def gets_energy(t: Text, m: re.Match[str]) -> str:
-    t.much = "TriggeringAmount"
-    return 'CountersPut(kind: "energy", what: [Among(You)])'
 
 
 PAID = 'Stored("paid energy")'
@@ -91,7 +73,6 @@ def paying(t: Text) -> list[str]:
 
 
 @rule(rf"(?:you may )?pay any amount of {ENERGY}")
-@rule(rf"you may pay one or more {ENERGY}")
 def pay_energy(t: Text, m: re.Match[str]) -> list[str]:
     """What follows is about how much it was."""
     return paying(t)
@@ -112,15 +93,6 @@ def energy_paid(t: Text, m: re.Match[str]) -> str:
     if "energy" not in t.notes:
         raise Refused(m[0])
     return PAID
-
-
-@more(
-    "condition", rf"(?:({NUM}) or more {ENERGY} was paid|you paid (one) or more {ENERGY}) this way"
-)
-def much_energy(t: Text, m: re.Match[str]) -> str:
-    if "energy" not in t.notes:
-        raise Refused(m[0])
-    return f"Compare({PAID}, Ge, {number(m[1] or m[2])})"
 
 
 @rule(rf"you may pay (?:any amount of|one or more) {ENERGY}\. (If|When) you do, (.+)")
@@ -167,7 +139,6 @@ def roll_to_visit(t: Text, m: re.Match[str]) -> list[str]:
     return ["Act(act: RollToVisit)"]
 
 
-@more("event", r"you visit an Attraction")
 def visits(t: Text, m: re.Match[str]) -> str:
     return "Does(act: Visit, who: You)"
 
@@ -185,12 +156,6 @@ def is_bearer(t: Text, m: re.Match[str]) -> str:
     """[CR 701.54e]"""
     found = "Is(This, [Designated(RingBearer), ControlledBy(You)])"
     return f"Not({found})" if m[1] else found
-
-
-@more("condition", r"you (?:don't )?control a Ring-bearer")
-def has_bearer(t: Text, m: re.Match[str]) -> str:
-    found = "Exists([Designated(RingBearer), ControlledBy(You)])"
-    return f"Not({found})" if "don't" in m[0] else found
 
 
 @more("thing", r"your Ring-bearer")
@@ -216,12 +181,6 @@ def chose_another(t: Text, m: re.Match[str]) -> str:
     return "Is(Triggering, [Not(This)])"
 
 
-@more("event", r"you choose a creature as your Ring-bearer")
-def chooses_bearer(t: Text, m: re.Match[str]) -> str:
-    t.it = "Triggering"
-    return "Does(act: ChooseRingBearer, who: You)"
-
-
 # ---- Several times, and as much as something is ----
 
 
@@ -239,13 +198,6 @@ def discover_again(t: Text, m: re.Match[str]) -> list[str]:
 
 
 # ---- What becomes of permanents and cards ----
-
-
-@more("event", r"this card becomes plotted")
-def is_plotted(t: Text, m: re.Match[str]) -> str:
-    """[CR 702.170c]"""
-    t.it, t.works_in = "This", "Exile"
-    return "Does(act: BecomePlotted, what: [This])"
 
 
 @rule(r"(.+?) (?:is|are) no longer suspected")

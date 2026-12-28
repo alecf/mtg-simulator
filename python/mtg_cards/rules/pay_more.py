@@ -12,32 +12,6 @@ from .if_done import if_you_do, reflexive
 IF_DO = re.compile(r"you may ([^.]+)\. (If|When) you do, (.+)")
 
 
-def with_value(effects: list[str], value: str) -> list[str]:
-    """X is this in what follows."""
-    out = str("\n".join(effects))
-    if re.search(r"\b(?:Reflexive|Delayed|Emblem|Gain|abilities)\b[^\n]*\bX\b", out):
-        # It could be something else by the time that is asked for.
-        raise Refused("X later on")
-    shown = re.sub(r'"[^"]*"', "", out)
-    if not re.search(r"\bX\b", shown):
-        raise Refused("what X is for")
-    parts = re.split(r'("[^"]*")', out)
-    return "".join(p if p[:1] == '"' else re.sub(r"\bX\b", value, p) for p in parts).split("\n")
-
-
-@rule(r"you may pay X life, where X is ([^.]+)\. If you do, (.+)")
-def as_much_life(t: Text, m: re.Match[str]) -> list[str]:
-    if t.has_x:
-        raise Refused("which X")
-    value = t.value(m[1])
-    t.has_x = True
-    then = t.effects(m[2].removesuffix(".") + ".")
-    t.has_x = t.used_x = False
-    if len(re.split(r"\. ", m[2].removesuffix("."))) > 1 or t.targets:
-        raise Refused(m[0])
-    return [f"MayPay(cost: [Life({value})], then: {listing(with_value(then, value))})"]
-
-
 @rule(
     r"you may pay \{X\}(?:, where X is less than or equal to ([^.]+))?\. (If|When) you do, "
     r"(.+?)(?:\. X can't be greater than ([^.]+))?"

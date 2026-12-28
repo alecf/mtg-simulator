@@ -93,30 +93,6 @@ def milled_hurts(t: Text, m: re.Match[str]) -> list[str]:
     return [f'Mill(who: You, count: {n}, slot: "{slot}")', hurt]
 
 
-# ---- If you don't cast it ----
-
-
-@rule(
-    r"exile the top card of your library\. You may (cast|play) (?:that card|it)\. If you don't, ([^.\"]+)"
-)
-def cast_it_or(t: Text, m: re.Match[str]) -> list[str]:
-    """You cast it now, for what it costs, or not at all. [CR 608.2g]"""
-    slot = t.new_slot()
-    it = f'Slot("{slot}")'
-    state = t.copy()
-    or_else = state.clause(m[2])
-    if len(state.targets) != len(t.targets):
-        raise Refused(m[0])
-    t.unclear = True
-    play = ", play: true" if m[1] == "play" else ""
-    # Without a card there, nothing is cast either.
-    return [
-        f'Move(what: Top(of: You), to: Exile, slot: "{slot}")',
-        f"CastPaying(what: {it}{play})",
-        f"If(cond: Compare(Count(Those({it}, [In(Exile)])), Ge, Count({it})), then: {listing(or_else)})",
-    ]
-
-
 # ---- Halves ----
 
 
@@ -136,17 +112,6 @@ def in_half(t: Text, m: re.Match[str]) -> list[str]:
         *does,
         f"If(cond: Is(Now({dead}), [In(Graveyard)]), then: [Create(who: Controller({dead}), count: N(2), "
         f"token: CopyOf(of: {dead}, except: [Is([{size}])]))])",
-    ]
-
-
-@rule(
-    r"target player draws cards equal to half the number of cards in their library and loses half their life\. Round up each time"
-)
-def into_the_abyss(t: Text, m: re.Match[str]) -> list[str]:
-    who = t.target("target player")
-    return [
-        f"Draw(who: {who}, count: Half(of: CardsIn(Library, {who}), up: true))",
-        f"LoseLife(who: {who}, amount: Half(of: Life({who}), up: true))",
     ]
 
 
@@ -176,15 +141,6 @@ def each_fights_one(t: Text, m: re.Match[str]) -> list[str]:
 
 
 # ---- Who has the most ----
-
-
-@rule(r"choose a player with the (most|least) life or tied for \1 life")
-def most_life(t: Text, m: re.Match[str]) -> list[str]:
-    n = 'Most(of: Players, each: Life(Slot("it")))'
-    if m[1] == "least":
-        n = 'Times(-1, Most(of: Players, each: Times(-1, Life(Slot("it")))))'
-    t.that_player = THEY
-    return [f'Choose(from: [Player, Life(Eq, {n})], slot: "they")']
 
 
 @rule(
@@ -231,17 +187,6 @@ def only_that(t: Text, m: re.Match[str]) -> list[str]:
     return t.clause(f"{m[1]} and loses all other abilities")
 
 
-@rule(
-    r"copy (target [^.\"]+? spell), then return it to its owner's hand\. You may choose new targets for the copy"
-)
-def copy_and_return(t: Text, m: re.Match[str]) -> list[str]:
-    """The copy is made with its new targets at once. [CR 707.10c]"""
-    return [
-        *t.clause(f"copy {m[1]}. You may choose new targets for the copy"),
-        "Move(what: Target(0), to: Hand)",
-    ]
-
-
 @rule(r"return to your hand (target [^.\"]+? cards?) in your graveyard with lesser mana value")
 def lesser_one(t: Text, m: re.Match[str]) -> list[str]:
     either = t.it is None and re.match(r"AnyOf\(\[Moves\(.*Moves\(", t.when)
@@ -254,13 +199,6 @@ def lesser_one(t: Text, m: re.Match[str]) -> list[str]:
         "(what: [", "(what: [ManaValue(Lt, ManaValue(Triggering)), ", 1
     )
     return out
-
-
-@rule(
-    r"shuffle your library, then exile the top card\. (Until end of turn, you may (?:play|cast) that card[^.\"]*)"
-)
-def shuffle_and_play(t: Text, m: re.Match[str]) -> list[str]:
-    return ["Shuffle()", *t.effects(f"exile the top card of your library. {m[1]}.", new=False)]
 
 
 @rule(r"after this main phase, there are two additional combat phases")

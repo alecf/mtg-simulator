@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import re
 
-from ..parse import DURATIONS, LASTS, NUM, Parser, Refused, Text, line_rule, listing, more, rule
+from ..parse import NUM, Parser, Refused, Text, line_rule, listing, more, rule
 from .combat import QUANTITY, quantity
 
 #: Refs that can be more than one player, for each of whom it can be another number.
@@ -95,7 +95,6 @@ def total(t: Text, p: str, who: str) -> str:
 
 
 @rule(rf"({WHOSE}) life total becomes ([^.\"]+)")
-@rule(r"have (your) life total become ([^.\"]+)")
 def new_total(t: Text, m: re.Match[str]) -> list[str]:
     """[CR 119.5]"""
     who = of_whom(t, m[1])
@@ -115,11 +114,6 @@ def twice_the_total(t: Text, m: re.Match[str]) -> list[str]:
 def swap_totals(t: Text, m: re.Match[str]) -> list[str]:
     """[CR 119.7, 119.8]"""
     return [f"ExchangeLife(Each([You, {t.player(m[1])}]))"]
-
-
-@rule(r"(?:have )?two target players exchange life totals")
-def others_swap(t: Text, m: re.Match[str]) -> list[str]:
-    return [f"ExchangeLife({t.target('two target players')})"]
 
 
 @rule(rf"exchange ({WHOSE}) life total with (~|its|this creature)(?:'s)? (power|toughness)")
@@ -175,16 +169,6 @@ def cannot_for_now(t: Text, m: re.Match[str]) -> list[str]:
     return [f"Rules(rules: {listing(cannot(t, m[1]))}{end})"]
 
 
-@rule(rf"({LASTS}), ({SAY})(?:,? and ([^\"]+))?")
-def cannot_until(t: Text, m: re.Match[str]) -> list[str]:
-    if not m[3] and re.search(rf"{re.escape(m[2])},? and ", t.cards.about):
-        raise Refused("what comes after it is for that time as well")
-    until = DURATIONS[m[1].lower()]
-    end = "" if until == "EndOfTurn" else f", until: {until}"
-    now = f"Rules(rules: {listing(cannot(t, m[2]))}{end})"
-    return [now, *(t.clause(f"{m[1]}, {m[3]}") if m[3] else [])]
-
-
 # ---- What happens to life instead ----
 
 
@@ -197,11 +181,6 @@ def cannot_until(t: Text, m: re.Match[str]) -> list[str]:
 def other_life(p: Parser, m: re.Match[str]) -> list[str]:
     """[CR 614.1a]"""
     return life_instead(p, m[1], m[2], "TurnOf(You)" if m[3] else m[4], m[5], m[6])
-
-
-@more("static", r"If (you) would (gain) life, draw that many cards instead\.")
-def cards_for_life(p: Parser, m: re.Match[str]) -> list[str]:
-    return life_instead(p, m[1], m[2], None, "draw", "that many")
 
 
 def life_instead(p: Parser, who: str, what: str, cond: str | None, then: str, n: str) -> list[str]:
@@ -240,16 +219,6 @@ def game_over(t: Text, m: re.Match[str]) -> list[str]:
     if m[2] == "win" and SEVERAL.match(who):
         raise Refused(m[0])
     return [f"{m[2].title()}Game({who})"]
-
-
-@more("static", r"If you would lose the game, instead ([^\"]+)\.")
-def not_over(p: Parser, m: re.Match[str]) -> list[str]:
-    """[CR 614.1a, 704.7]"""
-    t = Text(p, it="This")
-    effects = t.effects(m[1])
-    if t.targets:
-        raise Refused(m[0])
-    return [f"Replace(would: LoseGame(who: You), does: [Do({listing(effects)})])"]
 
 
 # ---- More turns, and fewer ----

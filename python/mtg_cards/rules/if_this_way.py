@@ -98,13 +98,6 @@ def put_in(effects: list[str], after: str, new: str, instead: str = "") -> list[
     return text.replace(after, (instead or after) + new).split("\n")
 
 
-@more("value", r"that damage|the damage dealt")
-def that_damage(t: Text, m: re.Match[str]) -> str:
-    if t.much != "TriggeringAmount" or "Damage(" not in t.when:
-        raise Refused(m[0])
-    return t.much
-
-
 @more("value", r"that card's (power|toughness|mana value)")
 def of_that_card(t: Text, m: re.Match[str]) -> str:
     stat = {"power": "Power", "toughness": "Toughness", "mana value": "ManaValue"}[m[1]]

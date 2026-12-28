@@ -10,8 +10,8 @@ from ..parse import MADE, NUM, Refused, Text, last_rule, listing, more, number, 
 from ..ron import Node, nodes, read, write
 from ..several import THEY, everybody
 from .choices_players import who_chose
-from .for_each import DID, IN_TURN, THEIRS, those_done, times
-from .library import Cards, Seen, first_rule, name_later
+from .for_each import IN_TURN, THEIRS, times
+from .library import Cards, Seen, first_rule
 from .persons import ABOUT_THEM, as_you, they_each
 
 # ---- "Each opponent who controls more lands than you" ----
@@ -292,11 +292,6 @@ def each_with_its_player(t: Text, m: re.Match[str]) -> list[str]:
     return [f'ForEach(what: Target(0), slot: "one", do: {listing(does)})']
 
 
-@more("thing", r"each of (those (?:creatures|permanents|lands|artifacts|tokens))")
-def each_of_those(t: Text, m: re.Match[str]) -> str:
-    return t.thing(m[1])
-
-
 @more("thing", r"those (permanents|lands|artifacts|enchantments)")
 def those_targets(t: Text, m: re.Match[str]) -> str:
     """The targets, if they can be called this."""
@@ -326,11 +321,6 @@ def from_each_graveyard(t: Text, m: re.Match[str]) -> list[str]:
     ]
 
 
-@more("filters", r"(.+?) except (?:creature|permanent|artifact|enchantment|land)s chosen this way")
-def except_the_chosen(t: Text, m: re.Match[str], zone: str | None = None) -> list[str]:
-    return t.filters(f"{m[1]} not chosen this way", zone)
-
-
 # ---- Friends and foes ----
 
 
@@ -353,11 +343,6 @@ def than_this(t: Text, m: re.Match[str], zone: str | None = None) -> list[str]:
     return [*t.filters(m[1], zone), f"Power({'Lt' if m[2] == 'lesser' else 'Gt'}, Power(This))"]
 
 
-@rule(r"those permanents' owners shuffle them into their libraries")
-def owners_shuffle(t: Text, m: re.Match[str]) -> list[str]:
-    return t.clause("shuffle those permanents into their owners' libraries")
-
-
 @rule(r"those players sacrifice those (permanents|creatures)")
 def players_sacrifice(t: Text, m: re.Match[str]) -> list[str]:
     """Whoever controls one of them. Nobody can sacrifice what they don't control. [CR 701.21a]"""
@@ -368,32 +353,6 @@ def players_sacrifice(t: Text, m: re.Match[str]) -> list[str]:
     return [
         f'ForEach(what: {those}, slot: "one", do: [Sacrifice(who: Controller({one}), what: [Among({one})])])'
     ]
-
-
-@last_rule(
-    r"((?:[^.\"]+\. )*[^.\"]+)\. If (?:an? |(at least one |one or more ))([^,.]+?)( (?:you|an opponent) controlled)? "
-    rf"(?:was|were) {DID} this way, (.+)"
-)
-def if_one_was(t: Text, m: re.Match[str]) -> list[str]:
-    """ "If a creature you controlled was destroyed this way"."""
-    if re.search(r"\. ", re.sub(r'"[^"]*"', "", m[6])) or re.search(r"\binstead\b", m[6]):
-        raise Refused(m[0])
-    kind = re.sub(r"s$", "", m[3]) if m[2] else m[3]
-    found, those = those_done(t, t.effects(m[1] + "."), kind, m[5])
-    if m[4]:
-        whose = "You" if "you" in m[4] else "Opponents"
-        those = f"Those({those}, [ControlledBy({whose})])"
-    one = deepcopy(t)
-    one.it = one.made = one.much = one.that_other = None
-    does = one.effects(m[6].removesuffix(".") + ".")
-    if len(one.targets) != len(t.targets):
-        raise Refused(m[0])
-    t.slots, t.unclear, t.made = one.slots, True, None
-    then = f"If(cond: Compare(Count({those}), Ge, N(1)), then: {listing(does)})"
-    found = name_later(found, [then])
-    if any(f'slot: "{x}"' not in str(found) for x in re.findall(r'Slot\("([^"]+)"\)', those)):
-        raise Refused(m[0])  # Nothing has been kept of it.
-    return [*found, then]
 
 
 # ---- "Tempting offer — Search your library for a land card" ----

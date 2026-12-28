@@ -6,20 +6,15 @@ from __future__ import annotations
 import re
 
 from mtg_cards.parse import (
-    COUNTERS,
     MANA,
-    NUM,
     PT,
     Parser,
     Refused,
     Text,
     boost,
-    count,
     hide,
     listing,
     more,
-    one_of,
-    rule,
     show,
 )
 
@@ -35,21 +30,6 @@ KINDS = {"enchanted": "Aura", "equipped": "Equipment"}
 
 def worn(word: str) -> str:
     return f'Among(Host(All([Subtype("{KINDS[word]}")])))'
-
-
-@more("filters", r"(enchanted|equipped) ([A-Za-z]+(?:s|men)\b.*)")
-def those_worn(t: Text, m: re.Match[str], zone: str | None) -> list[str]:
-    """Several, so it isn't the one that this is attached to."""
-    if re.search(r"\b(?:and|or)\b", m[2]):
-        raise Refused(m[0])  # Are the others to be enchanted, too?
-    return [*t.filters(m[2], zone), worn(m[1])]
-
-
-@more("filters", r"(.+?) (?:that are|that's|that is) (enchanted|equipped)(?: or (equipped))?")
-def that_are_worn(t: Text, m: re.Match[str], zone: str | None) -> list[str]:
-    if zone == "card":
-        raise Refused(m[0])
-    return [*t.filters(m[1], zone), one_of([worn(w) for w in (m[2], m[3]) if w])]
 
 
 @more("filters", r"((?:[a-z]+ )+)(tokens?(?: you control)?)")
@@ -129,9 +109,6 @@ def and_additional(p: Parser, m: re.Match[str]) -> list[str]:
 # ---- Each of those that it's about, and the others ----
 
 
-@clause(
-    rf"(?P<who>(?:enchanted|equipped) creature|(?:each|all) .+?) gets? {PT} for each other (?P<of>[^.]+?)"
-)
 def for_each_other(p: Parser, m: re.Match[str]) -> list[str]:
     """Than the creature that gets it, not than this."""
     who = m["who"]
@@ -174,23 +151,6 @@ def its_controller(t: Text, m: re.Match[str]) -> str:
     return t.condition(f"that player {m[1]} {m[2]}")
 
 
-@more("value", r"the number of (?:(.+) )?cards in its controller's graveyard")
-def in_their_graveyard(t: Text, m: re.Match[str]) -> str:
-    if t.it != HOST:
-        raise Refused(m[0])
-    if not m[1]:
-        return f"CardsIn(Graveyard, Controller({HOST}))"
-    what = [*t.noun(m[1], card=True), "In(Graveyard)", f"OwnedBy(Controller({HOST}))"]
-    return f"Count(All({listing(what)}))"
-
-
-@clause(r"enchanted creature gets -X/-(X|0), where X is (.+)")
-def less_by(p: Parser, m: re.Match[str]) -> list[str]:
-    value = Text(p, it=HOST).value(m[2])
-    both = f", toughness: Times(-1, {value})" if m[1] == "X" else ""
-    return [f"Static(what: [Among({HOST})], does: [Boost(power: Times(-1, {value}){both})])"]
-
-
 @clause(
     rf"(enchanted creature|~) can't (attack|block|attack or block) unless (its controller|you) pays? ({MANA})(?: for each (.+))?"
 )
@@ -231,40 +191,3 @@ def giver(t: Text, name: str) -> str:
     ):
         raise Refused(f"which one is {name!r}")
     return "Giver"
-
-
-@more("thing", r"([A-Z][^\"]+)")
-def the_giver(t: Text, m: re.Match[str]) -> str:
-    return giver(t, m[1])
-
-
-@more(
-    "cost", rf"(Sacrifice|Tap|Exile|Remove ({NUM}|all) ({COUNTERS}) counters? from) ([A-Z][^\",]+)"
-)
-def paid_with_giver(t: Text, m: re.Match[str]) -> tuple[list[str], str]:
-    it = giver(t, m[4])
-    if m[1] == "Tap":
-        return [f"TapUntapped(what: [Among({it})])"], "Battlefield"
-    if m[1] in ("Sacrifice", "Exile"):
-        return [f"{m[1]}(what: [Among({it})])"], "Battlefield"
-    raise Refused(m[0])
-
-
-@rule(rf"([A-Z][^\"]+?) deals ({NUM}) damage to (.+)")
-def giver_deals(t: Text, m: re.Match[str]) -> list[str]:
-    from mtg_cards.parse import recipient
-
-    source = giver(t, m[1])
-    return [f"Damage(source: {source}, to: {recipient(t, m[3])}, amount: {t.amount(m[2])})"]
-
-
-@rule(rf"[Pp]ut (an?|{NUM}) ({COUNTERS}) counters? on ([A-Z][^\"]+)")
-def counters_on_giver(t: Text, m: re.Match[str]) -> list[str]:
-    on = giver(t, m[3])
-    n = "" if m[1] in ("a", "an") else count(m[1])
-    return [f'PutCounters(kind: "{m[2]}"{n}, on: {on})']
-
-
-@more("value", rf"the number of ({COUNTERS}) counters on ([A-Z][^\"]+)")
-def counters_of_giver(t: Text, m: re.Match[str]) -> str:
-    return f'Counters("{m[1]}", {giver(t, m[2])})'
