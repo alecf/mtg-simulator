@@ -3290,7 +3290,8 @@ impl Game {
                 // Not what the rest of the cost can't do without.
                 let rest = &f.mana[chosen.len() + 1..];
                 let of = f.mana.iter().any(|n| matches!(n, Need::Of(..) | Need::OrSnow(..)));
-                if !helpers.is_empty() || of || rest.contains(&Need::Snow) {
+                let picky = pool.iter().any(Mana::is_picky);
+                if !helpers.is_empty() || of || picky || rest.contains(&Need::Snow) {
                     options.retain(|c| {
                         let (mut pool, mut helpers) = (pool.clone(), helpers.clone());
                         match c {
