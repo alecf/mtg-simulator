@@ -277,6 +277,7 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::holds",
   "crates/engine/src/card.rs::you",
+  "crates/engine/src/eval.rs::find",
   "crates/engine/src/eval.rs::is_past",
   "crates/engine/src/eval.rs::quality",
   "crates/engine/src/eval.rs::value",
@@ -310,6 +311,9 @@ tests = [
   "crates/cards/tests/rules/past.rs::what_entered",
   "crates/cards/tests/rules/settled_doubts.rs::how_much_one_source_dealt",
   "crates/cards/tests/rules/settled_doubts.rs::since_your_last_turn",
+  "crates/cards/tests/rules/single_cards.rs::choosing_a_spell_that_was_cast_earlier",
+  "crates/cards/tests/rules/single_cards.rs::destroying_what_a_target_blocked",
+  "crates/cards/tests/rules/single_cards.rs::who_controlled_it_as_it_was_blocked",
   "crates/cards/tests/rules/two_headed.rs::since_the_last_turn_of_the_team",
   "crates/cards/tests/rules/wanted_ways.rs::your_last_turn",
   "python/tests/test_audit_read3.py::test_three_sources_and_one_source_three_times",

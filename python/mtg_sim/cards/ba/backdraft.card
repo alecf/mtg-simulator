@@ -1,0 +1,26 @@
+// Backdraft | 6dc5ea92
+(name: "Backdraft", mana_cost: "{1}{R}", types: [Instant], abilities: [Spell(effects: [Choose(from: [Player, Where(Compare(HowOften(when: Casts(who: Slot("candidate"), what: [Type(Sorcery)])), Ge, N(1)))], slot: "they"), Choose(from: [Among(Past(when: Casts(who: Slot("they"), what: [Type(Sorcery)])))], slot: "one"), Damage(to: Slot("they"), amount: Half(of: HowMuch(when: Damage(source: [Among(Slot("one"))]))))])])
+
+- half, rounded down
+me hand: Backdraft
+opp hand: Lava Spike
+start: opp main
+opp cast Lava Spike -> me
+= me life 17
+cast Backdraft
+= opp life 19
+
+- not an instant
+me hand: Backdraft
+opp hand: Lightning Bolt
+opp cast Lightning Bolt -> me
+cast Backdraft
+= opp life 20
+= me life 17
+
+- my own
+me hand: Backdraft; Lava Axe
+cast Lava Axe -> opp
+cast Backdraft
+= me life 18
+= opp life 15
