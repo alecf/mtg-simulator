@@ -192,9 +192,9 @@ fn ghostly_dancers() {
         s.cast(A, "Ghostly Dancers").pay().pass().pass().pass().pass();
         if there == "Listener" {
             let mut back = s.clone();
-            back.yes_no(A, Reason::May, true).select(&["Listener"]);
+            back.word(A, "return a card").select(&["Listener"]);
             assert_eq!(back.names(A, Zone::Hand), ["Listener"]);
-            s.yes_no(A, Reason::May, false);
+            s.word(A, "unlock a door");
         }
         s.expects(A, Reason::ChooseObjects).select(&["Cell"]).resolve();
         let tokens = s.names(A, Zone::Battlefield);

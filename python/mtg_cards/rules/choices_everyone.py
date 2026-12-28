@@ -188,7 +188,7 @@ OATHS = {
     ),
     "have ~ deal 1 damage to the second player": ("Damage(to: Target(0), amount: N(1))",),
     "discard their hand and draw three cards": (
-        f"Discard(who: {FIRST}, these: All([In(Hand), OwnedBy({FIRST})]))",
+        f"Discard(who: {FIRST}, count: HandSize({FIRST}))",
         f"Draw(who: {FIRST}, count: N(3))",
     ),
 }

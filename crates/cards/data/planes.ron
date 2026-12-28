@@ -211,7 +211,7 @@
                     ],
                     min: N(0), slot: "it",
                 ),
-                Move(what: Slot("it"), to: Battlefield, under: Owner),
+                Move(what: Slot("it"), to: Battlefield, under: Owner, put_by: Slot("p")),
             ]),
         ])),
     ]),

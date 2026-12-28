@@ -114,7 +114,8 @@ LINES |= {
         triggered(
             HITS,
             'Move(what: Top(of: Players), to: Exile, slot: "it")',
-            f"Rules(rules: [MayPlay(what: {IT}, once: true, paying: [Life(ManaValue(This))])])",
+            f"Rules(rules: [MayPlay(what: Those({IT}, [Type(Land)]), most: 1), "
+            f"MayPlay(what: Those({IT}, [Not(Type(Land))]), most: 1, paying: [Life(ManaValue(This))])])",
         )
     ],
     # Niv-Mizzet, Visionary
@@ -418,7 +419,7 @@ LINES |= {
         triggered(
             ENTERS,
             'Move(what: Target(0), to: Exile, slot: "it")',
-            f"Rules(rules: [MayPlay(what: {IT}), {anything_for(IT)}])",
+            f"Rules(rules: [MayPlay(what: Those({IT}, [Not(Type(Land))])), {anything_for(IT)}])",
             f"Rules(rules: [Replace(would: Move(what: [Among(Now({IT}))], from: Stack, to: Graveyard), "
             "does: [To(zone: Exile)])])",
             targets=aim(INSTANT, "In(Graveyard)", "OwnedBy(Opponents)"),
