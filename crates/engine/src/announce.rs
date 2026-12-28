@@ -48,7 +48,7 @@ pub struct Announce {
     pub(crate) before: Option<Arc<Game>>,
     /// What the mana abilities activated along the way did, for keeping them when
     /// the rest is undone. [CR 734.1]
-    journal: Vec<Entry>,
+    journal: Vec<Arc<Entry>>,
     /// Abilities with alternative costs that the card was given where it was, for the spell to
     /// keep. [CR 400.7g]
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -2505,9 +2505,8 @@ impl Game {
                         all.retain(|_| works.next() == Some(true));
                     }
                 }
-                let choice = |p: &Option<Permission>| {
-                    p.as_ref().map_or(Choice::Cast(card), |p| p.choice())
-                };
+                let choice =
+                    |p: &Option<Permission>| p.as_ref().map_or(Choice::Cast(card), |p| p.choice());
                 let options: Vec<_> = all.iter().map(choice).collect();
                 let i = match self.take_choice() {
                     Some(i) => i,
@@ -2710,7 +2709,7 @@ impl Game {
         let spent = pools.flat_map(|(p, i)| mana_spent_on(&f.journal, PlayerId(i), &p.mana));
         let spent: Vec<_> = spent.collect();
         let settled = |s: &u64| f.settled.contains_key(s);
-        let ready = |e: &&Entry| {
+        let ready = |e: &&Arc<Entry>| {
             let mut on = spent.iter().filter(|(from, _)| *from == e.serial);
             !settled(&e.serial) && on.all(|(_, on)| settled(on))
         };
@@ -2733,12 +2732,13 @@ impl Game {
             return self.frames.push(Frame::Announce(f));
         }
         let used = self.next_obj;
+        self.undone = self.undone.saturating_add(1);
         self.go_back_to(before);
         // What stays has the ids that it got then, so what triggers now needs others.
         self.next_obj = used;
         for e in f.journal {
             if f.settled[&e.serial] {
-                self.commit_again(e.events);
+                self.commit_again(Arc::unwrap_or_clone(e).events);
                 self.recheck_priority();
             }
         }
@@ -2770,7 +2770,7 @@ impl Game {
         let mut above = self.frames[i..].iter().rev();
         let Some((serial, source, player)) = above.find_map(serial) else { return };
         let Frame::Announce(a) = &mut self.frames[i] else { unreachable!() };
-        a.journal.push(Entry { serial, player, source, events: events.to_vec() });
+        a.journal.push(Arc::new(Entry { serial, player, source, events: events.to_vec() }));
     }
 
     /// Everything is undone, except that it took decisions. Random numbers are not
@@ -2787,6 +2787,7 @@ impl Game {
         *self = Game {
             log: std::mem::take(&mut self.log),
             decisions: self.decisions,
+            undone: self.undone,
             steps: self.steps,
             cards: self.cards.clone(),
             rng: self.rng.clone(),
@@ -4732,7 +4733,7 @@ fn take_counters(from: Entity, kind: &CounterKind, count: u32, by: PlayerId) -> 
 
 /// Pairs of mana abilities, where mana from the first was spent on the second.
 /// `pool` is the mana from before.
-fn mana_spent_on(journal: &[Entry], p: PlayerId, pool: &[Mana]) -> Vec<(u64, u64)> {
+fn mana_spent_on(journal: &[Arc<Entry>], p: PlayerId, pool: &[Mana]) -> Vec<(u64, u64)> {
     let mut pool: Vec<_> = pool.iter().map(|m| (m, None)).collect();
     let mut out = vec![];
     for e in journal {

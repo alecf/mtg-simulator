@@ -323,6 +323,8 @@ class Session:
         self._attacked = False
         #: Somebody has just made mana, and gets to use it.
         self._holding = False
+        #: The last answer led to something that couldn't be done, so that it has been undone.
+        self._failed = False
         #: What passing leads to, once that has been worked out.
         self._passing: str | None = None
         if self.position is not None:
@@ -404,9 +406,11 @@ class Session:
     def _answering(self) -> Iterator[None]:
         """What is done in here can be undone, and hasn't happened if anything goes wrong."""
         self._remember()
+        before = self._game.undone()
         try:
             yield
             self._advance()
+            self._failed = self._game.undone() > before
         except BaseException:
             self._picks = []
             self.undo()
@@ -667,7 +671,7 @@ class Session:
             self._picks = []
         elif self._undo:
             self._game, self._declared, self._holding = self._undo.pop()
-            self._attacked = False
+            self._attacked = self._failed = False
             self._passing = None
 
     def configure(self, **changes: bool) -> None:
@@ -861,6 +865,7 @@ class Session:
             "over": winners is not None,
             "winners": winners,
             "stopped": self.stopped(),
+            "failed": self._failed,
             "can_undo": bool(self._undo or self._picks),
             "automations": asdict(self.automations),
         }

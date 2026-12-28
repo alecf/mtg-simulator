@@ -300,7 +300,8 @@ fn one_target_changed_among_several() {
 #[test]
 fn targets_at_random_that_go_together() {
     for seed in 0..12 {
-        let s = aims_with(seed).battlefield(A, "Mine; Mine Too").battlefield(B, "Theirs; Theirs Too");
+        let s =
+            aims_with(seed).battlefield(A, "Mine; Mine Too").battlefield(B, "Theirs; Theirs Too");
         let mut s = s.hand(A, "Both; Chance").start(A, PrecombatMain);
         s.begin_cast(A, "Both").target(&["Mine"]).target(&["Mine Too"]).pay();
         s.cast_at(A, "Chance", "Both").resolve().resolve();
@@ -353,7 +354,9 @@ const WAYS: &str = r#"[
 // Only what goes with the permission that is used applies to the spell. [CR 400.7h, 601.3]
 #[test]
 fn cast_because_of_one_of_two_effects() {
-    for (by, zone, again) in [("Daily Crypt", Zone::Graveyard, false), ("Once More", Zone::Exile, true)] {
+    for (by, zone, again) in
+        [("Daily Crypt", Zone::Graveyard, false), ("Once More", Zone::Exile, true)]
+    {
         let s = Scenario::new().define(WAYS).battlefield(A, "Daily Crypt").graveyard(A, "Zap; Zap");
         let mut s = s.hand(A, "Once More").start(A, PrecombatMain);
         let zap = s.find(Zone::Graveyard, A, "Zap");
@@ -367,7 +370,10 @@ fn cast_because_of_one_of_two_effects() {
         assert_eq!(options.len(), 2, "{options:?}");
         s.choose(*options.iter().find(|c| because(c)).unwrap()).pay().pass().pass();
         assert_eq!(s.life(A), 21);
-        assert_eq!(s.names(A, zone).iter().filter(|n| *n == "Zap").count(), if again { 1 } else { 2 });
+        assert_eq!(
+            s.names(A, zone).iter().filter(|n| *n == "Zap").count(),
+            if again { 1 } else { 2 }
+        );
         // The other Zap can be cast only if the enchantment hasn't been used.
         assert_eq!(s.offers("Zap"), again, "{by}");
     }

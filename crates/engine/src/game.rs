@@ -655,6 +655,7 @@ impl Game {
             stand_in: None,
             result: None,
             decisions: 0,
+            undone: 0,
             steps: 0,
             too_much: Default::default(),
             log: Shared::default(),

@@ -159,6 +159,7 @@ code = [
   "crates/engine/src/announce.rs::is_for_them",
   "crates/engine/src/card.rs::slot",
   "crates/engine/src/resolve.rs::choose_targets",
+  "crates/engine/src/resolve.rs::next_new",
   "crates/engine/src/resolve.rs::replacements",
 ]
 tests = [
@@ -166,6 +167,7 @@ tests = [
   "crates/cards/tests/rules/permissions.rs::a_spell_that_targets_only_a_player",
   "crates/cards/tests/rules/second_look.rs::new_targets_for_each_player",
   "crates/cards/tests/rules/second_look.rs::targets_that_change_places",
+  "crates/cards/tests/rules/settled_doubts.rs::all_targets_changed_together",
   "crates/cards/tests/rules/spells.rs::a_target_that_cannot_be_changed_to_that",
   "crates/cards/tests/rules/spells.rs::changing_the_target",
   "crates/cards/tests/rules/spells.rs::no_other_legal_target",
@@ -182,6 +184,7 @@ code = [
   "crates/engine/src/resolve.rs::change_one_target",
 ]
 tests = [
+  "crates/cards/tests/rules/settled_doubts.rs::one_target_changed_among_several",
   "crates/cards/tests/rules/spells.rs::a_target_that_cannot_be_changed_to_that",
   "crates/cards/tests/rules/spells.rs::changing_one_of_several_targets",
 ]
@@ -200,6 +203,7 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::slot",
   "crates/engine/src/resolve.rs::choose_targets",
+  "crates/engine/src/resolve.rs::next_new",
 ]
 tests = [
   "crates/cards/tests/rules/basics.rs::new_targets_for_a_modal_spell",
@@ -207,6 +211,9 @@ tests = [
   "crates/cards/tests/rules/details.rs::new_targets_that_depend_on_each_other",
   "crates/cards/tests/rules/last_words_more.rs::new_targets_chosen_by_its_controller",
   "crates/cards/tests/rules/second_look.rs::new_targets_for_each_player",
+  "crates/cards/tests/rules/settled_doubts.rs::a_new_target_with_a_limited_total",
+  "crates/cards/tests/rules/settled_doubts.rs::new_targets_that_go_together",
+  "crates/cards/tests/rules/settled_doubts.rs::old_targets_that_no_longer_go_together",
   "crates/cards/tests/rules/spells.rs::copying_a_spell",
   "crates/cards/tests/rules/spells.rs::keeping_the_target",
 ]
@@ -217,10 +224,13 @@ status = "implemented"
 code = [
   "crates/engine/src/resolve.rs::candidates",
   "crates/engine/src/resolve.rs::choose_targets",
+  "crates/engine/src/resolve.rs::next_new",
   "crates/engine/src/resolve.rs::replacements",
 ]
 tests = [
   "crates/cards/tests/rules/second_look.rs::targets_that_change_places",
+  "crates/cards/tests/rules/settled_doubts.rs::new_targets_that_go_together",
+  "crates/cards/tests/rules/settled_doubts.rs::targets_at_random_that_go_together",
   "crates/cards/tests/rules/spells.rs::changing_one_of_several_targets",
   "crates/cards/tests/rules/spells.rs::exchanging_two_targets",
 ]
@@ -233,9 +243,11 @@ hash = "a6b81f646b11"
 status = "implemented"
 code = [
   "crates/engine/src/resolve.rs::choose_targets",
+  "crates/engine/src/resolve.rs::next_new",
 ]
 tests = [
   "crates/cards/tests/rules/second_look.rs::targets_that_change_places",
+  "crates/cards/tests/rules/settled_doubts.rs::all_targets_changed_together",
   "crates/cards/tests/rules/spells.rs::a_copy_keeps_the_division",
 ]
 
