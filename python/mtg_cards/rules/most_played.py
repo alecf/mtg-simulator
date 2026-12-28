@@ -385,7 +385,7 @@ def autumns_veil(t: Text, m: re.Match[str]) -> list[str]:
     by = "[Spell, OneOf([Color(Blue), Color(Black)])]"
     rules = [
         f"Cant(what: BeCounteredBy(what: [Spell, ControlledBy(You)], by: {by}))",
-        f"Cant(what: BeTargeted(what: [Type(Creature), ControlledBy(You)], from: {by}))",
+        f"Cant(what: BeTargeted(what: [In(Battlefield), Type(Creature), ControlledBy(You)], from: {by}))",
     ]
     return [f"Rules(rules: {listing(rules)})"]
 
