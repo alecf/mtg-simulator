@@ -1,0 +1,52 @@
+// Aragorn, Company Leader | 41938414
+(name: "Aragorn, Company Leader", mana_cost: "{1}{G}{W}", supertypes: [Legendary], types: [Creature], subtypes: ["Human", "Ranger"], power: 3, toughness: 3, abilities: [Triggered(when: Does(act: Tempt, who: You), only_if: Is(Triggering, [Not(This)]), body: (effects: [ChooseWord(from: Named(["first strike", "vigilance", "deathtouch", "lifelink"]), slot: "kind"), If(cond: Chose("kind", "first strike"), then: [PutCounters(kind: "first strike", on: This)]), If(cond: Chose("kind", "vigilance"), then: [PutCounters(kind: "vigilance", on: This)]), If(cond: Chose("kind", "deathtouch"), then: [PutCounters(kind: "deathtouch", on: This)]), If(cond: Chose("kind", "lifelink"), then: [PutCounters(kind: "lifelink", on: This)])])), Triggered(when: CountersPut(what: [This], by: You), body: (targets: [(what: [Type(Creature), Other], min: N(0))], effects: [TheseCounters(on: Target(0), one_each: true)]))])
+
+- first strike
+me: Aragorn, Company Leader; Memnite
+me hand: Birthday Escape
+cast Birthday Escape -> Memnite; first strike
+= Aragorn, Company Leader has first strike
+= Aragorn, Company Leader lacks vigilance
+= Memnite lacks first strike
+
+- vigilance
+me: Aragorn, Company Leader; Memnite
+me hand: Birthday Escape
+cast Birthday Escape -> Memnite; vigilance
+= Aragorn, Company Leader vigilance 1
+= Aragorn, Company Leader lacks first strike
+
+- deathtouch
+me: Aragorn, Company Leader; Memnite
+me hand: Birthday Escape
+cast Birthday Escape -> Memnite; deathtouch
+= Aragorn, Company Leader deathtouch 1
+
+- lifelink, for another one too
+me: Aragorn, Company Leader; Memnite; Hill Giant
+me hand: Birthday Escape
+cast Birthday Escape -> Memnite; lifelink; Hill Giant
+= Aragorn, Company Leader lifelink 1
+= Hill Giant lifelink 1
+= Memnite lifelink 0
+
+- not if he bears it himself
+me: Aragorn, Company Leader; Memnite
+me hand: Birthday Escape
+cast Birthday Escape -> Aragorn, Company Leader
+= Aragorn, Company Leader lacks first strike
+= Aragorn, Company Leader vigilance 0
+
+- one of each kind
+me: Aragorn, Company Leader; Memnite
+me hand: Increasing Savagery
+cast Increasing Savagery -> Aragorn, Company Leader; Memnite
+= Aragorn, Company Leader +1/+1 5
+= Memnite +1/+1 1
+
+- nobody has to get one
+me: Aragorn, Company Leader; Memnite
+me hand: Battlegrowth
+cast Battlegrowth -> Aragorn, Company Leader; none
+= Aragorn, Company Leader +1/+1 1
+= Memnite +1/+1 0

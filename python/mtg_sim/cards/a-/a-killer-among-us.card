@@ -1,0 +1,46 @@
+// A Killer Among Us | ecd448fe
+(name: "A Killer Among Us", mana_cost: "{4}{G}", types: [Enchantment], abilities: [Triggered(when: Moves(what: [This], to: Battlefield), body: (effects: [Create(token: New(colors: [White], types: [Creature], subtypes: ["Human"], power: N(1), toughness: N(1))), Create(token: New(colors: [Blue], types: [Creature], subtypes: ["Merfolk"], power: N(1), toughness: N(1))), Create(token: New(colors: [Red], types: [Creature], subtypes: ["Goblin"], power: N(1), toughness: N(1))), ChooseWord(from: These([Subtype("Human"), Subtype("Merfolk"), Subtype("Goblin")]), slot: "type"), Link("type"), Note(what: You, slot: "by"), Link("by")])), Activated(cost: [Sacrifice(what: [This])], only_if: Exists([Player, Among(You), Among(Linked("by"))]), body: (targets: [(what: [Type(Creature), Token, Attacking])], effects: [If(cond: Is(Target(0), [Chosen("type")]), then: [PutCounters(kind: "+1/+1", count: N(3), on: Target(0)), Lasting(what: Target(0), does: [Gain([Keyword(Deathtouch)])])])]))])
+
+- the one that I chose
+me hand: A Killer Among Us
+cast A Killer Among Us -> Merfolk
+= me board A Killer Among Us; Human; Merfolk; Goblin
+= Human is white
+= Human 1/1
+= Merfolk is blue
+= Merfolk 1/1
+= Goblin is red
+= Goblin 1/1
+to opp main
+to my main
+attack Human; Merfolk; Goblin ...
+activate A Killer Among Us -> Merfolk
+= Merfolk 4/4
+= Merfolk has deathtouch
+= Merfolk +1/+1 3
+= me board Human; Merfolk; Goblin
+to opp main
+= Merfolk lacks deathtouch
+
+- another one
+me: Memnite
+me hand: A Killer Among Us
+cast A Killer Among Us -> Goblin
+to opp main
+to my main
+attack Human; Memnite ...
+= activate A Killer Among Us targets Human
+activate A Killer Among Us -> Human
+= Human 1/1
+= Human lacks deathtouch
+= me board Memnite; Human; Merfolk; Goblin
+
+- not for another player
+me hand: A Killer Among Us
+opp hand: Confiscate
+cast A Killer Among Us -> Human
+to opp main
+opp cast Confiscate -> A Killer Among Us
+to my main
+attack Human ...
+= opp cant activate A Killer Among Us

@@ -1,0 +1,29 @@
+// Trap the Trespassers | e0262c47
+(name: "Trap the Trespassers", mana_cost: "{2}{U}", types: [Instant], abilities: [Spell(effects: [Vote(Secret(Each(what: [Type(Creature), Not(ControlledBy(You))], slot: "v"))), PutCounters(kind: "stun", count: AmountFor("v", Slot("them")), on: Slot("v")), Tap(Slot("v"))])])
+
+- two creatures
+me: Memnite
+me hand: Trap the Trespassers
+opp: Hill Giant; Gray Ogre; Juggernaut
+cast Trap the Trespassers -> Hill Giant; Gray Ogre
+= Hill Giant stun 1
+= Hill Giant tapped
+= Gray Ogre stun 1
+= Gray Ogre tapped
+= Juggernaut stun 0
+= Juggernaut untapped
+= Memnite untapped
+
+- the same one
+me hand: Trap the Trespassers
+opp: Hill Giant; Gray Ogre
+cast Trap the Trespassers -> Hill Giant; Hill Giant
+= Hill Giant stun 2
+= Hill Giant tapped
+= Gray Ogre untapped
+
+- none there
+me: Memnite
+me hand: Trap the Trespassers
+cast Trap the Trespassers
+= Memnite untapped

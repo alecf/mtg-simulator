@@ -159,6 +159,8 @@ pub enum Act {
     Gift,
     /// "Time travel". [CR 701.56]
     TimeTravel,
+    /// "Doesn't pay [this]'s cumulative upkeep." [CR 702.24a]
+    MissUpkeep,
     /// "Saddles": `what` is tapped to saddle `to`. [CR 702.171c]
     Saddle,
     /// "Enlists": `what` is tapped for an enlist ability of `to`. [CR 702.154c]

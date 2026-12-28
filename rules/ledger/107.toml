@@ -63,6 +63,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/counters.rs::moving_any_number",
   "crates/cards/tests/rules/gaps.rs::paying_any_number_of_times_with_a_limit",
+  "crates/cards/tests/rules/last_words.rs::distributed_as_it_resolves",
   "python/tests/test_rules_statics_newer.py::test_haste_or_tapped_by_parity",
 ]
 

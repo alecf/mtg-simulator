@@ -1,0 +1,20 @@
+// Grip of Chaos | 803f00b7
+// untested: that chance decides can be seen only in many games
+// despite: it targets nothing itself
+(name: "Grip of Chaos", mana_cost: "{4}{R}{R}", types: [Enchantment], abilities: [Triggered(when: TargetsChosen(), only_if: Is(Triggering, [In(Stack), TargetCount(Eq, 1)]), body: (effects: [ChangeTargets(what: Triggering, how: Random)]))])
+
+- the only one that is left
+me: Grip of Chaos
+me hand: Murder
+opp: Viscera Seer; Hill Giant
+cast Murder -> Viscera Seer ...
+opp activate Viscera Seer -> Viscera Seer
+= opp board none
+
+- not with two targets
+me: Grip of Chaos; Ivory Mask
+me hand: Electrolyze
+opp: Viscera Seer; Hill Giant
+cast Electrolyze -> Viscera Seer; Hill Giant ...
+opp activate Viscera Seer -> Viscera Seer
+= opp life 20

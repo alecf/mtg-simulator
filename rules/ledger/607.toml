@@ -12,7 +12,7 @@ code = [
   "crates/engine/src/state.rs::cast_with",
   "crates/engine/src/state.rs::is_paid_as",
   "crates/engine/src/state.rs::paid_as",
-  "crates/engine/src/view.rs",
+  "crates/engine/src/view.rs::is_first",
 ]
 tests = [
   "crates/cards/tests/rules/entering.rs::an_ability_linked_to_itself",
@@ -26,7 +26,7 @@ hash = "43ac5fe772fc"
 status = "implemented"
 code = [
   "crates/engine/src/layers.rs::apply_effect",
-  "crates/engine/src/view.rs",
+  "crates/engine/src/view.rs::is_first",
 ]
 tests = [
   "crates/cards/tests/rules/characteristics.rs::an_ability_that_an_object_gives_itself",
@@ -141,6 +141,7 @@ code = [
   "crates/engine/src/resolve.rs::carry_out",
   "crates/engine/src/state.rs::is_paid_as",
   "crates/engine/src/words.rs::bind",
+  "crates/engine/src/words.rs::knowing",
 ]
 tests = [
   "crates/cards/tests/rules/conspiracies.rs::hidden_agenda",
@@ -150,6 +151,7 @@ tests = [
   "crates/cards/tests/rules/entering.rs::metamorphic_alteration",
   "crates/cards/tests/rules/entering.rs::shifting_sky",
   "crates/cards/tests/rules/entering.rs::the_chosen_player",
+  "crates/cards/tests/rules/last_words.rs::protection_from_who_was_chosen",
   "crates/cards/tests/rules/leftovers.rs::garth_chooses_each_name_once",
   "crates/cards/tests/rules/making.rs::cavern_of_souls",
   "crates/cards/tests/rules/more_ways.rs::whether_a_color_was_chosen",
@@ -276,7 +278,7 @@ code = [
   "crates/engine/src/decision.rs",
   "crates/engine/src/drafts.rs::set_aside",
   "crates/engine/src/drafts.rs::sets_aside",
-  "crates/engine/src/event.rs::simple_move",
+  "crates/engine/src/event.rs::paid_with",
   "crates/engine/src/frame.rs::before",
   "crates/engine/src/frame.rs::step_setup",
   "crates/engine/src/state.rs::cast_with",
@@ -351,8 +353,8 @@ code = [
   "crates/engine/src/layers.rs::settle",
   "crates/engine/src/resolve.rs::step_run",
   "crates/engine/src/state.rs::paid_as",
-  "crates/engine/src/view.rs",
   "crates/engine/src/view.rs::begun",
+  "crates/engine/src/view.rs::is_first",
 ]
 tests = [
   "crates/cards/tests/rules/copies.rs::linked_abilities_of_a_copy",

@@ -1,0 +1,50 @@
+// Vesuvan Shapeshifter | 147e5674
+// parts: 2
+(name: "Vesuvan Shapeshifter", mana_cost: "{3}{U}{U}", types: [Creature], subtypes: ["Shapeshifter"], power: 0, toughness: 0, abilities: [Replace(would: Enter(), does: [First([Choose(from: [Type(Creature), Other], min: N(0), slot: "it"), Change([CopyOf(of: Slot("it"), except: [Is([Gain([Triggered(when: Step(step: Upkeep, whose: You), body: (effects: [May(then: [TurnFaceDown(This)])]))])])], until: While(Not(Is(This, [FaceDown]))))])])]), Replace(would: TurnFaceUp(), does: [First([Choose(from: [Type(Creature), Other], min: N(0), slot: "it"), Change([CopyOf(of: Slot("it"), except: [Is([Gain([Triggered(when: Step(step: Upkeep, whose: You), body: (effects: [May(then: [TurnFaceDown(This)])]))])])], until: While(Not(Is(This, [FaceDown]))))])])]), Morph(cost: [Mana("{1}{U}")])])
+
+- as it enters, then again
+me hand: Vesuvan Shapeshifter
+opp: Serra Angel; Hill Giant
+cast Vesuvan Shapeshifter -> Serra Angel
+= me board Serra Angel
+to opp main
+= me board Serra Angel
+to my main
+= me board Vesuvan Shapeshifter
+= Vesuvan Shapeshifter 2/2
+= Vesuvan Shapeshifter lacks flying
+activate Vesuvan Shapeshifter -> Hill Giant
+= me board Hill Giant
+= me untapped 18
+to opp main
+to my main -> no
+= me board Hill Giant
+to opp main
+to my main
+= me board Vesuvan Shapeshifter
+
+- no copy
+me hand: Vesuvan Shapeshifter
+opp: Hill Giant
+cast Vesuvan Shapeshifter
+= me graveyard Vesuvan Shapeshifter
+
+- face down
+me hand: Vesuvan Shapeshifter
+opp: Hill Giant
+cast Vesuvan Shapeshifter #2
+= Vesuvan Shapeshifter 2/2
+= me untapped 17
+activate Vesuvan Shapeshifter -> Hill Giant
+= me board Hill Giant
+= me untapped 15
+to opp main
+to my main
+= me board Vesuvan Shapeshifter
+
+- turned up without a copy
+me hand: Vesuvan Shapeshifter
+opp: Hill Giant
+cast Vesuvan Shapeshifter #2
+activate Vesuvan Shapeshifter
+= me graveyard Vesuvan Shapeshifter
