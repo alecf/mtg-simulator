@@ -4,13 +4,12 @@ from __future__ import annotations
 
 import re
 
-from ..parse import NUM, Parser, Refused, Text, last_rule, line_rule, listing, more, rule
+from ..parse import NUM, Parser, Refused, Text, line_rule, listing, more, rule
 from .library import (
     ANY_NUMBER,
     Cards,
     Place,
     chooses,
-    compared,
     first_rule,
     kind_of,
     known,
@@ -23,15 +22,6 @@ from .library import (
 )
 
 # ---- In another order of words ----
-
-
-@first_rule(
-    r"(return|put) (to your hand|onto the battlefield(?: tapped)?(?: under your control)?) (all .+)"
-)
-def where_first(t: Text, m: re.Match[str]) -> list[str]:
-    if m[3].endswith(" this turn"):
-        raise Refused(m[0])  # effects_dead turns these to this order.
-    return t.clause(f"{m[1]} {m[3]} {m[2]}")
 
 
 @first_rule(r"(.+) onto the battlefield under the control of that card's owner")
@@ -65,19 +55,7 @@ def hand_and_all(t: Text, m: re.Match[str]) -> list[str]:
     return [f"May(then: {listing(out)})"]
 
 
-@first_rule(r"exile target spell\. You may cast the exiled card (.+)")
-def cast_what_was_exiled(t: Text, m: re.Match[str]) -> list[str]:
-    return t.effects(f"Exile target spell. You may cast that card {m[1]}.")
-
-
 # ---- What there is ----
-
-
-@more("target", r"target face-up exiled card")
-def face_up_exiled(t: Text, m: re.Match[str]) -> str:
-    t.targets.append("(what: [In(Exile), Not(FaceDown)])")
-    t.players.append(False)
-    return f"Target({len(t.targets) - 1})"
 
 
 @more(
@@ -134,12 +112,6 @@ def all_since(t: Text, m: re.Match[str]) -> str:
     return f"All({listing([*kind_of(t, m[1]), 'In(Graveyard)', *whose_, came, 'Not(Token)'])})"
 
 
-@more("each", r"card you've discarded this turn")
-@more("value", r"the number of cards you've discarded this turn")
-def discarded_now(t: Text, m: re.Match[str]) -> str:
-    return "HowOften(when: Discards(who: You), during: Turn)"
-
-
 @more("value", r"their total power")
 def total_power(t: Text, m: re.Match[str]) -> str:
     """Of the creatures that attack. [CR 508.3a]"""
@@ -173,7 +145,6 @@ def shares_with(t: Text, m: re.Match[str]) -> str:
     return f"Is({card.ref}, [{word}({like})])"
 
 
-@more("condition", r"~ entered from your library or was cast from your library")
 @more("condition", r"it entered from your library or was cast from your library")
 def came_from_library(t: Text, m: re.Match[str]) -> str:
     if "what: [This]" not in t.when:
@@ -309,12 +280,6 @@ def countered_to_either(t: Text, m: re.Match[str]) -> list[str]:
     ]
 
 
-@first_rule(r"return all ([a-z]+) target player owns to their hand")
-def all_they_own(t: Text, m: re.Match[str]) -> list[str]:
-    who = t.player("target player")
-    return [f"Move(what: All({listing([*t.filters(m[1]), f'OwnedBy({who})'])}), to: Hand)"]
-
-
 @first_rule(r"count the number of cards in your library\. Your life total becomes that number")
 def life_like_library(t: Text, m: re.Match[str]) -> list[str]:
     return ["SetLife(who: You, to: CardsIn(Library, You))"]
@@ -367,24 +332,6 @@ def or_if_they_cannot(t: Text, m: re.Match[str]) -> list[str]:
 
 
 @first_rule(
-    r"~ deals damage equal to (the number of [^.]+? revealed this way) to any target\. If the revealed ([a-z]+) card was an? "
-    r"([A-Z][a-z]+), ~ deals double that damage instead"
-)
-def double_for_a(t: Text, m: re.Match[str]) -> list[str]:
-    card = known(t, "that card")
-    if not card or card.many:
-        raise Refused(m[0])
-    if t.targets:
-        raise Refused(m[0])
-    n = t.value(m[1])
-    t.targets.append("(what: [AnyTarget])")
-    t.players.append(True)
-    ref = f"Target({len(t.targets) - 1})"
-    twice = f"If(Is({card.ref}, [{t.subtype(m[3])}]), Times(2, {n}), {n})"
-    return [f"Damage(to: {ref}, amount: {twice})"]
-
-
-@first_rule(
     r"return this card and ((?:up to one )?(?:other )?target [^.]*?card) from your graveyard (to the battlefield(?: tapped)?|to your hand)"
 )
 def with_another(t: Text, m: re.Match[str]) -> list[str]:
@@ -397,17 +344,6 @@ def with_another(t: Text, m: re.Match[str]) -> list[str]:
     remember(t, pile=None, taken=(), one=None)
     to = place(t, m[2], "You")
     return [f"Move(what: Each([This, {ref}]), to: {to.zone}{to.more})"]
-
-
-@first_rule(
-    r"you may put this card from your graveyard (on (?:the )?(?:top|bottom) of your library)"
-)
-def from_there_to_the_top(t: Text, m: re.Match[str]) -> list[str]:
-    if "This" in t.when or t.spell or not t.when or t.works_in not in (None, "Graveyard"):
-        raise Refused(m[0])
-    t.works_in = "Graveyard"
-    remember(t, pile=None, taken=(), one=None)
-    return [f"May(then: {listing(put(t, Cards('This', zone='Graveyard'), place(t, m[1], 'You')))})"]
 
 
 @first_rule(
@@ -434,17 +370,6 @@ def there_or_else(t: Text, m: re.Match[str]) -> list[str]:
 def one_with_this(t: Text, m: re.Match[str]) -> list[str]:
     remember(t, pile=None, taken=(), one=None)
     return [f"CastFree(what: {t.thing('the exiled cards')})"]
-
-
-@last_rule(r"the creature (gets [^.]+)")
-def the_equipped(t: Text, m: re.Match[str]) -> list[str]:
-    if "Host(This)" not in t.when or t.targets:
-        raise Refused(m[0])
-    if t.when.startswith("Attacks(what: [Among(Host(This))"):
-        # What attacked stays that, whatever this is attached to by then.
-        t.known_as = {**t.known_as, "that creature": "Triggering"}
-        return t.clause(f"that creature {m[1]}")
-    return t.clause(f"equipped creature {m[1]}")
 
 
 @first_rule(
@@ -477,7 +402,6 @@ def whose_graveyard(t: Text, m: re.Match[str]) -> str:
     return t.subject
 
 
-@more("target", r"target ([^.]*?cards?(?: with [^.]+?)?) from an opponent's graveyard")
 def out_of_theirs(t: Text, m: re.Match[str]) -> str:
     t.targets.append(
         f"(what: {listing([*kind_of(t, m[1]), 'In(Graveyard)', 'OwnedBy(Opponents)'])})"
@@ -491,22 +415,6 @@ def dealt_to_them(t: Text, m: re.Match[str]) -> str:
     if not t.when.startswith("Damage(source: [This]") or t.together:
         raise Refused(m[0])
     return "TriggeringAmount"
-
-
-@first_rule(r"([^.]+)\. If (you [^.,]+), you may ([^.]+) instead")
-def may_rather(t: Text, m: re.Match[str]) -> list[str]:
-    """Whoever could and doesn't does the usual."""
-    cond = t.condition(m[2])
-    usual = t.clause(m[1])
-    n = len(t.targets)
-    other = t.clause(m[3])
-    if len(t.targets) != n or re.search(r'slot: "', str(usual) + str(other)):
-        raise Refused(m[0])
-    remember(t, pile=None, taken=(), one=None)
-    out = listing(usual)
-    return [
-        f"If(cond: {cond}, then: [May(then: {listing(other)}, or_else: {out})], or_else: {out})"
-    ]
 
 
 @more("cost", r"Put a card from your hand on top of your library")
@@ -544,36 +452,6 @@ def as_many_back(t: Text, m: re.Match[str]) -> list[str]:
         f"Discard(who: You, these: {these})",
         f"If(cond: Is({these}, []), then: [Reflexive(body: {body}, x: Some(Count({these})))])",
     ]
-
-
-@first_rule(
-    r"you may sacrifice (another [a-z]+|an? [a-z]+)\. If you do, (.+ with (?:lesser|greater) (?:mana value|power|toughness).+)"
-)
-def more_or_less(t: Text, m: re.Match[str]) -> list[str]:
-    paid, zone = t.cost(f"Sacrifice {m[1]}")
-    if zone != "Battlefield" or len(paid) != 1 or t.targets:
-        raise Refused(m[0])
-    slot = t.new_slot()
-    t.notes["compared with"] = f'Slot("{slot}")'
-    then = t.effects(m[2] + ".")
-    del t.notes["compared with"]
-    cost = paid[0].replace(', slot: "sacrificed"', "").removesuffix(")") + f', slot: "{slot}")'
-    return [f"MayPay(cost: [{cost}], then: {listing(then)})"]
-
-
-@more("condition", r"you put no cards into your hand this way")
-def put_none(t: Text, m: re.Match[str]) -> str:
-    return t.condition("you didn't put a card into your hand this way")
-
-
-@rule(
-    r"return (target [^.]*?card from your graveyard) to the battlefield if its mana value is (less than or equal to [^.]+)"
-)
-def if_cheap(t: Text, m: re.Match[str]) -> list[str]:
-    """It can be a target all the same."""
-    like = compared(t, "mana value", m[2])
-    ref = t.target(m[1])
-    return [f"If(cond: Is({ref}, [{like}]), then: [Move(what: {ref}, to: Battlefield)])"]
 
 
 @more("player", r"that player")
@@ -625,20 +503,3 @@ def castable_while(t: Text, m: re.Match[str]) -> list[str]:
     return [
         f"Rules(rules: [MayPlay(what: Those({s.pile.ref}, {f}), only_if: Some({cond}))], until: Forever)"
     ]
-
-
-@first_rule(r"for each card you've discarded this turn, (create a token that's a copy of ~[^.]*)")
-def as_many_copies(t: Text, m: re.Match[str]) -> list[str]:
-    (made,) = t.clause(m[1])
-    if "count:" in made or not made.startswith("Create("):
-        raise Refused(m[0])
-    return [
-        made.replace(
-            "Create(", "Create(count: HowOften(when: Discards(who: You), during: Turn), ", 1
-        )
-    ]
-
-
-@first_rule(r"choose (up to one target [^.]*? in a graveyard[^.]*)\. (Put|Return) that card (.+)")
-def chosen_and_put(t: Text, m: re.Match[str]) -> list[str]:
-    return t.clause(f"{m[2].lower()} {m[1]} {m[3]}")

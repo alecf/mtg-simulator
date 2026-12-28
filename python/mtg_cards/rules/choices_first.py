@@ -24,15 +24,6 @@ def any_target_first(t: Text, m: re.Match[str]) -> list[str]:
     return t.effects(said[:1].upper() + said[1:] + ".")
 
 
-@rule(
-    r"choose (target [^.\"]+?)\. (Create (?:a token|\w+ tokens) (?:that's a copy|that are copies) of )(?:it|that [a-z]+)\b((?:.|\n)*)"
-)
-def copy_of_target(t: Text, m: re.Match[str]) -> list[str]:
-    if t.targets or "target" in m[3]:
-        raise Refused(m[0])
-    return t.effects(f"{m[2]}{m[1]}{m[3]}.")
-
-
 def announced(t: Text, said: str) -> None:
     """What the sentences after it are about."""
     t.last = {"Target(0)"}

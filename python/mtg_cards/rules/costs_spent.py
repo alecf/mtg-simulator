@@ -68,13 +68,6 @@ def only_if_spent(t: Text, m: re.Match[str]) -> list[str]:
     return [f"If(cond: {cond}, then: {listing(t.clause(m[1]))})"]
 
 
-@more("condition", r"\{C\} was spent to cast (it|~|this spell)")
-def colorless_spent(t: Text, m: re.Match[str]) -> str:
-    if t.the(m[1]) != "This":
-        raise Refused(m[0])
-    return "Compare(ManaSpent(Colorless), Ge, N(1))"
-
-
 @more("condition", r"(?:it|~) was cast from your (graveyard|hand)")
 def cast_from_yours(t: Text, m: re.Match[str]) -> str:
     if t.it != "This":

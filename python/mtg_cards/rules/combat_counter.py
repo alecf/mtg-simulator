@@ -231,21 +231,6 @@ def counter_each(t: Text, m: re.Match[str]) -> list[str]:
     ]
 
 
-@rule(r"counter (target [^.]+?|that spell|it) if (it's|it is|its|it has|it was) ([^.]+)")
-def counter_if(t: Text, m: re.Match[str]) -> list[str]:
-    what = t.target(m[1]) if m[1].startswith("target ") else that_one(t, m[1])
-    if m[2] in ("it's", "it is"):
-        colors = t.noun(m[3], card=True)
-        if not re.fullmatch(r"Color\(\w+\)|Colorless|Multicolored", colors[0]):
-            raise Refused(m[0])
-        cond = f"Is({what}, {listing(colors)})"
-    elif m[2] == "its" and (v := re.fullmatch(r"mana value is (X|\d+)", m[3])):
-        cond = f"Is({what}, [ManaValue(Eq, {t.x() if v[1] == 'X' else f'N({v[1]})'})])"
-    else:
-        raise Refused(m[0])
-    return [f"If(cond: {cond}, then: [Counter({what})])"]
-
-
 WHERE = {
     "exile it": "to: Exile", "exile that card": "to: Exile",
     "put it on top of its owner's library": "to: Library",

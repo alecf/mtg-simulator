@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import re
 
-from mtg_cards.parse import NUM, Refused, Text, last_rule, listing, more, number, rule
+from mtg_cards.parse import NUM, Refused, Text, last_rule, more, number, rule
 
 # ---- One of two, and the other one ----
 
@@ -73,26 +73,6 @@ def you_choose(t: Text, m: re.Match[str]) -> list[str]:
 # ---- Creatures that share a type ----
 
 
-@more(
-    "condition",
-    rf"(you|defending player|an opponent) controls? (?:at least ({NUM})|({NUM}) or more) (.+?) that share a creature type",
-)
-def of_one_type(t: Text, m: re.Match[str]) -> str:
-    what = listing(t.filters(m[4]))
-    n = number(m[2] or m[3])
-    if m[1] == "an opponent":
-        raise Refused(m[0])
-    whose = "You" if m[1] == "you" else t.player(m[1])
-    return f"Compare(MostOfOneType(All([{what[1:-1]}, ControlledBy({whose})])), Ge, {n})"
-
-
-@more(
-    "filters", r"(.+?) that shares? a creature type with (the sacrificed creature|it|that creature)"
-)
-def of_its_type(t: Text, m: re.Match[str]) -> list[str]:
-    return [*t.filters(m[1]), f"SharesCreatureType({t.thing(m[2])})"]
-
-
 CARD_TYPES = (
     "Artifact", "Battle", "Creature", "Enchantment", "Instant", "Kindred", "Land", "Planeswalker",
     "Sorcery",
@@ -118,7 +98,6 @@ def of_one_card_type(t: Text, m: re.Match[str]) -> str:
 @rule(
     r"(?:(you may )?(?:put|return)) (them|those cards|one of them|one of those cards) (?:on)?to the battlefield( tapped)?"
 )
-@rule(r"(?:(you may )?(?:put|return)) (one of (?:them|those cards)) (?:in)?to your hand()")
 def out_of_the_graveyard(t: Text, m: re.Match[str]) -> list[str]:
     """They have become other objects there, which can be found. [CR 400.7]"""
     if not (t.together and re.fullmatch(r"Moves\(.*to: Graveyard\)", t.when)) or t.targets:
@@ -138,30 +117,9 @@ def out_of_the_graveyard(t: Text, m: re.Match[str]) -> list[str]:
     ]
 
 
-# ---- Exiled until there are enough of them ----
-
-
 # ---- The same, said in another order ----
 
 
 @last_rule(r"return from your graveyard to (the battlefield|your hand) ([^.]+)")
 def from_there(t: Text, m: re.Match[str]) -> list[str]:
     return t.effects(f"Return {m[2]} from your graveyard to {m[1]}.")
-
-
-@last_rule(r"you may (cast|play) ([^.]+ from your graveyard) this turn(, and [^.]+)?")
-def this_turn_from_there(t: Text, m: re.Match[str]) -> list[str]:
-    if re.search(r"\b(?:target|that|those|it|them|one)\b|\ban?\b", m[2]) or m[3]:
-        raise Refused(m[0])
-    return t.effects(f"Until end of turn, you may {m[1]} {m[2]}.")
-
-
-# ---- Damage by each of them ----
-
-
-@rule(r"each (.+ you control) deals damage equal to its power to (target [^.]+|that \w+)")
-def each_hits(t: Text, m: re.Match[str]) -> list[str]:
-    if "other" in m[2]:
-        raise Refused(m[0])
-    who = f"All({listing(t.filters(m[1]))})"
-    return [f'Damage(source: {who}, to: {t.thing(m[2])}, amount: Power(Slot("source")))']
