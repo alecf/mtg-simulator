@@ -7,6 +7,7 @@ The tokens that a deck can make come with its cards; `tokens.py` says which ones
 
 from __future__ import annotations
 
+import http.client
 import json
 import re
 import secrets
@@ -364,7 +365,7 @@ class Images:
             return False
         try:
             content = self._get(self._addresses[number], None)
-        except OSError as e:
+        except (OSError, http.client.HTTPException) as e:
             print(f"A card image could not be fetched: {e}")
             return False
         with self._lock:
