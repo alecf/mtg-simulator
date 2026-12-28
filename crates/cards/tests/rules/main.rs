@@ -3,6 +3,7 @@
 mod abilities;
 mod actions;
 mod ante;
+mod as_it_began;
 mod attractions;
 mod auras;
 mod autotap;
