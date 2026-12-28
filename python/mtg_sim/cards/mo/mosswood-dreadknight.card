@@ -1,0 +1,31 @@
+// Mosswood Dreadknight | 62c8be92
+(name: "Mosswood Dreadknight", mana_cost: "{1}{G}", types: [Creature], subtypes: ["Human", "Knight"], power: 3, toughness: 2, abilities: [Keyword(Trample), Triggered(when: Moves(what: [This], from: Battlefield, to: Graveyard), body: (effects: [Rules(rules: [MayPlay(what: Those(Now(This), [Subtype("Adventure")]), from: Graveyard)], until: EndOfNextTurn(You))]))], other: Adventure(name: "Dread Whispers", mana_cost: "{1}{B}", types: [Sorcery], subtypes: ["Adventure"], abilities: [Spell(effects: [Draw(who: You), LoseLife(who: You, amount: N(1))])]))
+
+- not as the creature
+me: Mosswood Dreadknight
+me lands: 4 Forest
+opp hand: Terminate
+opp cast Terminate -> Mosswood Dreadknight
+= me cant cast Mosswood Dreadknight
+
+- as an Adventure
+me: Mosswood Dreadknight
+opp hand: Terminate
+opp cast Terminate -> Mosswood Dreadknight
+cast Dread Whispers
+= me hand Wastes
+= me life 19
+= me exile Mosswood Dreadknight
+cast Mosswood Dreadknight
+= me board Mosswood Dreadknight
+
+- until the end of the next turn
+me: Mosswood Dreadknight
+opp hand: Terminate
+opp cast Terminate -> Mosswood Dreadknight
+to opp main
+to my main
+= me can cast Dread Whispers
+to opp main
+to my main
+= me cant cast Dread Whispers

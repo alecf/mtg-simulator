@@ -44,7 +44,7 @@ hash = "cddd38bc3248"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
-  "crates/engine/src/event.rs::simple_move",
+  "crates/engine/src/event.rs::paid_with",
   "crates/engine/src/faces.rs::whole",
   "crates/engine/src/state.rs::before_status",
   "crates/engine/src/state.rs::cast_with",

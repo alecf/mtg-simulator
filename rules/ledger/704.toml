@@ -5,6 +5,7 @@ hash = "ba238baf0732"
 status = "implemented"
 code = [
   "crates/engine/src/frame.rs::state_based_actions",
+  "crates/engine/src/trigger.rs::moved_by",
 ]
 tests = [
   "crates/cards/tests/rules/terms.rs::actions_of_the_game_itself",
@@ -171,10 +172,13 @@ tests = [
 hash = "db566091b944"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::zero",
   "crates/engine/src/event.rs",
   "crates/engine/src/frame.rs::state_based_actions",
+  "crates/engine/src/limits.rs::lives_without",
 ]
 tests = [
+  "crates/cards/tests/rules/library_words.rs::without_loyalty",
   "crates/cards/tests/rules/planeswalkers.rs::the_last_loyalty",
   "crates/cards/tests/rules/setup.rs::a_planeswalker_without_loyalty",
 ]

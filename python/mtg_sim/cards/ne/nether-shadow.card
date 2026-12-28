@@ -1,0 +1,26 @@
+// Nether Shadow | 4036fac9
+(name: "Nether Shadow", mana_cost: "{B}{B}", types: [Creature], subtypes: ["Spirit"], power: 1, toughness: 1, abilities: [Keyword(Haste), Triggered(when: Step(step: Upkeep, whose: You), zone: Graveyard, only_if: Compare(Count(All([In(Graveyard), Type(Creature), Above(of: This)])), Ge, N(3)), body: (effects: [May(then: [Move(what: This, to: Battlefield)])]))])
+
+- three above it
+me graveyard: Hill Giant; Nether Shadow; Memnite; Ornithopter; Shock; Craw Wurm
+start: opp end
+to my main
+= me board Nether Shadow
+
+- two above it
+me graveyard: Hill Giant; Nether Shadow; Memnite; Shock; Craw Wurm
+start: opp end
+to my main
+= me board none
+
+- declined
+me graveyard: Nether Shadow; Memnite; Ornithopter; Craw Wurm
+start: opp end
+to my main -> no
+= me board none
+
+- not in their upkeep
+me graveyard: Nether Shadow; Memnite; Ornithopter; Craw Wurm
+start: my end
+to opp main
+= me board none

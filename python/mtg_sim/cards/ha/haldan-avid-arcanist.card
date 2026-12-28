@@ -1,0 +1,19 @@
+// Haldan, Avid Arcanist | e46107f5
+(name: "Haldan, Avid Arcanist", mana_cost: "{2}{U}", supertypes: [Legendary], types: [Creature], subtypes: ["Human", "Wizard"], power: 1, toughness: 4, abilities: [Named(word: PartnerWith, what: [Named("Pako, Arcane Retriever")]), MayPlayFrom(from: Exile, what: [HasCounter("fetch"), ExiledBy(You), Not(AllOf([Type(Creature), Not(Type(Land))]))], whose: Players, any_mana: true, colors_only: true)])
+
+- theirs and yours
+me: Haldan, Avid Arcanist; Pako, Arcane Retriever
+me lands: 4 Wastes
+me library: Shock
+opp library: Opt
+attack Pako, Arcane Retriever
+= me exile Shock
+= opp exile Opt
+cast Shock -> opp
+= opp life 13
+= me can cast Opt
+
+- not without a counter
+me: Haldan, Avid Arcanist
+me exile: Shock
+= me cant cast Shock

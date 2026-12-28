@@ -4,6 +4,7 @@
 hash = "f1af92b9e85c"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::holds",
   "crates/engine/src/state.rs::wears_off",
 ]
 tests = [
@@ -89,7 +90,7 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
   "crates/engine/src/event.rs::move_object",
-  "crates/engine/src/event.rs::simple_move",
+  "crates/engine/src/event.rs::paid_with",
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [

@@ -27,6 +27,7 @@ tests = [
   "crates/cards/tests/rules/combat.rs::zero_power_attackers",
   "crates/cards/tests/rules/combat.rs::zero_power_deals_no_damage",
   "crates/cards/tests/rules/leftovers.rs::tapestry_warden",
+  "crates/cards/tests/rules/library_words.rs::negative_power",
   "crates/cards/tests/rules/most_played_rest.rs::the_player_it_attacks_is_left_with_one",
   "crates/cards/tests/rules/wanted_extra.rs::no_combat_damage",
   "python/tests/test_audit_read4.py::test_no_combat_damage",

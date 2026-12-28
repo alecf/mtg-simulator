@@ -6,7 +6,7 @@
 
 use crate::types::{CardType, Color, Flag, ObjId, PlayerId, Subtype, SubtypeKind};
 use crate::{
-    card::{Ability, Body, Filter, Modify, Ref, Slot},
+    card::{Ability, Body, Cost, Filter, Modify, Ref, Slot},
     keywords::Written,
 };
 use serde::{
@@ -76,6 +76,11 @@ fn put_for<T: Serialize + DeserializeOwned>(t: &T, from: &Node, to: &Node) -> T 
     let mut all = t.serialize(Writer).expect("everything in an ability can be written");
     all.replace(from, to);
     T::deserialize(all).expect("it was one before")
+}
+
+/// A cost in an ability that `giver` gives, which can refer to it. [CR 201.5a]
+pub(crate) fn given_by(cost: &Vec<Cost>, giver: ObjId) -> Vec<Cost> {
+    swap(cost, &Ref::Giver, &Ref::Maker(giver))
 }
 
 /// The abilities of a token that `maker` creates, which can refer to it. [CR 607.1d]

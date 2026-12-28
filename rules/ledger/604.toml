@@ -28,6 +28,7 @@ code = [
   "crates/engine/src/layers.rs::has_effects_elsewhere",
 ]
 tests = [
+  "crates/cards/tests/rules/by_whom.rs::a_number_that_combat_decides",
   "crates/cards/tests/rules/layer_corners.rs::many_that_count_mana_symbols",
   "crates/cards/tests/rules/layer_corners.rs::many_that_count_names",
   "crates/cards/tests/rules/layer_corners.rs::many_that_look_into_graveyards",
