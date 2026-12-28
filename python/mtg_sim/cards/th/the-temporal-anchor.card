@@ -1,0 +1,37 @@
+// The Temporal Anchor | c771fa48
+(name: "The Temporal Anchor", mana_cost: "{3}{U}{U}{U}", supertypes: [Legendary], types: [Artifact], abilities: [Triggered(when: Step(step: Upkeep, whose: You), body: (effects: [Act(act: Scry, count: N(2))])), Triggered(when: Does(act: ScryAway, who: You), body: (effects: [Move(what: Bottom(count: TriggeringAmount), to: Exile, slot: "exiled"), Link("exiled")])), MayPlay(what: Linked("exiled"), only_if: TurnOf(You))])
+
+- two at the bottom
+me: The Temporal Anchor
+me library: Shock; Hill Giant; Memnite
+start: opp end
+to my main -> Shock; Hill Giant
+= me exile Shock; Hill Giant
+= me hand Memnite
+cast Shock -> opp
+= opp life 18
+
+- none
+me: The Temporal Anchor
+me library: Shock; Hill Giant
+start: opp end
+to my main
+= me exile none
+
+- not when they do
+me: The Temporal Anchor
+opp hand: Opt
+opp library: Shock
+opp cast Opt -> Shock
+= opp exile none
+= me exile none
+
+- only in your turn
+me: The Temporal Anchor
+me hand: Opt
+me library: Shock
+cast Opt -> Shock
+= me exile Shock
+= me can cast Shock
+to opp main
+= me cant cast Shock

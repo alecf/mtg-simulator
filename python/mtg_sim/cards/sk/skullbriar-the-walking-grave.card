@@ -1,0 +1,30 @@
+// Skullbriar, the Walking Grave | 344b0edf
+// despite: counters stay however it moves, except into a hand or library, which the word says
+(name: "Skullbriar, the Walking Grave", mana_cost: "{B}{G}", supertypes: [Legendary], types: [Creature], subtypes: ["Zombie", "Elemental"], power: 1, toughness: 1, abilities: [Keyword(Haste), Triggered(when: Damage(source: [This], to: [Player], combat_only: true), body: (effects: [PutCounters(kind: "+1/+1", on: This)])), KeepsCounters])
+
+- through the graveyard
+me: Skullbriar, the Walking Grave (+1/+1 2)
+me hand: Zombify
+opp hand: Terminate
+opp cast Terminate -> Skullbriar, the Walking Grave
+cast Zombify -> Skullbriar, the Walking Grave
+= Skullbriar, the Walking Grave 3/3
+
+- not through a hand
+me: Skullbriar, the Walking Grave (+1/+1 2)
+me hand: Unsummon
+cast Unsummon -> Skullbriar, the Walking Grave
+cast Skullbriar, the Walking Grave
+= Skullbriar, the Walking Grave 1/1
+
+- it grows
+me: Skullbriar, the Walking Grave
+attack Skullbriar, the Walking Grave
+= opp life 19
+= Skullbriar, the Walking Grave 2/2
+
+- through exile
+me: Skullbriar, the Walking Grave (+1/+1 1)
+me hand: Cloudshift
+cast Cloudshift -> Skullbriar, the Walking Grave
+= Skullbriar, the Walking Grave 2/2

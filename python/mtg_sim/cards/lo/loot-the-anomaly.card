@@ -1,0 +1,28 @@
+// Loot, the Anomaly | 2dcb9128
+(name: "Loot, the Anomaly", mana_cost: "{2}{B}", supertypes: [Legendary], types: [Creature], subtypes: ["Beast", "Horror"], power: -2, toughness: 4, abilities: [AssignsNegative([This]), Activated(cost: [Sacrifice(what: [OneOf([Type(Creature), Type(Planeswalker)]), Other])], only_if: Compare(CardsIn(Graveyard, You), Ge, N(7)), body: (effects: [Lasting(what: This, does: [Boost(power: N(-2))])]))])
+
+- it attacks
+me: Loot, the Anomaly
+attack Loot, the Anomaly
+= opp life 18
+
+- below that
+me: Loot, the Anomaly; Memnite; Ornithopter
+me graveyard: 7 Shock
+activate Loot, the Anomaly -> Memnite
+= Loot, the Anomaly -4/4
+attack Loot, the Anomaly
+= opp life 16
+
+- others don't
+me: Loot, the Anomaly; Memnite
+me hand: Disfigure
+cast Disfigure -> Memnite
+= me board Loot, the Anomaly
+
+- with a positive power
+me: Loot, the Anomaly
+me hand: Giant Growth
+cast Giant Growth -> Loot, the Anomaly
+attack Loot, the Anomaly
+= opp life 19
