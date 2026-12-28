@@ -6,7 +6,6 @@ from __future__ import annotations
 import re
 
 from ..parse import AFTER, Refused, Text, listing, more, rule
-from . import choices_chance  # noqa: F401  Its rules come before these.
 
 # ---- Several times ----
 
