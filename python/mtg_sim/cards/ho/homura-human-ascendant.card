@@ -1,0 +1,15 @@
+// Homura, Human Ascendant | e7a561cc
+(name: "Homura, Human Ascendant", mana_cost: "{4}{R}{R}", supertypes: [Legendary], types: [Creature], subtypes: ["Human", "Monk"], power: 4, toughness: 4, abilities: [Cant(what: Block(what: [This])), Triggered(when: Moves(what: [This], from: Battlefield, to: Graveyard), body: (effects: [Move(what: Now(Triggering), to: Battlefield, flipped: true)]))], other: Flip(name: "Homura's Essence", supertypes: [Legendary], types: [Enchantment], abilities: [Static(what: [Type(Creature), ControlledBy(You)], does: [Boost(power: N(2), toughness: N(2)), Gain([Keyword(Flying), Activated(cost: [Mana("{R}")], body: (effects: [Lasting(what: This, does: [Boost(power: N(1))])]))])])]))
+
+- its other side
+me: Homura, Human Ascendant; Memnite
+me hand: Murder
+cast Murder -> Homura, Human Ascendant
+= me board Homura's Essence; Memnite
+= me graveyard Murder
+= Homura's Essence is enchantment
+= Homura's Essence isnt creature
+= Memnite 3/3
+= Memnite has flying
+activate Memnite
+= Memnite 4/3

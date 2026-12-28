@@ -11,12 +11,12 @@ const CARDS: &str = r#"[
   (name: "Waste", types: [Land], abilities: [Activated(cost: [Tap], body: (effects: [AddMana([Colorless])]))]),
   (name: "Forest", types: [Land], abilities: [Activated(cost: [Tap], body: (effects: [AddMana([Green])]))]),
   (name: "Council", mana_cost: "{0}", types: [Sorcery], abilities: [Spell(effects: [
-    Vote(Players(who: Players, slot: "votes")),
-    ForEach(what: Players, slot: "they", do: [Draw(who: Slot("they"), count: NumberOf("votes", Slot("they")))]),
-    LoseLife(who: All([Player, ChoseNumber("votes", Eq, N(0))]), amount: N(1)),
+    Vote(Secret(Each(what: [Player], slot: "votes"))),
+    ForEach(what: Players, slot: "they", do: [Draw(who: Slot("they"), count: AmountFor("votes", Slot("they")))]),
+    LoseLife(who: All([Player, Not(Among(Slot("votes")))]), amount: N(1)),
     GainLife(who: Slot("votes"), amount: N(1))])]),
   (name: "Dilemma", mana_cost: "{0}", types: [Sorcery], abilities: [Spell(effects: [
-    Vote(Objects(what: [Type(Creature)], slot: "most", optional: true)),
+    Vote(Secret(Objects(what: [Type(Creature)], slot: "most", up_to: true))),
     If(cond: Compare(Count(Slot("most")), Eq, N(0)), then: [Draw(who: Players)], or_else: [Destroy(Slot("most"))])])]),
   (name: "Uphill", types: [Enchantment], abilities: [
     Replace(would: Enter(what: [Type(Creature)], played: Opponents), does: [Tapped])]),
@@ -97,8 +97,8 @@ fn votes_for_players() {
     s.expects(C, Reason::Vote).choose(Choice::Player(B));
     let hands = [A, B, C].map(|p| s.names(p, Zone::Hand).len());
     assert_eq!(hands, [0, 2, 1]);
-    // B has the most, and only A has none.
-    assert_eq!([s.life(A), s.life(B), s.life(C)], [19, 21, 20]);
+    // Only A has none.
+    assert_eq!([s.life(A), s.life(B), s.life(C)], [19, 21, 21]);
 }
 
 // [CR 701.38a]

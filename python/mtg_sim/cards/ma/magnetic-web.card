@@ -1,0 +1,34 @@
+// Magnetic Web | 5861c4e2
+(name: "Magnetic Web", mana_cost: "{2}", types: [Artifact], abilities: [Must(what: Attack(what: [Type(Creature), HasCounter("magnet")], if_attacks: [Type(Creature), HasCounter("magnet")])), Triggered(when: Attacks(what: [Type(Creature), HasCounter("magnet")]), body: (effects: [Rules(rules: [Must(what: Block(what: [Type(Creature), HasCounter("magnet")], whom: [Among(Triggering)]))])])), Activated(cost: [Mana("{1}"), Tap], body: (targets: [(what: [Type(Creature)])], effects: [PutCounters(kind: "magnet", on: Target(0))]))])
+
+- they attack together
+me: Magnetic Web; Juggernaut (magnet 1); Memnite (magnet 1); Gray Ogre
+to main2
+= opp life 14
+
+- one without a counter takes nobody along
+me: Magnetic Web; Juggernaut; Memnite (magnet 1)
+to main2
+= opp life 15
+
+- they block
+me: Magnetic Web; Juggernaut (magnet 1); Hill Giant
+opp: Memnite (magnet 1); Gray Ogre
+attack Juggernaut; Hill Giant
+= opp life 17
+= opp board Gray Ogre
+
+- they don't block another one
+me: Magnetic Web; Juggernaut
+opp: Memnite (magnet 1)
+attack Juggernaut
+= opp life 15
+
+- a counter
+me: Magnetic Web; Memnite
+opp: Gray Ogre
+= activate Magnetic Web targets Memnite; Gray Ogre
+activate Magnetic Web -> Gray Ogre
+= Gray Ogre magnet 1
+= me untapped 19
+= Magnetic Web tapped

@@ -1,0 +1,12 @@
+// Ekundu Cyclops | 5dca622e
+(name: "Ekundu Cyclops", mana_cost: "{3}{R}", types: [Creature], subtypes: ["Cyclops"], power: 3, toughness: 4, abilities: [Must(what: Attack(what: [This], if_attacks: [Type(Creature), ControlledBy(You)]))])
+
+- it comes along
+me: Ekundu Cyclops; Juggernaut; Memnite
+to main2
+= opp life 12
+
+- it doesn't have to begin
+me: Ekundu Cyclops; Memnite
+to main2
+= opp life 20

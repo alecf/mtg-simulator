@@ -980,10 +980,13 @@ hash = "0de55af0c9ee"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::holds",
+  "crates/engine/src/card.rs::you",
   "crates/engine/src/eval.rs::quality",
   "crates/engine/src/limits.rs::hidden_from",
+  "crates/engine/src/words.rs::knowing",
 ]
 tests = [
+  "crates/cards/tests/rules/last_words.rs::protection_from_who_was_chosen",
   "crates/cards/tests/rules/protecting.rs::protection_from_a_player",
 ]
 
@@ -1491,6 +1494,7 @@ status = "implemented"
 code = [
   "crates/engine/src/actions.rs",
   "crates/engine/src/card.rs::battlefield",
+  "crates/engine/src/eval.rs::is_spent_on",
   "crates/engine/src/keywords.ron",
 ]
 tests = [

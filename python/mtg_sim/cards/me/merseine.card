@@ -1,0 +1,25 @@
+// Merseine | c0487f02
+// despite: the enchanted creature is what this is attached to
+(name: "Merseine", mana_cost: "{2}{U}{U}", types: [Enchantment], subtypes: ["Aura"], abilities: [Enchant([Type(Creature)]), Replace(would: Enter(), does: [Counters(kind: "net", count: N(3))]), Cant(what: UntapInStep([Among(Host(This))]), only_if: Is(This, [HasCounter("net")])), Activated(cost: [ManaCostOf(of: Host(This))], anybody: true, only_if: Exists([Player, Among(You), Among(Controller(Host(This)))]), body: (effects: [RemoveCounters(kind: "net", count: N(1), from: This)]))])
+
+- its mana cost
+me: Hill Giant (tapped); Merseine (on Hill Giant) (net 2)
+activate Merseine
+= me untapped 16
+= Merseine net 1
+to my main
+= Hill Giant tapped
+
+- the last one
+me: Hill Giant (tapped); Merseine (on Hill Giant) (net 1)
+activate Merseine
+= Merseine net 0
+to my main
+= Hill Giant untapped
+
+- only the controller of the creature
+me: Hill Giant (tapped)
+opp: Merseine (on Hill Giant) (net 1)
+= opp cant activate Merseine
+activate Merseine
+= Merseine net 0

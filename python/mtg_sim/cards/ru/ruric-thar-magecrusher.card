@@ -1,0 +1,19 @@
+// Ruric Thar, Magecrusher | a36bdc0a
+(name: "Ruric Thar, Magecrusher", mana_cost: "{5}{G}{G}", supertypes: [Legendary], types: [Creature], subtypes: ["Ogre", "Warrior"], power: 7, toughness: 7, abilities: [Cant(what: BeCountered([This])), Keyword(Reach), Keyword(Vigilance), Keyword(Trample), Static(what: [This], only_if: Is(This, [Not(HasDealtCombatDamage)]), does: [Gain([Keyword(Hexproof)])])])
+
+- until then
+me: Ruric Thar, Magecrusher
+= Ruric Thar, Magecrusher has hexproof
+attack Ruric Thar, Magecrusher
+= opp life 13
+= Ruric Thar, Magecrusher lacks hexproof
+to opp main
+= Ruric Thar, Magecrusher lacks hexproof
+
+- other damage
+me: Ruric Thar, Magecrusher
+me hand: Prey Upon
+opp: Memnite
+cast Prey Upon -> Ruric Thar, Magecrusher; Memnite
+= opp board none
+= Ruric Thar, Magecrusher has hexproof

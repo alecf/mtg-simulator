@@ -85,6 +85,16 @@ Interpretations of the CR and significant engineering choices, newest last.
   optional replacement: surveil two more. The player decides for each such permanent separately.
 - **Several players who would scry different numbers at once** (after "scry that many plus one"
   for one of them) do so one number after the other, not all at the same time (701.22c).
+- **"If a creature attacks, all of them attack if able"** (508.1d) is a requirement only in declarations in which
+  that creature attacks. A declaration is legal if it obeys as many of the requirements that apply in it as any
+  declaration in which the same ones apply. So nobody has to begin, but who begins has to go on. No more than
+  `MOST_IFS` such conditions are told apart in one combat.
+- **What is distributed as a spell resolves** goes to objects that are chosen first, none of them if "any number"
+  (107.1c), and each of these gets at least one.
+- **Whoever may pay to stop a delayed trigger** (116.2c) is found anew each time: "that planeswalker's controller" is
+  who controls it then.
+- **Secret votes and choices** are asked one after another, and nothing that a player can see tells them of the
+  others' until all have been made.
 
 ## Cards from outside the game (400.11, 100.4)
 
@@ -581,6 +591,9 @@ decklist) until a card has been brought in without being shown.
 - **Which printing**: set and number, else the set, else the oldest one (Scryfall's `prefer:oldest`, which
   counts promos). So a set that can't be read or doesn't have the card gives the oldest. The engine doesn't
   tell copies of a card apart, so the first printing in the list stands for all of them.
+- **Tokens are in one pile if they look the same**: name, size, abilities, state and picture, whatever made them,
+  as on Arena. Two of the same kind with different pictures are in two piles, and so are those that something
+  is only true of one of (`bound` in `session.py`: it can't block this turn, or is sacrificed later).
 - **Which token card**: one of the set of the printing of the card that made it, or of what came out with that
   set; else the nearest by date. Scryfall names a token for each printing, but the newest one where it knows
   none of the set, so its answer only chooses among those of one set. A token is known by name, types, colors,

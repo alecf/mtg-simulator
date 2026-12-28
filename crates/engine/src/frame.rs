@@ -1346,7 +1346,8 @@ impl Game {
             // [CR 116.2c]
             Choice::EndEffect(i) => {
                 let e = &self.lasting[i];
-                let (cost, scope) = (e.end.clone().expect("it was offered"), e.scope.clone());
+                let cost = e.end.clone().expect("it was offered");
+                let scope = Scope { you: player, ..e.scope.clone() };
                 let does = vec![Event::EndEffect { at: e.timestamp }].into();
                 self.special(player, cost, scope, does, special.expect("just made"));
             }
@@ -1513,9 +1514,12 @@ impl Game {
         out.extend(self.turnable(p, &means));
         out.extend(self.unlockable(p, &means));
         out.extend(self.planar_rolls(p, &means));
-        for (i, e) in self.lasting.iter().enumerate().filter(|(_, e)| e.scope.you == p) {
+        for (i, e) in self.lasting.iter().enumerate() {
+            let by = e.end_by.as_ref().map(|r| self.ref_players(r, &e.scope));
+            let by = by.map_or(Some(e.scope.you), |v| v.first().copied());
             if let Some(cost) = &e.end
-                && self.could_pay_with(p, cost, &e.scope, &means)
+                && by == Some(p)
+                && self.could_pay_with(p, cost, &Scope { you: p, ..e.scope.clone() }, &means)
             {
                 out.push(Choice::EndEffect(i));
             }
@@ -1742,7 +1746,7 @@ impl Game {
         for &obj in elsewhere.filter(|_| any) {
             let gone = made(self.obj(obj));
             if gone && !self.is_kept_ready(obj) {
-                out.push(Event::Cease { obj });
+                out.push(Event::Cease { obj, resolved: false });
             }
         }
         // [CR 704.6d, 903.9a]

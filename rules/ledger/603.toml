@@ -48,6 +48,7 @@ tests = [
   "crates/cards/tests/rules/details.rs::what_is_so_only_as_it_triggers",
   "crates/cards/tests/rules/gaps.rs::only_this_one_transforms",
   "crates/cards/tests/rules/hidden_keywords.rs::what_recover_is_about",
+  "crates/cards/tests/rules/last_words.rs::once_and_no_more",
   "crates/cards/tests/rules/main.rs::flowerfoot_swordmaster",
   "crates/cards/tests/rules/most_played.rs::what_its_own_attack_makes_trigger",
   "crates/cards/tests/rules/skipping.rs::eon_hub",
@@ -100,6 +101,7 @@ tests = [
   "crates/cards/tests/rules/corners.rs::the_same_target_twice",
   "crates/cards/tests/rules/counters.rs::counters_being_put",
   "crates/cards/tests/rules/details.rs::one_or_more",
+  "crates/cards/tests/rules/last_words.rs::the_same_counters",
   "crates/cards/tests/rules/meld_pairs.rs::argoth",
   "crates/cards/tests/rules/meld_pairs.rs::fang_and_vanille",
   "crates/cards/tests/rules/more_ways.rs::enough_damage_at_once",
@@ -282,6 +284,7 @@ code = [
   "crates/engine/src/announce.rs::fail",
   "crates/engine/src/announce.rs::needed_targets",
   "crates/engine/src/announce.rs::step_announce",
+  "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/card.rs::zero",
 ]
 tests = [
@@ -309,6 +312,7 @@ tests = [
   "crates/cards/tests/rules/face_down.rs::salt_road_ambushers",
   "crates/cards/tests/rules/faces.rs::transforming",
   "crates/cards/tests/rules/keeping.rs::a_young_hero",
+  "crates/cards/tests/rules/last_words.rs::monarch_as_the_turn_began",
   "crates/cards/tests/rules/limits.rs::an_effect_says_someone_wins",
   "crates/cards/tests/rules/limits.rs::no_mana_was_spent",
   "crates/cards/tests/rules/meld_pairs.rs::ragnarok",
@@ -470,6 +474,7 @@ code = [
 ]
 tests = [
   "crates/cards/tests/rules/corners.rs::a_delayed_mana_ability",
+  "crates/cards/tests/rules/last_words.rs::unless_they_pay_before",
   "crates/cards/tests/rules/triggers.rs::a_delayed_trigger",
   "crates/cards/tests/rules/triggers.rs::one_of_several_simultaneous_events",
   "crates/cards/tests/rules/wanted_too.rs::a_delayed_ability_until_your_next_turn",
