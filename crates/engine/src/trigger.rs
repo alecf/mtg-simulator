@@ -1,6 +1,7 @@
 //! Noticing that abilities trigger (CR 603.2–603.8, 603.10).
 
 use crate::{
+    bounds::Capped,
     actions::Act,
     card::{Ability, Cant, Filter, Ref, Triggered, When},
     eval::Scope,
@@ -625,7 +626,7 @@ impl Game {
                 match merged.iter_mut().find(|(_, m)| same(m)) {
                     Some((from, m)) => {
                         from.extend(i);
-                        m.amount += c.amount;
+                        m.amount = m.amount.saturating_add(c.amount);
                         m.counters.extend(c.counters);
                     }
                     None => merged.push((i, c)),
@@ -659,7 +660,7 @@ impl Game {
                         from.extend(i);
                         m.objects.extend(c.objects);
                         m.most = Some(m.most.unwrap_or(m.amount).max(c.amount));
-                        m.amount += c.amount;
+                        m.amount = m.amount.saturating_add(c.amount);
                         m.counters.extend(c.counters);
                         // [CR 603.2c]
                         if a.to_all {
@@ -1186,7 +1187,7 @@ impl Game {
                     }
                     for (other, objects) in groups {
                         let sum =
-                            || objects.iter().filter_map(|o| self.chars(*o).power).sum::<i32>();
+                            || objects.iter().filter_map(|o| self.chars(*o).power).capped_sum();
                         if objects.len() >= *least as usize && power.is_none_or(|n| sum() >= n) {
                             let (player, amount) = (Some(active), objects.len() as i32);
                             out.push(Cause { objects, player, other, amount, ..Cause::default() });
@@ -1326,7 +1327,7 @@ impl Game {
                     };
                     let (objects, amounts): (Vec<_>, Vec<_>) = all.iter().map(of).unzip();
                     let (player, other) = (target.player(), Some(*target));
-                    let amount = amounts.iter().sum();
+                    let amount = amounts.into_iter().capped_sum();
                     out.push(Cause { objects, player, other, amount, ..Cause::default() });
                 }
             }

@@ -2,6 +2,7 @@
 //! together, such as cards with different names.
 
 use crate::{
+    bounds::Capped,
     announce::Announce,
     card::{Body, Cmp, Filter, Fresh, Modes, Stat, Together},
     eval::Scope,
@@ -152,7 +153,7 @@ impl Game {
                 each.len() == all.len() && (all.is_empty() || differ(each, 1))
             }
             Together::Total(stat, cmp, n) => {
-                let total: i32 = all.iter().filter_map(|e| self.stat_of(*stat, *e)).sum();
+                let total: i32 = all.iter().filter_map(|e| self.stat_of(*stat, *e)).capped_sum();
                 debug_assert!(matches!(cmp, Cmp::Le | Cmp::Lt), "more can't make it right again");
                 cmp.holds(total, self.value(n, s, None))
             }
