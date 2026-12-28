@@ -400,6 +400,9 @@ pub enum Event {
         /// They enter with these. [CR 122.6]
         #[serde(default, skip_serializing_if = "Counters::is_empty")]
         counters: Counters,
+        /// See `Effect::Create`.
+        #[serde(default, skip_serializing_if = "Slots::is_empty")]
+        remembers: Slots,
         /// And so many of these others, because of a replacement effect. [CR 701.7b]
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         more: Vec<(Arc<Chars>, u32)>,
@@ -414,6 +417,8 @@ pub enum Event {
         joins: Option<Joins>,
         #[serde(default, skip_serializing_if = "Counters::is_empty")]
         counters: Counters,
+        #[serde(default, skip_serializing_if = "Slots::is_empty")]
+        remembers: Slots,
         became: Option<ObjId>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         entry: Option<Box<Entry>>,
@@ -1216,8 +1221,19 @@ impl Game {
                 (true, vec![Event::Move(Move { caused_by, ..m })])
             }
             // [CR 701.7a]
-            Event::CreateTokens { token, count, by, tapped, attached, joins, counters, more } => {
-                let one = |token: &Arc<Chars>| Event::CreateToken {
+            Event::CreateTokens {
+                token,
+                count,
+                by,
+                tapped,
+                attached,
+                joins,
+                counters,
+                remembers,
+                more,
+            } => {
+                let one = |token: &Arc<Chars>, remembers: &Slots| Event::CreateToken {
+                    remembers: remembers.clone(),
                     token: token.clone(),
                     by: *by,
                     tapped: *tapped,
@@ -1227,8 +1243,8 @@ impl Game {
                     became: None,
                     entry: None,
                 };
-                let mut all = vec![one(token); *count as usize];
-                all.extend(more.iter().flat_map(|(t, n)| vec![one(t); *n as usize]));
+                let mut all = vec![one(token, remembers); *count as usize];
+                all.extend(more.iter().flat_map(|(t, n)| vec![one(t, &Slots::new()); *n as usize]));
                 (false, all)
             }
             // Destroying is left to state-based actions. [CR 120.5]
@@ -1434,6 +1450,7 @@ impl Game {
             marker: 0,
             end: None,
             end_by: None,
+            knows: Slots::new(),
         });
     }
     /// Whether an object is remembered as what damage was dealt to, for as long as its source is
@@ -1823,6 +1840,7 @@ impl Game {
                         marker,
                         end: None,
                         end_by: None,
+                        knows: Slots::new(),
                     });
                 }
             }
@@ -1937,6 +1955,16 @@ impl Game {
             }
             // It gets a new timestamp. [CR 701.3c]
             Event::Lasting(effect) => {
+                if !effect.knows.is_empty() {
+                    let s = &effect.scope;
+                    let link = AbilityId::given(now, 0, s.source).link;
+                    for o in &effect.on {
+                        let own = s.source == *o && s.this.is_some(); // [CR 607.1a]
+                        let links = &mut self.objects.get_mut(*o).linked;
+                        let links = links.entry(if own { s.given } else { link }).or_default();
+                        links.things.extend(effect.knows.clone());
+                    }
+                }
                 let marker = self.marker();
                 self.lasting.push(Lasting { timestamp: now, marker, ..(**effect).clone() });
             }
@@ -2101,14 +2129,28 @@ impl Game {
                 }
             }
             // [CR 111.2, 111.5]
-            Event::CreateToken { token, by, tapped, attached, joins, became, entry, .. } => {
+            Event::CreateToken {
+                token,
+                by,
+                tapped,
+                attached,
+                joins,
+                remembers,
+                became,
+                entry,
+                ..
+            } => {
                 let copy = entry.as_ref().and_then(|x| x.copy.as_ref());
                 if copy.unwrap_or(token).types.is_permanent() {
                     let id = became.unwrap_or_else(|| self.new_id());
+                    let mut linked = self.links_of(id);
+                    if !remembers.is_empty() {
+                        linked.entry(0).or_default().things.extend(remembers.clone());
+                    }
                     self.objects.insert(Object {
                         maker: self.maker(),
                         controller: entry.as_ref().and_then(|x| x.under).or(Some(*by)),
-                        linked: self.links_of(id),
+                        linked,
                         known_by: PlayerSet::ALL,
                         tapped: *tapped,
                         attached: *attached,

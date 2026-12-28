@@ -2914,6 +2914,12 @@ pub enum Cost {
     AddMana(Vec<ManaType>),
     /// "Choose an opponent". [CR 702.174a]
     ChooseOpponent(Slot),
+    /// "Choose a creature type and behold two creatures of that type": one that all of these have,
+    /// once they are chosen. It is `Filter::Chosen` for the spell. [CR 601.2b]
+    ChooseSharedType {
+        of: Ref,
+        slot: Slot,
+    },
     /// "[cost] for each ...": all of it that many times. [CR 702.24a]
     Repeat(Value, Vec<Cost>),
 }
@@ -3721,6 +3727,10 @@ pub enum Effect {
         does: Vec<Modify>,
         #[serde(default)]
         until: Until,
+        /// What is stored in these slots is `Linked` to the abilities that they get.
+        /// [CR 607.2a]
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        remembers: Vec<Slot>,
         /// "You may pay [cost] to end this effect", any time you have priority.
         /// [CR 116.2c]
         #[serde(default)]
@@ -3911,6 +3921,10 @@ pub enum Effect {
         #[serde(default = "value_one")]
         count: Value,
         token: Token,
+        /// What is stored in these slots is `Linked` to each token, for its own abilities. A copy
+        /// of the token doesn't know it. [CR 607.2a]
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        remembers: Vec<Slot>,
         #[serde(default)]
         tapped: bool,
         /// "Attached to [this]". For each of several, a token of its own. [CR 303.4i]

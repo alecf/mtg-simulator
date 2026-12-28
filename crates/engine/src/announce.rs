@@ -1976,6 +1976,7 @@ impl Game {
                 self.trigger_on_spending(&receipt.spent, &scope, ability);
                 f.announced.spent = receipt.spent;
                 f.announced.slots.extend(receipt.slots);
+                f.announced.words.extend(receipt.words);
                 // How things are once it has been cast. [CR 601.2i]
                 if let What::Cast { .. } = f.what {
                     let noted = self.chars(obj).abilities.iter().filter_map(|a| match a {
@@ -3293,6 +3294,29 @@ impl Game {
                         f.receipt.slots.insert(slot.clone(), vec![chosen.into()]);
                         vec![]
                     }
+                    Cost::ChooseSharedType { of, slot } => {
+                        let of = self.ref_objects(of, &f.scope);
+                        let all = |t: &Subtype| {
+                            of.iter().all(|o| self.chars(*o).subtypes.contains(t))
+                        };
+                        let from: Vec<_> = Subtype::all(SubtypeKind::Creature).filter(all).collect();
+                        let chosen = match (&from[..], self.take_choice()) {
+                            ([], _) => None,
+                            ([one], _) => Some(*one),
+                            (_, Some(i)) => Some(from[i]),
+                            _ => {
+                                f.stage = PayStage::Other { part: *part, left };
+                                self.frames.push(Frame::Pay(f));
+                                let options = from.into_iter().map(Word::Subtype);
+                                let options = options.map(Choice::Word).collect();
+                                let kind = Kind::Choose { options, reverses: None };
+                                return self.ask(player, Reason::ChooseWord, kind);
+                            }
+                        };
+                        let word = chosen.map(|t| Chosen::Word(Word::Subtype(t)));
+                        f.receipt.words.extend(word.map(|w| (slot.clone(), w)));
+                        vec![]
+                    }
                     Cost::Unattach(what) => {
                         let what = self.ref_objects(what, &f.scope).into_iter();
                         what.map(|obj| Event::Unattach { obj, from: None }).collect()
@@ -3681,6 +3705,8 @@ impl Game {
         match cost {
             Cost::Mana(_) | Cost::Waterbend(_) => true,
             Cost::AddMana(_) => true,
+            // What they are chosen by says that they share one.
+            Cost::ChooseSharedType { .. } => true,
             Cost::ChooseOpponent(_) => self.opponents_of(p).any(|o| self.in_range(p, o.into())),
             // [CR 121.3]
             Cost::Draw(n) => {
@@ -4678,6 +4704,7 @@ pub(crate) fn uses_x(c: &Cost) -> bool {
         | Cost::Forage
         | Cost::XIs(..)
         | Cost::Unattach(_)
+        | Cost::ChooseSharedType { .. }
         | Cost::ChooseOpponent(_) => false,
     }
 }
