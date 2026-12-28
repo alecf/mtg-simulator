@@ -764,10 +764,6 @@ LINES: dict[str, list[str]] = {
         'CostChange(of: This, by: Less(mana: "{1}"), times: Min([N(5), '
         "CreatureTypesAmong(All([Type(Creature), ControlledBy(You)]))]))"
     ],
-    "The first kicked spell you cast each turn costs {1} less to cast.": [
-        'CostChange(of: Spells(cast_by: You, paid: "Kicker"), by: Less(mana: "{1}"), '
-        'only_if: Not(Happened(when: Casts(who: You, what: [PaidFor("Kicker")]))))'
-    ],
     "Companion — Each permanent card in your starting deck has an activated ability.": [
         "Companion(each: [OneOf([Type(Artifact), Type(Battle), Type(Creature), Type(Enchantment), Type(Land), "
         "Type(Planeswalker)])], is: [HasActivatedAbility()])"
