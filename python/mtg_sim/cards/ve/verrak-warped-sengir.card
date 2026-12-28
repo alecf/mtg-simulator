@@ -1,0 +1,28 @@
+// Verrak, Warped Sengir | b694e784
+(name: "Verrak, Warped Sengir", mana_cost: "{1}{W}{B}", supertypes: [Legendary], types: [Creature], subtypes: ["Vampire"], power: 2, toughness: 2, abilities: [Keyword(Flying), Keyword(Deathtouch), Keyword(Lifelink), Triggered(when: Activates(who: You), only_if: Compare(PaidOn(TriggeringOther, Life), Ge, N(1)), body: (effects: [MayPay(cost: [Life(PaidOn(TriggeringOther, Life))], then: [Copy(what: TriggeringOther, new_targets: true)])]))])
+
+- that much life again
+me: Verrak, Warped Sengir; Staff of Compleation
+me library: 4 Shock
+activate Staff of Compleation #3 -> yes
+= me life 12
+= me hand 2 Shock
+
+- one life again, for another target
+me: Verrak, Warped Sengir; Staff of Compleation; Memnite; Ornithopter; Hill Giant
+activate Staff of Compleation -> Memnite; yes; Ornithopter
+= me life 18
+= me board Verrak, Warped Sengir; Staff of Compleation; Hill Giant
+
+- not paid again
+me: Verrak, Warped Sengir; Staff of Compleation
+me library: 4 Shock
+activate Staff of Compleation #3 -> no
+= me life 16
+= me hand Shock
+
+- no life paid
+me: Verrak, Warped Sengir; Rod of Ruin
+activate Rod of Ruin -> opp
+= opp life 19
+= me life 20

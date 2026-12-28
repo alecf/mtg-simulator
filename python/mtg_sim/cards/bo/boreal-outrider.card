@@ -1,0 +1,31 @@
+// Boreal Outrider | 16c4d950
+// despite: `snow` is {S}
+(name: "Boreal Outrider", mana_cost: "{2}{G}", supertypes: [Snow], types: [Creature], subtypes: ["Elf", "Warrior"], power: 3, toughness: 2, abilities: [Triggered(when: Casts(who: You, what: [Type(Creature)]), only_if: Compare(SpentFrom(of: Triggering, snow: true, colors_of: Triggering), Ge, N(1)), body: (effects: [Lasting(what: Triggering, does: [Gain([Replace(would: Enter(), does: [Counters(kind: "+1/+1")])])], until: Forever)]))])
+
+- one green snow mana is enough
+me: Boreal Outrider
+me lands: Snow-Covered Forest; Forest
+me hand: Grizzly Bears
+cast Grizzly Bears
+= Grizzly Bears 3/3
+
+- green snow mana for a green creature
+me: Boreal Outrider
+me lands: 2 Snow-Covered Forest
+me hand: Grizzly Bears
+cast Grizzly Bears
+= Grizzly Bears 3/3
+
+- snow mana of another color, or green that isn't snow
+me: Boreal Outrider
+me lands: Forest; Snow-Covered Island
+me hand: Grizzly Bears
+cast Grizzly Bears
+= Grizzly Bears 2/2
+
+- a colorless creature has no color
+me: Boreal Outrider
+me lands: 2 Snow-Covered Forest
+me hand: Hedron Crawler
+cast Hedron Crawler
+= Hedron Crawler 0/1

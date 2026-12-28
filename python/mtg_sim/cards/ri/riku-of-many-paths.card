@@ -1,0 +1,38 @@
+// Riku of Many Paths | 306f3760
+(name: "Riku of Many Paths", mana_cost: "{G}{U}{R}", supertypes: [Legendary], types: [Creature], subtypes: ["Human", "Wizard"], power: 3, toughness: 3, abilities: [Triggered(when: Casts(who: You, what: [Where(Compare(ModesOf(Slot("candidate")), Ge, N(1)))]), body: (modes: (number: (N(0), ModesOf(Triggering)), options: [(effects: [Move(what: Top(), to: Exile, slot: "it"), Rules(rules: [MayPlay(what: Slot("it"))], until: EndOfNextTurn(You))]), (effects: [PutCounters(kind: "+1/+1", on: This), Lasting(what: This, does: [Gain([Keyword(Trample)])])]), (effects: [Create(token: New(colors: [Blue], types: [Creature], subtypes: ["Bird"], power: N(1), toughness: N(1), abilities: [Keyword(Flying)]))])])))])
+
+- as many as were chosen for the spell, and not the same twice
+me: Riku of Many Paths; Memnite
+me hand: Abrade; Shock
+opp: Hill Giant
+cast Shock -> opp
+= Riku of Many Paths 3/3
+cast Abrade -> mode 1; Hill Giant; mode 2
+= Riku of Many Paths 4/4
+= Riku of Many Paths has trample
+= opp graveyard Hill Giant
+= me board Riku of Many Paths; Memnite
+
+- one of the others
+me: Riku of Many Paths
+me hand: Abrade
+me library: Memnite; Shock
+opp: Hill Giant
+cast Abrade -> Hill Giant; mode 1
+= me exile Memnite
+to opp main
+to my main
+cast Memnite
+= me board Riku of Many Paths; Memnite
+
+- a Bird, or none
+me: Riku of Many Paths
+me hand: Abrade; Abrade
+opp: Hill Giant; Sol Ring
+cast Abrade -> mode 1; Hill Giant; mode 3
+= me count Bird 1
+= Bird 1/1
+= Bird has flying
+cast Abrade -> mode 2; Sol Ring; Done
+= me count Bird 1
+= Riku of Many Paths 3/3

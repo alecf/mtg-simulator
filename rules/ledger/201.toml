@@ -24,6 +24,7 @@ tests = [
 hash = "86644db4cfb8"
 status = "implemented"
 code = [
+  "crates/engine/src/card.rs::holds",
   "crates/engine/src/card.rs::is_one",
   "crates/engine/src/card.rs::you",
   "crates/engine/src/choosing.rs::differ",

@@ -187,12 +187,15 @@ hash = "3d07857231c0"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::any",
+  "crates/engine/src/card.rs::def",
+  "crates/engine/src/combat.rs::lethal_to",
   "crates/engine/src/event.rs::can_take",
   "crates/engine/src/resolve.rs::carry_out",
 ]
 tests = [
   "crates/cards/tests/rules/battles.rs::excess_damage_dealt_to_someone_else",
   "crates/cards/tests/rules/interactions.rs::excess_damage_before_doubling",
+  "crates/cards/tests/rules/last_words_more.rs::lethal_by_power",
   "crates/cards/tests/rules/more_ways.rs::excess_damage_dealt_elsewhere_counts",
 ]
 
@@ -294,6 +297,7 @@ code = [
 tests = [
   "crates/cards/tests/rules/basics.rs::damage_by_one_source_of_several",
   "crates/cards/tests/rules/details.rs::the_player_and_the_amount",
+  "crates/cards/tests/rules/last_words_one.rs::the_most_from_one_to_one",
   "crates/cards/tests/rules/past.rs::damage_dealt",
 ]
 

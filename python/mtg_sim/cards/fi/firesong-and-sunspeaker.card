@@ -1,0 +1,31 @@
+// Firesong and Sunspeaker | 4e34b924
+(name: "Firesong and Sunspeaker", mana_cost: "{4}{R}{W}", supertypes: [Legendary], types: [Creature], subtypes: ["Minotaur", "Cleric"], power: 4, toughness: 6, abilities: [Static(what: [In(Stack), Spell, OneOf([Type(Instant), Type(Sorcery)]), Color(Red), ControlledBy(You)], does: [Gain([Keyword(Lifelink)])]), Triggered(when: GainsLife(who: You, by: [Spell, OneOf([Type(Instant), Type(Sorcery)]), Color(White)]), body: (targets: [(what: [OneOf([Type(Creature), Player])])], effects: [Damage(to: Target(0), amount: N(3))]))])
+
+- damage of a red and white spell with lifelink, and its instruction
+me: Firesong and Sunspeaker
+me hand: Lightning Helix
+cast Lightning Helix -> opp; opp; opp
+= me life 26
+= opp life 11
+
+- a white spell without damage
+me: Firesong and Sunspeaker
+me hand: Chaplain's Blessing
+opp: Hill Giant
+cast Chaplain's Blessing -> Hill Giant
+= me life 25
+= opp graveyard Hill Giant
+
+- a red spell gives life, but isn't white
+me: Firesong and Sunspeaker
+me hand: Lightning Bolt
+cast Lightning Bolt -> opp
+= me life 23
+= opp life 17
+
+- an ability of a permanent
+me: Firesong and Sunspeaker; Soul Warden
+me hand: Memnite
+cast Memnite
+= me life 21
+= opp life 20

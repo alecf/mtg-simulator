@@ -1,0 +1,10 @@
+// Cultivator Drone | 914f6ad4
+(name: "Cultivator Drone", mana_cost: "{2}{U}", types: [Creature], subtypes: ["Eldrazi", "Drone"], power: 2, toughness: 3, abilities: [Keyword(Devoid), Activated(cost: [Tap], body: (effects: [AddManaOf(choices: These([Colorless]), only: [Cast([Colorless]), Activate([In(Battlefield), Colorless]), ForColorless])]))])
+
+- a colorless spell
+me: 2 Cultivator Drone
+me lands: none
+me hand: Hedron Crawler; Grizzly Bears
+= me cant cast Grizzly Bears
+cast Hedron Crawler
+= me board has Hedron Crawler

@@ -330,6 +330,7 @@ impl GameBuilder {
         }
         let synonyms = self.reference.synonyms(all.clone());
         let creature_names = self.reference.creature_names(all.clone());
+        let notes_attackers = self.reference.asks_what_could_attack(all.clone());
         let reference = self.reference.needed_by(all);
         let mut counters = self.counters;
         // Controlled since 1 < turn began 2 < came in this turn 3.
@@ -340,6 +341,7 @@ impl GameBuilder {
         g.dungeons = dungeons;
         g.synonyms = synonyms;
         g.creature_names = creature_names;
+        g.notes_attackers = notes_attackers;
         // What one player of a team has that shares it, they all have. [CR 810.4, 810.10]
         let pools: Vec<_> = (0..n).map(|i| g.sharers(PlayerId(i as u8))).collect();
         let poisoned = |p: &PlayerId| counters[p.index()].get(&*POISON).copied();
@@ -575,6 +577,8 @@ impl Game {
                     turns: 0,
                     upkeep_began: 0,
                     last_upkeep_began: 0,
+                    attacks: vec![],
+                    attacks_before: vec![],
                     drew_from_empty: false,
                     casts: Default::default(),
                     dealt_by: Default::default(),
@@ -644,6 +648,7 @@ impl Game {
             dungeons: Arc::default(),
             synonyms: Arc::default(),
             creature_names: Arc::default(),
+            notes_attackers: false,
             main: None,
             reference: None,
             quiet: Default::default(),
@@ -718,6 +723,17 @@ impl Game {
     /// is part of that.
     pub fn resolving(&self) -> Option<ObjId> {
         self.frames.iter().find_map(|f| if let Frame::Run(r) = f { r.resolving() } else { None })
+    }
+
+    /// The spell or ability that makes things happen now, if it isn't a mana ability, and who
+    /// controls it: what is resolving, or what is being cast or activated while its costs are paid.
+    /// Damage in combat, and what the rules do, isn't caused by one. [CR 601.2h, 602.2b, 608.2c]
+    pub(crate) fn at_work(&self) -> Option<(Option<ObjId>, PlayerId)> {
+        self.frames.iter().rev().find_map(|f| match f {
+            Frame::Run(r) => Some((r.resolving(), r.you())),
+            Frame::Pay(p) => Some(p.for_whom()),
+            _ => None,
+        })
     }
 
     /// Answer the pending decision. If the answer is illegal, nothing changes.

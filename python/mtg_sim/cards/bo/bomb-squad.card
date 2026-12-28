@@ -1,0 +1,25 @@
+// Bomb Squad | d182e9b3
+(name: "Bomb Squad", mana_cost: "{3}{R}", types: [Creature], subtypes: ["Dwarf"], power: 1, toughness: 1, abilities: [Activated(cost: [Tap], body: (targets: [(what: [Type(Creature)])], effects: [PutCounters(kind: "fuse", on: Target(0))])), Triggered(when: Step(step: Upkeep, whose: You), body: (effects: [PutCounters(kind: "fuse", on: All([Type(Creature), HasCounter("fuse")]))])), Triggered(when: StateOf([Type(Creature), Where(Compare(Counters("fuse", Slot("candidate")), Ge, N(4)))]), body: (effects: [RemoveCounters(kind: "fuse", from: Triggering), Destroy(Triggering), Damage(to: Controller(Triggering), amount: N(4), source: Triggering)]))])
+
+- the fourth counter
+me: Bomb Squad
+opp: Hill Giant (fuse 3); Craw Wurm (fuse 1)
+activate Bomb Squad -> Hill Giant
+= opp graveyard Hill Giant
+= opp life 16
+
+- one trigger for each of two creatures in the upkeep
+me: Bomb Squad
+opp: Hill Giant (fuse 3); Craw Wurm (fuse 3); Memnite (fuse 2)
+start: opp end
+to my main
+= opp graveyard Hill Giant; Craw Wurm
+= opp life 12
+= Memnite fuse 3
+
+- indestructible: the counters are gone all the same
+me: Bomb Squad
+opp: Darksteel Myr (fuse 3)
+activate Bomb Squad -> Darksteel Myr
+= Darksteel Myr fuse 0
+= opp life 16

@@ -30,6 +30,7 @@ tests = [
   "crates/cards/tests/rules/bonding_keywords.rs::only_the_first_card",
   "crates/cards/tests/rules/fine_points.rs::the_first_draw_of_the_draw_step",
   "crates/cards/tests/rules/hidden_keywords.rs::dredging_twice",
+  "crates/cards/tests/rules/last_words_more.rs::a_card_like_this_is_drawn",
   "crates/cards/tests/rules/small_words.rs::the_first_card_of_the_draw_step",
   "crates/cards/tests/rules/spells.rs::everyone_draws",
   "crates/cards/tests/rules/triggers.rs::drawing_cards",
@@ -212,11 +213,13 @@ code = [
   "crates/engine/src/frame.rs",
   "crates/engine/src/frame.rs::step",
   "crates/engine/src/frame.rs::step_as_drawn",
+  "crates/engine/src/limits.rs::reveals_drawn",
   "crates/engine/src/state.rs::default",
 ]
 tests = [
   "crates/cards/tests/rules/bonding_keywords.rs::miracle",
   "crates/cards/tests/rules/bonding_keywords.rs::no_miracle",
   "crates/cards/tests/rules/bonding_keywords.rs::only_the_first_card",
+  "crates/cards/tests/rules/last_words_more.rs::a_card_like_this_is_drawn",
   "crates/cards/tests/rules/making.rs::a_miracle_drawn_while_casting",
 ]
