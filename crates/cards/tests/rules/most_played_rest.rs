@@ -259,7 +259,8 @@ fn onto_creatures_only() {
     let bear = Some(s.permanent("Bear").into());
     assert_eq!((on(&s, "Charm"), on(&s, "Coat")), (bear, bear));
     assert!(s.names(A, Zone::Graveyard).contains(&"Ties".to_string()));
-    let mut s = scene().graveyard(A, "Coat").battlefield(A, "Box").hand(A, "Back").start(A, PrecombatMain);
+    let mut s =
+        scene().graveyard(A, "Coat").battlefield(A, "Box").hand(A, "Back").start(A, PrecombatMain);
     s.cast(A, "Back").resolve();
     assert!(s.names(A, Zone::Graveyard).contains(&"Coat".to_string()));
 }
