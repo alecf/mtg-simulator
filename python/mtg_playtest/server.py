@@ -120,7 +120,7 @@ def remarks(deck: Imported) -> list[str]:
         out.append(
             f"Nothing is noted from a draft for {', '.join(lacking)}. To change that, add a line "
             f"“Draft notes” to the decklist, and under it a number, as in “{lacking[0]}: 3”, or "
-            f"words, as in “{lacking[0]}: Red; Blue”"
+            f"words, as in “{lacking[0]}: Red; Blue”, or for Cogwork Tracker “opponent”"
         )
     return out
 

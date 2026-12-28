@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 
 from ..parse import Parser, Refused, Text, line_rule, rule
+from ..tucking import shuffled_in, tuck
 from ..words import COLOR_NAMES
 from .choices_lines import (
     ALL,
@@ -214,7 +215,7 @@ LINES: dict[str, list[str]] = {
             'Choose(from: [In(Library), Among(Slot("top")), ColorCount(Eq, N(2))], min: N(0), slot: "one")',
             'Reveal(what: Slot("one"))',
             'Move(what: Slot("one"), to: Hand)',
-            'Move(what: Those(Slot("top"), [In(Library), Not(Among(Slot("one")))]), to: Library, bottom: true, random: true)',
+            tuck('Those(Slot("top"), [In(Library), Not(Among(Slot("one")))])', "on the bottom of your library in a random order"),
         )
     ],
     # Llanowar Greenwidow
@@ -552,8 +553,7 @@ PARTS: Table = {
         "",
         [],
         [
-            "Move(what: Each([All([In(Hand)]), All([In(Graveyard)])]), to: Library)",
-            "Shuffle(who: Players)",
+            *shuffled_in("Each([All([In(Hand)]), All([In(Graveyard)])])", "Players"),
             "Draw(who: Players, count: N(7))",
             "Move(what: This, to: Exile)",
         ],

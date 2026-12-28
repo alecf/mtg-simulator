@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 
 from ..parse import Parser, Refused, Text, last_rule, listing, more, rule
+from ..tucking import tuck
 from .combat import aim, whom
 
 NUMBER = r"(?<![\w\"{])X(?![\w\"}])"
@@ -196,8 +197,8 @@ def up_or_down(t: Text, m: re.Match[str]) -> list[str]:
         f'ForEach(what: Players, slot: "p", do: [Choose(who: Slot("p"), from: [{kind}, OwnedBy(Slot("p"))], '
         'min: N(0), max: N(1000), slot: "up"), Note(what: Each([Slot("top"), Slot("up")]), slot: "top")])',
         f'Note(what: All([{kind}, Not(Among(Slot("top")))]), slot: "down")',
-        'Move(what: Each([Slot("top"), Slot("down")]), to: Library)',
-        'Move(what: Those(Now(Slot("down")), [In(Library)]), to: Library, bottom: true)',
+        tuck('Each([Slot("top"), Slot("down")])', "on top of your library"),
+        tuck('Those(Now(Slot("down")), [In(Library)])', "on the bottom of your library"),
     ]
 
 

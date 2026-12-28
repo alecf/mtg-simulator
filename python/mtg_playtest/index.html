@@ -922,7 +922,7 @@ function draw() {
     const row = el("div");
     row.append(...cards.map(c => {
       const from = c.from ?? known.get(c.source);
-      const at = c.targets.map(t => "Player" in t ? (t.Player === game.me ? "you" : "opponent") : known.get(t.Object) ?? "?");
+      const at = c.at;
       const line = el("div", "", (c.ability ? `${from ?? "Ability"} — ${c.ability}` : from ? `${from}'s ability` : c.name) + (at.length ? ` → ${at.join(", ")}` : ""));
       enlarges(line, objects.get(c.source) ?? c);
       line.className += " stacked";

@@ -6,6 +6,7 @@ from __future__ import annotations
 import re
 
 from ..parse import COLORS, NUM, Parser, Refused, Text, line_rule, listing, more, rule
+from ..tucking import tuck
 from .library import EXILED, kind_of
 from .library_single import its_word
 
@@ -476,7 +477,10 @@ LINES: dict[str, list[str]] = {
             'Reveal(what: Slot("all"))',
             'Note(what: Those(Slot("all"), [Subtype("Equipment")]), slot: "one")',
             'Move(what: Slot("one"), to: Battlefield, attached: Triggering)',
-            'Move(what: Those(Slot("all"), [Not(Among(Slot("one")))]), to: Library, bottom: true, random: true)',
+            tuck(
+                'Those(Slot("all"), [Not(Among(Slot("one")))])',
+                "on the bottom of your library in a random order",
+            ),
         )
     ],
     # Mohiam, Imperial Truthsayer

@@ -10,6 +10,7 @@ from __future__ import annotations
 import re
 
 from ..parse import MANA, Parser, Refused, Text, all_of, listing, more, one_of, rule
+from ..tucking import IN_LIBRARY, in_library, into, top_or_bottom
 from .combat import either_quality
 
 ANY_OF_THEM = "spell, activated ability, or triggered ability"
@@ -233,8 +234,6 @@ def counter_each(t: Text, m: re.Match[str]) -> list[str]:
 
 WHERE = {
     "exile it": "to: Exile", "exile that card": "to: Exile",
-    "put it on top of its owner's library": "to: Library",
-    "put it on the bottom of its owner's library": "to: Library, bottom: true",
     "put it into its owner's hand": "to: Hand",
     "put that card onto the battlefield under your control": "to: Battlefield, under: You",
     "put it onto the battlefield under your control": "to: Battlefield, under: You",
@@ -243,7 +242,7 @@ WHERE = {
 
 @rule(
     r"((?s:.+))\. If (that spell|the spell|an? [^.,]+ spell) is countered this way, "
-    rf"({'|'.join(WHERE)}) instead of (?:putting (?:it|that card) )?into (?:its owner's|that player's) graveyard"
+    rf"({'|'.join(WHERE)}|put (?:it|that card) (?:{IN_LIBRARY})) instead of (?:putting (?:it|that card) )?into (?:its owner's|that player's) graveyard"
 )
 def countered_to(t: Text, m: re.Match[str]) -> list[str]:
     found = t.clause(m[1])
@@ -252,7 +251,14 @@ def countered_to(t: Text, m: re.Match[str]) -> list[str]:
     if len(all_) != 1:
         raise Refused(m[0])
     what = all_[0][1]
-    new = f"CounterTo(what: {what}, {WHERE[m[3]]})"
+    if m[3] in WHERE:
+        new = f"CounterTo(what: {what}, {WHERE[m[3]]})"
+    elif not (to := in_library(m[3].split(" ", 3 if "that card" in m[3] else 2)[-1], t.amount)):
+        raise Refused(m[0])
+    elif to.either:
+        new = top_or_bottom(what, nth=to.nth, act="CounterTo")
+    else:
+        new = into(what, to, act="CounterTo")
     if m[2] not in ("that spell", "the spell"):
         kind = [x for x in on_stack(t, m[2].partition(" ")[2]) if x not in ("In(Stack)", "Spell")]
         new = f"If(cond: Is({what}, {listing(kind)}), then: [{new}], or_else: [Counter({what})])"

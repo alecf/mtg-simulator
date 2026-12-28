@@ -692,6 +692,16 @@ class Told:
         return found[0] if len(found) == 1 else None
 
 
+def gained(j: Json) -> list[list[Json]]:
+    """Each list of abilities that these abilities give to something."""
+    if isinstance(j, list):
+        return [g for x in j for g in gained(x)]
+    if not isinstance(j, dict):
+        return []
+    own = [j["Gain"]] if isinstance(j.get("Gain"), list) else []
+    return own + [g for x in j.values() for g in gained(x)]
+
+
 def emblems(j: Json) -> list[Json]:
     """The abilities of each emblem that these abilities can create."""
     if isinstance(j, list):
