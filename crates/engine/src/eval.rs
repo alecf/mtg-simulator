@@ -1424,11 +1424,15 @@ impl Game {
     }
 
     pub(crate) fn find(&self, filters: &[Filter], s: &Scope) -> Vec<Entity> {
-        let mut out: Vec<Entity> = self
-            .apnap()
-            .map(Entity::Player)
-            .filter(|p| self.has_qualities(*p, filters, s))
-            .collect();
+        // Who these are doesn't depend on who is asked about: "equipped creature", for example.
+        let among = match filters {
+            [Filter::Among(r), ..] => Some(self.refs(r, s)),
+            _ => None,
+        };
+        let is = |e: &Entity| {
+            among.as_ref().is_none_or(|v| v.contains(e)) && self.has_qualities(*e, filters, s)
+        };
+        let mut out: Vec<Entity> = self.apnap().map(Entity::Player).filter(is).collect();
         let mut look = vec![];
         zones(filters, &mut look);
         if look.is_empty() {
@@ -1453,7 +1457,7 @@ impl Game {
             let is_one = |o: &&ObjId| z != Zone::Exile || !self.is_only_a_copy(**o);
             let ids = lists.into_iter().flatten().filter(is_one);
             let ids = ids.map(|o| Entity::Object(*o));
-            out.extend(ids.filter(|e| self.has_qualities(*e, filters, s)));
+            out.extend(ids.filter(is));
         }
         out
     }
