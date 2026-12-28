@@ -491,6 +491,12 @@ impl Game {
                 };
                 objects.filter_map(source).collect()
             }
+            Ref::Past { when, during } => self.happened_to(when, during, s),
+            Ref::ControllerThen { of, when } => {
+                let objects = self.refs(of, s).into_iter().filter_map(Entity::object);
+                let who = objects.filter_map(|o| self.controller_then(o, when, s));
+                who.map(Entity::Player).collect()
+            }
             Ref::AttachedTo(r) => {
                 let objects = self.refs(r, s).into_iter().filter_map(Entity::object);
                 objects.flat_map(|o| self.attached_to(o)).map(Entity::Object).collect()
@@ -697,6 +703,10 @@ impl Game {
                 let owners = self.ref_players(r, s);
                 owners.into_iter().map(|p| self.zone(*zone, p).len() as i32).sum()
             }
+            Value::GreatestNoted => self
+                .object(s.source)
+                .and_then(|o| o.noted.filter(|(turn, _)| *turn == self.turn.number))
+                .map_or(0, |(_, n)| n),
             Value::Targets => self.object(s.source).map_or(0, |o| targets_of(o).count() as i32),
             Value::XOf(r) => objects(r, &|o| self.x_of(o)),
             // Whatever has become of them. [CR 608.2i]
@@ -887,7 +897,10 @@ impl Game {
                 };
                 all.map(|e| of(e).values().sum::<u32>() as i32).sum()
             }
-            Value::Stickers { kind, on } => objects(on, &|o| {
+            Value::Stickers { letters: Some(n), on, .. } => {
+                objects(on, &|o| self.short_names(o, *n))
+            }
+            Value::Stickers { kind, on, letters: None } => objects(on, &|o| {
                 let of =
                     |k: &StickerKind| self.stickers_on(o).filter(|s| s.what.kind() == *k).count();
                 kind.as_ref().map_or(self.obj(o).stickers.len(), of) as i32
@@ -1615,6 +1628,12 @@ impl Game {
     }
 
     pub(crate) fn find(&self, filters: &[Filter], s: &Scope) -> Vec<Entity> {
+        // What something happened to can be a spell that has resolved since. [CR 608.2i]
+        if let [Filter::Among(r @ Ref::Past { .. }), rest @ ..] = filters {
+            let mut all = self.refs(r, s);
+            all.retain(|e| rest.iter().all(|f| self.quality(*e, f, s)));
+            return all;
+        }
         // Who these are doesn't depend on who is asked about: "equipped creature", for example.
         let (among, rest) = match filters {
             [Filter::Among(r), rest @ ..] => (Some(self.refs(r, s)), rest),
@@ -2082,6 +2101,7 @@ impl Game {
             Filter::Blocking => {
                 self.turn.blockers.contains(&id) || self.turn.fell_blocking.contains(&id)
             }
+            Filter::PaidByX => self.is_paid_by_x(id),
             Filter::ChosenToAttack => self.is_chosen_to_attack(id),
             Filter::ChosenToBlock => self.is_chosen_to_block(id),
             Filter::SummoningSick => self.is_summoning_sick(id),

@@ -410,6 +410,9 @@ pub enum Ability {
     /// "Counters remain on [this] as it moves to any zone other than a player's hand or library."
     /// [CR 122.2]
     KeepsCounters,
+    /// "Note the mana value of each card as it's put into exile", while this is on the battlefield.
+    /// `Value::GreatestNoted` is the greatest one of this turn. [CR 202.3, 406.3a, 607.2d]
+    NotesExiled,
     /// "If this card is in a graveyard, effects from spells named [name] count it as a card named
     /// [name]." `Filter::Named` in the text of such a spell finds it.
     CountsAs(Arc<str>),
@@ -862,6 +865,14 @@ pub enum Would {
         /// "Except the first one they draw in each of their draw steps".
         #[serde(default)]
         but_first: bool,
+        /// "The first time they would draw a card each turn except" that one, which doesn't
+        /// count as the first time.
+        #[serde(default, skip_serializing_if = "is_false")]
+        first_other: bool,
+        /// "If a cycling ability of [this] would cause" it. The source of that ability, which is
+        /// the cycled card, is `Triggering`.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        cycled: Option<Vec<Filter>>,
     },
     /// [who], or one of [what] that they control, would do this keyword action.
     Act {
@@ -985,6 +996,14 @@ pub enum Would {
     },
     /// [what] would become untapped.
     Untap {
+        what: Vec<Filter>,
+    },
+    /// [what] would become tapped.
+    Tap {
+        what: Vec<Filter>,
+    },
+    /// [what] would assign combat damage, before any is assigned. [CR 510.1]
+    Assign {
         what: Vec<Filter>,
     },
     /// [what] would enter the battlefield, as it would be there. An ability about how its own
@@ -2439,6 +2458,11 @@ pub enum When {
     TargetsChosen {
         #[serde(default)]
         what: Vec<Filter>,
+        /// "Whenever a player chooses one or more targets" for [what]: also other ones for
+        /// something that had some, or for a copy, unless the source of what changes them is
+        /// like this. A copy that keeps those it has isn't meant then. [CR 115.7, 707.10c]
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        new_but_by: Option<Vec<Filter>>,
     },
     /// "Whenever a player loses the game." [CR 603.9]
     Loses {
@@ -2675,6 +2699,9 @@ pub enum When {
         /// "A die's highest natural result": what the die shows, whatever is added to it. [CR 706.2]
         #[serde(default, skip_serializing_if = "is_false")]
         highest: bool,
+        /// "A natural 20": what the die shows. [CR 706.2]
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        natural: Option<u32>,
     },
     /// "Whenever [who] rolls [face] on the planar die". [CR 901.8]
     RollsPlanarDie {
@@ -3291,6 +3318,15 @@ pub enum Effect {
     AddManaTo {
         who: Ref,
         mana: Vec<ManaType>,
+    },
+    /// "Note the type and amount of mana spent to pay this activation cost", for a linked
+    /// ability, instead of what was noted before. [CR 607.2]
+    NoteManaSpent(Slot),
+    /// "Add [this]'s last noted type and amount of mana." [CR 106.4, 607.2]
+    AddNotedMana {
+        slot: Slot,
+        #[serde(default)]
+        only: Vec<Spending>,
     },
     /// "Add mana equal to [of]'s mana cost". [CR 106.8, 106.9, 106.10, 106.11]
     AddManaCost {
@@ -4338,6 +4374,9 @@ pub enum Effect {
         /// "Cast it transformed". [CR 310.12b, 712.8a]
         #[serde(default, skip_serializing_if = "is_false")]
         transformed: bool,
+        /// "Cast it face down as a 2/2 creature spell", whatever it is. [CR 708.2, 708.4]
+        #[serde(default, skip_serializing_if = "is_false")]
+        masked: bool,
         /// The spells that were cast, or the lands played, for "if you do" and "if you don't".
         #[serde(default, skip_serializing_if = "Option::is_none")]
         slot: Option<Slot>,
@@ -4773,6 +4812,21 @@ pub enum Ref {
     Last(Box<Ref>),
     /// The sources of these abilities. [CR 113.7]
     SourceOf(Box<Ref>),
+    /// What this happened to, each once, as it was then: "one of those sorcery spells" that a
+    /// player has cast this turn. [CR 608.2h, 608.2i]
+    Past {
+        #[serde(deserialize_with = "crate::past::read")]
+        when: Box<When>,
+        #[serde(default)]
+        during: During,
+    },
+    /// "The player who controlled that creature the last time it became blocked by" that: whoever
+    /// controlled these when this last happened to them this turn. [CR 608.2i]
+    ControllerThen {
+        of: Box<Ref>,
+        #[serde(deserialize_with = "crate::past::read")]
+        when: Box<When>,
+    },
     /// What is attached to these, or was as they left the battlefield. [CR 603.10a, 608.2h]
     AttachedTo(Box<Ref>),
     /// The creatures paired with these. [CR 702.95b]
@@ -4906,6 +4960,9 @@ pub enum Value {
     Stickers {
         #[serde(default)]
         kind: Option<StickerKind>,
+        /// "Each name sticker with [n] or fewer letters". The others don't count then.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        letters: Option<u32>,
         on: Ref,
     },
     /// "The number of o's in name stickers on [that]". Give the letters in lower case.
@@ -4985,6 +5042,8 @@ pub enum Value {
     CardsIn(Zone, Ref),
     /// How many targets this spell has, as chosen.
     Targets,
+    /// "The greatest number noted for it this turn" by `Ability::NotesExiled`, or 0.
+    GreatestNoted,
     /// How many colors it is, added up. [CR 105.2]
     ColorCount(Ref),
     /// How many different colors there are among them.
@@ -5537,6 +5596,9 @@ pub enum Filter {
         #[serde(default)]
         to: Party,
     },
+    /// "Whose mana cost could be paid by some amount of, or all of, the mana you spent on {X}" for
+    /// the ability that is resolving. [CR 202.1a, 601.2h]
+    PaidByX,
     /// A player has just chosen to attack with it, and pays what that costs. [CR 508.1g]
     ChosenToAttack,
     /// The same for blocking. [CR 509.1d]
@@ -6017,6 +6079,7 @@ impl Effect {
                 | Effect::AddManaTo { .. }
                 | Effect::AddManaOf { .. }
                 | Effect::AddManaCost { .. }
+                | Effect::AddNotedMana { .. }
         )
     }
 }

@@ -1,0 +1,37 @@
+// Power Pack | 34d37279
+(name: "Power Pack", mana_cost: "{1}{R}{G}{W}{U}", supertypes: [Legendary], types: [Creature], subtypes: ["Human", "Hero"], power: 4, toughness: 4, abilities: [Keyword(Flying), Keyword(Vigilance), Keyword(Trample), Keyword(Haste), Triggered(when: Damage(source: [This], to: [Player], combat_only: true), body: (targets: [(what: [OneOf([Type(Instant), Type(Sorcery)]), In(Graveyard), OwnedBy(You)], random: true)], effects: [Move(what: Target(0), to: Exile, slot: "it"), Delayed(ability: (when: Step(step: Upkeep, whose: You), body: (effects: [CastFree(what: Slot("it"), slot: "spell"), Rules(rules: [Replace(would: Move(what: [Among(Slot("spell"))], from: Stack, to: Graveyard), does: [To(zone: Exile)])], until: Forever)])))]))])
+
+- cast at the next upkeep, and exiled
+me: Power Pack
+me graveyard: Divination
+me lands: none
+attack Power Pack
+= me exile Divination
+to opp end
+= me hand none
+to my main -> Divination
+= me exile Divination
+= me library 27
+
+- declined, it stays there
+me: Power Pack
+me graveyard: Divination
+attack Power Pack
+to my main
+= me exile Divination
+= me library 29
+
+- nothing to target
+me: Power Pack
+me graveyard: Hill Giant
+opp graveyard: Divination
+attack Power Pack
+= me graveyard Hill Giant
+= opp graveyard Divination
+
+- not after other damage
+me: Power Pack
+me hand: Fling
+me graveyard: Divination
+cast Fling -> opp
+= me graveyard has Divination

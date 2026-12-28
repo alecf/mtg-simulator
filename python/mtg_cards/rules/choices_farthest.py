@@ -78,6 +78,7 @@ LINES: dict[str, list[str]] = {
             f"ForEach(what: All([Defending]), slot: \"them\", do: [Choose(who: {THEM}, from: [{CREATURE}, Not({FLIES}), "
             f'ControlledBy({THEM})], {ANY_NUMBER}, slot: "one"), {one_more("left", ONE)}])',
             f'Note(what: All([{CREATURE}, Not({FLIES}), ControlledBy(All([Defending])), Not(Among(Slot("left")))]), slot: "right")',
+            'Did(act: Pile, who: You)',
             f'ForEach(what: All([{CREATURE}, Attacking, {MINE}]), slot: "it", do: [ChooseWord(from: Named(["left", "right"]), slot: "side"), '
             f"{of_the_pile('left')}, {of_the_pile('right')}])",
             more="together: true, ",

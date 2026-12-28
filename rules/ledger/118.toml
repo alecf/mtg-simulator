@@ -31,6 +31,7 @@ status = "implemented"
 code = [
   "crates/engine/src/announce.rs::can_pay_one",
   "crates/engine/src/announce.rs::can_pay_together",
+  "crates/engine/src/announce.rs::enough_of_each_player",
   "crates/engine/src/announce.rs::step_pay",
   "crates/engine/src/card.rs::battlefield",
   "crates/engine/src/card.rs::zero",
@@ -154,6 +155,7 @@ code = [
   "crates/engine/src/announce.rs::concrete",
   "crates/engine/src/announce.rs::with_early",
   "crates/engine/src/card.rs",
+  "crates/engine/src/singular.rs::is_paid_by_x",
 ]
 tests = [
   "crates/cards/tests/rules/hidden_keywords.rs::varolz",
