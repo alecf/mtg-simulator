@@ -780,6 +780,11 @@ put on the stack (601.2a), and the spell keeps the ability when what gave it has
 | "Exile any number of other cards from your graveyard with four or more card types among them" | `Exile(what: [In(Graveyard), OwnedBy(You), Other], types: N(4))` |
 | "With fifteen or more black mana symbols among their mana costs" (a cost) | `total: (Symbols(Black), N(15))` |
 | "As an additional cost, choose a creature you control or a warped creature card you own in exile" | `Choose(what: [OneOf([..])], slot: "one")`, then `PaidWith("one")`. Nothing happens to it |
+| "The player puts it onto the stack as a copy of the original spell" (707.10, Ertai's Meddling) | `Note(what: Target(0), slot: "spell")` before it is exiled, then `Move(what: Slot("card"), to: Stack, as_spell: Slot("spell"), under: Player(..))`: it has its targets, modes, X and costs paid, and isn't cast |
+| "As this becomes attached to a creature, choose an exiled card. Equipped creature is a copy of the last chosen card" (707.2c) | `Replace(would: Attach(..), does: [First([Choose(.., slot: "one"), RememberCopy(of: Slot("one"), slot: "copy"), Link("copy")])])`, and the ability `IsCopy(what: Host(This), slot: "copy")` |
+| "Create a token. It gains 'When this token deals damage, return the exiled card'" | `Lasting(what: Slot("token"), does: [Gain([..])], until: Forever, remembers: ["known"])`, and `Linked("known")` in that ability |
+| "Create a token with all triggered abilities of the exiled cards" | `New(.., triggered_of: Those(.., [In(Exile)]))`: a copy of the token has them too |
+| "Choose a creature type and behold two creatures of that type" as a cost | `Behold(.., count: N(2), together: [ShareCreatureType], slot: "two"), ChooseSharedType(of: "two", slot: "type")`, then `Chosen("type")` |
 | "Copy that card X times" | `CopyCard(what: .., times: X, slot: "copies")` |
 | "For each card you put on top of your library", after surveilling | `Act(act: Surveil, count: N(2), slot: "kept")`, then `Stored("kept")` |
 | "Reduce that opponent's speed by 1. This effect can't reduce their speed below 1" | `IncreaseSpeed(who: .., by: N(-1))` |
