@@ -6,6 +6,7 @@ from __future__ import annotations
 import re
 
 from ..parse import COUNTERS, Refused, Text, abilities_in, listing, more, number, rule
+from ..tucking import tuck
 from .effects_popular import THEY
 
 ONE = 'Slot("one")'
@@ -246,7 +247,7 @@ def all_but_one(t: Text, m: re.Match[str]) -> list[str]:
         f"Move(what: {ONE}, to: Hand)",
         f'Note(what: All([Not(Type(Land)), ControlledBy({who})]), slot: "all")',
         'Note(what: Owner(Slot("all")), slot: "whose")',
-        'Move(what: Slot("all"), to: Library)',
+        tuck('Slot("all")', "into their owners' libraries"),
         # With no such permanents, it's their own library. [CR 701.24d]
         'Shuffle(who: Slot("whose"))',
         f'If(cond: Compare(Count(Slot("all")), Eq, N(0)), then: [Shuffle(who: {who})])',

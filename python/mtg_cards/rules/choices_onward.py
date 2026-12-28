@@ -6,6 +6,7 @@ from __future__ import annotations
 import re
 
 from ..parse import Parser, Refused, Text, destroyed, line_rule, rule
+from ..tucking import Place, into, shuffled_in, top_or_bottom, tuck
 from ..words import DIES, HITS
 from .choices_lines import (
     CARDS,
@@ -231,7 +232,7 @@ LINES: dict[str, list[str]] = {
         activated(
             'Mana("{5}"), Tap, Exile(what: [This])',
             'RollDice(sides: 10, slot: "roll")',
-            'Move(what: Target(0), to: Library, beneath: Stored("roll"))',
+            into("Target(0)", Place("Library", beneath='Stored("roll")')),
             targets="(what: [OneOf([Type(Artifact), Type(Creature), Type(Planeswalker)])])",
             more="sorcery_speed: true, ",
         )
@@ -483,8 +484,7 @@ LINES: dict[str, list[str]] = {
             'Move(what: Target(0), to: Exile, slot: "it")',
             f'PutCounters(kind: "hit", on: Those({IT}, [In(Exile)]))',
             when(some(f"All([{HIT}])", "N(3)"), ["LoseGame(TriggeringOther)"]),
-            "Move(what: This, to: Library)",
-            "Shuffle(who: Owner(This))",
+            *shuffled_in("This", "Owner(This)"),
             targets=f"(what: [{CREATURE}, ControlledBy(TriggeringOther)])",
         )
     ],
@@ -812,8 +812,7 @@ PARTS: Table = {
         [],
         [
             'Note(what: All([In(Battlefield)]), slot: "old")',
-            'Move(what: Slot("old"), to: Library)',
-            "Shuffle(who: Players)",
+            *shuffled_in('Slot("old")', "Players"),
             'Note(what: Each([]), slot: "top")',
             'ForEach(what: Players, slot: "p", do: ['
             + one_more("top", 'Top(of: Slot("p"), count: Count(Those(Slot("old"), [OwnedBy(Slot("p"))])))')
@@ -821,7 +820,7 @@ PARTS: Table = {
             'Reveal(what: Slot("top"))',
             'Move(what: Those(Slot("top"), [OneOf([Type(Artifact), Type(Creature), Type(Land)])]), to: Battlefield, under: Owner)',
             'Move(what: Those(Slot("top"), [In(Library), Type(Enchantment)]), to: Battlefield, under: Owner)',
-            'Move(what: Those(Slot("top"), [In(Library)]), to: Library, bottom: true)',
+            tuck('Those(Slot("top"), [In(Library)])', "on the bottom of their library"),
         ],
     ),
     # Irencrag Feat
@@ -855,7 +854,7 @@ PARTS: Table = {
         "",
         ["(what: [OneOf([AllOf([In(Stack), Spell]), AllOf([In(Battlefield), Not(Type(Land))]), In(Graveyard)])])"],
         [
-            "May(who: Owner(Target(0)), then: [Move(what: Target(0), to: Library)], or_else: [Move(what: Target(0), to: Library, bottom: true)])"
+            top_or_bottom("Target(0)", "Owner(Target(0))")
         ],
     ),
     # Red Sun's Twilight

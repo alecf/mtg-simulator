@@ -5,11 +5,11 @@ from __future__ import annotations
 import re
 
 from ..parse import TOGETHER, Parser, Refused, Text, listing, more, number
+from ..tucking import Place, tuck
 from .library import (
     ANY_NUMBER,
     EXILED,
     Cards,
-    Place,
     chooses,
     first_rule,
     forget,
@@ -57,7 +57,10 @@ def spells_to_hand(t: Text, m: re.Match[str]) -> list[str]:
         f"CastFree(what: {cards}, only: [{SPELLS}, ManaValue(Le, {x})])",
         # What was cast isn't in exile now.
         f"Move(what: Those({cards}, [In(Exile), {SPELLS}]), to: Hand)",
-        f"Move(what: Those({cards}, [In(Exile), Not({SPELLS})]), to: Library, bottom: true, random: true)",
+        tuck(
+            f"Those({cards}, [In(Exile), Not({SPELLS})])",
+            "on the bottom of your library in a random order",
+        ),
     ]
 
 
@@ -75,7 +78,10 @@ def exile_then_cast(t: Text, m: re.Match[str]) -> list[str]:
         f'Reveal(what: Slot("{pile}"), to: You)',
         chooses("You", f, "N(0)", "N(1)", one, False, False),
         f'Move(what: Slot("{one}"), to: Exile, slot: "{one}")',
-        f'Move(what: Those(Slot("{pile}"), [In(Library)]), to: Library, bottom: true, random: true)',
+        tuck(
+            f'Those(Slot("{pile}"), [In(Library)])',
+            "on the bottom of your library in a random order",
+        ),
         f'CastFree(what: Slot("{one}"))',
     ]
 

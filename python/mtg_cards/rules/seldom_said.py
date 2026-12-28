@@ -6,6 +6,7 @@ from __future__ import annotations
 import re
 
 from ..parse import NUM, Refused, Text, listing, more, rule
+from ..tucking import tuck
 from .library import first_rule, kind_of, seen
 
 __all__: list[str] = []
@@ -46,7 +47,7 @@ def shuffle_back(t: Text, m: re.Match[str]) -> list[str]:
     # the command zone instead. [CR 903.9b]
     t.notes["shuffled"] = 'Stored("shuffled")'
     return [
-        f'Move(what: All({f}), to: Library, slot: "back")',
+        tuck(f"All({f})", "into their library", slot="back"),
         'ThisWay("back")',
         'Remember(slot: "shuffled", value: Count(Slot("back")))',
         "Shuffle()",

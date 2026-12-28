@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 
 from ..parse import OF_FACE, Parser, Refused, Text, line_rule, more, rule
+from ..tucking import shuffled_in
 from ..words import DIES
 from .library_newer import GONE, INSTANT, NO_LAND, OPPONENT, STAY, triggered
 
@@ -137,8 +138,13 @@ LINES: dict[str, list[str]] = {
     # Lich's Mirror
     "If you would lose the game, instead shuffle your hand, your graveyard, and all permanents you own into your library, then draw seven "
     "cards and your life total becomes 20.": [
-        "Replace(would: LoseGame(who: You), does: [Do([Move(what: Each([All([In(Hand), OwnedBy(You)]), "
-        f"All([{YARD}]), All([OwnedBy(You)])]), to: Library), Shuffle(who: You), Draw(who: You, count: N(7)), "
+        "Replace(would: LoseGame(who: You), does: [Do(["
+        + ", ".join(
+            shuffled_in(
+                f"Each([All([In(Hand), OwnedBy(You)]), All([{YARD}]), All([OwnedBy(You)])])"
+            )
+        )
+        + ", Draw(who: You, count: N(7)), "
         "SetLife(who: You, to: N(20))])])"
     ],
     # Maralen, Fae Ascendant
