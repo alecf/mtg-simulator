@@ -88,7 +88,7 @@ tests = [
   "crates/cards/tests/rules/limits.rs::a_life_total_that_cant_change",
   "crates/cards/tests/rules/protecting.rs::wither",
   "crates/cards/tests/rules/spells.rs::any_target",
-  "python/tests/test_rules_triggers_wanted.py::test_one_opponent_lost_so_much",
+  "python/tests/test_rules_events_counted.py::test_one_opponent_lost_so_much",
 ]
 
 ["120.3b"]

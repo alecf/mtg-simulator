@@ -26,6 +26,7 @@ from mtg_sim.types import Player, outcome_from_json
 from .decks import OPPONENT, Imported
 from .images import Images
 from .oracle import Texts
+from .trail import Trail
 from .wording import (
     LETTERS,
     Told,
@@ -314,6 +315,8 @@ def card(o: Json, texts: Texts | None = None, images: Images | None = None) -> J
         "protector": o["protector"],
         # Its picture has what it is now upside down.
         "flipped": o["flipped"],
+        # Which of its faces is up. It is turned over when that changes.
+        "face": -1 if o["face_down"] else o["side"],
         "token": o["token"],
         "sick": o["summoning_sick"],
         "attached": o["attached"],
@@ -403,7 +406,7 @@ class Session:
             )
             for seat in range(len(self.seats))
         ]
-        self._undo: list[tuple[_native.Game, dict[int, bool], bool]] = []
+        self._undo: list[tuple[_native.Game, dict[int, bool], bool, Trail]] = []
         self._picks: list[int] = []
         #: The last decision as the engine gave it, and what it says.
         self._last: tuple[str | None, Json] = (None, None)
@@ -428,18 +431,32 @@ class Session:
                 seed=self.seed,
                 ask_graveyard_order=False,
                 auto_forced=not self.ask_all,
+                record_log=True,
                 **fixed,
             )._game
-            self._advance()
+            self._begin()
             return
         # An idle player only needs something to draw from.
         idle = mtg_sim.DeckWithSideboard({"Wastes": 100})
         decks = [c if s == "human" else idle for c, s in zip(cards, self.seats, strict=True)]
         options = {"commander": "Commander"} if self.deck.commanders else {}
         self._game = mtg_sim.Game(
-            decks, seed=self.seed, first=0, ask_graveyard_order=False, **options
+            decks, seed=self.seed, first=0, ask_graveyard_order=False, record_log=True, **options
         )._game
+        self._begin()
+
+    def _begin(self) -> None:
+        seen = (json.loads(self._game.observe(p)) for p in range(len(self.seats)))
+        #: Which card is which after it has moved, up to where the log has been read.
+        self._trail, self._followed = Trail.start(seen), self._game
         self._advance()
+
+    def _follow(self) -> Trail:
+        """Read what the log says since the last time, and empty it: no state to go back to keeps it."""
+        if self._followed is not self._game:  # Somebody has put another game here.
+            self._trail, self._followed = Trail(), self._game
+        self._trail = self._trail.after(json.loads(self._game.take_log()))
+        return self._trail
 
     # ---- Decisions ----
 
@@ -491,7 +508,8 @@ class Session:
         return json.dumps(step["Done"])
 
     def _remember(self) -> None:
-        self._undo.append((self._game.copy(), dict(self._declared), self._holding))
+        self._follow()
+        self._undo.append((self._game.copy(), dict(self._declared), self._holding, self._trail))
 
     @contextlib.contextmanager
     def _answering(self) -> Iterator[None]:
@@ -764,7 +782,8 @@ class Session:
         if self._picks:
             self._picks = []
         elif self._undo:
-            self._game, self._declared, self._holding = self._undo.pop()
+            self._game, self._declared, self._holding, self._trail = self._undo.pop()
+            self._followed = self._game
             self._attacked = self._failed = False
             self._passing = None
 
@@ -837,6 +856,7 @@ class Session:
         """Everything the page of this player gets. It is made only from their observation.
 
         Of all the names there are, only the first with `sought` in them, if that is given."""
+        trail = self._follow()
         o = json.loads(self._game.observe(player))
         cards = self._cards(o)
         behind = json.loads(self._game.abilities_behind(player))
@@ -988,6 +1008,9 @@ class Session:
                 for p in o["players"]
             ],
             **drawn,
+            # Where cards come from, and where those went that can't be seen any more.
+            "trail": trail.of(cards.values(), player),
+            "gone": trail.left(player),
             "markers": self._markers(o),
             "texts": self.texts.state if self.texts else "missing",
             "images": self.images.state if self.images else "off",

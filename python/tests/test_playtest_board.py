@@ -934,3 +934,166 @@ def test_cards_seen_in_libraries(browser: Any) -> None:
         "Math.max(...[...document.querySelectorAll('.pile')].map(p => p.getBoundingClientRect().right))"
     )
     assert right <= page.evaluate("document.getElementById('side').getBoundingClientRect().left")
+
+
+# ---- What moves ----
+
+
+def zone(s: Session, player: int, name: str) -> Json:
+    view = s.view(player)
+    return view[name] if name in view else view["players"][0][name]
+
+
+def test_a_card_is_followed_through_its_zones() -> None:
+    # [CR 400.7] It is a new object each time.
+    s = session(["Mountain"], [], "Lava Spike")
+    [card] = zone(s, 0, "hand")
+    click(s, "Cast Lava Spike")
+    [spell] = zone(s, 0, "stack")
+    before = s.view(0)
+    assert before["trail"][spell["id"]] == {"was": [card["id"]], "from": None}
+    # The other player saw only that it came from a hand.
+    assert s.view(1)["trail"][spell["id"]] == {"was": [], "from": "hand"}
+    click(s, "Choose the opponent")
+    [spike] = zone(s, 0, "graveyard")
+    trail = {"was": [spell["id"], card["id"]], "from": None}
+    assert s.view(0)["trail"][spike["id"]] == trail
+    assert s.view(1)["trail"][spike["id"]] == {"was": [spell["id"]], "from": "hand"}
+    s.undo()
+    assert s.view(0) == before
+
+
+def test_where_a_card_went_that_cannot_be_seen_any_more() -> None:
+    s = session(["Island"], ["Hill Giant"], "Unsummon")
+    giant = zone(s, 0, "battlefield")[-1]["id"]
+    click(s, "Cast Unsummon")
+    if s.view(0)["question"]["targets"]:
+        click(s, "Choose Hill Giant")
+    assert s.view(0)["gone"] == {giant: "hand"}
+
+
+def test_a_drawn_card_says_only_that_it_was_drawn() -> None:
+    s = session(["Hill Giant"], [])
+    while not zone(s, 0, "hand"):
+        question = s.view(0)["question"]
+        s.pick(0 if question else 1, 0)
+    [card] = zone(s, 0, "hand")
+    assert s.view(0)["trail"][card["id"]] == {"was": [], "from": "library"}
+    assert card["id"] not in s.view(1)["trail"] and s.view(1)["gone"] == {}
+
+
+def test_a_card_is_followed_after_casting_it_was_undone() -> None:
+    # Then it is the same object as before. [CR 734.1]
+    s = session(["Savannah", "Forest"], [], "Watchwolf")
+    s.configure(autotap=False)
+    [card] = zone(s, 0, "hand")
+    click(s, "Cast Watchwolf")
+    click(s, "Savannah — {T}: Add {G}")
+    while not (view := s.view(0))["failed"]:
+        options = [o["text"] for o in view["question"]["options"]]
+        click(s, next(t for t in options if t.startswith(("Undo", "Forest"))))
+    assert zone(s, 0, "hand")[0]["id"] == card["id"]
+    s.configure(autotap=True)
+    click(s, "Cast Watchwolf")
+    # It has resolved, as there was nothing else to do.
+    wolf = zone(s, 0, "battlefield")[-1]["id"]
+    assert s.view(0)["trail"][wolf]["was"][-1] == card["id"]
+
+
+#: Holds everything that moves where it starts.
+HOLD = """() => {
+  const animate = Element.prototype.animate;
+  window.held = [];
+  Element.prototype.animate = function (...how) {
+    const a = animate.apply(this, how);
+    a.pause(); held.push(a);
+    return a;
+  };
+}"""
+
+
+def middle(page: Any, selector: str, text: str) -> list[float]:
+    box = page.locator(selector, has_text=text).first.bounding_box()
+    return [box["x"] + box["width"] / 2, box["y"] + box["height"] / 2]
+
+
+def test_a_card_starts_from_where_it_was(browser: Any) -> None:
+    shown = Shown(browser)
+    shown.show(session(["Mountain"] * 2 + ["Hill Giant"], ["Hill Giant"], "Shock", "Opt"))
+    page = shown.page
+    page.evaluate(HOLD)
+    hand = middle(page, "#hand .card", "Shock")
+    page.evaluate("draw()")
+    assert page.evaluate("held.length") == 0, "nothing has changed"
+    page.locator("#options button", has_text="Cast Shock").click()
+    page.wait_for_function("game.stack.length > 0")
+    assert middle(page, "#air .ghost", "Shock") == pytest.approx(hand, abs=3)
+    # Two more states come while it is on its way.
+    page.evaluate("held.forEach(a => a.currentTime = 60)")
+    halfway = middle(page, "#air .ghost", "Shock")
+    assert halfway != pytest.approx(hand, abs=3)
+    page.evaluate("held.length = 0")
+    page.locator("#options button", has_text="Choose the opponent").click()
+    page.wait_for_function("game.question.priority")
+    page.keyboard.press(" ")
+    page.wait_for_function("game.stack.length === 0")
+    assert middle(page, "#piles .card", "Shock") == pytest.approx(halfway, abs=3)
+    assert page.locator("#air > *").count() == 0
+    page.evaluate("held.forEach(a => a.finish())")
+    page.wait_for_function("!document.querySelector('.flying')")
+    shown.check()
+
+
+def test_playing_the_last_card_does_not_stop_what_moves(browser: Any) -> None:
+    # The battlefield was drawn a second time, since the empty hand was a little lower.
+    shown = Shown(browser)
+    shown.show(session(["Mountain", "Hill Giant"], [], "Mountain"))
+    page = shown.page
+    page.evaluate(HOLD)
+    page.evaluate("window.first = null; new MutationObserver(() => first ??= $('mine').firstChild)"
+                  ".observe($('mine'), { childList: true })")  # fmt: skip
+    page.locator("#options button", has_text="Play Mountain").click()
+    page.wait_for_function("held.length > 0")
+    page.evaluate("new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
+    assert page.evaluate("first === $('mine').firstChild")
+
+
+def test_a_card_goes_to_the_other_side_above_both(browser: Any) -> None:
+    s = session(["Mountain"] * 3, ["Hill Giant"], "Act of Treason", "Opt")
+    shown = Shown(browser)
+    shown.show(s)
+    page = shown.page
+    page.evaluate(HOLD)
+    giant = middle(page, "#theirs .unit", "Hill Giant")
+    click(s, "Cast Act of Treason")
+    if s.view(0)["question"]["targets"]:
+        click(s, "Choose Hill Giant")
+    while zone(s, 0, "stack"):
+        click(s, "Pass")
+    page.evaluate("fetch('/api/state', { method: 'POST', body: '{}' }).then(r => r.json())"
+                  ".then(out => { game = out.game; draw(); })")  # fmt: skip
+    assert middle(page, "#mine .unit.flying", "Hill Giant") == pytest.approx(giant, abs=3)
+
+
+def test_what_is_taken_back_is_simply_there(browser: Any) -> None:
+    shown = Shown(browser)
+    shown.show(session(["Mountain", "Hill Giant"], [], "Shock"))
+    page = shown.page
+    page.locator("#options button", has_text="Cast Shock").click()
+    page.wait_for_function("game.stack.length > 0")
+    page.evaluate(HOLD)
+    page.keyboard.press("z")
+    page.wait_for_function("game.stack.length === 0")
+    assert page.evaluate("held.length") == 0 and page.locator("#air > *").count() == 0
+
+
+def test_nothing_moves_for_those_who_do_not_want_it(browser: Any) -> None:
+    shown = Shown(browser)
+    shown.page.emulate_media(reduced_motion="reduce")
+    shown.show(session(["Mountain"] * 2 + ["Hill Giant"], [], "Shock"))
+    page = shown.page
+    page.evaluate(HOLD)
+    page.locator("#options button", has_text="Cast Shock").click()
+    page.wait_for_function("game.stack.length > 0")
+    page.locator("#hand").hover()
+    assert page.evaluate("held.length + document.getAnimations().length") == 0
