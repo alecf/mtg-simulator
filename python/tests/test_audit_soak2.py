@@ -1797,6 +1797,32 @@ def test_a_vote_says_what_it_is_for(name: str, words: list[str]) -> None:
     raise AssertionError("nobody voted")
 
 
+@pytest.mark.parametrize("name", ["Become Anonymous", "Ghastly Conscription"])
+def test_a_shuffled_pile_is_in_no_known_order(name: str) -> None:
+    """The first of the face-down creatures was always the one that everybody had seen."""
+    dead = ["Hill Giant", "Runeclaw Bear", "Craw Wurm"]
+    places = set()
+    for seed in range(12):
+        mine = Side(
+            [*["Island"] * 4, *["Swamp"] * 7, "Serra Angel"], hand=[name], library="9 Shock"
+        )
+        at = Position([mine, Side([], graveyard=dead, library="9 Shock")])
+        s = Session(Imported(), ("human", "human"), seed=seed, position=at)
+        s.pick(0, next(i for i, o in enumerate(texts(s, 0)) if name in o))
+        while (d := s._decision()) is not None and (d["reason"] == "Targets" or s.view(0)["stack"]):
+            wanted = "Serra Angel" if name == "Become Anonymous" else "opponent"
+            options = texts(s, d["decider"])
+            s.pick(d["decider"], next((i for i, o in enumerate(options) if wanted in o), 0))
+        down = [c["name"] for c in s.view(0)["battlefield"] if "face down" in c["state"]]
+        assert len(down) == 3
+        places.add(down.index("Serra Angel" if "Serra Angel" in down else "Hill Giant"))
+    assert places == {0, 1, 2}
+
+
+def texts(s: Session, player: int) -> list[str]:
+    return [o["text"] for o in s.view(player)["question"]["options"]]
+
+
 # ---- With more players ----
 
 

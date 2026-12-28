@@ -470,14 +470,14 @@ put on the stack (601.2a), and the spell keeps the ability when what gave it has
 
 | Oracle text | Written as |
 |---|---|
-| "Any number of target creatures with different powers", "with total mana value 3 or less" | `together: [Different(Power)]`, `[Total(ManaValue, Le, N(3))]` in a target, a `Choose`, or a `Search`; also `DifferentNames`, `SameName`, `DifferentPlayers`, `SamePlayer` ("from a single graveyard"), `Same(ManaValue)`, `ShareCreatureType`, `ShareCardType`, `ShareColor` |
+| "Any number of target creatures with different powers", "with total mana value 3 or less" | `together: [Different(Power)]`, `[Total(ManaValue, Le, N(3))]` in a target, a `Choose`, or a `Search`; also `DifferentNames`, `SameName`, `DifferentPlayers`, `SamePlayer` ("from a single graveyard"), `Same(ManaValue)`, `ShareCreatureType`, `ShareCardType`, `ShareLandType`, `ShareColor` |
 | "Up to one creature card and up to one land card", "a basic land card of each type" | `together: [OneEach([[Type(Creature)], [Type(Land)]])]` with `max: N(2)` |
 | "Choose X", "choose up to X" (modes) | `modes: (number: (X, X), options: [..])`, `(N(0), X)` |
 | "Choose one. If you control a commander as you cast this spell, you may choose both instead" | `modes: (if_so: (cond: Exists([..]), max: 2), options: [..])` |
 | "Choose one that hasn't been chosen [this turn]" | `modes: (fresh: Ever, options: [..])`, `fresh: Turn` |
 | "Choose one at random"; "each mode must target a different player" | `random: true`; `other_players: true` in `modes` |
 | "Choose 1, 2, or 3 at random" | `ChooseNumber(min: 1, max: N(3), random: true, slot: "n")` |
-| "Choose artifact, creature, or land" | `ChooseWord(from: These([CardType(Artifact), CardType(Creature), CardType(Land)]), slot: "type")`, "choose a card type" is `from: Any(CardType)`; `Link` and `Chosen("type")` as for other words |
+| "Choose artifact, creature, or land" | `ChooseWord(from: These([CardType(Artifact), CardType(Creature), CardType(Land)]), slot: "type")`, "choose a card type" is `from: Any(CardType)`, "a planeswalker type" `Any(PlaneswalkerType)`; `Link` and `Chosen("type")` as for other words |
 | "Add {U} or one mana of the chosen color" | `AddManaOf(choices: AnyOf([These([Blue]), Chosen("color")]))` |
 | "X can't be 0" | `XIs(Ge, N(1))` among the costs |
 | "Spend only black and/or red mana on X", "no more than the amount of {B} spent on X" | `XOnlyAmong([Black, Red])`, `SpentOnX(Black)` |
@@ -597,6 +597,7 @@ put on the stack (601.2a), and the spell keeps the ability when what gave it has
 | "Choose two colors" | `ChooseWord(from: Any(Color), slot: "a"), ChooseWord(from: Any(Color), other_than: ["a"], slot: "b")` |
 | "Pay any amount of life" as an instruction, which isn't losing life | `ChooseNumber(max: Life(You), slot: "n"), MayPay(must: true, cost: [Life(Stored("n"))])` |
 | "Whenever you cast a kicked spell", "spend this mana only to cast kicked spells" | the filter `PaidFor("Kicker")`, whichever kicker costs it has: `Casts(who: You, what: [PaidFor("Kicker")])`, `only: [Cast([PaidFor("Kicker")])]` |
+| "Can't attack or block unless you tap an untapped creature you control not declared as an attacking or blocking creature" | `AttackCost` and `BlockCost` with `TapUntapped(what: [Type(Creature), ControlledBy(You), Not(ChosenToAttack), Not(ChosenToBlock)])` |
 | "As long as it's attacking alone" | the filter `AttackingAlone` |
 | "A third of their life, rounded up" | `Share(of: Life(Slot("them")), parts: 3, up: true)` |
 | "Whenever you pay life" | `LosesLife(who: You, paid: true)` |
@@ -663,7 +664,7 @@ put on the stack (601.2a), and the spell keeps the ability when what gave it has
 | "Choose a creature type other than Wall" | `ChooseWord(from: Any(CreatureType), except: [Subtype("Wall")], slot: "type")` |
 | "Until this card is cast from exile" | `until: CastFromExile(Now(This))` |
 | "The chosen color is green" | `Chose("color", "Green")` |
-| "You may cast a spell from among those cards" (that were milled) | `MayPlay(what: Slot("it"), from: Graveyard, once: true)`, whoever's graveyard it is; `from: Hand` for somebody's hand that they have seen |
+| "You may cast a spell from among those cards", from a graveyard or a hand | `MayPlay(what: Slot("it"), from: Graveyard, once: true)`, whoever's graveyard it is; `from: Hand` for somebody's hand that they have seen; `milled: true` instead of `from` if they were milled, wherever that has put them |
 | "You may play that card without paying its mana cost" | `MayPlay(what: Slot("it"), paying: Some([]))`, lands too |
 | "For each even result"; "if you rolled 6 exactly seven times" | `Rolled("roll", Even)`, `Odd`; `Compare(Rolled("roll", Is(Eq, 6)), Eq, N(7))`, after `RollDice(.., slot: "roll")` |
 | "This spell can't be copied" | `Cant(what: BeCopied([This]))` |
@@ -681,7 +682,6 @@ put on the stack (601.2a), and the spell keeps the ability when what gave it has
 | "Can attack your opponents as though they had haste" | `AsThoughHaste(what: [..], to: [Attack], whom: Opponents)` |
 | "Each controls the other during their next turn" | `ControlNextTurn(who: .., by: ..)` |
 | "A player losing unspent mana causes that player to lose that much life" | `ManaBurns(Players)` |
-| "Whenever a creature you control explores a land card" | `Does(act: Explore, what: [..], to: [Type(Land)])` |
 | "If an opponent would create tokens, they are created under your control instead" | `Replace(would: CreateTokens(who: Opponents), does: [Under(You)])` |
 | "Doesn't untap during its controller's next two untap steps" | `until: AfterUntapsOf(Target(0), N(2))` |
 | "Whenever you roll a die's highest natural result", "if a result was 10 or higher" | `Rolls(who: You, highest: true)`, `Compare(TriggeringMost, Ge, N(10))` |
@@ -710,13 +710,12 @@ put on the stack (601.2a), and the spell keeps the ability when what gave it has
 | "For each point of bushido it has" | `KeywordNumber(Bushido, Slot("it"))` |
 | "The number of times that spell was kicked" | `TimesPaidFor("Kicker", Triggering)` |
 | "If this ability has been activated four or more times this turn", for a mana ability too | `Compare(TimesActivated, Ge, N(4))` |
-| "For each kind of counter among permanents you control" | `CounterKinds(All([ControlledBy(You)]))` |
 | "The greatest amount of damage dealt by a source to a permanent or player this turn" | `HowMuch(when: Damage(source: []), to_one: true)` |
 | "The total power of the creatures that died this turn" | `TotalOf(stat: Power, when: Moves(what: [Type(Creature)], from: Battlefield, to: Graveyard))` |
 | "The controller of the last red spell that dealt damage to you this turn" | `Controller(Latest(when: Damage(source: [Spell, Color(Red)], to: [Among(You)])))` |
 | "If it was attacking or blocking alone" | `[OneOf([AttackingAlone, BlockingAlone])]` |
 | "A creature without a name" | `[Nameless]` |
-| "Can't become the monarch", "can't become suspected" | `Cant(what: Take(You, Monarch))`, `Cant(what: Become([..], Suspected))` |
+| "Can't become the monarch", "can't become suspected" | `Cant(what: Take(You, Monarch))`, `Cant(what: Become([..], Suspected))`; the filter `CanBecome(Suspected)` leaves out those that can't |
 | "Your opponents can't venture into the dungeon more than once each turn" | `Cant(what: VentureMoreThan(who: Opponents, each_turn: 1))` |
 | "Other players can't gain control of them" | `Cant(what: GainControl(who: .., what: [..]))` |
 | "Can't activate abilities that aren't mana abilities or loyalty abilities" | `Cant(what: Use(Abilities(.., mana: false, but_loyalty: true)))` |
@@ -725,7 +724,7 @@ put on the stack (601.2a), and the spell keeps the ability when what gave it has
 | "Rather than pay {2} for each previous time you've cast this spell from the command zone, pay 2 life" | `CommanderTax([Life(N(2))])` |
 | "You may pay {R}{G}. Spend only mana produced by Treasures" | `AlternativeCost(cost: [..], name: "..", only_from: [Subtype("Treasure")])` |
 | "For each mana in this ability's activation cost, you may tap an untapped creature rather than pay that mana" | `Activated(.., instead: [Type(Creature), Untapped, ControlledBy(You)])` |
-| "Spend this mana only on costs that contain {C}", "only on cumulative upkeep", "only to turn creatures face up" | `only: [ForColorless]`, `only: [Upkeep]`, `only: [Special(of: Manifested), Special(of: Morph)]` |
+| "Spend this mana only on costs that contain {C}", "only to pay cumulative upkeep costs", "only to turn creatures face up" | `only: [ForColorless]`, `only: [Upkeep]`, `only: [Special(of: Manifested), Special(of: Morph)]` |
 | "If life was paid to activate it", "if you removed two or more loyalty counters", "if permanents were sacrificed" | `Compare(PaidOn(TriggeringOther, Life), Ge, N(1))`, `Loyalty`, `Sacrificed` |
 | "If {S} of any of that spell's colors was spent" | `Compare(SpentFrom(of: Triggering, snow: true, colors_of: Triggering), Ge, N(1))` |
 | "Whenever its cumulative upkeep is paid", "for each {B} or {R} spent this way" | `UpkeepPaid(what: [This], paid: true)`, `TriggeringMana([Black, Red])` |
@@ -755,7 +754,7 @@ put on the stack (601.2a), and the spell keeps the ability when what gave it has
 | "If you were the monarch as the turn began" | `Held(You, Monarch)` |
 | "If damage would result in all loyalty counters on it being removed, instead all but one are removed" | `KeepsLoyalty(what: [..])` |
 | "Proliferate X times, where X is the number of planeswalker types among planeswalkers you control" | `Times(times: PlaneswalkerTypesAmong(All([..])), do: [Act(act: Proliferate)])` |
-| "The number of different kinds of counters among permanents you control" | `CounterKinds(All([ControlledBy(You)]))` |
+| "For each kind of counter among permanents you control", "the number of different kinds of counters among" them | `CounterKinds(All([ControlledBy(You)]))` |
 | "Target spell that's the second spell cast this turn" | `[In(Stack), Spell, NthSpell(2)]` |
 | "Each creature you control is no longer goaded" | `NoLongerGoaded(All([Type(Creature), ControlledBy(You)]))` |
 | "Each time it regenerated this turn" | `Regenerates(what: [This])` in `Happened` or `HowOften` |
@@ -853,7 +852,6 @@ put on the stack (601.2a), and the spell keeps the ability when what gave it has
 | "Note the type of mana spent to pay this activation cost" | `ChooseWord(from: ManaSpent, slot: "mana"), LinkAnew("mana")`, then `AddManaOf(choices: Chosen("mana"))` |
 | "Counter target loyalty ability of a planeswalker" | `[In(Stack), LoyaltyAbility, SourceIs([Type(Planeswalker)])]` |
 | "For each land destroyed this way, its controller may search ... for a basic land card" | `ThisWay("gone")`, then `Search(who: Controller(Slot("gone")), optional: "searched", max: Count(Those(Slot("gone"), [ControlledBy(Slot("them"))])), ..)`: one search each, all at once |
-| "You may cast a spell from among those cards" (that were milled, wherever that has put them) | `MayPlay(what: .., milled: true, once: true)` |
 | "If you had no cards in hand at the beginning of this turn" | `Compare(AsTurnBegan(Hand, You), Eq, N(0))`; also `AsTurnBegan(Life, ..)` and `AsTurnBegan(UntappedLands, ..)` |
 | "If this started the turn untapped" | `Is(This, [BeganTurnUntapped])` |
 | "Search your library and/or graveyard" | words to choose from, without the library unless `CanSearchLibrary` holds |
