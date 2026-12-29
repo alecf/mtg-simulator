@@ -1217,7 +1217,7 @@ impl Game {
     /// [CR 702.16c, 702.16d, 702.16n]
     fn shakes_off(&self, host: Entity, obj: ObjId) -> bool {
         let there = self.obj(obj).attached == Some(host);
-        self.cants().into_iter().any(|(s, c)| {
+        self.cants().any(|(s, c)| {
             matches!(c, Cant::BeAttached { what, to, spares }
                 if self.has_qualities(host, to, &s)
                     && self.has_qualities(obj.into(), what, &s)
@@ -1909,15 +1909,19 @@ impl Game {
                         let here = |o: &&Object| o.departed.is_none();
                         objects.get(o).filter(here).map(|o| o.controller)
                     };
-                    self.lasting.retain_mut(|e| match &mut e.lasts {
-                        Lasts::AfterUntapOf(p) => !team.contains(p),
-                        Lasts::AfterUntapsOf(o, n) => match whose(*o) {
-                            Some(p) => {
-                                *n -= p.is_some_and(|p| team.contains(&p)) as u32;
-                                *n > 0
+                    let ends =
+                        |o: ObjId| whose(o).is_some_and(|p| p.is_some_and(|p| team.contains(&p)));
+                    self.lasting.change(
+                        |e| matches!(e.lasts, Lasts::AfterUntapsOf(o, _) if ends(o)),
+                        |e| {
+                            if let Lasts::AfterUntapsOf(_, n) = &mut e.lasts {
+                                *n -= 1;
                             }
-                            None => false,
                         },
+                    );
+                    self.lasting.retain(|e| match e.lasts {
+                        Lasts::AfterUntapOf(p) => !team.contains(&p),
+                        Lasts::AfterUntapsOf(o, n) => whose(o).is_some() && n > 0,
                         _ => true,
                     });
                 }
@@ -1933,11 +1937,10 @@ impl Game {
                 });
                 // [CR 506.1, 507.1]
                 if *step == Step::BeginCombat {
-                    for e in &mut self.lasting {
-                        if matches!(e.lasts, Lasts::DuringCombatOf(p) if team.contains(&p)) {
-                            e.lasts = Lasts::DuringPhase(*phase);
-                        }
-                    }
+                    self.lasting.change(
+                        |e| matches!(e.lasts, Lasts::DuringCombatOf(p) if team.contains(&p)),
+                        |e| e.lasts = Lasts::DuringPhase(*phase),
+                    );
                 }
                 self.turn.begun.push(Planned { step: *step, phase: *phase });
             }
@@ -2184,9 +2187,7 @@ impl Game {
             Event::Heal { obj } => self.objects.aside(*obj).unmark(),
             Event::NoLonger { obj, is } => {
                 let made = |e: &Lasting| e.does.contains(&Modify::Become(*is));
-                for e in self.lasting.iter_mut().filter(|e| made(e)) {
-                    e.on.retain(|o| o != obj);
-                }
+                self.lasting.change(made, |e| e.on.retain(|o| o != obj));
                 self.lasting.retain(|e| !made(e) || !e.on.is_empty());
             }
             Event::Protect { battle, by } => {
@@ -2891,20 +2892,25 @@ impl Game {
         // What changed a permanent spell still applies to the permanent.
         // [CR 110.2b, 112.4, 400.7a]
         if (from, to) == (Zone::Stack, Zone::Battlefield) {
-            for e in self.lasting.iter_mut().filter(|e| e.on.contains(&id)) {
-                e.on.iter_mut().filter(|o| **o == id).for_each(|o| *o = new);
-                // What the card was given to be cast with, it still gives itself. [CR 400.7b, 611.3d]
-                if e.scope.source == id {
-                    e.scope.source = new;
-                }
-            }
+            self.lasting.change(
+                |e| e.on.contains(&id),
+                |e| {
+                    e.on.iter_mut().filter(|o| **o == id).for_each(|o| *o = new);
+                    // What the card was given to be cast with, it still gives itself. [CR 400.7b, 611.3d]
+                    if e.scope.source == id {
+                        e.scope.source = new;
+                    }
+                },
+            );
             // As is a chosen source of damage. [CR 400.7c, 609.7a]
-            let rules = self.lasting.iter_mut().filter(|e| !e.rules.is_empty());
-            for e in rules.flat_map(|e| e.scope.slots.values_mut().flatten()) {
-                if *e == Entity::Object(id) {
-                    *e = new.into();
-                }
-            }
+            let is = Entity::Object(id);
+            let knows = |e: &Lasting| {
+                !e.rules.is_empty() && e.scope.slots.values().any(|v| v.contains(&is))
+            };
+            self.lasting.change(knows, |e| {
+                let known = e.scope.slots.values_mut().flatten();
+                known.filter(|x| **x == is).for_each(|x| *x = new.into());
+            });
         }
         if from == Zone::Battlefield {
             for a in &self.turn.attackers {

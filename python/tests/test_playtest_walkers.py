@@ -194,11 +194,11 @@ def test_the_legend_rule() -> None:
     assert mine["counters"]["loyalty"] == 3
 
 
-@pytest.mark.parametrize(("answer", "after"), [("Choose", 4), ("Leave out", 3)])
+@pytest.mark.parametrize(("answer", "after"), [(f"Choose {KOTH}", 4), ("Choose none", 3)])
 def test_proliferating_loyalty(answer: str, after: int) -> None:
     s = session([walker(KOTH, 3), "Contagion Clasp", *["Mountain"] * 4])
     click(s, "Contagion Clasp — {4}")
-    click(s, f"{answer} {KOTH}")
+    click(s, answer)
     resolve(s)
     assert loyalty(s, KOTH) == after
 

@@ -34,6 +34,9 @@ note = "Keeping the represented card at hand is about physical decks; here it is
 hash = "0b23c86ef27c"
 status = "not_applicable"
 note = "Without substitute cards, the card in the game is always the represented one."
+tests = [
+  "python/tests/test_playtest_stack.py::test_what_is_about_to_go_can_be_used_first",
+]
 
 ["714.5"]
 hash = "33b52b3edb9a"

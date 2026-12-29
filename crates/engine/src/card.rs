@@ -2095,7 +2095,7 @@ pub struct Body {
     pub effects: Effects,
     /// "Choose one —". Each mode has its own targets and effects. [CR 700.2]
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub modes: Option<Modes>,
+    pub modes: Option<Box<Modes>>,
     /// "This ability can't be countered." It isn't part of the effect. [CR 603.1a]
     #[serde(default, skip_serializing_if = "is_false")]
     pub uncounterable: bool,
@@ -3067,7 +3067,7 @@ pub enum Cost {
         #[serde(default = "value_one")]
         count: Value,
         #[serde(default, skip_serializing_if = "Option::is_none")]
-        on: Option<Pick>,
+        on: Option<Box<Pick>>,
     },
     /// "Blight N": put N -1/-1 counters on a creature they control, which can be referred to as
     /// `slot`. [CR 701.68a, 701.68b]
@@ -3116,32 +3116,32 @@ pub enum Cost {
         who: Ref,
         amount: Value,
     },
-    Sacrifice(Pick),
-    Discard(Pick),
-    Exile(Pick),
+    Sacrifice(Box<Pick>),
+    Discard(Box<Pick>),
+    Exile(Box<Pick>),
     /// "Put a card exiled with this into its owner's graveyard".
-    PutInGraveyard(Pick),
-    TapUntapped(Pick),
+    PutInGraveyard(Box<Pick>),
+    TapUntapped(Box<Pick>),
     /// "Untap a tapped creature you control".
-    UntapTapped(Pick),
+    UntapTapped(Box<Pick>),
     /// "Put a card from your hand on top of your library". [CR 401.4]
-    OnTop(Pick),
+    OnTop(Box<Pick>),
     /// The same on the bottom.
-    OnBottom(Pick),
+    OnBottom(Box<Pick>),
     /// "Unattach [this Equipment]", which can be paid only while it is attached to something.
     /// [CR 701.3d]
     Unattach(Ref),
     /// "Return [what] to its owner's hand".
-    Return(Pick),
+    Return(Box<Pick>),
     /// "Reveal this card from your hand". [CR 701.20a]
-    Reveal(Pick),
+    Reveal(Box<Pick>),
     /// "Behold a [quality]": choose a permanent they control or reveal a card from their hand.
     /// [CR 701.4a]
     /// It is only asked whether it was paid, not what the card or permanent is later.
     /// [CR 701.4b]
-    Behold(Pick),
+    Behold(Box<Pick>),
     /// "Choose a creature you control or a creature card you own in exile". Nothing is revealed.
-    Choose(Pick),
+    Choose(Box<Pick>),
     /// Only in `keywords.ron`: the cost that a card gives.
     Given,
     /// "Draw a card" as a cost.
@@ -3235,12 +3235,18 @@ impl Cost {
         match self {
             Cost::CollectEvidence(n) => {
                 let total = Some((Stat::ManaValue, n.clone()));
-                Some(Cost::Exile(pick(graveyard(), Value::N(0), total, Act::CollectEvidence)))
+                Some(Cost::Exile(Box::new(pick(
+                    graveyard(),
+                    Value::N(0),
+                    total,
+                    Act::CollectEvidence,
+                ))))
             }
             Cost::Forage => {
                 let food = vec![Filter::Subtype("Food".parse().expect("the CR lists it"))];
                 let three = pick(graveyard(), Value::N(3), None, Act::Forage);
                 let one = pick(food, Value::N(1), None, Act::Forage);
+                let [three, one] = [three, one].map(Box::new);
                 Some(Cost::OneOf(vec![vec![Cost::Exile(three)], vec![Cost::Sacrifice(one)]]))
             }
             _ => None,
@@ -3938,7 +3944,7 @@ pub enum Effect {
         nth: u32,
         /// "Just beneath the top X cards". [CR 401.7]
         #[serde(default, skip_serializing_if = "Option::is_none")]
-        beneath: Option<Value>,
+        beneath: Option<Box<Value>>,
         /// In a random order.
         #[serde(default)]
         random: bool,
@@ -3951,7 +3957,7 @@ pub enum Effect {
         put_by: Option<Box<Ref>>,
         /// "Exile it haunting [that]", or "encoded on [that]". [CR 702.55a, 702.99a]
         #[serde(default, skip_serializing_if = "Option::is_none")]
-        tied_to: Option<Ref>,
+        tied_to: Option<Box<Ref>>,
         /// They enter the battlefield tapped.
         #[serde(default)]
         tapped: bool,
@@ -3960,7 +3966,7 @@ pub enum Effect {
         counters: Vec<(CounterKind, Value)>,
         /// "With the noted number and kind of counters on it": what this has, or had as it left.
         #[serde(default, skip_serializing_if = "Option::is_none")]
-        counters_of: Option<Ref>,
+        counters_of: Option<Box<Ref>>,
         /// They enter the battlefield attacking or blocking.
         #[serde(default)]
         combat: Option<InCombat>,
@@ -3986,14 +3992,14 @@ pub enum Effect {
         /// What an Aura enters the battlefield attached to. If that is missing or
         /// can't be enchanted, the Aura stays where it is. [CR 303.4i]
         #[serde(default)]
-        attached: Option<Ref>,
+        attached: Option<Box<Ref>>,
         /// "Only [creatures] can be enchanted this way": what else an Aura can enter attached to.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         onto: Option<Arc<[Filter]>>,
         /// "Puts it onto the stack as a copy of the original spell": with all that was announced
         /// for that, though it isn't cast. [CR 707.2, 707.10]
         #[serde(default, skip_serializing_if = "Option::is_none")]
-        as_spell: Option<Ref>,
+        as_spell: Option<Box<Ref>>,
         #[serde(default)]
         slot: Option<Slot>,
     },
@@ -4206,13 +4212,13 @@ pub enum Effect {
         tapped: bool,
         /// "Attached to [this]". For each of several, a token of its own. [CR 303.4i]
         #[serde(default)]
-        attached: Option<Ref>,
+        attached: Option<Box<Ref>>,
         #[serde(default)]
         combat: Option<InCombat>,
         /// "For each [opponent]": that many for each of these players. `Filter::MadeFor` tells
         /// them apart. [CR 702.141a]
         #[serde(default, skip_serializing_if = "Option::is_none")]
-        for_each: Option<Ref>,
+        for_each: Option<Box<Ref>>,
         /// "With [N] [kind] counters on it." [CR 122.6, 701.53a]
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         counters: Vec<(CounterKind, Value)>,
@@ -4851,6 +4857,9 @@ fn this() -> Ref {
 fn one_boxed() -> Box<Value> {
     Box::new(Value::N(1))
 }
+fn players_boxed() -> Box<Ref> {
+    Box::new(Ref::Players)
+}
 fn you_boxed() -> Box<Ref> {
     Box::new(Ref::You)
 }
@@ -5249,7 +5258,7 @@ pub enum Value {
         snow: bool,
         /// "Of any of that spell's colors".
         #[serde(default, skip_serializing_if = "Option::is_none")]
-        colors_of: Option<Ref>,
+        colors_of: Option<Box<Ref>>,
     },
     /// "That much life", "if one or more permanents were sacrificed to activate it": how much of
     /// this went into casting or activating it. [CR 602.2b]
@@ -5304,8 +5313,8 @@ pub enum Value {
     /// those that [who] cast before this one are like that.
     EarlierCasts {
         of: Ref,
-        #[serde(default = "players")]
-        who: Ref,
+        #[serde(default = "players_boxed")]
+        who: Box<Ref>,
         #[serde(default)]
         what: Vec<Filter>,
     },
@@ -5474,7 +5483,8 @@ impl Cmp {
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum Condition {
-    Compare(Value, Cmp, Value),
+    // Boxed, since conditions are part of so much else, and most are smaller.
+    Compare(Box<Value>, Cmp, Box<Value>),
     /// Something matches.
     Exists(Vec<Filter>),
     /// The object matches; with last-known information if it has left.
@@ -6113,7 +6123,7 @@ impl Effect {
             | Effect::PutSticker { free: Some(count), .. }
             | Effect::Search { max: count, .. } => vec![count],
             Effect::Choose { min, max, .. } => vec![min, max],
-            Effect::If { cond: Condition::Compare(a, _, b), .. } => vec![a, b],
+            Effect::If { cond: Condition::Compare(a, _, b), .. } => vec![&**a, &**b],
             Effect::Table { of, .. } => vec![of],
             _ => vec![],
         }
@@ -6247,7 +6257,7 @@ mod tests {
         ] {
             assert!(depends(of(v.clone())), "{v:?}");
         }
-        let same = Condition::Compare(power(), Cmp::Eq, Value::N(1));
+        let same = Condition::Compare(Box::new(power()), Cmp::Eq, Box::new(Value::N(1)));
         assert!(depends(Filter::Where(Box::new(same.clone()))));
         let one = || Box::new(Value::N(1));
         assert!(depends(of(Value::If(Box::new(same), one(), one()))));

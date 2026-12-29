@@ -2,8 +2,8 @@
 //! everything else that is in the game.
 
 use crate::{
-    card::{Ability, Would},
-    state::{Game, Object, Zone},
+    card::{Ability, Keyword, Would},
+    state::Game,
     types::ObjId,
 };
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
@@ -43,6 +43,7 @@ kinds! {
 pub(crate) struct Kinds(u128);
 
 impl Kinds {
+    pub const NONE: Kinds = Kinds(0);
     /// Activated abilities that are mana abilities.
     pub const MANA: Kinds = Kinds(1 << 125);
     /// The other activated abilities.
@@ -51,6 +52,10 @@ impl Kinds {
     pub const ADDS_MANA: Kinds = Kinds(1 << 123);
     /// Replacement effects that change the mana that something makes.
     pub const CHANGES_MANA: Kinds = Kinds(1 << 122);
+    /// Of a lasting effect: it begins with the next spell like something.
+    pub const NEXT: Kinds = Kinds(1 << 121);
+    /// Daybound and nightbound.
+    pub const BY_TIME: Kinds = Kinds(1 << 120);
 
     pub const fn these(all: &[Has]) -> Self {
         let (mut bits, mut i) = (0, 0);
@@ -72,6 +77,7 @@ impl Kinds {
                     {
                         Kinds::CHANGES_MANA
                     }
+                    Ability::Keyword(Keyword::Daybound | Keyword::Nightbound) => Kinds::BY_TIME,
                     _ => Kinds(0),
                 };
                 Kinds(Has::of(a).map_or(0, |k| 1 << k as u64)).and(more)
@@ -111,6 +117,16 @@ impl Known {
         self.0[1].store((to.0 >> HALF) as u64 | YES, Relaxed);
     }
 }
+impl Known {
+    /// What is known, or else the answer to this from now on.
+    pub fn or_ask(&self, ask: impl FnOnce() -> Kinds) -> Kinds {
+        self.get().unwrap_or_else(|| {
+            let kinds = ask();
+            self.set(kinds);
+            kinds
+        })
+    }
+}
 impl Clone for Known {
     fn clone(&self) -> Self {
         Known([0, 1].map(|half: usize| AtomicU64::new(self.0[half].load(Relaxed))))
@@ -121,33 +137,31 @@ impl Game {
     /// The kinds of abilities it has now.
     pub(crate) fn kinds(&self, id: ObjId) -> Kinds {
         let Some(known) = self.objects.known(id) else { return Kinds(0) };
-        known.get().unwrap_or_else(|| {
-            let kinds = Kinds::among(&self.chars(id).abilities);
-            known.set(kinds);
-            kinds
-        })
+        known.or_ask(|| Kinds::among(&self.chars(id).abilities))
     }
     pub(crate) fn has_kind(&self, id: ObjId, kind: Has) -> bool {
         self.kinds(id).meets(Kinds::these(&[kind]))
     }
     /// The kinds of abilities that anything has on the battlefield, on the stack, or in the command
-    /// zone. If a kind isn't there, nothing has to be asked about it. What has just left can be
-    /// included.
+    /// zone. If a kind isn't there, nothing has to be asked about it.
     pub(crate) fn kinds_at_work(&self) -> Kinds {
-        self.objects.at_work.get().unwrap_or_else(|| {
-            let all = self.kinds_on_the_table();
-            self.objects.at_work.set(all);
-            all
-        })
+        self.objects.at_work.or_ask(|| self.kinds_on_the_table())
     }
     fn kinds_on_the_table(&self) -> Kinds {
-        let there = |o: &&Object| matches!(o.zone, Zone::Battlefield | Zone::Stack | Zone::Command);
-        let all = self.objects.iter().filter(there);
-        all.fold(Kinds(0), |all, o| all.and(self.kinds(o.id)))
+        let all = [&self.battlefield, &self.stack, &self.command].into_iter().flatten();
+        all.fold(Kinds(0), |all, o| all.and(self.kinds(*o)))
+    }
+    /// Whether anything has an ability of these kinds, or says that players have one, there or because
+    /// of what has resolved.
+    pub(crate) fn is_at_work(&self, kinds: Kinds) -> bool {
+        let kinds = kinds.and(Kinds::these(&[Has::PlayersHave]));
+        self.kinds_at_work().meets(kinds) || self.lasting.kinds().meets(kinds)
     }
     /// The first object of which something wrong is remembered, for tests.
     pub(crate) fn misremembered(&self) -> Option<ObjId> {
-        if self.objects.at_work.get().is_some_and(|k| k != self.kinds_on_the_table()) {
+        let at_work = self.objects.at_work.get();
+        if at_work.is_some_and(|k| k != self.kinds_on_the_table()) || !self.lasting.is_remembered()
+        {
             return Some(ObjId(0));
         }
         let wrong = |id: &ObjId| {
@@ -167,9 +181,9 @@ mod tests {
         for (i, k) in Has::ALL.iter().enumerate() {
             assert_eq!(Kinds::these(&[*k]), Kinds(1 << i));
         }
-        assert!(Has::ALL.len() < 122);
+        assert!(Has::ALL.len() < 120);
         // Both halves are remembered.
-        for kinds in [Kinds::these(Has::ALL), Kinds::MANA, Kinds::CHANGES_MANA, Kinds(0)] {
+        for kinds in [Kinds::these(Has::ALL), Kinds::MANA, Kinds::BY_TIME, Kinds(0)] {
             let known = Known::default();
             assert_eq!(known.get(), None);
             known.set(kinds);

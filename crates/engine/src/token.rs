@@ -190,7 +190,7 @@ impl Predefined {
         let does = |e: Effect| Body { effects: [e].into(), ..Body::default() };
         let mana =
             |n: u32| Cost::Mana(crate::types::ManaCost(vec![crate::types::ManaSymbol::Generic(n)]));
-        let this = || Cost::Sacrifice(Pick::this());
+        let this = || Cost::Sacrifice(Box::new(Pick::this()));
         let any = [Color::White, Color::Blue, Color::Black, Color::Red, Color::Green];
         let add = |of: &[Color]| Effect::AddManaOf {
             who: Ref::You,
@@ -315,7 +315,7 @@ impl Predefined {
                 artifact("Clue", ability(vec![mana(2), this()], does(draw()), false))
             }
             Predefined::Blood => {
-                let discard = Cost::Discard(Pick::any());
+                let discard = Cost::Discard(Box::new(Pick::any()));
                 let cost = vec![mana(1), Cost::Tap, discard, this()];
                 artifact("Blood", ability(cost, does(draw()), false))
             }
@@ -382,7 +382,11 @@ impl Predefined {
                 role("Sorcerer", vec![boost(Value::N(1)), gain], vec![])
             }
             Predefined::YoungHeroRole => {
-                let small = Condition::Compare(Value::Toughness(Ref::This), Cmp::Le, Value::N(3));
+                let small = Condition::Compare(
+                    Box::new(Value::Toughness(Ref::This)),
+                    Cmp::Le,
+                    Box::new(Value::N(3)),
+                );
                 let grow = Effect::PutCounters {
                     slot: None,
                     who: None,

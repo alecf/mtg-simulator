@@ -71,7 +71,7 @@ impl Game {
                 || self.merged_parts(o).iter().any(|p| {
                     self.other_face(p).is_some_and(|c| c.types.is_permanent()) // [CR 731.2i]
                 }))
-            && !self.cants().into_iter().any(|(s, c)| {
+            && !self.cants().any(|(s, c)| {
                 let word = || {
                     let c = self.chars(s.source);
                     s.this.and_then(|a| c.position(a)).and_then(|i| c.keyword_of(i))

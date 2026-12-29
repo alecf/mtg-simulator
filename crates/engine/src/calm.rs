@@ -6,7 +6,8 @@
 //! anything, and then the layers are always applied. `Game::check_invariants` applies them in any case.
 
 use crate::{
-    card::{Condition, Filter, Modify, Ref, Value},
+    card::{Condition, Filter, Modify, Ref, Stat, Value},
+    mix::Mixer,
     state::{Game, Zone},
     types::PlayerId,
 };
@@ -14,7 +15,7 @@ use std::hash::{Hash, Hasher};
 
 /// What the effects at work look at besides objects.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
-pub(crate) struct Looks(u8);
+pub(crate) struct Looks(u16);
 
 impl Looks {
     /// Only at objects, but not at what `Objects::aside` changes, and at who is playing.
@@ -31,7 +32,11 @@ impl Looks {
     pub const ELSEWHERE: Looks = Looks(16);
     /// How many cards are in hands.
     pub const HANDS: Looks = Looks(32);
-    pub const ANYTHING: Looks = Looks(255);
+    /// The counters of players alone.
+    pub const COUNTERS: Looks = Looks(64);
+    /// What effects of resolved spells and abilities know: what was chosen or counted for them.
+    pub const KNOWN: Looks = Looks(128);
+    pub const ANYTHING: Looks = Looks(u16::MAX);
 
     pub fn and(self, other: Looks) -> Looks {
         Looks(self.0 | other.0)
@@ -43,7 +48,10 @@ impl Looks {
         each.into_iter().fold(Looks::NOTHING, Looks::and)
     }
 
-    pub fn of(m: &Modify) -> Looks {
+    pub fn of_all(does: &[Modify]) -> Looks {
+        Looks::all(does.iter().map(Looks::of))
+    }
+    fn of(m: &Modify) -> Looks {
         match m {
             Modify::Control(r) => Looks::of_ref(r),
             Modify::Base { power, toughness } => {
@@ -52,7 +60,12 @@ impl Looks {
             Modify::Boost { power, toughness } => {
                 Looks::all([power, toughness].map(Looks::of_value))
             }
-            Modify::GainLike { from, .. } => Looks::of_ref(from),
+            Modify::GainLike { from, .. }
+            | Modify::GainActivated(from)
+            | Modify::GainActivatedOnce(from)
+            | Modify::GainTriggered(from)
+            | Modify::GainNonmana(from)
+            | Modify::GainLoyalty(from) => Looks::of_ref(from),
             Modify::Name(_)
             | Modify::CreatureNames
             | Modify::Reword { .. }
@@ -74,7 +87,6 @@ impl Looks {
             | Modify::Colors { .. }
             | Modify::Gain(_)
             | Modify::LoseAbilities
-            | Modify::GainNonmana(_)
             | Modify::LoseButMana
             | Modify::LoseThis
             | Modify::LoseAbility(_)
@@ -95,10 +107,27 @@ impl Looks {
             Filter::OneOf(v) | Filter::AllOf(v) | Filter::Bracketed(v) => Looks::of_filters(v),
             Filter::AttachedTo(v) => Looks::of_filters(v),
             Filter::Not(f) => Looks::of_filter(f),
-            Filter::Among(r) | Filter::OwnedBy(r) | Filter::ControlledBy(r) => Looks::of_ref(r),
-            Filter::Power(_, v) | Filter::Toughness(_, v) | Filter::ManaValue(_, v) => {
-                Looks::of_value(v)
-            }
+            Filter::Among(r)
+            | Filter::OwnedBy(r)
+            | Filter::ControlledBy(r)
+            | Filter::SharesColor(r)
+            | Filter::SharesCardType(r)
+            | Filter::SharesPermanentType(r)
+            | Filter::SharesCreatureType(r)
+            | Filter::SharesLandType(r) => Looks::of_ref(r),
+            Filter::Power(_, v)
+            | Filter::Toughness(_, v)
+            | Filter::BasePower(_, v)
+            | Filter::BaseToughness(_, v)
+            | Filter::PowerAndToughness(_, v)
+            | Filter::ManaValue(_, v)
+            | Filter::ColorCount(_, v) => Looks::of_value(v),
+            Filter::Life(_, v) => Looks::PLAYERS.and(Looks::of_value(v)),
+            Filter::CounterCount(_, _, v) => Looks::COUNTERS.and(Looks::of_value(v)),
+            Filter::Controls(what, _, v) => Looks::of_filters(what).and(Looks::of_value(v)),
+            Filter::HasCards(Zone::Hand, _, v) => Looks::HANDS.and(Looks::of_value(v)),
+            Filter::HasCards(_, _, v) => Looks::ELSEWHERE.and(Looks::of_value(v)),
+            Filter::HasCounter(_) => Looks::COUNTERS,
             Filter::In(Zone::Outside) => Looks::ANYTHING,
             Filter::This
             | Filter::Other
@@ -113,14 +142,17 @@ impl Looks {
             | Filter::Token
             | Filter::Named(_)
             | Filter::Chosen(_)
-            | Filter::HasCounter(_)
+            | Filter::NoAbilities
+            | Filter::Nameless
+            | Filter::FaceDown
+            | Filter::TougherThanStrong
             | Filter::Paired
             | Filter::Player
             | Filter::Opponent
             | Filter::Historic
             | Filter::Outlaw
             | Filter::Commander => Looks::NOTHING,
-            Filter::In(_) => Looks::ELSEWHERE,
+            Filter::In(_) | Filter::Spell => Looks::ELSEWHERE,
             Filter::Tapped | Filter::Untapped => Looks::TAPPED,
             Filter::ActivePlayer => Looks::TURN,
             Filter::Holds(_) | Filter::Designated(_) => Looks::PLAYERS,
@@ -133,9 +165,17 @@ impl Looks {
             Ref::This | Ref::You | Ref::Opponents | Ref::Team | Ref::Players => Looks::NOTHING,
             // The one it attacks, or the only one there is during combat.
             Ref::Defender => Looks::COMBAT.and(Looks::TURN),
-            Ref::Host(r) | Ref::PairedWith(r) | Ref::Controller(r) | Ref::Owner(r) => {
-                Looks::of_ref(r)
-            }
+            Ref::Host(r)
+            | Ref::PairedWith(r)
+            | Ref::Controller(r)
+            | Ref::Owner(r)
+            | Ref::AttachedTo(r)
+            | Ref::OpponentsOf(r)
+            | Ref::Last(r) => Looks::of_ref(r),
+            // They can be anywhere.
+            Ref::TiedTo(r) => Looks::ELSEWHERE.and(Looks::of_ref(r)),
+            Ref::Linked(_) => Looks::ELSEWHERE,
+            Ref::Slot(_) | Ref::Target(_) => Looks::ELSEWHERE.and(Looks::KNOWN),
             Ref::Each(v) => Looks::all(v.iter().map(Looks::of_ref)),
             Ref::All(what) => Looks::of_filters(what),
             Ref::Those(r, what) => Looks::of_ref(r).and(Looks::of_filters(what)),
@@ -148,8 +188,12 @@ impl Looks {
             Value::If(c, a, b) => {
                 Looks::of_condition(c).and(Looks::of_value(a)).and(Looks::of_value(b))
             }
-            Value::Half { of: v, .. } | Value::Times(_, v) => Looks::of_value(v),
-            Value::Sum(v) | Value::Product(v) => Looks::all(v.iter().map(Looks::of_value)),
+            Value::Half { of: v, .. } | Value::Share { of: v, .. } | Value::Times(_, v) => {
+                Looks::of_value(v)
+            }
+            Value::Sum(v) | Value::Product(v) | Value::Max(v) | Value::Min(v) => {
+                Looks::all(v.iter().map(Looks::of_value))
+            }
             Value::Count(r)
             | Value::DifferentNames(r)
             | Value::Power(r)
@@ -158,12 +202,36 @@ impl Looks {
             | Value::Level(r)
             | Value::ColorCount(r)
             | Value::ColorsAmong(r)
-            | Value::TypesAmong(r) => Looks::of_ref(r),
+            | Value::TypesAmong(r)
+            | Value::PermanentTypesAmong(r)
+            | Value::BasicLandTypes(r)
+            | Value::CreatureTypesAmong(r)
+            | Value::PlaneswalkerTypesAmong(r)
+            | Value::MostOfOneType(r)
+            | Value::BasePower(r)
+            | Value::BaseToughness(r)
+            | Value::ManaSymbols(_, r)
+            | Value::Party(r) => Looks::of_ref(r),
+            // A color that was chosen is linked to it.
+            Value::Devotion { chosen, who, .. } => {
+                let of = if chosen.is_some() { Looks::ELSEWHERE } else { Looks::NOTHING };
+                of.and(Looks::of_ref(who))
+            }
+            Value::Highest(stat, r) | Value::Lowest(stat, r) | Value::Different(stat, r) => {
+                let of = match stat {
+                    Stat::Life | Stat::Speed => Looks::PLAYERS,
+                    _ => Looks::NOTHING,
+                };
+                of.and(Looks::of_ref(r))
+            }
+            Value::Most { of, each } => Looks::of_ref(of).and(Looks::of_value(each)),
+            Value::Stored(_) => Looks::ELSEWHERE.and(Looks::KNOWN),
             Value::CardsIn(_, r) => Looks::ELSEWHERE.and(Looks::of_ref(r)),
             Value::HandSize(r) => Looks::HANDS.and(Looks::of_ref(r)),
-            Value::Life(r) | Value::Counters(_, r) | Value::DungeonsCompleted(r) => {
+            Value::Life(r) | Value::Speed(r) | Value::DungeonsCompleted(r) => {
                 Looks::PLAYERS.and(Looks::of_ref(r))
             }
+            Value::Counters(_, r) | Value::AllCounters(r) => Looks::COUNTERS.and(Looks::of_ref(r)),
             _ => Looks::ANYTHING,
         }
     }
@@ -173,6 +241,7 @@ impl Looks {
             Condition::Compare(a, _, b) => Looks::of_value(a).and(Looks::of_value(b)),
             Condition::Exists(what) => Looks::of_filters(what),
             Condition::Is(r, what) => Looks::of_ref(r).and(Looks::of_filters(what)),
+            Condition::Chose(..) => Looks::ELSEWHERE,
             Condition::TurnOf(r) => Looks::TURN.and(Looks::of_ref(r)),
             Condition::During(_) => Looks::TURN,
             Condition::Not(c) => Looks::of_condition(c),
@@ -184,34 +253,10 @@ impl Looks {
     }
 }
 
-/// Numbers from a fast hash of a few small things.
-#[derive(Default)]
-struct Mark(u64);
-impl Hasher for Mark {
-    fn finish(&self) -> u64 {
-        self.0 ^ self.0 >> 32
-    }
-    fn write(&mut self, bytes: &[u8]) {
-        bytes.iter().for_each(|b| self.write_u64(u64::from(*b)));
-    }
-    fn write_u8(&mut self, n: u8) {
-        self.write_u64(u64::from(n));
-    }
-    fn write_u32(&mut self, n: u32) {
-        self.write_u64(u64::from(n));
-    }
-    fn write_usize(&mut self, n: usize) {
-        self.write_u64(n as u64);
-    }
-    fn write_u64(&mut self, n: u64) {
-        self.0 = (self.0.rotate_left(5) ^ n).wrapping_mul(0x9E37_79B9_7F4A_7C15);
-    }
-}
-
 impl Game {
     /// Stands for all that effects which look at this depend on besides objects.
     pub(crate) fn seen(&self, looks: Looks) -> u64 {
-        let mut mark = Mark::default();
+        let mut mark = Mixer::default();
         for e in self.lasting.iter().filter(|e| e.has_layers()) {
             (e.timestamp, e.does.len(), &e.on).hash(&mut mark);
         }
@@ -225,7 +270,15 @@ impl Game {
         if looks.at(Looks::PLAYERS) {
             self.titles.hash(&mut mark);
             for p in &self.players {
-                (p.life, &p.counters, p.designations, &p.completed).hash(&mut mark);
+                (p.life, p.speed, p.designations, &p.completed).hash(&mut mark);
+            }
+        }
+        if looks.at(Looks::COUNTERS) {
+            self.players.iter().for_each(|p| p.counters.hash(&mut mark));
+        }
+        if looks.at(Looks::KNOWN) {
+            for e in self.lasting.iter().filter(|e| e.has_layers()) {
+                (&e.scope.targets, &e.scope.slots, &e.scope.numbers).hash(&mut mark);
             }
         }
         if looks.at(Looks::HANDS) {

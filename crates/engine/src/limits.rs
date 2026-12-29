@@ -54,7 +54,7 @@ fn with_spell(f: &Filter, now: &dyn Fn(&Filter) -> Option<Filter>) -> Filter {
 
 /// What can't be a target, and whatever is treated as though it lacked the ability that says so.
 /// [CR 702.11e]
-pub(crate) type Bar<'a> = (Scope, &'a [Filter], Vec<(Scope, &'a [Filter])>);
+pub(crate) type Bar<'a> = (Cow<'a, Scope>, &'a [Filter], Vec<(Cow<'a, Scope>, &'a [Filter])>);
 
 /// Under this, an effect notes that the one card that it lets a player cast has been cast.
 const USED: &str = "#used up";
@@ -122,12 +122,15 @@ pub(crate) struct Working<'a> {
     pub bearer: Option<(PlayerId, u16)>,
 }
 
-impl Working<'_> {
-    pub fn scope(&self) -> Scope {
-        let own = || Scope::new(self.source, self.you).given(self.this).of_static();
-        let s = self.lasting.map_or_else(own, |e| e.scope.clone());
+/// What an ability says can't happen, and the scope for that.
+pub(crate) type Ban<'a> = (Cow<'a, Scope>, &'a Cant);
+
+impl<'a> Working<'a> {
+    pub fn scope(&self) -> Cow<'a, Scope> {
+        let own = || Cow::Owned(Scope::new(self.source, self.you).given(self.this).of_static());
+        let s = self.lasting.map_or_else(own, |e| Cow::Borrowed(&e.scope));
         match self.bearer {
-            Some((p, _)) => Scope { you: p, bearer: Some(p), ..s },
+            Some((p, _)) => Cow::Owned(Scope { you: p, bearer: Some(p), ..s.into_owned() }),
             None => s,
         }
     }
@@ -201,7 +204,8 @@ impl Game {
                 bearer: None,
             })
         });
-        let begun = self.lasting.iter().filter(|e| self.has_begun(e));
+        let begun = self.lasting.with(kinds.map(|k| k.and(INDIRECT)));
+        let begun = begun.filter(|e| self.has_begun(e));
         let lasting = begun.flat_map(|e| {
             e.rules.iter().enumerate().map(|(index, ability)| Working {
                 source: e.scope.source,
@@ -539,7 +543,7 @@ impl Game {
                 && self.has_qualities(card.into(), what, &w.scope())
                 && !(*once && !self.may_use_again(&w))
             {
-                let gains = (!gains.is_empty()).then(|| (gains.clone(), w.scope()));
+                let gains = (!gains.is_empty()).then(|| (gains.clone(), w.scope().into_owned()));
                 let uses = (*once || self.is_watched(&w)).then_some((w.source, w.this));
                 out.push((paying.as_ref(), plus, *word, uses, gains, None));
             }
@@ -653,7 +657,7 @@ impl Game {
                 _ => Cow::Borrowed(self),
             };
             g.ref_objects(&m.what, &s).contains(&card)
-        } && m.only_if.as_ref().is_none_or(|c| self.holds(c, &Scope { you: p, ..s }))
+        } && m.only_if.as_ref().is_none_or(|c| self.holds(c, &Scope { you: p, ..s.into_owned() }))
     }
     /// If what lets `p` cast this card says that mana of any type can be spent on it: whether that
     /// is only of any color. [CR 609.4b]
@@ -752,9 +756,10 @@ impl Game {
         all.first().filter(|_| once).map(|(_, at)| *at)
     }
     pub(crate) fn has_used_up(&mut self, at: u64) {
-        for e in self.lasting.iter_mut().filter(|e| e.timestamp == at) {
-            *e.scope.numbers.entry(USED.into()).or_insert(0) += 1;
-        }
+        self.lasting.change(
+            |e| e.timestamp == at,
+            |e| *e.scope.numbers.entry(USED.into()).or_insert(0) += 1,
+        );
     }
     /// How many cards have been played because of this.
     fn played_for(&self, s: &Scope) -> u32 {
@@ -771,14 +776,15 @@ impl Game {
         let slots = by.flat_map(|e| e.scope.slots.iter().map(|(k, v)| (e.scope.source, k, v)));
         let slots = slots.filter(|(.., v)| v.contains(&card));
         let slots: Vec<_> = slots.map(|(o, k, v)| (o, k.clone(), v.clone())).collect();
-        for e in &mut self.lasting {
+        let has = |e: &Lasting| e.scope.slots.values().any(|v| v.contains(&card));
+        self.lasting.change(has, |e| {
             let source = e.scope.source;
             for (name, v) in &mut e.scope.slots {
                 if slots.iter().any(|(o, k, was)| *o == source && k == name && was == v) {
                     v.push(spell.into());
                 }
             }
-        }
+        });
     }
     /// The effects that would have let a player play this card too, but aren't why they do, don't
     /// find what it becomes. [CR 400.7, 400.7h, 400.7i]
@@ -803,14 +809,18 @@ impl Game {
         let (used, mut unused) = (slots(used), slots(unused));
         drop(g);
         unused.retain(|x| !used.contains(x));
-        for e in self.lasting.iter_mut().filter(|_| !unused.is_empty()) {
-            let source = e.scope.source;
-            for (name, v) in &mut e.scope.slots {
-                if unused.iter().any(|(o, k, was)| *o == source && k == name && was == v) {
-                    v.retain(|x| *x != card);
+        let has = |e: &Lasting| e.scope.slots.values().any(|v| v.contains(&card));
+        self.lasting.change(
+            |e| !unused.is_empty() && has(e),
+            |e| {
+                let source = e.scope.source;
+                for (name, v) in &mut e.scope.slots {
+                    if unused.iter().any(|(o, k, was)| *o == source && k == name && was == v) {
+                        v.retain(|x| *x != card);
+                    }
                 }
-            }
-        }
+            },
+        );
     }
     /// The effects that let players cast exiled cards for something else than their mana cost, or
     /// for which it matters later that a card was cast because of them.
@@ -1230,7 +1240,7 @@ impl Game {
                 player: p,
                 once: (*once || self.is_watched(&w)).then_some(w.this),
                 gains: gains.clone(),
-                scope: s,
+                scope: s.into_owned(),
                 says_more: false,
                 thanks: ThanksTo {
                     effects: vec![],
@@ -1250,7 +1260,7 @@ impl Game {
                 player: p,
                 once: None,
                 gains: vec![],
-                scope: w.scope(),
+                scope: w.scope().into_owned(),
                 says_more: more(one),
                 thanks: ThanksTo {
                     effects: w.lasting.iter().map(|e| e.timestamp).collect(),
@@ -1294,17 +1304,17 @@ impl Game {
 
     /// Whether this planeswalker stays although it has no loyalty. [CR 704.5i]
     pub(crate) fn lives_without(&self, o: ObjId) -> bool {
-        self.cants().into_iter().any(|(s, c)| {
+        self.cants().any(|(s, c)| {
             matches!(c, Cant::DieWithoutLoyalty(what) if self.has_qualities(o.into(), what, &s))
         })
     }
 
     /// All "can't" effects of abilities that work now. [CR 101.2]
-    pub(crate) fn cants(&self) -> Vec<(Scope, &Cant)> {
-        self.working(&[Has::Cant]).filter_map(|w| self.cant(w.ability, || w.scope())).collect()
+    pub(crate) fn cants(&self) -> impl Iterator<Item = Ban<'_>> {
+        self.working(&[Has::Cant]).filter_map(|w| self.cant(w.ability, || w.scope()))
     }
     /// Without those that `p` ignores. [CR 116.2d]
-    pub(crate) fn cants_for(&self, p: PlayerId) -> Vec<(Scope, &Cant)> {
+    pub(crate) fn cants_for(&self, p: PlayerId) -> Vec<Ban<'_>> {
         let ignored = |w: &Working| {
             let id = || self.chars(w.source).ability_id(w.index);
             w.lasting.is_none()
@@ -1363,7 +1373,7 @@ impl Game {
         limit.map(|n| n.max(0) as usize) // [CR 107.1b]
     }
     /// What it says can't happen, and the scope for that.
-    fn cant<'a>(&self, a: &'a Ability, scope: impl FnOnce() -> Scope) -> Option<(Scope, &'a Cant)> {
+    fn cant<'a>(&self, a: &'a Ability, scope: impl FnOnce() -> Cow<'a, Scope>) -> Option<Ban<'a>> {
         let Ability::Cant { what, only_if, .. } = a else { return None };
         let s = scope();
         only_if.as_ref().is_none_or(|c| self.holds(c, &s)).then_some((s, what))
@@ -1378,28 +1388,28 @@ impl Game {
     /// Whether casting or activating what is in the scope is forbidden. Before the
     /// choices are made (`open`), only if no choice could change that.
     /// [CR 601.3, 601.3a, 602.5]
-    pub(crate) fn is_forbidden(&self, cants: &[(Scope, &Cant)], s: &Scope, open: bool) -> bool {
+    pub(crate) fn is_forbidden(&self, cants: &[Ban], s: &Scope, open: bool) -> bool {
         let own = self.abilities_of(s.source);
-        let own = own.filter_map(|(o, _, a)| self.cant(a, || self.own_scope(o)));
-        let own = own.filter(|(_, c)| matches!(c, Cant::Use(Affected::This)));
-        let others = cants.iter().map(|(s, c)| (s.clone(), *c));
-        own.chain(others).any(|(from, c)| match c {
+        let own = own.filter_map(|(o, _, a)| self.cant(a, || Cow::Owned(self.own_scope(o))));
+        let mut own = own.filter(|(_, c)| matches!(c, Cant::Use(Affected::This)));
+        let forbids = |(from, c): &Ban| match c {
             Cant::Use(of) => {
                 !(open && of.like().iter().any(|f| self.is_open(f, s.source)))
-                    && self.affects(of, &from, s, false).is_some()
+                    && self.affects(of, from, s, false).is_some()
             }
             Cant::UseUnless { of, unless } => {
                 !(open && of.like().iter().any(|f| self.is_open(f, s.source)))
-                    && self.affects(of, &from, s, false).is_some_and(|s| !self.holds(unless, &s))
+                    && self.affects(of, from, s, false).is_some_and(|s| !self.holds(unless, &s))
             }
             // Spells cast before the effect began count too.
             Cant::CastMoreThan { who, each_turn } => {
                 s.paying == Paying::Cast
-                    && self.ref_players(who, &from).contains(&s.you)
+                    && self.ref_players(who, from).contains(&s.you)
                     && self.spells_cast(s.you) >= *each_turn as usize
             }
             _ => false,
-        })
+        };
+        own.any(|x| forbids(&x)) || cants.iter().any(forbids)
     }
 
     /// Whether some effect stops this for that player.
@@ -1462,7 +1472,7 @@ impl Game {
     }
     /// Whether a spell or ability of `you` can't cause `p` to do this. [CR 101.2]
     pub(crate) fn cant_be_caused(&self, to: Caused, p: PlayerId, you: PlayerId) -> bool {
-        self.cants().into_iter().any(|(s, c)| match c {
+        self.cants().any(|(s, c)| match c {
             Cant::Cause { by, who, to: all } => {
                 all.contains(&to)
                     && self.ref_players(by, &s).contains(&you)
@@ -1476,7 +1486,7 @@ impl Game {
     }
     /// How many cards a player can still draw this turn. [CR 121.2b]
     pub(crate) fn draws_left(&self, p: PlayerId) -> u32 {
-        let limit = |(s, c): (Scope, &Cant)| match c {
+        let limit = |(s, c): Ban| match c {
             Cant::DrawMoreThan { who, each_turn } => {
                 self.ref_players(who, &s).contains(&p).then_some(*each_turn)
             }
@@ -1488,7 +1498,7 @@ impl Game {
 
     /// [CR 101.2, 701.21a]
     pub(crate) fn cant_be_sacrificed(&self, o: ObjId) -> bool {
-        self.cants().into_iter().any(|(s, c)| {
+        self.cants().any(|(s, c)| {
             matches!(c, Cant::BeSacrificed(what) if self.has_qualities(o.into(), what, &s))
         }) || self.triggers_spare(o)
     }
@@ -1498,7 +1508,7 @@ impl Game {
         let now = self.resolving.and_then(|o| self.present(o));
         let now = now.filter(|o| matches!(&o.kind, ObjKind::Ability(a) if a.triggered));
         let Some(you) = now.and_then(|o| o.controller) else { return false };
-        self.cants().into_iter().any(|(s, c)| {
+        self.cants().any(|(s, c)| {
             matches!(c, Cant::TriggersRemove { by, what }
                 if self.ref_players(by, &s).contains(&you) && self.has_qualities(o.into(), what, &s))
         })
@@ -1507,7 +1517,7 @@ impl Game {
     /// [CR 101.2, 118.3]
     pub(crate) fn cant_pay_with(&self, p: PlayerId, what: Option<ObjId>, s: &Scope) -> bool {
         s.paying != Paying::Else
-            && self.cants().into_iter().any(|(own, c)| {
+            && self.cants().any(|(own, c)| {
                 let Cant::PayWith { who, life, sacrifice, but_mana } = c else { return false };
                 !(*but_mana && matches!(s.paying, Paying::Activate { mana: true, .. }))
                     && self.ref_players(who, &own).contains(&p)
@@ -1521,39 +1531,40 @@ impl Game {
     /// Whether counters of this kind can be put on it. [CR 614.17d]
     fn can_get_kind(&self, on: Entity, kind: &CounterKind) -> bool {
         self.can_get(on)
-            && !self.cants().into_iter().any(|(s, c)| {
+            && !self.cants().any(|(s, c)| {
                 matches!(c, Cant::PutCountersOf { kind: k, on: what }
                     if k == kind && self.has_qualities(on, what, &s))
             })
     }
     /// Whether the "legend rule" doesn't apply to this. [CR 704.5j]
     pub(crate) fn is_beyond_legends(&self, o: ObjId) -> bool {
-        self.cants().into_iter().any(
+        self.cants().any(
             |(s, c)| matches!(c, Cant::LegendRule(what) if self.has_qualities(o.into(), what, &s)),
         )
     }
     /// [CR 514.2]
     pub(crate) fn stays_hurt(&self, o: ObjId) -> bool {
-        self.cants().into_iter().any(|(s, c)| {
+        self.cants().any(|(s, c)| {
             matches!(c, Cant::HealInCleanup(what) if self.has_qualities(o.into(), what, &s))
         })
     }
     /// Whether counters can be put on this. [CR 113.6i, 614.17d]
     pub(crate) fn can_get(&self, on: Entity) -> bool {
-        let is = |(s, c): (Scope, &Cant)| matches!(c, Cant::PutCounters(what) if self.has_qualities(on, what, &s));
+        let is =
+            |(s, c): Ban| matches!(c, Cant::PutCounters(what) if self.has_qualities(on, what, &s));
         let entering = on.object().filter(|o| self.present(*o).is_none());
         let own = entering.into_iter().flat_map(|o| self.abilities_of(o));
-        let mut own = own.filter_map(|(o, _, a)| self.cant(a, || self.own_scope(o)));
-        !own.any(is) && !self.cants().into_iter().any(is)
+        let mut own = own.filter_map(|(o, _, a)| self.cant(a, || Cow::Owned(self.own_scope(o))));
+        !own.any(is) && !self.cants().any(is)
     }
     /// Whether something says that it can't become this. [CR 701.60a]
     pub(crate) fn can_become(&self, e: Entity, d: Designation) -> bool {
-        let says = |(s, c): (Scope, &Cant)| matches!(c, Cant::Become(what, x) if *x == d && self.has_qualities(e, what, &s));
-        !self.cants().into_iter().any(says)
+        let says = |(s, c): Ban| matches!(c, Cant::Become(what, x) if *x == d && self.has_qualities(e, what, &s));
+        !self.cants().any(says)
     }
     /// Whether they have ventured into the dungeon as often as they may this turn. [CR 701.49]
     pub(crate) fn cant_venture(&self, p: PlayerId) -> bool {
-        let most = self.cants().into_iter().filter_map(|(s, c)| match c {
+        let most = self.cants().filter_map(|(s, c)| match c {
             Cant::VentureMoreThan { who, each_turn } if self.ref_players(who, &s).contains(&p) => {
                 Some(*each_turn as usize)
             }
@@ -1564,7 +1575,7 @@ impl Game {
     /// Whether this player can't be given control of it. [CR 101.2]
     pub(crate) fn cant_gain_control(&self, p: PlayerId, of: ObjId) -> bool {
         self.obj(of).controller != Some(p)
-            && self.cants().into_iter().any(|(s, c)| {
+            && self.cants().any(|(s, c)| {
                 matches!(c, Cant::GainControl { who, what }
                     if self.ref_players(who, &s).contains(&p)
                         && self.has_qualities(of.into(), what, &s))
@@ -1587,24 +1598,24 @@ impl Game {
                 true
             }
             Event::RemoveCounters { from, kind, .. } => {
-                let says = |(s, c): (Scope, &Cant)| {
+                let says = |(s, c): Ban| {
                     matches!(c, Cant::RemoveCounters { kind: k, from: what }
                         if k == kind && self.has_qualities(*from, what, &s))
                 };
-                self.cants().into_iter().any(says)
+                self.cants().any(says)
             }
             Event::Do { act, player, what, .. } => {
-                let says = |(_, c): (Scope, &Cant)| matches!(c, Cant::Do(a) if a == act);
-                self.cant_scheme(*act, *player, what) || self.cants().into_iter().any(says)
+                let says = |(_, c): Ban| matches!(c, Cant::Do(a) if a == act);
+                self.cant_scheme(*act, *player, what) || self.cants().any(says)
             }
-            Event::PhaseOut { obj, .. } => self.cants().into_iter().any(|(s, c)| {
+            Event::PhaseOut { obj, .. } => self.cants().any(|(s, c)| {
                 matches!(c, Cant::PhaseOut(what) if self.has_qualities((*obj).into(), what, &s))
             }),
-            Event::PhaseIn { obj, .. } => self.cants().into_iter().any(|(s, c)| {
+            Event::PhaseIn { obj, .. } => self.cants().any(|(s, c)| {
                 matches!(c, Cant::PhaseIn(what) if self.has_qualities((*obj).into(), what, &s))
             }),
             // [CR 702.12b]
-            Event::Destroy { obj, .. } => self.cants().into_iter().any(|(s, c)| {
+            Event::Destroy { obj, .. } => self.cants().any(|(s, c)| {
                 matches!(c, Cant::BeDestroyed(what) if self.has_qualities((*obj).into(), what, &s))
             }),
             // Conceding doesn't come here: it works no matter what. [CR 101.1, 104.3a]
@@ -1612,11 +1623,11 @@ impl Game {
             Event::LoseGame { player, .. } => self.cant_lose(*player),
             Event::WinGame { player } => self.cant_win(*player),
             Event::Take { player, title } => {
-                let is = |(s, c): (Scope, &Cant)| {
+                let is = |(s, c): Ban| {
                     matches!(c, Cant::Take(who, what)
                         if what == title && self.ref_players(who, &s).contains(player))
                 };
-                self.cants().into_iter().any(is)
+                self.cants().any(is)
             }
             // [CR 113.6i, 614.17d]
             // No player of a team that shares poison counters gets any if one can't. [CR 810.10c]
@@ -1631,15 +1642,15 @@ impl Game {
                     Event::Move(m) => Some(self.obj(m.obj).zone),
                     _ => None,
                 };
-                let is = |(s, c): (Scope, &Cant)| {
+                let is = |(s, c): Ban| {
                     matches!(c, Cant::Enter { what, from }
                         if (from.is_empty() || zone.is_some_and(|z| from.contains(&z)))
                             && self.has_qualities(x.id.into(), what, &s))
                 };
-                self.cants().into_iter().any(is)
+                self.cants().any(is)
             }
             Event::Counter { obj, .. } => {
-                let is = |(s, c): (Scope, &Cant)| {
+                let is = |(s, c): Ban| {
                     let is = |o: ObjId, what: &[_]| self.has_qualities(o.into(), what, &s);
                     match c {
                         Cant::BeCountered(what) => is(*obj, what),
@@ -1656,8 +1667,8 @@ impl Game {
                 }
                 // [CR 113.6g]
                 let own = self.abilities_of(*obj);
-                let mut own = own.filter_map(|(o, _, a)| self.cant(a, || self.own_scope(o)));
-                own.any(is) || self.cants().into_iter().any(is)
+                let mut own = own.filter_map(|(o, _, a)| self.cant(a, || Cow::Owned(self.own_scope(o))));
+                own.any(is) || self.cants().any(is)
             }
             _ => false,
         }
@@ -1668,10 +1679,10 @@ impl Game {
         if self.obj(spell).announced.as_deref().is_some_and(says) {
             return true;
         }
-        let is = |(s, c): (Scope, &Cant)| matches!(c, Cant::BeCopied(what) if self.has_qualities(spell.into(), what, &s));
+        let is = |(s, c): Ban| matches!(c, Cant::BeCopied(what) if self.has_qualities(spell.into(), what, &s));
         let own = self.abilities_of(spell);
-        let mut own = own.filter_map(|(o, _, a)| self.cant(a, || self.own_scope(o)));
-        own.any(is) || self.cants().into_iter().any(is)
+        let mut own = own.filter_map(|(o, _, a)| self.cant(a, || Cow::Owned(self.own_scope(o))));
+        own.any(is) || self.cants().any(is)
     }
 
     /// Whether a player may choose to do this: not if it includes drawing more cards
@@ -1731,8 +1742,9 @@ impl Game {
             Some((self.lets_cast(a, from, s, open)?, c.ability_id(i).link))
         });
         let others = self.working(&[Has::AsThoughFlash]);
-        let others = others
-            .filter_map(|w| Some((self.lets_cast(w.ability, || w.scope(), s, open)?, w.this.link)));
+        let others = others.filter_map(|w| {
+            Some((self.lets_cast(w.ability, || w.scope().into_owned(), s, open)?, w.this.link))
+        });
         own.chain(others).collect()
     }
     fn lets_cast<'a>(
@@ -1836,7 +1848,7 @@ impl Game {
         })
     }
     /// Whether nothing stops a player from beginning to cast this.
-    pub(crate) fn may_begin(&self, s: &Scope, cants: &[(Scope, &Cant)]) -> bool {
+    pub(crate) fn may_begin(&self, s: &Scope, cants: &[Ban]) -> bool {
         self.may_be_cast_now(s) && self.is_one_spell(s.source) && !self.is_forbidden(cants, s, true)
     }
     /// The check once everything but the costs has been announced. [CR 601.2e, 601.6]

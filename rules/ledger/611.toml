@@ -19,6 +19,7 @@ code = [
   "crates/engine/src/card.rs::def",
   "crates/engine/src/event.rs",
   "crates/engine/src/event.rs::paid_with",
+  "crates/engine/src/lasting.rs",
   "crates/engine/src/layers.rs::layer",
   "crates/engine/src/resolve.rs::carry_out",
   "crates/engine/src/state.rs::default",
@@ -215,7 +216,7 @@ tests = [
 hash = "df49e35d076f"
 status = "implemented"
 code = [
-  "crates/engine/src/layers.rs::active",
+  "crates/engine/src/layers.rs::found",
 ]
 tests = [
   "crates/cards/tests/rules/examples.rs::a_static_ability_follows_the_colors",

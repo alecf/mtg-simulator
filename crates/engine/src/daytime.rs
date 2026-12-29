@@ -4,7 +4,7 @@ use crate::{
     card::Keyword,
     event::Event,
     frame::Frame,
-    kinds::{Has, Kinds},
+    kinds::Kinds,
     state::Game,
     types::{ObjId, PlayerId, TimeOfDay},
 };
@@ -48,11 +48,11 @@ impl Game {
         all
     }
     fn due_to_the_time(&self) -> Vec<Event> {
-        if self.time.is_none() && !self.kinds_at_work().meets(Kinds::these(&[Has::Keyword])) {
+        if !self.kinds_at_work().meets(Kinds::BY_TIME) {
             return vec![];
         }
         let with = |k| {
-            let has = move |o: &ObjId| self.has_kind(*o, Has::Keyword) && self.chars(*o).has(k);
+            let has = move |o: &ObjId| self.chars(*o).has(k);
             self.battlefield.iter().copied().filter(has)
         };
         let turns = |k| with(k).filter(move |o| self.can_transform_by(*o, Some(k)));

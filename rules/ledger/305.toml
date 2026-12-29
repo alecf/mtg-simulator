@@ -26,6 +26,7 @@ tests = [
   "crates/cards/tests/rules/more_ways.rs::a_land_that_is_played_for_nothing",
   "crates/cards/tests/rules/the_rest.rs::who_puts_it_onto_the_battlefield",
   "crates/cards/tests/rules/turns.rs::one_land_per_turn",
+  "crates/cards/tests/rules/unnoticed.rs::a_land_that_is_played_into_the_graveyard",
   "crates/cards/tests/rules/unnoticed.rs::who_played_a_land",
   "python/tests/test_rules_statics.py::test_colorless_spells_are_not_lands",
 ]

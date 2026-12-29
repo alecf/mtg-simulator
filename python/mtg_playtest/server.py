@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import importlib
 import json
 import secrets
 import threading
@@ -19,6 +20,7 @@ from .decks import Imported, read, takes_notes
 from .images import Fetch, Images, fetch
 from .oracle import Texts
 from .session import Automations, Session
+from .symbols import Symbols
 from .translate import add
 
 #: The seat that the browser plays. For two players, a secret link for each seat would say which.
@@ -27,9 +29,23 @@ PLAYER = 0
 ANSWERS = {"pick", "attack_all", "declare", "order_randomly", "undo"}
 
 
+def from_moxfield(url: str) -> dict[str, Any]:
+    """The deck at this address. What asks Moxfield for it isn't in the repository, because it says
+    who has been allowed to."""
+    try:
+        moxfield = importlib.import_module(f"{__package__}.moxfield")
+    except ImportError:
+        raise ValueError(
+            "This copy can't fetch a deck by its address. Use the bookmark below instead."
+        ) from None
+    deck: dict[str, Any] = moxfield.deck_at(url)
+    return deck
+
+
 class App:
     def __init__(self, texts: Texts | None = None, get: Fetch = fetch) -> None:
         self.texts, self.get = texts, get
+        self.symbols = Symbols(get)
         #: Those of the deck being played. They go when another one comes.
         self.images: Images | None = None
         self.session: Session | None = None
@@ -41,6 +57,8 @@ class App:
 
     def handle(self, action: str, data: dict[str, Any]) -> dict[str, Any]:
         """Do something, and return what the page should show then."""
+        if action == "moxfield":  # It has nothing to do with the game, which needn't wait for it.
+            return from_moxfield(str(data["url"]))
         with self.lock:
             # Another tab of the browser still shows an older question, or an older game. What is
             # clicked there would answer this one.
@@ -61,7 +79,8 @@ class App:
                 if data.get("images"):
                     # The opponent's cards are Wastes.
                     pictured = dict.fromkeys([*deck.commanders, *deck.main, *deck.side, "Wastes"])
-                    images = Images({n: deck.printings.get(n) for n in pictured}, self.get)
+                    printings = {} if data.get("oldest") else deck.printings
+                    images = Images({n: printings.get(n) for n in pictured}, self.get)
                 # The page remembers them when this program has ended.
                 self.automations = self.automations.but(data.get("automations") or {})
                 self.session = Session(
@@ -131,11 +150,11 @@ def make_server(port: int, texts: Texts | None = None, get: Fetch = fetch) -> Th
     page = files(__package__).joinpath("index.html").read_bytes()
 
     class Handler(BaseHTTPRequestHandler):
-        def reply(self, status: int, kind: str, body: bytes) -> None:
+        def reply(self, status: int, kind: str, body: bytes, keep: str = "no-store") -> None:
             self.send_response(status)
             self.send_header("Content-Type", kind)
             self.send_header("Content-Length", str(len(body)))
-            self.send_header("Cache-Control", "no-store")
+            self.send_header("Cache-Control", keep)
             self.end_headers()
             self.wfile.write(body)
 
@@ -150,6 +169,9 @@ def make_server(port: int, texts: Texts | None = None, get: Fetch = fetch) -> Th
             if image is not None:
                 kind = "image/webp" if image[8:12] == b"WEBP" else "image/jpeg"
                 return self.reply(200, kind, image)
+            symbol = app.symbols.read(self.path) if self.is_local() else None
+            if symbol is not None:
+                return self.reply(200, "image/svg+xml", symbol, "max-age=86400")
             found = self.is_local() and self.path == "/"
             self.reply(200 if found else 404, "text/html; charset=utf-8", page if found else b"")
 

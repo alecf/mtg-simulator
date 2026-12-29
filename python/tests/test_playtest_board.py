@@ -100,8 +100,7 @@ def tokens_after(*texts: str, there: Sequence[str] = ()) -> list[int]:
         (("Cast Giant Growth", "Choose Soldier Token", "Pass"), [1, 1]),
         (("Cast Battlegrowth", "Choose Soldier Token", "Pass"), [1, 1]),
         # One of them can't block, which its characteristics don't show.
-        (("Cast Panic Attack", "Leave out Hill Giant", "Choose Soldier Token",
-          "Leave out Soldier Token", "Pass"), [1, 1]),
+        (("Cast Panic Attack", "Choose Soldier Token", "Done", "Pass"), [1, 1]),
         (("Cast Cackling Counterpart", "Choose Soldier Token", "Pass"), [3]),
     ],
 )  # fmt: skip
@@ -808,6 +807,7 @@ def test_changing_the_deck_while_pictures_are_fetched(browser: Any) -> None:
     view = session(["Hill Giant"], []).view(0)
     shown = Shown(browser)
     shown.show(view | {"images": "loading"})
+    shown.page.locator("#lift").click()
     shown.page.locator("#leave").click()
     shown.page.wait_for_timeout(1500)
     assert shown.page.locator("#setup").is_visible()
@@ -916,9 +916,11 @@ def test_cards_seen_in_libraries(browser: Any) -> None:
     shown = Shown(browser, 1280, 800)
     shown.show(s)
     page = shown.page
-    page.locator(".pile[title='Library seen']").click()
+    page.locator(".pile[title='Library']").click()
     assert page.locator("#viewer .card").count() == 18
-    page.locator("#viewer .card.can").click()
+    # Each of the basic lands can be taken at once.
+    assert page.locator("#viewer .card.can").count() == 9
+    page.locator("#viewer .card.can").first.click()
     page.wait_for_function("game.question.started")
     # Every pile that there can be at once is inside the window.
     view = s.view(0)
@@ -1027,10 +1029,11 @@ def test_a_card_starts_from_where_it_was(browser: Any) -> None:
     assert page.evaluate("held.length") == 0, "nothing has changed"
     page.locator("#options button", has_text="Cast Shock").click()
     page.wait_for_function("game.stack.length > 0")
-    assert middle(page, "#air .ghost", "Shock") == pytest.approx(hand, abs=3)
+    # On the stack, the card itself is on its way.
+    assert middle(page, "#zones .card.flying", "Shock") == pytest.approx(hand, abs=3)
     # Two more states come while it is on its way.
     page.evaluate("held.forEach(a => a.currentTime = 60)")
-    halfway = middle(page, "#air .ghost", "Shock")
+    halfway = middle(page, "#zones .card.flying", "Shock")
     assert halfway != pytest.approx(hand, abs=3)
     page.evaluate("held.length = 0")
     page.locator("#options button", has_text="Choose the opponent").click()
@@ -1097,3 +1100,179 @@ def test_nothing_moves_for_those_who_do_not_want_it(browser: Any) -> None:
     page.wait_for_function("game.stack.length > 0")
     page.locator("#hand").hover()
     assert page.evaluate("held.length + document.getAnimations().length") == 0
+
+
+# ---- The library, the command zone, and the pictures ----
+
+
+def library(card: str, *mine: Permanent | str) -> Session:
+    """A game in which the library has only this card."""
+    sides = [
+        mtg_sim.Side(mine, library={card: 30}),
+        mtg_sim.Side([], library={"Wastes": 30}),
+    ]
+    return Session(Imported(), seed=1, position=mtg_sim.Position(sides))
+
+
+def to_main(s: Session) -> None:
+    while s.view(0)["step"] != "Precombat main":
+        click(s, "Pass")
+
+
+def test_the_order_of_the_zones_and_a_library_face_down(browser: Any) -> None:
+    view = session(["Forest"], [], "Shock").view(0)
+    view["command"] = view["battlefield"][:1]
+    size = view["players"][0]["library_size"]
+    shown = Shown(browser)
+    shown.show(view)
+    titles = shown.page.locator(".pile").evaluate_all("all => all.map(p => p.title)")
+    assert titles == ["Library", "Graveyard", "Exile", "Command"]
+    pile = shown.page.locator(".pile[title='Library']")
+    assert pile.locator(".back").count() == 1 and pile.locator(".card").count() == 0
+    assert pile.is_disabled() and pile.inner_text().strip() == f"Library {size}"
+    # A card that is known further down isn't shown as the one on top.
+    view["players"][0] |= {"library": view["battlefield"][:1], "top_known": False}
+    shown.show(view)
+    assert pile.locator(".back").count() == 1 and pile.locator(".card").count() == 0
+    pile.click()
+    assert shown.page.locator("#viewed").inner_text().startswith(f"Library (1 known of {size})")
+    assert shown.errors == []
+
+
+def test_a_click_plays_the_only_known_card_of_the_library(browser: Any) -> None:
+    s = library("Forest", "Courser of Kruphix")
+    to_main(s)
+    assert s.view(0)["players"][0]["top_known"]
+    shown = Shown(browser)
+    shown.show(s)
+    page = shown.page
+    pile = page.locator(".pile[title='Library']")
+    assert pile.locator(".card").count() == 1 and pile.locator(".back").count() == 0
+    pile.click()
+    page.wait_for_function("game.battlefield.some(c => c.name === 'Forest')")
+    assert not page.locator("#viewer").is_visible()
+    assert shown.errors == []
+
+
+def test_with_more_known_cards_the_library_is_shown(browser: Any) -> None:
+    s = library("Forest", "Courser of Kruphix")
+    to_main(s)
+    view = s.view(0)
+    [top] = view["players"][0]["library"]
+    view["players"][0]["library"] = [{**top, "id": 90000 + i} for i in range(4)] + [top]
+    shown = Shown(browser)
+    shown.show(view)
+    page = shown.page
+    page.locator(".pile[title='Library']").click()
+    assert page.locator("#viewer .card").count() == 5
+    assert page.locator("#viewer .card.can").count() == 1
+    assert page.locator("#viewer .card").first.evaluate("e => e.classList.contains('can')")
+
+
+def test_a_click_casts_a_commander_that_is_alone(browser: Any) -> None:
+    deck = read("Commander\n1 Krenko, Mob Boss\n\nDeck\n59 Mountain")
+    s = Session(deck, seed=1)
+    click(s, "No")
+    shown = Shown(browser)
+    page = shown.page
+    shown.show(s)
+    pile = page.locator(".pile[title='Command']")
+    # It can't be cast yet, so the zone is shown.
+    pile.click()
+    assert page.locator("#viewer .card").count() == 1
+    view = s.view(0)
+    view["question"]["options"].append(
+        {**view["question"]["options"][0], "card": view["command"][0]["id"], "text": "Cast"}
+    )
+    shown.show(view)
+    picked: list[str] = []
+    page.on("request", lambda r: picked.append(r.url))
+    pile.click()
+    page.wait_for_timeout(100)
+    assert any(url.endswith("/api/pick") for url in picked)
+    assert not page.locator("#viewer").is_visible()
+
+
+def test_a_new_game_waits_for_its_pictures(browser: Any) -> None:
+    view = session(["Forest"], [], "Shock").view(0)
+    shown = Shown(browser)
+    page = shown.page
+    shown.show({**view, "images": "loading", "images_here": [3, 12]})
+    curtain = page.locator("#curtain")
+    assert curtain.is_visible() and "3 of 12" in curtain.inner_text()
+    # What is typed there doesn't reach the game, but ends the waiting.
+    picked: list[str] = []
+    page.on("request", lambda r: picked.append(r.url))
+    page.keyboard.press("r")
+    page.keyboard.press(" ")
+    page.wait_for_function("getComputedStyle($('curtain')).visibility === 'hidden'")
+    assert not any(url.endswith(("/api/pick", "/api/restart")) for url in picked)
+    # It isn't there again until the next game, and goes by itself when all are here.
+    page.wait_for_timeout(1200)
+    assert not curtain.is_visible()
+    loading: Json = {**view, "images": "loading", "images_here": [0, 0]}
+    shown.show(loading)
+    assert "Finding" in curtain.inner_text()
+    # The page asks again by itself.
+    loading |= {"images": "ready", "images_here": [12, 12]}
+    page.wait_for_function("getComputedStyle($('curtain')).visibility === 'hidden'")
+    assert shown.errors == []
+
+
+def test_resting_the_mouse_on_a_card_in_any_zone_enlarges_it(browser: Any) -> None:
+    view = session(["Forest"], ["Hill Giant"], "Shock").view(0)
+    land = view["battlefield"][:1]
+    view |= {"exile": land, "command": land}
+    view["players"][0] |= {"graveyard": land, "library": land, "top_known": True}
+    shown = Shown(browser)
+    shown.show(view)
+    page = shown.page
+    places = [f".pile[title='{t}'] .card" for t in ("Library", "Graveyard", "Exile", "Command")]
+
+    def rests(selector: str) -> None:
+        page.locator(selector).first.hover()
+        page.wait_for_timeout(1600)
+        assert not page.locator("#preview").is_visible(), selector
+        page.wait_for_timeout(700)
+        assert page.locator("#preview .card").is_visible(), selector
+        page.mouse.move(2, 2)
+        assert not page.locator("#preview").is_visible(), selector
+
+    for place in [*places, "#hand .card", "#mine .unit", "#theirs .unit"]:
+        rests(place)
+    page.locator(".pile[title='Exile']").click()
+    rests("#viewer .card")
+
+
+def test_symbols_are_drawn_wherever_they_are_written(browser: Any) -> None:
+    view = session(["Forest"], [], "Shock").view(0)
+    view["question"] |= {
+        "text": "Pay {2}{W/U}?",
+        "subject": {"id": 1, "name": "A", "text": "{T}: B"},
+    }
+    options = view["question"]["options"]
+    options.append({**options[0], "card": None, "text": "Pay {G/U/P}"})
+    shown = Shown(browser)
+    svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><circle r="9"/></svg>'
+    asked: list[str] = []
+
+    def draws(route: Any) -> None:
+        asked.append(route.request.url.rsplit("/", 1)[1])
+        if asked[-1] == "GUP.svg":
+            route.abort()
+        else:
+            route.fulfill(body=svg, content_type="image/svg+xml")
+
+    shown.page.route("**/symbols/*", draws)
+    shown.show(view)
+    page = shown.page
+    page.wait_for_function("document.querySelectorAll('#question .sym.drawn').length === 2")
+    assert {"2.svg", "WU.svg", "T.svg", "R.svg"} <= set(asked)
+    assert page.locator("#question .sym").nth(1).get_attribute("aria-label") == "white or blue"
+    assert page.locator("#subject .sym").count() == 1
+    assert page.locator("#hand .cost .sym").count() == 1
+    # Without its picture, its sign is there.
+    missing = page.locator("#options .sym")
+    page.wait_for_function("!document.querySelector('#options .sym img')")
+    assert missing.inner_text() == "G/U/P"
+    assert "{" not in page.locator("#game").inner_text()

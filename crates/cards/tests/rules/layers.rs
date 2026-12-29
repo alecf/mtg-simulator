@@ -209,6 +209,36 @@ fn noncreature_artifacts_become_creatures() {
     assert!(!is(&s, "Sol Ring#2", CardType::Creature));
 }
 
+// What an effect says of whatever is like something at any time, in several layers: each part applies
+// once, to those to which the first one did. [CR 613.6]
+#[test]
+fn a_rule_for_a_time_in_two_layers() {
+    let mut s = Scenario::new()
+        .battlefield(A, "Runeclaw Bear; Hill Giant")
+        .define(
+            r#"[(name: "Fair Winds", mana_cost: "{0}", types: [Instant], abilities: [Spell(effects: [
+                Rules(rules: [Static(what: [Type(Creature)], does: [
+                    Gain([Keyword(Flying)]), Boost(power: N(1), toughness: N(1))])]),
+            ])]),
+            (name: "Rising Winds", mana_cost: "{0}", types: [Instant], abilities: [Spell(effects: [
+                Rules(rules: [Static(what: [Type(Creature), Not(Has(Flying))], does: [
+                    Gain([Keyword(Flying)]), Boost(power: N(1), toughness: N(1))])]),
+            ])])]"#,
+        )
+        .hand(A, "2 Rising Winds; 2 Fair Winds")
+        .start(A, PrecombatMain);
+    s.cast(A, "Rising Winds").resolve();
+    assert_eq!(pt(&s, "Runeclaw Bear"), (3, 3));
+    // The second one finds nothing without flying.
+    s.cast(A, "Rising Winds").resolve();
+    assert_eq!((pt(&s, "Runeclaw Bear"), pt(&s, "Hill Giant")), ((3, 3), (4, 4)));
+    // They depend on this one, so it applies before them, and they find nothing. [CR 613.8a]
+    s.cast(A, "Fair Winds").resolve();
+    assert_eq!((pt(&s, "Runeclaw Bear"), pt(&s, "Hill Giant")), ((3, 3), (4, 4)));
+    s.cast(A, "Fair Winds").resolve();
+    assert_eq!((pt(&s, "Runeclaw Bear"), pt(&s, "Hill Giant")), ((4, 4), (5, 5)));
+}
+
 // [CR 613.6, 613.4b, 604.3a]
 #[test]
 fn svogthos() {

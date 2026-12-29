@@ -204,6 +204,11 @@ class Images:
     def state(self) -> Literal["loading", "ready", "failed"]:
         return "loading" if self._busy else self._result
 
+    @property
+    def progress(self) -> tuple[int, int]:
+        """How many pictures are here, and how many there will be: 0 until that is known."""
+        return len(self._content), len(self._addresses)
+
     def path(self, name: str) -> str | None:
         """Where the page gets the picture for a name, if it is here."""
         return self._path(self._numbers.get(name, self._numbers.get(plain(name))))

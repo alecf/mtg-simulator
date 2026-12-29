@@ -8,6 +8,21 @@ use std::{cmp::Reverse, collections::BTreeSet};
 
 /// Losing this is worse than what is sacrificed for two Treasures, and better than three.
 const STAYS_TAPPED: i32 = 5;
+/// Nothing is worse than losing the game for it.
+const DEADLY: i32 = 1000;
+/// First what is given up, such as a Treasure or a card, and what doesn't untap. Then life and
+/// counters: whatever can be used again is used before what can't, also if that hurts.
+#[derive(Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
+struct Harm {
+    gives_up: i32,
+    hurts: i32,
+}
+impl std::ops::Add for Harm {
+    type Output = Harm;
+    fn add(self, x: Harm) -> Harm {
+        Harm { gives_up: self.gives_up + x.gives_up, hurts: self.hurts + x.hurts }
+    }
+}
 /// How many copies of the game may be tried out for one answer, with those that show what a source
 /// makes: on a full board, that is nearly all of the time.
 const TRIES: usize = 1000;
@@ -21,7 +36,7 @@ struct Way {
     mana: Vec<Vec<Mana>>,
     helper: Option<Helper>,
     /// What it costs for good, besides being tapped.
-    harm: i32,
+    harm: Harm,
     /// How much its permanent would be missed until it untaps.
     burden: i32,
 }
@@ -39,7 +54,7 @@ impl Source {
             self.ways.iter().flat_map(|w| w.mana.iter().flatten().cloned()).collect();
         vec![all; most]
     }
-    fn worst(&self) -> (i32, i32) {
+    fn worst(&self) -> (Harm, i32) {
         let each = self.ways.iter().map(|w| (w.harm, w.burden));
         each.min().unwrap_or_default()
     }
@@ -49,7 +64,7 @@ impl Source {
 type Plan = Vec<(usize, usize)>;
 /// Less is better, the first part first: harm, cards that can still be cast, burdens, mana that can
 /// still be made, its colors, and how flexible what is used was.
-type Score = (i32, Reverse<usize>, i32, Reverse<usize>, Reverse<usize>, usize);
+type Score = (Harm, Reverse<usize>, i32, Reverse<usize>, Reverse<usize>, usize);
 
 /// Everything there is to know for choosing how to pay.
 struct Purse<'a> {
@@ -139,7 +154,7 @@ impl Purse<'_> {
             all.sort_by_key(|s| {
                 let (harm, burden) = self.sources[*s].worst();
                 let n = if by_mana { self.sources[*s].any().len().max(1) as i32 } else { 1 };
-                (harm * 100 / n, burden * 100 / n, *s)
+                (harm.gives_up * 100 / n, harm.hurts * 100 / n, burden * 100 / n, *s)
             });
             let mut left = all.clone();
             for i in (0..left.len()).rev() {
@@ -213,7 +228,8 @@ impl Purse<'_> {
         means: &mut Means,
     ) -> Option<Score> {
         let ways = || plan.iter().map(|(s, w)| &self.sources[*s].ways[*w]);
-        let harm = ways().map(|w| w.harm).sum();
+        let mut harm = ways().map(|w| w.harm).fold(Harm::default(), std::ops::Add::add);
+        harm.gives_up += self.game.deadly(self.player, harm);
         if than.is_some_and(|t| harm > t.0) {
             return None;
         }
@@ -262,6 +278,19 @@ impl Purse<'_> {
     }
 }
 
+/// What is tried out when a plan can't say how to pay.
+#[derive(Clone, Copy)]
+struct Search {
+    /// Only which abilities that cost mana to use, and not every order of everything.
+    guided: bool,
+    /// Only what gives up nothing.
+    keeps: bool,
+}
+/// Whether this costs more than what comes back by itself, and life.
+fn gives_up(cost: &[Cost]) -> bool {
+    !cost.iter().all(|c| matches!(c, Cost::Tap | Cost::Mana(_) | Cost::Life(_)))
+}
+
 fn offers_life(d: &Decision) -> bool {
     matches!(&d.kind, Kind::Choose { options, .. } if options.contains(&Choice::PayLife))
 }
@@ -289,10 +318,19 @@ impl Game {
             Reason::ManaAbilities => {
                 let base = base?;
                 let found = if self.frames.len() == base { self.next_source() } else { Err(true) };
+                // Before anything is given up, such as a Treasure, abilities that cost mana are
+                // tried: a filter land, or a Signet.
+                let saves = |i: usize| self.next_source_counted(&mut { usize::MAX }, true) != Ok(i);
+                let keeps = match found {
+                    Ok(i) if saves(i) => self.look_ahead(base, true),
+                    Err(true) => self.look_ahead(base, true),
+                    _ => None,
+                };
                 let answer = match found {
+                    _ if keeps.is_some() => keeps,
                     Ok(i) => Some(Answer::Choose(i)),
                     Err(unclear) => {
-                        let ahead = unclear.then(|| self.look_ahead(base)).flatten();
+                        let ahead = unclear.then(|| self.look_ahead(base, false)).flatten();
                         // A mana ability that was chosen by hand, though all of it can't be paid.
                         let own = || self.next_source().ok().map(Answer::Choose);
                         let ahead =
@@ -315,12 +353,14 @@ impl Game {
                         let harm = self.harm(&g, d.player);
                         // Mana that has to be turned into other mana again is worse than any other.
                         let (plan, score) = g.purse()?.0.plan(&mut g.no_means())?;
-                        Some((harm, plan.len(), score))
+                        Some((harm + score.0, plan.len(), score))
                     });
                     Some((scores.min()?, i))
                 };
                 let best = (0..options.len()).filter_map(best).min();
-                let best = best.map(|b| Answer::Choose(b.1)).or_else(|| self.look_ahead(base));
+                let best = best.map(|b| Answer::Choose(b.1));
+                let best = best.or_else(|| self.look_ahead(base, true));
+                let best = best.or_else(|| self.look_ahead(base, false));
                 let color = d.reason == Reason::ManaColor;
                 best.or_else(|| {
                     (0..options.len()).find(|i| color && self.is_in_sight(*i)).map(Answer::Choose)
@@ -428,13 +468,19 @@ impl Game {
     /// what these can do together.
     fn next_source(&self) -> Result<usize, bool> {
         let mut left = usize::MAX;
-        self.next_source_counted(&mut left)
+        self.next_source_counted(&mut left, false)
     }
-    /// The same, taking the copies this needs from those that are left.
-    fn next_source_counted(&self, left: &mut usize) -> Result<usize, bool> {
+    /// The same, taking the copies this needs from those that are left. If it `keeps` everything, only
+    /// ways to pay count that give up nothing.
+    fn next_source_counted(&self, left: &mut usize, keeps: bool) -> Result<usize, bool> {
         let (purse, pay) = self.purse().ok_or(false)?;
         *left = left.saturating_sub(purse.copies);
-        let Some((plan, _)) = purse.plan(&mut self.no_means()) else { return Err(purse.unclear) };
+        let Some((plan, score)) = purse.plan(&mut self.no_means()) else {
+            return Err(purse.unclear);
+        };
+        if keeps && score.0.gives_up > 0 {
+            return Err(true);
+        }
         let Some(Frame::Pay(f)) = self.frames.last() else { return Err(false) };
         let ways = || plan.iter().map(|(s, w)| (s, &purse.sources[*s].ways[*w]));
         // Something else that has to be paid needs one of these as well.
@@ -501,7 +547,7 @@ impl Game {
                 && self.chars(obj).triggered().next().is_none();
             let made = simple.then(|| self.mana_made(obj, p, a, &mut known)).flatten();
             let found = match made {
-                Some(made) => vec![(made, 0)],
+                Some(made) => vec![(made, Harm::default())],
                 None => match self.outcomes(self.frames.len(), Answer::Choose(i)) {
                     Some(all) => {
                         copies += all.len();
@@ -549,11 +595,17 @@ impl Game {
                 exiles.push(h);
             } else if !sources.iter().any(|s| s.obj == h.obj) {
                 let obj = h.obj;
-                let way = Way { act: None, mana: vec![], helper: Some(h), harm: 0, burden: 0 };
+                let way = Way {
+                    act: None,
+                    mana: vec![],
+                    helper: Some(h),
+                    harm: Harm::default(),
+                    burden: 0,
+                };
                 sources.push(Source { obj, ways: vec![way], class: 0 });
             }
         }
-        let cants = self.cants();
+        let cants: Vec<_> = self.cants().collect();
         let mut classes = BTreeMap::new();
         for s in &mut sources {
             let stuck = cants.iter().any(|(scope, c)| {
@@ -563,11 +615,12 @@ impl Game {
             if taken.contains(&s.obj) || about.contains(&s.obj) {
                 burden += 60;
             }
-            let hurts = s.ways.iter().any(|w| w.harm > 0);
+            let hurts = s.ways.iter().any(|w| w.harm > Harm::default());
             for w in &mut s.ways {
                 let colorless = w.mana.iter().flatten().all(|m| m.kind == ManaType::Colorless);
-                w.burden += burden - i32::from(hurts && w.harm == 0 && colorless);
-                w.harm += if stuck { STAYS_TAPPED } else { 0 };
+                w.burden += burden - i32::from(hurts && w.harm == Harm::default() && colorless);
+                w.harm.gives_up += self.deadly(p, w.harm);
+                w.harm.gives_up += if stuck { STAYS_TAPPED } else { 0 };
             }
             let ways: Vec<_> = s
                 .ways
@@ -660,30 +713,35 @@ impl Game {
 
     /// What a player has lost for good since this, apart from what was tapped: life, permanents,
     /// cards, and counters.
-    fn harm(&self, after: &Game, p: PlayerId) -> i32 {
+    fn harm(&self, after: &Game, p: PlayerId) -> Harm {
         let less = |a: usize, b: usize| a.saturating_sub(b) as i32;
         let (was, is) = (self.player(p), after.player(p));
-        let mut n = (was.life - is.life).max(0);
+        let mut hurts = (was.life - is.life).max(0);
         for q in self.opponents_of(p) {
-            n += (after.player(q).life - self.player(q).life).max(0);
+            hurts += (after.player(q).life - self.player(q).life).max(0);
         }
         let cards = |x: &Player| x.hand.len();
-        n += 6 * less(cards(was), cards(is));
+        let mut gives_up = 6 * less(cards(was), cards(is));
         let energy = |g: &Game| g.counters_on(p.into(), &ENERGY) as usize;
-        n += less(energy(self), energy(after));
+        gives_up += less(energy(self), energy(after));
         for o in self.controlled_by(p) {
             if !after.battlefield.contains(&o) {
-                n += if self.obj(o).kind.is_token() { 2 } else { 4 };
+                gives_up += if self.obj(o).kind.is_token() { 2 } else { 4 };
                 continue;
             }
             let (a, b) = (&self.obj(o).counters, &after.obj(o).counters);
             let kinds: BTreeSet<_> = a.keys().chain(b.keys()).collect();
             let count = |c: &crate::types::Counters, k| c.get(k).copied().unwrap_or(0);
-            n += 2 * kinds.iter().map(|k| count(a, *k).abs_diff(count(b, *k)) as i32).sum::<i32>();
+            let changed = kinds.iter().map(|k| count(a, *k).abs_diff(count(b, *k)) as i32);
+            hurts += 2 * changed.sum::<i32>();
         }
         // Whatever triggers from it is rarely good.
         let waits = |g: &Game| g.triggered.len() + g.stack.len();
-        n + less(waits(after), waits(self))
+        Harm { gives_up, hurts: hurts + less(waits(after), waits(self)) }
+    }
+
+    fn deadly(&self, p: PlayerId, harm: Harm) -> i32 {
+        if harm.hurts > 0 && harm.hurts >= self.player(p).life { DEADLY } else { 0 }
     }
 
     /// A copy that asks about every choice, even if there is only one option: it would go on paying
@@ -808,15 +866,20 @@ impl Game {
 
     /// Try what leads to paying in the fewest steps. First only which abilities that cost mana to
     /// use, whose own costs are paid like any other; then everything.
-    fn look_ahead(&self, base: usize) -> Option<Answer> {
-        if self.frames.len() == base && !self.enough_at_best() {
+    /// If it `keeps` everything, only the former, and only what gives up nothing.
+    fn look_ahead(&self, base: usize, keeps: bool) -> Option<Answer> {
+        if self.frames.len() == base && !self.enough_at_best(keeps) {
             return None;
         }
-        for guided in [true, false] {
-            let mut tries = TRIES;
+        for (guided, tries) in [(true, TRIES), (false, TRIES)] {
+            if keeps && !guided {
+                return None;
+            }
+            let how = Search { guided, keeps };
+            let mut tries = tries;
             'deeper: for depth in 1..=if guided { 4 } else { 6 } {
-                for a in self.steps(base, guided, &mut tries) {
-                    if self.leads_there(a.clone(), base, depth, guided, &mut tries) {
+                for a in self.steps(base, how, &mut tries) {
+                    if self.leads_there(a.clone(), base, depth, how, &mut tries) {
                         return Some(a);
                     }
                     if tries == 0 {
@@ -836,7 +899,7 @@ impl Game {
     }
     /// Whether the mana would do if every source made all it can, whatever that costs. True as well
     /// if there is no telling.
-    fn enough_at_best(&self) -> bool {
+    fn enough_at_best(&self, keeps: bool) -> bool {
         let (Some(d), Some(Frame::Pay(f))) = (self.decision(), self.frames.last()) else {
             return true;
         };
@@ -849,6 +912,9 @@ impl Game {
         for c in options {
             let Choice::Activate { obj, ability } = *c else { continue };
             let a = self.activated(obj, ability as usize);
+            if keeps && gives_up(&a.cost) {
+                continue;
+            }
             let all = self.mana_made(obj, f.player, a, &mut known);
             let Some(all) = all.filter(|_| a.cost.contains(&Cost::Tap)) else { return true };
             let most = made.entry(obj).or_default();
@@ -864,7 +930,7 @@ impl Game {
         a: Answer,
         base: usize,
         depth: usize,
-        guided: bool,
+        how: Search,
         tries: &mut usize,
     ) -> bool {
         if *tries == 0 {
@@ -881,24 +947,24 @@ impl Game {
         }
         let paying = d.reason == Reason::ManaAbilities;
         // It can be paid with what there is, or it is clear how to go on.
-        if paying && g.frames.len() == base && g.next_source_counted(tries).is_ok() {
+        if paying && g.frames.len() == base && g.next_source_counted(tries, how.keeps).is_ok() {
             return true;
         }
-        let costs = usize::from(paying && (!guided || g.frames.len() == base));
-        let steps = if depth > costs { g.steps(base, guided, tries) } else { vec![] };
-        steps.into_iter().any(|a| g.leads_there(a, base, depth - costs, guided, tries))
+        let costs = usize::from(paying && (!how.guided || g.frames.len() == base));
+        let steps = if depth > costs { g.steps(base, how, tries) } else { vec![] };
+        steps.into_iter().any(|a| g.leads_there(a, base, depth - costs, how, tries))
     }
     /// The answers that are worth trying: the options that differ, the least missed first.
-    fn steps(&self, base: usize, guided: bool, tries: &mut usize) -> Vec<Answer> {
+    fn steps(&self, base: usize, how: Search, tries: &mut usize) -> Vec<Answer> {
         let Some(d) = self.decision() else { return vec![] };
         let Kind::Choose { options, reverses } = &d.kind else { return vec![] };
         let known = [Reason::ManaAbilities, Reason::ManaColor, Reason::SpendMana, Reason::HowToPay];
         if !known.contains(&d.reason) || offers_life(d) {
             return vec![];
         }
-        let guided = guided && d.reason == Reason::ManaAbilities;
+        let guided = how.guided && d.reason == Reason::ManaAbilities;
         if guided && self.frames.len() > base {
-            let next = self.next_source_counted(tries);
+            let next = self.next_source_counted(tries, how.keeps);
             return next.ok().map(Answer::Choose).into_iter().collect();
         }
         let costs_mana = |o: ObjId, n: u32| {
@@ -911,6 +977,9 @@ impl Game {
             let burden = match c {
                 Choice::Activate { obj, ability } => {
                     if guided && !costs_mana(*obj, *ability) {
+                        continue;
+                    }
+                    if how.keeps && gives_up(&self.activated(*obj, *ability as usize).cost) {
                         continue;
                     }
                     let burden = self.burden(*obj, d.player);

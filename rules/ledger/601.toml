@@ -83,6 +83,7 @@ code = [
   "crates/engine/src/eval.rs::paid",
   "crates/engine/src/event.rs",
   "crates/engine/src/observe.rs",
+  "crates/engine/src/observe.rs::is_none_there",
   "crates/engine/src/state.rs::is_paid_as",
 ]
 tests = [
@@ -92,6 +93,7 @@ tests = [
   "crates/cards/tests/rules/costs.rs::an_optional_cost",
   "crates/cards/tests/rules/costs.rs::hybrid_mana",
   "crates/cards/tests/rules/gaps.rs::affordable_only_if_bargained",
+  "crates/cards/tests/rules/interface.rs::what_is_being_chosen_is_known",
   "crates/cards/tests/rules/last_words_six.rs::a_creature_type_chosen_as_a_cost",
   "crates/cards/tests/rules/leftovers.rs::modes_of_a_kicked_spell",
   "crates/cards/tests/rules/library_costs.rs::choosing_as_a_cost",
@@ -118,6 +120,7 @@ tests = [
   "crates/cards/tests/rules/wanted_costs.rs::less_for_each_card_exiled_to_cast_it",
   "crates/cards/tests/rules/x.rs::a_mode_and_an_ability_for_some_x",
   "crates/cards/tests/rules/x.rs::a_target_for_some_x",
+  "python/tests/test_playtest_targets.py::test_modes_and_their_targets",
 ]
 
 ["601.2c"]
@@ -142,6 +145,7 @@ code = [
   "crates/engine/src/event.rs",
   "crates/engine/src/limits.rs::hidden_from",
   "crates/engine/src/observe.rs",
+  "crates/engine/src/observe.rs::is_none_there",
   "crates/engine/src/state.rs::is_paid_as",
   "crates/engine/src/trigger.rs::causes",
 ]
@@ -156,6 +160,7 @@ tests = [
   "crates/cards/tests/rules/details.rs::a_player_becomes_the_target",
   "crates/cards/tests/rules/details.rs::the_objects_involved",
   "crates/cards/tests/rules/examples.rs::one_word_target_or_two",
+  "crates/cards/tests/rules/interface.rs::what_is_being_chosen_is_known",
   "crates/cards/tests/rules/last_words.rs::a_target_at_random",
   "crates/cards/tests/rules/last_words.rs::whenever_targets_are_chosen",
   "crates/cards/tests/rules/last_words_more.rs::what_can_be_chosen_as_it_is_cast",
@@ -196,6 +201,7 @@ tests = [
   "crates/cards/tests/rules/x.rs::a_target_for_some_x",
   "crates/cards/tests/rules/x.rs::x_defined_by_the_target",
   "crates/engine/src/card.rs::targets_that_depend_on_other_targets",
+  "python/tests/test_playtest_targets.py::test_which_of_two_targets_is_chosen",
   "python/tests/test_rules_statics_sums_and_attached.py::test_a_flagbearer_has_to_be_a_target",
 ]
 examples = [
@@ -323,6 +329,7 @@ tests = [
   "crates/cards/tests/rules/autotap.rs::mana_for_making_mana",
   "crates/cards/tests/rules/autotap.rs::no_going_in_circles",
   "crates/cards/tests/rules/autotap.rs::paying_for_the_doubling_of_mana",
+  "crates/cards/tests/rules/autotap.rs::treasures_are_kept_for_later",
   "crates/cards/tests/rules/casting.rs::casting_a_creature",
   "crates/cards/tests/rules/corners.rs::mana_on_a_condition",
   "crates/cards/tests/rules/given_spells.rs::convoke_from_what_is_sacrificed",

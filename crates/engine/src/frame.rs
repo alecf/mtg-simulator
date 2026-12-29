@@ -773,7 +773,9 @@ impl Game {
 
     /// Cards to put on the bottom after this many mulligans. [CR 103.5, 103.5c, 800.6, 903.12g]
     fn mulligan_penalty(&self, mulligans: u32) -> u32 {
-        let free = self.players.len() > 2 || self.config.commander == Some(CommanderGame::Brawl);
+        let free = self.players.len() > 2
+            || self.config.commander == Some(CommanderGame::Brawl)
+            || self.config.multiplayer_start;
         mulligans.saturating_sub(free.into())
     }
 
@@ -1031,7 +1033,7 @@ impl Game {
             }
             return;
         }
-        let cants = self.cants();
+        let cants: Vec<_> = self.cants().collect();
         let mut all: Vec<_> = self.controlled_by(active).filter(|o| self.obj(*o).tapped).collect();
         all.retain(|o| f.types.iter().all(|t| self.chars(*o).is(*t)));
         all.retain(|o| {
@@ -1611,7 +1613,7 @@ impl Game {
     /// Whether lethal damage that is marked on it destroys it, for something that only dies of what a
     /// single source has dealt. [CR 704.5g, 101.2]
     fn is_lethal(&self, obj: ObjId, least: u32) -> bool {
-        let endures = self.cants().into_iter().any(|(s, c)| {
+        let endures = self.cants().any(|(s, c)| {
             matches!(c, Cant::DieOfManySources(what) if self.has_qualities(obj.into(), what, &s))
         });
         !endures || self.obj(obj).marked.iter().any(|m| m.1 >= least)

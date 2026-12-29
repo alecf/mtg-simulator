@@ -15,7 +15,7 @@ use crate::{
     eval::{Paying, Scope},
     event::Event,
     keywords::{self, spelled_out, written},
-    kinds::Has,
+    kinds::{Has, Kinds},
     state::{Game, ObjKind, Object, Slots, Step, Zone},
     types::{
         CardType, CardTypes, Color, DEFENSE, Designations, Entity, HONE, LOYALTY, ObjId, PlayerId,
@@ -25,7 +25,7 @@ use crate::{
     words::{self, Word},
 };
 use serde::{Deserialize, Serialize};
-use std::{borrow::Cow, cell::Cell, sync::Arc};
+use std::{borrow::Cow, cell::Cell, collections::BTreeSet, sync::Arc};
 
 /// What the object is called in numbers that differ between those affected: "each has
 /// power equal to its mana value".
@@ -220,6 +220,21 @@ impl Lasting {
             _ => None,
         })
     }
+    /// Its effects on objects. `which` tells it apart from any other.
+    pub(crate) fn prepared(&self, which: usize) -> Prepared {
+        let one = |n: usize, scope: Scope, source, on| {
+            let order = (self.timestamp, true, ObjId(0), 0, n.saturating_sub(1) as u16);
+            Arc::new(Active::new(Key::Stored(which, n), order, scope, source, on))
+        };
+        let does = (!self.does.is_empty()).then(|| {
+            let source = Source::Stored(Arc::new(self.does.clone()));
+            one(0, self.scope.clone(), source, Some(self.on.clone()))
+        });
+        let going_on = self.statics().enumerate().map(|(n, s)| {
+            one(n + 1, self.scope.clone().of_static(), Source::Static(s.clone()), None)
+        });
+        Prepared { does, going_on: going_on.collect() }
+    }
     /// Whether it can change the characteristics of something.
     pub(crate) fn has_layers(&self) -> bool {
         !self.does.is_empty() || self.becomes.is_some() || self.statics().next().is_some()
@@ -229,7 +244,8 @@ impl Lasting {
 /// Which effect it is, however far applying the layers has got.
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Debug)]
 enum Key {
-    Stored(usize),
+    /// Which of the effects of which lasting one.
+    Stored(usize, usize),
     Static(ObjId, AbilityId),
     Counter(ObjId, Keyword),
     /// How it was cast. [CR 702.47c, 702.103b]
@@ -258,7 +274,7 @@ impl Source {
 
 /// An effect that exists at some point while the layers are applied.
 #[derive(Clone)]
-struct Active {
+pub(crate) struct Active {
     key: Key,
     /// The timestamp, whether it is from an effect that began with the object it applies to,
     /// and then the order within the object that has the ability.
@@ -268,6 +284,30 @@ struct Active {
     source: Source,
     /// What it applies to, once it has begun to. [CR 613.6]
     on: Option<Vec<ObjId>>,
+    /// The layers in which it does something.
+    layers: Layers,
+    /// What that depends on.
+    looks: Looks,
+}
+
+/// The effects of one lasting effect on objects: what it does to those that were settled when it began,
+/// and then what it says about whatever is like something at any time.
+#[derive(Clone)]
+pub(crate) struct Prepared {
+    pub does: Option<Arc<Active>>,
+    pub going_on: Vec<Arc<Active>>,
+}
+
+/// A set of layers.
+#[derive(Clone, Copy, Default)]
+struct Layers(u16);
+impl Layers {
+    fn of(does: &[Modify], defining: bool) -> Layers {
+        Layers(does.iter().fold(0, |all, m| all | 1 << m.layer(defining) as u16))
+    }
+    fn has(self, layer: Layer) -> bool {
+        self.0 >> layer as u16 & 1 != 0
+    }
 }
 
 /// The effects that aren't from abilities, which don't change while the layers are applied.
@@ -279,7 +319,55 @@ struct Other {
     looks: Cell<Looks>,
 }
 
+impl Other {
+    fn look(&self, at: Looks) {
+        self.looks.set(self.looks.get().and(at));
+    }
+}
+
+/// The effects in one layer that nothing in it can bring about or take away, in two parts: those
+/// of abilities come between them if everything else is equal.
+struct Here {
+    before: Vec<Arc<Active>>,
+    after: Vec<Arc<Active>>,
+    /// Those that needn't be looked for any more.
+    passed: BTreeSet<Key>,
+}
+impl Here {
+    /// These have been applied.
+    fn pass(&mut self, all: &[Arc<Active>]) {
+        let done: BTreeSet<&Key> = all.iter().map(|e| &e.key).collect();
+        self.before.retain(|x| !done.contains(&x.key));
+        self.after.retain(|x| !done.contains(&x.key));
+        self.passed.extend(done.into_iter().cloned());
+    }
+}
+
+/// Whether there are effects whose condition isn't met.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Unmet {
+    None,
+    /// And won't be in this layer, unless the ability changes.
+    Surely,
+    SoFar,
+}
+
 impl Active {
+    fn new(
+        key: Key,
+        order: (u64, bool, ObjId, u64, u16),
+        scope: Scope,
+        source: Source,
+        on: Option<Vec<ObjId>>,
+    ) -> Active {
+        let layers = Layers::of(source.all(), matches!(source, Source::Defines(_)));
+        let mut looks = Looks::of_all(source.all());
+        if let Source::Static(s) = &source {
+            let holds = s.only_if.as_ref().map_or(Looks::NOTHING, Looks::of_condition);
+            looks = looks.and(holds).and(Looks::of_filters(&s.what));
+        }
+        Active { key, order, scope, source, on, layers, looks }
+    }
     fn defining(&self) -> bool {
         matches!(self.source, Source::Defines(_))
     }
@@ -347,7 +435,10 @@ impl Game {
         // Those whose characteristics can differ from the base values without any.
         let mut special = vec![];
         let mut changed = vec![];
-        let mut other = Other { stored: self.stored(), of_objects: vec![], looks: Cell::default() };
+        let going_on = self.lasting.prepared().flat_map(|p| &p.going_on);
+        let stored = self.lasting.prepared().filter_map(|p| p.does.as_ref());
+        let stored = stored.chain(going_on).cloned().collect();
+        let mut other = Other { stored, of_objects: vec![], looks: Cell::default() };
         for id in self.unusual_objects() {
             let o = self.obj(id);
             let anywhere = o.works_in(Zone::Battlefield);
@@ -417,32 +508,6 @@ impl Game {
         let ids = objects.unsettled().map(|o| o.id).collect();
         self.objects = objects;
         ids
-    }
-    /// The effects of resolved spells and abilities on certain objects.
-    fn stored(&self) -> Vec<Arc<Active>> {
-        let all = self.lasting.iter().enumerate().filter(|(_, e)| !e.does.is_empty());
-        let one = |(i, e): (usize, &Lasting)| {
-            Arc::new(Active {
-                key: Key::Stored(i),
-                order: (e.timestamp, true, ObjId(0), 0, 0),
-                scope: e.scope.clone(),
-                source: Source::Stored(Arc::new(e.does.clone())),
-                on: Some(e.on.clone()),
-            })
-        };
-        let several = self.lasting.len();
-        let going_on = self.lasting.iter().enumerate().flat_map(move |(i, e)| {
-            e.statics().enumerate().map(move |(n, s)| {
-                Arc::new(Active {
-                    key: Key::Stored(i + (n + 1) * several),
-                    order: (e.timestamp, true, ObjId(0), 0, n as u16),
-                    scope: e.scope.clone().of_static(),
-                    source: Source::Static(s.clone()),
-                    on: None,
-                })
-            })
-        });
-        all.map(one).chain(going_on).collect()
     }
     /// Whether nothing has happened to this and it has no continuous effects, in a zone where nothing
     /// else can make a difference. The layers leave it alone.
@@ -677,86 +742,119 @@ impl Game {
         begun: &mut Vec<Arc<Active>>,
         other: &Other,
     ) {
-        let mut done: Vec<Key> = vec![];
+        let mut here = self.unchanging(layer, begun, other);
         loop {
             // Looked for again each time, since the last one may have changed what there is.
             // [CR 613.8c]
-            let mut left = self.active(layer, sources, begun, other);
-            left.retain(|e| !done.contains(&e.key));
+            let (found, unmet) = self.found(layer, sources, &here.passed, other);
+            let before = here.before.iter().cloned();
+            let mut left: Vec<_> = before.chain(found).chain(here.after.iter().cloned()).collect();
             // [CR 613.3]
-            if left.iter().any(|e| e.defining()) {
+            let first = left.iter().any(|e| e.defining());
+            if first {
                 left.retain(|e| e.defining());
             }
             if left.is_empty() {
                 break;
             }
             left.sort_by_key(|e| e.order); // The most recent one prevails. [CR 113.10c]
-            // Many effects of resolved abilities, and nothing that could come or go meanwhile.
-            if left.len() > 2 && self.are_all_settled(layer, &left, sources) {
-                for e in &left {
-                    let on = self.applies_to(e);
-                    let gained = self.apply_effect(layer, e, &on);
-                    done.push(e.key.clone());
-                    if !gained.is_empty() {
-                        for o in gained {
-                            if !sources.contains(&o) {
-                                sources.push(o);
-                            }
-                        }
-                        break;
+            let together = match self.first_to_apply(layer, &left, unmet) {
+                Some(next) => {
+                    left = vec![left.swap_remove(next)];
+                    false
+                }
+                None => true,
+            };
+            let (mut gained, mut done) = (false, 0);
+            for next in &left {
+                let on = self.applies_to(next);
+                for o in self.apply_effect(layer, next, &on) {
+                    gained = true;
+                    if !sources.contains(&o) {
+                        sources.push(o);
                     }
                 }
-                continue;
-            }
-            let next = left.swap_remove(self.first_to_apply(layer, &left));
-            let on = self.applies_to(&next);
-            let gained = self.apply_effect(layer, &next, &on);
-            for o in gained {
-                if !sources.contains(&o) {
-                    sources.push(o);
+                done += 1;
+                if next.on.is_none() {
+                    begun.push(Arc::new(Active { on: Some(on), ..(**next).clone() }));
                 }
+                // In the other layers no abilities come or go.
+                if gained
+                    && matches!(layer, Layer::Control | Layer::Text | Layer::Type | Layer::Ability)
+                {
+                    break;
+                }
+                gained = false;
             }
-            done.push(next.key.clone());
-            if next.on.is_none() {
-                begun.push(Arc::new(Active { on: Some(on), ..(*next).clone() }));
+            if together && !first && !gained {
+                break;
             }
+            here.pass(&left[..done]);
         }
     }
 
-    /// Whether these are in their final order and will all apply, whatever each of them does: they
-    /// come from what has resolved, and no ability has an effect in this layer. [CR 613.7]
-    fn are_all_settled(&self, layer: Layer, left: &[Arc<Active>], sources: &[ObjId]) -> bool {
-        let types = left.iter().any(|e| e.parts(layer).any(sets_types));
-        let stored = |e: &Arc<Active>| {
-            matches!(e.source, Source::Stored(_)) && (!types || has_its_types(e, layer))
+    /// The effects with something to do in this layer that come from no ability, or have begun.
+    fn unchanging(&self, layer: Layer, begun: &[Arc<Active>], other: &Other) -> Here {
+        let here = |does: &[Modify]| does.iter().any(|m| m.layer(false) == layer);
+        let on_one = |o: &Object, key, order, does| {
+            let scope = Scope::new(o.id, o.controller.unwrap_or(o.owner));
+            Arc::new(Active::new(key, order, scope, Source::Stored(does), Some(vec![o.id])))
         };
-        let here = |a: &Ability| match a {
-            Ability::Static(s) => s.does.iter().any(|m| m.layer(false) == layer),
-            Ability::Defines(v) => v.iter().any(|m| m.layer(true) == layer),
-            _ => false,
-        };
-        layer != Layer::Control
-            && left.iter().all(stored)
-            && !sources.iter().any(|o| self.chars(*o).abilities.iter().any(here))
+        // Those that have begun go on even if the ability is gone. [CR 613.6]
+        let here_too = begun.iter().filter(|e| e.layers.has(layer));
+        let known: BTreeSet<&Key> = here_too.clone().map(|e| &e.key).collect();
+        let stored = other.stored.iter().filter(|e| e.layers.has(layer));
+        let stored = stored.filter(|e| !known.contains(&e.key));
+        let before: Vec<_> = here_too.chain(stored).cloned().collect();
+        before.iter().for_each(|e| other.look(e.looks));
+        let passed = before.iter().map(|e| e.key.clone()).collect();
+        let mut after = vec![];
+        let odd = || other.of_objects.iter().map(|id| self.obj(*id));
+        for o in odd() {
+            let Some(does) = o.cast_as().filter(|does| here(does)) else { continue };
+            let order = (o.timestamp, true, o.id, 0, 0);
+            after.push(on_one(o, Key::Cast(o.id), order, does));
+        }
+        // Those on one object are in the order in which they were put there. [CR 613.7k]
+        for o in odd().filter(|o| !o.stickers.is_empty()) {
+            for (n, (sticker, at, does)) in self.sticker_effects(o).into_iter().enumerate() {
+                let key = Key::Sticker(o.id, sticker);
+                if does.layer(false) == layer && after.iter().all(|x: &Arc<Active>| x.key != key) {
+                    let order = (at, true, o.id, 0, n as u16);
+                    after.push(on_one(o, key, order, Arc::new(vec![does])));
+                }
+            }
+        }
+        if layer == Layer::Ability {
+            let on = self.deployable();
+            if !on.is_empty() {
+                let order = (1, false, Object::RULES, 0, 0); // Before anything else.
+                let scope = Scope::new(Object::RULES, PlayerId(0));
+                let does = Source::Stored(Game::deploying());
+                after.push(Arc::new(Active::new(Key::Deploying, order, scope, does, Some(on))));
+            }
+            for o in odd() {
+                for (k, at) in keyword_counters(o) {
+                    let does = Arc::new(vec![Modify::Gain(vec![Ability::Keyword(k)])]);
+                    after.push(on_one(o, Key::Counter(o.id, k), (at, false, o.id, 0, 0), does));
+                }
+            }
+        }
+        after.iter().for_each(|e| other.look(e.looks));
+        Here { before, after, passed }
     }
 
-    /// The effects with something to do in this layer.
-    fn active(
+    /// The effects of abilities with something to do in this layer that haven't begun, and what
+    /// is known of those whose condition isn't met.
+    fn found(
         &self,
         layer: Layer,
         sources: &[ObjId],
-        begun: &[Arc<Active>],
+        passed: &BTreeSet<Key>,
         other: &Other,
-    ) -> Vec<Arc<Active>> {
+    ) -> (Vec<Arc<Active>>, Unmet) {
         let here = |does: &[Modify], defining| does.iter().any(|m| m.layer(defining) == layer);
-        // Those that have begun go on even if the ability is gone. [CR 613.6]
-        let known = begun.iter().chain(&other.stored);
-        let mut out: Vec<Arc<Active>> =
-            known.filter(|e| here(e.source.all(), e.defining())).cloned().collect();
-        let look = |now: Looks| other.looks.set(other.looks.get().and(now));
-        for e in &out {
-            e.source.all().iter().for_each(|m| look(Looks::of(m)));
-        }
+        let (mut out, mut unmet): (Vec<Arc<Active>>, _) = (vec![], Unmet::None);
         for &id in sources {
             let (o, c) = (self.obj(id), self.chars(id));
             let you = o.controller.unwrap_or(o.owner);
@@ -766,86 +864,33 @@ impl Game {
                     Ability::Static(s)
                         if here(&s.does, false) && o.works_in(s.zone) != s.elsewhere =>
                     {
-                        look(s.only_if.as_ref().map_or(Looks::NOTHING, Looks::of_condition));
-                        look(Looks::of_filters(&s.what));
-                        s.does.iter().for_each(|m| look(Looks::of(m)));
                         Source::Static(s.clone())
                     }
-                    Ability::Defines(v) if here(v, true) => {
-                        v.iter().for_each(|m| look(Looks::of(m)));
-                        Source::Defines(v.clone())
-                    }
+                    Ability::Defines(v) if here(v, true) => Source::Defines(v.clone()),
                     _ => continue,
                 };
                 let which = c.ability_id(i);
                 let key = Key::Static(id, which);
-                if out.iter().any(|x| x.key == key) {
-                    continue;
-                }
-                let scope = Scope::new(id, you).given(which).of_static();
-                if let Source::Static(s) = &source
-                    && !s.only_if.as_ref().is_none_or(|c| self.holds(c, &scope))
-                {
+                if passed.contains(&key) || out.iter().any(|x| x.key == key) {
                     continue;
                 }
                 // [CR 613.7a]
                 let order = (o.timestamp.max(which.at), false, id, which.at, which.n);
-                out.push(Arc::new(Active { key, order, scope, source, on: None }));
-            }
-        }
-        let odd = || other.of_objects.iter().map(|id| self.obj(*id));
-        for o in odd() {
-            let Some(does) = o.cast_as().filter(|does| here(does, false)) else { continue };
-            does.iter().for_each(|m| look(Looks::of(m)));
-            out.push(Arc::new(Active {
-                key: Key::Cast(o.id),
-                order: (o.timestamp, true, o.id, 0, 0),
-                scope: Scope::new(o.id, o.controller.unwrap_or(o.owner)),
-                source: Source::Stored(does),
-                on: Some(vec![o.id]),
-            }));
-        }
-        // Those on one object are in the order in which they were put there. [CR 613.7k]
-        for o in odd().filter(|o| !o.stickers.is_empty()) {
-            for (n, (sticker, at, does)) in self.sticker_effects(o).into_iter().enumerate() {
-                let key = Key::Sticker(o.id, sticker);
-                if does.layer(false) == layer && out.iter().all(|x| x.key != key) {
-                    out.push(Arc::new(Active {
-                        key,
-                        order: (at, true, o.id, 0, n as u16),
-                        scope: Scope::new(o.id, o.controller.unwrap_or(o.owner)),
-                        source: Source::Stored(Arc::new(vec![does])),
-                        on: Some(vec![o.id]),
-                    }));
+                let scope = Scope::new(id, you).given(which).of_static();
+                let e = Active::new(key, order, scope, source, None);
+                other.look(e.looks);
+                if let Source::Static(s) = &e.source
+                    && let Some(c) = &s.only_if
+                    && !self.holds(c, &e.scope)
+                {
+                    let sure = layer != Layer::Control && is_sure(c, layer);
+                    unmet = unmet.max(if sure { Unmet::Surely } else { Unmet::SoFar });
+                    continue;
                 }
+                out.push(Arc::new(e));
             }
         }
-        if layer == Layer::Ability {
-            let on = self.deployable();
-            if !on.is_empty() {
-                out.push(Arc::new(Active {
-                    key: Key::Deploying,
-                    order: (1, false, Object::RULES, 0, 0), // Before anything else.
-                    scope: Scope::new(Object::RULES, PlayerId(0)),
-                    source: Source::Stored(Game::deploying()),
-                    on: Some(on),
-                }));
-            }
-            for o in odd() {
-                for (k, at) in keyword_counters(o) {
-                    out.push(Arc::new(Active {
-                        key: Key::Counter(o.id, k),
-                        order: (at, false, o.id, 0, 0),
-                        scope: Scope::new(o.id, o.controller.unwrap_or(o.owner)),
-                        source: Source::Stored(Arc::new(vec![Modify::Gain(vec![
-                            Ability::Keyword(k),
-                        ])])),
-                        on: Some(vec![o.id]),
-                    }));
-                }
-            }
-        }
-        out
+        (out, unmet)
     }
 
     /// What an effect applies to now: only permanents, unless another zone is named.
@@ -866,16 +911,22 @@ impl Game {
     }
 
     /// Which of these, sorted by timestamp, applies first. Asked again after each of them.
-    /// [CR 613.7, 613.7n, 613.8, 613.8c]
-    fn first_to_apply(&mut self, layer: Layer, left: &[Arc<Active>]) -> usize {
+    /// None if they all apply in this order, and nothing that they do can change that but by giving
+    /// something an ability. [CR 613.7, 613.7n, 613.8, 613.8c]
+    fn first_to_apply(
+        &mut self,
+        layer: Layer,
+        left: &[Arc<Active>],
+        unmet: Unmet,
+    ) -> Option<usize> {
         let n = left.len();
         // What a resolved spell or ability does is settled, so it depends on nothing, except
         // that the subtypes it gives have to fit the card types. [CR 205.3d]
         let types = left.iter().any(|e| e.parts(layer).any(sets_types));
         let fits = |e: &Active| types && !has_its_types(e, layer);
         let settled = |e: &Arc<Active>| matches!(e.source, Source::Stored(_)) && !fits(e);
-        if n == 1 || left.iter().all(settled) {
-            return 0;
+        if n == 1 && unmet == Unmet::None {
+            return None;
         }
         // Most effects can't depend on another in this layer, whatever that one does.
         let takes = |e: &Active| {
@@ -892,8 +943,9 @@ impl Game {
             !settled(e) && (taken && e.on.is_none() || fits(e) || could_depend(e, layer, types))
         };
         let free: Vec<_> = left.iter().map(|e| !could(e)).collect();
-        if free.iter().all(|f| *f) {
-            return 0;
+        if n == 1 || free.iter().all(|f| *f) {
+            let same = unmet == Unmet::None || unmet == Unmet::Surely && !taken;
+            return if same { None } else { Some(0) };
         }
         // `on[a]` has b if a depends on b.
         let mut on: Vec<Vec<usize>> = vec![vec![]; n];
@@ -931,7 +983,7 @@ impl Game {
             }
             false
         };
-        (0..n).find(|&a| on[a].iter().all(|&b| reaches(b, a))).unwrap_or(0)
+        (0..n).find(|&a| on[a].iter().all(|&b| reaches(b, a))).or(Some(0))
     }
     fn footprint(&self, layer: Layer, e: &Active) -> Footprint {
         let scope = e.scope(self);
@@ -954,7 +1006,7 @@ impl Game {
             let mut types = self.chars(*o).types;
             let (mut to, mut v) = (None, vec![]);
             for m in &parts {
-                match &self.settle(m, &scope, *o) {
+                match &*self.settle(m, &scope, *o) {
                     Modify::Control(r) => to = self.new_controller(r, &scope, *o),
                     // [CR 205.3d]
                     Modify::Subtypes { types: new, keep } => {
@@ -1081,16 +1133,16 @@ impl Game {
     pub(crate) fn end_goading(&mut self, obj: ObjId) {
         let goads = |e: &Lasting| e.does.contains(&Modify::Goaded) && e.on.contains(&obj);
         let mut rest = vec![];
-        for e in self.lasting.iter_mut().filter(|e| goads(e)) {
+        self.lasting.change(goads, |e| {
             if e.does.len() > 1 {
                 let does = e.does.iter().filter(|m| **m != Modify::Goaded).cloned().collect();
                 rest.push(Lasting { on: vec![obj], does, ..e.clone() });
             }
             e.on.retain(|o| *o != obj);
-        }
+        });
         self.lasting.retain(|e| !e.on.is_empty() || !e.does.contains(&Modify::Goaded));
         self.lasting.extend(rest);
-        self.lasting.sort_by_key(|e| e.timestamp);
+        self.lasting.sort_by_time();
     }
     /// What something is for as long as a condition holds that is about to begin to.
     pub(crate) fn lasting_while(
@@ -1175,17 +1227,17 @@ impl Game {
     }
     /// Effects about the next spell of a player begin with this one if it is like that.
     /// [CR 601.2a, 611.2f]
-    fn next_begin(&self, spell: ObjId, by: PlayerId) -> Vec<usize> {
-        let begins = |e: &Lasting| {
+    fn next_begin(&self, spell: ObjId, by: PlayerId) -> impl Iterator<Item = usize> {
+        let begins = move |e: &Lasting| {
             let like = |what: &Vec<Filter>| self.has_qualities(spell.into(), what, &e.scope);
             e.scope.you == by && e.next.as_ref().is_some_and(like)
         };
-        (0..self.lasting.len()).filter(|i| begins(&self.lasting[*i])).collect()
+        self.lasting.iter().enumerate().filter(move |(_, e)| begins(e)).map(|(i, _)| i)
     }
     /// What abilities give to this spell as it is cast, unless they have. [CR 610.5]
-    fn gained_as_cast(&self, spell: ObjId, by: PlayerId) -> Vec<Lasting> {
+    fn gained_as_cast(&self, spell: ObjId, by: PlayerId) -> impl Iterator<Item = Lasting> {
         let casting = Scope::new(spell, by).paying(Paying::Cast);
-        let gains = self.working(&[Has::AsCast]).filter_map(|w| {
+        self.working(&[Has::AsCast]).filter_map(move |w| {
             let Ability::AsCast { of, gain, meanwhile } = w.ability else { return None };
             let scope =
                 Scope { of_static: false, ..self.affects(of, &w.scope(), &casting, false)? };
@@ -1197,7 +1249,7 @@ impl Game {
             }
             Some(Lasting {
                 timestamp: self.clock,
-                does: gain.iter().map(|m| self.settle(m, &scope, spell)).collect(),
+                does: gain.iter().map(|m| self.settle(m, &scope, spell).into_owned()).collect(),
                 scope,
                 on: vec![spell],
                 rules: vec![],
@@ -1209,16 +1261,27 @@ impl Game {
                 end_by: None,
                 knows: Slots::new(),
             })
-        });
-        gains.collect()
+        })
+    }
+    /// Whether there is any effect that could do something as a spell is cast.
+    fn may_begin_with(&self) -> bool {
+        self.is_at_work(Kinds::these(&[Has::AsCast])) || self.lasting.kinds().meets(Kinds::NEXT)
     }
     /// Whether `begin_with` would do something that changes the spell.
     pub(crate) fn begins_with(&self, spell: ObjId, by: PlayerId) -> bool {
+        if !self.may_begin_with() {
+            return false;
+        }
         let changes = |i: &usize| !self.lasting[*i].does.is_empty();
-        self.next_begin(spell, by).iter().any(changes) || !self.gained_as_cast(spell, by).is_empty()
+        self.next_begin(spell, by).any(|i| changes(&i))
+            || self.gained_as_cast(spell, by).next().is_some()
     }
     pub(crate) fn begin_with(&mut self, spell: ObjId, by: PlayerId) {
-        let (now, gained) = (self.next_begin(spell, by), self.gained_as_cast(spell, by));
+        if !self.may_begin_with() {
+            return;
+        }
+        let now: Vec<_> = self.next_begin(spell, by).collect();
+        let gained: Vec<_> = self.gained_as_cast(spell, by).collect();
         if now.is_empty() && gained.is_empty() {
             return;
         }
@@ -1226,7 +1289,7 @@ impl Game {
         for i in now {
             let mut e = self.lasting[i].clone();
             e.scope.slots.insert(IT.into(), vec![spell.into()]);
-            e.does = e.does.iter().map(|m| self.settle(m, &e.scope, spell)).collect();
+            e.does = e.does.iter().map(|m| self.settle(m, &e.scope, spell).into_owned()).collect();
             e.timestamp = self.clock;
             // Only this one can be cast for that, and no other later on.
             for a in &mut e.rules {
@@ -1235,7 +1298,7 @@ impl Game {
                 }
             }
             (e.on, e.next) = (vec![spell], None);
-            self.lasting[i] = e;
+            self.lasting.set(i, e);
         }
         self.apply_layers();
     }
@@ -1266,7 +1329,8 @@ impl Game {
         let mut out: Vec<Lasting> = vec![];
         for id in on {
             let cant = &self.chars(id).cant_have;
-            let mut does: Vec<_> = does.iter().map(|m| self.settle(m, s, id)).collect();
+            let mut does: Vec<_> =
+                does.iter().map(|m| self.settle(m, s, id).into_owned()).collect();
             // Not even once that is possible again. [CR 101.2]
             does.retain(|m| match m {
                 Modify::Control(r) => {
@@ -1324,13 +1388,37 @@ impl Game {
         on: &[ObjId],
     ) -> Vec<Cow<'a, Modify>> {
         let one = |m: &'a Modify| match on {
-            [first, _, ..] if is_same_for_all(m) => Cow::Owned(self.settle(m, s, *first)),
+            [first, _, ..] if is_same_for_all(m) => self.settle(m, s, *first),
             _ => Cow::Borrowed(m),
         };
         parts.map(one).collect()
     }
     /// With its numbers worked out for this object. [CR 611.2d]
-    pub(crate) fn settle(&self, m: &Modify, s: &Scope, on: ObjId) -> Modify {
+    pub(crate) fn settle<'a>(&self, m: &'a Modify, s: &Scope, on: ObjId) -> Cow<'a, Modify> {
+        let set = |v: &Value| matches!(v, Value::N(_));
+        let done = match m {
+            Modify::Base { power, toughness } => power.iter().chain(toughness).all(set),
+            Modify::Boost { power, toughness } => set(power) && set(toughness),
+            Modify::Multiply { .. }
+            | Modify::ChosenType { .. }
+            | Modify::ChosenName(_)
+            | Modify::CreatureTypesOf(_)
+            | Modify::CommanderColor
+            | Modify::ChosenColor { .. }
+            | Modify::GainLike { .. }
+            | Modify::GainActivated(_)
+            | Modify::GainActivatedOnce(_)
+            | Modify::GainTriggered(_)
+            | Modify::GainNonmana(_)
+            | Modify::GainLoyalty(_)
+            | Modify::GainStickers(_)
+            | Modify::LoseThis => false,
+            Modify::Gain(v) => !self.has_chosen(s) && v.iter().all(|a| about_player(a).is_none()),
+            _ => true,
+        };
+        if done { Cow::Borrowed(m) } else { Cow::Owned(self.settle_now(m, s, on)) }
+    }
+    fn settle_now(&self, m: &Modify, s: &Scope, on: ObjId) -> Modify {
         let n = |v: &Value| match v {
             Value::N(_) => v.clone(),
             _ => Value::N(self.value(v, &s.about(on.into()), None)),
@@ -1476,36 +1564,40 @@ impl Game {
     }
 
     /// Apply what it does in this layer. Returns objects that now have an ability with a
-    /// continuous effect.
+    /// continuous effect, if they may not have had it before.
     fn apply_effect(&mut self, layer: Layer, e: &Active, on: &[ObjId]) -> Vec<ObjId> {
         let scope = e.scope(self);
         let parts = self.settled_for_all(e.parts(layer), &scope, on);
         // The numbers and players are those from before any of this is applied.
-        let each = |g: &Game, o: &ObjId| {
-            let one = |m: &Cow<Modify>| {
-                let to = match &**m {
-                    Modify::Control(r) => g.new_controller(r, &scope, *o),
+        let mut all = Vec::with_capacity(on.len());
+        for o in on {
+            let mut does = Vec::with_capacity(parts.len());
+            for m in &parts {
+                match &**m {
+                    Modify::Control(r) => {
+                        does.push((Cow::Borrowed(&**m), self.new_controller(r, &scope, *o), None));
+                    }
                     // Those of one object can be linked, but not to those of another. [CR 607.5]
                     Modify::GainActivated(from)
                     | Modify::GainActivatedOnce(from)
                     | Modify::GainTriggered(from)
                     | Modify::GainNonmana(from)
                     | Modify::GainLoyalty(from) => {
-                        let from = g.refs(from, &scope).into_iter().filter_map(Entity::object);
-                        let gain = |o| Modify::Gain(g.abilities_to_gain(o, m));
-                        let each = from.map(|o| (gain(o), None, Some(o)));
-                        return each.collect();
+                        let from = self.refs(from, &scope).into_iter().filter_map(Entity::object);
+                        does.extend(from.map(|o| {
+                            let gain = Modify::Gain(self.abilities_to_gain(o, m));
+                            (Cow::Owned(gain), None, Some(o))
+                        }));
                     }
-                    _ => None,
-                };
-                vec![(g.settle(m, &scope, *o), to, None)]
-            };
-            (*o, parts.iter().flat_map(one).collect::<Vec<_>>())
-        };
-        let all: Vec<_> = on.iter().map(|o| each(self, o)).collect();
+                    m => does.push((self.settle(m, &scope, *o), None, None)),
+                }
+            }
+            all.push((*o, does));
+        }
         let mut gained = vec![];
         for (id, does) in all {
             for (i, (m, to, of)) in does.iter().enumerate() {
+                let m = &**m;
                 if let Modify::Control(_) = m {
                     let to = *to;
                     let o = self.objects.get_mut(id);
@@ -1553,7 +1645,13 @@ impl Game {
                     from.link = at << 32 | u64::from(of.0);
                 }
                 c.modify(m, from);
-                if c.has_effects() {
+                let more = match m {
+                    Modify::Gain(v) => {
+                        v.iter().any(|a| has_effect(a) || a.means().iter().any(has_effect))
+                    }
+                    _ => true,
+                };
+                if more && c.has_effects() {
                     gained.push(id);
                 }
             }
@@ -1676,7 +1774,7 @@ fn could_depend(e: &Active, layer: Layer, types: bool) -> bool {
     }
     let Source::Static(s) = &e.source else { return !e.parts(layer).all(plain) };
     let same = |f: &Filter| layer == Layer::Type && !types && matches!(f, Filter::Type(_));
-    s.only_if.is_some()
+    s.only_if.as_ref().is_some_and(|c| !is_sure(c, layer))
         || !e.parts(layer).all(plain)
         || e.on.is_none() && !s.what.iter().all(|f| same(f) || is_settled(f, layer))
 }
@@ -1736,9 +1834,10 @@ fn is_one_question(f: &Filter) -> bool {
         _ => false,
     }
 }
-/// Whether nothing applied in this layer can change this number.
-fn is_fixed(v: &Value, layer: Layer) -> bool {
-    let same = |r: &Ref| match r {
+/// Whether nothing applied in this layer, one after that for control, can change whom or what
+/// this is. If in doubt, something can.
+fn is_same(r: &Ref, layer: Layer) -> bool {
+    match r {
         Ref::All(what) => what.iter().all(|f| is_settled(f, layer)),
         Ref::Host(h) => **h == Ref::This,
         // What was chosen for it, for example, doesn't change here.
@@ -1746,7 +1845,24 @@ fn is_fixed(v: &Value, layer: Layer) -> bool {
         // Whom it attacks doesn't change here, but who controls that might. [CR 508.5]
         Ref::Defender => layer > Layer::Control,
         r => matches!(r, Ref::This | Ref::You | Ref::Team | Ref::Opponents | Ref::Players),
-    };
+    }
+}
+/// The same of whether this is so.
+fn is_sure(c: &Condition, layer: Layer) -> bool {
+    match c {
+        Condition::Paid(_) | Condition::During(_) => true,
+        Condition::TurnOf(r) => is_same(r, layer),
+        Condition::Is(r, what) => is_same(r, layer) && what.iter().all(|f| is_settled(f, layer)),
+        Condition::Exists(what) => what.iter().all(|f| is_settled(f, layer)),
+        Condition::Compare(a, _, b) => is_fixed(a, layer) && is_fixed(b, layer),
+        Condition::Not(c) => is_sure(c, layer),
+        Condition::AnyOf(v) | Condition::AllOf(v) => v.iter().all(|c| is_sure(c, layer)),
+        _ => false,
+    }
+}
+/// Whether nothing applied in this layer can change this number.
+fn is_fixed(v: &Value, layer: Layer) -> bool {
+    let same = |r: &Ref| is_same(r, layer);
     match v {
         Value::N(_) => true,
         Value::Count(r) | Value::Life(r) | Value::HandSize(r) | Value::CardsIn(_, r) => same(r),
@@ -1768,15 +1884,7 @@ fn is_fixed(v: &Value, layer: Layer) -> bool {
             is_fixed(v, layer)
         }
         Value::Product(all) => all.iter().all(|v| is_fixed(v, layer)),
-        Value::If(c, a, b) => {
-            let sure = match &**c {
-                Condition::TurnOf(r) => same(r),
-                Condition::Is(r, what) => same(r) && what.iter().all(|f| is_settled(f, layer)),
-                Condition::Compare(a, _, b) => is_fixed(a, layer) && is_fixed(b, layer),
-                _ => false,
-            };
-            sure && is_fixed(a, layer) && is_fixed(b, layer)
-        }
+        Value::If(c, a, b) => is_sure(c, layer) && is_fixed(a, layer) && is_fixed(b, layer),
         _ => false,
     }
 }
@@ -1817,10 +1925,14 @@ fn keyword_counters(o: &Object) -> impl Iterator<Item = (Keyword, u64)> {
     o.counters.keys().filter_map(move |kind| Some((Keyword::from_counter(kind)?, at(kind))))
 }
 
+/// Whether this ability may have a continuous effect of this kind.
+fn has_effect(a: &Ability) -> bool {
+    matches!(a, Ability::Static(_) | Ability::Defines(_))
+}
 impl Chars {
     /// Whether any of its abilities may have a continuous effect of this kind.
     pub(crate) fn has_effects(&self) -> bool {
-        self.abilities.iter().any(|a| matches!(a, Ability::Static(_) | Ability::Defines(_)))
+        self.abilities.iter().any(has_effect)
     }
     /// Whether any of them may have one while it isn't on the battlefield. [CR 113.6, 604.3]
     pub(crate) fn has_effects_elsewhere(&self) -> bool {

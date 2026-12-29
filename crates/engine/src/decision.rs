@@ -673,12 +673,14 @@ impl Decision {
             Kind::Number { min, max } => (*min..=*max).map(Pick::Number).collect(),
             Kind::Select { from, min, max, ordered } => {
                 if *ordered || min == max {
-                    // One at a time from those left.
-                    if n == *max {
+                    // One at a time from those left, until there are enough.
+                    let done = Pick::Choose(Choice::Done);
+                    if n == *max || taken.last() == Some(&done) {
                         return vec![];
                     }
                     let left = from.iter().map(|o| Pick::Take(*o));
-                    return left.filter(|p| !taken.contains(p)).collect();
+                    let left = left.filter(|p| !taken.contains(p));
+                    return left.chain((n >= *min).then_some(done)).collect();
                 }
                 // Decide about each candidate in turn.
                 let have = taken.iter().filter(|p| matches!(p, Pick::Take(_))).count();
@@ -961,10 +963,10 @@ mod tests {
                     let subsets = (0..1u32 << n).filter(sizes).count();
                     let found = reachable_sets(&decision(kind(false)));
                     assert_eq!(found, subsets, "{min}..={max} of {n}");
-                    if min == max {
-                        let orders: u32 = (0..max).map(|i| n - i).product();
-                        assert_eq!(reachable(&decision(kind(true))).len(), orders as usize);
-                    }
+                    let orders = |size: u32| (0..size).map(|i| n - i).product::<u32>();
+                    let orders: u32 = (min..=max).map(orders).sum();
+                    let found = reachable(&decision(kind(true))).len();
+                    assert_eq!(found, orders as usize, "{min}..={max} of {n}, in order");
                 }
             }
         }

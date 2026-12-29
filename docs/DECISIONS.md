@@ -572,8 +572,9 @@ decklist) until a card has been brought in without being shown.
 
   The support site refuses automatic reading, so its notes were read as a search engine quotes them.
   The order in which these count is a judgment. First mana that is there already is used. Then, of the ways to
-  pay, the best one has, each only if the ones before are equal: the least lasting harm (life, what is
-  sacrificed or exiled, counters, what doesn't untap); the most other cards in hand that could each still be cast
+  pay, the best one has, each only if the ones before are equal: the least that is given
+  up for good (what is sacrificed, exiled, or discarded, and what doesn't untap), so no Treasure is spent while lands can
+  pay, even if one of them costs life, unless that life is the last; the least other harm (life, counters); the most other cards in hand that could each still be cast
   this turn; the least burden (creatures weigh most, then a second ability, an Aura, and being an artifact);
   the most mana left; the most colors left; and the least flexible sources. What each
   ability does is found out by trying it in a copy of the game, not by its name. Basic lands aren't
@@ -586,6 +587,15 @@ decklist) until a card has been brought in without being shown.
   (adamant) aren't offered as in Arena. Simulated games go on using `payment_advice`, which is quicker and simpler.
   Which mana pays for doubling the unspent mana (Doubling Cube) is the player's to say if there is some already. Nor
   does it go on turning mana into other mana: if a source has done that more often than there is mana to pay, it asks.
+- **Choosing some of several things** shows all of them at once (`Decision::menu` in `playing.rs`), and "Choose none" or
+  "Done" when that is enough. Agents still decide about one after the other (`next`), since that reaches each answer
+  only once. From more than five, a field finds them by name.
+- **What is about to be lost** (`Game::lost_by_passing`): if one's own permanent has an ability that can be used now, and will be
+  gone once the top of the stack has resolved, passing stops before that, also over one's own spells and with nothing but
+  mana abilities: Urza's Saga can still make mana. It is found by trying it in a copy, with the first answer to each
+  question, so what depends on another answer is missed. What goes away without the stack gives no such chance by the rules.
+- **The stack** shows what is on it when somebody is asked. What resolved since the last answer without a question
+  is shown there for a moment (`Game::run_watching`), while the game has already gone on.
 - **Auto attack all** attacks players rather than what they control. If the same attack is asked about again, because its
   cost wasn't paid, the player decides.
 - **The turn that is shown** counts rounds (`Game`'s `Rounds`): it goes up when somebody who has had a turn in this
@@ -594,6 +604,10 @@ decklist) until a card has been brought in without being shown.
 - **The button for passing says where the game stops next.** The session tries it out in a sample of the game
   as this player sees it, never in the real one, so that the label can't give away a hidden card. If a card is drawn or
   anything else turns up on the way that nobody knows yet, it says only "Pass to next turn", or "Pass" within a turn.
+- **A list with a commander** starts a Commander game with 40 life, any other list one with 20. Alone against the idle
+  opponent, a Commander deck starts as in multiplayer, which it is for: the first mulligan is free, and the first player
+  draws (`Config::multiplayer_start`). Two people would play by the rules for two players, with neither.
+  The idle opponent has as many Wastes as the player has cards, with the commanders and without what is beside the deck.
 - **Cards are put back only once a hand is kept**, although CR 103.5 has them put back after each mulligan. The
   session asks first and then gives the engine both answers; what goes back before another mulligan is
   shuffled in anyway. With Serum Powder in hand it matters, so then the order of the rule stays.
@@ -627,16 +641,23 @@ decklist) until a card has been brought in without being shown.
   a card shows its keywords and activated abilities, and says so if it has others. So do tokens, whose
   names don't tell them apart. An object without abilities shows no text, and keywords that its text
   doesn't mention are listed apart: something gave them to it.
-- **Zones are piles beside the hand**, with the newest card on top: graveyard and exile always, the command
-  zone, phased-out permanents, and the opponent's graveyard when there is something in them.
+- **Zones are piles beside the hand**, with the newest card on top: library, graveyard and exile always, then the
+  command zone, phased-out permanents, and the opponent's graveyard when there is something in them. The library shows
+  a card back (our own, not that of Magic) unless this player knows the card on top. If that is the only card known
+  there, or a card is alone in the command zone, a click does what can be done with it; otherwise it shows the pile.
+- **A new game waits behind a screen for its card images**, with a button to play at once. The game itself doesn't wait.
 - **Holding a card down enlarges it**, and nothing else: the click at the end of a hold is ignored, and so is
-  the next one, anywhere, which closes it. Resting the mouse on a card for 3 seconds enlarges it until it moves.
+  the next one, anywhere, which closes it. Resting the mouse on a card in any zone for 2 seconds enlarges it until it moves.
 - **Card images are fetched per deck and kept only in the server's memory** (`images.py`), so nothing has to be
   deleted: a new deck or the end of the program drops them. With "Use card images" on, Scryfall can tell
   which cards are in the deck, unlike with the texts; without it, nothing about the deck is sent.
+- **Symbols in costs and texts** are those of Scryfall (`symbols.py`). They say nothing about a deck beyond which symbols it
+  has, and are kept with the texts in `~/.cache/mtg-playtest`, not in the repository. Without one, the page draws a circle.
 - **Which printing**: set and number, else the set, else the oldest one (Scryfall's `prefer:oldest`, which
   counts promos). So a set that can't be read or doesn't have the card gives the oldest. The engine doesn't
   tell copies of a card apart, so the first printing in the list stands for all of them.
+  Moxfield names a printing for each card, chosen or not. So an import checks "Ignore the printings in the list", for
+  exactly that list: a change to it unchecks the box, unless the player has set it by hand.
 - **Tokens are in one pile if they look the same**: name, size, abilities, state and picture, whatever made them,
   as on Arena. Two of the same kind with different pictures are in two piles, and so are those that something
   is only true of one of (`bound` in `session.py`: it can't block this turn, or is sacrificed later).
@@ -655,6 +676,10 @@ decklist) until a card has been brought in without being shown.
 - **The opponent is an icon with their life total**, and can be clicked whenever an option is about them, as
   `label` says in `players`: as a target, for example. The same option stays in the list.
 - **"Attack all"** takes, creature by creature, what `next_picks` offers, so it is never an illegal attack.
+- **A question about a target quotes the card** ("Choose target creature you control (1 of 2)"), and only the mode that it
+  is for is shown. The engine says which instance of "target" is asked about (`AbilitiesBehind::announcing`). The words are
+  the card's only if it says "target" as often as the ability has targets, and with the same types; otherwise, as for equip,
+  they come from the engine's data (`wanted_text`). Options keep their names, and whose they are is beside them (`detail`).
 - **The playtester calls abilities what the card calls them.** `wording.py` matches the Oracle text to
   the abilities that are printed on the card, and what an object has in play to those by equality.
   So an ability that it gained never gets a line of the card. Where the match leaves doubt, the words
@@ -822,4 +847,17 @@ Measured as processor time or instructions, next to the version before, since ti
   the clock instead of 195 on a very busy computer, and as much processor time. The quick run of `properties.rs` went from
   361 to 278 s of processor time only because games are faster: a third of what is left is `check_invariants`,
   nearly all of it applying the layers anew. That is what finds mistakes in the skipping above, so it stays.
-- What made no difference and was left out: effects that aren't copied when they are applied (`settle` with `Cow`).
+- **What lasts longer than its spell** (`lasting.rs`) is kept with the kinds of its rules and with what it does, ready for
+  the layers. Long games gather hundreds of these, and each was copied and looked through for every question.
+- **All effects of a layer are applied in one go** if none can depend on another. Before, the next one was looked for
+  again after each. The first version applied an effect twice that lasts and works in two layers; no random game
+  showed it. `a_rule_for_a_time_in_two_layers` does.
+- **Rare large parts of card definitions are boxed** (`card.rs`): an ability takes 312 instead of 680 bytes. The files
+  look the same.
+- **Names to choose from are found once for each question** (`names.rs`), if what is asked is printed on the cards. That
+  was 9% of the time of Heuristic players: 34,000 names were sorted for each choice.
+- All of these together, with random decks from the whole library, loading included: Random players 75.5 to 65.4 billion
+  instructions; Heuristic ones 103.5 to 72.1 with some seeds and 103.5 to 85.6 with others. At most 735 instead of 914 MB
+  of memory. The simple decks of `speed.rs` are up to 10% faster, copying a game is as fast as before. About 2,800
+  games ended in the same states. What notices loops has other private keys, so `state_hash` can differ from
+  that of an older version.

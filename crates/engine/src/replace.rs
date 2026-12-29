@@ -16,7 +16,7 @@ use crate::{
     frame::Frame,
     kinds::{Has, Kinds},
     layers::Lasts,
-    limits::Working,
+    limits::{Ban, Working},
     resolve::Run,
     state::*,
     token::Token,
@@ -304,68 +304,72 @@ impl Game {
         }
     }
 
-    /// The effects that exist now. [CR 614.4, 615.4, 113.6]
-    fn shields(&self) -> Vec<Shield> {
+    /// The effects that exist now and could be applied to something of this.
+    /// [CR 614.4, 615.4, 113.6]
+    fn shields(&self, items: &[Item]) -> Vec<Shield> {
+        let about = |what: &Replace, s: &Scope| {
+            let mut left = items.iter().filter(|x| !x.done);
+            left.any(|x| self.would(&what.would, &x.event, s).is_some())
+        };
         let one = |w: Working| {
             let Ability::Replace(what) = w.ability else { return None };
             if what.zone != Zone::Battlefield {
                 return None;
             }
-            Some(Shield {
+            let scope = w.scope();
+            about(what, &scope).then(|| Shield {
                 id: Applied { source: w.source, ability: w.this, bearer: w.bearer },
-                scope: w.scope(),
+                scope: scope.into_owned(),
                 what: what.clone(),
                 rule: w.lasting.map(|e| (e.timestamp, w.index)),
             })
         };
         let mut out: Vec<Shield> = self.working(&[Has::Replace]).filter_map(one).collect();
-        // Abilities on the stack have none.
-        let elsewhere = self.players.iter().flat_map(|p| &p.graveyard).chain(&self.stack);
-        for &obj in elsewhere {
-            if !self.has_kind(obj, Has::Replace) {
-                continue;
-            }
-            let c = self.chars(obj);
-            for (i, a) in c.abilities.iter().enumerate() {
-                if let Ability::Replace(what) = a
-                    && what.zone == self.obj(obj).zone
-                {
-                    let ability = c.ability_id(i);
-                    out.push(Shield {
-                        id: Applied { source: obj, ability, bearer: None },
-                        scope: self.own_scope(obj).given(ability).of_static(),
-                        what: what.clone(),
-                        rule: None,
-                    });
-                }
+        for (obj, ability, what) in self.shields_elsewhere() {
+            let scope = self.own_scope(obj).given(ability).of_static();
+            if about(what, &scope) {
+                let id = Applied { source: obj, ability, bearer: None };
+                out.push(Shield { id, scope, what: what.clone(), rule: None });
             }
         }
         out
     }
+    /// Those of objects that aren't on the battlefield. Abilities on the stack have none.
+    fn shields_elsewhere(&self) -> impl Iterator<Item = (ObjId, AbilityId, &Arc<Replace>)> {
+        let there = self.players.iter().flat_map(|p| &p.graveyard).chain(&self.stack);
+        there.filter(|o| self.has_kind(**o, Has::Replace)).flat_map(|&o| {
+            let (c, zone) = (self.chars(o), self.obj(o).zone);
+            c.abilities.iter().enumerate().filter_map(move |(i, a)| match a {
+                Ability::Replace(what) if what.zone == zone => Some((o, c.ability_id(i), what)),
+                _ => None,
+            })
+        })
+    }
     fn has_shield(&self, about: impl Fn(&Would) -> bool) -> bool {
         self.working(&[Has::Replace])
             .any(|w| matches!(w.ability, Ability::Replace(r) if about(&r.would)))
+    }
+    fn has_shield_anywhere(&self, about: impl Fn(&Would) -> bool) -> bool {
+        let here = |w: Working| matches!(w.ability, Ability::Replace(r) if r.zone == Zone::Battlefield && about(&r.would));
+        self.working(&[Has::Replace]).any(here)
+            || self.shields_elsewhere().any(|(.., r)| about(&r.would))
     }
     pub(crate) fn may_change_draws(&self) -> bool {
         self.has_shield(|w| matches!(w, Would::DrawCards { .. }))
     }
     /// Whether an effect may apply to somebody's draws, also one that works in a graveyard.
     pub(crate) fn may_replace_draws(&self) -> bool {
-        let about =
-            |s: &Shield| matches!(s.what.would, Would::Draw { .. } | Would::DrawCards { .. });
-        self.shields().iter().any(about)
+        self.has_shield_anywhere(|w| matches!(w, Would::Draw { .. } | Would::DrawCards { .. }))
     }
     /// Whether something may happen before creatures assign combat damage.
     pub(crate) fn may_change_assigning(&self) -> bool {
-        self.shields().iter().any(|s| matches!(s.what.would, Would::Assign { .. }))
+        self.has_shield_anywhere(|w| matches!(w, Would::Assign { .. }))
     }
     pub(crate) fn may_change_finding(&self) -> bool {
         self.has_shield(|w| matches!(w, Would::Find { .. }))
     }
     pub(crate) fn may_change_mana(&self) -> bool {
-        // What players have isn't among the kinds, nor is what effects have said for a time.
-        let some = Kinds::CHANGES_MANA.and(Kinds::these(&[Has::PlayersHave]));
-        (self.kinds_at_work().meets(some) || self.lasting.iter().any(|e| !e.rules.is_empty()))
+        self.is_at_work(Kinds::CHANGES_MANA)
             && self.has_shield(|w| matches!(w, Would::Mana { .. } | Would::AddsMana { .. }))
     }
     /// Whether this is what something that has yet to enter the battlefield will be.
@@ -848,11 +852,11 @@ impl Game {
     /// spell. [CR 614.12, 614.17c, 614.17d, 608.3e, 111.5, 701.40f, 701.58f]
     fn prepare(&mut self, f: &mut EventsFrame) {
         // Also those that work in a graveyard. [CR 113.6b, 614.12]
-        let entering = |s: &Shield| matches!(s.what.would, Would::Enter { .. });
+        let entering = |w: &Would| matches!(w, Would::Enter { .. });
         let enters = f.items.iter().any(|i| !i.done && self.enters(&i.event));
         let any = enters
             && (self.all_working().any(|w| about_entering(w.ability))
-                || self.shields().iter().any(entering));
+                || self.has_shield_anywhere(entering));
         let mut i = 0;
         while i < f.items.len() {
             let Item { event, done, .. } = &f.items[i];
@@ -917,15 +921,15 @@ impl Game {
     }
     fn can_regenerate(&self, e: &Event) -> bool {
         let Event::Destroy { obj, by } = e else { return false };
-        let forbids = |(s, c): (Scope, &Cant)| {
+        let forbids = |(s, c): Ban| {
             matches!(c, Cant::BeRegenerated(what)
                 if self.has_qualities((*obj).into(), what, &s))
         };
-        *by != DestroyedBy::ForGood && !self.cants().into_iter().any(forbids)
+        *by != DestroyedBy::ForGood && !self.cants().any(forbids)
     }
     /// [CR 615.12]
     fn unpreventable(&self, source: ObjId, target: Entity, combat: bool) -> bool {
-        self.cants().into_iter().any(|(s, c)| {
+        self.cants().any(|(s, c)| {
             matches!(c, Cant::PreventDamage { by, combat: when, to }
                 if (to.is_empty() || self.has_qualities(target, to, &s))
                     && when.is_none_or(|w| w == combat)
@@ -1000,7 +1004,7 @@ impl Game {
                 self.prepare(f); // [CR 614.17c]
                 self.foresee_life(f);
             }
-            let all = self.shields();
+            let all = self.shields(&f.items);
             let mut own = f.items.iter().filter(|i| !i.done);
             if all.is_empty() && own.all(|i| self.own_shields(&i.event).is_empty()) {
                 return true; // As nearly always.
@@ -1135,7 +1139,7 @@ impl Game {
 
     /// The effect that a question about this event is about.
     fn shield(&self, item: &Item, id: &Applied) -> Shield {
-        let mut can = self.applicable(item, &self.shields()).into_iter();
+        let mut can = self.applicable(item, &self.shields(std::slice::from_ref(item))).into_iter();
         can.find(|s| s.id == *id).expect("nothing has changed since it was asked")
     }
     fn ask_whether(&mut self, f: &mut EventsFrame, i: usize, by: &Shield) {
@@ -1315,7 +1319,7 @@ impl Game {
                     let to = to.filter(|e| self.can_be_dealt_damage(*e));
                     // [CR 101.2]
                     let stays = |from: ObjId, at: Entity| {
-                        self.cants().into_iter().any(|(s, c)| match c {
+                        self.cants().any(|(s, c)| match c {
                             Cant::RedirectDamage(what) => self.has_qualities(at, what, &s),
                             Cant::RedirectDamageFrom { by, to } => {
                                 self.has_qualities(from.into(), by, &s)
@@ -1827,7 +1831,7 @@ impl Game {
     /// Part of carrying out an event.
     pub(crate) fn use_shield(&mut self, at: u64, rule: usize, amount: u32) {
         let Some(i) = self.lasting.iter().position(|e| e.timestamp == at) else { return };
-        let e = &mut self.lasting[i];
+        let mut e = self.lasting[i].clone();
         if let Some(Ability::Replace(r)) = e.rules.get_mut(rule) {
             let r = Arc::make_mut(r);
             let left = match &r.next {
@@ -1838,7 +1842,10 @@ impl Game {
         }
         let spent = |a: &Ability| matches!(a, Ability::Replace(r) if r.next == Some(Next::Damage(Value::N(0))));
         if e.rules.iter().all(spent) {
-            self.lasting.remove(i);
+            let mut place = 0..;
+            self.lasting.retain(|_| place.next() != Some(i));
+        } else {
+            self.lasting.set(i, e);
         }
     }
 

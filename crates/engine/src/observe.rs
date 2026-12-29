@@ -2,9 +2,9 @@
 
 use crate::stickers::{Sticker, Stuck};
 use crate::{
-    card::{Ability, Chosen, Slot},
+    card::{Ability, Chosen, Slot, Target},
     decision::{Choice, Decision, Kind},
-    layers::Lasting,
+    lasting::LastingEffects,
     state::*,
     types::{CardType, Counters, Entity, ManaType, ObjId, PlayerId, Sector, TimeOfDay, Title},
     view::{AbilityId, Chars},
@@ -252,12 +252,34 @@ pub struct AbilitiesBehind {
     pub voter: Option<PlayerId>,
     /// What each `Choice::ChangeTarget` is a target now, if the viewer has those. [CR 115.7b]
     pub targets: Vec<Entity>,
+    /// What has been chosen so far for what is being put on the stack, if the viewer is asked
+    /// about it. [CR 601.2b, 601.2c]
+    pub announcing: Option<Announcing>,
+}
+
+/// What a spell or ability will do, as far as that has been chosen. What an observation shows of
+/// it comes only later, once all targets are known.
+#[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
+pub struct Announcing {
+    pub obj: ObjId,
+    /// Positions of the chosen modes.
+    pub modes: Vec<usize>,
+    /// What can be targeted: for each part, which is one for each chosen mode if there are modes,
+    /// each instance of the word "target".
+    pub wanted: Vec<Vec<Target>>,
+    /// The targets chosen for these, up to the one that is asked about.
+    pub chosen: Vec<Vec<Vec<Entity>>>,
+    /// The part and the instance of the word "target" that the question is about, if it is about
+    /// targets. [CR 601.2c]
+    pub at: Option<(usize, usize)>,
+    /// Those chosen already for that instance, if they are chosen one after the other.
+    pub first: Vec<Entity>,
 }
 
 /// The part of a saved game that can tell permanents apart that look the same.
 #[derive(Serialize)]
 pub struct Ties<'a> {
-    lasting: &'a [Lasting],
+    lasting: &'a LastingEffects,
     delayed: &'a [Delayed],
     objects: Vec<Tie<'a>>,
 }
@@ -327,6 +349,7 @@ impl Game {
         let about = asked.and_then(|d| d.about);
         let (voter, changed) = asked.map_or((None, vec![]), |_| self.behind_question());
         AbilitiesBehind {
+            announcing: asked.and_then(|_| self.announced_until_now()),
             voter,
             targets: changed,
             gone: (own

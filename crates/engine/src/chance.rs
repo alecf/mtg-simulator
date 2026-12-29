@@ -335,7 +335,7 @@ impl Game {
                 out.extend(changes.iter().map(|change| {
                     let (result, change) = (d.result, *change);
                     let choice = Choice::AfterRoll { obj, ability, die, result, change };
-                    (choice, cost.clone(), scope.clone(), once.then(|| event.clone()))
+                    (choice, cost.clone(), scope.clone().into_owned(), once.then(|| event.clone()))
                 }));
             }
         }
@@ -355,7 +355,7 @@ impl Game {
                     let Some(number) = number else { continue };
                     let result = d.result;
                     let choice = Choice::ExchangeRoll { obj, ability, die, result, power, number };
-                    out.push((choice, vec![], w.scope(), None));
+                    out.push((choice, vec![], w.scope().into_owned(), None));
                 }
             }
         }

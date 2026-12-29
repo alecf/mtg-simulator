@@ -104,7 +104,7 @@ impl Game {
         let mut out = Changers::default();
         for w in self.working(&[Has::AnyMana, Has::CostChange]) {
             out.any_mana |= matches!(w.ability, Ability::AnyMana { .. });
-            let c = changer(w.ability, w.index, || w.scope());
+            let c = changer(w.ability, w.index, || w.scope().into_owned());
             out.costs.extend(c.filter(|(_, _, c)| c.of != Affected::This));
         }
         out

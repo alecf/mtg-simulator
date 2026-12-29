@@ -311,3 +311,30 @@ fn a_target_that_is_gone_has_a_name() {
         assert_eq!(gone(p).collect::<Vec<_>>(), ["Memnite"]);
     }
 }
+
+/// Whoever chooses modes and targets can see which of them they have chosen, and what is next.
+// [CR 601.2b, 601.2c]
+#[test]
+fn what_is_being_chosen_is_known() {
+    let mut s = Scenario::new()
+        .hand(A, "Cryptic Command; Prey Upon")
+        .battlefield(A, "4 Island; Forest; Memnite")
+        .battlefield(B, "Hill Giant; Gray Ogre; Craw Wurm")
+        .start(A, Step::PrecombatMain);
+    let now = |s: &Play| s.game.abilities_behind(A).announcing;
+    assert!(now(&s).is_none());
+    s.begin_cast(A, "Cryptic Command").choose(Choice::Mode(1));
+    let first = now(&s).unwrap();
+    assert_eq!((first.modes, first.at), (vec![1], None));
+    assert!(s.game.abilities_behind(B).announcing.is_none(), "nobody asks them");
+    s.choose(Choice::Mode(2));
+    let then = now(&s).unwrap();
+    assert_eq!((then.modes, then.at), (vec![1, 2], Some((0, 0))));
+    assert_eq!(then.wanted.iter().map(Vec::len).collect::<Vec<_>>(), [1, 0]);
+    s.target(&["Hill Giant"]).pay().resolve();
+
+    s.begin_cast(A, "Prey Upon").target(&["Memnite"]);
+    let second = now(&s).unwrap();
+    assert_eq!((second.at, second.wanted[0].len()), (Some((0, 1)), 2));
+    assert_eq!(s.name(second.chosen[0][0][0].object().unwrap()), "Memnite");
+}

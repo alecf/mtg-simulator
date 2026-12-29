@@ -1578,7 +1578,9 @@ impl Game {
     /// could produce" is asked before it has been paid. [CR 106.7]
     pub(crate) fn as_if_paid(&self, cost: &[Cost], mut s: Scope) -> Scope {
         for c in cost {
-            if let Cost::UntapTapped(Pick { what, slot: Some(slot), .. }) = c {
+            if let Cost::UntapTapped(pick) = c
+                && let Pick { what, slot: Some(slot), .. } = &**pick
+            {
                 let tapped = |e: &Entity| e.object().is_some_and(|o| self.obj(o).tapped);
                 let all = self.find(what, &s).into_iter().filter(tapped).collect();
                 s.slots.insert(slot.clone(), all);
