@@ -224,3 +224,16 @@ fn answers_can_be_taken_apart() {
     }
     assert!(found * 100 >= all * 99, "{found} of {all}");
 }
+
+/// An army of thousands keeps the engine busy for hours, and with it the whole training.
+#[test]
+fn a_huge_game_is_stopped() {
+    let decks = [deck(CREATURES), deck(SPELLS)];
+    let net = net(3);
+    let book = Book::new(CardDb::fixtures().clone(), &net.cards);
+    let p = Pilot::Net { net: &net, book: &book, best: false, record: true };
+    let terms = Terms { permanents: 6, ..Terms::default() };
+    let both = [&decks[0], &decks[1]];
+    let game = play_one(both, [p, p], &CardDb::reference(), terms, 3, 0).unwrap();
+    assert!(game.huge && game.steps.iter().all(Vec::is_empty) && game.result == [0.5; 2]);
+}

@@ -105,7 +105,8 @@ def take(name: str, count: int, seed: int = 1) -> Path:
     for i, deck in enumerate(chosen):
         part = new / ("train" if i % 2 else "exam")
         part.mkdir(parents=True, exist_ok=True)
-        lines = "".join(f"{n} {card}\n" for card, n in sorted(deck.items()))
+        # The engine calls a split card by its left half.
+        lines = "".join(f"{n} {card.split(' // ')[0]}\n" for card, n in sorted(deck.items()))
         (part / f"{name}-{i:04}.txt").write_text(lines, encoding="utf-8")
     # Those with a card that the engine doesn't have yet are left out, and that is said.
     said = subprocess.run(

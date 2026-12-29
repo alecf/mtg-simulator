@@ -58,10 +58,13 @@ pub struct Terms {
     /// After this many turns, the game is over and nobody has won, if it isn't 0.
     pub turns: u32,
     pub decisions: u64,
+    /// With more permanents than this, a game is stopped, and nobody learns from it. With some thousand attackers, the
+    /// engine needs hours for their damage. Whoever made them would have won, so it must not count as a draw.
+    pub permanents: usize,
 }
 impl Default for Terms {
     fn default() -> Self {
-        Terms { turns: 0, decisions: 5_000 }
+        Terms { turns: 0, decisions: 5_000, permanents: 500 }
     }
 }
 
@@ -72,6 +75,8 @@ pub struct Played {
     pub turns: u32,
     /// It was given up, because it took too long.
     pub endless: bool,
+    /// It was stopped, because there was too much on the battlefield.
+    pub huge: bool,
 }
 
 enum Hand<'a> {
@@ -146,7 +151,13 @@ pub fn play_one(
         }
     });
     let mut steps = [vec![], vec![]];
+    let mut huge = false;
     while game.run().is_some() && (terms.turns == 0 || game.turn().number <= terms.turns) {
+        if game.battlefield().len() > terms.permanents {
+            huge = true;
+            steps = [vec![], vec![]];
+            break;
+        }
         let seat = Seat::deciding(&game).expect("a decision is pending");
         let i = seat.player().index();
         let answer = match &mut hands[i] {
@@ -184,7 +195,7 @@ pub fn play_one(
         _ => [0.5; 2],
     };
     let endless = matches!(game.result(), Some(GameResult::Aborted(_)));
-    Ok(Played { steps, result, turns: game.turn().number, endless })
+    Ok(Played { steps, result, turns: game.turn().number, endless, huge })
 }
 
 fn draw(chances: &[f32], rng: &mut Rng) -> usize {

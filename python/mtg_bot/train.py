@@ -21,6 +21,7 @@ from typing import Any
 import torch
 
 from . import games
+from .exam import NEVER
 from .games import Games
 from .net import Net, load
 from .runs import MOST_MINUTES, Run, run
@@ -152,7 +153,7 @@ def learn_copy(net: Net, how: torch.optim.Optimizer, g: Games, s: Settings) -> d
 
 
 def exam(net: Path, s: Settings, opponent: str, pairs: int, seed: int) -> dict[str, Any]:
-    more = {"against": s.against} if s.against else {}
+    more: dict[str, Any] = {"against": s.against} if s.against else {}
     if s.turns:
         more["turns"] = str(s.turns)
     return games.play(
@@ -174,6 +175,8 @@ def cards_in(folders: str) -> list[str]:
 
 def train(this: Run, s: Settings, rounds: int = 1_000_000) -> Path:
     """Returns the last network. Stops when the time of the run is over."""
+    if any(f"/{name}/" in f"{s.decks},{s.against}/" for name in NEVER):
+        raise ValueError(f"the decks of {NEVER} are for exams only")
     torch.manual_seed(s.seed)
     rng = random.Random(s.seed)
     net = load(Path(s.begin))[0] if s.begin else Net(cards_in(f"{s.decks},{s.against}"))
@@ -216,7 +219,14 @@ def train(this: Run, s: Settings, rounds: int = 1_000_000) -> Path:
         record = "ab" if other == str(now) else "a"
         more = {"copy": s.copy} if copying else {}
         r = games.play(
-            program, a=now, b=other, seed=s.seed * 1_000_000 + i, record=record, **options, **more
+            program,
+            seconds=300,
+            a=now,
+            b=other,
+            seed=s.seed * 1_000_000 + i,
+            record=record,
+            **options,
+            **more,
         )
         played = time.time() - before
         g, _ = games.read(file)
@@ -242,7 +252,7 @@ def train(this: Run, s: Settings, rounds: int = 1_000_000) -> Path:
             group["lr"] = min(s.top_rate, max(1e-5, group["lr"] * faster))
         total, steps = total + r["games"], steps + len(g)
         this.note(
-            round=i, games=total, steps=steps, wins=r["wins"], turns=r["turns"], endless=r["endless"],
+            round=i, games=total, steps=steps, wins=r["wins"], turns=r["turns"], endless=r["endless"], huge=r["huge"],
             undecided=r["undecided"], off=off, rate=how.param_groups[0]["lr"],
             playing=round(played, 2), learning=round(time.time() - before - played, 2),
             minutes=round((time.time() - start) / 60, 2), **told,

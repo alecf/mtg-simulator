@@ -225,6 +225,7 @@ fn games(args: &[&str]) -> Result<(), String> {
         "turns": played.iter().map(|p| f64::from(p.1.turns)).sum::<f64>() / n,
         "undecided": played.iter().filter(|p| p.1.result[0] == 0.5).count(),
         "endless": played.iter().filter(|p| p.1.endless).count(),
+        "huge": played.iter().filter(|p| p.1.huge).count(),
         "steps": played.iter().map(|p| p.1.steps[0].len() + p.1.steps[1].len()).sum::<usize>(),
         "seconds": seconds,
         "nets": nets.iter().flatten().map(|n| &n.about).collect::<Vec<_>>(),

@@ -22,10 +22,15 @@ def build() -> None:
     )
 
 
-def play(program: Path = PROGRAM, **options: object) -> dict[str, Any]:
-    """Games between two pilots. See the top of `crates/bot/src/main.rs`."""
+def play(
+    program: Path = PROGRAM, seconds: float | None = None, **options: object
+) -> dict[str, Any]:
+    """Games between two pilots. See the top of `crates/bot/src/main.rs`.
+
+    After so many `seconds` it is an error: one game that never ends would hold up all that follows.
+    """
     args = [f"{k}={v}" for k, v in options.items()]
-    done = subprocess.run([program, "play", *args], capture_output=True, text=True)
+    done = subprocess.run([program, "play", *args], capture_output=True, text=True, timeout=seconds)
     if done.returncode:
         raise RuntimeError(f"mtg-bot play {' '.join(args)}: {done.stderr.strip()}")
     result: dict[str, Any] = json.loads(done.stdout)
