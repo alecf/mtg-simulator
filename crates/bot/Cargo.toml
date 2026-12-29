@@ -1,0 +1,16 @@
+[package]
+name = "mtg-bot"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+mimalloc.workspace = true
+mtg-cards.workspace = true
+mtg-engine.workspace = true
+mtg-sim.workspace = true
+rayon.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

@@ -13,3 +13,6 @@ __pycache__/
 # Has a secret user agent in it.
 /python/mtg_playtest/moxfield.py
 /python/tests/test_moxfield.py
+# Trained networks and what they learn from (docs/BOT.md, 18).
+/runs/
+/data/

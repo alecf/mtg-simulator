@@ -276,6 +276,20 @@ pub struct Announcing {
     pub first: Vec<Entity>,
 }
 
+/// What a player has done this turn and what has happened to them, which everybody could see but
+/// can't tell from how things are now.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
+pub struct ThisTurn {
+    pub spells: u32,
+    /// Activated abilities, apart from mana abilities.
+    pub abilities: u32,
+    pub drawn: u32,
+    pub discarded: u32,
+    pub life_lost: u32,
+    /// How much damage has been dealt to them.
+    pub damage: u32,
+}
+
 /// The part of a saved game that can tell permanents apart that look the same.
 #[derive(Serialize)]
 pub struct Ties<'a> {
@@ -320,6 +334,22 @@ impl Game {
                     linked: &o.linked,
                 })
                 .collect(),
+        }
+    }
+    /// What this player has done this turn, for any viewer.
+    pub fn this_turn(&self, player: PlayerId) -> ThisTurn {
+        let (t, p) = (&self.turn, self.player(player));
+        let count = |all: &[(PlayerId, ObjId)]| all.iter().filter(|x| x.0 == player).count() as u32;
+        ThisTurn {
+            spells: count(&t.cast),
+            abilities: count(&t.activations),
+            drawn: p.drawn,
+            // One that has been shuffled into a library since isn't there any more.
+            discarded: (t.discarded.iter())
+                .filter(|o| self.object(**o).is_some_and(|o| o.owner == player))
+                .count() as u32,
+            life_lost: p.life_lost,
+            damage: p.hurt,
         }
     }
     /// Which abilities those on the stack are, and those that `viewer` puts there next.

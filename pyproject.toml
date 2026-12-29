@@ -27,6 +27,12 @@ dev = [
     "ruff>=0.17",
 ]
 
+# For training the bot, and for nothing else: `uv run --group bot python -m mtg_bot.check`.
+bot = [
+    "numpy>=2.3",
+    "torch>=2.16",
+]
+
 [tool.maturin]
 manifest-path = "crates/python/Cargo.toml"
 module-name = "mtg_sim._native"
@@ -61,6 +67,18 @@ ignore = ["E501"]
 strict = true
 files = ["python"]
 mypy_path = "python"
+
+# Not everybody has these: they are only for training the bot.
+[[tool.mypy.overrides]]
+module = ["torch.*", "numpy.*"]
+ignore_missing_imports = true
+follow_imports = "skip"
+
+[[tool.mypy.overrides]]
+module = "mtg_bot.*"
+disallow_subclassing_any = false
+disallow_untyped_calls = false
+warn_return_any = false
 
 [tool.pytest.ini_options]
 testpaths = ["python/tests"]

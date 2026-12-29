@@ -1,0 +1,226 @@
+//! The tool for the bot: `cargo run --release -p mtg-bot -- COMMAND`.
+//!
+//! `speed [GAMES]`: how fast games with real decks are, on one thread.
+//!
+//! `play KEY=VALUE...`: games between two pilots, two for each pair of decks: the second one with the pilots
+//! exchanged, or if they have decks of their own, the other one beginning. A pilot is `random`, `heuristic`, `idle`, `montecarlo:N`, or the file of a network.
+//! - `a=PILOT b=PILOT`, and `best=1` if networks always take what they find likeliest
+//! - `decks=FOLDER`, or several with commas between them; `against=FOLDER` for those of the second pilot
+//! - `pairs=N seed=N`, and `turns=N` for games that end without a winner after so many turns
+//! - `copy=PILOT` with a network as both `a` and `b`: that one plays instead, and it is written down as if the network had
+//! - `out=FILE` for all that the networks saw and chose; `record=a` for the first one only
+//!
+//! It prints a line of JSON.
+
+use mtg_bot::{
+    cards::Book,
+    decks::{self, Named},
+    mind::Net,
+    play::{Pilot, Terms, pack, play_many},
+};
+use mtg_cards::CardDb;
+use mtg_engine::{names::Reference, rng::Rng};
+use mtg_sim::{AgentKind, Matchup, play};
+use serde_json::json;
+use std::{collections::HashMap, path::Path, sync::Arc, time::Instant};
+
+#[global_allocator]
+static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
+const ROOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
+
+/// All cards there are, as `python/mtg_sim/library.py` finds them: the version of a card
+/// that is there already comes first.
+fn library() -> (CardDb, Reference) {
+    let (mut db, mut reference) = (CardDb::fixtures().clone(), CardDb::reference());
+    let mut written = vec![];
+    for folder in std::fs::read_dir(format!("{ROOT}/python/mtg_sim/cards")).expect("the cards") {
+        let Ok(files) = std::fs::read_dir(folder.expect("a folder").path()) else { continue };
+        for file in files {
+            let text = std::fs::read_to_string(file.expect("a file").path()).expect("a card");
+            written.extend(text.lines().find(|l| l.starts_with('(')).map(|l| format!("{l},")));
+        }
+    }
+    written.sort();
+    let lines: Arc<str> = format!("[\n{}\n]\n", written.join("\n")).into();
+    db.add_lines(&lines, false, &mut reference);
+    let path = format!("{ROOT}/python/mtg_sim/library.ron");
+    let text: Arc<str> = std::fs::read_to_string(path).expect("the library").into();
+    db.add_lines(&text, true, &mut reference);
+    (db, reference)
+}
+
+fn deck(db: &CardDb, path: &Path) -> Result<Named, String> {
+    let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let name = path.file_stem().expect("it is a file").to_string_lossy();
+    decks::read(db, &name, &text)
+}
+
+/// The three decks for Limited, against each other.
+fn speed(games: u64) -> Result<(), String> {
+    let (db, reference) = library();
+    let of =
+        |name: &str| deck(&db, Path::new(&format!("{ROOT}/crates/bot/decks/limited/{name}.txt")));
+    let all = [of("white-black")?, of("red-green")?, of("blue-black")?];
+    for agent in [AgentKind::Random, AgentKind::Heuristic] {
+        let (mut ends, mut turns, mut decisions) = (0u64, 0, 0);
+        let start = Instant::now();
+        for (i, j) in [(0, 1), (0, 2), (1, 2)] {
+            let decks = vec![all[i].deck.clone(), all[j].deck.clone()];
+            let m = Matchup::new(decks, vec![agent; 2], reference.clone());
+            for index in 0..games {
+                let (mut game, mut agents) = m.game(3, index)?;
+                play(&mut game, &mut agents);
+                turns += u64::from(game.turn().number);
+                decisions += game.decisions();
+                ends = ends.rotate_left(1) ^ game.state_hash();
+            }
+        }
+        let (n, seconds) = ((3 * games) as f64, start.elapsed().as_secs_f64());
+        println!(
+            "{agent:?}: {:.1} games per second, {:.1} turns and {:.0} decisions each, ENDS {ends:016x}",
+            n / seconds,
+            turns as f64 / n,
+            decisions as f64 / n,
+        );
+    }
+    Ok(())
+}
+
+/// All lists in these folders, in the order of their names.
+fn folder(db: &CardDb, paths: &str) -> Result<Vec<Named>, String> {
+    let mut found = vec![];
+    for path in paths.split(',') {
+        let files = std::fs::read_dir(path).map_err(|e| format!("{path}: {e}"))?;
+        found.extend(files.filter_map(|f| Some(f.ok()?.path())));
+    }
+    found.retain(|p| p.extension().is_some_and(|e| e == "txt"));
+    found.sort();
+    if found.is_empty() {
+        return Err(format!("there are no decks in {paths}"));
+    }
+    found.iter().map(|p| deck(db, p)).collect()
+}
+
+/// One of those that were there before the bot.
+fn built(name: &str) -> Result<AgentKind, String> {
+    Ok(match name.split_once(':') {
+        Some(("montecarlo", n)) => {
+            AgentKind::MonteCarlo(n.parse().map_err(|_| format!("{n} isn't a number"))?)
+        }
+        None if name == "random" => AgentKind::Random,
+        None if name == "heuristic" => AgentKind::Heuristic,
+        None if name == "idle" => AgentKind::Idle,
+        _ => return Err(format!("{name} is no pilot, and no file")),
+    })
+}
+
+fn games(args: &[&str]) -> Result<(), String> {
+    let mut given = HashMap::new();
+    for a in args {
+        let (k, v) = a.split_once('=').ok_or_else(|| format!("{a} isn't KEY=VALUE"))?;
+        given.insert(k, v);
+    }
+    let mut take = |k: &str, or: &'static str| given.remove(k).unwrap_or(or);
+    let number = |s: &str| s.parse::<u64>().map_err(|_| format!("{s} isn't a number"));
+    let who = [take("a", "heuristic"), take("b", "heuristic")];
+    let (mine, theirs) = (take("decks", ""), take("against", ""));
+    let (pairs, seed, turns) = (take("pairs", "100"), take("seed", "1"), take("turns", "0"));
+    let (out, best, record) = (take("out", ""), take("best", "0") == "1", take("record", "ab"));
+    let copy = take("copy", "");
+    if let Some(k) = given.keys().next() {
+        return Err(format!("what is {k}?"));
+    }
+    let (pairs, seed, turns) = (number(pairs)?, number(seed)?, number(turns)? as u32);
+    let (db, reference) = library();
+    let mut decks = folder(&db, mine)?;
+    let first = decks.len();
+    if !theirs.is_empty() {
+        decks.extend(folder(&db, theirs)?);
+    }
+    let read = |who: &str| -> Result<Option<Net>, String> {
+        if !Path::new(who).is_file() {
+            return Ok(None);
+        }
+        let bytes = std::fs::read(who).map_err(|e| e.to_string())?;
+        Net::read(&bytes).map(Some).map_err(|e| format!("{who}: {e}"))
+    };
+    let nets = [read(who[0])?, read(who[1])?];
+    // Each has its own book, because which cards are known by name can differ.
+    let books = [0, 1].map(|i| {
+        let known = nets[i].as_ref().map_or(&[][..], |n| &n.cards);
+        Book::new(db.clone(), known)
+    });
+    let same = nets.iter().flatten().count() == 2 && who[0] == who[1];
+    let pilot = |i: usize| -> Result<Pilot, String> {
+        if let Some(net) = &nets[i] {
+            let record = !out.is_empty() && record.contains(["a", "b"][i]);
+            // If both are the same network, all that is written down has to be about one book.
+            let book = &books[if same { 0 } else { i }];
+            if !copy.is_empty() {
+                return Ok(Pilot::Copied { from: built(copy)?, net, book });
+            }
+            return Ok(Pilot::Net { net, book, best, record });
+        }
+        Ok(Pilot::Built(built(who[i])?))
+    };
+    let pilots = [pilot(0)?, pilot(1)?];
+    if !out.is_empty() && !same && record == "ab" && nets.iter().all(Option::is_some) {
+        return Err("two different networks can't be written down together".into());
+    }
+    let mut rng = Rng::new(seed, 2);
+    let pairings: Vec<_> = (0..pairs)
+        .map(|_| {
+            let a = rng.below(first);
+            let from = if theirs.is_empty() { 0 } else { first };
+            (a, from + rng.below(decks.len() - from))
+        })
+        .collect();
+    let start = Instant::now();
+    let terms = Terms { turns, ..Terms::default() };
+    let played = play_many(&decks, &pairings, pilots, &reference, terms, seed, !theirs.is_empty())?;
+    let seconds = start.elapsed().as_secs_f64();
+    let n = played.len() as f64;
+    let wins: f32 = played.iter().map(|p| p.1.result[0]).sum();
+    // By pairs, because the two games of one aren't independent.
+    let each: Vec<f64> =
+        played.chunks(2).map(|p| f64::from(p[0].1.result[0] + p[1].1.result[0]) / 2.0).collect();
+    let mean = f64::from(wins) / n;
+    let spread = each.iter().map(|x| (x - mean).powi(2)).sum::<f64>() / (n / 2.0 - 1.0).max(1.0);
+    let mut by_deck: HashMap<&str, (f32, u32)> = HashMap::new();
+    for ((a, _), p) in &played {
+        let d = by_deck.entry(&decks[*a].name).or_default();
+        *d = (d.0 + p.result[0], d.1 + 1);
+    }
+    let by_deck: HashMap<_, _> = by_deck.iter().map(|(k, d)| (k, d.0 / d.1 as f32)).collect();
+    if !out.is_empty() {
+        let writer = usize::from(!record.contains('a') || nets[0].is_none());
+        std::fs::write(out, pack(&played, &books[writer])).map_err(|e| e.to_string())?;
+    }
+    let about = json!({
+        "games": played.len(),
+        "wins": mean,
+        "margin": 1.96 * (spread / (n / 2.0)).sqrt(),
+        "by_deck": by_deck,
+        "turns": played.iter().map(|p| f64::from(p.1.turns)).sum::<f64>() / n,
+        "undecided": played.iter().filter(|p| p.1.result[0] == 0.5).count(),
+        "endless": played.iter().filter(|p| p.1.endless).count(),
+        "steps": played.iter().map(|p| p.1.steps[0].len() + p.1.steps[1].len()).sum::<usize>(),
+        "seconds": seconds,
+        "nets": nets.iter().flatten().map(|n| &n.about).collect::<Vec<_>>(),
+    });
+    println!("{about}");
+    Ok(())
+}
+
+fn main() -> Result<(), String> {
+    let args: Vec<_> = std::env::args().skip(1).collect();
+    let args: Vec<_> = args.iter().map(String::as_str).collect();
+    let number = |s: &str| s.parse().map_err(|_| format!("{s} isn't a number"));
+    match args[..] {
+        ["speed"] => speed(300),
+        ["speed", games] => speed(number(games)?),
+        ["play", ref rest @ ..] => games(rest),
+        _ => Err("see the top of crates/bot/src/main.rs for what it can do".into()),
+    }
+}

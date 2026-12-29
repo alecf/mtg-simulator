@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/engine", "crates/cards", "crates/sim", "crates/python"]
+members = ["crates/engine", "crates/cards", "crates/sim", "crates/bot", "crates/python"]
 
 [workspace.package]
 version = "0.1.0"
@@ -51,6 +51,14 @@ opt-level = 0
 # Reading the cards takes long otherwise.
 [profile.fast.package."*"]
 opt-level = 1
+
+# For working on the bot: as fast as `release` within a few percent, and quick to build after a change to `crates/bot`.
+#   cargo build --profile bot -p mtg-bot
+[profile.bot]
+inherits = "release"
+lto = "off"
+codegen-units = 8
+debug = "line-tables-only"
 
 [profile.release]
 lto = "thin"

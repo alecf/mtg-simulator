@@ -1,0 +1,426 @@
+//! Playing with a network, and writing down what happened to learn from it.
+
+use crate::{
+    cards::Book,
+    decks::Named,
+    input::{Encoder, GLOBALS, GROUPS, Input, OBJECT, OPTION},
+    mind::{Mind, Net},
+};
+use mtg_engine::{
+    Game,
+    decision::{Answer, Choice, Decision, Kind, Next, Pick, Reason},
+    names::Reference,
+    rng::Rng,
+    state::{Config, GameResult},
+    types::PlayerId,
+};
+use mtg_sim::{
+    AgentKind, Matchup, Seat,
+    agent::Agent,
+    quick::{self, Pace},
+    run::{agent_seed, game_seed},
+};
+use rayon::prelude::*;
+use serde_json::json;
+
+/// Who plays.
+#[derive(Clone, Copy)]
+pub enum Pilot<'a> {
+    Built(AgentKind),
+    Net {
+        net: &'a Net,
+        book: &'a Book,
+        /// Always the likeliest option, instead of each as often as it is likely.
+        best: bool,
+        /// Write down what it saw and chose.
+        record: bool,
+    },
+    /// One that is there already plays, and what it chose is written down as if the network had.
+    Copied {
+        from: AgentKind,
+        net: &'a Net,
+        book: &'a Book,
+    },
+}
+
+/// One pick that wasn't forced.
+pub struct Step {
+    pub input: Input,
+    pub chosen: u32,
+    pub chance: f32,
+    pub value: f32,
+}
+
+/// Rules for the games.
+#[derive(Clone, Copy, Debug)]
+pub struct Terms {
+    /// After this many turns, the game is over and nobody has won, if it isn't 0.
+    pub turns: u32,
+    pub decisions: u64,
+}
+impl Default for Terms {
+    fn default() -> Self {
+        Terms { turns: 0, decisions: 5_000 }
+    }
+}
+
+pub struct Played {
+    pub steps: [Vec<Step>; 2],
+    /// 1 for a win, 0 for a loss, and half if nobody won.
+    pub result: [f32; 2],
+    pub turns: u32,
+    /// It was given up, because it took too long.
+    pub endless: bool,
+}
+
+enum Hand<'a> {
+    Built(Box<dyn Agent>),
+    Net(Box<NetHand<'a>>),
+    Copied(Box<dyn Agent>, Box<NetHand<'a>>),
+}
+
+struct NetHand<'a> {
+    mind: Mind<'a>,
+    see: Encoder<'a>,
+    rng: Rng,
+    best: bool,
+    record: bool,
+}
+
+/// Whether the engine's advice pays instead of the bot: the default until it can choose to pay by hand.
+fn is_payment(d: &Decision) -> bool {
+    matches!(d.reason, Reason::ManaAbilities | Reason::SpendMana)
+}
+
+/// Whether the network gets to choose this. What isn't offered is listed here, because each of these is something that
+/// the bot can't do (`docs/BOT.md`, 2.4).
+fn is_offered(g: &Game, see: &Encoder, d: &Decision, p: &Pick) -> bool {
+    !is_only_mana(g, d, p) && !(d.reason == Reason::Priority && see.is_hopeless(p))
+}
+
+/// Making mana while nothing asks for it. It is offered nearly always, hardly ever good for anything, and was two of
+/// three decisions. This belongs to the default for paying, and goes when that does (`docs/BOT.md`, 2.4).
+fn is_only_mana(g: &Game, d: &Decision, p: &Pick) -> bool {
+    let Pick::Choose(Choice::Activate { obj, ability }) = p else { return false };
+    let mut all = g.chars(*obj).activated();
+    d.reason == Reason::Priority && all.any(|(i, a)| i == *ability as usize && a.is_mana_ability())
+}
+
+/// Two decks against each other. The first one belongs to the first pilot, whoever begins.
+pub fn play_one(
+    decks: [&Named; 2],
+    pilots: [Pilot; 2],
+    reference: &Reference,
+    terms: Terms,
+    series: u64,
+    index: u64,
+) -> Result<Played, String> {
+    let config = Config { decision_limit: terms.decisions, ..Config::default() };
+    let m = Matchup {
+        config,
+        ..Matchup::new(
+            decks.iter().map(|d| d.deck.clone()).collect(),
+            vec![AgentKind::Random; 2],
+            reference.clone(),
+        )
+    };
+    let (mut game, _) = m.game(series, index)?;
+    let seed = game_seed(series, index);
+    let mut hands = [0, 1].map(|i| {
+        let hand = |net, book, best, record| {
+            Box::new(NetHand {
+                mind: Mind::new(net, book),
+                see: Encoder::new(book, &decks[i].deck),
+                rng: Rng::new(agent_seed(seed, i), 1),
+                best,
+                record,
+            })
+        };
+        match pilots[i] {
+            Pilot::Built(kind) => Hand::Built(kind.build(agent_seed(seed, i))),
+            Pilot::Net { net, book, best, record } => Hand::Net(hand(net, book, best, record)),
+            Pilot::Copied { from, net, book } => {
+                Hand::Copied(from.build(agent_seed(seed, i)), hand(net, book, false, true))
+            }
+        }
+    });
+    let mut steps = [vec![], vec![]];
+    while game.run().is_some() && (terms.turns == 0 || game.turn().number <= terms.turns) {
+        let seat = Seat::deciding(&game).expect("a decision is pending");
+        let i = seat.player().index();
+        let answer = match &mut hands[i] {
+            Hand::Built(agent) => agent.decide(&seat),
+            Hand::Copied(agent, h) => {
+                let answer = agent.decide(&seat);
+                if !is_payment(seat.decision()) {
+                    let NetHand { mind, see, .. } = &mut **h;
+                    copy(&game, seat.player(), mind, see, &answer, &mut steps[i]);
+                }
+                answer
+            }
+            // This uses nothing that the player doesn't know.
+            Hand::Net(h) if is_payment(seat.decision()) => {
+                quick::answer(&game, Pace::Pass, &mut h.rng)
+            }
+            Hand::Net(h) => {
+                let NetHand { mind, see, rng, best, record } = &mut **h;
+                let how = |chances: &[f32]| {
+                    if *best {
+                        let top = chances.iter().copied().fold(0.0, f32::max);
+                        chances.iter().position(|c| *c == top).unwrap_or(0)
+                    } else {
+                        draw(chances, rng)
+                    }
+                };
+                decide(&game, seat.player(), mind, see, how, record.then_some(&mut steps[i]))
+            }
+        };
+        game.submit(answer.clone()).map_err(|e| format!("illegal answer {answer:?}: {e}"))?;
+    }
+    let result = match game.result() {
+        Some(GameResult::Win(PlayerId(0))) => [1.0, 0.0],
+        Some(GameResult::Win(_)) => [0.0, 1.0],
+        _ => [0.5; 2],
+    };
+    let endless = matches!(game.result(), Some(GameResult::Aborted(_)));
+    Ok(Played { steps, result, turns: game.turn().number, endless })
+}
+
+fn draw(chances: &[f32], rng: &mut Rng) -> usize {
+    let mut at = (rng.next_u64() >> 40) as f32 / (1u64 << 24) as f32;
+    for (i, c) in chances.iter().enumerate() {
+        if at < *c {
+            return i;
+        }
+        at -= c;
+    }
+    // What is left is rounding.
+    chances.iter().rposition(|c| *c > 0.0).unwrap_or(0)
+}
+
+/// The answer of a network, one pick after the other.
+fn decide(
+    game: &Game,
+    viewer: PlayerId,
+    mind: &mut Mind,
+    see: &mut Encoder,
+    mut how: impl FnMut(&[f32]) -> usize,
+    mut record: Option<&mut Vec<Step>>,
+) -> Answer {
+    let d = game.decision().expect("a decision is pending");
+    let (mut input, places) = see.state(game, viewer);
+    let (picked, next) = {
+        let mut taken: Vec<Pick> = vec![];
+        d.walk(|options| {
+            // Where each of those that are left is among all.
+            let left: Vec<usize> =
+                (0..options.len()).filter(|i| is_offered(game, see, d, &options[*i])).collect();
+            if let [only] = left[..] {
+                taken.push(options[only]);
+                return Some(only);
+            }
+            let shown: Vec<Pick> = left.iter().map(|i| options[*i]).collect();
+            see.options(&mut input, &places, &shown, &taken, viewer);
+            let verdict = mind.judge(&input);
+            let i = how(&verdict.chances);
+            taken.push(shown[i]);
+            if let Some(steps) = &mut record {
+                steps.push(Step {
+                    input: input.clone(),
+                    chosen: i as u32,
+                    chance: verdict.chances[i],
+                    value: verdict.value,
+                });
+            }
+            Some(left[i])
+        })
+    };
+    see.note(&picked);
+    match next {
+        Next::Done(answer) => answer,
+        Next::Pick(_) => unreachable!("each pick was made"),
+    }
+}
+
+/// Writes down the picks that lead to this answer. If there are none, because it isn't offered to the network, nothing is.
+fn copy(
+    game: &Game,
+    viewer: PlayerId,
+    mind: &mut Mind,
+    see: &mut Encoder,
+    answer: &Answer,
+    steps: &mut Vec<Step>,
+) {
+    let d = game.decision().expect("a decision is pending");
+    let Some(picks) = picks_for(d, answer) else { return };
+    let offered = |p: &Pick| is_offered(game, see, d, p);
+    if !picks.iter().all(offered) {
+        see.note(&picks);
+        return;
+    }
+    let mut left = picks.into_iter();
+    let (mut input, places) = see.state(game, viewer);
+    let mut taken: Vec<Pick> = vec![];
+    let (picked, _) = d.walk(|options| {
+        let pick = left.next()?;
+        let shown: Vec<Pick> =
+            options.iter().copied().filter(|p| is_offered(game, see, d, p)).collect();
+        if shown.len() > 1 {
+            see.options(&mut input, &places, &shown, &taken, viewer);
+            let verdict = mind.judge(&input);
+            let chosen = shown.iter().position(|p| *p == pick)?;
+            steps.push(Step {
+                input: input.clone(),
+                chosen: chosen as u32,
+                chance: verdict.chances[chosen],
+                value: verdict.value,
+            });
+        }
+        taken.push(pick);
+        options.iter().position(|p| *p == pick)
+    });
+    see.note(&picked);
+}
+
+/// The picks, apart from forced ones, that build this answer, or one that differs only in an order that means nothing.
+pub fn picks_for(d: &Decision, answer: &Answer) -> Option<Vec<Pick>> {
+    let mut used: Vec<Pick> = vec![];
+    let fits = |p: &Pick, used: &[Pick]| match (p, answer, &d.kind) {
+        (_, Answer::Choose(i), Kind::Choose { options, .. }) => *p == Pick::Choose(options[*i]),
+        (Pick::Choose(Choice::Mode(m)), Answer::Choose(i), _) => m == i,
+        (Pick::Yes, Answer::YesNo(yes), _) => *yes,
+        (Pick::No, Answer::YesNo(yes), _) => !yes,
+        (Pick::Number(n), Answer::Number(m), _) => n == m,
+        (Pick::Take(e), Answer::Select(v), Kind::Select { ordered: true, .. }) => {
+            v.iter().find(|x| !used.contains(&Pick::Take(**x))) == Some(e)
+        }
+        (Pick::Take(e), Answer::Select(v), _) => v.contains(e),
+        (Pick::Attack(a, to), Answer::Attack(v), _) => v.contains(&(*a, *to)),
+        (Pick::Block { blocker, attacker }, Answer::Block(v), _) => {
+            v.contains(&(*blocker, *attacker))
+        }
+        (Pick::Assign(e, n), Answer::Divide(v), Kind::Divide { among, .. }) => {
+            // The same one is never there twice.
+            among.iter().position(|x| x == e).is_some_and(|i| v[i] == *n)
+        }
+        _ => false,
+    };
+    let (picked, next) = d.walk(|options| {
+        // Not to take something, or to stop, is what is left when nothing fits.
+        let rest = |p: &Pick| matches!(p, Pick::Skip(_) | Pick::Choose(Choice::Done));
+        let i = (options.iter().position(|p| fits(p, &used)))
+            .or_else(|| options.iter().position(rest))?;
+        used.push(options[i]);
+        Some(i)
+    });
+    let Next::Done(built) = next else { return None };
+    let sorted = |a: &Answer| match a {
+        Answer::Select(v) if !matches!(d.kind, Kind::Select { ordered: true, .. }) => {
+            let mut v: Vec<_> = v.iter().map(|e| format!("{e:?}")).collect();
+            v.sort();
+            format!("{v:?}")
+        }
+        Answer::Attack(v) => {
+            let mut v = v.clone();
+            v.sort_by_key(|x| x.0);
+            format!("{v:?}")
+        }
+        Answer::Block(v) => {
+            let mut v = v.clone();
+            v.sort();
+            format!("{v:?}")
+        }
+        a => format!("{a:?}"),
+    };
+    (sorted(&built) == sorted(answer)).then_some(picked)
+}
+
+/// Who plays with what: the numbers of two decks.
+pub type Pairing = (usize, usize);
+
+/// Plays many games. Each pair of decks is played with the same cards from both seats, one game after the other, so
+/// that luck counts less: game 2n + 1 is game 2n with the pilots exchanged. If each has decks of its own (`apart`), it is
+/// another game instead, in which the other one begins.
+pub fn play_many(
+    decks: &[Named],
+    pairings: &[Pairing],
+    pilots: [Pilot; 2],
+    reference: &Reference,
+    terms: Terms,
+    series: u64,
+    apart: bool,
+) -> Result<Vec<(Pairing, Played)>, String> {
+    (0..pairings.len() * 2)
+        .into_par_iter()
+        .map(|n| {
+            let (a, b) = pairings[n / 2];
+            let index = (n / 2) as u64;
+            if apart || n % 2 == 0 {
+                let index = if apart { n as u64 } else { index };
+                let p = play_one([&decks[a], &decks[b]], pilots, reference, terms, series, index)?;
+                return Ok(((a, b), p));
+            }
+            // The other way round, and told as the first pilot sees it.
+            let turned = [pilots[1], pilots[0]];
+            let mut p = play_one([&decks[a], &decks[b]], turned, reference, terms, series, index)?;
+            p.steps.swap(0, 1);
+            p.result.swap(0, 1);
+            Ok(((b, a), p))
+        })
+        .collect()
+}
+
+/// Everything that was written down, for `python/mtg_bot/games.py`: a line of JSON that says what follows, and then
+/// one list of numbers after the other.
+pub fn pack(played: &[(Pairing, Played)], book: &Book) -> Vec<u8> {
+    let each = || {
+        played.iter().enumerate().flat_map(|(g, (_, p))| {
+            (0..2).flat_map(move |seat| p.steps[seat].iter().map(move |s| (g, seat, s)))
+        })
+    };
+    let mut lists: Vec<(&str, &str, Vec<usize>, Vec<u8>)> = vec![];
+    let mut floats = |name, shape: Vec<usize>, all: Vec<f32>| {
+        lists.push((name, "<f4", shape, all.iter().flat_map(|x| x.to_le_bytes()).collect()));
+    };
+    let n = each().count();
+    let rows = book.rows();
+    floats("globals", vec![n, GLOBALS], each().flat_map(|s| s.2.input.globals.clone()).collect());
+    floats("chance", vec![n], each().map(|s| s.2.chance).collect());
+    floats("value", vec![n], each().map(|s| s.2.value).collect());
+    floats("result", vec![n], each().map(|(g, seat, _)| played[g].1.result[seat]).collect());
+    let features = rows.iter().flat_map(|r| r.features.iter().copied()).collect();
+    floats("card_features", vec![rows.len(), crate::cards::FEATURES], features);
+    let mut whole = |name, all: Vec<i64>| {
+        let bytes = all.iter().flat_map(|x| (*x as i32).to_le_bytes()).collect();
+        lists.push((name, "<i4", vec![all.len()], bytes));
+    };
+    let objects = || each().flat_map(|s| &s.2.input.objects);
+    let options = || each().flat_map(|s| &s.2.input.options);
+    let at = |o: Option<u32>| o.map_or(-1, i64::from);
+    whole("card_identity", rows.iter().map(|r| r.identity.into()).collect());
+    whole("objects", each().map(|s| s.2.input.objects.len() as i64).collect());
+    whole("options", each().map(|s| s.2.input.options.len() as i64).collect());
+    whole("takens", each().map(|s| s.2.input.taken.len() as i64).collect());
+    whole("chosen", each().map(|s| s.2.chosen.into()).collect());
+    whole("trajectory", each().map(|(g, seat, _)| (g * 2 + seat) as i64).collect());
+    whole("object_card", objects().map(|o| o.card.into()).collect());
+    whole("object_group", objects().map(|o| o.group.into()).collect());
+    whole("object_count", objects().map(|o| o.count.into()).collect());
+    whole("option_from", options().map(|o| at(o.objects[0])).collect());
+    whole("option_to", options().map(|o| at(o.objects[1])).collect());
+    whole("taken", each().flat_map(|s| s.2.input.taken.iter().map(|t| (*t).into())).collect());
+    let bytes = |all: &[i8]| all.iter().map(|x| *x as u8).collect::<Vec<_>>();
+    let about = objects().flat_map(|o| bytes(&o.about)).collect();
+    lists.push(("object_about", "|i1", vec![objects().count(), OBJECT], about));
+    let about = options().flat_map(|o| bytes(&o.about)).collect();
+    lists.push(("option_about", "|i1", vec![options().count(), OPTION], about));
+    let games: Vec<_> =
+        (played.iter()).map(|((a, b), p)| json!([a, b, p.result[0], p.turns, p.endless])).collect();
+    let listed: Vec<_> = lists.iter().map(|(n, t, s, _)| json!([n, t, s])).collect();
+    let head = json!({ "lists": listed, "games": games, "groups": GROUPS });
+    let mut out = format!("{head}\n").into_bytes();
+    for (_, _, _, b) in lists {
+        out.extend(b);
+    }
+    out
+}
