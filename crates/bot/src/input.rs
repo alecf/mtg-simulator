@@ -65,6 +65,14 @@ pub struct Choosable {
     pub objects: [Option<u32>; 2],
 }
 
+impl Choosable {
+    /// Which of the first abilities of its card this uses, if that is what it does.
+    pub fn ability(&self) -> Option<usize> {
+        const ACTIVATE: usize = 15;
+        (self.about[ACTIVATE] != 0).then(|| (46..52).position(|i| self.about[i] != 0).unwrap_or(0))
+    }
+}
+
 #[derive(Clone, PartialEq, Debug)]
 pub struct Input {
     pub globals: Vec<f32>,
@@ -72,6 +80,60 @@ pub struct Input {
     pub options: Vec<Choosable>,
     /// The objects picked so far for the same answer.
     pub taken: Vec<u32>,
+    /// What has to do with what.
+    pub links: Vec<Link>,
+    /// How many of them don't come from the picks for this answer.
+    pub lasting: usize,
+}
+
+/// How two objects belong together. The first one does it to the second one.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
+#[repr(u8)]
+pub enum Bond {
+    Blocks,
+    AttachedTo,
+    Targets,
+    ComesFrom,
+    /// Picked for the answer that isn't complete yet.
+    WillBlock,
+    WillAttack,
+}
+
+/// How many kinds there are.
+pub const BONDS: usize = 6;
+const _: () = assert!(Bond::WillAttack as usize + 1 == BONDS);
+
+/// Rows of objects. After the last one come the viewer and the opponent.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
+pub struct Link {
+    pub bond: Bond,
+    pub from: u32,
+    pub to: u32,
+}
+
+fn links(o: &Observation, places: &HashMap<ObjId, u32>, rows: usize) -> Vec<Link> {
+    let place = |e: Entity| match e {
+        Entity::Object(o) => places.get(&o).copied(),
+        Entity::Player(p) => Some(rows as u32 + u32::from(p != o.viewer)),
+    };
+    let mut out = vec![];
+    let mut add = |bond, from: ObjId, to: Entity| {
+        if let (Some(from), Some(to)) = (place(from.into()), place(to)) {
+            out.push(Link { bond, from, to });
+        }
+    };
+    for a in &o.combat {
+        a.blockers.iter().for_each(|b| add(Bond::Blocks, *b, a.obj.into()));
+    }
+    for v in &o.battlefield {
+        v.attached.into_iter().for_each(|to| add(Bond::AttachedTo, v.id, to));
+    }
+    for v in &o.stack {
+        let Some(a) = &v.announced else { continue };
+        a.targets.iter().flatten().for_each(|to| add(Bond::Targets, v.id, *to));
+        a.source.into_iter().for_each(|to| add(Bond::ComesFrom, v.id, to.into()));
+    }
+    out
 }
 
 /// Turns what one player sees into numbers, through a whole game.
@@ -198,7 +260,10 @@ impl<'a> Encoder<'a> {
             }
         }
         let globals = globals(g, &o, viewer, d);
-        (Input { globals, objects: rows, options: vec![], taken: vec![] }, places)
+        let links = links(&o, &places, rows.len());
+        let lasting = links.len();
+        let (options, taken) = (vec![], vec![]);
+        (Input { globals, objects: rows, options, taken, links, lasting }, places)
     }
 
     /// Puts the options for the next pick into an input.
@@ -217,6 +282,20 @@ impl<'a> Encoder<'a> {
         };
         to.taken =
             taken.iter().filter(|p| !matches!(p, Pick::Skip(_))).flat_map(pair).flatten().collect();
+        to.links.truncate(to.lasting);
+        for p in taken {
+            let (bond, onto) = match p {
+                Pick::Block { attacker, .. } => (Bond::WillBlock, place((*attacker).into())),
+                Pick::Attack(_, Entity::Player(p)) => {
+                    (Bond::WillAttack, Some(to.objects.len() as u32 + u32::from(*p != viewer)))
+                }
+                Pick::Attack(_, e) => (Bond::WillAttack, place(*e)),
+                _ => continue,
+            };
+            if let (Some(from), Some(onto)) = (pair(p)[0], onto) {
+                to.links.push(Link { bond, from, to: onto });
+            }
+        }
         let most = options.iter().filter_map(number).max();
         to.options = options
             .iter()

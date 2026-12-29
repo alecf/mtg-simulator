@@ -77,6 +77,8 @@ pub struct Played {
     pub endless: bool,
     /// It was stopped, because there was too much on the battlefield.
     pub huge: bool,
+    /// The engine broke down. That is an error to be repaired, and one game of thousands shouldn't end a training.
+    pub broken: bool,
 }
 
 enum Hand<'a> {
@@ -195,7 +197,7 @@ pub fn play_one(
         _ => [0.5; 2],
     };
     let endless = matches!(game.result(), Some(GameResult::Aborted(_)));
-    Ok(Played { steps, result, turns: game.turn().number, endless, huge })
+    Ok(Played { steps, result, turns: game.turn().number, endless, huge, broken: false })
 }
 
 fn draw(chances: &[f32], rng: &mut Rng) -> usize {
@@ -347,6 +349,24 @@ pub fn picks_for(d: &Decision, answer: &Answer) -> Option<Vec<Pick>> {
     (sorted(&built) == sorted(answer)).then_some(picked)
 }
 
+/// The same, but if the engine breaks down, it says with which game, and nobody has won.
+fn try_one(
+    decks: [&Named; 2],
+    pilots: [Pilot; 2],
+    reference: &Reference,
+    terms: Terms,
+    series: u64,
+    index: u64,
+) -> Result<Played, String> {
+    let play = || play_one(decks, pilots, reference, terms, series, index);
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(play)).unwrap_or_else(|_| {
+        let [a, b] = decks.map(|d| &d.name);
+        eprintln!("BROKEN: game {index} of seed {series}, {a} against {b}");
+        let steps = [vec![], vec![]];
+        Ok(Played { steps, result: [0.5; 2], turns: 0, endless: false, huge: false, broken: true })
+    })
+}
+
 /// Who plays with what: the numbers of two decks.
 pub type Pairing = (usize, usize);
 
@@ -369,12 +389,12 @@ pub fn play_many(
             let index = (n / 2) as u64;
             if apart || n % 2 == 0 {
                 let index = if apart { n as u64 } else { index };
-                let p = play_one([&decks[a], &decks[b]], pilots, reference, terms, series, index)?;
+                let p = try_one([&decks[a], &decks[b]], pilots, reference, terms, series, index)?;
                 return Ok(((a, b), p));
             }
             // The other way round, and told as the first pilot sees it.
             let turned = [pilots[1], pilots[0]];
-            let mut p = play_one([&decks[a], &decks[b]], turned, reference, terms, series, index)?;
+            let mut p = try_one([&decks[a], &decks[b]], turned, reference, terms, series, index)?;
             p.steps.swap(0, 1);
             p.result.swap(0, 1);
             Ok(((b, a), p))
@@ -410,6 +430,10 @@ pub fn pack(played: &[(Pairing, Played)], book: &Book) -> Vec<u8> {
     let options = || each().flat_map(|s| &s.2.input.options);
     let at = |o: Option<u32>| o.map_or(-1, i64::from);
     whole("card_identity", rows.iter().map(|r| r.identity.into()).collect());
+    whole("card_nodes", rows.iter().map(|r| r.nodes.len() as i64).collect());
+    let nodes = || rows.iter().flat_map(|r| r.nodes.iter());
+    whole("node_ability", nodes().map(|n| n.ability.into()).collect());
+    whole("node_kind", nodes().flat_map(|n| n.kind.map(i64::from)).collect());
     whole("objects", each().map(|s| s.2.input.objects.len() as i64).collect());
     whole("options", each().map(|s| s.2.input.options.len() as i64).collect());
     whole("takens", each().map(|s| s.2.input.taken.len() as i64).collect());
@@ -433,6 +457,11 @@ pub fn pack(played: &[(Pairing, Played)], book: &Book) -> Vec<u8> {
     whole("option_from", options().map(|o| at(o.objects[0])).collect());
     whole("option_to", options().map(|o| at(o.objects[1])).collect());
     whole("taken", each().flat_map(|s| s.2.input.taken.iter().map(|t| (*t).into())).collect());
+    let links = || each().flat_map(|s| &s.2.input.links);
+    whole("links", each().map(|s| s.2.input.links.len() as i64).collect());
+    whole("link_bond", links().map(|l| l.bond as i64).collect());
+    whole("link_from", links().map(|l| l.from.into()).collect());
+    whole("link_to", links().map(|l| l.to.into()).collect());
     let bytes = |all: &[i8]| all.iter().map(|x| *x as u8).collect::<Vec<_>>();
     let about = distinct.iter().flat_map(|k: &(u32, [i8; OBJECT])| bytes(&k.1)).collect();
     lists.push(("row_about", "|i1", vec![distinct.len(), OBJECT], about));
@@ -440,8 +469,9 @@ pub fn pack(played: &[(Pairing, Played)], book: &Book) -> Vec<u8> {
     lists.push(("option_about", "|i1", vec![options().count(), OPTION], about));
     let games: Vec<_> =
         (played.iter()).map(|((a, b), p)| json!([a, b, p.result[0], p.turns, p.endless])).collect();
+    let names: Vec<_> = rows.iter().map(|r| &r.name).collect();
     let listed: Vec<_> = lists.iter().map(|(n, t, s, _)| json!([n, t, s])).collect();
-    let head = json!({ "lists": listed, "games": games, "groups": GROUPS });
+    let head = json!({ "lists": listed, "games": games, "groups": GROUPS, "names": names });
     let mut out = format!("{head}\n").into_bytes();
     for (_, _, _, b) in lists {
         out.extend(b);

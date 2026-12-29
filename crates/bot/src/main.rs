@@ -10,6 +10,7 @@
 //! - `decks=FOLDER`, or several with commas between them; `against=FOLDER` for those of the second pilot
 //! - `pairs=N seed=N`, and `turns=N` for games that end without a winner after so many turns
 //! - `copy=PILOT` with a network as both `a` and `b`: that one plays instead, and it is written down as if the network had
+//! - `cards=FILE` with `out`: the definitions of the cards in it, for comparing networks
 //! - `out=FILE` for all that the networks saw and chose; `record=a` for the first one only
 //!
 //! It prints a line of JSON.
@@ -147,7 +148,7 @@ fn games(args: &[&str]) -> Result<(), String> {
     let (mine, theirs) = (take("decks", ""), take("against", ""));
     let (pairs, seed, turns) = (take("pairs", "100"), take("seed", "1"), take("turns", "0"));
     let (out, best, record) = (take("out", ""), take("best", "0") == "1", take("record", "ab"));
-    let copy = take("copy", "");
+    let (copy, cards) = (take("copy", ""), take("cards", ""));
     if let Some(k) = given.keys().next() {
         return Err(format!("what is {k}?"));
     }
@@ -168,8 +169,8 @@ fn games(args: &[&str]) -> Result<(), String> {
     let nets = [read(who[0])?, read(who[1])?];
     // Each has its own book, because which cards are known by name can differ.
     let books = [0, 1].map(|i| {
-        let known = nets[i].as_ref().map_or(&[][..], |n| &n.cards);
-        Book::new(db.clone(), known)
+        let (known, words) = nets[i].as_ref().map_or((&[][..], &[][..]), |n| (&n.cards, &n.words));
+        Book::new(db.clone(), known, words)
     });
     let same = nets.iter().flatten().count() == 2 && who[0] == who[1];
     let pilot = |i: usize| -> Result<Pilot, String> {
@@ -216,6 +217,10 @@ fn games(args: &[&str]) -> Result<(), String> {
     if !out.is_empty() {
         let writer = usize::from(!record.contains('a') || nets[0].is_none());
         std::fs::write(out, pack(&played, &books[writer])).map_err(|e| e.to_string())?;
+        if !cards.is_empty() {
+            let all: Vec<_> = books[writer].rows().iter().map(|r| r.definition.clone()).collect();
+            std::fs::write(cards, json!(all).to_string()).map_err(|e| e.to_string())?;
+        }
     }
     let about = json!({
         "games": played.len(),
@@ -225,6 +230,7 @@ fn games(args: &[&str]) -> Result<(), String> {
         "turns": played.iter().map(|p| f64::from(p.1.turns)).sum::<f64>() / n,
         "undecided": played.iter().filter(|p| p.1.result[0] == 0.5).count(),
         "endless": played.iter().filter(|p| p.1.endless).count(),
+        "broken": played.iter().filter(|p| p.1.broken).count(),
         "huge": played.iter().filter(|p| p.1.huge).count(),
         "steps": played.iter().map(|p| p.1.steps[0].len() + p.1.steps[1].len()).sum::<usize>(),
         "seconds": seconds,
@@ -242,6 +248,10 @@ fn main() -> Result<(), String> {
         ["speed"] => speed(300),
         ["speed", games] => speed(number(games)?),
         ["unread", folder] => unread(folder),
+        ["words"] => {
+            println!("{}", json!(mtg_bot::cards::vocabulary(library().0.iter())));
+            Ok(())
+        }
         ["play", ref rest @ ..] => games(rest),
         _ => Err("see the top of crates/bot/src/main.rs for what it can do".into()),
     }

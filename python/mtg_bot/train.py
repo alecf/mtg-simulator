@@ -23,7 +23,7 @@ import torch
 from . import games
 from .exam import NEVER
 from .games import Games
-from .net import Net, load
+from .net import PARTS, Net, load
 from .runs import MOST_MINUTES, Run, run
 
 
@@ -48,6 +48,8 @@ class Settings:
     batch: int = 2048
     rate: float = 3e-4
     #: How far a round may move the choices; the rate follows it.
+    #: Learn only from this share of the steps: those that went most differently than expected.
+    telling: float = 1.0
     move: float = 0.01
     top_rate: float = 1e-3
     #: How strongly it is held to what it was a while ago, and after how many rounds that is taken anew.
@@ -64,6 +66,8 @@ class Settings:
     exam_pairs: int = 100
     #: Decks for the exams that aren't trained with; the same ones if it is empty.
     exam_decks: str = ""
+    #: What a new network has besides the simplest one (`net.PARTS`), with commas.
+    parts: str = ""
 
 
 def expected(g: Games, trace: float) -> tuple[torch.Tensor, torch.Tensor]:
@@ -97,10 +101,11 @@ def learn(
     better, target = expected(g, s.trace)
     better = (better - better.mean()) / (better.std() + 1e-6)
     old = g.chance.log()
+    used = better.abs().argsort(descending=True)[: max(1, round(s.telling * len(g)))]
     sums = dict.fromkeys(("moved", "variety", "value_loss", "clipped"), 0.0)
     n = 0
     for _ in range(s.epochs):
-        for steps in torch.randperm(len(g)).split(s.batch):
+        for steps in used[torch.randperm(len(used))].split(s.batch):
             if len(steps) < s.batch // 4 and n:
                 continue
             b = g.pick(steps)
@@ -167,6 +172,17 @@ def exam(net: Path, s: Settings, opponent: str, pairs: int, seed: int) -> dict[s
     )
 
 
+def parts_of(text: str) -> list[str]:
+    parts = [p for p in text.split(",") if p]
+    if not set(parts) <= set(PARTS):
+        raise ValueError(f"{text}: there are only {PARTS}")
+    return parts
+
+
+def new(s: Settings) -> Net:
+    return Net(cards_in(f"{s.decks},{s.against}"), games.words(), parts=parts_of(s.parts))
+
+
 def cards_in(folders: str) -> list[str]:
     files = [f for d in folders.split(",") if d for f in Path(d).glob("*.txt")]
     lines = [x for f in files for x in f.read_text().splitlines() if x.strip()]
@@ -179,7 +195,7 @@ def train(this: Run, s: Settings, rounds: int = 1_000_000) -> Path:
         raise ValueError(f"the decks of {NEVER} are for exams only")
     torch.manual_seed(s.seed)
     rng = random.Random(s.seed)
-    net = load(Path(s.begin))[0] if s.begin else Net(cards_in(f"{s.decks},{s.against}"))
+    net = load(Path(s.begin))[0] if s.begin else new(s)
     how = torch.optim.Adam(net.parameters(), lr=s.rate, eps=1e-5)
     now, file = this.folder / "net.bin", this.folder / "games.bin"
     # Its own copy, so that the games stay the same if the code changes meanwhile.
@@ -252,7 +268,7 @@ def train(this: Run, s: Settings, rounds: int = 1_000_000) -> Path:
             group["lr"] = min(s.top_rate, max(1e-5, group["lr"] * faster))
         total, steps = total + r["games"], steps + len(g)
         this.note(
-            round=i, games=total, steps=steps, wins=r["wins"], turns=r["turns"], endless=r["endless"], huge=r["huge"],
+            round=i, games=total, steps=steps, wins=r["wins"], turns=r["turns"], endless=r["endless"], huge=r["huge"], broken=r["broken"],
             undecided=r["undecided"], off=off, rate=how.param_groups[0]["lr"],
             playing=round(played, 2), learning=round(time.time() - before - played, 2),
             minutes=round((time.time() - start) / 60, 2), **told,

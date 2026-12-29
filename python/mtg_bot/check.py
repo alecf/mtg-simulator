@@ -4,7 +4,7 @@
     uv run --group bot python -m mtg_bot.check --net runs/SOME-RUN/net.bin
 
 Each check names the error it would find. All of it takes about two minutes. With a network, its strength
-against the fixed group is measured as well. What came out is kept in `runs/checks.jsonl`, and something that
+against the fixed group is measured as well, which takes six more. What came out is kept in `runs/checks.jsonl`, and something that
 got clearly worse since the last time is said.
 """
 
@@ -16,7 +16,7 @@ import subprocess
 import sys
 import tempfile
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -24,7 +24,7 @@ from typing import Any
 import torch
 
 from . import games, known
-from .net import Net, load
+from .net import PARTS, Net, load
 from .runs import RUNS, code, run
 from .train import Settings, cards_in, exam, train, wrong_weights
 
@@ -72,9 +72,10 @@ def played(folder: Path, net: Net) -> games.Games:
     return games.read(file)[0]
 
 
-def fresh() -> Net:
+def fresh(parts: Collection[str] = PARTS) -> Net:
+    """With all parts there are, whether or not training uses them."""
     torch.manual_seed(1)
-    return Net(cards_in(LIMITED))
+    return Net(cards_in(LIMITED), games.words(), parts=parts)
 
 
 def the_same_twice(folder: Path) -> str:
@@ -149,7 +150,7 @@ def tiny_problem(folder: Path) -> str:
 
 def speed(folder: Path) -> float:
     """Games with real decks and a network, on the whole computer, in a second."""
-    net = fresh()
+    net = fresh(())
     net.save(folder / "net.bin", {})
     who = folder / "net.bin"
     r = games.play(a=who, b=who, decks=LIMITED, pairs=1000, seed=5)

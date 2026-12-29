@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import json
+import math
 import os
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -15,34 +16,159 @@ from torch import nn
 from .games import Games
 
 #: As in `crates/bot/src`: what a card, the game, an object, and an option are made of, and the places.
-FEATURES, GLOBALS, OBJECT, OPTION, GROUPS = 280, 168, 48, 72, 10
+FEATURES, PLAIN, GLOBALS, OBJECT, OPTION, GROUPS = 280, 24, 168, 48, 72, 10
+#: Kinds of bonds between objects, abilities of a card that are told apart, and places of brothers in a definition.
+BONDS, ABILITIES, PLACES = 6, 7, 8
+HEADS = 4
 #: How wide the layers are.
-SIZES = {"card": 64, "object1": 96, "object": 64, "state": 256, "value": 64, "query": 96}
+SIZES = {
+    "card": 64,
+    "object1": 96,
+    "object": 64,
+    "state": 256,
+    "value": 64,
+    "query": 96,
+    "look": 32,
+}
+#: What a network can have besides the simplest one. Each predicts better, and none has yet earned its time in
+#: self-play, so that a new network has none of them (`docs/BOT.md`, 22).
+PARTS = ("nodes", "bonds", "pair", "which", "look", "even")
+#: Lists with a row for each word, card, or bond: these are written down as they are.
+TABLES = ("identity", "word", "up", "upper", "place", "bonds", "players")
 
 
 class Net(nn.Module):
-    def __init__(self, cards: Sequence[str], sizes: Mapping[str, int] = SIZES) -> None:
+    def __init__(
+        self,
+        cards: Sequence[str],
+        words: Sequence[str] = (),
+        sizes: Mapping[str, int] = SIZES,
+        parts: Collection[str] = (),
+    ) -> None:
         super().__init__()
-        self.cards = list(cards)
-        self.sizes = dict(sizes)
-        c, o, s, q = (sizes[k] for k in ("card", "object", "state", "query"))
-        self.card = nn.Linear(FEATURES, c)
+        self.cards, self.words = list(cards), list(words)
+        self.sizes, self.parts = {**SIZES, **sizes}, sorted(parts)
+        c, o, s, q = (self.sizes[k] for k in ("card", "object", "state", "query"))
         self.identity = nn.Embedding(len(self.cards) + 1, c)
-        self.object1 = nn.Linear(c + OBJECT, sizes["object1"])
-        self.object2 = nn.Linear(sizes["object1"], o)
+        if "nodes" in parts:
+            # A word, the one above it, and the one above that.
+            self.word, self.up, self.upper = (
+                nn.Embedding(len(self.words) + 1, c) for _ in range(3)
+            )
+            self.place = nn.Embedding(PLACES, c)
+            self.number = nn.Linear(6, c)
+            self.mix = nn.Linear(c, c)
+            self.plain = nn.Linear(PLAIN, c)
+            for e in (self.word, self.up, self.upper, self.place):
+                nn.init.normal_(e.weight, std=0.3)
+        else:
+            self.card = nn.Linear(FEATURES, c)
+        self.object1 = nn.Linear(c + OBJECT, self.sizes["object1"])
+        self.object2 = nn.Linear(self.sizes["object1"], o)
+        if "bonds" in parts:
+            self.bonds = nn.Embedding(2 * BONDS * o, o)
+            self.players = nn.Embedding(2, o)
+            nn.init.normal_(self.bonds.weight, std=0.5 / math.sqrt(o))
+            nn.init.normal_(self.players.weight, std=0.3)
+        if "even" in parts:
+            self.even = nn.LayerNorm(GROUPS * 2 * o)
         self.state1 = nn.Linear(GLOBALS + GROUPS * 2 * o, s)
         self.state2 = nn.Linear(s, s)
-        self.value1 = nn.Linear(s, sizes["value"])
-        self.value2 = nn.Linear(sizes["value"], 1)
+        self.value1 = nn.Linear(s, self.sizes["value"])
+        self.value2 = nn.Linear(self.sizes["value"], 1)
         self.query = nn.Linear(s, q)
         self.option = nn.Linear(OPTION + 2 * o, q, bias=False)
         self.taken = nn.Linear(o, q, bias=False)
+        if "pair" in parts:
+            self.side1, self.side2 = nn.Linear(o, q, bias=False), nn.Linear(o, q, bias=False)
+            self.deeper = nn.Linear(q, q)
+        if "which" in parts:
+            self.which = nn.Linear(c, q, bias=False)
+        if "look" in parts:
+            w = self.sizes["look"]
+            self.ask = nn.Linear(q, w)
+            self.keys, self.values = nn.Linear(o, w), nn.Linear(o, w)
+            self.told = nn.Linear(w, q)
         self.score = nn.Linear(q, 1)
         # A card begins as nothing but its definition, and all options as about equally good.
         nn.init.zeros_(self.identity.weight)
         for layer in (self.score, self.value2):
             nn.init.normal_(layer.weight, std=0.01)
             nn.init.zeros_(layer.bias)
+
+    def read(self, g: Games) -> tuple[torch.Tensor, torch.Tensor | None]:
+        """Each card, and each ability of each card."""
+        if "nodes" not in self.parts:
+            out: torch.Tensor = self.card(g.card_features)
+            return out, None
+        word, up, upper, place, above, ten = g.kinds.unbind(1)
+        n = ten / 10
+        plain = [n == 0, n == 1, n == 2, n < 0, n > 4]
+        number = torch.stack([n / 4, *(x.float() for x in plain)], 1)
+        x = (
+            self.word(word)
+            + self.up(up)
+            + self.upper(upper)
+            + self.place(place)
+            + self.place(above)
+        )
+        x = torch.relu(self.mix(torch.relu(x + self.number(number)))) / 4
+        x = x.index_select(0, g.node_kind)
+        cards, width = len(g.card_identity), x.shape[1]
+        at = g.node_card * ABILITIES + g.node_ability
+        abilities = torch.zeros(cards * ABILITIES, width).index_add(0, at, x)
+        whole = torch.zeros(cards, width).index_add(0, g.node_card, x)
+        return whole + self.plain(g.card_features[:, :PLAIN]), abilities
+
+    def hear(self, g: Games, o: torch.Tensor) -> torch.Tensor:
+        """Objects that have to do with each other tell each other what they are."""
+        n, width = o.shape
+        ends = torch.cat([o, torch.zeros(1, width), self.players.weight])
+        told = self.bonds.weight.view(2 * BONDS, width, width)
+        me, heard = [], []
+        for bond in range(BONDS):
+            these = (g.link_bond == bond).nonzero()[:, 0]
+            x, y = g.link_from[these], g.link_to[these]
+            me += [x, y]
+            heard.append(ends.index_select(0, y) @ told[2 * bond])
+            heard.append(ends.index_select(0, x) @ told[2 * bond + 1])
+        # Few objects have to do with others, and only those have to be worked out.
+        who, at = torch.cat(me).unique(return_inverse=True)
+        more = torch.zeros(len(who), width).index_add(0, at, torch.cat(heard))
+        real = who < n
+        return o.index_add(0, who[real], torch.relu(more[real]))
+
+    def look(self, g: Games, h: torch.Tensor, o: torch.Tensor) -> torch.Tensor:
+        """What each option learns from all objects."""
+        steps, w = len(g), self.sizes["look"]
+        counts = torch.bincount(g.object_step, minlength=steps)
+        place = torch.arange(len(o)) - (counts.cumsum(0) - counts)[g.object_step]
+        most = int(counts.max())
+        table = torch.zeros(steps, most, 2 * w)
+        table = table.index_put(
+            (g.object_step, place), torch.cat([self.keys(o), self.values(o)], 1)
+        )
+        used = torch.arange(most)[None] < counts[:, None]
+        # Options in lines of a few: hardly any step has many.
+        wide = 4
+        nth = torch.arange(len(h)) - g.first_option()[g.option_step]
+        line, of = torch.stack([g.option_step, nth // wide], 1).unique(dim=0, return_inverse=True)
+        ask = torch.zeros(len(line), wide, w).index_put((of, nth % wide), self.ask(torch.relu(h)))
+
+        def split(x: torch.Tensor) -> torch.Tensor:
+            return x.view(*x.shape[:2], HEADS, -1).transpose(1, 2)
+
+        step = line[:, 0]
+        seen = nn.functional.scaled_dot_product_attention(
+            split(ask),
+            split(table[:, :, :w]).index_select(0, step),
+            split(table[:, :, w:]).index_select(0, step),
+            attn_mask=used[step][:, None, None, :],
+        )
+        out: torch.Tensor = self.told(
+            seen.transpose(1, 2).reshape(len(line), wide, w)[of, nth % wide]
+        )
+        return out
 
     def forward(self, g: Games, forget: float = 0.0) -> tuple[torch.Tensor, torch.Tensor]:
         """The logarithm of the chance of each option, and for each step, that of the odds to win.
@@ -52,29 +178,45 @@ class Net(nn.Module):
         identity = g.card_identity
         if forget > 0:
             identity = identity * (torch.rand(len(identity)) >= forget)
-        card = torch.relu(self.card(g.card_features) + self.identity(identity))
+        card, abilities = self.read(g)
+        card = torch.relu(card + self.identity(identity))
         x = torch.cat([card.index_select(0, g.row_card), g.row_about / 4], 1)
         distinct = torch.relu(self.object2(torch.relu(self.object1(x))))
         o = distinct.index_select(0, g.object_row)
-        steps, width = len(g.chosen), o.shape[1]
+        if "bonds" in self.parts:
+            o = self.hear(g, o)
+        steps, width = len(g), o.shape[1]
         at = g.object_step * GROUPS + g.object_group
         sums = torch.zeros(steps * GROUPS, width)
         sums = sums.index_add(0, at, o * (g.object_count / 4)[:, None])
         most = torch.zeros(steps * GROUPS, width)
         most = most.scatter_reduce(0, at[:, None].expand(-1, width), o, "amax")
         pooled = torch.cat([sums, most], 1).view(steps, -1)
+        if "even" in self.parts:
+            pooled = self.even(pooled)
         state = torch.relu(self.state1(torch.cat([g.globals, pooled], 1)))
         state = torch.relu(self.state2(state))
         value = self.value2(torch.relu(self.value1(state)))[:, 0]
         # The last row stands for "nothing".
         rows = torch.cat([o, torch.zeros(1, width)])
         query = self.query(state).index_add(0, g.taken_step, self.taken(o.index_select(0, g.taken)))
-        option = torch.cat(
-            [g.option_about / 4, *(rows.index_select(0, i) for i in (g.option_from, g.option_to))],
-            1,
-        )
-        score = self.score(torch.relu(self.option(option) + query[g.option_step]))[:, 0]
-        return log_softmax(score, g.option_step, steps), value
+        a, b = (rows.index_select(0, i) for i in (g.option_from, g.option_to))
+        h = self.option(torch.cat([g.option_about / 4, a, b], 1))
+        h = h + query.index_select(0, g.option_step)
+        if "pair" in self.parts:
+            h = h + self.side1(a) * self.side2(b)
+        if "which" in self.parts and abilities is not None:
+            # The 16th kind of option is to use an ability, and its number follows the kinds.
+            these = ((g.option_about[:, 15] != 0) & (g.option_from < len(o))).nonzero()[:, 0]
+            nth = (g.option_about[these, 46:52] != 0).float().argmax(1)
+            of = g.row_card[g.object_row[g.option_from[these]]] * ABILITIES + nth
+            h = h.index_add(0, these, self.which(abilities.index_select(0, of)))
+        if "look" in self.parts:
+            h = h + self.look(g, h, o)
+        h = torch.relu(h)
+        if "pair" in self.parts:
+            h = h + torch.relu(self.deeper(h))
+        return log_softmax(self.score(h)[:, 0], g.option_step, steps), value
 
     def save(self, path: Path, about: Mapping[str, Any]) -> None:
         """Written beside its place and then moved there, so that there is never half a network."""
@@ -82,12 +224,13 @@ class Net(nn.Module):
         for name, t in self.state_dict().items():
             a = t.detach().cpu().numpy().astype("<f4")
             # In Rust, there is a row for each input.
-            turned = a.T if a.ndim == 2 and name != "identity.weight" else a
+            turned = a.T if a.ndim == 2 and name.split(".")[0] not in TABLES else a
             tensors.append((name, np.ascontiguousarray(turned)))
         head = {
             "tensors": [[n, list(a.shape)] for n, a in tensors],
             "cards": self.cards,
-            "about": {**about, "sizes": self.sizes},
+            "words": self.words,
+            "about": {**about, "sizes": self.sizes, "parts": self.parts},
         }
         new = path.with_suffix(".new")
         with open(new, "wb") as f:
@@ -102,12 +245,14 @@ def load(path: Path) -> tuple[Net, dict[str, Any]]:
     with open(path, "rb") as f:
         head = json.loads(f.readline())
         numbers: np.ndarray[Any, Any] = np.frombuffer(f.read(), "<f4")
-    net = Net(head["cards"], head["about"]["sizes"])
+    # The first networks said nothing about parts, and had none.
+    about = head["about"]
+    net = Net(head["cards"], head.get("words", ()), about["sizes"], about.get("parts", ()))
     state, at = {}, 0
     for name, shape in head["tensors"]:
         size = int(np.prod(shape))
         a = numbers[at : at + size].reshape(shape)
-        a = a.T if a.ndim == 2 and name != "identity.weight" else a
+        a = a.T if a.ndim == 2 and name.split(".")[0] not in TABLES else a
         state[name] = torch.from_numpy(a.copy())
         at += size
     net.load_state_dict(state)

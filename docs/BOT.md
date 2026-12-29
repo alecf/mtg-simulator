@@ -1,11 +1,51 @@
 # The bot
 
-How we intend to build the strongest Magic player we can. Nothing here is built yet. `BRIEF.md` ruled strong AI out
-for the engine project; this is the later project it left room for. Everything else in it still applies.
+How we intend to build the strongest Magic player we can. `BRIEF.md` ruled strong AI out for the engine project; this
+is the later project it left room for. Everything else in it still applies. The machine is built and learns; the player
+is still weak. **To go on with the work, read "Start here" and then section 22.**
 
 This is the second version. The first one designed how the bot should think: a game plan with named fields, prices for
 resources, stages of learning. Section 4 puts each of those ideas on trial, and most of them lose their place *inside*
 the bot.
+
+## Start here
+
+State on 29 December 2026, 9:00. Branch `bot`. For whoever goes on, person or agent.
+
+**What there is:** the engine plays real decks from 19 sets with a network on both sides, some 200 games per second.
+The network learns by self-play, or from recorded games. Checks, exams, and a program to compare designs are there
+(section 18 has the commands).
+
+**How strong it is:** the best network after about 40 minutes of training wins 39% against `Heuristic` with new
+decks of known sets, and 34% with sets it has never seen. The gate of phase 0 is met (tiny problem solved, no leaks,
+over 100 games per second). Phase 1 needs 75% against `Heuristic` and 60% against `MonteCarlo(40)`: far away.
+
+**First, about five minutes:** `git log -5`, section 2.4 (walls), 18.2 (safeguards), 22 (the network), then
+`uv run --group bot python -m mtg_bot.check`. `data/` and `runs/` aren't in the repository: on another computer, get
+the decks with `python -m mtg_bot.data FDN` and so on, and record games with `thin.py`.
+
+**What to do next, in this order**
+
+| # | Task | Done when |
+|---|---|---|
+| 1 | **Make learning faster.** It takes 1.6 times as long as playing, and 4 times with the better network of section 22, which is the only reason that one lost. To try: `--telling 0.5` (coded, never tried), one pass instead of two, putting batches together only once, working out keys and values once per distinct object | games per hour in training doubled, and no weaker after the same time |
+| 2 | **Teach for longer from recorded games.** Section 22: more learning brought more than the better design. 100,000 games instead of 30,000 (about 45 minutes with `thin.py`), and as many batches as it takes until the loss for new games stops falling | the curve is flat, and `warm.py` keeps the best |
+| 3 | **A long run** from there, with all 15 sets, `--pairs 400 --trace 0.9 --top-rate 0.0003 --magnet 0.1`. Over 60 minutes needs the owner's yes, and a change of `MOST_MINUTES` in `runs.py` | exam every hour, still rising or not |
+| 4 | **Larger rounds as it gets better** (22.1: noise). 800 games a round against 2,400, same time | crutch test |
+| 5 | **Test the parts of section 22 again** once 1 is done, or in a run of many hours: `--parts bonds,pair` first, then with `nodes,which` | wins more than half against the simple network after the same time, two runs |
+| 6 | **About six crashes of the engine in 10,000 games**, "no such object", always with a Secrets of Strixhaven (SOS) deck. `leaving` in `event.rs` is asked to move something that is gone already. `mtg-bot play` prints `BROKEN: game N of seed S, DECK against DECK`, counts it as a draw, and goes on | a rules test that fails before and passes after |
+| 7 | **Armies of thousands:** `limits` in `combat.rs` is about cubic. Then the stop at 500 permanents can go | the game of E3 ends in seconds |
+| 8 | **Take down the wall of paying by hand** (2.4), then the ladder of section 7 | |
+
+**Known and not repaired:** blocks are still the weakest kind of choice. The report by worst tenth of decks (section 11)
+isn't there. `check.py` measures strength with three small decks only. There are decks for NEO that nothing uses.
+`./verify` ends with two failures in `python/tests/test_moxfield.py`: a private file of the owner that isn't in the
+repository; they were there before this work.
+
+**With a swarm:** section 21. Number 1, 2, 6, and 7 of this list can be done side by side by different agents, but only
+one of them may train at a time.
+
+---
 
 ## 0. How to use this document
 
@@ -13,11 +53,13 @@ Much of this will turn out to be wrong, so it is made to be rewritten.
 
 | Part | Sections | Changes |
 |---|---|---|
+| **Where the work stands and what to do next** | Start here | At the end of every session |
 | Goal and rules of evidence | 1, 2 | Rarely, and only by a decision of the owner |
 | **Ideas on trial** | 4 | **After every experiment.** It is also the register of techniques |
 | The bot, the gym, the training | 5 to 10 | When an experiment shows a part to be wrong |
 | Order of work | 14 | After every gate |
 | Registers: hypotheses, experiments, decisions | 15 to 17 | After every experiment |
+| The network: flaws, designs, costs, comparisons | 22 | When a design is tested |
 
 **The one rule:** an experiment isn't finished until this file has changed. If a result contradicts a section, rewrite
 the section and don't add a note below it.
@@ -110,6 +152,7 @@ for a measured reason, and each has to go or be shown harmless in phase 1:
 | choose which mana pays | the engine's autotapper does it | plays that need a certain land left, and all decks with rituals |
 | make mana while nothing asks for it | was two of three decisions, nearly always useless | mana before a spell that empties one's hand or lands |
 | begin the same spell a fourth time in one step, after it was taken back three times as unpayable | a player that is losing learned never to finish the game | nothing known |
+| play on once there are more than 500 permanents (`Terms::permanents`): it counts as a draw | one game with 2,952 tokens took over 12 minutes | wins of decks that make endless tokens |
 
 ---
 
@@ -160,7 +203,7 @@ it**: has to win the crutch test. **Out**: dropped, with the reason. Nothing is 
 | **Prices** of a card, a turn, a point of life | nice to look at | the answers come from the bot's own value model, so it can't learn anything from them that it doesn't know | **Tool** for finding errors |
 | **Counted quantities as inputs** | some can't be seen on the board at all | a list chosen by us grows, and hides what we forgot | **Change.** Three kinds, see 5.2: state is a must, calculations have to pay for themselves, opinions are out |
 | **Cards only by definition, never by identity** | works with new cards | gives up memory. MagicLP uses card features *plus* a learned correction for each card [P], and its specialist beats its generalists on its set | **Change.** Both, with the correction left out at random in training, so that the bot can do without it |
-| **Sums over objects, no attention** | fast; attention brought MagicLP nothing [P] | true at its size and with its decks. A combo is about how cards interact | **Keep** as a start, with one look from the position at the whole deck. Test again at each larger size |
+| **Sums over objects, no attention** | fast; attention brought MagicLP nothing [P] | sums can't tell which creature blocks which [M] | **Keep**, for now. Relations, a comparison of an option's objects, and attention all predict better, and lose in self-play for the same time, because learning gets slower (section 22) |
 | **Beliefs as a part of their own** | people think that way | a network that sees what happened can do this inside. MagicLP gained nothing [P] | **Earn it.** First as an extra output with a true answer: self-play knows the hidden hand |
 | **Value model with extra outputs** (length, final life) | true answers for free; worth a factor of 1.65 in Go [P] | extra outputs for hand and next action did nothing for MagicLP [P] | **Earn it.** Early and cheap to test |
 | **Rules that answer trivial decisions** | 73% of decisions are about priority | "trivial" is an opinion, and a wall | **Change.** Only forced choices are skipped. For the rest the network has to be fast |
@@ -241,7 +284,9 @@ the game stay cheap and that the value model can judge any position.
 | **Opinions** | tempo, role, threat, "is a combo deck" | never |
 
 - **Cards:** the definition, read by a small network once per card, plus a learned correction for each known card. The
-  correction is left out at random. New cards simply don't have one.
+  correction is left out at random. New cards simply don't have one. How it is read: 22.
+- **What belongs together:** who blocks whom, what is attached to what, what is aimed at what. It is written down
+  with each step, and the network can use it (`--parts bonds`), but doesn't by default (22.4).
 - **The opponent's deck:** shown fully, partly, or not at all, at random. So one network plays with open decklists, in
   known fields, and blind.
 - **History:** the last events in order, as a first try. Whether a memory over the whole game is worth its time is
@@ -379,7 +424,7 @@ If strength stops growing, no idea about Magic helps until we know why.
 | Games with real decks and the small network | |
 |---|---|
 | On this Mac, all cores, playing only [M] | 150 to 200 games per second, **13 to 17 million a day** |
-| Learning from them [M] | takes about as long again as playing, so **half of that in training** |
+| Learning from them [M] | 1.6 times as long as playing with the simple network, 4 times with all parts of section 22. **So learning is what has to become faster** |
 
 For comparison: the Stratego bot needed about 160 million games [P], so about three weeks here at this rate, if a
 game of Magic teaches as much. An early version of MagicLP trained for about 12.5 hours on 16 cores [P].
@@ -562,6 +607,8 @@ What would change the plan most comes first.
 | **G6** | Extra outputs with true answers speed up learning | with and without | crutch test | leave them out | open |
 | **G7** | Some hours of practice with one deck bring at least 3 points | base against practiced, 10 decks | average of 3 or more | one bot for all | open |
 | **G8** | What the engine can calculate is worth its time as an input | each kind alone | crutch test, by the clock | leave it out | open |
+| **G12** | Relations between objects, a structured reading of cards, and comparing an option's objects make the bot stronger | section 22, then self-play for the same time | wins more than half against the first design | keep what pays for its time | **per game yes** (51%), **per hour no** (43%; the two cheap parts 49%): E5. Again once learning is faster |
+| **G13** | Learning from fewer, more telling steps is as good, in half the time | `--telling 0.5` against 1.0, same time | crutch test | leave it out | open, coded, not tried |
 | **G9** | The order of past events helps | with and without | crutch test | counts only | open |
 | **G11** | Leaving out what two decks can never do makes the engine faster | profile, then the same games with and without | 10% or more, and every game ends in the same state | leave it: the engine skips kinds of effects that aren't in play already (`kinds.rs`); what is left was very roughly a tenth of its time | open |
 | **G10** | Real decks are a better gym than made-up ones | same computing, exam with real decks | 2 points or more | made-up ones, which never run out | open |
@@ -580,6 +627,26 @@ Said before: what would count as yes, and as no
 Result:      numbers with intervals, and strength per hour
 So:          what changed in this file
 ```
+
+### E5: Which network gets stronger by self-play in the same time?      29 December 2026, 1.5 hours
+- **Setup:** each taught with 1,800 batches of the same recorded games, then self-play with the same settings (15
+  sets, 800 games a round, trace 0.9, rate 0.0003, magnet 0.1). Teaching and self-play together: 37 minutes each. One
+  run each. Before E5, the rule was: the default is whatever wins this.
+- **Result:** 22.4. The simple network beat the one with all parts clearly, and was even with the one that has the two
+  cheap ones. Self-play itself works: **after 34 minutes it beats its own start 71.6% to 28.4%**, and wins 39.2%
+  against `Heuristic` with new decks and 33.5% with sets never seen (±1.6), from 23.6 and 19.2.
+- **So:** the simple network stays. Learning takes most of the time, so making it faster comes first.
+
+### E4: Which network learns most from the same games?                 29 December 2026, 1.5 hours
+Section 22 has all of it: flaws, designs, costs, results.
+
+### E3: From a copy of `Heuristic`, with one set                      29 December 2026, 18 minutes
+- **Setup:** Foundations only, 60 rounds of copying, then self-play. Stopped at round 120 (48,000 games), when one
+  game hung: 2,952 tokens, for which the engine's calculation of damage (`limits` in `combat.rs`) is about cubic.
+- **Result:** against `Heuristic`, every 20 rounds: 16.0, 19.6, 23.9, 30.6, 26.1, 31.2% (each ±2.7). Then, with 500
+  pairs: **new Foundations decks 31.3%, sets never seen 15.9, 20.3, and 16.2%** (±2.2).
+- **So:** a copy starts far ahead of nothing (E2). It doesn't fit to its decks, but it does fit to its set: many sets
+  from now on. The curve goes up and down because each step follows mostly noise (22.1).
 
 ### E2: Does the plain version learn real decks from nothing?          29 December 2026, 26 minutes
 - **Setup:** 500 Foundations decks, 100 rounds of 400 games, other work on the computer at the same time.
@@ -622,6 +689,8 @@ So:          what changed in this file
 | 29 Dec 2026 | Human rules of thumb may start the learning, if it can grow out of them | copying ends after some rounds, then only winning counts | owner |
 | 29 Dec 2026 | No swarm of agents for now, but a list of tasks for one (section 21) | | owner |
 | 29 Dec 2026 | The engine isn't tuned now | far above the gate, and nothing in the profile stands out | proposed |
+| 29 Dec 2026 | Old networks stay playable as a baseline, and failed ideas are written down | section 22 | owner |
+| 29 Dec 2026 | The sets FRA, HOB, and MSH are for exams only: `train.py` refuses them | the only fair test of new cards | proposed |
 | 29 Dec 2026 | Safeguards that the owner can check (18.2) | work by agents shouldn't have to be trusted blindly | owner |
 
 **Open questions for the owner**
@@ -643,6 +712,10 @@ crates/bot/src/main.rs     `mtg-bot speed` and `mtg-bot play`, for everything th
 crates/bot/decks/          test decks: tiny problems, three Limited decks, the combo deck
 python/mtg_bot/net.py      the same network, for learning
 python/mtg_bot/train.py    self-play and learning
+python/mtg_bot/warm.py     a first network from recorded games, in minutes
+python/mtg_bot/thin.py     records many games, and keeps some steps of each
+python/mtg_bot/lab.py      compares designs on recorded games (section 22)
+python/mtg_bot/exam.py     strength on new decks of known sets, and on sets never trained with
 python/mtg_bot/runs.py     each run says what for and how long, and is stopped then
 python/mtg_bot/known.py    the tiny problem, worked out without the engine
 python/mtg_bot/data.py     decks from 17Lands
@@ -655,10 +728,14 @@ cargo build --profile bot -p mtg-bot                              seconds after 
 uv run --group bot python -m mtg_bot.check                        all checks and the speed, two minutes
 uv run --group bot python -m mtg_bot.data FDN                     real decks of a set
 uv run --group bot python -m mtg_bot.train NAME --purpose "..." --minutes 50 --decks data/decks/FDN/train
+uv run --group bot python -m mtg_bot.exam runs/X/net.bin          known sets, and those never trained with
+uv run --group bot python -m mtg_bot.lab hashed paths,links,pair  designs against each other, 2 to 30 minutes
 target/bot/mtg-bot play a=runs/X/net.bin b=heuristic decks=data/decks/FDN/exam pairs=2000
 ```
 
-If the inputs change (`GLOBALS`, `OBJECT`, `OPTION`, or what a place in them means), old networks can't be used.
+Networks of the first design still play, against new ones too: `mind.rs` uses what a file has in it. That is the
+baseline, so keep it working. If the inputs change (`GLOBALS`, `OBJECT`, `OPTION`, or what a place in them means), old
+networks can't be used.
 
 Every trained network comes with the version of the code and the cards, its settings, seeds, and results. The engine
 doesn't know the bot, and `mtg_sim` keeps having no dependencies. The network has to give the same in Rust and in
@@ -809,3 +886,138 @@ or the bot's own value model, never a score that we made up.**
 **Which first:** 14, 16, and 20 are light and depend on nothing. 5 and 12 are the smallest of the skills. 1, 2, 3, 7,
 and 9 share one tool, "play on from here many times with each choice", so one agent builds that first. 13 waits until
 the plain version beats `Heuristic`, and 10 until the wall is down.
+
+---
+
+## 22. The network, examined
+
+29 December 2026. The first network was the simplest thing that could work. This section says what was wrong with it,
+what was tried, and what came of it, failures too. Everything is [M] unless marked. Code: `lab.py`, `thin.py`,
+`warm.py`; data: `runs/netlab/` (30,000 games of `Heuristic` with 15 sets, one step in six; 2,000 each with new decks
+and with sets never seen).
+
+### 22.1 Flaws
+
+| Cause | Effect on play | Evidence | What would fix it | What would prove it wrong |
+|---|---|---|---|---|
+| **A card's definition is counted into 256 places.** 6,299 different words, 24 in a typical place, and none of the 1,332 common words but 5 has one for itself | words mean several things at once; unknown cards are misread | counted over 5,227 cards and tokens | a word gets its own learned row | structured reading doesn't help on new sets |
+| **Numbers lose what they are numbers of** | "deal 3, draw 1" and "deal 1, draw 3" are the same card | both proven identical. 55% of cards have two or more different amounts | read each word with those above it | the same |
+| **Objects don't know what they belong to.** They only know *that* they block, carry, or are aimed at | blocks, tricks, and removal in a larger combat are guesses | two pairings exchanged in 2,000 positions: **the network noticed none**. That can matter in 5% of all steps, and in 42% of those with a block | relations as inputs | the loss on blocks doesn't fall |
+| **An option's two objects are only added up** | "can my 2/2 block their 3/3?" needs both at once | the loss on all kinds of choices falls when they are multiplied | multiply them, one more layer | no gain |
+| **"Use the ability number 2"** doesn't say which one that is | abilities and modes chosen by habit | the number is all there is. 2% of steps offer two of one card, 40% offer one | show the option its ability | no gain with priority |
+| **Learning follows noise.** A batch of 2,048 steps says nearly nothing about where to go | strength goes up and down | gradients of two halves of the same games agree to 0.90 after copying, 0.43 after some self-play. For a direction that is half signal: 6,500 steps at first, **34,000 to 69,000 later**; 145,000 if only the result counts (trace 1.0) | larger rounds, trace 0.9, small steps, the magnet | the same ups and downs with it |
+| **Who won is learned by heart** | a value model that is sure and wrong | with 5,000 games, the loss on new ones rises to 2.6 (a coin has 0.69). With 30,000: about 0.5, and rising again with more passes over them | more games, not more steps of each; more decks | |
+| **Units that never do anything:** 98 of 256 in the first layer of the state | wasted room | counted | tried: evening out the sums. **It didn't help** | done |
+
+Not flaws, though I expected them: policy and value don't pull the shared layers in opposite directions (cosine about
+0 to 0.15). And size isn't the first limit: 3 times the weights bring about as much as comparing the two objects of an
+option, but at over twice the time instead of next to none.
+
+### 22.2 Designs
+
+| | Cards | Objects | Options |
+|---|---|---|---|
+| **First** (`hashed`; still the default) | words counted into 256 places | sums and maxima by zone | added to their objects |
+| **Middle** | each word with the two above it, its place, and its number (`nodes`) | hear from what they block, carry, or aim at (`bonds`) | multiplied (`pair`), told their ability (`which`), look at all objects (`look`) |
+| **Tree** | each word made from what is below it, from the leaves up | as the middle one | as the middle one |
+| **Transformer** | as the middle one | two layers in which all look at all, and relations count extra | as the middle one |
+
+- **The whole deck** is among the objects in all of them. The transformer and `look` can find single cards in it.
+- **Hidden information and history** are the same in all: what `input.rs` shows. The test that exchanges hidden cards
+  covers the relations too.
+- **Unseen cards** depend on how definitions are read. **Large boards:** sums don't care; a transformer's work grows
+  with the square of the board, so it would need a limit.
+
+**What others found**
+
+- Attention wins where things have to be compared with each other, and maxima where one has to be found:
+  [Set Transformer](https://arxiv.org/abs/1810.00825) [P], [relational reinforcement
+  learning](https://arxiv.org/abs/1806.01830) [P]. Sums need enough width for the number of things, 64 is about
+  enough for ours: [Wagstaff and others](https://arxiv.org/abs/1901.09006) [P].
+- [MagicLP's test of attention](https://github.com/JamesYouL2/MagicLP/tree/main/docs/research/mlp-selfplay-2026-11-02):
+  one set, 599,500 games, two runs. Better predictions, **the same number of wins**. Its objects also know only *that*
+  they block. So it says that attention can't make up for relations that aren't there, and nothing about adding them.
+  And it warns that predictions aren't wins. We saw the same (22.4).
+- Features of cards carry over to new sets where names don't: [Bertram and others](https://arxiv.org/abs/2407.05879)
+  [P], for draft picks. We found nobody who reads rules as program trees for playing.
+
+### 22.3 What they cost
+
+| | Weights | Learning, a batch of 2,048 | Work for a decision | Games per second |
+|---|---|---|---|---|
+| First | 0.83M | 80 to 115 ms | 0.21M | 220 |
+| Middle | 1.14M | 230 to 320 ms | 0.34M | 180 to 200 |
+| Tree, with `bonds` and `pair` | 1.04M | 270 to 380 ms | 0.3M | about the same [E] |
+| Middle and transformer | 1.21M | 3,400 ms; **graphics card 850 to 900 ms** | about 4M | 50 to 60 [E] |
+
+- **Playing is mostly the engine**, so parts for options and relations cost little there. A transformer has to work
+  out every object again at each decision; in the others, 42 of 44 objects are remembered from before.
+- **Cards** are read once for each game program and set of weights. In learning, each different word is worked out once
+  per batch, and for the tree each different branch (3 times faster).
+- **The Mac's graphics card** makes only the transformer faster (4 times). The others take the same time on it. It
+  doesn't change the choice.
+
+### 22.4 What they are worth
+
+Two runs, 800 batches each, the same for all. Loss for the choice, smaller is better. Known: new decks of the 15 sets.
+Unseen: FRA, HOB, MSH.
+
+| Design | Known | Unseen | Attacks, unseen | Blocks, unseen | Winner, unseen |
+|---|---|---|---|---|---|
+| first | 0.398, 0.401 | 0.407, 0.410 | 0.425, 0.430 | 0.682, 0.699 | 0.557, 0.543 |
+| first, with twice the rate | 0.390 | 0.409 | 0.406 | 0.662 | 0.576 |
+| first, with less than half the rate | 0.442 | 0.453 | 0.504 | 0.739 | 0.504 |
+| first without any rules text | 0.417 | 0.433 | 0.431 | 0.686 | 0.479 |
+| first, 3 times the weights | 0.382 | 0.394 | 0.411 | 0.665 | 0.568 |
+| + `nodes` only | 0.412 | 0.411 | 0.433 | 0.693 | 0.497 |
+| + `bonds` only | 0.394 | 0.409 | 0.431 | **0.622** | 0.551 |
+| + `pair` only | **0.366** | 0.399 | 0.411 | 0.658 | 0.550 |
+| + `look` only | 0.376 | 0.403 | 0.428 | 0.678 | 0.556 |
+| + evening out only | 0.407 | 0.412 | 0.433 | 0.686 | 0.569 |
+| `bonds`, `pair` | 0.385 | 0.395 | 0.413 | 0.597 | 0.513 |
+| `nodes`, `which`, `bonds`, `pair` | 0.379 | 0.391 | 0.438 | 0.604 | 0.505 |
+| **middle** | 0.365, 0.361 | 0.386, 0.386 | 0.413, 0.412 | 0.584, 0.578 | 0.489, 0.485 |
+| tree, `bonds`, `pair` | 0.389 | 0.396 | 0.416 | 0.598 | 0.478 |
+| middle and transformer | 0.340, 0.369 | 0.400, 0.382 | 0.402, 0.413 | 0.580, 0.577 | 0.478, 0.482 |
+
+Rows with one number are one run: two runs of the same design differ by up to 0.03, so small differences between those
+rows mean nothing. The first middle run also had the evening out, and not `which`. Only the first design was tried
+with several rates (0.001, 0.0025, 0.005), the others with 0.0025.
+
+**Does it win games?** The network class that really plays, taught with the same recordings. 3,000 pairs a row:
+
+| | Known decks | Unseen sets |
+|---|---|---|
+| middle against first, both 800 batches | 51.0% ±0.9 | 51.9% ±1.0 |
+| middle against first, both 1,800 batches | 51.7% ±0.9 | **53.7% ±1.0** |
+| middle with 800 batches (4.5 minutes) against first with 1,800 (2.8 minutes) | **45.2% ±0.9** | **45.1% ±1.0** |
+
+So the design is worth 1 to 4 points, more with unseen cards, and **more learning is worth more than the design**. A
+better guess of what a pilot does is a weak sign of strength. Never choose a design by the table above alone.
+
+**And in self-play, for the same total time?** (E5; one run each, 3,000 pairs, percent won by the design with parts)
+
+| | Games learned from | Known decks | Unseen sets |
+|---|---|---|---|
+| middle against first, same time (37 minutes) | 41,000 against 108,000 | **42.9 ±1.0** | **44.2 ±1.0** |
+| middle against first, same number of games | 41,000 against 40,000 | 50.9 ±1.0 | 51.1 ±1.0 |
+| `bonds` and `pair` against first, about the same time (26 and 28 minutes) | 62,000 against 80,000 | 49.4 ±1.0 | 48.7 ±1.0 |
+| `bonds` and `pair` against first, same number of games | 62,000 against 60,000 | 52.4 ±1.0 | 50.5 ±1.0 |
+
+- **Why:** learning from a batch took 232 ms instead of 83 ms. That is most of a round, so the first network got
+  through 2.6 times as many games. `look` alone is half of the additional time.
+- **The two cheap parts** (115 ms instead of 83) come out even. They are the first to try again.
+- **Verdict: the simple network stays the default.** The parts are there (`--parts`), tested in both languages, for the
+  day when learning is faster or a run is so long that the simple one stops getting better. The flaws of 22.1 are real:
+  a network that can't see who blocks whom has a ceiling, and we are probably far below it [H].
+- **What this doesn't show:** which one is stronger after days. One run each, 37 minutes, and
+  on a computer that had other work to do as well.
+
+### 22.5 Lessons for the next test of a design
+
+1. Give each as much time as it needs to stop getting better, or the same time. The same number of batches flatters
+   the expensive one.
+2. Few steps of many games. Steps of one game share one winner.
+3. In self-play, learning is most of the time. Count it, and not only the time for playing.
+4. One process for all designs, with the same batches. Four processes filled the memory and took 11 minutes for nothing.
+5. The end is always games against the other design, with unseen sets among them.

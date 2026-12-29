@@ -1,14 +1,14 @@
 //! What the bot sees and does. The most important of these: nothing that is hidden reaches it.
 
 use mtg_bot::{
-    cards::{Book, FEATURES},
+    cards::Book,
     decks::{self, Named},
-    input::{Encoder, GLOBALS, GROUPS, Input, OBJECT, OPTION},
+    input::{BONDS, Encoder, GLOBALS, GROUPS, Input, Link, OBJECT, OPTION},
     mind::{Mind, Net},
     play::{Pilot, Terms, pack, picks_for, play_many, play_one},
 };
 use mtg_cards::CardDb;
-use mtg_engine::{Game, decision::Next, rng::Rng, state::Config, types::PlayerId};
+use mtg_engine::{Game, decision::Next, rng::Rng, state::Config, types::PlayerId, view::Chars};
 use mtg_sim::agent::random_answer;
 use serde_json::json;
 
@@ -21,12 +21,37 @@ fn deck(text: &str) -> Named {
     decks::read(CardDb::fixtures(), "a test", text).unwrap()
 }
 
-/// A network whose numbers are chance, as `python/mtg_bot/net.py` would write it.
+/// A network with all parts whose numbers are chance, as `python/mtg_bot/net.py` would write it.
 fn net(seed: u64) -> Net {
     let mut rng = Rng::new(seed, 0);
     let shapes = [
-        ("card.weight", vec![FEATURES, 8]),
-        ("card.bias", vec![8]),
+        ("word.weight", vec![5, 8]),
+        ("up.weight", vec![5, 8]),
+        ("upper.weight", vec![5, 8]),
+        ("place.weight", vec![8, 8]),
+        ("number.weight", vec![6, 8]),
+        ("number.bias", vec![8]),
+        ("mix.weight", vec![8, 8]),
+        ("mix.bias", vec![8]),
+        ("plain.weight", vec![24, 8]),
+        ("plain.bias", vec![8]),
+        ("bonds.weight", vec![2 * BONDS * 8, 8]),
+        ("players.weight", vec![2, 8]),
+        ("even.weight", vec![GROUPS * 16]),
+        ("even.bias", vec![GROUPS * 16]),
+        ("side1.weight", vec![8, 12]),
+        ("side2.weight", vec![8, 12]),
+        ("deeper.weight", vec![12, 12]),
+        ("deeper.bias", vec![12]),
+        ("which.weight", vec![8, 12]),
+        ("ask.weight", vec![12, 8]),
+        ("ask.bias", vec![8]),
+        ("keys.weight", vec![8, 8]),
+        ("keys.bias", vec![8]),
+        ("values.weight", vec![8, 8]),
+        ("values.bias", vec![8]),
+        ("told.weight", vec![8, 12]),
+        ("told.bias", vec![12]),
         ("identity.weight", vec![2, 8]),
         ("object1.weight", vec![8 + OBJECT, 12]),
         ("object1.bias", vec![12]),
@@ -47,7 +72,9 @@ fn net(seed: u64) -> Net {
         ("score.weight", vec![12, 1]),
         ("score.bias", vec![1]),
     ];
-    let head = json!({ "tensors": shapes, "cards": ["Serra Angel"], "about": {} });
+    let words = ["amount", "Damage", "Keyword", "Flying"];
+    let head =
+        json!({ "tensors": shapes[..], "cards": ["Serra Angel"], "words": words, "about": {} });
     let mut bytes = format!("{head}\n").into_bytes();
     for (_, shape) in &shapes {
         for _ in 0..shape.iter().product::<usize>() {
@@ -86,6 +113,15 @@ fn seen(see: &mut Encoder, g: &Game, viewer: PlayerId) -> Input {
         objects: order.iter().map(|i| input.objects[*i].clone()).collect(),
         globals: input.globals.clone(),
         taken: vec![],
+        links: {
+            let there = |at: u32| if (at as usize) < order.len() { first(to(at)) } else { at };
+            let each =
+                input.links.iter().map(|l| Link { from: there(l.from), to: there(l.to), ..*l });
+            let mut all: Vec<_> = each.collect();
+            all.sort();
+            all
+        },
+        lasting: input.lasting,
     }
 }
 
@@ -93,7 +129,7 @@ fn seen(see: &mut Encoder, g: &Game, viewer: PlayerId) -> Input {
 #[test]
 fn hidden_cards_make_no_difference() {
     let decks = [deck(CREATURES), deck(SPELLS)];
-    let book = Book::new(CardDb::fixtures().clone(), &["Lightning Bolt".into()]);
+    let book = Book::new(CardDb::fixtures().clone(), &["Lightning Bolt".into()], &[]);
     let mut looked = 0;
     for seed in 0..12 {
         let config = Config { seed, ..Config::default() };
@@ -127,7 +163,7 @@ fn hidden_cards_make_no_difference() {
 #[test]
 fn known_cards_make_a_difference() {
     let decks = [deck(CREATURES), deck(SPELLS)];
-    let book = Book::new(CardDb::fixtures().clone(), &[]);
+    let book = Book::new(CardDb::fixtures().clone(), &[], &[]);
     let hand = |seed| {
         let config = Config { seed, ..Config::default() };
         let both = decks.iter().map(|d| d.deck.clone()).collect();
@@ -158,7 +194,7 @@ fn games_can_be_repeated_and_seats_are_fair() {
     let net = net(1);
     let reference = CardDb::reference();
     let games = || {
-        let book = Book::new(CardDb::fixtures().clone(), &net.cards);
+        let book = Book::new(CardDb::fixtures().clone(), &net.cards, &net.words);
         let p = Pilot::Net { net: &net, book: &book, best: false, record: true };
         let terms = Terms { turns: 12, ..Terms::default() };
         let all = play_many(&decks, &[(0, 1), (1, 1)], [p, p], &reference, terms, 5, false);
@@ -183,7 +219,7 @@ fn games_can_be_repeated_and_seats_are_fair() {
 fn remembering_changes_nothing() {
     let decks = [deck(CREATURES), deck(SPELLS)];
     let net = net(2);
-    let book = Book::new(CardDb::fixtures().clone(), &net.cards);
+    let book = Book::new(CardDb::fixtures().clone(), &net.cards, &net.words);
     let p = Pilot::Net { net: &net, book: &book, best: false, record: true };
     let terms = Terms { turns: 10, ..Terms::default() };
     let both = [&decks[0], &decks[1]];
@@ -230,10 +266,26 @@ fn answers_can_be_taken_apart() {
 fn a_huge_game_is_stopped() {
     let decks = [deck(CREATURES), deck(SPELLS)];
     let net = net(3);
-    let book = Book::new(CardDb::fixtures().clone(), &net.cards);
+    let book = Book::new(CardDb::fixtures().clone(), &net.cards, &net.words);
     let p = Pilot::Net { net: &net, book: &book, best: false, record: true };
     let terms = Terms { permanents: 6, ..Terms::default() };
     let both = [&decks[0], &decks[1]];
     let game = play_one(both, [p, p], &CardDb::reference(), terms, 3, 0).unwrap();
     assert!(game.huge && game.steps.iter().all(Vec::is_empty) && game.result == [0.5; 2]);
+}
+
+/// Amounts stay with what they are amounts of, and each ability is known by its number.
+#[test]
+fn a_definition_keeps_its_structure() {
+    let words = ["amount", "Damage", "power", "N", "number"].map(String::from);
+    let book = Book::new(CardDb::fixtures().clone(), &[], &words);
+    let nodes = |name: &str| {
+        let card = CardDb::fixtures().get(name).unwrap();
+        book.row(book.find(name, &Chars::printed(card))).nodes
+    };
+    let three = nodes("Lightning Bolt").iter().filter(|n| n.kind[5] == 30).count();
+    assert_eq!(three, 1, "the 3 of the damage");
+    let bolt = nodes("Lightning Bolt");
+    let three = bolt.iter().find(|n| n.kind[5] == 30).unwrap();
+    assert_eq!((three.kind[..3].to_vec(), three.ability), (vec![5, 4, 1], 0));
 }
