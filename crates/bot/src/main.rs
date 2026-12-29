@@ -2,6 +2,8 @@
 //!
 //! `speed [GAMES]`: how fast games with real decks are, on one thread.
 //!
+//! `unread FOLDER`: the decks that can't be played, and why: most often, a card isn't there yet.
+//!
 //! `play KEY=VALUE...`: games between two pilots, two for each pair of decks: the second one with the pilots
 //! exchanged, or if they have decks of their own, the other one beginning. A pilot is `random`, `heuristic`, `idle`, `montecarlo:N`, or the file of a network.
 //! - `a=PILOT b=PILOT`, and `best=1` if networks always take what they find likeliest
@@ -22,7 +24,12 @@ use mtg_cards::CardDb;
 use mtg_engine::{names::Reference, rng::Rng};
 use mtg_sim::{AgentKind, Matchup, play};
 use serde_json::json;
-use std::{collections::HashMap, path::Path, sync::Arc, time::Instant};
+use std::{
+    collections::HashMap,
+    path::{Path, PathBuf},
+    sync::Arc,
+    time::Instant,
+};
 
 #[global_allocator]
 static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
@@ -87,8 +94,8 @@ fn speed(games: u64) -> Result<(), String> {
     Ok(())
 }
 
-/// All lists in these folders, in the order of their names.
-fn folder(db: &CardDb, paths: &str) -> Result<Vec<Named>, String> {
+/// The files of all lists in these folders, in the order of their names.
+fn lists(paths: &str) -> Result<Vec<PathBuf>, String> {
     let mut found = vec![];
     for path in paths.split(',') {
         let files = std::fs::read_dir(path).map_err(|e| format!("{path}: {e}"))?;
@@ -99,7 +106,20 @@ fn folder(db: &CardDb, paths: &str) -> Result<Vec<Named>, String> {
     if found.is_empty() {
         return Err(format!("there are no decks in {paths}"));
     }
-    found.iter().map(|p| deck(db, p)).collect()
+    Ok(found)
+}
+
+fn folder(db: &CardDb, paths: &str) -> Result<Vec<Named>, String> {
+    lists(paths)?.iter().map(|p| deck(db, p)).collect()
+}
+
+fn unread(paths: &str) -> Result<(), String> {
+    let (db, _) = library();
+    let all = lists(paths)?;
+    let wrong: HashMap<_, _> =
+        all.iter().filter_map(|p| Some((p.display().to_string(), deck(&db, p).err()?))).collect();
+    println!("{}", json!(wrong));
+    Ok(())
 }
 
 /// One of those that were there before the bot.
@@ -220,6 +240,7 @@ fn main() -> Result<(), String> {
     match args[..] {
         ["speed"] => speed(300),
         ["speed", games] => speed(number(games)?),
+        ["unread", folder] => unread(folder),
         ["play", ref rest @ ..] => games(rest),
         _ => Err("see the top of crates/bot/src/main.rs for what it can do".into()),
     }

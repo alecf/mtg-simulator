@@ -102,8 +102,8 @@ at least three runs each, at two sizes: small, and four times as large.
 The bot may have shortcuts, but must be able to overrule each of them. An option that we removed because it is "never
 right" is a game that it can't win.
 
-**The walls that stand today** are all in `is_offered` and `is_payment` of `crates/bot/src/play.rs`. Each was put there for a
-measured reason, and each has to go or be shown harmless in phase 1:
+**The walls that stand today** are all in `is_offered` and `is_payment` of `crates/bot/src/play.rs`. Each was put there
+for a measured reason, and each has to go or be shown harmless in phase 1:
 
 | The bot can't | Why it is there | What it costs |
 |---|---|---|
@@ -563,6 +563,7 @@ What would change the plan most comes first.
 | **G7** | Some hours of practice with one deck bring at least 3 points | base against practiced, 10 decks | average of 3 or more | one bot for all | open |
 | **G8** | What the engine can calculate is worth its time as an input | each kind alone | crutch test, by the clock | leave it out | open |
 | **G9** | The order of past events helps | with and without | crutch test | counts only | open |
+| **G11** | Leaving out what two decks can never do makes the engine faster | profile, then the same games with and without | 10% or more, and every game ends in the same state | leave it: the engine skips kinds of effects that aren't in play already (`kinds.rs`); what is left was very roughly a tenth of its time | open |
 | **G10** | Real decks are a better gym than made-up ones | same computing, exam with real decks | 2 points or more | made-up ones, which never run out | open |
 
 ---
@@ -579,6 +580,21 @@ Said before: what would count as yes, and as no
 Result:      numbers with intervals, and strength per hour
 So:          what changed in this file
 ```
+
+### E2: Does the plain version learn real decks from nothing?          29 December 2026, 26 minutes
+- **Setup:** 500 Foundations decks, 100 rounds of 400 games, other work on the computer at the same time.
+- **Result:** against `Heuristic` 2.8% before, 12.9% after 10,000 games, 17.0% after 20,000, 18.3% after 30,000, and
+  16.6% after 40,000 (each ±2 to 3). Stopped early to make room for E3. It plays like a beginner: it chose the land
+  that `Heuristic` would play only 43% of the time.
+- **So:** it learns, and slowly. 40,000 games are very few (the other project counts in hundreds of thousands), so this
+  doesn't settle G3.
+
+### E1: Does learning by playing find the best play where it is known?  29 December 2026, 2 minutes
+- **Setup:** 17 Mountains and 23 Lightning Bolts against nobody, to win by turn 12. Best play worked out without the
+  engine in `known.py`: 78.4%. The best without ever taking a mulligan: 67.4%.
+- **Result:** first 67%: all lands and spells right, and never a mulligan. After taking useless mana abilities off the
+  list: **77.6%**, so it has learned to mulligan too.
+- **So:** the machine works. Decisions that mean nothing hide those that do. This runs in every check now.
 
 ### E0: How do today's agents cope?                               29 December 2026, under 1 hour
 - **Setup:** section 3. Seeds 3 to 6 of `simulate`; the combo deck and three Limited decks.
@@ -602,6 +618,9 @@ So:          what changed in this file
 | 29 Dec 2026 | Cards may be known by identity | memory is strength | proposed |
 | 29 Dec 2026 | First the machine, then the plain version, then ideas | an idea needs something to beat | proposed |
 | 29 Dec 2026 | Any amount of 17lands data may be downloaded for training | | owner |
+| 29 Dec 2026 | Many sets and situations from early on, against fitting to a few | | owner |
+| 29 Dec 2026 | Human rules of thumb may start the learning, if it can grow out of them | copying ends after some rounds, then only winning counts | owner |
+| 29 Dec 2026 | No swarm of agents for now, but a list of tasks for one (section 21) | | owner |
 | 29 Dec 2026 | The engine isn't tuned now | far above the gate, and nothing in the profile stands out | proposed |
 | 29 Dec 2026 | Safeguards that the owner can check (18.2) | work by agents shouldn't have to be trusted blindly | owner |
 
@@ -639,7 +658,7 @@ uv run --group bot python -m mtg_bot.train NAME --purpose "..." --minutes 50 --d
 target/bot/mtg-bot play a=runs/X/net.bin b=heuristic decks=data/decks/FDN/exam pairs=2000
 ```
 
-If the inputs change (`GLOBALS`, `OBJECT`, `OPTION`, or what a place in them means), old networks can't be used any more.
+If the inputs change (`GLOBALS`, `OBJECT`, `OPTION`, or what a place in them means), old networks can't be used.
 
 Every trained network comes with the version of the code and the cards, its settings, seeds, and results. The engine
 doesn't know the bot, and `mtg_sim` keeps having no dependencies. The network has to give the same in Rust and in
@@ -705,3 +724,88 @@ progress can in theory leave the best play unchanged.
 | **Exploiter** | a bot trained only to beat one other |
 | **Rung** | a step of the ladder in section 7 |
 | **Definition** | a card as typed data, as the engine plays it |
+
+---
+
+## 21. If using an agent swarm, take on these tasks
+
+For the owner to start, never for an agent to decide. Without a swarm, this is a list to pick from.
+
+**What makes a part of a strong bot trainable on its own.** Two networks that were trained apart can't be glued
+together. So each task has to end in something that can be put into the one bot:
+
+| Kind of result | How it gets into the bot |
+|---|---|
+| **P: practice** | positions or decks that become a share of the games it trains with |
+| **T: teacher** | a specialist, strong at one thing. The bot copies it for a short time in just those positions, and then has to win without it |
+| **W: warm start** | weights for a part of the network, learned from another question (cards, decks, winning chances) |
+| **E: exam** | a number for one skill. Finds weaknesses, and never chooses between versions (section 11) |
+| **A: answer** | an experiment that settles a row of section 4 or 15 |
+
+**Rules for all of them**
+
+1. One task, one agent, one worktree and branch (`bot-swarm/<number>`), its own folder in `runs/`.
+2. New code goes into a file of its own: `python/mtg_bot/swarm/<name>.py`, `crates/bot/src/<name>.rs`. Whoever has to
+   change `input.rs`, `mind.rs`, `net.py`, or the engine says so first: one agent at a time, because a change to the
+   inputs makes all networks useless.
+3. **One computer, one training.** Two at once slow each other down and spoil each other's measurements. Tasks marked
+   *light* fit beside a training. The others wait for their turn, or need another computer (owner's yes).
+4. Everything of 18.2 applies. A result is numbers with intervals in section 16, also if nothing came of it.
+5. It counts once the whole bot wins more games with it, in the crutch test (2.3). Better at its own exam isn't enough.
+
+### 21.1 Skills that can be practiced alone
+
+Each needs positions, a way to say who did well, and an end that comes soon. **The end is always that of the real game
+or the bot's own value model, never a score that we made up.**
+
+| # | Task | How | Ends in | Exam |
+|---|---|---|---|---|
+| 1 | **Racing and lethal** | start from the last three turns of the bot's own games, play them to the end hundreds of times | P, E | share of positions with a sure win that it wins. Sure wins found by trying every line for one turn |
+| 2 | **Blocking** | positions with an attack declared, taken from self-play. Play on from each possible block | T, P, E | wins given away against the best block found |
+| 3 | **Attacking** | as 2, before attackers are declared | T, P, E | the same |
+| 4 | **Combat tricks and bluffs** | as 2 and 3, with mana open and unknown cards in hand | P, E | is it blocked differently with mana open? Does that win more? |
+| 5 | **Mulligans** | each opening hand played to the end many times with the current bot, kept and not kept | T, W | wins against always keeping seven; also against what people of 17lands keep |
+| 6 | **Which land first, which color** | the first four turns only, from real decks | T, P | share of spells that could be cast on time |
+| 7 | **Removal: now or later, on what** | positions with a removal spell in hand | T, P, E | wins given away against the best target found |
+| 8 | **Counterspells and holding mana** | decks full of them, against decks that play around them and those that don't | P | wins of such decks against `Heuristic`, which hardly uses them |
+| 9 | **Card selection** (scry, surveil, searching) | each choice played to the end many times | T, P | wins given away against the best choice found |
+| 10 | **Paying by hand** | decks where it matters which land is left. Needs the wall of 2.4 taken down | A, P | wins against the autotapper with the same network |
+| 11 | **Long games** | starts with empty hands and many lands | P | wins of the more patient deck |
+| 12 | **Coming back, and closing out** | starts where the value model says 15% or 85% | P, E | does it win as often as the value model says? |
+| 13 | **Unfair decks, one specialist each** | section 7, rung 0 to 2, one agent for each deck: storm, mill, lifegain turned around, reanimation, tokens | T, A | turns to win against nobody, then wins against fair decks |
+
+### 21.2 What can be learned from people's games
+
+| # | Task | How | Ends in | Exam |
+|---|---|---|---|---|
+| 14 | **Positions of 17lands in the engine** | replay data gives both boards, life, and hand sizes at the end of each turn. Build that as a `Position`; draw the hidden cards from what fits the deck. Start with turns without tokens and counters. Say how many rows can be used | P, E | the engine accepts it, and what is played next in the data is legal there |
+| 15 | **Winning chances from real boards** | the value model learns from 14 who won, then goes on in self-play | W | better guesses on a set it has never seen; then the crutch test against no warm start |
+| 16 | **What goes into a deck** | guess a card that was taken out of a deck of the game data (*light*) | W | right guesses on unseen sets; then the crutch test |
+| 17 | **How strong a deck is** | predict the result of a game from the two decks, corrected for how good the player is (*light*) | W, P | unseen drafts. Also: does the bot find the same decks strong as people do? |
+| 18 | **What the opponent may hold** | from what they played so far, which cards of the set are in their deck (*light*) | W, A | chance given to the true cards. Then hypothesis G6 |
+| 19 | **Where people and the bot disagree** | hands kept, lands played, attacks made or not | E | a list of the 50 clearest differences for the owner to look at |
+
+### 21.3 The gym
+
+| # | Task | How | Ends in | Exam |
+|---|---|---|---|---|
+| 20 | **More sets** | which decks of each set can't be played yet, and which missing cards would unlock the most (*light*; skill `add-cards`) | P | share of decks that can be played |
+| 21 | **Changed decks** | exchange some cards of a real deck, keep what wins or surprises | P, A | hypothesis G10 |
+| 22 | **Choosing pairings by surprise** | 6.1 against an even choice | A | hypothesis G5 |
+| 23 | **Handicaps** | different starting life until both win about half | P, A | rung 1 of section 7 |
+| 24 | **Exploiters** | trained only to beat the newest bot, with fixed computing | P, E | how much it wins, and what it found |
+| 25 | **Opponents from outside** | bots of other engines, if their licence and speed allow it (*light*) | E | one more member of the fixed group |
+
+### 21.4 The machine
+
+| # | Task | How | Ends in | Exam |
+|---|---|---|---|---|
+| 26 | **Faster engine** | the owner's idea: what two decks can never do needn't be asked about. The engine already skips kinds of effects that aren't in play (`kinds.rs`), so first measure what is left | speed | **the same end of every game**, state for state, over 10,000 games with and without it |
+| 27 | **Faster learning** | learn only from the steps where things went differently than expected | speed, A | strength per hour |
+| 28 | **Faster network for playing** | smaller numbers, several games at once | speed | the same choices, to within rounding |
+| 29 | **Strange cards** | cards that win far more often than their price suggests are probably wrong in the engine (*light*) | engine errors | checked against the card's text |
+| 30 | **A second look** | a fresh agent reads the code of inputs and learning, and tries to prove that something leaks or is wrong (*light*) | errors | each with a test that fails |
+
+**Which first:** 14, 16, and 20 are light and depend on nothing. 5 and 12 are the smallest of the skills. 1, 2, 3, 7,
+and 9 share one tool, "play on from here many times with each choice", so one agent builds that first. 13 waits until
+the plain version beats `Heuristic`, and 10 until the wall is down.

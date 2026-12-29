@@ -3,7 +3,7 @@
 use crate::{
     cards::Book,
     decks::Named,
-    input::{Encoder, GLOBALS, GROUPS, Input, OBJECT, OPTION},
+    input::{Encoder, GLOBALS, GROUPS, Input, OBJECT, OPTION, Row},
     mind::{Mind, Net},
 };
 use mtg_engine::{
@@ -22,6 +22,7 @@ use mtg_sim::{
 };
 use rayon::prelude::*;
 use serde_json::json;
+use std::collections::HashMap;
 
 /// Who plays.
 #[derive(Clone, Copy)]
@@ -403,15 +404,27 @@ pub fn pack(played: &[(Pairing, Played)], book: &Book) -> Vec<u8> {
     whole("takens", each().map(|s| s.2.input.taken.len() as i64).collect());
     whole("chosen", each().map(|s| s.2.chosen.into()).collect());
     whole("trajectory", each().map(|(g, seat, _)| (g * 2 + seat) as i64).collect());
-    whole("object_card", objects().map(|o| o.card.into()).collect());
+    // The same object is there at one step after the other. Each is written down once, with its number at each step:
+    // learning is several times faster if it looks at each only once.
+    let mut seen: HashMap<(u32, [i8; OBJECT]), i64> = HashMap::new();
+    let mut distinct = vec![];
+    let row = |o: &Row| {
+        let key = (o.card, o.about);
+        *seen.entry(key).or_insert_with(|| {
+            distinct.push(key);
+            distinct.len() as i64 - 1
+        })
+    };
+    whole("object_row", objects().map(row).collect());
+    whole("row_card", distinct.iter().map(|k| k.0.into()).collect());
     whole("object_group", objects().map(|o| o.group.into()).collect());
     whole("object_count", objects().map(|o| o.count.into()).collect());
     whole("option_from", options().map(|o| at(o.objects[0])).collect());
     whole("option_to", options().map(|o| at(o.objects[1])).collect());
     whole("taken", each().flat_map(|s| s.2.input.taken.iter().map(|t| (*t).into())).collect());
     let bytes = |all: &[i8]| all.iter().map(|x| *x as u8).collect::<Vec<_>>();
-    let about = objects().flat_map(|o| bytes(&o.about)).collect();
-    lists.push(("object_about", "|i1", vec![objects().count(), OBJECT], about));
+    let about = distinct.iter().flat_map(|k: &(u32, [i8; OBJECT])| bytes(&k.1)).collect();
+    lists.push(("row_about", "|i1", vec![distinct.len(), OBJECT], about));
     let about = options().flat_map(|o| bytes(&o.about)).collect();
     lists.push(("option_about", "|i1", vec![options().count(), OPTION], about));
     let games: Vec<_> =

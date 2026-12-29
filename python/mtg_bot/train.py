@@ -9,6 +9,7 @@ better than it had expected likelier, but only by so much at a time (PPO).
 from __future__ import annotations
 
 import argparse
+import copy
 import random
 import shutil
 import time
@@ -47,6 +48,10 @@ class Settings:
     rate: float = 3e-4
     #: How far a round may move the choices; the rate follows it.
     move: float = 0.01
+    top_rate: float = 1e-3
+    #: How strongly it is held to what it was a while ago, and after how many rounds that is taken anew.
+    magnet: float = 0.0
+    magnet_rounds: int = 25
     clip: float = 0.2
     variety: float = 0.01
     trace: float = 0.95
@@ -56,6 +61,8 @@ class Settings:
     keep_every: int = 25
     exam_every: int = 25
     exam_pairs: int = 100
+    #: Decks for the exams that aren't trained with; the same ones if it is empty.
+    exam_decks: str = ""
 
 
 def expected(g: Games, trace: float) -> tuple[torch.Tensor, torch.Tensor]:
@@ -83,7 +90,9 @@ def wrong_weights(net: Net, g: Games, most: int = 512) -> float:
     return float(off.max())
 
 
-def learn(net: Net, how: torch.optim.Optimizer, g: Games, s: Settings) -> dict[str, float]:
+def learn(
+    net: Net, how: torch.optim.Optimizer, g: Games, s: Settings, before: Net | None = None
+) -> dict[str, float]:
     better, target = expected(g, s.trace)
     better = (better - better.mean()) / (better.std() + 1e-6)
     old = g.chance.log()
@@ -96,20 +105,27 @@ def learn(net: Net, how: torch.optim.Optimizer, g: Games, s: Settings) -> dict[s
             b = g.pick(steps)
             logs, value = net(b, s.forget)
             log = logs[b.first_option() + b.chosen]
-            ratio = (log - old[steps]).exp()
+            # A copy can be so sure of itself that this would overflow.
+            change = (log - old[steps]).clamp(-20, 20)
+            ratio = change.exp()
             a = better[steps]
             gain = torch.min(ratio * a, ratio.clamp(1 - s.clip, 1 + s.clip) * a).mean()
             variety = -(logs.exp() * logs).sum() / len(steps)
             loss = torch.nn.functional.binary_cross_entropy_with_logits(
                 value, target[steps].clamp(0, 1)
             )
+            total = 0.5 * loss - gain - s.variety * variety
+            if before is not None:
+                with torch.no_grad():
+                    then, _ = before(b)
+                total = total + s.magnet * (logs.exp() * (logs - then)).sum() / len(steps)
             how.zero_grad()
-            (0.5 * loss - gain - s.variety * variety).backward()
+            total.backward()
             torch.nn.utils.clip_grad_norm_(net.parameters(), 1.0)
             how.step()
             n += 1
             with torch.no_grad():
-                sums["moved"] += float((ratio - 1 - (log - old[steps])).mean())
+                sums["moved"] += float((ratio - 1 - change).mean())
                 sums["clipped"] += float(((ratio - 1).abs() > s.clip).float().mean())
                 sums["variety"] += float(variety)
                 sums["value_loss"] += float(loss)
@@ -140,7 +156,13 @@ def exam(net: Path, s: Settings, opponent: str, pairs: int, seed: int) -> dict[s
     if s.turns:
         more["turns"] = str(s.turns)
     return games.play(
-        net.parent / "mtg-bot", a=net, b=opponent, decks=s.decks, pairs=pairs, seed=seed, **more
+        net.parent / "mtg-bot",
+        a=net,
+        b=opponent,
+        decks=s.exam_decks or s.decks,
+        pairs=pairs,
+        seed=seed,
+        **more,
     )
 
 
@@ -161,6 +183,7 @@ def train(this: Run, s: Settings, rounds: int = 1_000_000) -> Path:
     program = this.folder / "mtg-bot"
     shutil.copy2(games.PROGRAM, program)
     old: list[Path] = []
+    before_now: Net | None = None
     total = steps = 0
     options: dict[str, object] = {"decks": s.decks, "pairs": s.pairs, "out": file}
     if s.against:
@@ -202,7 +225,9 @@ def train(this: Run, s: Settings, rounds: int = 1_000_000) -> Path:
             raise RuntimeError(
                 f"round {i}: these games weren't played by this network ({off:.4f} off)"
             )
-        told = learn_copy(net, how, g, s) if copying else learn(net, how, g, s)
+        if s.magnet and i % s.magnet_rounds == 0:
+            before_now = copy.deepcopy(net)
+        told = learn_copy(net, how, g, s) if copying else learn(net, how, g, s, before_now)
         for group in how.param_groups:
             if copying:
                 group["lr"] = 1e-3 if i + 1 < s.copy_rounds else s.rate
@@ -214,7 +239,7 @@ def train(this: Run, s: Settings, rounds: int = 1_000_000) -> Path:
                 if told["moved"] > s.move * 1.5
                 else 1.0
             )
-            group["lr"] = min(1e-3, max(1e-5, group["lr"] * faster))
+            group["lr"] = min(s.top_rate, max(1e-5, group["lr"] * faster))
         total, steps = total + r["games"], steps + len(g)
         this.note(
             round=i, games=total, steps=steps, wins=r["wins"], turns=r["turns"], endless=r["endless"],

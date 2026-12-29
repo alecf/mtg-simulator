@@ -48,10 +48,10 @@ class Games:
     chosen: torch.Tensor
     trajectory: torch.Tensor
     object_step: torch.Tensor
-    object_card: torch.Tensor
+    #: Which of the distinct objects it is.
+    object_row: torch.Tensor
     object_group: torch.Tensor
     object_count: torch.Tensor
-    object_about: torch.Tensor
     option_step: torch.Tensor
     option_about: torch.Tensor
     #: Among all objects; the one after the last stands for "nothing".
@@ -59,6 +59,9 @@ class Games:
     option_to: torch.Tensor
     taken_step: torch.Tensor
     taken: torch.Tensor
+    #: The distinct objects.
+    row_card: torch.Tensor
+    row_about: torch.Tensor
     #: The same for all steps.
     card_identity: torch.Tensor
     card_features: torch.Tensor
@@ -77,6 +80,7 @@ class Games:
         options, option_step, _ = part(self.option_step, steps, len(self))
         takens, taken_step, _ = part(self.taken_step, steps, len(self))
         none = len(self.object_step)
+        rows, object_row = self.object_row[objects].unique(return_inverse=True)
 
         def moved(old: torch.Tensor, step: torch.Tensor) -> torch.Tensor:
             return torch.where(old == none, len(objects), old + object_shift[step])
@@ -88,6 +92,9 @@ class Games:
             "option_from": moved(self.option_from[options], option_step),
             "option_to": moved(self.option_to[options], option_step),
             "taken": moved(self.taken[takens], taken_step),
+            "object_row": object_row,
+            "row_card": self.row_card[rows],
+            "row_about": self.row_about[rows],
             "card_identity": self.card_identity,
             "card_features": self.card_features,
         }
@@ -129,7 +136,7 @@ def read(path: Path) -> tuple[Games, list[list[Any]]]:
         return torch.repeat_interleave(torch.arange(len(counts)), counts)
 
     counts = a.pop("objects")
-    first, none = counts.cumsum(0) - counts, len(a["object_card"])
+    first, none = counts.cumsum(0) - counts, len(a["object_row"])
     option_step, taken_step = step(a.pop("options")), step(a.pop("takens"))
     for name in ("option_from", "option_to"):
         a[name] = torch.where(a[name] < 0, none, a[name] + first[option_step])

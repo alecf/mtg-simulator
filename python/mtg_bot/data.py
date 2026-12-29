@@ -18,11 +18,13 @@ import os
 import random
 import re
 import shutil
+import subprocess
 import urllib.request
+from collections import Counter
 from collections.abc import Iterator, Sequence
 from pathlib import Path
 
-from .games import ROOT
+from .games import PROGRAM, ROOT
 
 DATA = ROOT / "data"
 ADDRESS = (
@@ -98,11 +100,25 @@ def take(name: str, count: int, seed: int = 1) -> Path:
             chosen[i] = deck
     rng.shuffle(chosen)
     new = folder.with_name(f"{name}.new")
+    # What is left of a try that was broken off.
+    shutil.rmtree(new, ignore_errors=True)
     for i, deck in enumerate(chosen):
         part = new / ("train" if i % 2 else "exam")
         part.mkdir(parents=True, exist_ok=True)
         lines = "".join(f"{n} {card}\n" for card, n in sorted(deck.items()))
         (part / f"{name}-{i:04}.txt").write_text(lines, encoding="utf-8")
+    # Those with a card that the engine doesn't have yet are left out, and that is said.
+    said = subprocess.run(
+        [PROGRAM, "unread", f"{new}/train,{new}/exam"], capture_output=True, text=True
+    )
+    if said.returncode:
+        raise RuntimeError(said.stderr)
+    unread: dict[str, str] = json.loads(said.stdout)
+    for file in unread:
+        Path(file).unlink()
+    if unread:
+        why = Counter(unread.values()).most_common(3)
+        print(f"{name}: {len(unread)} of {len(chosen)} decks can't be played, for example {why}")
     new.rename(folder)
     return folder
 

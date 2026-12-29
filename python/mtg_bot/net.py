@@ -53,8 +53,9 @@ class Net(nn.Module):
         if forget > 0:
             identity = identity * (torch.rand(len(identity)) >= forget)
         card = torch.relu(self.card(g.card_features) + self.identity(identity))
-        x = torch.cat([card[g.object_card], g.object_about / 4], 1)
-        o = torch.relu(self.object2(torch.relu(self.object1(x))))
+        x = torch.cat([card.index_select(0, g.row_card), g.row_about / 4], 1)
+        distinct = torch.relu(self.object2(torch.relu(self.object1(x))))
+        o = distinct.index_select(0, g.object_row)
         steps, width = len(g.chosen), o.shape[1]
         at = g.object_step * GROUPS + g.object_group
         sums = torch.zeros(steps * GROUPS, width)
@@ -67,8 +68,11 @@ class Net(nn.Module):
         value = self.value2(torch.relu(self.value1(state)))[:, 0]
         # The last row stands for "nothing".
         rows = torch.cat([o, torch.zeros(1, width)])
-        query = self.query(state).index_add(0, g.taken_step, self.taken(o[g.taken]))
-        option = torch.cat([g.option_about / 4, rows[g.option_from], rows[g.option_to]], 1)
+        query = self.query(state).index_add(0, g.taken_step, self.taken(o.index_select(0, g.taken)))
+        option = torch.cat(
+            [g.option_about / 4, *(rows.index_select(0, i) for i in (g.option_from, g.option_to))],
+            1,
+        )
         score = self.score(torch.relu(self.option(option) + query[g.option_step]))[:, 0]
         return log_softmax(score, g.option_step, steps), value
 

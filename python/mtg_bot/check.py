@@ -99,15 +99,8 @@ def twins(g: games.Games, wanted: torch.Tensor) -> torch.Tensor:
 
     This goes by what the network is given, not by what it makes of it: one that is broken may find all equal.
     """
-    objects = torch.cat(
-        [
-            g.object_card[:, None].float(),
-            g.object_group[:, None].float(),
-            g.object_count[:, None],
-            g.object_about,
-        ],
-        1,
-    )
+    each = [g.row_card[g.object_row][:, None].float(), g.row_about[g.object_row]]
+    objects = torch.cat([*each, g.object_group[:, None].float(), g.object_count[:, None]], 1)
     objects = torch.cat([objects, torch.full((1, objects.shape[1]), -1.0)])
     looks = torch.cat([g.option_about, objects[g.option_from], objects[g.option_to]], 1)
     return (looks == looks[wanted][g.option_step]).all(1)
