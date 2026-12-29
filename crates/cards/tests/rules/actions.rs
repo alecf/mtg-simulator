@@ -178,10 +178,31 @@ fn when_a_player_surveils() {
 fn spin_into_myth() {
     let mut s = scene(["5 Island", "Spin into Myth", ""], ["Hill Giant", "", "Memnite; Shock"]);
     s.cast_at(A, "Spin into Myth", "Hill Giant").pass().pass();
-    s.expects(A, Reason::ChooseObjects);
+    s.answer(Answer::Select(vec![B.into()])).expects(A, Reason::ChooseObjects);
     assert_eq!(among(&s), ["Hill Giant", "Memnite"]);
     forced(s.select(&["Hill Giant"]));
     assert_eq!(library(&s, B), ["Memnite", "Shock", "Hill Giant"]);
+}
+
+// Only one opponent's library is looked at, whoever that is.
+// [CR 701.29a]
+#[test]
+fn fateseal_among_three() {
+    let mut s = Scenario::of(3)
+        .battlefield(A, "5 Island")
+        .battlefield(B, "Hill Giant")
+        .hand(A, "Spin into Myth")
+        .library(A, "9 Wastes")
+        .library(B, "Memnite; 9 Forest")
+        .library(C, "Shock; Craw Wurm; 9 Forest")
+        .start(A, PrecombatMain);
+    s.cast_at(A, "Spin into Myth", "Hill Giant").pass().pass().pass();
+    s.answer(Answer::Select(vec![C.into()])).expects(A, Reason::ChooseObjects);
+    assert_eq!(among(&s), ["Craw Wurm", "Shock"]);
+    forced(s.select(&["Shock"]));
+    assert_eq!(library(&s, B)[..2], ["Hill Giant", "Memnite"]);
+    let theirs = library(&s, C);
+    assert_eq!((&*theirs[0], &*theirs[theirs.len() - 1], theirs.len()), ("Craw Wurm", "Shock", 11));
 }
 
 // Both reveal, then each decides in turn. The greater mana value wins.

@@ -12,6 +12,7 @@ use crate::{
     eval::Scope,
     event::{Event, Move, MoveCause, simple_move},
     frame::{Frame, Setup},
+    names::Offered,
     rng::Rng,
     state::*,
     types::{CardId, CardType, Entity, ObjId, PlayerId, Supertype},
@@ -21,8 +22,6 @@ use std::sync::Arc;
 
 /// Where the names that a conspiracy with hidden agenda was given are kept. [CR 702.106d]
 const NAMES: [&str; 2] = ["name", "other name"];
-/// A name as it is offered, and as it is chosen.
-type Offered = (Arc<str>, Arc<str>);
 
 impl CardDef {
     /// It is never anywhere else during a game, and controlled by its owner while it is face up
@@ -264,8 +263,9 @@ impl Game {
             if n >= self.face_up_chars(self.obj(o)).agenda() {
                 return None;
             }
-            let mut all = self.card_names(p, &[], &Scope::new(o, p));
-            all.retain(|(_, name)| !has.contains(&&Chosen::Named(name.clone())));
+            let all = self.card_names(p, &[], &Scope::new(o, p));
+            let left = all.iter().filter(|(_, name)| !has.contains(&&Chosen::Named(name.clone())));
+            let all: Vec<_> = left.cloned().collect();
             (!all.is_empty()).then_some((o, NAMES[n], all))
         })
     }

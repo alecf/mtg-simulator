@@ -14,6 +14,7 @@ use crate::{
     event::Event,
     frame::Frame,
     kinds::Known,
+    lasting::LastingEffects,
     layers::{Lasting, Lasts},
     markers::TurnMarker,
     new_games::MainGame,
@@ -1565,6 +1566,9 @@ pub struct Config {
     /// Unless the kind of game says how much: see `Config::life`. [CR 103.4, 119.1]
     pub starting_life: Option<i32>,
     pub hand_size: u32,
+    /// Whether two players start as more would: the first mulligan is free, and nobody skips the
+    /// first draw. It is for one who tries out a deck for a bigger game. [CR 103.5c, 103.8c]
+    pub multiplayer_start: bool,
     /// Whether decks have commanders. What follows is by default as those games have it: players
     /// can attack several others, whose distance doesn't matter. [CR 903.2]
     pub commander: Option<CommanderGame>,
@@ -1630,6 +1634,7 @@ impl Default for Config {
             first: First::RandomChooser,
             starting_life: None,
             hand_size: 7,
+            multiplayer_start: false,
             commander: None,
             attacks: Attacks::Several,
             ranges: vec![],
@@ -1691,7 +1696,7 @@ pub struct Game {
     /// creates a token by the name of a card.
     /// [CR 108.1, 201.4]
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) reference: Option<Arc<Vec<Arc<CardDef>>>>,
+    pub(crate) reference: Option<Arc<crate::names::Cards>>,
     /// The dungeon cards that each player owns outside the game. [CR 309.2]
     pub(crate) dungeons: Arc<Vec<Arc<Chars>>>,
     /// [CR 201.3a]
@@ -1765,7 +1770,7 @@ pub struct Game {
     /// revealed. [CR 121.9]
     pub(crate) first_drawn: Vec<ObjId>,
     /// Effects of spells and abilities that have resolved. [CR 611.2]
-    pub(crate) lasting: Shared<Lasting>,
+    pub(crate) lasting: LastingEffects,
     pub(crate) quiet: Quiet,
     pub(crate) stir: Stir,
     /// Who answers instead of a player who has left. [CR 800.4g]
@@ -2012,7 +2017,8 @@ impl Game {
     }
     /// The nth of its other sets of characteristics.
     fn side_chars<'a>(&'a self, o: &'a Object, n: u8) -> Option<&'a Arc<Chars>> {
-        self.ordinary_chars(o).other.as_ref()?.each.get((n as usize).checked_sub(1)?)
+        let n = usize::from(n).checked_sub(1)?; // Of most objects there is nothing else.
+        self.ordinary_chars(o).other.as_ref()?.each.get(n)
     }
     /// The object, unless it has left its zone or is phased out.
     pub(crate) fn present(&self, id: ObjId) -> Option<&Object> {

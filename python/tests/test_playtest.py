@@ -3,6 +3,7 @@
 import json
 import random
 import re
+import sys
 import threading
 import typing
 import urllib.error
@@ -14,7 +15,7 @@ import pytest
 import mtg_sim
 from mtg_playtest.decks import Imported, read
 from mtg_playtest.server import App, make_server
-from mtg_playtest.session import QUESTIONS, Session, label
+from mtg_playtest.session import QUESTIONS, Seat, Session, label
 from mtg_playtest.wording import is_just_mana
 from mtg_sim import Position, Side, _native
 from mtg_sim.types import Player
@@ -158,6 +159,54 @@ def test_cards_go_back_only_once_a_hand_is_kept() -> None:
     assert not after["question"]["mulligan"]
 
 
+KRENKO = "Commander\n1 Krenko, Mob Boss\n\nDeck\n59 Mountain"
+
+
+@pytest.mark.parametrize(("deck", "life", "cards"), [(BURN, 20, 40), (KRENKO, 40, 60)])
+def test_how_a_game_starts(deck: str, life: int, cards: int) -> None:
+    # What is beside the deck doesn't count.
+    s = Session(read(deck + "\n\nSideboard\n3 Shock"), seed=5)
+    click(s, "No")
+    o = json.loads(s._game.observe(0))
+    assert [p["life"] for p in o["players"]] == [life, life]
+    zones = [p["library_size"] + p["hand_size"] for p in o["players"]]
+    assert [zones[0] + len(s.deck.commanders), zones[1]] == [cards, cards]
+
+
+def test_a_commander_deck_alone_starts_as_in_multiplayer() -> None:
+    s = Session(read(KRENKO), seed=5)
+    question = s.view(0)["question"]
+    assert question["mulligan"] and "free" in question["text"]
+    click(s, "Yes")
+    question = s.view(0)["question"]
+    assert question["mulligan"] and question["text"] == "Take a mulligan?"
+    click(s, "Yes")
+    assert "put 1 card back" in s.view(0)["question"]["text"]
+    s.undo()
+    click(s, "No")
+    # The first player draws, too.
+    after = s.view(0)
+    assert (after["turn"], after["players"][0]["hand_size"]) == (1, 8)
+
+
+@pytest.mark.parametrize(
+    ("deck", "seats"), [(BURN, ("human", "idle")), (KRENKO, ("human", "human"))]
+)
+def test_other_games_start_by_the_rules_for_two(deck: str, seats: tuple[Seat, ...]) -> None:
+    s = Session(read(deck), seats=seats, seed=5)
+    assert "free" not in s.view(0)["question"]["text"]
+    before = s._game.copy()
+    s.pick(0, 0)
+    if "human" in seats[1:]:
+        s.pick(1, 1)
+    assert "put 1 card back" in s.view(0)["question"]["text"]
+    s._game, s._declared = before, {}
+    for player in (0, 1)[: seats.count("human")]:
+        s.pick(player, 1)
+    after = s.view(0)
+    assert (after["turn"], after["players"][0]["hand_size"]) == (1, 7)
+
+
 def test_mulligans_down_to_nothing_and_with_serum_powder() -> None:
     s = Session(read(BURN), seed=5)
     for _ in range(7):
@@ -298,6 +347,12 @@ def test_the_server() -> None:
 
 
 # ---- What is beside the deck ----
+
+
+def test_an_address_without_what_asks_moxfield(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setitem(sys.modules, "mtg_playtest.moxfield", None)
+    with pytest.raises(ValueError, match="bookmark"):
+        App().handle("moxfield", {"url": "https://moxfield.com/decks/x"})
 
 
 def test_a_companion_and_a_sideboard() -> None:

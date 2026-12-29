@@ -60,7 +60,10 @@ def shuffle_back(t: Text, m: re.Match[str]) -> list[str]:
 @rule(rf"fateseal ({NUM})")
 def fateseal(t: Text, m: re.Match[str]) -> list[str]:
     """[CR 701.29a]"""
-    return [f"Act(act: Fateseal, count: {t.amount(m[1])})"]
+    return [
+        'Choose(from: [Opponent], slot: "opponent")',
+        f'Act(act: Fateseal, what: Slot("opponent"), count: {t.amount(m[1])})',
+    ]
 
 
 # ---- "Return any number of Plains you control ..." ----

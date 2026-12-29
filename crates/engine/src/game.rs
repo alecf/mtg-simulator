@@ -623,7 +623,7 @@ impl Game {
             markers: vec![],
             at_marker: 0,
             owed: vec![],
-            lasting: Shared::default(),
+            lasting: Default::default(),
             unseen: vec![],
             first_drawn: vec![],
             next_obj: 0,

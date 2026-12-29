@@ -6,7 +6,7 @@ status = "implemented"
 note = "Definitions follow the Oracle text (crates/cards/check_oracle.py), and card names come from the reference given to the engine."
 code = [
   "crates/cards/src/lib.rs::reference",
-  "crates/engine/src/names.rs::cards",
+  "crates/engine/src/names.rs::is_printed",
   "crates/engine/src/state.rs::default",
 ]
 tests = [

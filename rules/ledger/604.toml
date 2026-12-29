@@ -13,7 +13,7 @@ hash = "207c861409b2"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::def",
-  "crates/engine/src/layers.rs::active",
+  "crates/engine/src/layers.rs::found",
 ]
 tests = [
   "crates/cards/tests/rules/keeping.rs::living_plane",
@@ -24,7 +24,7 @@ hash = "7d0cf5872cdf"
 status = "implemented"
 code = [
   "crates/engine/src/card.rs::def",
-  "crates/engine/src/layers.rs::active",
+  "crates/engine/src/layers.rs::found",
   "crates/engine/src/layers.rs::has_effects_elsewhere",
 ]
 tests = [
@@ -44,7 +44,7 @@ tests = [
 hash = "ad27b4aa524a"
 status = "implemented"
 code = [
-  "crates/engine/src/layers.rs::active",
+  "crates/engine/src/layers.rs::found",
 ]
 tests = [
   "crates/cards/tests/rules/layers.rs::abilities_that_define_characteristics",

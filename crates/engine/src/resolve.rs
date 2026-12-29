@@ -3137,12 +3137,12 @@ impl Game {
                 let Some(p) = self.ref_players(who, s).first().copied() else {
                     return self.frames.push(Frame::Run(f));
                 };
-                let mut all = self.card_names(p, what, s);
+                let all = self.card_names(p, what, s);
                 if all.is_empty() {
                     return self.frames.push(Frame::Run(f));
                 }
                 let Some(i) = self.take_choice() else {
-                    let names = all.into_iter().map(|(name, _)| name).collect();
+                    let names = all.iter().map(|(name, _)| name.clone()).collect();
                     let source = s.source;
                     self.frames.push(again(f, Doing::Nothing));
                     return self.ask_about(
@@ -3152,7 +3152,7 @@ impl Game {
                         Some(source),
                     );
                 };
-                f.scope.words.insert(slot.clone(), Chosen::Named(all.swap_remove(i).1));
+                f.scope.words.insert(slot.clone(), Chosen::Named(all[i].1.clone()));
                 self.frames.push(Frame::Run(f));
             }
             Effect::ChooseWord {

@@ -363,7 +363,7 @@ code = [
   "crates/engine/src/event.rs::move_object",
   "crates/engine/src/layers.rs::apply_effect",
   "crates/engine/src/layers.rs::changed_copy",
-  "crates/engine/src/layers.rs::settle",
+  "crates/engine/src/layers.rs::settle_now",
   "crates/engine/src/resolve.rs::step_run",
   "crates/engine/src/state.rs::paid_as",
   "crates/engine/src/view.rs::begun",
@@ -397,7 +397,7 @@ code = [
   "crates/engine/src/card.rs::itself",
   "crates/engine/src/eval.rs::chosen",
   "crates/engine/src/eval.rs::chosen_quality",
-  "crates/engine/src/layers.rs::settle",
+  "crates/engine/src/layers.rs::settle_now",
 ]
 tests = [
   "crates/cards/tests/rules/entering.rs::nothing_was_chosen",

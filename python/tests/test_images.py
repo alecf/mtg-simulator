@@ -15,7 +15,7 @@ import pytest
 import mtg_sim
 from mtg_playtest.decks import Imported, Printing, read
 from mtg_playtest.images import LONGEST, Images, match, searches
-from mtg_playtest.server import make_server
+from mtg_playtest.server import App, make_server
 from mtg_playtest.session import Session
 from mtg_playtest.token_table import created_by, helpers_by, is_near, wanted_by
 from mtg_playtest.tokens import Look, Table, keywords_in, table
@@ -122,6 +122,17 @@ def test_printings_in_lists() -> None:
 )
 def test_which_printing_is_shown(printing: Printing | None, expected: str) -> None:
     assert shown({"Lightning Bolt": printing}, "Lightning Bolt") == expected
+
+
+@pytest.mark.parametrize(("oldest", "expected"), [(False, "m10/146"), (True, "lea/161")])
+def test_the_printings_of_a_list_can_be_ignored(oldest: bool, expected: str) -> None:
+    app = App(get=Scryfall())
+    app.handle("new", {"deck": "60 Lightning Bolt (M10) 146", "images": True, "oldest": oldest})
+    images = app.images
+    assert images
+    images.load()
+    content = images.read(images.path("Lightning Bolt") or "")
+    assert content == f"https://img/{expected}".encode()
 
 
 def test_each_side_has_its_picture() -> None:

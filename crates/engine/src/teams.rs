@@ -228,7 +228,8 @@ impl Game {
         // Those who play against an archenemy share life totals, but that is all.
         // [CR 904.13a, 904.13b]
         let heads = self.config.shared_life && self.config.archenemies.is_empty();
-        let skips_one = self.players.len() == 2 || heads;
+        let two = self.players.len() == 2 && !self.config.multiplayer_start;
+        let skips_one = two || heads;
         if self.turn.number == 1 && skips_one {
             self.turn.queue.retain(|s| s.step != Step::Draw);
         }

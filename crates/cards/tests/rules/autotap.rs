@@ -234,3 +234,47 @@ fn no_going_in_circles() {
     assert_eq!(s.stack(), ["Three Red"]);
     assert_eq!(s.expects(A, Reason::Priority).mana(A), []);
 }
+
+const CHEST: &str = r#"[
+  (name: "Chest", types: [Artifact], abilities: [
+    Activated(cost: [Tap, Sacrifice(what: [This])], body: (effects: [AddManaOf(choices: AnyColor)]))]),
+  (name: "Tomb", types: [Land], abilities: [
+    Activated(cost: [Tap], body: (effects: [AddMana([Colorless, Colorless]), LoseLife(who: You, amount: N(2))]))]),
+  (name: "Citadel", types: [Land], abilities: [
+    Activated(cost: [Tap], body: (effects: [AddManaOf(choices: AnyColor), LoseLife(who: You, amount: N(5))]))]),
+  (name: "Two", mana_cost: "{2}", types: [Artifact]),
+  (name: "Gold", mana_cost: "{W}{U}", types: [Artifact]),
+]"#;
+
+/// What was sacrificed to pay, of a player with so much life.
+fn gives_up(field: &str, card: &str, life: i32) -> Vec<String> {
+    let s = scene().define(CHEST).battlefield(A, field).hand(A, card).life(A, life);
+    let mut s = s.start(A, PrecombatMain);
+    s.begin_cast(A, card);
+    while let Some(a) = s.game.autotap() {
+        s.answer(a);
+    }
+    assert_eq!(s.stack(), [card], "{:?}", s.game.decision());
+    s.names(A, Zone::Graveyard)
+}
+
+// What can be used only once is kept as long as anything else can pay, also if that costs life, or
+// takes an ability that costs mana itself. [CR 601.2g, 605.3a]
+#[test]
+fn treasures_are_kept_for_later() {
+    let none: [&str; 0] = [];
+    for (field, card) in [
+        ("Mountain; Chest", "Red One"),
+        ("Tomb; 2 Chest", "Two"),
+        ("Citadel; Chest", "Red One"),
+        ("2 Hot Spring; 2 Chest", "Two"),
+        ("Signet; Mountain; 2 Chest", "Gold"),
+        ("Filter; Mountain; 2 Chest", "Both"),
+        ("Filter; Citadel; 2 Chest", "Both"),
+    ] {
+        assert_eq!(gives_up(field, card, 20), none, "{field}");
+    }
+    assert_eq!(gives_up("Mountain; 2 Chest", "Two", 20), ["Chest"], "one is needed");
+    assert_eq!(gives_up("Signet; 2 Chest", "Gold", 20).len(), 1, "one for both colors");
+    assert_eq!(gives_up("Tomb; 2 Chest", "Two", 2), ["Chest", "Chest"], "that would be the end");
+}

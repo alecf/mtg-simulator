@@ -10,3 +10,6 @@ __pycache__/
 .mypy_cache/
 .ruff_cache/
 /mutants.out*/
+# Has a secret user agent in it.
+/python/mtg_playtest/moxfield.py
+/python/tests/test_moxfield.py

@@ -25,7 +25,8 @@ No rule is `todo` or `deferred` (`python3 rules/ledger.py report`).
 
 ## Playtester (`python/mtg_playtest`, `docs/PLAYTEST_BRIEF.md`)
 `uv run mtg-playtest`: paste a deck and goldfish it, with undo, the text and picture of each card, tokens with the
-picture that goes with their maker, piles, and what is done without asking ("Automations"). Every other part of the
+picture that goes with their maker, piles, the stack, import from Moxfield by a bookmark or an address, and what is done without
+asking ("Automations"). Every other part of the
 brief is open; the owner put off an AI opponent and two players (there is only a list of seats).
 
 ## Next step

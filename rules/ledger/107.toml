@@ -35,7 +35,7 @@ code = [
   "crates/engine/src/announce.rs::worth",
   "crates/engine/src/eval.rs::count",
   "crates/engine/src/eval.rs::value",
-  "crates/engine/src/layers.rs::settle",
+  "crates/engine/src/layers.rs::settle_now",
   "crates/engine/src/limits.rs::hand_limit",
   "crates/engine/src/resolve.rs::carry_out",
 ]

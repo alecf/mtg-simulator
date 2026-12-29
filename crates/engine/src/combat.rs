@@ -164,7 +164,7 @@ impl Game {
             Has::BlockAsThough,
             Has::Landwalk,
         ]) {
-            let (ability, scope) = (w.ability, || w.scope());
+            let (ability, scope) = (w.ability, || w.scope().into_owned());
             match ability {
                 Ability::Keyword(k) => {
                     let rule = |ability| Rule { scope: scope(), ability, of: Some(*k) };

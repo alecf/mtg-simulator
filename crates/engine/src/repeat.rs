@@ -8,6 +8,8 @@
 use crate::{
     card::Ability,
     decision::{Answer, Choice, Decision, Next, Reason},
+    kinds::{Has, Kinds},
+    mix::Mixer,
     state::*,
     types::{ObjId, PlayerId},
 };
@@ -217,12 +219,10 @@ impl Game {
     /// object. Those that are don't matter: gaining and losing an ability again and again leaves
     /// many of them. Nor does how often an ability was used, unless that changes the options.
     fn shape_for(&self, options: usize) -> u64 {
-        let mut h = StableHasher::default();
+        let mut h = Mixer::default();
         h.write_u64(self.shape(true, false));
         h.write_usize(options);
-        for e in self.lasting.iter().filter(|e| !e.rules.is_empty() || e.next.is_some()) {
-            (&e.rules, &e.next, &e.on, &e.lasts).hash(&mut h);
-        }
+        self.lasting.rules_marks().for_each(|mark| h.write_u64(mark));
         h.finish()
     }
 
@@ -315,7 +315,7 @@ impl Game {
     fn waiting(&self) -> std::collections::BTreeSet<u64> {
         let below = self.stack.split_last().map_or(&[][..], |(_, below)| below);
         let what = |id: &ObjId| {
-            let (o, mut h) = (self.object(*id)?, StableHasher::default());
+            let (o, mut h) = (self.object(*id)?, Mixer::default());
             match &o.kind {
                 ObjKind::Ability(a) => (o.controller, &a.body, &a.only_if, &a.whole).hash(&mut h),
                 _ => (o.controller, self.chars(*id)).hash(&mut h),
@@ -330,11 +330,12 @@ impl Game {
     /// count.
     fn shape(&self, ignore_uses: bool, only_top: bool) -> u64 {
         let mut s = Shape {
-            hash: StableHasher::default(),
+            hash: Mixer::default(),
             next: Number::Plain,
             others: Number::Plain,
             ignore_uses,
-            ids: BTreeMap::new(),
+            ids: vec![],
+            met: 0,
             todo: Default::default(),
             far: 0,
             times: vec![],
@@ -355,7 +356,7 @@ impl Game {
             .and_then(|()| (&self.triggered, &self.delayed).serialize(&mut s))
             .expect("hashing can't fail");
         // How much is left of what is used up, which ends some day. [CR 104.4b, 615.7]
-        let rules = self.lasting.iter().flat_map(|e| &e.rules);
+        let rules = self.lasting.with(Some(Kinds::these(&[Has::Replace]))).flat_map(|e| &e.rules);
         let shields = rules.filter_map(|a| match a {
             Ability::Replace(r) => r.next.as_ref(),
             _ => None,
@@ -398,12 +399,14 @@ enum Number {
 const FAR: usize = 3;
 
 struct Shape {
-    hash: StableHasher,
+    hash: Mixer,
     next: Number,
     /// What the numbers after that are.
     others: Number,
     ignore_uses: bool,
-    ids: BTreeMap<u64, usize>,
+    /// For each object met, one more than how many were met before it, or 0.
+    ids: Vec<u32>,
+    met: u32,
     /// Objects met but not looked at, by how many that have left lead to them.
     todo: [Vec<ObjId>; FAR + 1],
     /// How far those are that are met now.
@@ -417,12 +420,17 @@ impl Shape {
         match std::mem::replace(&mut self.next, self.others) {
             Number::Plain => self.hash.write_u64(n),
             Number::Id => {
-                let new = self.ids.len();
-                let i = *self.ids.entry(n).or_insert(new);
-                if i == new {
-                    self.todo[self.far].push(ObjId(n as u32));
+                let id = ObjId(n as u32);
+                if self.ids.len() <= id.0 as usize {
+                    self.ids.resize(id.0 as usize + 1, 0);
                 }
-                self.hash.write_usize(i);
+                let i = &mut self.ids[id.0 as usize];
+                if *i == 0 {
+                    self.met += 1;
+                    *i = self.met;
+                    self.todo[self.far].push(id);
+                }
+                self.hash.write_u32(*i);
             }
             Number::Time => self.times.push(n),
             // 0 is what an object has of its own.
@@ -596,25 +604,58 @@ struct Fields<'a> {
     of: &'static str,
 }
 
+/// The fields with a number that isn't plain, whatever they belong to: times, and how much of something
+/// there was this turn.
+const WHEN: &[&str] = &[
+    "timestamp",
+    "at",
+    "controlled_since",
+    "world_since",
+    "arrived",
+    "attacked_at",
+    "blocked_at",
+    "was_blocked_at",
+    "turned_at",
+    "created",
+    "turn_began",
+    "upkeep_began",
+    "last_upkeep_began",
+];
+const SO_FAR: &[&str] =
+    &["drawn", "drawn_in_step", "hurt", "life_lost", "expended", "descended", "dilemmas", "turns"];
+/// Those for which it depends on that.
+const SOME: &[&str] = &["link", "of", "given", "linked", "stamps", "phased", "with"];
+
+/// The first letters that the names of these fields have, for each length: nearly all others can be told
+/// apart by that.
+const LETTERS: [u32; 32] = {
+    let (mut out, lists, mut i) = ([0; 32], [WHEN, SO_FAR, SOME], 0);
+    while i < lists.len() {
+        let mut j = 0;
+        while j < lists[i].len() {
+            let name = lists[i][j].as_bytes();
+            out[name.len()] |= 1 << (name[0] - b'a');
+            j += 1;
+        }
+        i += 1;
+    }
+    out
+};
+
 /// What the first number in a field is, and what the others are.
 fn numbers_in(of: &str, field: &str) -> (Number, Number) {
     use Number::*;
+    let first = field.as_bytes().first().map_or(31, |b| b.wrapping_sub(b'a').min(31));
+    if LETTERS.get(field.len()).is_none_or(|all| all >> first & 1 == 0) {
+        return (Plain, Plain);
+    }
     match (of, field) {
         ("AbilityId", "link" | "of") | ("Scope" | "Delayed", "given") => (Name, Plain),
         ("Links", "of") | ("Object", "linked") => (Name, Name),
         ("Object", "stamps") | ("Return", "phased") => (Time, Time),
         ("Delayed", "with") => (Time, Plain),
-        (
-            _,
-            "timestamp" | "at" | "controlled_since" | "world_since" | "arrived" | "attacked_at"
-            | "blocked_at" | "was_blocked_at" | "turned_at" | "created" | "turn_began"
-            | "upkeep_began" | "last_upkeep_began",
-        ) => (Time, Plain),
-        (
-            _,
-            "drawn" | "drawn_in_step" | "hurt" | "life_lost" | "expended" | "descended"
-            | "dilemmas" | "turns",
-        ) => (SoFar, Plain),
+        _ if WHEN.contains(&field) => (Time, Plain),
+        _ if SO_FAR.contains(&field) => (SoFar, Plain),
         _ => (Plain, Plain),
     }
 }

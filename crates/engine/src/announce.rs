@@ -15,8 +15,9 @@ use crate::{
     frame::Frame,
     keywords,
     kinds::{Has, Kinds},
-    limits::{Permission, Timing, Working, all_of},
+    limits::{Ban, Permission, Timing, Working, all_of},
     means::{Making, Sources},
+    observe::Announcing,
     resolve::{Run, put_counters},
     state::*,
     total::{Changers, Reduction, cheapest, order_matters, pad},
@@ -428,6 +429,11 @@ impl Announce {
     }
 }
 
+/// Where the targets are kept that have been chosen before others for the same word "target".
+fn chosen_first(part: usize, target: usize) -> Slot {
+    Slot::from(format!("#must {part} {target}").as_str())
+}
+
 /// Reduce the generic mana in a cost by this much, as far as there is any. [CR 118.7a]
 fn take_generic(cost: &mut ManaCost, mut less: u32) {
     for symbol in &mut cost.0 {
@@ -455,6 +461,24 @@ impl Game {
             serial: self.decisions,
             before: None,
         }
+    }
+    /// What has been chosen so far for what is being put on the stack.
+    pub(crate) fn announced_until_now(&self) -> Option<Announcing> {
+        let Some(Frame::Announce(f)) = self.frames.last() else { return None };
+        let parts = &f.announced.parts;
+        let at = match f.stage {
+            Stage::Targets(p, t) | Stage::Divide(p, t) => Some((p, t)),
+            _ => None,
+        };
+        let first = at.and_then(|(p, t)| f.announced.slots.get(&chosen_first(p, t)));
+        Some(Announcing {
+            obj: f.obj?,
+            modes: f.announced.modes.clone(),
+            wanted: parts.iter().map(|p| p.body.targets.clone()).collect(),
+            chosen: parts.iter().map(|p| p.targets.clone()).collect(),
+            at,
+            first: first.cloned().unwrap_or_default(),
+        })
     }
     // ---- What can be begun ----
 
@@ -715,7 +739,7 @@ impl Game {
         card: ObjId,
         sorcery_time: bool,
         means: &Means,
-        cants: &[(Scope, &Cant)],
+        cants: &[Ban],
     ) -> bool {
         let scope = Scope::new(card, p).paying(Paying::Cast);
         let Some(timing) = self.casting_time(&scope, sorcery_time) else { return false };
@@ -933,7 +957,7 @@ impl Game {
         p: PlayerId,
         sorcery_time: bool,
         means: &Means,
-        cants: &[(Scope, &Cant)],
+        cants: &[Ban],
     ) -> Vec<Choice> {
         let mut out = vec![];
         // "You may activate equip abilities any time you could cast an instant."
@@ -1039,7 +1063,7 @@ impl Game {
                 let scope = Scope::new(obj, p).paying(Paying::MANA);
                 if a.is_mana_ability()
                     && self.may_use(&scope, i, a)
-                    && !self.is_forbidden(&self.cants(), &scope, true)
+                    && !self.is_forbidden(&self.cants().collect::<Vec<_>>(), &scope, true)
                     && self.could_pay_with(p, &a.cost, &scope, means)
                 {
                     out.push(Choice::Activate { obj, ability: i as u32 });
@@ -1954,7 +1978,7 @@ impl Game {
                     max = max.min(1);
                 }
                 // Those that an effect says have to be among them are chosen first. [CR 601.2c]
-                let first = Slot::from(format!("#must {p} {t}").as_str());
+                let first = chosen_first(p, t);
                 let mut must = f.announced.slots.get(&first).cloned().unwrap_or_default();
                 from.retain(|e| !must.contains(e));
                 // One after the other if they have to be something together.
@@ -2177,7 +2201,7 @@ impl Game {
             }
             _ => None,
         });
-        let rules: Vec<(&[Filter], Scope)> = rules.collect();
+        let rules: Vec<_> = rules.collect();
         if rules.is_empty() || most == 0 {
             return vec![];
         }
@@ -3761,7 +3785,8 @@ impl Game {
         let gone = from == Zone::Hand || from != Zone::Stack && s.paying == Paying::Cast;
         let gone = gone && !this;
         // [CR 702.122d, 702.196b]
-        let cants = pick.act.map(|_| self.cants()).unwrap_or_default();
+        let cants = pick.act.map(|_| self.cants());
+        let cants: Vec<_> = cants.into_iter().flatten().collect();
         let barred = |o: ObjId| {
             cants.iter().any(|(s, c)| {
                 matches!(c, Cant::BeUsedFor { what, act } if pick.act == Some(*act)
@@ -4386,7 +4411,7 @@ impl Game {
         // Or because of replacement effects. [CR 106.12b]
         let extra = if self.may_change_mana() { MANY } else { extra };
         let mut makers = vec![];
-        let cants = self.cants();
+        let cants: Vec<_> = self.cants().collect();
         let changers = self.cost_changers();
         let mut known = Producers::new();
         let usable = self.usable_by(p).filter(|o| self.kinds(*o).meets(Kinds::MANA));

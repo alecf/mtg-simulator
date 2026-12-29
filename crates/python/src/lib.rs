@@ -318,10 +318,22 @@ mod _native {
             })
             .map_err(error)
         }
+        /// The same, and what this player saw on the stack until somebody is asked: observations with
+        /// the abilities behind them.
+        fn submit_watching(&mut self, answer: &str, player: u8) -> PyResult<String> {
+            let p = self.player(player)?;
+            self.0.submit(parse(answer)?).map_err(error)?;
+            json(&self.0.run_watching(p))
+        }
         /// The options for the next small step towards an answer, or the finished answer.
         fn next_picks(&self, picks: Vec<usize>) -> PyResult<String> {
             let d = self.0.decision().ok_or_else(|| error("the game is over"))?;
             next(d, &picks)
+        }
+        /// The permanents of the player who has priority that could still be used, and will be gone
+        /// once the top of the stack has resolved.
+        fn lost_by_passing(&self) -> Vec<u32> {
+            self.0.lost_by_passing().into_iter().map(|o| o.0).collect()
         }
         /// The answer a built-in agent would give.
         fn suggest(&self, agent: &str, seed: u64) -> PyResult<String> {
@@ -428,6 +440,23 @@ mod _native {
             return Err(error(format!("pick {good} is out of range")));
         }
         Ok(out)
+    }
+    /// What these picks stand for, and the step after them, if some of several things are chosen in
+    /// any order: each time, all that are left are offered.
+    #[pyfunction]
+    fn menu(decision: &str, picks: Vec<usize>) -> PyResult<Option<String>> {
+        let d: Decision = parse(decision)?;
+        for i in 0..picks.len() {
+            let options = match d.menu(&picks[..i]) {
+                Some((_, Next::Pick(v))) => v.len(),
+                Some(_) => 0,
+                None => return Ok(None),
+            };
+            if picks[i] >= options {
+                return Err(error(format!("pick {i} is out of range")));
+            }
+        }
+        d.menu(&picks).map(|m| json(&m)).transpose()
     }
     /// What these picks stand for.
     #[pyfunction]

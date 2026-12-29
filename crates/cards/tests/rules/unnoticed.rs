@@ -404,3 +404,16 @@ fn the_last_turn_is_among_them_once_the_game_is_over() {
     assert_eq!(all.len(), 1);
     assert_eq!((all[0].players[0].spells, all[0].players[0].lands_played), (2, 1));
 }
+
+// It is played, though nobody ever controls it.
+// [CR 305.1, 614.1c]
+#[test]
+fn a_land_that_is_played_into_the_graveyard() {
+    const POST: &str = r#"[(name: "Post", types: [Land], abilities: [
+        Replace(would: Enter(), does: [To(zone: Graveyard)])])]"#;
+    let s = Scenario::with(|c| c.record_plays = true).define(POST);
+    let mut s = s.hand(A, "Post").start(A, Step::PrecombatMain);
+    s.play_land(A, "Post");
+    let plays: Vec<_> = s.game.plays().iter().map(|p| (p.player, &*p.card)).collect();
+    assert_eq!(plays, [(A, "Post")]);
+}

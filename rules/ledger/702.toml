@@ -53,7 +53,7 @@ status = "implemented"
 code = [
   "crates/engine/src/card.rs::itself",
   "crates/engine/src/keywords.rs::is",
-  "crates/engine/src/layers.rs::settle",
+  "crates/engine/src/layers.rs::settle_now",
 ]
 tests = [
   "crates/cards/tests/rules/protecting.rs::concerted_effort",

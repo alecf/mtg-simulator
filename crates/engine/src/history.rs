@@ -188,8 +188,11 @@ impl Game {
                     mana.push((*player, m.len() as u32));
                     continue;
                 }
-                Event::Move(Move { cause: MoveCause::PlayLand, became: Some(o), .. }) => {
-                    let by = self.obj(*o).controller.expect("somebody has played it");
+                Event::Move(Move {
+                    cause: MoveCause::PlayLand, became: Some(o), put_by, ..
+                }) => {
+                    // It may have gone to the graveyard instead, where nobody controls it.
+                    let Some(by) = self.obj(*o).controller.or(*put_by) else { continue };
                     (by, Played::Land, *o, 0)
                 }
                 Event::SpellCast { spell } => {

@@ -24,6 +24,26 @@ fn chosen_player_takes_the_first_turn() {
     assert_eq!(s.game.turn().number, 2);
 }
 
+// Two players can start as more would. [CR 103.5, 103.5c, 103.8a, 103.8c]
+#[test]
+fn two_players_start_as_more_would() {
+    for free in [false, true] {
+        let change = |c: &mut Config| (c.first, c.multiplayer_start) = (First::Player(A), free);
+        let mut s = new_game(change);
+        s.yes_no(A, Reason::Mulligan, false).yes_no(B, Reason::Mulligan, false);
+        s.to(Step::PrecombatMain);
+        assert_eq!(sizes(&s, A).1, if free { 8 } else { 7 });
+        let mut s = new_game(change);
+        s.yes_no(A, Reason::Mulligan, true).yes_no(B, Reason::Mulligan, false);
+        if free {
+            s.yes_no(A, Reason::Mulligan, true);
+        }
+        s.expects(A, Reason::MulliganBottom);
+        let Kind::Select { min, max, .. } = s.decision().kind else { panic!() };
+        assert_eq!((min, max), (1, 1));
+    }
+}
+
 // [CR 103.1]
 #[test]
 fn either_player_may_be_picked_to_choose() {

@@ -8,6 +8,7 @@ use crate::{
     event::{Event, Joins, Move, MoveCause},
     frame::Frame,
     kinds::Has,
+    limits::Ban,
     resolve::Run,
     state::*,
     types::{Entity, ManaType, ObjId, PlayerId},
@@ -438,7 +439,9 @@ impl Game {
     pub(crate) fn before_events(&self) -> Before {
         let sources = self.trigger_sources().into_iter().map(|o| (o, self.chars_arc(o)));
         let again = self.working(&[Has::TriggersAgain]).filter_map(|w| match w.ability {
-            Ability::TriggersAgain { when, of } => Some((when.clone(), of.clone(), w.scope())),
+            Ability::TriggersAgain { when, of } => {
+                Some((when.clone(), of.clone(), w.scope().into_owned()))
+            }
             _ => None,
         });
         let blocks = self.turn.attackers.iter().filter(|a| !a.blockers.is_empty());
@@ -452,15 +455,15 @@ impl Game {
     /// "Ward abilities of those creatures don't trigger." [CR 603.2f]
     fn is_mute(&self, source: ObjId, index: usize) -> bool {
         let word = self.chars(source).keyword_of(index);
-        let says = |(s, c): (Scope, &Cant)| {
+        let says = |(s, c): Ban| {
             matches!(c, Cant::TriggerWord { word: w, of }
                 if word == Some(*w) && self.has_qualities(source.into(), of, &s))
         };
-        word.is_some() && self.cants().into_iter().any(says)
+        word.is_some() && self.cants().any(says)
     }
     fn silence(&self) -> Silence {
-        let all = self.cants().into_iter().filter_map(|(s, c)| match c {
-            Cant::Trigger { when, of } => Some((when.clone(), of.clone(), s)),
+        let all = self.cants().filter_map(|(s, c)| match c {
+            Cant::Trigger { when, of } => Some((when.clone(), of.clone(), s.into_owned())),
             _ => None,
         });
         all.collect()

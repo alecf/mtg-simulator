@@ -63,8 +63,11 @@ impl Game {
         let places = own.hand.iter().chain(places).chain(&self.exile).chain(&self.command);
         let castable = |now: &Game, card: ObjId, form| {
             let g = now.with_form(card, form);
-            g.is_playable(p, card)
-                && g.could_cast(p, card, g.is_sorcery_time(p), &g.means(p), &g.cants_for(p))
+            let (scope, now) = (Scope::new(card, p).paying(Paying::Cast), g.is_sorcery_time(p));
+            // Most can't be cast at this time, which is easier to see than what could be paid.
+            g.casting_time(&scope, now).is_some()
+                && g.is_playable(p, card)
+                && g.could_cast(p, card, now, &g.means(p), &g.cants_for(p))
         };
         let mut out = vec![];
         for &card in places.chain(own.library.last()) {

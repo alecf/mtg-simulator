@@ -9,6 +9,7 @@ use crate::{
     card::{Cant, Filter, Keyword, Other},
     eval::Scope,
     event::{Event, Move},
+    layers::Lasting,
     state::{Departed, FaceDown, Game, ObjKind, Object, PlayerSet, Zone},
     types::{Entity, ObjId, PlayerId},
     view::{AbilityId, Chars, Layout},
@@ -234,14 +235,17 @@ impl Game {
         (o.kind, o.side) = (ObjKind::Merged(Arc::new(m)), 0);
         self.remerge(onto);
         // [CR 702.140f]
-        for e in &mut self.lasting {
+        let is = Entity::Object(spell);
+        let about =
+            |e: &Lasting| e.on.contains(&spell) || e.scope.slots.values().any(|v| v.contains(&is));
+        self.lasting.change(about, |e| {
             e.on.iter_mut().filter(|o| **o == spell).for_each(|o| *o = onto);
             for x in e.scope.slots.values_mut().flatten() {
-                if *x == Entity::Object(spell) {
+                if *x == is {
                     *x = onto.into();
                 }
             }
-        }
+        });
     }
     /// Whether one of its components is double-faced. [CR 731.2i, 731.2j]
     pub(crate) fn has_two_faced_part(&self, o: &Object) -> bool {
@@ -293,7 +297,7 @@ impl Game {
     pub(crate) fn stays_down(&self, o: &Object) -> bool {
         let up = |p: &Part| self.part_chars(p, false).types.is_permanent();
         !self.merged_parts(o).iter().all(up)
-            || self.cants().into_iter().any(|(s, c)| {
+            || self.cants().any(|(s, c)| {
                 matches!(c, Cant::TurnFaceUp(what) if self.has_qualities(o.id.into(), what, &s))
             })
     }

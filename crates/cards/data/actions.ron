@@ -31,7 +31,8 @@
     (name: "Spin into Myth", mana_cost: "{4}{U}", types: [Instant], abilities: [
         Spell(targets: [(what: [Type(Creature)])], effects: [
             Move(what: Target(0), to: Library),
-            Act(act: Fateseal, what: Opponents, count: N(2)),
+            Choose(from: [Opponent], slot: "opponent"),
+            Act(act: Fateseal, what: Slot("opponent"), count: N(2)),
         ]),
     ]),
     (name: "Lash Out", mana_cost: "{1}{R}", types: [Instant], abilities: [

@@ -36,11 +36,17 @@ from .wording import (
     emblems,
     gained,
     given,
+    how_many_modes,
+    is_about,
     is_just_mana,
     keyword_of,
     makes_mana,
     modes,
     named_options,
+    paragraphs,
+    plain,
+    targets_said,
+    wanted_text,
     ways_to_pay,
     words,
 )
@@ -159,6 +165,19 @@ RESOLVING = {
     "May", "MayPay", "NewTargets", "NewWord", "OldWord", "PickCounter", "Reroll", "Sacrifice", "Search",
     "Separate", "StickerOn", "Vote", "WhichSticker", "WhichTarget",
 }  # fmt: skip
+#: Questions that aren't about what is on top of the stack, whatever is there.
+APART = {
+    "AttackWhat", "Attackers", "Band", "BlockPiles", "BlockWhat", "Blockers", "CombatDamage", "CommandZone",
+    "Companion", "Conspiracies", "CouldMulligan", "HandSize", "KeepHand", "LegendRule", "Mulligan",
+    "MulliganBottom", "OpeningHand", "Priority", "StartingPlayer", "StayTapped", "TriggerOrder", "Untap",
+}  # fmt: skip
+#: How many of what has just resolved is shown on its way off the stack.
+MOST_PASSED = 6
+#: What putting cards away means for these, and what becomes of the others. [CR 701.22a, 701.25a]
+PUT_AWAY = {
+    "surveil": ("Surveil: Which cards go into your graveyard?", "Graveyard", "Keep on top"),
+    "scry": ("Scry: Which cards go to the bottom?", "Bottom", "Keep on top"),
+}
 #: How many names are shown at once, when any card can be named.
 MOST_NAMES = 60
 #: Where passing leads to, as somebody would say it.
@@ -208,6 +227,9 @@ class Automations:
 TARGETS = ("Object", "Player")
 #: What is asked about the spell or ability that is being put on the stack: the top one.
 ANNOUNCING = ("Mode", "WhichCost", "OptionalCosts", "X")
+
+#: What is asked about its targets.
+AIMING = ("Targets", "DivideAmongTargets")
 
 
 def whole(o: Json) -> Json:
@@ -406,7 +428,9 @@ class Session:
             )
             for seat in range(len(self.seats))
         ]
-        self._undo: list[tuple[_native.Game, dict[int, bool], bool, Trail]] = []
+        self._undo: list[
+            tuple[_native.Game, dict[int, bool], bool, Trail, list[Json], list[str]]
+        ] = []
         self._picks: list[int] = []
         #: The last decision as the engine gave it, and what it says.
         self._last: tuple[str | None, Json] = (None, None)
@@ -419,6 +443,11 @@ class Session:
         self._holding = False
         #: The last answer led to something that couldn't be done, so that it has been undone.
         self._failed = False
+        #: What the first player saw on the stack since the last answer, each time that something
+        #: else was on top of it: the observation, and the abilities behind it.
+        self._passed: list[Json] = []
+        #: What is lost if this player passes now, though it could still be used.
+        self._doomed: list[str] = []
         #: What passing leads to, once that has been worked out.
         self._passing: str | None = None
         if self.position is not None:
@@ -436,10 +465,13 @@ class Session:
             )._game
             self._begin()
             return
-        # An idle player only needs something to draw from.
-        idle = mtg_sim.DeckWithSideboard({"Wastes": 100})
+        # An idle player only needs something to draw from: as many cards as the others have.
+        cards_each = self.deck.main.total() + len(self.deck.commanders)
+        idle = mtg_sim.DeckWithSideboard({"Wastes": cards_each})
         decks = [c if s == "human" else idle for c, s in zip(cards, self.seats, strict=True)]
-        options = {"commander": "Commander"} if self.deck.commanders else {}
+        options: Json = {}
+        if self.deck.commanders:  # They start at 40 life.
+            options = {"commander": "Commander", "multiplayer_start": self._as_multiplayer()}
         self._game = mtg_sim.Game(
             decks, seed=self.seed, first=0, ask_graveyard_order=False, record_log=True, **options
         )._game
@@ -492,6 +524,11 @@ class Session:
         kinds = (variant(a)[0] for o in hand for a in o["chars"]["abilities"])
         return "CouldMulligan" not in kinds
 
+    def _as_multiplayer(self) -> bool:
+        """Whether the game starts as one with more players: somebody tries out a Commander deck alone,
+        which is for such games. Two people play by the rules for two."""
+        return bool(self.deck.commanders) and self.position is None and "idle" in self.seats
+
     def _asked(self) -> Json:
         """What a person is asked now: what the engine asks, or something that comes before it."""
         d = self._decision()
@@ -509,7 +546,9 @@ class Session:
 
     def _remember(self) -> None:
         self._follow()
-        self._undo.append((self._game.copy(), dict(self._declared), self._holding, self._trail))
+        before = (self._game.copy(), dict(self._declared), self._holding, self._trail)
+        self._undo.append((*before, self._passed, self._doomed))
+        self._passed = []
 
     @contextlib.contextmanager
     def _answering(self) -> Iterator[None]:
@@ -525,9 +564,15 @@ class Session:
             self.undo()
             raise
 
+    def _submit(self, answer: str) -> None:
+        self._passed += json.loads(self._game.submit_watching(answer, self._watcher()))
+
+    def _watcher(self) -> int:
+        return self.seats.index("human")
+
     def _advance(self) -> None:
         """Go on to the next question that a person has to answer."""
-        self._picks, self._passing = [], None
+        self._picks, self._passing, self._doomed = [], None, []
         for n in itertools.count():
             if (d := self._decision()) is None:
                 return
@@ -545,7 +590,7 @@ class Session:
                 answer = self._automatic(d)
             if answer is None:
                 return
-            self._game.submit(answer)
+            self._submit(answer)
 
     def _automatic(self, d: Json) -> str | None:
         """The answer to give without asking, if the settings say so."""
@@ -592,6 +637,10 @@ class Session:
         cards = self._cards(view)
         abilities = [self._activated(o, cards) for o in options]
         if view["stack"]:
+            # Something can still be done with what will be gone, such as tapping it for mana.
+            self._doomed = [name_of(cards[i]) for i in self._game.lost_by_passing()]
+            if self._doomed:
+                return True
             # "Activate only as an instant" is for mana while something is on the stack.
             if any(a is not None and variant(a)[1]["as_instant"] for a in abilities):
                 return True
@@ -674,6 +723,8 @@ class Session:
 
     def _step(self, d: Json) -> Json:
         """What comes after the picks so far."""
+        if (menu := _native.menu(json.dumps(d), self._picks)) is not None:
+            return json.loads(menu)[1]
         if d is self._last[1]:
             return json.loads(self._game.next_picks(self._picks))
         return json.loads(_native.next_picks(json.dumps(d), self._picks))
@@ -701,9 +752,9 @@ class Session:
                 if d["reason"] != real["reason"]:  # Asked early.
                     self._declared[player] = again = index == 0
                     if again:  # Whatever is put back is shuffled in with the rest.
-                        self._game.submit(self._first(real))
+                        self._submit(self._first(real))
                 else:
-                    self._game.submit(json.dumps(step["Done"]))
+                    self._submit(json.dumps(step["Done"]))
 
     def _makes_mana(self, d: Json, answer: Json) -> bool:
         option = variant(d["kind"])[1]["options"][answer["Choose"]]
@@ -719,7 +770,7 @@ class Session:
         with self._answering():
             while d is not None and (d["decider"], d["reason"]) == (player, "TriggerOrder"):
                 options = variant(d["kind"])[1]["options"]
-                self._game.submit(json.dumps({"Choose": self._random.randrange(len(options))}))
+                self._submit(json.dumps({"Choose": self._random.randrange(len(options))}))
                 d = self._decision()
 
     def attack_all(self, player: int) -> None:
@@ -731,7 +782,7 @@ class Session:
 
         answer = self._everything(d, self._picks)
         with self._answering():
-            self._game.submit(answer)
+            self._submit(answer)
 
     @staticmethod
     def _everything(d: Json, picks: list[int]) -> str:
@@ -758,14 +809,18 @@ class Session:
                 raise ValueError(f"{name} {verb} attack like this")
         self._picks = []
         with self._answering():
-            self._game.submit(json.dumps({"Attack": attacks}))
+            self._submit(json.dumps({"Attack": attacks}))
 
     def _picked(self, d: Json) -> list[Json]:
         """What has been picked so far for the answer to this question, except what is left out."""
         out: list[Json] = []
         if not self._picks:
             return out
-        for kind, v in map(variant, json.loads(_native.picked(json.dumps(d), self._picks))):
+        menu = _native.menu(json.dumps(d), self._picks)
+        picked = json.loads(menu)[0] if menu else None
+        if picked is None:
+            picked = json.loads(_native.picked(json.dumps(d), self._picks))
+        for kind, v in map(variant, picked):
             if kind in ("Take", "Attack"):
                 e = v if kind == "Take" else {"Object": v[0]}
                 out.append({"kind": "attack" if kind == "Attack" else "take", "what": e})
@@ -782,7 +837,8 @@ class Session:
         if self._picks:
             self._picks = []
         elif self._undo:
-            self._game, self._declared, self._holding, self._trail = self._undo.pop()
+            self._game, self._declared, self._holding, self._trail, *_ = last = self._undo.pop()
+            self._passed, self._doomed = last[4], last[5]
             self._followed = self._game
             self._attacked = self._failed = False
             self._passing = None
@@ -823,6 +879,41 @@ class Session:
         text = said.pop() if len(said) == 1 else emblem_text(abilities, [], None)
         name = f"Emblem ({makers[0]})" if len(makers) == 1 else "Emblem"
         return {"name": name, "text": text, "unknown": False}
+
+    def _stack(self, player: int, o: Json, behind: Json | None = None) -> list[Json]:
+        """The spells and abilities on the stack, with what abilities say and what all of them target."""
+        cards = self._cards(o)
+        behind = behind or json.loads(self._game.abilities_behind(player))
+        on_stack, gone = {int(k): a for k, a in behind["stack"].items()}, departed(behind)
+        out = []
+        for seen in o["stack"]:
+            c = card(seen, self.texts, self.images)
+            # What an ability says, next to the name of its source.
+            source = cards.get(c["source"]) or gone.get(c["source"])
+            if c["id"] in on_stack:
+                c["ability"] = ability_of(source, on_stack[c["id"]], self.texts, cards)
+            if c["source"] is not None and self.images and source:
+                c["image"] = self.images.path(name_of(source))
+            # Also if that isn't there anymore, or what it targets.
+            c["from"] = source_of(seen, cards, gone) if c["source"] is not None else None
+            c["at"] = [
+                ("you" if t["Player"] == player else "opponent")
+                if "Player" in t
+                else name_of(there)
+                if (there := cards.get(t["Object"]) or gone.get(t["Object"]))
+                else "a card"
+                for t in c["targets"]
+            ]
+            out.append(c)
+        return out
+
+    def _resolved(self, player: int, there: set[int]) -> list[Json]:
+        """What was on top of the stack since the last answer and isn't on it any more."""
+        if player != self._watcher():
+            return []
+        tops = {o["stack"][-1]["id"]: (o, behind) for o, behind in self._passed if o["stack"]}
+        last = [seen for i, seen in tops.items() if i not in there][-MOST_PASSED:]
+        return [self._stack(player, o, behind)[-1] for o, behind in last]
 
     def _markers(self, o: Json) -> list[Json]:
         """What players have that is neither a card nor a counter, with whose it is and a picture."""
@@ -871,8 +962,8 @@ class Session:
             if not seen["chars"]["name"] and not seen["face_down"]:
                 makers[seen["id"]] = self._makers(seen)
                 seen["emblem"] = self._emblem(seen, makers[seen["id"]])
-        zones = ("battlefield", "stack", "exile", "command", "phased_out")
-        drawn = {z: draw(o[z]) for z in zones}
+        drawn = {z: draw(o[z]) for z in ("battlefield", "exile", "command", "phased_out")}
+        drawn["stack"] = self._stack(player, o, behind)
         in_force = json.loads(self._game.ties())
         ties = bound(in_force)
         for c in drawn["battlefield"]:
@@ -885,27 +976,14 @@ class Session:
                     c["image"], c["stand_in"] = self.images.emblem(makers[c["id"]])
             elif self.images and ("Dungeon" in c["types"] or c["name"] == "The Ring"):
                 c["image"] = self.images.helper(c["name"])
-        for c, seen in zip(drawn["stack"], o["stack"], strict=True):
-            # What an ability says, next to the name of its source.
-            if c["id"] in on_stack:
-                source = cards.get(c["source"]) or gone.get(c["source"])
-                c["ability"] = ability_of(source, on_stack[c["id"]], self.texts, cards)
-            # Also if that isn't there anymore, or what it targets.
-            c["from"] = source_of(seen, cards, gone) if c["source"] is not None else None
-            c["at"] = [
-                ("you" if t["Player"] == player else "opponent")
-                if "Player" in t
-                else name_of(there)
-                if (there := cards.get(t["Object"]) or gone.get(t["Object"]))
-                else "a card"
-                for t in c["targets"]
-            ]
         d = o["decision"] and self._asked()
         question = None
         if d is not None:
             about = cards.get(d["about"]) or gone.get(d["about"])
             top = (
-                o["stack"][-1] if o["stack"] and d["reason"] in (*ANNOUNCING, "HowToPay") else None
+                o["stack"][-1]
+                if o["stack"] and d["reason"] in (*ANNOUNCING, *AIMING, "HowToPay")
+                else None
             )
             if d["about"] is not None and d["about"] not in cards:
                 # What is about to enter can't be seen yet.
@@ -922,6 +1000,7 @@ class Session:
                 [c["id"] for c in o["players"][player]["hand"]],
                 behind["targets"],
                 in_force["lasting"],
+                behind["announcing"],
             )
             if about is None and top is not None and d["reason"] in ANNOUNCING:
                 about = cards.get((top["announced"] or {}).get("source") or top["id"])
@@ -940,6 +1019,33 @@ class Session:
             if d["reason"] == "Mulligan" and (real := self._decision())["reason"] != "Mulligan":
                 n = variant(real["kind"])[1]["min"]
                 text = f"Take another mulligan? If you keep, you put {n} card{'s' * (n > 1)} back"
+            elif (
+                d["reason"] == "Mulligan"
+                and self._as_multiplayer()
+                and not o["players"][d["player"]]["mulligans"]
+            ):
+                text = "Take a mulligan? The first one is free"
+            subject = None if d["reason"] in APART else self._subject(d, o, drawn["stack"], gone)
+            away = None
+            if subject and d["reason"] == "ChooseObjects" and variant(d["kind"])[0] == "Select":
+                select = variant(d["kind"])[1]
+                top = o["stack"][-1] if o["stack"] else {}
+                doing = on_stack.get(subject["id"], (top.get("chars") or {}).get("abilities"))
+                says = re.findall(r'"act": "(surveil|scry)"', json.dumps(doing).lower())
+                if select["ordered"] and len(set(says)) == 1:
+                    if select["min"] == 0:
+                        text, *away = PUT_AWAY[says[0]]
+                    else:
+                        text = "In which order do these go on top? The first one is drawn last"
+            picked = self._picked(d)
+            if d["reason"] == "Mode":
+                text, chosen = mode_question(ask, cards)
+                if subject and chosen:
+                    subject["chosen"] = chosen
+            elif d["reason"] in AIMING and ask.announcing and ask.announcing["at"]:
+                text, more = target_question(ask, cards, len(picked), player)
+                if subject:
+                    subject |= more
             every = self._next(d)
             some: Sequence[int] = range(len(every))
             found = len(every)
@@ -950,7 +1056,18 @@ class Session:
                 {**label(every[i], cards, player, ask), "mana": self._just_mana(d, every[i], cards)}
                 for i in some
             ]
-            picked = self._picked(d)
+            for option, pick in zip(options, [every[i] for i in some], strict=True):
+                if away and "Take" in pick:
+                    option["text"] = option["text"].replace("Choose ", f"{away[0]}: ", 1)
+                elif (
+                    pick == {"Choose": "Done"}
+                    and not self._picks
+                    and variant(d["kind"])[0] in ("Select", "Gather")
+                ):
+                    option["text"] = away[1] if away else "Choose none"
+            details = Details(o, cards, gone, player)
+            for option, pick in zip(options, [every[i] for i in some], strict=True):
+                option["detail"] = details.of(pick)
             blocked = Counter(p.get("attacker") for p in picked)
             for option in options:
                 if n := blocked[option.get("attacker", -1)]:
@@ -962,6 +1079,9 @@ class Session:
             first = primary(d["reason"], options)
             question = {
                 "text": f"{asks}: {text}" if asks else text,
+                # The spell or ability that this is for, and what it says.
+                "subject": subject,
+                "doomed": self._doomed if priority else [],
                 "priority": priority,
                 "mulligan": d["reason"] == "Mulligan",
                 "options": options,
@@ -972,6 +1092,7 @@ class Session:
                 "attack": variant(d["kind"])[0] == "Attack",
                 "order": d["reason"] == "TriggerOrder",
                 "targets": d["reason"] == "Targets",
+                "search": d["reason"] == "Search",
                 "picked": picked,
             }
             if sought is not None and named:
@@ -1003,17 +1124,22 @@ class Session:
                     "graveyard": draw(p["graveyard"]),
                     # Those that this player knows, the top one last, as in other piles.
                     "library": draw([c for _, c in sorted(p["library"], key=lambda x: -x[0])]),
+                    # Whether the last of these is on top, and not somewhere below it.
+                    "top_known": any(place == 0 for place, _ in p["library"]),
                     "sideboard": draw(p["sideboard"]),
                 }
                 for p in o["players"]
             ],
             **drawn,
+            # What has resolved since the last answer.
+            "passed": self._resolved(player, {c["id"] for c in drawn["stack"]}),
             # Where cards come from, and where those went that can't be seen any more.
             "trail": trail.of(cards.values(), player),
             "gone": trail.left(player),
             "markers": self._markers(o),
             "texts": self.texts.state if self.texts else "missing",
             "images": self.images.state if self.images else "off",
+            "images_here": self.images.progress if self.images else (0, 0),
             "without_image": self.images.missing if self.images else [],
             "attacking": [a["obj"] for a in o["combat"]],
             "combat": [
@@ -1029,6 +1155,22 @@ class Session:
             "automations": asdict(self.automations),
         }
 
+    def _subject(self, d: Json, o: Json, stack: list[Json], gone: dict[int, Json]) -> Json | None:
+        """The spell or ability that a question is for: what is being put on the stack or resolves,
+        or what waits to be put there."""
+        if stack:
+            top = stack[-1]
+            return {
+                "id": top["id"],
+                "name": top.get("from") or top["name"],
+                "text": top.get("ability") or top["text"] or "\n".join(top["abilities"]),
+            }
+        about = self._cards(o).get(d["about"]) or gone.get(d["about"])
+        if about is None or "id" not in about:
+            return None
+        c = card(about, self.texts)
+        return {"id": c["id"], "name": c["name"], "text": c["text"] or "\n".join(c["abilities"])}
+
     def _just_mana(self, d: Json, pick: Json, cards: dict[int, Json]) -> bool:
         """Whether this is only good for paying, while nothing is being paid for."""
         kind, option = variant(pick)
@@ -1036,6 +1178,99 @@ class Session:
             return False
         ability = self._activated(option, cards)
         return ability is not None and is_just_mana(ability)
+
+
+def mode_question(ask: Asked, cards: dict[int, Json]) -> tuple[str, list[str]]:
+    """What is asked when a mode is chosen, and the modes that have been chosen before it."""
+    count, chosen = ask.modes_so_far(cards)
+    if count is None and not chosen:
+        return QUESTIONS["Mode"], []
+    first = f"Choose {count}" if count else "Choose modes"
+    return f"{first}. Which mode {'next' if chosen else 'first'}?", chosen
+
+
+def target_question(ask: Asked, cards: dict[int, Json], picked: int, me: int) -> tuple[str, Json]:
+    """Which target is asked for, and what the box about the spell or ability shows: only the mode
+    that it is a target of, with the words that are about it, and the targets chosen before."""
+    now = ask.announcing
+    part, target = now["at"]
+    aim = ask.aim(part, target, cards)
+    chosen = [
+        f"{it[:1].upper()}{it[1:]}: {', '.join(entity(e, cards, ask.gone, me) for e in these)}"
+        for p, targets in enumerate(now["chosen"])
+        for t, these in enumerate(targets)
+        if these and (p, t) < (part, target)
+        for it in [ask.aim(p, t, cards).what]
+    ]
+    more: Json = {"chosen": chosen} if chosen else {}
+    if aim.at:
+        more |= {"text": aim.text, "mark": aim.at}
+    elif now["modes"] and aim.text:
+        more |= {"text": aim.text}
+    if ask.decision["reason"] == "DivideAmongTargets":
+        return QUESTIONS["DivideAmongTargets"], more
+    before = sum(map(len, now["wanted"][:part])) + target + 1
+    every = sum(map(len, now["wanted"]))
+    text = f"Choose {aim.what}" + (f" ({before} of {every})" if every > 1 else "")
+    picked += len(now["first"])
+    return text + (f". {picked} chosen so far" if picked else ""), more
+
+
+def entity(e: Json, cards: dict[int, Json], gone: dict[int, Json], me: int) -> str:
+    kind, v = variant(e)
+    if kind == "Player":
+        return "you" if v == me else "the opponent"
+    return name_of(o) if (o := cards.get(v) or gone.get(v)) else "a card"
+
+
+class Details:
+    """What tells an option apart from others with the same name: whose it is, and where."""
+
+    def __init__(self, o: Json, cards: dict[int, Json], gone: dict[int, Json], me: int) -> None:
+        self.players, self.cards, self.gone, self.me = o["players"], cards, gone, me
+        self.field = {c["id"] for c in o["battlefield"]}
+        self.stack = {c["id"] for c in o["stack"]}
+        self.exile = {c["id"] for c in o["exile"]}
+        self.graveyards = {c["id"]: i for i, p in enumerate(o["players"]) for c in p["graveyard"]}
+
+    def of(self, pick: Json) -> str | None:
+        kind, e = variant(pick)
+        if kind == "Choose":
+            kind, e = variant(e)
+            if kind not in TARGETS:
+                return None
+            e = {kind: e}
+        elif kind != "Take":
+            return None
+        kind, v = variant(e)
+        if kind == "Player":
+            return f"{self.players[v]['life']} life"
+        o = self.cards.get(v)
+        if o is None:
+            return None
+        if v in self.graveyards:
+            whose = "your" if self.graveyards[v] == self.me else "the opponent's"
+            return f"in {whose} graveyard"
+        if v in self.exile:
+            return "in exile"
+        yours = "yours" if o["controller"] == self.me else "the opponent's"
+        if v in self.stack:
+            ability = (o["announced"] or {}).get("source") is not None
+            return f"{'ability' if ability else 'spell'} on the stack, {yours}"
+        if v not in self.field:
+            return None
+        c = o["chars"]
+        said = [yours]
+        if c["power"] is not None:
+            said.append(f"{c['power']}/{c['toughness']}")
+        said += [f"{n} {k} counter{'s' * (n != 1)}" for k, n in sorted(o["counters"].items())]
+        if o["damage"]:
+            said.append(f"{o['damage']} damage")
+        if o["tapped"]:
+            said.append("tapped")
+        if o["attached"]:
+            said.append(f"on {entity(o['attached'], self.cards, self.gone, self.me)}")
+        return ", ".join(said)
 
 
 def with_names(names: list[str], sought: str) -> tuple[list[int], int]:
@@ -1205,6 +1440,17 @@ def is_kind(o: Json, i: int, *kinds: str) -> bool:
 
 
 @dataclass
+class Aim:
+    """What one instance of the word "target" is about."""
+
+    #: "target creature you control"
+    what: str
+    #: What the spell, ability, or mode says that it is in, if that is known, and where.
+    text: str
+    at: tuple[int, int] | None = None
+
+
+@dataclass
 class Asked:
     """What a question is about, beyond its options."""
 
@@ -1227,6 +1473,8 @@ class Asked:
     targets: list[Json] = field(default_factory=list)
     #: The continuous effects in force, some of which can be ended or have an offer.
     lasting: list[Json] = field(default_factory=list)
+    #: What has been chosen so far for what is being put on the stack.
+    announcing: Json = None
 
     def cost(self, i: int) -> str | None:
         """An ability of the spell that is being cast, such as its kicker."""
@@ -1235,6 +1483,69 @@ class Asked:
     def ways(self) -> list[str]:
         return [] if self.top is None else ways_to_pay(self.top["chars"]["abilities"])
 
+    def _source(self, top: Json, cards: dict[int, Json]) -> tuple[Json, list[Json], str | None]:
+        """What the spell or ability on top comes from, the abilities that it can be about, and
+        what the card says."""
+        ability = self.on_stack.get(top["id"])
+        source = -1 if ability is None else top["announced"]["source"]
+        o: Json = cards.get(source) or self.gone.get(source) or top
+        c = o["face"] or o["chars"]
+        text = self.texts.of(c["name"]) if self.texts and c["name"] else None
+        return o, c["abilities"] if ability is None else [ability], text
+
+    def _says(self, cards: dict[int, Json]) -> str:
+        """What the card says about the spell or ability on top, all of it, if that is known."""
+        if self.top is None:
+            return ""
+        o, these, _ = self._source(self.top, cards)
+        told = told_of(o, self.texts)
+        if self.top["id"] in self.on_stack:
+            i = told.find(these[0])
+            i = told.within(these[0]) if i is None else i
+            return "" if i is None else told.lines[i] or ""
+        others = {
+            line
+            for a, line in zip(told.abilities, told.lines, strict=True)
+            if variant(a)[0] != "Spell"
+        }
+        text = plain(told.text or "")
+        return "\n".join(p for p in paragraphs(text) if p not in others) if text else ""
+
+    def modes_so_far(self, cards: dict[int, Json]) -> tuple[str | None, list[str]]:
+        """How many modes the card says to choose, unless it is one, and those chosen already."""
+        if self.top is None or self.announcing is None:
+            return None, []
+        _, these, text = self._source(self.top, cards)
+        every = modes(these, text)
+        chosen = [every[i] for i in self.announcing["modes"] if i < len(every)]
+        return how_many_modes(these, text), chosen
+
+    def _part(self, part: int, cards: dict[int, Json]) -> str:
+        """What the card says that this part does: a chosen mode, or else all of it."""
+        if self.top is None or self.announcing is None:
+            return ""
+        chosen = self.announcing["modes"]
+        if not chosen:
+            return "" if part else self._says(cards)
+        if part >= len(chosen):
+            return ""  # Another card has been spliced onto it.
+        _, these, text = self._source(self.top, cards)
+        every = modes(these, text) if text else []
+        return every[chosen[part]] if chosen[part] < len(every) else ""
+
+    def aim(self, part: int, target: int, cards: dict[int, Json]) -> Aim:
+        """What is targeted by this instance of the word "target" of this part. In the words of the
+        card only if it is certain which of them are about it."""
+        wanted = self.announcing["wanted"][part] if self.announcing else []
+        text = self._part(part, cards)
+        said = targets_said(text)
+        if len(said) == len(wanted):
+            start, end = said[target]
+            if is_about(text[start:end], wanted[target]):
+                words_of_it = text[start:end]
+                return Aim(words_of_it[:1].lower() + words_of_it[1:], text, (start, end))
+        return Aim(wanted_text(wanted[target]), text)
+
     def mode(self, i: int, cards: dict[int, Json]) -> str | None:
         kind, v = variant(self.decision["kind"])
         if kind == "Name":
@@ -1242,12 +1553,7 @@ class Asked:
         top = self.top or cards.get(self.decision["about"])
         if top is None:
             return None
-        ability = self.on_stack.get(top["id"])
-        source = -1 if ability is None else top["announced"]["source"]
-        o: Json = cards.get(source) or self.gone.get(source) or top
-        c = o["face"] or o["chars"]
-        text = self.texts.of(c["name"]) if self.texts and c["name"] else None
-        these = c["abilities"] if ability is None else [ability]
+        _, these, text = self._source(top, cards)
         if self.decision["reason"] == "Mode":
             found = modes(these, text)
         elif self.decision["reason"] == "VillainousChoice":

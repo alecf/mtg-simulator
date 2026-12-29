@@ -15,6 +15,9 @@
   [hidden] { display: none !important; }
   #setup { max-width: 520px; margin: 0 auto; padding: 32px 16px; }
   #setup textarea { width: 100%; height: 52vh; padding: 10px; }
+  #link { display: flex; gap: 8px; margin: 0 0 12px; } #link input { flex: 1; min-width: 0; padding: 6px 10px; font: inherit; color: inherit; background: #333c43; border: 1px solid #56626b; border-radius: 5px; }
+  #moxfield { margin: 0 0 12px; padding: 8px 12px; border: 1px solid #56626b; border-radius: 6px; } #moxfield summary { cursor: pointer; font-weight: 600; }
+  a.button { display: inline-block; padding: 4px 10px; border-radius: 5px; background: #d9a441; color: #221a08; font-weight: 600; text-decoration: none; cursor: grab; }
   #problem { color: #ffb4a0; white-space: pre-line; }
   #game { --hand: clamp(96px, 15.5vh, 170px); height: 100vh; display: grid; grid-template-columns: 1fr 290px; }
   #table { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 10px; gap: 8px; }
@@ -80,14 +83,15 @@
   #hand { flex: 1; min-width: 0; min-height: calc(var(--hand) * 1.4 + 4px); display: flex; gap: 6px; padding: 2px; }
   .slot { flex: 0 1 var(--hand); min-width: 0; } .slot:last-child { flex-shrink: 0; }
   .slot:hover, .slot:focus-within { z-index: 1; }
-  #piles { display: flex; gap: 8px; min-width: 0; max-width: 60%; }
+  /* They get smaller before the hand has too little room. */
+  #piles { display: flex; gap: 8px; align-items: flex-start; min-width: 0; max-width: 42%; }
   .pile { flex: 0 1 auto; min-width: 0; width: calc(var(--hand) * .84); padding: 0; background: none; border: 0; border-radius: 6px; font-size: 12px; }
   .pile:hover:not(:disabled) { background: none; }
-  .pile .top { height: calc(var(--hand) * 1.16); border-radius: 6px; }
+  .pile .top { aspect-ratio: .84 / 1.16; border-radius: 6px; }
   .pile .top.none { border: 2px dashed #56626b; }
   .pile .top .card { width: 100%; height: 100%; }
   .pile .top { box-shadow: 2px 2px 0 #56626b; } .pile .top.none { box-shadow: none; }
-  .pile .title { display: block; padding: 3px 0 0; font-size: 11px; color: #a4aeb5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pile .title { display: block; padding: 3px 0 0; font-size: 11px; line-height: 1.2; color: #a4aeb5; overflow: hidden; }
   .pile:hover:not(:disabled) .title { color: #e9e6de; }
   .pile:disabled { opacity: .6; }
   #viewer { width: min(900px, 92vw); max-height: 86vh; padding: 14px; border: 1px solid #56626b; border-radius: 8px; background: #20262b; color: inherit; overflow: auto; }
@@ -122,11 +126,10 @@
   .blocking { --red: 0 0 0 5px #5aa3e899, 0 0 11px 7px #4d9be680; }
   .chosen { --red: 0 0 0 5px #7fd6b199, 0 0 11px 7px #6fcaa566; }
   .targeted { --orange: 0 0 11px 7px #ff8f2e80; }
-  .card.can, .card.attacking, .card.blocking, .card.chosen, .card.targeted, .pile.can .top, .pile.targeted .top, .stacked.can, .stacked.targeted,
+  .card.can, .card.attacking, .card.blocking, .card.chosen, .card.targeted, .pile.can .top, .pile.targeted .top, .on-stack.can, .on-stack.targeted,
   .player.can .icon, .player.targeted .icon { box-shadow: var(--yellow, var(--none)), var(--red, var(--none)), var(--orange, var(--none)); }
-  .card.targeted, .pile.targeted .top, .stacked.targeted, .player.targeted .icon { outline: 2px dashed #ffa04a; outline-offset: 3px; }
+  .card.targeted, .pile.targeted .top, .on-stack.targeted, .player.targeted .icon { outline: 2px dashed #ffa04a; outline-offset: 3px; }
   .card.targeted.attacking, .card.targeted.blocking, .card.targeted.chosen { outline-offset: 6px; }
-  .stacked { border-radius: 4px; padding: 2px 4px; } .stacked.can, .stacked.targeted { margin: 8px 6px; }
   .card.pictured { height: 176px; padding: 0; border: 0; background: #14181b; }
   .card.pictured img { width: 100%; height: 100%; object-fit: cover; object-position: top; pointer-events: none; border-radius: 4.5% / 3.3%; }
   /* What the picture can't show: over it, or below it when large. */
@@ -140,8 +143,30 @@
   #preview .card.pictured .below > * { position: static; } #preview .card.pictured .below .text { border-color: #e9e6de33; }
   #side { background: #181d21; padding: 12px; display: flex; flex-direction: column; gap: 10px; overflow: auto; }
   #question { font-size: 16px; font-weight: 600; }
-  #find { padding: 6px 10px; }
-  #options { display: flex; flex-direction: column; gap: 5px; }
+  #find { flex: none; padding: 3px 8px; font-size: 12px; }
+  #options { display: flex; flex-direction: column; gap: 5px; flex: 0 1 auto; min-height: 84px; overflow-y: auto; }
+  #options > button { flex: none; }
+  /* What a question is for: the ability, in its own words. */
+  #subject { flex: none; margin: 0; padding: 6px 9px; border-left: 3px solid #d9a441; border-radius: 0 5px 5px 0; background: #262e34; font-size: 12px; line-height: 1.35; white-space: pre-line; max-height: 96px; overflow-y: auto; }
+  #subject b { display: block; font-size: 13px; }
+  #subject mark { padding: 0 2px; border-radius: 3px; background: #d9a441; color: #1b2126; font-weight: 600; }
+  #subject .chosen { display: block; margin-top: 3px; color: #a9d3a0; }
+  #options .detail { display: block; font-size: 11px; font-weight: 400; opacity: .75; }
+  /* The stack: the top one is whole, and those below it show their name. */
+  #zones { flex: none; }
+  .stack { position: relative; display: flex; flex-direction: column; align-items: center; padding: 6px 0 4px; }
+  .stack > .on-stack { position: relative; width: 236px; display: grid; grid-template-columns: 84px 1fr; gap: 9px; padding: 7px; border-radius: 9px; background: #2f383f; border: 1px solid #56626b; box-shadow: 0 -3px 9px #0007; }
+  .stack > .on-stack + .on-stack { margin-top: -78px; }
+  .stack > .on-stack:first-child { border-color: #d9a441; background: #37393a; }
+  .stack > .on-stack:not(:first-child) { box-shadow: 0 5px 9px #0007; padding-top: 84px; }
+  .on-stack .card { width: 84px; height: 118px; font-size: 10px; } .on-stack .card .text { display: none; }
+  .on-stack:not(:first-child) .card { display: none; } .on-stack:not(:first-child) .says { grid-column: 1 / -1; }
+  .on-stack .says { min-width: 0; font-size: 11px; line-height: 1.3; overflow: hidden; } .on-stack .says b { display: block; font-size: 13px; }
+  .on-stack .said { display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
+  .on-stack:not(:first-child) .said { -webkit-line-clamp: 1; }
+  .on-stack .at { margin-top: 3px; color: #ffb673; font-weight: 600; }
+  .passed { opacity: .92; pointer-events: none; }
+  #made summary { cursor: pointer; }
   h3 { margin: 6px 0 2px; font-size: 12px; font-weight: 600; color: #a4aeb5; }
   .tools { display: flex; flex-wrap: wrap; gap: 5px; }
   #automate { margin-top: auto; }
@@ -157,11 +182,36 @@
   :is(.unit, .slot, .ghost).flying::before { content: ""; position: absolute; left: 0; top: 0; width: var(--w, var(--hand)); height: var(--h, 100%); border-radius: 6px; box-shadow: 0 12px 20px #000b; }
   .card.flying { box-shadow: 0 12px 20px #000b; }
   .pile .top .under { position: absolute; inset: 0; }
+  /* A symbol in a text. The circle with its sign is seen only until the picture is there, or without one. */
+  .sym { position: relative; display: inline-block; width: 1.05em; height: 1.05em; margin: 0 .06em; vertical-align: -.16em; border-radius: 50%; overflow: hidden; background: #cbc5c1; color: #17120e; font-size: 1em; font-weight: 600; line-height: 1.05em; text-align: center; letter-spacing: -.05em; }
+  .sym:not([aria-label="energy"], [aria-label="TK"], [aria-label="CHAOS"], [aria-label="PW"]) { box-shadow: 0 0 0 1px #17120e59; }
+  .sym.W { background: #f8f3cf } .sym.U { background: #a5d3ea } .sym.B { background: #b5aaa7 } .sym.R { background: #efa48b } .sym.G { background: #98ceae }
+  .sym img { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+  .sym.drawn { background: none; color: #0000; } .sym.drawn img { opacity: 1; }
+  /* Some have no circle of their own and are black. */
+  #side .sym:is([aria-label="energy"], [aria-label="TK"], [aria-label="CHAOS"], [aria-label="PW"]).drawn img { filter: invert(.9); }
+  /* The back of a card: a frame, an oval, and a dot for each colour. */
+  .back { position: relative; width: 100%; height: 100%; border-radius: 6px; border: 3px solid #17120e; background: radial-gradient(ellipse 60% 62%, #a9713a 0 36%, #6d4322 74%, #0000 76%), linear-gradient(150deg, #5b3a22, #3a2416); box-shadow: inset 0 0 0 1px #8d6237, inset 0 0 14px #0008; }
+  .back::after { content: ""; position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; border-radius: 50%; background: #0000;
+    box-shadow: 0 -10px #efe6c0, 9.5px -3px #6fa8cf, 6px 8px #2d2730, -6px 8px #cf6a4c, -9.5px -3px #77a877; }
+  .pile .back::after { scale: 1.7; }
+  #curtain { position: fixed; inset: 0; z-index: 8; display: grid; place-content: center; justify-items: center; gap: 18px; background: #181d21f2; opacity: 0; visibility: hidden; transition: opacity .4s ease-out, visibility .4s; }
+  #curtain.up { opacity: 1; visibility: visible; transition: none; }
+  #curtain p { margin: 0; color: #a4aeb5; font-size: 13px; font-variant-numeric: tabular-nums; }
+  #curtain button { padding: 4px 12px; background: none; border-color: #0000; color: #a4aeb5; font-size: 12px; } #curtain button:hover { color: #e9e6de; border-color: #56626b; }
+  #fan { position: relative; width: 150px; height: 112px; }
+  #fan .back { position: absolute; left: 41px; top: 6px; width: 68px; height: 95px; transform-origin: 50% 130%; rotate: calc(var(--n) * 13deg); }
+  #gauge { width: 180px; height: 2px; border-radius: 1px; background: #333c43; overflow: hidden; }
+  #gauge i { display: block; height: 100%; width: 0; background: #d9a441; transition: width .45s ease-out; }
+  .still #curtain { transition: none; }
   .pile .top.awaits { box-shadow: none; outline: 2px dashed #56626b; outline-offset: -2px; }
   @media (prefers-reduced-motion: no-preference) {
+    body:not(.still) #curtain.up #fan .back { animation: breathe 2.4s ease-in-out infinite alternate; }
+    @keyframes breathe { from { rotate: calc(var(--n) * 7deg); } to { rotate: calc(var(--n) * 14deg); } }
     /* It grows from where it is, so that the mouse stays on it. */
     .slot > .card, .unit > .turn { transition: scale .12s ease-out; } .slot > .card { transform-origin: 50% 100%; }
     @media (hover: hover) { .slot:hover > .card, .unit:hover > .turn { scale: 1.03; } }
+    .still :is(.slot > .card, .unit > .turn) { transition: none; }
     .slot.lifted > .card, .unit.lifted > .turn { scale: 1.03; }
   }
   label { display: block; } .hint { color: #a4aeb5; font-size: 12px; }
@@ -169,7 +219,21 @@
 
 <main id="setup">
   <h1>Playtest a deck</h1>
-  <p>Paste a decklist. You play it alone, against an opponent who does nothing.</p>
+  <p>Paste a decklist, or bring one from Moxfield. You play it alone, against an opponent who does nothing.</p>
+  <form id="link">
+    <input id="address" aria-label="Address of a deck on Moxfield" placeholder="https://moxfield.com/decks/…" autocomplete="off" spellcheck="false" required>
+    <button id="import">Import</button>
+  </form>
+  <details id="moxfield">
+    <summary>Import from Moxfield with a bookmark</summary>
+    <p>Drag this button to your bookmarks bar, once: <a id="send" class="button" href="#">Send to playtester</a></p>
+    <p>Then open a deck on Moxfield and click that bookmark. The deck comes here with its commander, companion,
+      sideboard, and printings.</p>
+    <p class="hint">Your browser reads the deck there, so this needs no approval from Moxfield. It works for decks that
+      are public or unlisted. For a private one, use More › Export on Moxfield and paste the text here, with
+      a line “Commander” above the commander.</p>
+  </details>
+  <p id="imported" class="hint" role="status" hidden></p>
   <textarea id="deck" aria-label="Decklist" spellcheck="false">4 Monastery Swiftspear
 4 Raging Goblin
 4 Hill Giant
@@ -181,6 +245,7 @@
 4 Fireblast
 24 Mountain</textarea>
   <label><input type="checkbox" id="images" checked> Use card images</label>
+  <label id="printings"><input type="checkbox" id="oldest"> Ignore the printings in the list, and show the oldest ones</label>
   <p class="hint">Fetched from Scryfall for this game only, and not kept. A card without a set, or with one that can't be
     found, is shown in its oldest printing.</p>
   <p class="hint">A sideboard can have a companion, conspiracies, and cards for effects to find. What was noted in a draft
@@ -203,12 +268,13 @@
     <p class="hint" id="failed" role="status" hidden>That couldn't be done after all: a cost wasn't
       paid, or it wasn't legal. Everything is as it was before.</p>
     <div id="question" role="status"></div>
-    <input id="find" type="search" placeholder="Type a part of the name" aria-label="Find an option" autocomplete="off" hidden>
+    <p id="subject" hidden></p>
+    <input id="find" type="search" placeholder="Search these options" aria-label="Search these options" autocomplete="off" hidden>
     <div id="options"></div>
     <div id="zones"></div>
     <p class="hint" id="texts" hidden></p>
     <p class="hint" id="pictures" hidden></p>
-    <p class="hint" id="made" hidden></p>
+    <details class="hint" id="made" hidden><summary></summary><span></span></details>
     <p class="hint" id="remarks" hidden></p>
     <button id="automate" popovertarget="automations" aria-haspopup="dialog">Automations</button>
     <div id="automations" popover role="dialog" aria-label="Automations">
@@ -221,6 +287,8 @@
         <span class="hint">Otherwise steps where you usually do nothing, and the opponent's turn, are passed.</span></label>
       <label><input type="checkbox" name="show_mana"> Show mana abilities
         <span class="hint">Lists them here too. Lands can always be clicked.</span></label>
+      <label><input type="checkbox" id="animate" checked> Animations
+        <span class="hint">Cards move to where they go, and what resolves is seen on the stack for a moment.</span></label>
     </div>
     <div class="tools">
       <button id="undo">Undo (Z)</button>
@@ -228,8 +296,15 @@
       <button id="same">Same shuffle</button>
       <button id="leave">Change deck</button>
     </div>
-    <p class="hint">Hold the mouse down on a card, or rest it there for 3 seconds, to enlarge it. Space takes the yellow button.</p>
+    <p class="hint">Hold the mouse down on a card, or rest it there for 2 seconds, to enlarge it. Space takes the yellow button.</p>
   </aside>
+</div>
+
+<div id="curtain">
+  <div id="fan" aria-hidden="true"><div class="back" style="--n: -1"></div><div class="back" style="--n: 0"></div><div class="back" style="--n: 1"></div></div>
+  <div id="gauge" role="progressbar" aria-label="Card images"><i></i></div>
+  <p id="fetched"></p>
+  <button id="lift">Play without waiting</button>
 </div>
 
 <dialog id="viewer" aria-labelledby="viewed">
@@ -255,9 +330,11 @@ async function call(action, data = {}) {
     $("problem").textContent = problem ?? "";
     if (problem) { if (game) $("question").textContent = problem; return; }
     game = out.game; now = out.now; menu = null; $("find").value = "";
+    if (action === "new" || action === "state") curtain = game?.images === "loading";
     const made = out.translated ?? [];
     $("made").hidden = !made.length;
-    $("made").textContent = "Made automatically from their card text, so watch that they do what they say: " + made.join(", ");
+    $("made").firstChild.textContent = `${made.length} card${made.length === 1 ? "" : "s"} made automatically`;
+    $("made").lastChild.textContent = "From their card text, so watch that they do what they say: " + made.join(", ");
     $("remarks").hidden = !out.remarks?.length;
     $("remarks").textContent = (out.remarks ?? []).join(". ");
     // Stay in a pile only while choosing several cards from it.
@@ -272,7 +349,33 @@ async function call(action, data = {}) {
 function el(tag, cls, text) {
   const e = document.createElement(tag);
   if (cls) e.className = cls;
-  if (text !== undefined) e.textContent = text;
+  if (text !== undefined) e.append(...symbols(text));
+  return e;
+}
+
+/** A text with its symbols, such as {T} and {W/U}, drawn as on cards. */
+const SYMBOL = /\{([A-Z0-9\/½∞]{1,9})\}/;
+const SPOKEN = { T: "tap", Q: "untap", W: "white", U: "blue", B: "black", R: "red", G: "green", C: "colorless", S: "snow", E: "energy" };
+const FILES = { "½": "HALF", "∞": "INFINITY" };
+const symbols = text => String(text).split(SYMBOL).map((part, i) => i % 2 ? symbol(part) : part).filter(part => part !== "");
+const said = (e, text) => { e.append(...symbols(text)); return e; };
+/** What it says, with the words that the question is about. */
+const marked = ({ text, mark }) => mark
+  ? [...symbols(text.slice(0, mark[0])), said(el("mark"), text.slice(...mark)), ...symbols(text.slice(mark[1]))] : symbols(text);
+/** What has been chosen comes after a short text, but before all the modes, which may not fit. */
+const inOrder = (text, chosen) => game.question.targets ? [...text, ...chosen] : [...chosen, ...text];
+/** Those whose picture has been here, so that it is shown at once when it is drawn again. */
+const pictures = new Set();
+function symbol(sign) {
+  const e = document.createElement("span"), img = document.createElement("img"), file = FILES[sign] ?? sign.replaceAll("/", "");
+  e.className = `sym ${sign[0]}` + (pictures.has(file) ? " drawn" : "");
+  e.setAttribute("role", "img"); e.setAttribute("aria-label", sign.split("/").map(s => SPOKEN[s] ?? s).join(" or ").replace(" or P", " or life"));
+  e.append(sign);
+  img.alt = ""; img.decoding = "sync"; img.draggable = false;
+  img.onload = () => { pictures.add(file); e.classList.add("drawn"); };
+  img.onerror = () => img.remove();
+  img.src = `/symbols/${file}.svg`;
+  e.append(img);
   return e;
 }
 
@@ -370,7 +473,7 @@ function enlarges(e, c) {
     from = ev;
     hover = setTimeout(() => {
       if (e.isConnected && !enlarged) { enlarge(e, c, "hover"); rested = from; }
-    }, 3000);
+    }, 2000);
   };
   e.classList.add("holds");
   e.addEventListener("pointerenter", rest);
@@ -778,29 +881,33 @@ function drawPermanent(c, cards, at, behind) {
 
 /** Without those that say the same about something that is the same in every way. */
 function unlike(all) {
-  const objects = new Map([...game.battlefield, ...game.players[game.me].hand].map(c => [c.id, c.like])), seen = new Set();
+  const objects = new Map([...game.battlefield, ...game.players.flatMap(p => [...p.hand, ...p.library])].map(c => [c.id, c.like])), seen = new Set();
   // What is on something isn't said by that itself.
   const under = new Set(game.battlefield.map(c => c.attached?.Object));
   return all.filter(o => {
     if (o.card === null || !objects.has(o.card) || under.has(o.card)) return true;
-    const key = JSON.stringify([o.text, objects.get(o.card), statesOf(o.card), objects.get(o.attacker), going.attacking.get(o.attacker)]);
+    const key = JSON.stringify([o.text, o.detail, objects.get(o.card), statesOf(o.card), objects.get(o.attacker), going.attacking.get(o.attacker)]);
     return !seen.has(key) && seen.add(key);
   });
 }
 
-/** Everything that lies in a pile, the newest card last. Those that are always there come first. */
+/** Everything that lies in a pile, the newest card last. Those that are always there come first.
+ * `size` counts also the cards that this player doesn't know, and `down` says that one is on top.
+ * With `direct`, a click on the only card does what can be done with it, instead of showing the pile. */
 function piles() {
   const mine = game.players[game.me];
   return [
+    { id: "library" + game.me, title: "Library", cards: mine.library, always: true, sorted: "top first",
+      size: mine.library_size, down: mine.library_size > 0 && !mine.top_known, direct: mine.top_known },
     { id: "graveyard", title: "Graveyard", cards: mine.graveyard, always: true },
     { id: "exile", title: "Exile", cards: game.exile, always: true },
-    { id: "command", title: "Command", cards: game.command },
+    { id: "command", title: "Command", cards: game.command, direct: true },
     { id: "phased", title: "Phased out", cards: game.phased_out },
     ...game.players.flatMap((p, i) => i === game.me ? [] :
       [{ id: "graveyard" + i, title: "Their graveyard", cards: p.graveyard },
        { id: "hand" + i, title: "Their hand seen", cards: p.hand }]),
     // Of cards that others can't see, those that this player has seen, or chooses from now.
-    ...game.players.map((p, i) => ({ id: "library" + i, title: i === game.me ? "Library seen" : "Their library seen", cards: p.library, sorted: "top first" })),
+    ...game.players.flatMap((p, i) => i === game.me ? [] : [{ id: "library" + i, title: "Their library seen", cards: p.library, sorted: "top first" }]),
     { id: "sideboard", title: "Sideboard", cards: mine.sideboard, sorted: "", quiet: true },
   ].filter(p => !p.quiet || canPick(p)).filter(p => p.always || p.cards.length);
 }
@@ -808,8 +915,9 @@ function piles() {
 const canPick = p => p.cards.some(c => options().some(o => o.card === c.id));
 
 function drawPile(p) {
-  const e = el("button", "pile"), top = el("div", "top" + (p.cards.length ? "" : " none"));
-  const last = p.cards.at(-1);
+  const last = p.down ? undefined : p.cards.at(-1), size = p.size ?? p.cards.length;
+  const e = el("button", "pile"), top = el("div", "top" + (last || p.down ? "" : " none"));
+  if (p.down) top.append(el("div", "back"));
   if (last) {
     const card = face(last);
     top.append(card); enlarges(top, last);
@@ -817,21 +925,40 @@ function drawPile(p) {
   }
   if (canPick(p)) e.classList.add("can");
   if (p.cards.some(c => going.targeted.has(c.id))) e.classList.add("targeted");
-  e.append(top, el("span", "title", `${p.title} ${p.cards.length}`));
+  e.append(top, el("span", "title", `${p.title} ${size}`));
   e.title = p.title;
-  e.setAttribute("aria-label", `${p.title}, ${p.cards.length} cards` + (last ? `, ${last.name} on top` : ""));
-  e.disabled = !last;
+  const mine = p.direct && p.cards.length === 1 ? options().filter(o => o.card === last.id) : [];
+  e.setAttribute("aria-label", `${p.title}, ${size} cards` + (last ? `, ${last.name} on top` : p.down && p.cards.length ? `, ${p.cards.length} known` : "")
+    + (mine.length ? `. ${mine[0].text}` : ""));
+  e.disabled = !p.cards.length;
   e.onclick = () => { viewing = p.id; draw(); };
+  if (mine.length) clickable(e, mine, { cards: [last.id] });
   return e;
 }
 
 function drawViewer() {
   const p = piles().find(p => p.id === viewing && p.cards.length);
   if (!p) { viewing = null; $("viewer").close(); return; }
-  $("viewed").textContent = `${p.title} (${p.cards.length})` + (p.sorted === "" ? "" : `, ${p.sorted ?? "newest first"}`);
+  $("viewed").textContent = `${p.title} (${p.size > p.cards.length ? `${p.cards.length} known of ${p.size}` : p.cards.length})` + (p.sorted === "" ? "" : `, ${p.sorted ?? "newest first"}`);
   $("inside").replaceChildren(...[...p.cards].reverse().map(drawCard));
   if (!$("viewer").open) $("viewer").showModal();
 }
+
+/** Lies over a new game until its pictures are here, or until the player doesn't want to wait. */
+let curtain = false;
+function drawCurtain() {
+  if (game?.images !== "loading") curtain = false;
+  const rises = curtain && !$("curtain").classList.contains("up");
+  $("curtain").classList.toggle("up", curtain);
+  $("table").inert = $("side").inert = curtain;
+  if (!curtain) return;
+  const [here, all] = game.images_here;
+  $("fetched").textContent = all ? `Card images · ${here} of ${all}` : "Finding card images…";
+  $("gauge").firstChild.style.width = all ? `${100 * here / all}%` : "0";
+  $("gauge").setAttribute("aria-valuenow", all ? Math.round(100 * here / all) : 0);
+  if (rises) $("lift").focus();
+}
+$("lift").onclick = () => { curtain = false; drawCurtain(); };
 
 /** Texts and pictures arrive some seconds after the start. Show them without disturbing anything. */
 let waiting = null;
@@ -847,7 +974,7 @@ function awaitMore() {
       if (news && game === before && !busy && out.game) { game = out.game; now = out.now; draw(); }
     } catch { /* The next click says so. */ }
     awaitMore();
-  }, 1000);
+  }, curtain ? 400 : 1000);
 }
 
 const aboutPlayer = p => [`hand ${p.hand_size}`, `library ${p.library_size}`,
@@ -907,6 +1034,7 @@ function drawSeat(p, i) {
    seen, also if that is halfway, and goes from there to its place. All places are read before anything
    is moved. */
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
+const still = () => calm.matches || !$("animate").checked;
 const SOFT = "cubic-bezier(.2, .8, .3, 1)", FAR = 180, NEAR = 140, TURN = 130, MOST = 24;
 /** Where the cards are that can be seen: on the battlefield, which is drawn alone when the window
  * changes, and elsewhere. `seats` are the icons of the players. */
@@ -999,7 +1127,8 @@ function settle(before, was) {
     if (s.kind !== "line") {
       if (!first) {
         const from = ["hand", "library"].includes(game.trail[s.c.id]?.from) ? seat[s.c.owner] : null;
-        moves.push(() => from ? go(s, from, to, true)
+        moves.push(() => s.pile === "library" + game.me ? s.el.animate([{ scale: "0 1" }, { scale: "1 1" }], { duration: FAR, easing: SOFT })
+          : from ? go(s, from, to, true)
           : s.el.animate([{ opacity: 0, scale: .92 }, { opacity: 1, scale: 1 }], { duration: NEAR, easing: SOFT }));
       } else if (s.kind === "behind" ? fresh || p.s.host !== s.host : fresh || s.kind !== "pile")
         moves.push(() => { if (fresh) drop(first.id); go(s, p, to, fresh); });
@@ -1054,7 +1183,8 @@ const nudge = e => e?.animate([{ scale: 1.22 }, { scale: 1 }], { duration: FAR, 
 function draw(plain = false) {
   shrink();
   $("setup").hidden = !!game; $("game").hidden = !game;
-  const before = game && drawn && !plain && !calm.matches ? look() : null, was = spots;
+  drawCurtain();
+  const before = game && drawn && !plain && !still() ? look() : null, was = spots;
   // The mouse is still on it.
   const under = before && was.board.concat(was.rest).find(s => ["unit", "slot"].includes(s.kind) && s.el.matches(":hover"));
   if (!before) for (const id of [...ghosts.keys()]) drop(id);
@@ -1079,9 +1209,15 @@ function draw(plain = false) {
 
   const all = options();
   const shown = unlike(menu === null ? all.filter(o => !o.mana || game.automations.show_mana) : all.filter(o => menu.cards ? menu.cards.includes(o.card) : o.players.includes(menu.player)));
-  $("question").textContent = game.stopped ? game.stopped : game.over
+  $("question").replaceChildren(...symbols(game.stopped ? game.stopped : game.over
     ? (game.winners.includes(game.me) ? `You won on turn ${game.turn}` : game.winners.length ? "You lost" : "The game is a draw")
-    : game.question?.text ?? "Waiting for the other player";
+    : game.question?.text ?? "Waiting for the other player"));
+  // Of a whole library, by name.
+  if (game.question?.search) shown.sort((a, b) => (a.card === null) - (b.card === null) || a.text.localeCompare(b.text));
+  const subject = game.question?.subject, doomed = game.question?.doomed ?? [];
+  $("subject").hidden = !(subject?.text || doomed.length);
+  $("subject").replaceChildren(...(doomed.length ? [el("b", "", `${doomed.join(" and ")} will be gone after this`), "Use it now if you want to, for example for mana."]
+    : subject ? [el("b", "", subject.name), ...inOrder(marked(subject), (subject.chosen ?? []).map(c => said(el("span", "chosen"), `✓ ${c}`)))] : []));
   const quick = primary();
   const whole = game.question && shortcut();
   const all_at_once = el("button", "main", whole?.text);
@@ -1089,42 +1225,28 @@ function draw(plain = false) {
   // Any card can be named, for example: thousands of buttons are of no use.
   // Of all names, the server only sends the first with what is typed.
   const sent = game.question?.places && game.question.found;
-  const most = 60, many = !game.question?.pairs && (sent !== undefined || shown.length > most), sought = $("find").value.trim().toLowerCase();
+  // Whatever is chosen from more than a few can be searched; what can be done at any time only if it is a lot.
+  const things = shown.filter(o => o.index !== undefined && !stops(o)).length;
+  const most = 60, many = !game.question?.pairs && (sent !== undefined || things > (game.question?.priority ? most : FEW)), sought = $("find").value.trim().toLowerCase();
   $("find").hidden = !many;
-  const found = many && sent === undefined ? shown.filter(o => o.text.toLowerCase().includes(sought)) : shown;
-  if (many && sent === undefined) found.sort((a, b) => b.text.toLowerCase().startsWith(sought) - a.text.toLowerCase().startsWith(sought));
+  const found = many && sent === undefined ? shown.filter(o => stops(o) || `${o.text} ${o.detail ?? ""}`.toLowerCase().includes(sought)) : shown;
+  if (many && sent === undefined && sought) found.sort((a, b) => stops(a) - stops(b) || starts(b, sought) - starts(a, sought));
   $("options").replaceChildren(...(whole && menu === null ? [all_at_once] : []), ...(game.question?.pairs ? attackOptions() : found.slice(0, most)).map(o => {
     const main = o.index !== undefined && o.index === quick;
     const b = el("button", main ? "main" : "", (main && game.question.passing) || o.text);
+    if (o.detail) b.append(" ", el("span", "detail", o.detail));
     b.onclick = o.act ?? (() => call("pick", { index: o.index }));
     return b;
   }));
   const more = (sent ?? found.length) - Math.min(found.length, most);
   if (many && more) $("options").append(el("p", "hint", `and ${more} more`));
-  if (many && !found.length) $("options").append(el("p", "hint", "Nothing is called that"));
+  if (many && !found.some(o => !stops(o))) $("options").append(el("p", "hint", "Nothing is called that"));
   if (menu !== null) {
     const b = el("button", "", "Back"); b.onclick = () => { menu = null; draw(); };
     $("options").append(b);
   }
-  const zones = [["Stack (top first)", [...game.stack].reverse()]];
-  const objects = new Map([...game.battlefield, ...game.stack, ...game.exile, ...game.command,
-    ...game.players.flatMap(p => [...p.hand, ...p.graveyard])].map(c => [c.id, c]));
-  const known = { get: id => objects.get(id)?.name };
-  $("zones").replaceChildren(...zones.filter(z => z[1].length).flatMap(([title, cards]) => {
-    const row = el("div");
-    row.append(...cards.map(c => {
-      const from = c.from ?? known.get(c.source);
-      const at = c.at;
-      const line = el("div", "", (c.ability ? `${from ?? "Ability"} — ${c.ability}` : from ? `${from}'s ability` : c.name) + (at.length ? ` → ${at.join(", ")}` : ""));
-      enlarges(line, objects.get(c.source) ?? c);
-      line.className += " stacked";
-      spots.rest.push({ kind: "line", c, ids: [c.id], el: line, probe: line, node: line });
-      line.classList.add(...statesOf(c.id));
-      clickable(line, options().filter(o => o.card === c.id), { cards: [c.id] });
-      return line;
-    }));
-    return [el("h3", "", `${title} (${cards.length})`), row];
-  }));
+  $("zones").replaceChildren(...(game.stack.length ? [el("h3", "", `Stack (${game.stack.length})`), drawStack([...game.stack].reverse())] : []));
+  if (before && !still() && game !== drawn) showPassed();
   $("texts").hidden = !["loading", "failed"].includes(game.texts);
   $("texts").textContent = game.texts === "loading" ? "Fetching what the cards say…"
     : "The texts of the cards could not be fetched. The next start tries again.";
@@ -1142,6 +1264,59 @@ function draw(plain = false) {
   if (before) settle(before, was);
   drawn = game;
 }
+
+/** A spell or ability on the stack: its picture, what it says, and what it targets. */
+function onStack(c) {
+  const e = el("div", "on-stack"), says = el("div", "says"), name = c.from ?? c.name;
+  const picture = c.ability !== undefined ? { ...c, name, cost: "", size: null, type: "Ability", types: [], text: c.ability, abilities: [] } : c;
+  const card = face(picture);
+  const text = c.ability ?? describe(c).text;
+  says.append(el("b", "", name), ...(text ? [el("div", "said", text)] : []),
+    ...(c.at.length ? [el("div", "at", `→ ${c.at.join(", ")}`)] : []));
+  e.append(card, says);
+  return { e, card, picture };
+}
+/** The top one first. */
+function drawStack(cards) {
+  const row = el("div", "stack");
+  cards.forEach((c, i) => {
+    const { e, card, picture } = onStack(c);
+    e.style.zIndex = cards.length - i;
+    enlarges(e, picture);
+    e.classList.add(...statesOf(c.id));
+    clickable(e, options().filter(o => o.card === c.id), { cards: [c.id] });
+    // Only the top one shows its card.
+    spots.rest.push(i ? { kind: "line", c, ids: [c.id], el: e, probe: e, node: e }
+      : { kind: "stack", c, ids: [c.id], el: card, probe: card, node: card, tall: 1.4 });
+    row.append(e);
+  });
+  return row;
+}
+/** What went on the stack and has resolved since the last answer is shown there, one after the other,
+ * while the game has gone on already. Nothing waits for it. */
+function showPassed() {
+  const seen = new Set(drawn.stack.map(c => c.id)), passed = game.passed.filter(c => !seen.has(c.id));
+  if (!passed.length) return;
+  const box = el("div", "stack passed");
+  box.setAttribute("aria-hidden", "true"); box.inert = true;
+  $("zones").append(box);
+  const show = i => {
+    if (!box.isConnected) return;
+    if (i === passed.length) { box.remove(); return; }
+    const { e } = onStack(passed[i]);
+    box.replaceChildren(e);
+    e.animate([{ opacity: 0, translate: "0 14px" }, { offset: .2, opacity: 1, translate: "0px 0px" }, { offset: .8, opacity: 1 }, { opacity: 0 }],
+      { duration: Math.max(380, 900 / passed.length), easing: "ease-out" }).onfinish = () => show(i + 1);
+  };
+  show(0);
+}
+
+/** From more things than these, one is found by typing. */
+const FEW = 5;
+/** Whether this ends the choice, or chooses nothing. */
+const stops = o => o.card === null && ["Done", "Choose none", "Keep on top"].includes(o.text);
+/** Whether its name begins like this, whatever is done with it. */
+const starts = (o, sought) => o.text.toLowerCase().replace(/^(choose|graveyard:|bottom:) /, "").startsWith(sought);
 
 /** What answers the whole question at once, and what space does then. */
 function shortcut() {
@@ -1169,7 +1344,7 @@ function attackOptions() {
 const primary = () => game.question?.primary ?? undefined;
 
 /** The settings of the last time, in this browser. */
-const boxes = [...document.querySelectorAll("#automations input")];
+const boxes = [...document.querySelectorAll("#automations input[name]")];
 const chosen = () => Object.fromEntries(boxes.map(b => [b.name, b.checked]));
 try {
   const saved = JSON.parse(localStorage.getItem("automations") ?? "{}");
@@ -1179,6 +1354,14 @@ for (const b of boxes) b.onchange = () => {
   try { localStorage.setItem("automations", JSON.stringify(chosen())); } catch { /* Only for this game then. */ }
   call("settings", chosen());
 };
+/** Only this page needs to know. */
+try { $("animate").checked = localStorage.getItem("animate") !== "no"; } catch { /* Then they are on. */ }
+const calmDown = () => document.body.classList.toggle("still", !$("animate").checked);
+$("animate").onchange = () => {
+  try { localStorage.setItem("animate", $("animate").checked ? "yes" : "no"); } catch { /* Only for now then. */ }
+  calmDown();
+};
+calmDown();
 /** Above its button, inside the window. */
 $("automations").onbeforetoggle = e => {
   if (e.newState !== "open") return;
@@ -1188,7 +1371,7 @@ $("automations").onbeforetoggle = e => {
 };
 $("automations").ontoggle = e => { if (e.newState === "open") boxes[0].focus(); };
 
-$("start").onclick = () => call("new", { deck: $("deck").value, images: $("images").checked, automations: chosen() });
+$("start").onclick = () => call("new", { deck: $("deck").value, images: $("images").checked, oldest: $("oldest").checked, automations: chosen() });
 /** First what was chosen only on this page. */
 function undo() {
   if (game.question?.pairs && attack.size !== game.question.must.length) { attackFor = ""; draw(); } else call("undo");
@@ -1216,6 +1399,11 @@ new ResizeObserver(() => { if (game && roomNow() !== room) { drawFields(); fade(
 $("leave").onclick = () => { if (!busy) { clearTimeout(waiting); game = null; draw(); } };
 addEventListener("keydown", e => {
   if (!game || $("viewer").open || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+  // What is under it can't be seen, so no key does anything there.
+  if (curtain) {
+    if ([" ", "Enter", "Escape"].includes(e.key)) { e.preventDefault(); $("lift").click(); }
+    return;
+  }
   // Keys work there as everywhere.
   if (e.target === $("find")) return;
   if (e.target === $("automate") || $("automations").matches(":popover-open")) return;
@@ -1229,6 +1417,72 @@ addEventListener("keydown", e => {
   if (e.key.toLowerCase() === "z") undo();
   if (e.key.toLowerCase() === "r") call("restart");
 });
-call("state");
+/** Runs on the page of a deck on Moxfield, as a bookmark, and opens this page with the deck. It has to
+ * stand by itself: `at` is the address of this page. */
+async function sendDeck(at) {
+  const id = /moxfield\.com\/decks\/([\w-]{10,})/.exec(location.href)?.[1];
+  if (!id) return alert("Open a deck on Moxfield first, and click this there.");
+  try {
+    const r = await fetch("https://api2.moxfield.com/v3/decks/all/" + id);
+    if (!r.ok) throw r.status;
+    const deck = await r.json(), out = [];
+    for (const [board, title] of [["commanders", "Commander"], ["companions", "Companion"], ["mainboard", "Deck"], ["sideboard", "Sideboard"]]) {
+      const cards = Object.values(deck.boards[board]?.cards ?? {});
+      if (cards.length) out.push(title, ...cards.map(c => `${c.quantity} ${c.card.name} (${c.card.set.toUpperCase()}) ${c.card.cn}`), "");
+    }
+    const to = at + "#" + encodeURIComponent(JSON.stringify({ name: deck.name, deck: out.join("\n") }));
+    if (!open(to, "mtg-playtest")) location.href = to;
+  } catch (e) { alert(`This deck couldn't be read (${e}). If it is private, export it as text and paste that instead.`); }
+}
+$("send").href = "javascript:" + encodeURIComponent(`(${sendDeck})(${JSON.stringify(location.origin + "/")})`);
+$("send").onclick = e => { e.preventDefault(); alert("Drag this to your bookmarks bar. Then click it there, on the page of a deck."); };
+
+/** A deck that has come from there. It only fills in the list: starting is for the player. */
+function receive() {
+  if (location.hash.length < 2) return false;
+  let sent = null;
+  try { sent = JSON.parse(decodeURIComponent(location.hash.slice(1))); } catch { /* It is something else. */ }
+  history.replaceState(null, "", "/");
+  if (typeof sent?.deck !== "string") return false;
+  clearTimeout(waiting); game = null; draw();
+  fill(sent);
+  return true;
+}
+/** The list from Moxfield, which names a printing for each card even if nobody chose one. So these are
+ * ignored, but only for this very list, and until the player decides. It outlasts a reload, as the fields do. */
+let fromMoxfield = null;
+try { fromMoxfield = sessionStorage.getItem("moxfield"); } catch { /* Only until a reload then. */ }
+function remember(list) {
+  fromMoxfield = list;
+  try { if (list === null) sessionStorage.removeItem("moxfield"); else sessionStorage.setItem("moxfield", list); } catch { /* See above. */ }
+}
+$("deck").oninput = () => { if (fromMoxfield !== null) $("oldest").checked = $("deck").value === fromMoxfield; };
+$("oldest").onchange = () => remember(null);
+$("images").onchange = () => { $("printings").hidden = !$("images").checked; };
+addEventListener("pageshow", $("images").onchange);
+function fill(sent) {
+  $("problem").textContent = "";
+  $("deck").value = sent.deck;
+  remember($("deck").value); $("oldest").checked = true;
+  $("imported").hidden = false;
+  $("imported").textContent = `“${sent.name}” has come from Moxfield. Start the game when you are ready.`;
+}
+/** The server reads the deck at this address. */
+$("link").onsubmit = async e => {
+  e.preventDefault();
+  $("import").disabled = true; $("imported").hidden = false; $("imported").textContent = "Asking Moxfield…";
+  let problem = "The server isn't answering. Is mtg-playtest still running?";
+  try {
+    const r = await fetch("/api/moxfield", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: $("address").value }) });
+    const out = await r.json();
+    problem = out.error;
+    if (!problem) fill(out);
+  } catch { /* It says so below. */ }
+  if (problem) { $("imported").textContent = problem; }
+  $("import").disabled = false;
+};
+addEventListener("hashchange", receive);
+if (!receive()) call("state");
 </script>
 </html>

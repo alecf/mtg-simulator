@@ -32,10 +32,15 @@ does nothing. If the engine doesn't have a card, it is named, and the game doesn
 builds the engine, which takes some minutes. It also fetches the texts of all cards from Scryfall (26 MB),
 which are kept in `~/.cache/mtg-playtest`; without a connection, cards show less of what they do.
 
+To bring a deck from Moxfield, open "Import from Moxfield with a bookmark" there and drag its button to your bookmarks
+bar, once. Then click that bookmark on the page of a public or unlisted deck. Pasting the
+address of a deck instead needs `python/mtg_playtest/moxfield.py`, which isn't in this repository: it asks with a user
+agent that Moxfield has approved for one person, and stays out of git.
+
 A click on a card plays it, space takes the yellow button, Z undoes, and R starts again. "Automations" says what is
 done without asking: paying mana, attacking with everything, ordering triggered abilities, and passing where
 there is nothing to do. Cards move to where they go, but never keep you waiting; if your system is set to reduce motion,
-they don't move.
+or you turn off "Animations" under "Automations", they don't move.
 
 If the engine doesn't have a card, such as one from a new set, the playtester tries to make it from its Oracle text.
 It does so only if it understands all of it, and otherwise says what it didn't understand. The cards it makes are kept
@@ -46,7 +51,8 @@ writes and tests them.
 
 With "Use card images" checked, it gets the pictures of your deck's cards from Scryfall for that game: the
 printing in the list, such as `(M10) 146`, or else the oldest one, and its tokens from the same set if there are any.
-They are never saved to disk.
+They are never saved to disk. "Ignore the printings in the list" shows the oldest one of every card. It is off, but goes
+on for a list imported from Moxfield, which names a printing for each card even if nobody chose it.
 
 ## Contribute cards
 

@@ -342,6 +342,8 @@ class Game:
           commanders
         - `starting_life=None`: 20 unless `commander` or `shared_life` says otherwise
         - `hand_size=7`
+        - `multiplayer_start=False`: whether two players start as more would: the first
+          mulligan costs no card, and nobody skips the first draw
         - `attacks="Several"`: whom a player can attack in a multiplayer game: several
           opponents at once, or only "One", chosen as combat begins, or only the
           opponent to the "Left" or to the "Right", or the "Neighbors" on both sides

@@ -759,6 +759,131 @@ def modes(abilities: list[Json], text: str | None) -> list[str]:
     return [f"Mode {n}: {effects_text(o)}" for n, o in enumerate(options, 1)]
 
 
+def how_many_modes(ability: Json, text: str | None) -> str | None:
+    """How the card says how many modes are chosen, unless it is one: "two", "one or both"."""
+    n = r"(?:one|two|three|four|five|X|any number)"
+    said = rf"\b[Cc]hoose ((?:up to )?{n}(?: or (?:more|both|two))?)(?= —|\.| that| of)"
+    found = {
+        m[1] for p in paragraphs(plain(text or "")) if "\n" in p for m in [re.search(said, p)] if m
+    }
+    if len(found) != 1 or "options" not in str(ability):
+        return None
+    [only] = found
+    return None if only == "one" else str(only)
+
+
+#: How cards say how many targets there are, and that it is another one.
+_COUNT = (
+    r"(?:(?:up to |exactly )?(?:one|two|three|four|five|six|seven|eight|nine|ten|\w+teen|X|that many|twice X)"
+    r"|any number of|one or two|one, two, or three|one or more|up to X)"
+)
+#: What a target can be called: "nonland permanent", "Zombie or Vampire card", "attacking creature".
+_NOUN = (
+    r"(?:non-?\w+|\d+/\d+|white|blue|black|red|green|colorless|multicolored|monocolored|historic|modified|outlaw"
+    r"|attacking|blocking|blocked|unblocked|tapped|untapped|enchanted|equipped|face-down|face-up|transformed"
+    r"|legendary|basic|snow|token|other|activated|triggered|loyalty|commander"
+    r"|(?:artifact|creature|enchantment|land|planeswalker|battle|instant|sorcery|kindred|permanent|spell"
+    r"|abilit|card|player|opponent|token|source|commander|outlaw)(?:s|y|ies)?|sorceries|[A-Z][\w'-]*)"
+)
+_JOIN = r"(?:,? (?:and/or|or) |, | )"
+#: What comes after it and is still about what it can be.
+_MORE = (
+    r"(?: (?:you|they|an opponent|your opponents|that player|defending player|target player|target opponent)"
+    r" (?:both )?(?:own|controls?|don't control|doesn't control|owns)\b(?: and (?:own|control))?"
+    r"| (?:from|in) (?:your|a|an opponent's|that player's|their|a single|each) (?:graveyard|hand)s?"
+    r"| with (?:power|toughness|mana value|total power|total mana value)(?: (?:or toughness|and toughness))?"
+    r"(?: (?:X|\d+)(?: or (?:less|greater))?| (?:less|greater) than(?: or equal to)? [^.,;]+)?"
+    r"| with(?:out)? (?:flying|reach|defender|trample|menace|haste|vigilance|deathtouch|lifelink|first strike)"
+    r"| with (?:a|an|one or more) [+\w/-]+ counters? on (?:it|them)"
+    r"| other than [^.,;]+?(?=[.,;]| gets| gains| until|$)"
+    r"| (?:attached to|blocking|blocked by|attacking) (?:a|an|this|you)\b(?: \w+)?"
+    r")*"
+)
+_TARGET = re.compile(
+    rf"\b(?i:(?:{_COUNT} )?(?:any other |another |other |a second |any )?targets?)\b"
+    rf"(?:(?: {_NOUN})(?:{_JOIN}{_NOUN})*{_MORE})?"
+)
+#: Before and after the word if nothing is targeted by it: "the target of", "new targets for".
+_NO_TARGET = re.compile(
+    r"\b(?:both|it|the|that|those|new|its|their|single|could|can|can't|must|may|be|same|more) $",
+    re.I,
+)
+_VERB = re.compile(r"targets? (?:of|only|a|an|you|this|it|them|one or more)\b", re.I)
+
+
+def targets_said(text: str) -> list[tuple[int, int]]:
+    """Where a text says what is targeted, once for each instance of the word "target" that somebody
+    chooses something for: "Up to two target creatures you control". [CR 115.1]"""
+    # What is quoted is another ability, and keeps its length here.
+    bare = re.sub(r'"[^"]*"', lambda m: "_" * len(m[0]), text)
+    return [
+        m.span()
+        for m in _TARGET.finditer(bare)
+        if not _NO_TARGET.search(bare[: m.start()]) and not _VERB.match(bare[m.start() :])
+    ]
+
+
+def wanted_text(target: Json) -> str:
+    """What can be targeted, from what the engine knows: "target creature you control". What it
+    has no words for here is left out, as the options show it."""
+    before: list[str] = []
+    nouns: list[str] = []
+    after: list[str] = []
+
+    def kind_of(f: Json) -> str | None:
+        kind, v = variant(f)
+        if kind in ("Type", "Color", "Supertype"):
+            return str(v).lower()
+        if kind == "Subtype":
+            return str(v)
+        if kind in ("Player", "Opponent", "Spell", "Token", "Attacking", "Blocking", "Tapped"):
+            return kind.lower()
+        return {
+            "ActivatedAbility": "activated ability",
+            "TriggeredAbility": "triggered ability",
+        }.get(kind)
+
+    where = None
+    for f in target["what"]:
+        kind, v = variant(f)
+        if kind == "AnyTarget":
+            return "any target"
+        if kind == "In":
+            where = v
+        elif kind == "Other":
+            before.insert(0, "other")
+        elif kind == "ControlledBy" and v in ("You", "Opponents"):
+            after.append("you control" if v == "You" else "an opponent controls")
+        elif kind == "Not" and v == {"ControlledBy": "You"}:
+            after.append("you don't control")
+        elif kind == "Not" and isinstance(v, dict) and (word := kind_of(v)):
+            before.append(f"non{'-' if 'Subtype' in v else ''}{word}")
+        elif kind == "OneOf" and all(map(kind_of, v)):
+            nouns.append(" or ".join(str(kind_of(x)) for x in v))
+        elif word := kind_of(f):
+            (
+                before
+                if kind in ("Color", "Supertype", "Attacking", "Blocking", "Tapped")
+                else nouns
+            ).append(word)
+    if where == "Graveyard":
+        nouns.append("card")
+        after.append(
+            "in your graveyard" if {"OwnedBy": "You"} in target["what"] else "in a graveyard"
+        )
+    elif where == "Exile":
+        nouns.append("card in exile")
+    elif not nouns:
+        nouns.append("spell or ability" if where == "Stack" else "permanent")
+    return " ".join(["target", *before, *nouns, *after])
+
+
+def is_about(said: str, target: Json) -> bool:
+    """Whether these words can be about this target: they have the types that it must have."""
+    must = [str(v).lower() for k, v in map(variant, target["what"]) if k in ("Type", "Subtype")]
+    return all(word in said.lower() for word in must)
+
+
 def named_options(ability: Json) -> list[str]:
     """What a vote is about if that is words of the card's own."""
 

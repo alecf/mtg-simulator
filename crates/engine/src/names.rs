@@ -5,6 +5,8 @@ use std::{
     sync::{Arc, OnceLock, RwLock},
 };
 
+use serde::{Deserialize, Serialize};
+
 use crate::{
     card::{CardDef, Filter, Other},
     dungeons::is_dungeon,
@@ -23,14 +25,70 @@ impl Unread for Vec<Arc<CardDef>> {
         self.clone()
     }
 }
+/// A name that can be chosen, and what has then been chosen: the same for interchangeable ones.
+pub(crate) type Offered = (Arc<str>, Arc<str>);
+/// What cards should be like, and the names of those that are.
+type Asked = (Vec<Filter>, Arc<Vec<Offered>>);
+/// Cards, and the names of those among them that games have asked for.
+#[derive(Default, Debug, Serialize, Deserialize)]
+#[serde(transparent)]
+pub(crate) struct Cards {
+    list: Vec<Arc<CardDef>>,
+    /// Those of what is like this, if that only depends on what is printed.
+    #[serde(skip)]
+    names: RwLock<Vec<Asked>>,
+}
+/// Of so many different things the names are kept. Cards ask for fewer.
+const MOST_ASKED: usize = 16;
+impl std::ops::Deref for Cards {
+    type Target = [Arc<CardDef>];
+    fn deref(&self) -> &Self::Target {
+        &self.list
+    }
+}
+impl FromIterator<Arc<CardDef>> for Cards {
+    fn from_iter<I: IntoIterator<Item = Arc<CardDef>>>(all: I) -> Self {
+        Cards { list: all.into_iter().collect(), names: RwLock::default() }
+    }
+}
+impl Cards {
+    /// The names of what is like this, found out only the first time if they are always the same.
+    fn names(&self, what: &[Filter], find: impl FnOnce() -> Vec<Offered>) -> Arc<Vec<Offered>> {
+        if !what.iter().all(is_printed) {
+            return Arc::new(find());
+        }
+        let known =
+            |all: &[Asked]| all.iter().find(|(of, _)| of == what).map(|(_, names)| names.clone());
+        if let Some(names) = self.names.read().ok().and_then(|all| known(&all)) {
+            return names;
+        }
+        let names = Arc::new(find());
+        if let Ok(mut all) = self.names.write()
+            && all.len() < MOST_ASKED
+            && known(&all).is_none()
+        {
+            all.push((what.to_vec(), names.clone()));
+        }
+        names
+    }
+}
+/// Whether the type line of a card is enough to know whether it is like this.
+fn is_printed(f: &Filter) -> bool {
+    match f {
+        Filter::Type(_) | Filter::Supertype(_) => true,
+        Filter::Not(f) => is_printed(f),
+        Filter::AllOf(v) => v.iter().all(is_printed),
+        _ => false,
+    }
+}
 /// All cards there are, as far as games are concerned. [CR 108.1]
 #[derive(Clone, Default, Debug)]
 pub struct Reference {
-    cards: Arc<Vec<Arc<CardDef>>>,
+    cards: Arc<Cards>,
     /// More of them, of which nothing is known yet. They aren't dungeons, and their names stand for nothing else.
     unread: Vec<Arc<dyn Unread>>,
     /// All of them, once a game has needed them.
-    all: Arc<OnceLock<Arc<Vec<Arc<CardDef>>>>>,
+    all: Arc<OnceLock<Arc<Cards>>>,
     /// What each of them needs from here, by its address, as far as games have had it. It is kept with it, so that
     /// nothing else can be there.
     needs: Arc<RwLock<Known>>,
@@ -91,7 +149,10 @@ impl Reference {
             }
         }
         if self.unread.is_empty() {
-            Arc::make_mut(&mut self.cards).extend(more);
+            match Arc::get_mut(&mut self.cards) {
+                Some(all) => *all = std::mem::take(&mut all.list).into_iter().chain(more).collect(),
+                None => self.cards = Arc::new(self.cards.iter().cloned().chain(more).collect()),
+            }
         } else {
             self.unread.push(Arc::new(more)); // The order is that in which they came.
         }
@@ -106,7 +167,7 @@ impl Reference {
     fn changed(&mut self) {
         (self.all, self.creatures) = Default::default();
     }
-    fn all(&self) -> &Arc<Vec<Arc<CardDef>>> {
+    fn all(&self) -> &Arc<Cards> {
         if self.unread.is_empty() {
             return &self.cards;
         }
@@ -147,7 +208,7 @@ impl Reference {
     pub(crate) fn needed_by<'a>(
         &self,
         mut these: impl Iterator<Item = &'a Arc<CardDef>>,
-    ) -> Option<Arc<Vec<Arc<CardDef>>>> {
+    ) -> Option<Arc<Cards>> {
         (!self.is_empty() && these.any(|c| self.needs(c).cards)).then(|| self.all().clone())
     }
     fn needs(&self, c: &Arc<CardDef>) -> Needs {
@@ -186,19 +247,15 @@ fn names_on(def: &CardDef) -> Vec<Arc<Chars>> {
     }
 }
 
-/// Whether all of this is true of a card with a single face, if its type line is enough to know.
-fn printed_as(def: &CardDef, what: &[Filter]) -> Option<bool> {
-    let mut all = true;
-    for f in what {
-        all &= match f {
-            Filter::Type(t) => def.types.contains(*t),
-            Filter::Supertype(t) => def.supertypes.contains(*t),
-            Filter::Not(f) => !printed_as(def, std::slice::from_ref(&**f))?,
-            Filter::AllOf(v) => printed_as(def, v)?,
-            _ => return None,
-        };
-    }
-    Some(all)
+/// Whether all of this is true of a card with a single face, for what `is_printed`.
+fn printed_as(def: &CardDef, what: &[Filter]) -> bool {
+    what.iter().all(|f| match f {
+        Filter::Type(t) => def.types.contains(*t),
+        Filter::Supertype(t) => def.supertypes.contains(*t),
+        Filter::Not(f) => !printed_as(def, std::slice::from_ref(&**f)),
+        Filter::AllOf(v) => printed_as(def, v),
+        _ => unreachable!("isn't printed"),
+    })
 }
 
 /// Those of what is a creature and not legendary on these cards, also on their other faces.
@@ -243,21 +300,14 @@ impl Game {
     ///
     /// Without a card reference, those of the cards that `p` owns: other names would tell them
     /// what their opponents play.
-    pub(crate) fn card_names(
-        &self,
-        p: PlayerId,
-        what: &[Filter],
-        s: &Scope,
-    ) -> Vec<(Arc<str>, Arc<str>)> {
-        let own;
-        let cards = match &self.reference {
-            Some(all) => all,
-            None => {
-                let mine = self.cards.iter().filter(|c| c.owner == p);
-                own = Arc::new(mine.map(|c| c.def.clone()).collect::<Vec<_>>());
-                &own
-            }
-        };
+    pub(crate) fn card_names(&self, p: PlayerId, what: &[Filter], s: &Scope) -> Arc<Vec<Offered>> {
+        let mine = self.cards.iter().filter(|c| c.owner == p).map(|c| c.def.clone());
+        match &self.reference {
+            Some(all) => all.names(what, || self.names_among(all, p, what, s)),
+            None => Arc::new(self.names_among(&mine.collect(), p, what, s)),
+        }
+    }
+    fn names_among(&self, cards: &Cards, p: PlayerId, what: &[Filter], s: &Scope) -> Vec<Offered> {
         let mut look = self.clone();
         let mut fits = |c: &Arc<Chars>| {
             what.is_empty() || {
@@ -268,12 +318,11 @@ impl Game {
             }
         };
         let mut all = Vec::with_capacity(cards.len());
+        let printed = what.iter().all(is_printed);
         for def in cards.iter() {
             // There are tens of thousands, and most of them don't have to be made to know this.
-            if def.other.is_none()
-                && let Some(fits) = printed_as(def, what)
-            {
-                if fits {
+            if def.other.is_none() && printed {
+                if printed_as(def, what) {
                     all.push((def.name.clone(), def.same_as.as_ref().unwrap_or(&def.name).clone()));
                 }
                 continue;
@@ -283,8 +332,27 @@ impl Game {
                 each.map(|c| (c.name.clone(), c.same_as.as_ref().unwrap_or(&c.name).clone())),
             );
         }
-        all.sort();
+        all.sort_unstable();
         all.dedup();
         all
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn names_that_are_always_the_same_are_found_once() {
+        let all = Cards::default();
+        let land = [Filter::Not(Box::new(Filter::Type(CardType::Land)))];
+        let one = |name: &str| vec![(Arc::from(name), Arc::from(name))];
+        let first = all.names(&land, || one("Shock"));
+        assert!(Arc::ptr_eq(&first, &all.names(&land, || unreachable!("it is known"))));
+        assert_eq!(*all.names(&[], || one("Island")), one("Island"));
+        // What depends on the game is asked again each time.
+        let tapped = [Filter::Tapped];
+        assert_eq!(*all.names(&tapped, || one("Shock")), one("Shock"));
+        assert_eq!(*all.names(&tapped, || one("Island")), one("Island"));
     }
 }

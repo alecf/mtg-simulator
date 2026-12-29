@@ -1394,6 +1394,24 @@ const LOOKERS: &str = r#"[
         Static(what: [This], does: [Boost(power: HandSize(Players), toughness: N(1))])]),
     (name: "Looks at Graveyards", mana_cost: "{1}", types: [Creature], toughness: 1, abilities: [
         Static(what: [This], does: [Boost(power: CardsIn(Graveyard, Players), toughness: N(1))])]),
+    (name: "Looks at Players with Little Life", mana_cost: "{1}", types: [Creature], power: 1, toughness: 1, abilities: [
+        Static(what: [This], only_if: Is(Opponents, [Life(Lt, N(20))]), does: [Boost(power: N(1), toughness: N(1))])]),
+    (name: "Looks at Poisoned Players", mana_cost: "{1}", types: [Creature], power: 1, toughness: 1, abilities: [
+        Static(what: [This], only_if: Is(Players, [CounterCount("poison", Ge, N(1))]), does: [Boost(power: N(1), toughness: N(1))])]),
+    (name: "Looks at Players with Counters", mana_cost: "{1}", types: [Creature], power: 1, toughness: 1, abilities: [
+        Static(what: [This], only_if: Is(Players, [HasCounter(Some("poison"))]), does: [Boost(power: N(1), toughness: N(1))])]),
+    (name: "Looks at Full Hands", mana_cost: "{1}", types: [Creature], power: 1, toughness: 1, abilities: [
+        Static(what: [This], only_if: Is(Players, [HasCards(Hand, Ge, N(5))]), does: [Boost(power: N(1), toughness: N(1))])]),
+    (name: "Looks at Filled Graveyards", mana_cost: "{1}", types: [Creature], power: 1, toughness: 1, abilities: [
+        Static(what: [This], only_if: Is(Players, [HasCards(Graveyard, Ge, N(2))]), does: [Boost(power: N(1), toughness: N(1))])]),
+    (name: "Looks at Most Life", mana_cost: "{1}", types: [Creature], power: 1, toughness: 1, abilities: [
+        Static(what: [This], does: [Boost(power: Highest(Life, Players), toughness: N(1))])]),
+    (name: "Looks at Dead Elves", mana_cost: "{1}", types: [Creature], power: 1, toughness: 1, abilities: [
+        Static(what: [This], does: [GainActivated(All([Type(Creature), In(Graveyard)]))])]),
+    (name: "Looks at Power", mana_cost: "{1}", types: [Creature], power: 1, toughness: 1, abilities: [
+        Static(what: [This], does: [Boost(power: Highest(Power, All([Type(Creature), Other])), toughness: N(1))])]),
+    (name: "Looks at Those Who Control Much", mana_cost: "{1}", types: [Creature], power: 1, toughness: 1, abilities: [
+        Static(what: [This], only_if: Is(Opponents, [Controls([Type(Creature)], Ge, N(2))]), does: [Boost(power: N(1), toughness: N(1))])]),
 ]"#;
 
 /// Each of them alone among creatures and spells without static abilities, since another one could make the

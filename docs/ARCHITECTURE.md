@@ -99,7 +99,10 @@ values otherwise. Static abilities may not use last-known values (604.7), so the
 layer engine has no access to departed objects.
 
 **Cheap clones.** Objects sit behind `Arc` with copy-on-write; card definitions,
-programs, and views are shared `Arc`s.
+programs, and views are shared `Arc`s. So is each effect of a resolved spell or ability (`lasting.rs`), of
+which a long game can have hundreds, with what is remembered of it: the kinds of its rules, and what it does,
+ready for the layers. It can only be changed through functions that forget that. In card definitions, rare large
+parts are boxed, since a list has room for the largest variant in each place.
 
 **RNG.** A small in-tree generator. Each player's shuffles use a separate stream
 from everything else, so two versions of a deck can be compared with common
@@ -161,7 +164,9 @@ For each layer and sublayer in order:
 2. Characteristic-defining abilities first (613.3).
 3. Pick the next effect: the earliest timestamp among those that depend on no
    other remaining effect; if there is a dependency loop, the earliest in the
-   loop. Apply it, then re-evaluate everything (613.8c).
+   loop. Apply it, then re-evaluate everything (613.8c). If none of them can depend on another, and no
+   condition that isn't met can become so in this layer, all are applied in order at once. It is looked
+   again only after one that gives something an ability with an effect.
 
 **Dependency is computed, not declared.** A depends on B if, on a scratch copy,
 applying B changes whether A exists, what it applies to, or what it does
@@ -445,12 +450,17 @@ session.py    the game as somebody plays it: view, options, undo, what is done w
 wording.py    what abilities and options are called, in the words of the card
 trail.py      which card is which after it has changed zones, for the page to move it
 oracle.py     names and texts of all cards; images.py: the pictures of one deck
+symbols.py    the symbols in costs and texts
+moxfield.py   a deck by its address on Moxfield, with an approved user agent; secret, so not in the repository
 tokens.py     which token card shows a token, by the table tokens.json (made by token_table.py)
 ```
 
 **The engine decides everything.** `Session.view` gives the page the player's observation and the options for the pending
 decision, from `next_picks`; `pick` takes the number of one. Every answer has a mark of the question that the page showed
 (`now`), so that a click can't answer another one. `undo` goes back to a copy of the game from before the last answer.
+
+`Game::submit` is called by `submit_watching`, which also returns what was on the stack until the next question. What is offered
+at once, and what is about to be lost, is in the engine's `playing.rs`.
 
 **What is done without asking** is in `Session._automatic`, by the settings of `Automations`. After each answer `_advance`
 goes on until a person has to be asked. `_stops` says where there is something to do besides making mana.

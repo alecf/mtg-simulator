@@ -168,7 +168,7 @@ tests = [
 hash = "f0a22982ed59"
 status = "implemented"
 code = [
-  "crates/engine/src/layers.rs::active",
+  "crates/engine/src/layers.rs::found",
 ]
 tests = [
   "crates/cards/tests/rules/layers.rs::abilities_that_define_characteristics",
