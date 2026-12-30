@@ -78,7 +78,7 @@ class Games:
     #: The distinct objects.
     row_card: torch.Tensor
     row_about: torch.Tensor
-    #: The same for all steps.
+    #: The distinct cards.
     card_identity: torch.Tensor
     card_features: torch.Tensor
     #: The words of their definitions (`crates/bot/src/cards.rs`): for each the card, the ability, and which of the
@@ -101,14 +101,32 @@ class Games:
         counts = torch.bincount(self.option_step, minlength=len(self))
         return counts.cumsum(0) - counts
 
-    def pick(self, steps: torch.Tensor) -> Games:
-        """Only these steps, in this order."""
-        objects, object_step, object_shift = part(self.object_step, steps, len(self))
-        options, option_step, _ = part(self.option_step, steps, len(self))
-        takens, taken_step, _ = part(self.taken_step, steps, len(self))
-        links, link_step, _ = part(self.link_step, steps, len(self))
+    def spans(self) -> dict[str, tuple[torch.Tensor, torch.Tensor]]:
+        """How many objects, options and so on each step has, and where they begin. Worked out once."""
+        if not hasattr(self, "_spans"):
+            self._spans = {}
+            for name in ("object", "option", "taken", "link"):
+                counts = torch.bincount(getattr(self, f"{name}_step"), minlength=len(self))
+                self._spans[name] = counts, counts.cumsum(0) - counts
+            counts = torch.bincount(self.node_card, minlength=len(self.card_identity))
+            self._spans["node"] = counts, counts.cumsum(0) - counts
+        return self._spans
+
+    def options_of(self, steps: torch.Tensor) -> torch.Tensor:
+        return part(self.spans()["option"], steps)[0]
+
+    def pick(self, steps: torch.Tensor, parts: bool = True) -> Games:
+        """Only these steps, in this order. Bonds and words are only for networks with `parts`."""
+        spans = self.spans()
+        objects, object_step, object_shift = part(spans["object"], steps)
+        options, option_step, _ = part(spans["option"], steps)
+        takens, taken_step, _ = part(spans["taken"], steps)
+        links, link_step, _ = part(spans["link"], steps if parts else steps[:0])
         none = len(self.object_step)
-        rows, object_row = self.object_row[objects].unique(return_inverse=True)
+        rows, object_row = occurring(self.object_row[objects], len(self.row_card))
+        cards, row_card = occurring(self.row_card[rows], len(self.card_identity))
+        nodes, node_card, _ = part(spans["node"], cards if parts else cards[:0])
+        kinds, node_kind = occurring(self.node_kind[nodes], len(self.kinds))
 
         def moved(old: torch.Tensor, step: torch.Tensor) -> torch.Tensor:
             return torch.where(old >= none, old - none + len(objects), old + object_shift[step])
@@ -121,14 +139,14 @@ class Games:
             "option_to": moved(self.option_to[options], option_step),
             "taken": moved(self.taken[takens], taken_step),
             "object_row": object_row,
-            "row_card": self.row_card[rows],
+            "row_card": row_card,
             "row_about": self.row_about[rows],
-            "card_identity": self.card_identity,
-            "card_features": self.card_features,
-            "node_card": self.node_card,
-            "node_ability": self.node_ability,
-            "node_kind": self.node_kind,
-            "kinds": self.kinds,
+            "card_identity": self.card_identity[cards],
+            "card_features": self.card_features[cards],
+            "node_card": node_card,
+            "node_ability": self.node_ability[nodes],
+            "node_kind": node_kind,
+            "kinds": self.kinds[kinds],
             "link_step": link_step,
             "link_bond": self.link_bond[links],
             "link_from": moved(self.link_from[links], link_step),
@@ -141,12 +159,20 @@ class Games:
         return Games(**kept)
 
 
+def occurring(x: torch.Tensor, count: int) -> tuple[torch.Tensor, torch.Tensor]:
+    """The distinct numbers in `x`, all below `count`, and for each of `x` which of those it is. Without sorting."""
+    place = torch.zeros(count, dtype=torch.int32)
+    place[x] = 1
+    distinct = place.nonzero()[:, 0]
+    place[distinct] = torch.arange(len(distinct), dtype=torch.int32)
+    return distinct, place[x].long()
+
+
 def part(
-    of: torch.Tensor, steps: torch.Tensor, count: int
+    span: tuple[torch.Tensor, torch.Tensor], steps: torch.Tensor
 ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
     """The places of what belongs to these steps, the new step of each, and how far each step's have moved."""
-    counts = torch.bincount(of, minlength=count)
-    first = counts.cumsum(0) - counts
+    counts, first = span
     n = counts[steps]
     step = torch.repeat_interleave(torch.arange(len(steps)), n)
     now = n.cumsum(0) - n

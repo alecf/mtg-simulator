@@ -45,6 +45,8 @@ pub struct Heuristic {
     memory: Memory,
     /// What is left of the budget for what it is trying out now.
     left: usize,
+    /// What it last tried out, and what each led to, as far as it can tell.
+    weighed: Vec<(Answer, f64)>,
 }
 
 /// What a line of play leads to, and the answers along the way.
@@ -62,6 +64,7 @@ impl Heuristic {
             noted_activation: false,
             memory: Memory::default(),
             left: 0,
+            weighed: vec![],
         }
     }
 
@@ -154,15 +157,19 @@ impl Heuristic {
     }
 
     /// Whether it had to declare attackers or blockers again in this step.
-    pub(crate) fn is_repeating(&self) -> bool {
+    pub fn is_repeating(&self) -> bool {
         self.memory.is_repeating()
     }
     /// What it means to answer after what it has just said, as far as it can tell.
-    pub(crate) fn plan(&self) -> Vec<(Decision, Answer)> {
+    pub fn plan(&self) -> Vec<(Decision, Answer)> {
         self.plan.iter().cloned().collect()
     }
+    /// What it thought each answer that it tried out for its last decision would lead to (see `worth`).
+    pub fn weighed(&self) -> &[(Answer, f64)] {
+        &self.weighed
+    }
     /// What was answered is this, and not what it has just said.
-    pub(crate) fn correct(&mut self, d: &Decision, answer: &Answer) {
+    pub fn correct(&mut self, d: &Decision, answer: &Answer) {
         self.plan.clear();
         if self.noted_activation {
             self.activated.1.pop();
@@ -264,7 +271,9 @@ impl Heuristic {
             } else if self.left == 0 && best.is_some() {
                 break;
             }
+            let first = (depth == 0).then(|| a.clone());
             let line = self.follow(g.clone(), me, a, depth);
+            self.weighed.extend(first.map(|a| (a, line.worth)));
             if best.as_ref().is_none_or(|b| line.worth > b.worth + 1e-9) {
                 best = Some(line);
             }
@@ -330,6 +339,7 @@ impl Heuristic {
             self.follow(g.clone(), me, Answer::Choose(pass), DEPTH).worth
         };
         let best = self.best(g, me, tries, 0);
+        self.weighed.push((Answer::Choose(pass), now));
         if best.worth > now + GAIN { best } else { only(pass) }
     }
 }
@@ -433,6 +443,7 @@ impl Agent for Heuristic {
     fn decide(&mut self, seat: &Seat) -> Answer {
         let d = seat.decision();
         self.noted_activation = false;
+        self.weighed.clear();
         if let Next::Done(only) = d.next(&[]) {
             return only;
         }

@@ -1,0 +1,9 @@
+{"when": [["attacking", "=", 1], ["their_life", "<=", 5], ["attackers", ">=", 1]], "why": "They are nearly dead: damage now is worth more than cards.", "by": "claude-opus-5-6", "add": -0.0372, "seen": 589}
+{"when": [["attacking", "=", 1], ["attackers", "=", 0], ["race", "<=", 0]], "why": "Behind in the race: staying home keeps blockers.", "by": "claude-opus-5-6", "add": -0.0601, "seen": 1259}
+{"when": [["blocking", "=", 1], ["block_life_left", "<=", 0]], "why": "Not blocking enough to survive is always wrong.", "by": "claude-opus-5-6", "add": -0.0344, "seen": 2071}
+{"when": [["blocking", "=", 1], ["block_loses", ">=", 1], ["block_kills", "=", 0], ["block_life_left", ">=", 8]], "why": "Chump blocks with much life left waste a creature.", "by": "claude-opus-5-6", "add": -0.0437, "seen": 1787}
+{"when": [["cast", "=", 1], ["destroys", "=", 1], ["target_worth", "<=", 2]], "why": "Removal on a small creature is missing later for a large one.", "by": "claude-opus-5-6", "add": -0.063, "seen": 592}
+{"when": [["cast", "=", 1], ["boosts", "=", 1], ["in_combat", "=", 0]], "why": "A trick outside of combat gives away the surprise.", "by": "claude-opus-5-6", "add": -0.0325, "seen": 986}
+{"when": [["pass", "=", 1], ["first_main", "=", 1], ["usual_creature", "=", 1], ["my_clock", "<=", 3]], "why": "Creatures can wait until after combat, so that they block without knowing.", "by": "claude-opus-5-6", "add": -0.0111, "seen": 1592}
+{"when": [["pass", "=", 1], ["usual_instant", "=", 1], ["my_turn", "=", 1]], "why": "Instants can wait for their turn, when more is known.", "by": "claude-opus-5-6", "add": -0.0052, "seen": 668}
+{"when": [["cast", "=", 1], ["second_main", "=", 1], ["creature", "=", 1]], "why": "After combat nothing is left to hide.", "by": "claude-opus-5-6", "add": 0.0176, "seen": 94}

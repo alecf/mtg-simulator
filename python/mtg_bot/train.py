@@ -24,6 +24,7 @@ from . import games
 from .exam import NEVER
 from .games import Games
 from .net import PARTS, Net, load
+from .pool import backwards
 from .runs import MOST_MINUTES, Run, run
 
 
@@ -47,9 +48,9 @@ class Settings:
     epochs: int = 2
     batch: int = 2048
     rate: float = 3e-4
-    #: How far a round may move the choices; the rate follows it.
     #: Learn only from this share of the steps: those that went most differently than expected.
     telling: float = 1.0
+    #: How far a round may move the choices; the rate follows it.
     move: float = 0.01
     top_rate: float = 1e-3
     #: How strongly it is held to what it was a while ago, and after how many rounds that is taken anew.
@@ -74,14 +75,8 @@ def expected(g: Games, trace: float) -> tuple[torch.Tensor, torch.Tensor]:
     """For each step, how much better it went than expected, and what should have been expected.
 
     A game says who won only at its end. What is expected at the next step stands for it until then."""
-    better, last = torch.zeros(len(g)), 0.0
-    value, result = g.value.tolist(), g.result.tolist()
-    trajectory = g.trajectory.tolist()
-    for i in reversed(range(len(g))):
-        is_last = i + 1 == len(g) or trajectory[i + 1] != trajectory[i]
-        then = result[i] if is_last else value[i + 1]
-        last = then - value[i] + (0.0 if is_last else trace * last)
-        better[i] = last
+    lists = (g.value.double(), g.result.double(), g.trajectory)
+    better = torch.from_numpy(backwards(*(x.numpy() for x in lists), trace)).float()
     return better, better + g.value
 
 
@@ -95,46 +90,71 @@ def wrong_weights(net: Net, g: Games, most: int = 512) -> float:
     return float(off.max())
 
 
+class Lesson:
+    """The steps of a round to learn from, and all that stays the same during the round."""
+
+    def __init__(self, g: Games, s: Settings, before: Net | None) -> None:
+        better, target = expected(g, s.trace)
+        better = (better - better.mean()) / (better.std() + 1e-6)
+        used = better.abs().argsort(descending=True)[: max(1, round(s.telling * len(g)))]
+        mine = used.sort().values
+        self.g = g if len(mine) == len(g) else g.pick(mine)
+        self.s, self.steps = s, len(mine)
+        self.better, self.target = better[mine], target[mine].clamp(0, 1)
+        self.old = self.g.chance.log()
+        #: What the network of a while ago says to each option. It doesn't change, so that once is enough.
+        self.then: torch.Tensor | None = None
+        if before is not None:
+            with torch.no_grad():
+                parts = torch.arange(self.steps).split(1024)
+                self.then = torch.cat(
+                    [before(self.g.pick(x, bool(before.parts)))[0] for x in parts]
+                )
+
+    def batch(self, net: Net, steps: torch.Tensor) -> dict[str, float]:
+        """Adds the gradient of these steps."""
+        s = self.s
+        b = self.g.pick(steps, bool(net.parts))
+        logs, value = net(b, s.forget)
+        log = logs[b.first_option() + b.chosen]
+        # A copy can be so sure of itself that this would overflow.
+        change = (log - self.old[steps]).clamp(-20, 20)
+        ratio = change.exp()
+        a = self.better[steps]
+        gain = torch.min(ratio * a, ratio.clamp(1 - s.clip, 1 + s.clip) * a).mean()
+        variety = -(logs.exp() * logs).sum() / len(steps)
+        loss = torch.nn.functional.binary_cross_entropy_with_logits(value, self.target[steps])
+        total = 0.5 * loss - gain - s.variety * variety
+        if self.then is not None:
+            then = self.then[self.g.options_of(steps)]
+            total = total + s.magnet * (logs.exp() * (logs - then)).sum() / len(steps)
+        total.backward()
+        with torch.no_grad():
+            return {
+                "moved": float((ratio - 1 - change).mean()),
+                "clipped": float(((ratio - 1).abs() > s.clip).float().mean()),
+                "variety": float(variety),
+                "value_loss": float(loss),
+            }
+
+
 def learn(
     net: Net, how: torch.optim.Optimizer, g: Games, s: Settings, before: Net | None = None
 ) -> dict[str, float]:
-    better, target = expected(g, s.trace)
-    better = (better - better.mean()) / (better.std() + 1e-6)
-    old = g.chance.log()
-    used = better.abs().argsort(descending=True)[: max(1, round(s.telling * len(g)))]
+    lesson = Lesson(g, s, before)
     sums = dict.fromkeys(("moved", "variety", "value_loss", "clipped"), 0.0)
     n = 0
     for _ in range(s.epochs):
-        for steps in used[torch.randperm(len(used))].split(s.batch):
+        for steps in torch.randperm(lesson.steps).split(s.batch):
             if len(steps) < s.batch // 4 and n:
                 continue
-            b = g.pick(steps)
-            logs, value = net(b, s.forget)
-            log = logs[b.first_option() + b.chosen]
-            # A copy can be so sure of itself that this would overflow.
-            change = (log - old[steps]).clamp(-20, 20)
-            ratio = change.exp()
-            a = better[steps]
-            gain = torch.min(ratio * a, ratio.clamp(1 - s.clip, 1 + s.clip) * a).mean()
-            variety = -(logs.exp() * logs).sum() / len(steps)
-            loss = torch.nn.functional.binary_cross_entropy_with_logits(
-                value, target[steps].clamp(0, 1)
-            )
-            total = 0.5 * loss - gain - s.variety * variety
-            if before is not None:
-                with torch.no_grad():
-                    then, _ = before(b)
-                total = total + s.magnet * (logs.exp() * (logs - then)).sum() / len(steps)
             how.zero_grad()
-            total.backward()
+            told = lesson.batch(net, steps)
             torch.nn.utils.clip_grad_norm_(net.parameters(), 1.0)
             how.step()
             n += 1
-            with torch.no_grad():
-                sums["moved"] += float((ratio - 1 - change).mean())
-                sums["clipped"] += float(((ratio - 1).abs() > s.clip).float().mean())
-                sums["variety"] += float(variety)
-                sums["value_loss"] += float(loss)
+            for k in sums:
+                sums[k] += told[k]
     return {k: v / n for k, v in sums.items()}
 
 
@@ -194,6 +214,8 @@ def train(this: Run, s: Settings, rounds: int = 1_000_000) -> Path:
     if any(f"/{name}/" in f"{s.decks},{s.against}/" for name in NEVER):
         raise ValueError(f"the decks of {NEVER} are for exams only")
     torch.manual_seed(s.seed)
+    # More are slower (`docs/BOT.md`, 23).
+    torch.set_num_threads(2)
     rng = random.Random(s.seed)
     net = load(Path(s.begin))[0] if s.begin else new(s)
     how = torch.optim.Adam(net.parameters(), lr=s.rate, eps=1e-5)

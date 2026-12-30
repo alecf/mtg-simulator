@@ -11,7 +11,12 @@
 //! - `pairs=N seed=N`, and `turns=N` for games that end without a winner after so many turns
 //! - `copy=PILOT` with a network as both `a` and `b`: that one plays instead, and it is written down as if the network had
 //! - `cards=FILE` with `out`: the definitions of the cards in it, for comparing networks
+//! - a file that ends with `.json` is a library of rules (`playbook.rs`); `look=FILE every=N playouts=N` plays on from
+//!   one of N of its decisions, and writes down what came of each answer; with `full=1` to the end by the heuristic
+//!   player, and with `overruled=1` only where the library doesn't do what that one would
 //! - `out=FILE` for all that the networks saw and chose; `record=a` for the first one only
+//!
+//! `facts`: what rules can ask about.
 //!
 //! It prints a line of JSON.
 
@@ -19,7 +24,8 @@ use mtg_bot::{
     cards::Book,
     decks::{self, Named},
     mind::Net,
-    play::{Pilot, Terms, pack, play_many},
+    play::{Pilot, Played, Terms, pack, play_many},
+    playbook::{self, Look, Playbook},
 };
 use mtg_cards::CardDb;
 use mtg_engine::{names::Reference, rng::Rng};
@@ -149,6 +155,8 @@ fn games(args: &[&str]) -> Result<(), String> {
     let (pairs, seed, turns) = (take("pairs", "100"), take("seed", "1"), take("turns", "0"));
     let (out, best, record) = (take("out", ""), take("best", "0") == "1", take("record", "ab"));
     let (copy, cards) = (take("copy", ""), take("cards", ""));
+    let (real, overruled) = (take("real", "0"), take("overruled", "0") == "1");
+    let (look, every, playouts) = (take("look", ""), take("every", "10"), take("playouts", "16"));
     if let Some(k) = given.keys().next() {
         return Err(format!("what is {k}?"));
     }
@@ -160,13 +168,27 @@ fn games(args: &[&str]) -> Result<(), String> {
         decks.extend(folder(&db, theirs)?);
     }
     let read = |who: &str| -> Result<Option<Net>, String> {
-        if !Path::new(who).is_file() {
+        if !Path::new(who).is_file() || who.ends_with(".json") {
             return Ok(None);
         }
         let bytes = std::fs::read(who).map_err(|e| e.to_string())?;
         Net::read(&bytes).map(Some).map_err(|e| format!("{who}: {e}"))
     };
     let nets = [read(who[0])?, read(who[1])?];
+    let rules = |who: &str| -> Result<Option<Playbook>, String> {
+        if !who.ends_with(".json") {
+            return Ok(None);
+        }
+        let text = std::fs::read_to_string(who).map_err(|e| format!("{who}: {e}"))?;
+        Playbook::read(&text).map(Some).map_err(|e| format!("{who}: {e}"))
+    };
+    let rules = [rules(who[0])?, rules(who[1])?];
+    let how = Look {
+        every: number(every)?.max(1) as usize,
+        playouts: number(playouts)? as u32,
+        real: number(real)? as u32,
+        overruled,
+    };
     // Each has its own book, because which cards are known by name can differ.
     let books = [0, 1].map(|i| {
         let (known, words) = nets[i].as_ref().map_or((&[][..], &[][..]), |n| (&n.cards, &n.words));
@@ -182,6 +204,9 @@ fn games(args: &[&str]) -> Result<(), String> {
                 return Ok(Pilot::Copied { from: built(copy)?, net, book });
             }
             return Ok(Pilot::Net { net, book, best, record });
+        }
+        if let Some(rules) = &rules[i] {
+            return Ok(Pilot::Rules { rules, look: (!look.is_empty()).then_some(how) });
         }
         Ok(Pilot::Built(built(who[i])?))
     };
@@ -199,7 +224,10 @@ fn games(args: &[&str]) -> Result<(), String> {
         .collect();
     let start = Instant::now();
     let terms = Terms { turns, ..Terms::default() };
-    let played = play_many(&decks, &pairings, pilots, &reference, terms, seed, !theirs.is_empty())?;
+    // Whoever plays itself would play the same game twice, and nothing new would be learned from the second one.
+    let written = !out.is_empty() || !look.is_empty();
+    let apart = !theirs.is_empty() || (written && who[0] == who[1]);
+    let played = play_many(&decks, &pairings, pilots, &reference, terms, seed, apart)?;
     let seconds = start.elapsed().as_secs_f64();
     let n = played.len() as f64;
     let wins: f32 = played.iter().map(|p| p.1.result[0]).sum();
@@ -222,6 +250,9 @@ fn games(args: &[&str]) -> Result<(), String> {
             std::fs::write(cards, json!(all).to_string()).map_err(|e| e.to_string())?;
         }
     }
+    if !look.is_empty() {
+        std::fs::write(look, looked(&played, &decks)).map_err(|e| e.to_string())?;
+    }
     let about = json!({
         "games": played.len(),
         "wins": mean,
@@ -240,6 +271,28 @@ fn games(args: &[&str]) -> Result<(), String> {
     Ok(())
 }
 
+/// A line of JSON, and then numbers: the facts of each answer, and how much better it did in each half of the games.
+fn looked(played: &[((usize, usize), Played)], decks: &[Named]) -> Vec<u8> {
+    let (mut told, mut facts, mut better) = (vec![], vec![], vec![]);
+    for (game, ((a, b), p)) in played.iter().enumerate() {
+        for c in &p.cases {
+            told.push(json!({
+                "game": game / 2,
+                "decks": [decks[*a].name, decks[*b].name],
+                "answers": c.facts.len(),
+                "text": c.text,
+            }));
+            facts.extend(c.facts.iter().flatten().flat_map(|x| x.to_le_bytes()));
+            better.extend(c.better.iter().flatten().flat_map(|x| x.to_le_bytes()));
+        }
+    }
+    let mut out =
+        format!("{}\n", json!({ "facts": playbook::names(), "cases": told })).into_bytes();
+    out.extend(facts);
+    out.extend(better);
+    out
+}
+
 fn main() -> Result<(), String> {
     let args: Vec<_> = std::env::args().skip(1).collect();
     let args: Vec<_> = args.iter().map(String::as_str).collect();
@@ -248,6 +301,10 @@ fn main() -> Result<(), String> {
         ["speed"] => speed(300),
         ["speed", games] => speed(number(games)?),
         ["unread", folder] => unread(folder),
+        ["facts"] => {
+            println!("{}", json!(playbook::names()));
+            Ok(())
+        }
         ["words"] => {
             println!("{}", json!(mtg_bot::cards::vocabulary(library().0.iter())));
             Ok(())

@@ -29,6 +29,7 @@ dev = [
 
 # For training the bot, and for nothing else: `uv run --group bot python -m mtg_bot.check`.
 bot = [
+    "numba>=0.68",
     "numpy>=2.3",
     "torch>=2.16",
 ]
@@ -70,7 +71,7 @@ mypy_path = "python"
 
 # Not everybody has these: they are only for training the bot.
 [[tool.mypy.overrides]]
-module = ["torch.*", "numpy.*"]
+module = ["torch.*", "numpy.*", "numba.*"]
 ignore_missing_imports = true
 follow_imports = "skip"
 

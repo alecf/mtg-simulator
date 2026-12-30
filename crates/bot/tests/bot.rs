@@ -6,10 +6,11 @@ use mtg_bot::{
     input::{BONDS, Encoder, GLOBALS, GROUPS, Input, Link, OBJECT, OPTION},
     mind::{Mind, Net},
     play::{Pilot, Terms, pack, picks_for, play_many, play_one},
+    playbook::{Look, Playbook, facts_about, names},
 };
 use mtg_cards::CardDb;
 use mtg_engine::{Game, decision::Next, rng::Rng, state::Config, types::PlayerId, view::Chars};
-use mtg_sim::agent::random_answer;
+use mtg_sim::agent::{AgentKind, random_answer};
 use serde_json::json;
 
 const CREATURES: &str =
@@ -288,4 +289,81 @@ fn a_definition_keeps_its_structure() {
     let bolt = nodes("Lightning Bolt");
     let three = bolt.iter().find(|n| n.kind[5] == 30).unwrap();
     assert_eq!((three.kind[..3].to_vec(), three.ability), (vec![5, 4, 1], 0));
+}
+
+/// A library that uses something the player can't see would win in tests and be worth nothing.
+#[test]
+fn hidden_cards_make_no_difference_to_the_library() {
+    let decks = [deck(CREATURES), deck(SPELLS)];
+    let mut looked = 0;
+    for seed in 0..12 {
+        let config = Config { seed, ..Config::default() };
+        let both = decks.iter().map(|d| d.deck.clone()).collect();
+        let mut g = Game::with_reference(config, both, CardDb::reference()).unwrap();
+        let mut rng = Rng::new(seed, 1);
+        while g.run().is_some() && g.turn().number < 14 {
+            let d = g.decision().unwrap().clone();
+            let tries: Vec<_> = (0..4).map(|_| random_answer(&d, &mut rng)).collect();
+            let [one, two] = [0, 1].map(|other| {
+                let mut sampled = g.sample(d.decider, other);
+                sampled.run();
+                facts_about(&sampled, &d, &tries)
+            });
+            assert_eq!(one, two, "seed {seed}, turn {}", g.turn().number);
+            assert_eq!(one[0].len(), names().len());
+            looked += 1;
+            g.submit(tries[0].clone()).unwrap();
+        }
+    }
+    assert!(looked > 1000, "only {looked}");
+}
+
+/// What is gained by rules is measured from here: without any, it has to be the heuristic player itself.
+#[test]
+fn an_empty_library_plays_like_the_heuristic_player() {
+    let decks = [deck(CREATURES), deck(SPELLS)];
+    let reference = CardDb::reference();
+    let results = |first: Pilot| {
+        let pilots = [first, Pilot::Built(AgentKind::Heuristic)];
+        let terms = Terms::default();
+        let all = play_many(&decks, &[(0, 1), (1, 0)], pilots, &reference, terms, 5, false);
+        all.unwrap().iter().map(|g| (g.1.result, g.1.turns)).collect::<Vec<_>>()
+    };
+    let usual = results(Pilot::Built(AgentKind::Heuristic));
+    let with = |text: &str| {
+        let rules = Playbook::read(text).unwrap();
+        results(Pilot::Rules { rules: &rules, look: None })
+    };
+    assert_eq!(with("{}"), usual);
+    // And rules do something: here, whatever isn't usual.
+    assert_ne!(with(r#"{"rules": [{"when": [["turn", ">=", 1]], "add": 1}]}"#), usual);
+}
+
+#[test]
+fn a_library_that_is_wrong_is_refused() {
+    let wrong = |text| Playbook::read(text).err().expect("it is wrong");
+    assert!(wrong(r#"{"rules": [{"when": [["no_such", "=", 1]], "add": 1}]}"#).contains("no_such"));
+    assert!(wrong(r#"{"rules": [{"when": [["turn", "<", 1]], "add": 1}]}"#).contains(">="));
+    // This one would go round in circles.
+    assert!(
+        wrong(r#"{"trees": [{"nodes": [["turn", 1, 0, -1]], "leaves": [1]}]}"#).contains("broken")
+    );
+}
+
+/// Looking into decisions is about what would have been: the game itself goes on as without it.
+#[test]
+fn decisions_can_be_looked_into() {
+    let decks = [deck(CREATURES), deck(SPELLS)];
+    let rules = Playbook::read("{}").unwrap();
+    let look = Look { every: 3, playouts: 2, real: 1, overruled: false };
+    let p = Pilot::Rules { rules: &rules, look: Some(look) };
+    let pilots = [p, Pilot::Built(AgentKind::Heuristic)];
+    let game =
+        play_one([&decks[0], &decks[1]], pilots, &CardDb::reference(), Terms::default(), 5, 0);
+    let cases = game.unwrap().cases;
+    assert!(!cases.is_empty());
+    for c in cases {
+        assert_eq!(c.facts.len(), c.better.len());
+        assert!(c.better.iter().flatten().all(|b| (-1.0..=1.0).contains(b)));
+    }
 }

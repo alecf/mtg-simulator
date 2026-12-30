@@ -5,6 +5,7 @@ use crate::{
     decks::Named,
     input::{Encoder, GLOBALS, GROUPS, Input, OBJECT, OPTION, Row},
     mind::{Mind, Net},
+    playbook::{Case, Look, Playbook, Player},
 };
 use mtg_engine::{
     Game,
@@ -41,6 +42,11 @@ pub enum Pilot<'a> {
         from: AgentKind,
         net: &'a Net,
         book: &'a Book,
+    },
+    /// The heuristic player with a library of rules. If it is to `look`, it also finds out what is better.
+    Rules {
+        rules: &'a Playbook,
+        look: Option<Look>,
     },
 }
 
@@ -79,12 +85,15 @@ pub struct Played {
     pub huge: bool,
     /// The engine broke down. That is an error to be repaired, and one game of thousands shouldn't end a training.
     pub broken: bool,
+    /// What a player with a library looked into.
+    pub cases: Vec<Case>,
 }
 
 enum Hand<'a> {
     Built(Box<dyn Agent>),
     Net(Box<NetHand<'a>>),
     Copied(Box<dyn Agent>, Box<NetHand<'a>>),
+    Rules(Box<Player<'a>>),
 }
 
 struct NetHand<'a> {
@@ -150,6 +159,9 @@ pub fn play_one(
             Pilot::Copied { from, net, book } => {
                 Hand::Copied(from.build(agent_seed(seed, i)), hand(net, book, false, true))
             }
+            Pilot::Rules { rules, look } => {
+                Hand::Rules(Box::new(Player::new(rules, agent_seed(seed, i), look)))
+            }
         }
     });
     let mut steps = [vec![], vec![]];
@@ -164,6 +176,7 @@ pub fn play_one(
         let i = seat.player().index();
         let answer = match &mut hands[i] {
             Hand::Built(agent) => agent.decide(&seat),
+            Hand::Rules(agent) => agent.decide(&seat),
             Hand::Copied(agent, h) => {
                 let answer = agent.decide(&seat);
                 if !is_payment(seat.decision()) {
@@ -197,7 +210,10 @@ pub fn play_one(
         _ => [0.5; 2],
     };
     let endless = matches!(game.result(), Some(GameResult::Aborted(_)));
-    Ok(Played { steps, result, turns: game.turn().number, endless, huge, broken: false })
+    let cases =
+        hands.into_iter().flat_map(|h| if let Hand::Rules(p) = h { p.cases } else { vec![] });
+    let cases = if huge { vec![] } else { cases.collect() };
+    Ok(Played { steps, result, turns: game.turn().number, endless, huge, broken: false, cases })
 }
 
 fn draw(chances: &[f32], rng: &mut Rng) -> usize {
@@ -363,7 +379,16 @@ fn try_one(
         let [a, b] = decks.map(|d| &d.name);
         eprintln!("BROKEN: game {index} of seed {series}, {a} against {b}");
         let steps = [vec![], vec![]];
-        Ok(Played { steps, result: [0.5; 2], turns: 0, endless: false, huge: false, broken: true })
+        let cases = vec![];
+        Ok(Played {
+            steps,
+            result: [0.5; 2],
+            turns: 0,
+            endless: false,
+            huge: false,
+            broken: true,
+            cases,
+        })
     })
 }
 

@@ -14,6 +14,7 @@ import torch
 from torch import nn
 
 from .games import Games
+from .pool import Pool
 
 #: As in `crates/bot/src`: what a card, the game, an object, and an option are made of, and the places.
 FEATURES, PLAIN, GLOBALS, OBJECT, OPTION, GROUPS = 280, 24, 168, 48, 72, 10
@@ -120,33 +121,40 @@ class Net(nn.Module):
         whole = torch.zeros(cards, width).index_add(0, g.node_card, x)
         return whole + self.plain(g.card_features[:, :PLAIN]), abilities
 
-    def hear(self, g: Games, o: torch.Tensor) -> torch.Tensor:
-        """Objects that have to do with each other tell each other what they are."""
-        n, width = o.shape
-        ends = torch.cat([o, torch.zeros(1, width), self.players.weight])
+    def hear(self, g: Games, x: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+        """Objects that have to do with each other tell each other what they are.
+
+        `x` are the distinct objects. Those that hear something become new ones, behind them."""
+        n, (rows, width) = len(g.object_row), x.shape
+        ends = torch.cat([x, torch.zeros(1, width), self.players.weight])
+        row = torch.cat([g.object_row, torch.arange(rows, rows + 3)])
         told = self.bonds.weight.view(2 * BONDS, width, width)
         me, heard = [], []
         for bond in range(BONDS):
             these = (g.link_bond == bond).nonzero()[:, 0]
-            x, y = g.link_from[these], g.link_to[these]
-            me += [x, y]
-            heard.append(ends.index_select(0, y) @ told[2 * bond])
-            heard.append(ends.index_select(0, x) @ told[2 * bond + 1])
-        # Few objects have to do with others, and only those have to be worked out.
+            a, b = g.link_from[these], g.link_to[these]
+            me += [a, b]
+            heard.append(ends.index_select(0, row[b]) @ told[2 * bond])
+            heard.append(ends.index_select(0, row[a]) @ told[2 * bond + 1])
         who, at = torch.cat(me).unique(return_inverse=True)
         more = torch.zeros(len(who), width).index_add(0, at, torch.cat(heard))
         real = who < n
-        return o.index_add(0, who[real], torch.relu(more[real]))
+        who = who[real]
+        new = x.index_select(0, row[who]) + torch.relu(more[real])
+        now = g.object_row.clone()
+        now[who] = torch.arange(rows, rows + len(who))
+        return torch.cat([x, new]), now
 
-    def look(self, g: Games, h: torch.Tensor, o: torch.Tensor) -> torch.Tensor:
+    def look(self, g: Games, h: torch.Tensor, x: torch.Tensor, row: torch.Tensor) -> torch.Tensor:
         """What each option learns from all objects."""
         steps, w = len(g), self.sizes["look"]
         counts = torch.bincount(g.object_step, minlength=steps)
-        place = torch.arange(len(o)) - (counts.cumsum(0) - counts)[g.object_step]
+        place = torch.arange(len(row)) - (counts.cumsum(0) - counts)[g.object_step]
         most = int(counts.max())
         table = torch.zeros(steps, most, 2 * w)
         table = table.index_put(
-            (g.object_step, place), torch.cat([self.keys(o), self.values(o)], 1)
+            (g.object_step, place),
+            torch.cat([self.keys(x), self.values(x)], 1).index_select(0, row),
         )
         used = torch.arange(most)[None] < counts[:, None]
         # Options in lines of a few: hardly any step has many.
@@ -181,38 +189,39 @@ class Net(nn.Module):
         card, abilities = self.read(g)
         card = torch.relu(card + self.identity(identity))
         x = torch.cat([card.index_select(0, g.row_card), g.row_about / 4], 1)
-        distinct = torch.relu(self.object2(torch.relu(self.object1(x))))
-        o = distinct.index_select(0, g.object_row)
+        # From here on, `x` are the distinct objects, and `row` which of them each object is.
+        x, row = torch.relu(self.object2(torch.relu(self.object1(x)))), g.object_row
         if "bonds" in self.parts:
-            o = self.hear(g, o)
-        steps, width = len(g), o.shape[1]
-        at = g.object_step * GROUPS + g.object_group
-        sums = torch.zeros(steps * GROUPS, width)
-        sums = sums.index_add(0, at, o * (g.object_count / 4)[:, None])
-        most = torch.zeros(steps * GROUPS, width)
-        most = most.scatter_reduce(0, at[:, None].expand(-1, width), o, "amax")
-        pooled = torch.cat([sums, most], 1).view(steps, -1)
+            x, row = self.hear(g, x)
+        steps, width = len(g), x.shape[1]
+        counts = torch.bincount(g.object_step, minlength=steps)
+        first = torch.cat([torch.zeros(1, dtype=torch.long), counts.cumsum(0)])
+        seen = Pool.apply(x, g.globals, row, g.object_group, g.object_count / 4, first, GROUPS)
         if "even" in self.parts:
-            pooled = self.even(pooled)
-        state = torch.relu(self.state1(torch.cat([g.globals, pooled], 1)))
+            seen = torch.cat([g.globals, self.even(seen[:, GLOBALS:])], 1)
+        state = torch.relu(self.state1(seen))
         state = torch.relu(self.state2(state))
         value = self.value2(torch.relu(self.value1(state)))[:, 0]
         # The last row stands for "nothing".
-        rows = torch.cat([o, torch.zeros(1, width)])
-        query = self.query(state).index_add(0, g.taken_step, self.taken(o.index_select(0, g.taken)))
-        a, b = (rows.index_select(0, i) for i in (g.option_from, g.option_to))
+        x = torch.cat([x, torch.zeros(1, width)])
+        row = torch.cat([row, torch.tensor([len(x) - 1])])
+        taken = self.taken(x.index_select(0, row[g.taken]))
+        query = self.query(state).index_add(0, g.taken_step, taken)
+        a, b = (x.index_select(0, row[i]) for i in (g.option_from, g.option_to))
         h = self.option(torch.cat([g.option_about / 4, a, b], 1))
         h = h + query.index_select(0, g.option_step)
         if "pair" in self.parts:
             h = h + self.side1(a) * self.side2(b)
         if "which" in self.parts and abilities is not None:
             # The 16th kind of option is to use an ability, and its number follows the kinds.
-            these = ((g.option_about[:, 15] != 0) & (g.option_from < len(o))).nonzero()[:, 0]
+            these = ((g.option_about[:, 15] != 0) & (g.option_from < len(g.object_row))).nonzero()[
+                :, 0
+            ]
             nth = (g.option_about[these, 46:52] != 0).float().argmax(1)
             of = g.row_card[g.object_row[g.option_from[these]]] * ABILITIES + nth
             h = h.index_add(0, these, self.which(abilities.index_select(0, of)))
         if "look" in self.parts:
-            h = h + self.look(g, h, o)
+            h = h + self.look(g, h, x, row[:-1])
         h = torch.relu(h)
         if "pair" in self.parts:
             h = h + torch.relu(self.deeper(h))

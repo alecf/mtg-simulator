@@ -10,14 +10,17 @@ the bot.
 
 ## Start here
 
-State on 29 December 2026, 9:00. Branch `bot`. For whoever goes on, person or agent.
+State on 29 December 2026, evening. Branch `bot`. For whoever goes on, person or agent.
 
 **What there is:** the engine plays real decks from 19 sets with a network on both sides, some 200 games per second.
 The network learns by self-play, or from recorded games. Checks, exams, and a program to compare designs are there
 (section 18 has the commands).
 
-**How strong it is:** the best network after about 40 minutes of training wins 39% against `Heuristic` with new
-decks of known sets, and 34% with sets it has never seen. The gate of phase 0 is met (tiny problem solved, no leaks,
+**There are two bots now.** The *library* (section 24) is `Heuristic` with 14,592 learned exceptions, grown by a loop.
+The *network* learns from nothing but winning. The library is stronger today, the network improves much faster.
+
+**How strong they are:** the library wins 53% against `Heuristic`. The best network wins 41% after 26 minutes of
+teaching and self-play. The gate of phase 0 is met (tiny problem solved, no leaks,
 over 100 games per second). Phase 1 needs 75% against `Heuristic` and 60% against `MonteCarlo(40)`: far away.
 
 **First, about five minutes:** `git log -5`, section 2.4 (walls), 18.2 (safeguards), 22 (the network), then
@@ -28,11 +31,11 @@ the decks with `python -m mtg_bot.data FDN` and so on, and record games with `th
 
 | # | Task | Done when |
 |---|---|---|
-| 1 | **Make learning faster.** It takes 1.6 times as long as playing, and 4 times with the better network of section 22, which is the only reason that one lost. To try: `--telling 0.5` (coded, never tried), one pass instead of two, putting batches together only once, working out keys and values once per distinct object | games per hour in training doubled, and no weaker after the same time |
+| 1 | **Put the two together** (24.5): teach the network from games of the library instead of `Heuristic`, and with the 68,000 judged decisions, then let it play itself | a network that starts where the library stands. It wins more than half against it after self-play |
 | 2 | **Teach for longer from recorded games.** Section 22: more learning brought more than the better design. 100,000 games instead of 30,000 (about 45 minutes with `thin.py`), and as many batches as it takes until the loss for new games stops falling | the curve is flat, and `warm.py` keeps the best |
 | 3 | **A long run** from there, with all 15 sets, `--pairs 400 --trace 0.9 --top-rate 0.0003 --magnet 0.1`. Over 60 minutes needs the owner's yes, and a change of `MOST_MINUTES` in `runs.py` | exam every hour, still rising or not |
 | 4 | **Larger rounds as it gets better** (22.1: noise). 800 games a round against 2,400, same time | crutch test |
-| 5 | **Test the parts of section 22 again** once 1 is done, or in a run of many hours: `--parts bonds,pair` first, then with `nodes,which` | wins more than half against the simple network after the same time, two runs |
+| 5 | **Test the parts of section 22 again**, since learning is 2.5 times faster (section 23): `--parts bonds,pair` first, then with `nodes,which` | wins more than half against the simple network after the same time, two runs |
 | 6 | **About six crashes of the engine in 10,000 games**, "no such object", always with a Secrets of Strixhaven (SOS) deck. `leaving` in `event.rs` is asked to move something that is gone already. `mtg-bot play` prints `BROKEN: game N of seed S, DECK against DECK`, counts it as a draw, and goes on | a rules test that fails before and passes after |
 | 7 | **Armies of thousands:** `limits` in `combat.rs` is about cubic. Then the stop at 500 permanents can go | the game of E3 ends in seconds |
 | 8 | **Take down the wall of paying by hand** (2.4), then the ladder of section 7 | |
@@ -42,7 +45,7 @@ isn't there. `check.py` measures strength with three small decks only. There are
 `./verify` ends with two failures in `python/tests/test_moxfield.py`: a private file of the owner that isn't in the
 repository; they were there before this work.
 
-**With a swarm:** section 21. Number 1, 2, 6, and 7 of this list can be done side by side by different agents, but only
+**With a swarm:** section 21. Number 2, 6, and 7 of this list can be done side by side by different agents, but only
 one of them may train at a time.
 
 ---
@@ -59,7 +62,8 @@ Much of this will turn out to be wrong, so it is made to be rewritten.
 | The bot, the gym, the training | 5 to 10 | When an experiment shows a part to be wrong |
 | Order of work | 14 | After every gate |
 | Registers: hypotheses, experiments, decisions | 15 to 17 | After every experiment |
-| The network: flaws, designs, costs, comparisons | 22 | When a design is tested |
+| The network: flaws, designs, costs, comparisons | 22, 23 | When a design is tested |
+| The library of rules, and the loop that grows it | 24 | After every few rounds of the loop |
 
 **The one rule:** an experiment isn't finished until this file has changed. If a result contradicts a section, rewrite
 the section and don't add a note below it.
@@ -609,6 +613,8 @@ What would change the plan most comes first.
 | **G8** | What the engine can calculate is worth its time as an input | each kind alone | crutch test, by the clock | leave it out | open |
 | **G12** | Relations between objects, a structured reading of cards, and comparing an option's objects make the bot stronger | section 22, then self-play for the same time | wins more than half against the first design | keep what pays for its time | **per game yes** (51%), **per hour no** (43%; the two cheap parts 49%): E5. Again once learning is faster |
 | **G13** | Learning from fewer, more telling steps is as good, in half the time | `--telling 0.5` against 1.0, same time | crutch test | leave it out | open, coded, not tried |
+| **G14** | A library of thousands of learned rules on top of `Heuristic` gets stronger for as long as the loop runs | `playbook cycle`, section 24 | a candidate is accepted at least every third round, over 10 rounds | use it as the teacher of the network only | **2 of 4 accepted** |
+| **G15** | A network taught by the library ends stronger than one taught by `Heuristic` | same time, then each against the other | crutch test | leave the library a bot of its own | open |
 | **G9** | The order of past events helps | with and without | crutch test | counts only | open |
 | **G11** | Leaving out what two decks can never do makes the engine faster | profile, then the same games with and without | 10% or more, and every game ends in the same state | leave it: the engine skips kinds of effects that aren't in play already (`kinds.rs`); what is left was very roughly a tenth of its time | open |
 | **G10** | Real decks are a better gym than made-up ones | same computing, exam with real decks | 2 points or more | made-up ones, which never run out | open |
@@ -627,6 +633,20 @@ Said before: what would count as yes, and as no
 Result:      numbers with intervals, and strength per hour
 So:          what changed in this file
 ```
+
+### E7: Do thousands of learned rules beat a network?                   29 December 2026, 2.5 hours
+- **Setup:** section 24. The library begins as `Heuristic`, plays itself, looks into its decisions, and grows trees.
+- **Result:** the first library, judged by quick playouts, won nothing. With realistic ones, two of four candidates won
+  their match. The library wins 52.7% ±1.0 against `Heuristic` in known sets, 51.7% ±0.6 in sets never seen, and
+  64.4% ±2.1 (unseen sets: 68.3% ±2.0) against the best network, which had learned for 26 minutes.
+- **So:** both go on (24.4).
+
+### E6: What is it worth to learn from each game once, not twice?      29 December 2026, 30 minutes
+- **Setup:** section 23. Same start, same settings, 75 rounds each (about 13 minutes), one run each.
+- **Result:** once beats twice **52.5% ±0.8**, and 52.9% ±0.8 in sets never seen. The new one wins 41.3% ±1.7 against
+  `Heuristic` after 26 minutes in all. The best before had 39.2% after 37. A round takes 6.2 s for playing and 3.4 s for
+  learning, which was 9.7 s. Different games learned from in an hour: about 290,000, from 115,000.
+- **So:** fixed for good. Playing is the larger part of the time again.
 
 ### E5: Which network gets stronger by self-play in the same time?      29 December 2026, 1.5 hours
 - **Setup:** each taught with 1,800 batches of the same recorded games, then self-play with the same settings (15
@@ -692,6 +712,7 @@ Section 22 has all of it: flaws, designs, costs, results.
 | 29 Dec 2026 | Old networks stay playable as a baseline, and failed ideas are written down | section 22 | owner |
 | 29 Dec 2026 | The sets FRA, HOB, and MSH are for exams only: `train.py` refuses them | the only fair test of new cards | proposed |
 | 29 Dec 2026 | Safeguards that the owner can check (18.2) | work by agents shouldn't have to be trusted blindly | owner |
+| 29 Dec 2026 | A library of rules is grown next to the network, and only real games decide what gets into it | section 24 | owner (the library), proposed (the rest) |
 
 **Open questions for the owner**
 
@@ -712,6 +733,11 @@ crates/bot/src/main.rs     `mtg-bot speed` and `mtg-bot play`, for everything th
 crates/bot/decks/          test decks: tiny problems, three Limited decks, the combo deck
 python/mtg_bot/net.py      the same network, for learning
 python/mtg_bot/train.py    self-play and learning
+python/mtg_bot/pool.py     the compiled part of learning (section 23)
+python/mtg_bot/bench.py    how fast learning is, always with the same games
+python/mtg_bot/playbook.py the loop that grows the library (section 24), and trees.py, which grows trees
+playbook/                  the library, its written rules, and the log of all attempts
+crates/bot/src/playbook.rs the bot that plays by it, and the facts that rules ask about
 python/mtg_bot/warm.py     a first network from recorded games, in minutes
 python/mtg_bot/thin.py     records many games, and keeps some steps of each
 python/mtg_bot/lab.py      compares designs on recorded games (section 22)
@@ -730,6 +756,9 @@ uv run --group bot python -m mtg_bot.data FDN                     real decks of 
 uv run --group bot python -m mtg_bot.train NAME --purpose "..." --minutes 50 --decks data/decks/FDN/train
 uv run --group bot python -m mtg_bot.exam runs/X/net.bin          known sets, and those never trained with
 uv run --group bot python -m mtg_bot.lab hashed paths,links,pair  designs against each other, 2 to 30 minutes
+uv run --group bot python -m mtg_bot.bench NOTE                   speed of learning, half a minute
+uv run --group bot python -m mtg_bot.playbook cycle --minutes 50  the library improves itself
+target/bot/mtg-bot play a=playbook/library.json b=runs/X/net.bin  one kind of bot against the other
 target/bot/mtg-bot play a=runs/X/net.bin b=heuristic decks=data/decks/FDN/exam pairs=2000
 ```
 
@@ -1021,3 +1050,140 @@ better guess of what a pilot does is a weak sign of strength. Never choose a des
 3. In self-play, learning is most of the time. Count it, and not only the time for playing.
 4. One process for all designs, with the same batches. Four processes filled the memory and took 11 minutes for nothing.
 5. The end is always games against the other design, with unseen sets among them.
+
+---
+
+## 23. Making learning faster
+
+**The measure:** `python -m mtg_bot.bench NOTE` learns from the same recorded round (60,288 steps, two passes, batches
+of 2,048) and adds a line to `runs/bench.jsonl`. All numbers are from the owner's Mac (M5, 4 fast and 6 slow cores) [M].
+
+| The simple network | Milliseconds for each batch | Steps per second |
+|---|---|---|
+| before, best number of threads (4) | 46.6 | 21,400 |
+| **now, 2 threads** | **19.8 to 22.7** | **42,000 to 48,500** |
+| now, with `bonds,pair` | 30.2 | 32,200 |
+| now, with all parts of section 22 | 97.4 | 10,300 |
+
+One whole step of learning, old and new code measured one after the other: 3.38 s, now 1.17 to 1.33 s. **The gradients
+are the same** as those of the old code, to within 3 in 10 million, so nothing was traded for the speed.
+
+**What did it:**
+
+- Adding up and taking the largest over the objects of a group is one compiled loop now (`pool.py`, numba): 11.6 ms,
+  now 2.4 ms. PyTorch did it in several passes over 880,000 rows.
+- Objects are kept once each through the whole network, with the list of where they occur, instead of being copied out.
+- What a round needs in every batch (where each step begins, what the old network said) is worked out once.
+- Two threads instead of ten. Most of the time goes into multiplying matrices, and the cores share the unit for that.
+
+**What didn't:**
+
+| Idea | Result |
+|---|---|
+| Several processes that share the work and add up their gradients | 1: 19.8 ms, 2: 23.6, 3: 30.3, 4: 33.1. The shared matrix unit again. Taken out |
+| More threads | 1: 21.1 ms, 4: 27.7, 6: 26.1 |
+| `embedding_bag` of PyTorch for the largest | no faster |
+
+**Found on the way: every game was learned from twice.** When a network plays itself, game 2n + 1 of a pair is game 2n
+again, card for card, seen by the other pilot. That is right for measuring who is better, and useless for learning:
+all 240 records of a test round were there exactly two times. So four rounds of five had half as many games as we
+thought, and the numbers of games in sections 16 and 22 count these twice. `mtg-bot` now plays another game instead
+when a pilot plays itself and something is written down. The comparisons of section 22 stay fair, since both sides had
+the same flaw. What it is worth: E6.
+
+---
+
+## 24. The library: thousands of rules, grown by a loop
+
+**The owner's question:** wouldn't dozens of heuristics, or one enormous learned decision tree with thousands of rules,
+beat a network? **The idea:** a massive library of how to play cards, grown by an agentic loop.
+
+### 24.1 What it is
+
+`Heuristic` says what it would do. The library says, for up to nine other answers, how much more often they would win.
+The best one is done if it promises at least one game in a hundred more (`margin`). **So an empty library is
+`Heuristic` itself**, and each rule is an exception to it.
+
+| Kind of rule | Who makes it | Example |
+|---|---|---|
+| Grown | the machine: each leaf of a tree is a rule with up to dozens of conditions | thousands |
+| Written | an agent or a person, in one line with a reason | "after combat, a creature: +1.8" |
+
+Rules ask about 173 facts with names (`mtg-bot facts`): the board, the clock, what the card does, what the block costs.
+Not about card names, unless a written rule wants to, so that they hold for cards nobody has seen. The facts use only
+what the player may know, which is tested, and Rust and Python say the same about each answer (`check.py`).
+
+### 24.2 The loop
+
+```
+python -m mtg_bot.playbook cycle --minutes 50     look, grow, match, again and again: no agent needed
+python -m mtg_bot.playbook worst                  the most expensive mistakes, in words
+python -m mtg_bot.playbook propose FILE           an agent's rules: the data says what each is worth, or drops it
+/playbook                                         a Claude session does one round of all of that
+```
+
+1. **Look.** The library plays itself. At one decision of four, each answer is played on for a few games.
+2. **Grow.** Trees for all decisions so far, on top of the written rules. One game of five is never learned from.
+3. **Match.** Up to 4,000 pairs of real games. The candidate becomes the library only if it wins by two standard
+   errors. `playbook/log.jsonl` has every attempt, also the ones that failed.
+
+`playbook/` is in the repository: the library, the written rules with their authors and reasons, and the log.
+
+### 24.3 What we learned
+
+**A wrong judge makes thousands of wrong rules.** The first library was grown from 24,720 decisions, each played on by
+quick rules of thumb. It promised a gain in decisions it had never seen, and won nothing: 49.9% ±1.0, and 49.0% ±0.9
+in unseen sets. The same decisions, played on by the real player to the end, showed why:
+
+| Where the library overruled `Heuristic` (1,696 times) | Attacks | Blocks | Cards | Agrees with real games |
+|---|---|---|---|---|
+| played on by rules of thumb | **+6.4** ±0.7 | +4.7 ±1.1 | -1.2 ±0.5 | 0.43 |
+| real player for 1 turn, then rules of thumb | +0.4 | +5.1 | -0.5 | 0.58 |
+| real player for 2 turns, then rules of thumb (used now) | -0.5 | +3.2 | -0.3 | 0.58 |
+| real player for 4 turns | -0.4 | +3.4 | -0.4 | 0.70 |
+| **real player to the end** | **-1.2** ±0.8 | +1.9 ±1.5 | +0.4 ±0.7 | 1 |
+
+The rules of thumb block so badly that attacking always looks good. `MonteCarlo` judges with the same playouts, so its
+attacks deserve a look as well.
+
+**Collected twice.** As in 23, a library against itself played each game twice. Both were always on the same side of
+the split, so no result was inflated, but half of the first data was copies.
+
+**Sensible rules are mostly known already.** Of 15 rules written by an agent before it had looked at mistakes, the data
+kept 9. One of them says "do this more often". The other 8 say that `Heuristic` is right not to: attacking because they
+are nearly dead costs 3.7 points against what it does anyway. So rules have to aim at where it is *wrong*.
+
+**Larger trees are better.** With 16 leaves for each tree, the promised gain for each decision was 0.18 points, with 64
+it was 0.34 (±0.07).
+
+**One rule for each card doesn't work with so little data.** 50,591 decisions were about 2,887 different cards, half
+of them with 3 cases or fewer. 15 cards looked like something `Heuristic` gets wrong. In the games that judge, those
+entries were worth 0.4 points on average, which is nothing. Rules about what a card *does* put the cases of many cards
+together. A card gets its own entry only if it is unlike all others.
+
+### 24.4 Network or thousands of rules?
+
+| | Library | Network |
+|---|---|---|
+| Against each other | **64.4%** ±2.1, unseen sets **68.3%** ±2.0 | |
+| Against `Heuristic`, known sets | **52.7%** ±1.0 | 41.3% ±1.7 |
+| Against `Heuristic`, unseen sets | **51.7%** ±0.6 | not measured for this one |
+| Where it began | 50% | 22.6%, a rough copy |
+| What it gained | about 3 points in 1.5 hours | **19 points in 13 minutes** of self-play |
+| Games per second | 55 | 120 against another network |
+| One can read why | yes | no |
+
+**Today the library is better, because it begins with everything that `Heuristic` knows.** What it can become is
+limited: it only chooses among the answers that `Heuristic` thinks of, and it looks one decision ahead, not at plans. Decks
+with one strange way to win need several unusual plays in a row, and none of them looks better alone. The network
+has none of these limits and learns far more from each hour, but starts lower. That it overtakes the library is likely
+and **not shown**: its gains get smaller as well.
+
+### 24.5 What to do with it
+
+1. **The library teaches the network** (G15). It is a better teacher than `Heuristic`, and each judged decision says how
+   good *every* answer was, where a game only says who won.
+2. Facts that are missing: what the opponent may have in hand, what a card means for the rest of the deck, whether a
+   removal spell has a better target later. If the loop stalls, this comes before more rounds.
+3. More playouts where two answers are close, and none where all agree.
+4. The other way round: where network and library disagree, look into it. That is where one of them is wrong.

@@ -49,7 +49,7 @@ impl MonteCarlo {
 
     /// How likely this player is to win after this answer, and those of a plan as long as it is asked
     /// for them, from one game.
-    fn play_out(
+    pub fn play_out(
         mut g: Game,
         me: PlayerId,
         answer: &Answer,
@@ -67,12 +67,17 @@ impl MonteCarlo {
             }
             g.run();
         }
-        let end = g.turn().number + TURNS;
+        Self::go_on(g, me, TURNS, &mut rng)
+    }
+
+    /// How likely this player is to win, after so many more turns by rules of thumb.
+    pub fn go_on(mut g: Game, me: PlayerId, turns: u32, rng: &mut Rng) -> f64 {
+        let end = g.turn().number + turns;
         for _ in 0..LENGTH {
             if g.decision().is_none() || g.turn().number >= end {
                 break;
             }
-            let a = quick::answer(&g, Pace::Play, &mut rng);
+            let a = quick::answer(&g, Pace::Play, rng);
             // It is made to fit the question.
             if g.submit(a).is_err() {
                 break;
@@ -155,6 +160,46 @@ fn other_ways(d: &Decision, this: &Answer) -> Vec<Answer> {
     out
 }
 
+/// What is worth comparing with the answer of the heuristic player, which comes first.
+///
+/// `sample` is asked for the seed of a sampled game only if one is needed.
+pub fn ways(
+    adviser: &mut Heuristic,
+    seat: &Seat,
+    first: &Answer,
+    sample: impl FnOnce() -> u64,
+) -> Vec<Answer> {
+    let d = seat.decision();
+    let mut others = match (&d.kind, first) {
+        (Kind::Attack(_) | Kind::Block(_), _) if !adviser.is_repeating() => other_ways(d, first),
+        // Lands are played as the adviser says. And if it doesn't find anything worth doing,
+        // nothing is done: the rules of thumb use up cards too early in the games it plays in
+        // its head, so that they would make it look good to waste one now.
+        (Kind::Choose { options, .. }, Answer::Choose(i))
+            if matches!(options[*i], Choice::PlayLand(_) | Choice::PlayBack(_) | Choice::Pass) =>
+        {
+            return vec![first.clone()];
+        }
+        _ => {
+            let g = seat.sample(sample());
+            adviser.candidates(&g, d).unwrap_or_default()
+        }
+    };
+    if d.reason == Reason::Priority
+        && let Kind::Choose { options, .. } = &d.kind
+        && let Some(pass) = options.iter().position(|c| *c == Choice::Pass)
+    {
+        others.insert(0, Answer::Choose(pass));
+    }
+    let mut tries = vec![first.clone()];
+    for a in others {
+        if tries.len() < WAYS && !tries.contains(&a) && d.check(&a).is_ok() {
+            tries.push(a);
+        }
+    }
+    tries
+}
+
 impl Agent for MonteCarlo {
     fn decide(&mut self, seat: &Seat) -> Answer {
         let d = seat.decision();
@@ -162,38 +207,7 @@ impl Agent for MonteCarlo {
             return only;
         }
         let first = self.adviser.decide(seat);
-        let mut others = match (&d.kind, &first) {
-            (Kind::Attack(_) | Kind::Block(_), _) if !self.adviser.is_repeating() => {
-                other_ways(d, &first)
-            }
-            // Lands are played as the adviser says. And if it doesn't find anything worth doing,
-            // nothing is done: the rules of thumb use up cards too early in the games it plays in
-            // its head, so that they would make it look good to waste one now.
-            (Kind::Choose { options, .. }, Answer::Choose(i))
-                if matches!(
-                    options[*i],
-                    Choice::PlayLand(_) | Choice::PlayBack(_) | Choice::Pass
-                ) =>
-            {
-                return first;
-            }
-            _ => {
-                let g = seat.sample(self.rng.next_u64());
-                self.adviser.candidates(&g, d).unwrap_or_default()
-            }
-        };
-        if d.reason == Reason::Priority
-            && let Kind::Choose { options, .. } = &d.kind
-            && let Some(pass) = options.iter().position(|c| *c == Choice::Pass)
-        {
-            others.insert(0, Answer::Choose(pass));
-        }
-        let mut tries = vec![first.clone()];
-        for a in others {
-            if tries.len() < WAYS && !tries.contains(&a) && d.check(&a).is_ok() {
-                tries.push(a);
-            }
-        }
+        let tries = ways(&mut self.adviser, seat, &first, || self.rng.next_u64());
         if tries.len() == 1 {
             return first;
         }

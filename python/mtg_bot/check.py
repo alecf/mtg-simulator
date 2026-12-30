@@ -23,7 +23,7 @@ from typing import Any
 
 import torch
 
-from . import games, known
+from . import games, known, playbook
 from .net import PARTS, Net, load
 from .runs import RUNS, code, run
 from .train import Settings, cards_in, exam, train, wrong_weights
@@ -148,6 +148,27 @@ def tiny_problem(folder: Path) -> str:
     return f"{wins:.1%} won, and the best play wins {best:.1%}"
 
 
+def the_library_twice(folder: Path) -> str:
+    """Python chooses rules that Rust then plays differently."""
+    rules = [
+        {"when": [["their_life", ">=", 15], ["my_turn", "=", 1]], "add": 0.02},
+        {"when": [["looks_worth", "<=", 0]], "target": "Grizzly Bears", "add": -0.5},
+    ]
+    nodes = [["their_life", 18.5, 1, -1], ["my_hand", 3.0, -2, -3]]
+    trees = [{"nodes": nodes, "leaves": [0.25, -0.125, 0.0625]}]
+    # Never sure enough to do anything, so that only what it says is compared.
+    book = folder / "library.json"
+    book.write_text(json.dumps({"margin": 9, "rules": rules, "trees": trees}))
+    file = folder / "1.bin"
+    games.play(a=book, b=book, decks=LIMITED, pairs=4, seed=3, look=file, every=1, playouts=2)
+    d = playbook.Looks([file])
+    rust = [x for c in d.cases for x in c["text"]["judged"]]
+    off = max(abs(a - b) for a, b in zip(rust, playbook.scores(d, book), strict=True))
+    assert off < 1e-5, off
+    assert len(set(rust)) > 3, "nothing was compared"
+    return f"{len(rust)} answers, {off:.0e} off"
+
+
 def speed(folder: Path) -> float:
     """Games with real decks and a network, on the whole computer, in a second."""
     net = fresh(())
@@ -166,7 +187,7 @@ def strength(net: Path) -> dict[str, Any]:
 
 
 CHECKS: list[Callable[[Path], str]] = [
-    rust_tests, a_run_is_stopped, the_same_twice, one_batch_by_heart, tiny_problem,
+    rust_tests, a_run_is_stopped, the_same_twice, the_library_twice, one_batch_by_heart, tiny_problem,
 ]  # fmt: skip
 
 
