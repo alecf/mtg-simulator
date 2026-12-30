@@ -2,8 +2,11 @@
 
 pub mod cards;
 pub mod decks;
+pub mod hidden;
 pub mod input;
 pub mod mind;
 pub mod play;
 pub mod playbook;
+pub mod scene;
+pub mod solve;
 pub mod think;
