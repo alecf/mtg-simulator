@@ -6,7 +6,7 @@ Read this first, and leave it true. The rules for working with it are in
 | | |
 |---|---|
 | **Stage** | 1: write the outline, `docs/BOT_OUTLINE.md` |
-| **State** | not started |
+| **State** | wave 1 (steps 1 to 4) is running |
 | **Next** | step 1 of the board |
 | **Outline approved by the owner** | no |
 | **Last session** | 29 December 2026: set up this process. Nothing of the outline is written |
@@ -17,10 +17,10 @@ Read this first, and leave it true. The rules for working with it are in
 
 | Step | What | Writes | Needs | State |
 |---|---|---|---|---|
-| 1 | Check the claims of the brief | `docs/bot_outline/1-facts.md` | | open |
-| 2 | Prior work: Magic and Hearthstone | `docs/bot_outline/2-card-games.md` | | open |
-| 3 | Prior work: poker, bridge, Stratego, and methods for hidden information | `docs/bot_outline/3-hidden-games.md` | | open |
-| 4 | What our own experiments say | `docs/bot_outline/4-own-results.md` | | open |
+| 1 | Check the claims of the brief | `docs/bot_outline/1-facts.md` | | running (29 December) |
+| 2 | Prior work: Magic and Hearthstone | `docs/bot_outline/2-card-games.md` | | running (29 December) |
+| 3 | Prior work: poker, bridge, Stratego, and methods for hidden information | `docs/bot_outline/3-hidden-games.md` | | running (29 December) |
+| 4 | What our own experiments say | `docs/bot_outline/4-own-results.md` | | running (29 December) |
 | 5 | Hidden information | `docs/bot_outline/5-hidden-information.md` | 1 to 4 | open |
 | 6 | The ladder | `docs/bot_outline/6-ladder.md` | 1 to 4 | open |
 | 7 | Architecture and techniques | `docs/bot_outline/7-architecture.md` | 1 to 4 | open |
