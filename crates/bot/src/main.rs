@@ -21,6 +21,8 @@
 //!
 //! `beliefs FOLDER,...`: whether what is thought of the opponent's hand is true as often as it says.
 //!
+//! `tiny`: solves the tiny games with hidden cards. `exam PILOT`: asks one of the built-in pilots what has a certain answer.
+//!
 //! `facts`: what rules can ask about.
 //!
 //! It prints a line of JSON.
@@ -372,6 +374,8 @@ fn main() -> Result<(), String> {
             println!("{}", json!(mtg_bot::cards::vocabulary(library().0.iter())));
             Ok(())
         }
+        ["tiny"] => mtg_bot::tiny::report(),
+        ["exam", pilot] => mtg_bot::exam::report(built(pilot)?),
         ["play", ref rest @ ..] => games(rest),
         _ => Err("see the top of crates/bot/src/main.rs for what it can do".into()),
     }

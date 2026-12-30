@@ -1,0 +1,466 @@
+[
+ {
+  "name": "a second blocker is coming",
+  "about": "The attacker is bigger than the only blocker. Giant Growth turns that around. But if they hold a creature, there will be two blockers from the next turn on.",
+  "scene": {
+   "turn": 11,
+   "active": 0,
+   "step": "BeginCombat",
+   "sides": [
+    {
+     "life": 4,
+     "battlefield": "1 Forest, Rumbling Baloth",
+     "hand": "",
+     "library": "3 Forest"
+    },
+    {
+     "life": 2,
+     "battlefield": "5 Forest, Centaur Courser",
+     "library": "1 Forest"
+    }
+   ]
+  },
+  "hidden": [
+   "Giant Growth",
+   "Centaur Courser"
+  ],
+  "before": [],
+  "step": "DeclareAttackers",
+  "reason": "Attackers",
+  "right": [
+   [
+    "attack: nobody"
+   ],
+   [
+    "attack: Rumbling Baloth"
+   ]
+  ],
+  "margin": [
+   1.0,
+   1.0
+  ],
+  "value": [
+   1.0,
+   1.0
+  ]
+ },
+ {
+  "name": "nobody can block",
+  "about": "The only blocker is tapped. With Rebuke they don't need one, and the attacker would be missing at home. If they hold a flyer, it is a race, and every turn counts.",
+  "scene": {
+   "turn": 11,
+   "active": 0,
+   "step": "BeginCombat",
+   "sides": [
+    {
+     "life": 5,
+     "battlefield": "3 Plains, Siege Mastodon",
+     "hand": "",
+     "library": "3 Plains"
+    },
+    {
+     "life": 4,
+     "battlefield": "5 Plains, Glory Seeker (tapped)",
+     "library": "2 Plains"
+    }
+   ]
+  },
+  "hidden": [
+   "Rebuke",
+   "Assault Griffin"
+  ],
+  "before": [],
+  "step": "DeclareAttackers",
+  "reason": "Attackers",
+  "right": [
+   [
+    "attack: nobody"
+   ],
+   [
+    "attack: Siege Mastodon"
+   ]
+  ],
+  "margin": [
+   1.0,
+   1.0
+  ],
+  "value": [
+   1.0,
+   1.0
+  ]
+ },
+ {
+  "name": "nobody can block in the air",
+  "about": "Neither of their creatures can block a flyer. Only Rebuke can stop it.",
+  "scene": {
+   "turn": 11,
+   "active": 0,
+   "step": "BeginCombat",
+   "sides": [
+    {
+     "life": 8,
+     "battlefield": "3 Plains, Assault Griffin",
+     "hand": "",
+     "library": "3 Plains"
+    },
+    {
+     "life": 6,
+     "battlefield": "4 Plains, Glory Seeker, Pillarfield Ox",
+     "library": "2 Plains"
+    }
+   ]
+  },
+  "hidden": [
+   "Rebuke",
+   "Savannah Lions"
+  ],
+  "before": [],
+  "step": "DeclareAttackers",
+  "reason": "Attackers",
+  "right": [
+   [
+    "attack: nobody"
+   ],
+   [
+    "attack: Assault Griffin"
+   ]
+  ],
+  "margin": [
+   1.0,
+   1.0
+  ],
+  "value": [
+   1.0,
+   1.0
+  ]
+ },
+ {
+  "name": "all or nothing",
+  "about": "One blocker can't stop two attackers, and one of them is enough to win. With Rebuke they stop both, and strike back at a player with 2 life. A flyer in their hand means that this is the last chance.",
+  "scene": {
+   "turn": 11,
+   "active": 0,
+   "step": "BeginCombat",
+   "sides": [
+    {
+     "life": 2,
+     "battlefield": "1 Forest, 2 Rumbling Baloth",
+     "hand": "",
+     "library": "3 Forest"
+    },
+    {
+     "life": 4,
+     "battlefield": "4 Plains, Siege Mastodon",
+     "library": "1 Plains"
+    }
+   ]
+  },
+  "hidden": [
+   "Rebuke",
+   "Assault Griffin"
+  ],
+  "before": [],
+  "step": "DeclareAttackers",
+  "reason": "Attackers",
+  "right": [
+   [
+    "attack: nobody",
+    "attack: Rumbling Baloth"
+   ],
+   [
+    "attack: Rumbling Baloth, Rumbling Baloth"
+   ]
+  ],
+  "margin": [
+   1.0,
+   1.0
+  ],
+  "value": [
+   1.0,
+   1.0
+  ]
+ },
+ {
+  "name": "which trick is it",
+  "about": "The attack wins at once, unless they hold Rebuke. Giant Growth can't stop it, but would help them later.",
+  "scene": {
+   "turn": 11,
+   "active": 0,
+   "step": "BeginCombat",
+   "sides": [
+    {
+     "life": 2,
+     "battlefield": "1 Forest, Centaur Courser",
+     "hand": "",
+     "library": "3 Forest"
+    },
+    {
+     "life": 2,
+     "battlefield": "4 Forest, 1 Plains, Runeclaw Bear (tapped)",
+     "library": "1 Forest"
+    }
+   ]
+  },
+  "hidden": [
+   "Rebuke",
+   "Giant Growth"
+  ],
+  "before": [],
+  "step": "DeclareAttackers",
+  "reason": "Attackers",
+  "right": [
+   [
+    "attack: nobody"
+   ],
+   [
+    "attack: Centaur Courser"
+   ]
+  ],
+  "margin": [
+   1.0,
+   1.0
+  ],
+  "value": [
+   1.0,
+   1.0
+  ]
+ },
+ {
+  "name": "why does it attack",
+  "about": "A small creature attacks into a much larger one. Either they hold Giant Growth, or they hope that this is what everybody thinks.",
+  "scene": {
+   "turn": 12,
+   "active": 1,
+   "step": "BeginCombat",
+   "sides": [
+    {
+     "life": 9,
+     "battlefield": "1 Forest, Vastwood Gorger",
+     "hand": "",
+     "library": "2 Forest"
+    },
+    {
+     "life": 5,
+     "battlefield": "5 Forest, Centaur Courser",
+     "library": "3 Forest"
+    }
+   ]
+  },
+  "hidden": [
+   "Giant Growth",
+   "Runeclaw Bear"
+  ],
+  "before": [
+   "attack: Centaur Courser"
+  ],
+  "step": "DeclareBlockers",
+  "reason": "Blockers",
+  "right": [
+   [
+    "block: nobody"
+   ],
+   [
+    "block: Vastwood Gorger blocks Centaur Courser"
+   ]
+  ],
+  "margin": [
+   1.0,
+   1.0
+  ],
+  "value": [
+   1.0,
+   1.0
+  ]
+ },
+ {
+  "name": "which blocker to risk",
+  "about": "Equal creatures would trade. Against Giant Growth only the smaller one may be lost. Otherwise the trade is what wins.",
+  "scene": {
+   "turn": 12,
+   "active": 1,
+   "step": "BeginCombat",
+   "sides": [
+    {
+     "life": 4,
+     "battlefield": "1 Forest, Runeclaw Bear, Rumbling Baloth",
+     "hand": "",
+     "library": "3 Forest"
+    },
+    {
+     "life": 4,
+     "battlefield": "3 Forest, Rumbling Baloth",
+     "library": "1 Forest"
+    }
+   ]
+  },
+  "hidden": [
+   "Giant Growth",
+   "Centaur Courser"
+  ],
+  "before": [
+   "attack: Rumbling Baloth"
+  ],
+  "step": "DeclareBlockers",
+  "reason": "Blockers",
+  "right": [
+   [
+    "block: Runeclaw Bear blocks Rumbling Baloth"
+   ],
+   [
+    "block: Rumbling Baloth blocks Rumbling Baloth",
+    "block: Rumbling Baloth blocks Rumbling Baloth, Runeclaw Bear blocks Rumbling Baloth"
+   ]
+  ],
+  "margin": [
+   1.0,
+   1.0
+  ],
+  "value": [
+   1.0,
+   1.0
+  ]
+ },
+ {
+  "name": "block or strike back",
+  "about": "The attacker will be tapped in the next turn. Against Rebuke both creatures have to live, since it stops only one of them when they strike back. Against Giant Growth one of them has to block.",
+  "scene": {
+   "turn": 12,
+   "active": 1,
+   "step": "BeginCombat",
+   "sides": [
+    {
+     "life": 6,
+     "battlefield": "1 Forest, 2 Rumbling Baloth",
+     "hand": "",
+     "library": "2 Forest"
+    },
+    {
+     "life": 3,
+     "battlefield": "3 Forest, 1 Plains, Vastwood Gorger",
+     "library": "2 Forest"
+    }
+   ]
+  },
+  "hidden": [
+   "Giant Growth",
+   "Rebuke"
+  ],
+  "before": [
+   "attack: Vastwood Gorger"
+  ],
+  "step": "DeclareBlockers",
+  "reason": "Blockers",
+  "right": [
+   [
+    "block: Rumbling Baloth blocks Vastwood Gorger"
+   ],
+   [
+    "block: nobody"
+   ]
+  ],
+  "margin": [
+   1.0,
+   1.0
+  ],
+  "value": [
+   1.0,
+   1.0
+  ]
+ },
+ {
+  "name": "walking into an answer",
+  "about": "Giant Growth would win this fight, but with Rebuke they answer it, and both cards are gone. If they hold a creature, now is the time.",
+  "scene": {
+   "turn": 11,
+   "active": 0,
+   "step": "BeginCombat",
+   "sides": [
+    {
+     "life": 3,
+     "battlefield": "1 Forest, Runeclaw Bear, Centaur Courser",
+     "hand": "Giant Growth",
+     "library": "3 Forest"
+    },
+    {
+     "life": 6,
+     "battlefield": "5 Forest, 1 Plains, Rumbling Baloth",
+     "library": "2 Forest"
+    }
+   ]
+  },
+  "hidden": [
+   "Rebuke",
+   "Rumbling Baloth"
+  ],
+  "before": [
+   "attack: Centaur Courser",
+   "block: Rumbling Baloth blocks Centaur Courser"
+  ],
+  "step": "DeclareBlockers",
+  "reason": "Priority",
+  "right": [
+   [
+    "pass"
+   ],
+   [
+    "cast Giant Growth"
+   ]
+  ],
+  "margin": [
+   1.0,
+   1.0
+  ],
+  "value": [
+   1.0,
+   1.0
+  ]
+ },
+ {
+  "name": "trick against trick",
+  "about": "Two equal creatures fight. Rebuke would answer Giant Growth and waste it. Whoever only has Giant Growth as well can be met now.",
+  "scene": {
+   "turn": 11,
+   "active": 0,
+   "step": "BeginCombat",
+   "sides": [
+    {
+     "life": 8,
+     "battlefield": "1 Forest, Vastwood Gorger, Vastwood Gorger (tapped)",
+     "hand": "Giant Growth",
+     "library": "2 Forest"
+    },
+    {
+     "life": 2,
+     "battlefield": "3 Forest, 1 Plains, Vastwood Gorger",
+     "library": "2 Forest"
+    }
+   ]
+  },
+  "hidden": [
+   "Rebuke",
+   "Giant Growth"
+  ],
+  "before": [
+   "attack: Vastwood Gorger",
+   "block: Vastwood Gorger blocks Vastwood Gorger"
+  ],
+  "step": "DeclareBlockers",
+  "reason": "Priority",
+  "right": [
+   [
+    "pass"
+   ],
+   [
+    "cast Giant Growth"
+   ]
+  ],
+  "margin": [
+   1.0,
+   1.0
+  ],
+  "value": [
+   1.0,
+   1.0
+  ]
+ }
+]
