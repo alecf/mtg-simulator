@@ -209,8 +209,11 @@ def cards_in(folders: str) -> list[str]:
     return sorted({x.strip().split(" ", 1)[1].strip() for x in lines})
 
 
-def train(this: Run, s: Settings, rounds: int = 1_000_000) -> Path:
-    """Returns the last network. Stops when the time of the run is over."""
+def train(this: Run, s: Settings, rounds: int = 1_000_000, decisions: int = 0) -> Path:
+    """Returns the last network. Stops when the time of the run is over, or after so many decisions if they are given.
+
+    Equal rounds aren't equal runs: with longer games, a round has up to twice as much to learn from.
+    """
     if any(f"/{name}/" in f"{s.decks},{s.against}/" for name in NEVER):
         raise ValueError(f"the decks of {NEVER} are for exams only")
     torch.manual_seed(s.seed)
@@ -237,7 +240,7 @@ def train(this: Run, s: Settings, rounds: int = 1_000_000) -> Path:
         if i % s.keep_every == 0:
             old.append(this.folder / f"net-{i:05}.bin")
             net.save(old[-1], {"round": i, "games": total, "steps": steps, "run": this.folder.name})
-        done = i == rounds or this.is_over()
+        done = i == rounds or this.is_over() or 0 < decisions <= steps
         if s.exam_every and (i % s.exam_every == 0 or done):
             r = exam(now, s, s.opponent or "heuristic", s.exam_pairs, 1_000_003)
             this.note(
@@ -307,6 +310,7 @@ def main(args: Sequence[str] | None = None) -> None:
     ap.add_argument("--purpose", required=True)
     ap.add_argument("--minutes", type=float, required=True)
     ap.add_argument("--rounds", type=int, default=1_000_000)
+    ap.add_argument("--decisions", type=int, default=0, help="stop after so many")
     ap.add_argument(
         "--allow-hours", type=float, default=MOST_MINUTES / 60, help="only with the owner's yes"
     )
@@ -317,7 +321,7 @@ def main(args: Sequence[str] | None = None) -> None:
     games.build()
     allowed = 60 * given["allow_hours"]
     with run(given["name"], given["purpose"], given["minutes"], asdict(s), allowed) as this:
-        print(train(this, s, given["rounds"]))
+        print(train(this, s, given["rounds"], given["decisions"]))
 
 
 if __name__ == "__main__":

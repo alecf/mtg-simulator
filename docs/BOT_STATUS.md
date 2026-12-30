@@ -19,14 +19,15 @@ Limits and what each result means are in section 7 of the outline, results in [`
 | Step | What | Needs | State |
 |---|---|---|---|
 | E2 | Four small rules on top of `Heuristic` | | done: only double blocks help, 55.7% ±1.1 |
-| E1 | Speed, and six equal training runs | | running (30 December) |
+| E1 | Speed, and six equal training runs | | [done](bot_experiments/1-speed.md): 16,000 to 21,000 decisions a second; equal runs differ by 2 to 3 points, so short runs settle nothing |
+| E1b | Six 2-hour runs with an equal number of decisions (`1-long.sh`), 11 to 12 hours | E1 | open, planned for the night of 30 December |
 | M0a | Player with double blocks (`doubles`); bot 1 (`search:80,hand,attacks`): worlds *List*, *Hand*, *All* | E2 | done: `crates/bot/src/search.rs` |
 | M0b | Referee: stages, SPRT, log, planted faults, 200 copies | | built: `python -m mtg_bot.referee`; the 200 copies are open |
 | M0c | Solvers for tiny games and for one turn; the entrance exam | | done: `mtg-bot tiny`, `mtg-bot exam PILOT TIMES` |
-| M0d | Record of public events in the engine | | open |
+| M0d | Record of public events in the engine; opponents with a fixed style (`always`, `never`, `holds`) | | done: `Game::happened`, `crates/bot/src/scripts.rs` |
 | E3 | Where the search gains its points | M0a | open |
 | E4 | What the hidden hand is worth | M0a, E3 | [entrance exam](bot_experiments/4-exam.md) passed: 9.0 to 9.5 of 10; the matches are open |
-| E5 | Three nights of self-play | E1 | open |
+| E5 | Three nights of self-play. The hourly networks also play each other | E1b | open |
 
 Stage 1, the outline, is done: 12 steps, two reviews. Its notes are in [`bot_outline/`](bot_outline/README.md).
 
@@ -50,6 +51,9 @@ Nothing blocks the work. Until the owner says otherwise, the lead's advice holds
 Newest first. For each session: date, what was finished, where exactly it stopped, what the next one should know, and what
 didn't work.
 
+- **30 December 2026, afternoon.** Experiment 1 is done, M0d too, and the full `./verify` passed. What didn't work: training with the same seed
+  doesn't repeat a run, equal rounds aren't equal runs (`--decisions` is new for that), and the finder of twins found one in over an
+  hour: it needs a better method, not more time. `mtg_bot.check` needs `pytest` as well.
 - **30 December 2026.** The owner approved the outline; stage 2 began. Experiment 2 is done. What didn't work: three of its four
   rules, although two of them were high on our list of costly problems. `uv run --group bot` builds the whole engine first;
   `uv sync --only-group bot --no-install-project` and then `PYTHONPATH=python .venv/bin/python -m mtg_bot.train` doesn't.
