@@ -50,7 +50,7 @@ fn time_is_that_of_the_pilot_who_thinks() {
     // Both games, with the pilots exchanged.
     for (_, g) in all {
         let each = [0, 1].map(|i| g.watched.seconds[i] / f64::from(g.watched.free[i]));
-        assert!(each[0] > 0.2 && each[1] < 0.1, "{each:?}");
+        assert!(each[0] > 0.4 && each[1] < 0.2, "{each:?}");
     }
 }
 
