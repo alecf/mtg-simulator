@@ -4,15 +4,16 @@ use mtg_bot::{
     decks::{self, Named},
     play::{Pilot, Terms, play_many},
     scene::{Half, Scene, answers, say},
+    scripts::{Script, Style},
     search::{Doubles, Knows, Search, Setup},
 };
 use mtg_cards::CardDb;
 use mtg_engine::{
     Game,
-    decision::{Answer, Kind},
+    decision::{Answer, Choice, Kind},
     names::Reference,
     state::{Config, Step},
-    types::PlayerId,
+    types::{CardType, PlayerId},
 };
 use mtg_sim::{AgentKind, Matchup, Seat, agent::Agent, heuristic::Heuristic};
 
@@ -161,4 +162,54 @@ fn no_trick_is_wasted_on_a_bystander() {
         g.run();
     }
     assert!(wasted);
+}
+
+/// Each style does what its name says, in games against `Heuristic`.
+#[test]
+fn styles_are_kept() {
+    let decks = trick_decks();
+    let mut attacks = [0, 0];
+    for (n, style) in [Style::Always, Style::Never, Style::Holds].into_iter().enumerate() {
+        for index in 0..20 {
+            let m = Matchup {
+                config: Config { record_public: true, ..Config::default() },
+                ..Matchup::new(
+                    decks.iter().map(|d| d.deck.clone()).collect(),
+                    vec![AgentKind::Random; 2],
+                    Reference::default(),
+                )
+            };
+            let (mut g, _) = m.game(5, index).unwrap();
+            let me = PlayerId((index % 2) as u8);
+            let mut script = Script::new(style, index);
+            let mut other = Heuristic::new(index);
+            let mut attacked = false;
+            while g.run().is_some() {
+                let seat = Seat::deciding(&g).unwrap();
+                let mine = seat.player() == me;
+                let answer = if mine { script.decide(&seat) } else { other.decide(&seat) };
+                match (&answer, style) {
+                    (Answer::Attack(v), _) if !mine => attacked |= !v.is_empty(),
+                    _ if !mine => {}
+                    (Answer::Attack(v), Style::Never) => assert!(attacked || v.is_empty()),
+                    (Answer::Attack(v), _) if n < 2 => attacks[0] += v.len(),
+                    (Answer::Choose(i), Style::Holds) => {
+                        let Kind::Choose { options, .. } = &g.decision().unwrap().kind else {
+                            unreachable!("it chooses")
+                        };
+                        if let Choice::Cast(o) = options[*i]
+                            && g.chars(o).is(CardType::Instant)
+                        {
+                            assert!(!g.is_active(me) || !g.stack().is_empty());
+                            attacks[1] += 1;
+                        }
+                    }
+                    _ => {}
+                }
+                g.submit(answer).unwrap();
+            }
+        }
+    }
+    assert!(attacks[0] > 100, "it attacks: {attacks:?}");
+    assert!(attacks[1] > 5, "it casts tricks all the same: {attacks:?}");
 }
