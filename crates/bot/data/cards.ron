@@ -1,0 +1,7 @@
+// Cards of rung 1 that the engine's tests don't have, copied from python/mtg_sim/library.ron.
+[
+(name: "Pillarfield Ox", mana_cost: "{3}{W}", types: [Creature], subtypes: ["Ox"], power: 2, toughness: 4),
+(name: "Rebuke", mana_cost: "{2}{W}", types: [Instant], abilities: [Spell(targets: [(what: [Type(Creature), Attacking])], effects: [Destroy(Target(0))])]),
+(name: "Siege Mastodon", mana_cost: "{4}{W}", types: [Creature], subtypes: ["Elephant"], power: 3, toughness: 5),
+(name: "Vastwood Gorger", mana_cost: "{5}{G}", types: [Creature], subtypes: ["Wurm"], power: 5, toughness: 6),
+]

@@ -22,10 +22,10 @@ Limits and what each result means are in section 7 of the outline, results in [`
 | E1 | Speed, and six equal training runs | | running (30 December) |
 | M0a | Player with double blocks (`doubles`); bot 1 (`search:80,hand,attacks`): worlds *List*, *Hand*, *All* | E2 | done: `crates/bot/src/search.rs` |
 | M0b | Referee: stages, SPRT, log, planted faults, 200 copies | | built: `python -m mtg_bot.referee`; the 200 copies are open |
-| M0c | Solvers for tiny games and for one turn | | running (30 December, branch `bot-m0-solver`) |
+| M0c | Solvers for tiny games and for one turn; the entrance exam | | done: `mtg-bot tiny`, `mtg-bot exam PILOT TIMES` |
 | M0d | Record of public events in the engine | | open |
 | E3 | Where the search gains its points | M0a | open |
-| E4 | What the hidden hand is worth | M0a, E3 | open |
+| E4 | What the hidden hand is worth | M0a, E3 | [entrance exam](bot_experiments/4-exam.md) passed: 9.0 to 9.5 of 10; the matches are open |
 | E5 | Three nights of self-play | E1 | open |
 
 Stage 1, the outline, is done: 12 steps, two reviews. Its notes are in [`bot_outline/`](bot_outline/README.md).

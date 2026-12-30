@@ -3,6 +3,7 @@
 use mtg_bot::{
     decks::{self, Named},
     play::{Pilot, Terms, play_many},
+    scene::{Half, Scene, answers, say},
     search::{Doubles, Knows, Search, Setup},
 };
 use mtg_cards::CardDb;
@@ -10,6 +11,8 @@ use mtg_engine::{
     Game,
     decision::{Answer, Kind},
     names::Reference,
+    state::{Config, Step},
+    types::PlayerId,
 };
 use mtg_sim::{AgentKind, Matchup, Seat, agent::Agent, heuristic::Heuristic};
 
@@ -32,6 +35,9 @@ fn setups_are_read() {
     assert!(s.attacks && !s.blocks && !s.casts);
     let s = setup("");
     assert!(s.attacks && s.blocks && s.casts);
+    assert!(!s.mixed && !s.late && !s.thrifty);
+    let s = setup("mixed,late,thrifty");
+    assert!(s.mixed && s.late && s.thrifty);
     assert!(Setup::read("hnad").is_err());
 }
 
@@ -107,4 +113,52 @@ fn double_blocks_kill() {
         }
     });
     assert!(double > 0);
+}
+
+/// In answer to Rebuke, `Heuristic` makes a tapped creature bigger that doesn't even fight, because it is still big at the end
+/// of combat. The thrifty player keeps the card.
+#[test]
+fn no_trick_is_wasted_on_a_bystander() {
+    let side = |life, battlefield: &str, hand: &str, library: &str| Half {
+        life,
+        battlefield: battlefield.into(),
+        hand: hand.into(),
+        library: library.into(),
+    };
+    let scene = Scene {
+        turn: 11,
+        active: 0,
+        step: Step::BeginCombat,
+        sides: [
+            side(
+                8,
+                "Forest, Vastwood Gorger, Vastwood Gorger (tapped)",
+                "Giant Growth",
+                "2 Forest",
+            ),
+            side(2, "3 Forest, Plains, Vastwood Gorger", "Rebuke", "2 Forest"),
+        ],
+    };
+    let mut g = scene.start(Config::default()).unwrap();
+    let lines = ["attack: Vastwood Gorger", "block: Vastwood Gorger blocks Vastwood Gorger"];
+    let (mut rebuked, mut wasted) = (false, false);
+    while g.turn().number == 11 && !wasted {
+        let d = g.decision().expect("nobody has won").clone();
+        let step = g.turn().step;
+        let all = answers(&g).expect("few answers");
+        let find = |what: &str| all.iter().find(|a| say(&g, a).starts_with(what)).cloned();
+        if rebuked && d.decider == PlayerId(0) && find("cast Giant Growth").is_some() {
+            let seat = Seat::deciding(&g).unwrap();
+            wasted = say(&g, &Doubles::new(1).decide(&seat)) == "cast Giant Growth";
+            assert_eq!(say(&g, &Doubles::new(1).thrifty().decide(&seat)), "pass");
+        }
+        let line = lines.iter().find_map(|l| find(l));
+        let rebuke = || find("cast Rebuke").filter(|_| step == Step::DeclareBlockers);
+        let rebuke = rebuke();
+        rebuked |= rebuke.is_some();
+        let next = line.or(rebuke).or_else(|| find("pass")).unwrap_or_else(|| all[0].clone());
+        g.submit(next).unwrap();
+        g.run();
+    }
+    assert!(wasted);
 }

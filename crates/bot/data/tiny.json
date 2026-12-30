@@ -1,0 +1,252 @@
+[
+ {
+  "name": "bluff",
+  "about": "Player 0 attacks a bigger blocker with a Bear, and may hold Giant Growth. If they attack only when they hold it, player 1 knows when not to block. So they attack without it as well.",
+  "scene": {
+   "turn": 11,
+   "active": 0,
+   "step": "BeginCombat",
+   "sides": [
+    {
+     "life": 4,
+     "battlefield": "3 Forest, Runeclaw Bear",
+     "library": "1 Vastwood Gorger"
+    },
+    {
+     "life": 1,
+     "battlefield": "Assault Griffin, Pillarfield Ox",
+     "library": "2 Siege Mastodon"
+    }
+   ]
+  },
+  "deals": [
+   {
+    "weight": 0.15,
+    "hands": [
+     "Giant Growth",
+     ""
+    ],
+    "tops": [
+     "Centaur Courser",
+     ""
+    ]
+   },
+   {
+    "weight": 0.15,
+    "hands": [
+     "Giant Growth",
+     ""
+    ],
+    "tops": [
+     "Vastwood Gorger",
+     ""
+    ]
+   },
+   {
+    "weight": 0.35,
+    "hands": [
+     "Vastwood Gorger",
+     ""
+    ],
+    "tops": [
+     "Centaur Courser",
+     ""
+    ]
+   },
+   {
+    "weight": 0.35,
+    "hands": [
+     "Vastwood Gorger",
+     ""
+    ],
+    "tops": [
+     "Vastwood Gorger",
+     ""
+    ]
+   }
+  ],
+  "value": 0.3003
+ },
+ {
+  "name": "open mana",
+  "about": "Player 0 can attack for the win, but player 1 has three open Plains, and holds Rebuke half of the time. Attacking now and waiting for a second creature are worth the same.",
+  "scene": {
+   "turn": 11,
+   "active": 0,
+   "step": "BeginCombat",
+   "sides": [
+    {
+     "life": 2,
+     "battlefield": "3 Forest, Runeclaw Bear",
+     "library": "2 Vastwood Gorger"
+    },
+    {
+     "life": 2,
+     "battlefield": "3 Plains, Pillarfield Ox (tapped)",
+     "library": "2 Siege Mastodon"
+    }
+   ]
+  },
+  "deals": [
+   {
+    "weight": 0.25,
+    "hands": [
+     "",
+     "Rebuke"
+    ],
+    "tops": [
+     "Centaur Courser",
+     ""
+    ]
+   },
+   {
+    "weight": 0.25,
+    "hands": [
+     "",
+     "Rebuke"
+    ],
+    "tops": [
+     "Vastwood Gorger",
+     ""
+    ]
+   },
+   {
+    "weight": 0.25,
+    "hands": [
+     "",
+     "Siege Mastodon"
+    ],
+    "tops": [
+     "Centaur Courser",
+     ""
+    ]
+   },
+   {
+    "weight": 0.25,
+    "hands": [
+     "",
+     "Siege Mastodon"
+    ],
+    "tops": [
+     "Vastwood Gorger",
+     ""
+    ]
+   }
+  ],
+  "value": 0.5009
+ },
+ {
+  "name": "stay home",
+  "about": "As \"open mana\", but there is time to wait, and too much to lose: attacking into three open Plains would lose nearly every game.",
+  "scene": {
+   "turn": 11,
+   "active": 0,
+   "step": "BeginCombat",
+   "sides": [
+    {
+     "life": 8,
+     "battlefield": "3 Forest, Centaur Courser",
+     "library": "1 Vastwood Gorger"
+    },
+    {
+     "life": 2,
+     "battlefield": "3 Plains, Siege Mastodon, Assault Griffin (tapped)",
+     "library": "2 Siege Mastodon"
+    }
+   ]
+  },
+  "deals": [
+   {
+    "weight": 0.1,
+    "hands": [
+     "",
+     "Rebuke"
+    ],
+    "tops": [
+     "Centaur Courser",
+     ""
+    ]
+   },
+   {
+    "weight": 0.3,
+    "hands": [
+     "",
+     "Rebuke"
+    ],
+    "tops": [
+     "Vastwood Gorger",
+     ""
+    ]
+   },
+   {
+    "weight": 0.15,
+    "hands": [
+     "",
+     "Siege Mastodon"
+    ],
+    "tops": [
+     "Centaur Courser",
+     ""
+    ]
+   },
+   {
+    "weight": 0.45,
+    "hands": [
+     "",
+     "Siege Mastodon"
+    ],
+    "tops": [
+     "Vastwood Gorger",
+     ""
+    ]
+   }
+  ],
+  "value": 0.5993
+ },
+ {
+  "name": "hidden card",
+  "about": "Player 0 holds Rebuke or Savannah Lions. Whoever casts the Lions at once shows that there is no Rebuke. Held back until the next turn, they protect the attacker as if they were one.",
+  "scene": {
+   "turn": 11,
+   "active": 0,
+   "step": "PrecombatMain",
+   "sides": [
+    {
+     "life": 1,
+     "battlefield": "3 Plains, Siege Mastodon",
+     "library": "2 Siege Mastodon"
+    },
+    {
+     "life": 7,
+     "battlefield": "3 Forest, Centaur Courser (tapped)",
+     "library": "3 Vastwood Gorger"
+    }
+   ]
+  },
+  "deals": [
+   {
+    "weight": 0.5,
+    "hands": [
+     "Rebuke",
+     ""
+    ],
+    "tops": [
+     "",
+     ""
+    ]
+   },
+   {
+    "weight": 0.5,
+    "hands": [
+     "Savannah Lions",
+     ""
+    ],
+    "tops": [
+     "",
+     ""
+    ]
+   }
+  ],
+  "value": 0.4998
+ }
+]

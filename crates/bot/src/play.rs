@@ -33,6 +33,8 @@ pub enum Pilot<'a> {
     Built(AgentKind),
     /// `Heuristic` with double blocks.
     Doubles,
+    /// The same, and it wastes no tricks.
+    Thrifty,
     /// Bot 1.
     Search(Setup),
     Net {
@@ -205,6 +207,7 @@ pub fn play_one(
         match pilots[i] {
             Pilot::Built(kind) => Hand::Built(kind.build(agent_seed(seed, i))),
             Pilot::Doubles => Hand::Built(Box::new(Doubles::new(agent_seed(seed, i)))),
+            Pilot::Thrifty => Hand::Built(Box::new(Doubles::new(agent_seed(seed, i)).thrifty())),
             Pilot::Search(how) => Hand::Built(Box::new(Search::new(how, agent_seed(seed, i)))),
             Pilot::Net { net, book, best, record } => Hand::Net(hand(net, book, best, record)),
             Pilot::Copied { from, rules, net, book } => {

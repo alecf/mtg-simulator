@@ -2,10 +2,15 @@
 
 pub mod cards;
 pub mod decks;
+pub mod exam;
+pub mod hidden;
 pub mod input;
 pub mod mind;
 pub mod planted;
 pub mod play;
 pub mod playbook;
+pub mod scene;
 pub mod search;
+pub mod solve;
 pub mod think;
+pub mod tiny;
