@@ -6,6 +6,7 @@ import argparse
 import contextlib
 import importlib
 import json
+import random
 import secrets
 import threading
 import traceback
@@ -18,15 +19,16 @@ from mtg_sim import library
 
 from .decks import Imported, read, takes_notes
 from .images import Fetch, Images, fetch
+from .opponents import opponents
 from .oracle import Texts
-from .session import Automations, Session
+from .session import STOPS, Automations, Session
 from .symbols import Symbols
 from .translate import add
 
 #: The seat that the browser plays. For two players, a secret link for each seat would say which.
 PLAYER = 0
 #: What is about the question that the page shows.
-ANSWERS = {"pick", "attack_all", "declare", "order_randomly", "undo"}
+ANSWERS = {"pick", "attack_all", "declare", "order_randomly", "undo", "go", "end_turn"}
 
 
 def from_moxfield(url: str) -> dict[str, Any]:
@@ -51,6 +53,7 @@ class App:
         self.session: Session | None = None
         #: They stay for other decks.
         self.automations = Automations()
+        self.stops = STOPS
         self.lock = threading.Lock()
         #: Which question is on the page: this changes with everything that is done.
         self.now = secrets.token_hex(8)
@@ -59,6 +62,13 @@ class App:
         """Do something, and return what the page should show then."""
         if action == "moxfield":  # It has nothing to do with the game, which needn't wait for it.
             return from_moxfield(str(data["url"]))
+        if action == "opponents":
+            return {
+                "opponents": [
+                    {"id": x.id, "name": x.name, "about": x.about, "commander": x.commander}
+                    for x in opponents().values()
+                ]
+            }
         with self.lock:
             # Another tab of the browser still shows an older question, or an older game. What is
             # clicked there would answer this one.
@@ -66,25 +76,40 @@ class App:
             if data.pop("now", self.now) != self.now and action in ANSWERS:
                 action = "state"
             if action == "new":
-                deck = read(str(data["deck"]))
-                why: dict[str, str] = {}
-                if (lacking := [*deck.missing, *deck.left_out]) and self.texts:
-                    why = add(lacking, self.texts)
-                    deck = read(str(data["deck"]))
-                if deck.missing:
-                    return {"missing": deck.missing, "why": why}
-                if deck.main.total() < 7:
-                    raise ValueError("the deck needs at least 7 cards")
+                two = int(data.get("players", 1)) == 2
+                deck, lacking = self.read(str(data["deck"]), "the deck")
+                if lacking:
+                    return lacking
+                other, name = None, ""
+                if two:
+                    other, name, lacking = self.opposing(deck, data)
+                    if lacking:
+                        return lacking
                 images = None
                 if data.get("images"):
                     # The opponent's cards are Wastes.
-                    pictured = dict.fromkeys([*deck.commanders, *deck.main, *deck.side, "Wastes"])
-                    printings = {} if data.get("oldest") else deck.printings
+                    pictured = dict.fromkeys([*deck.commanders, *deck.main, *deck.side])
+                    printings = deck.printings
+                    if other:
+                        pictured |= dict.fromkeys([*other.commanders, *other.main, *other.side])
+                        printings = {**other.printings, **printings}
+                    else:
+                        pictured["Wastes"] = None
+                    if data.get("oldest"):
+                        printings = {}  # Of neither list.
                     images = Images({n: printings.get(n) for n in pictured}, self.get)
                 # The page remembers them when this program has ended.
                 self.automations = self.automations.but(data.get("automations") or {})
                 self.session = Session(
-                    deck, texts=self.texts, images=images, automations=self.automations
+                    deck,
+                    seats=("human", "random" if two else "idle"),
+                    texts=self.texts,
+                    images=images,
+                    automations=self.automations,
+                    opposing=other,
+                    first=data.get("first", "random") if two else "me",
+                    stops=self.stops,
+                    names=(called(deck), name),
                 )
                 if self.images:
                     self.images.close()
@@ -105,6 +130,13 @@ class App:
                     s.declare(PLAYER, list(data["pairs"]))
                 case "order_randomly":
                     s.order_randomly(PLAYER)
+                case "go":
+                    s.go(rush=bool(data.get("rush")))
+                case "end_turn":
+                    s.end_turn(PLAYER)
+                case "stop":
+                    s.set_stop(bool(data["mine"]), str(data["step"]), bool(data["on"]))
+                    self.stops = s.stops
                 case "undo":
                     s.undo()
                 case "restart":
@@ -124,17 +156,68 @@ class App:
                 "game": shown,
                 "translated": sorted(made),
                 "now": self.now,
-                "remarks": remarks(s.deck),
+                "remarks": [
+                    *remarks(s.deck),
+                    *(left_out(s.opposing, "the opponent's") if s.duel else []),
+                ],
             }
+
+    def read(self, text: str, what: str) -> tuple[Imported, dict[str, Any] | None]:
+        """A deck, and what the page should say if it can't be played."""
+        deck, why = read(text), {}
+        if (lacking := [*deck.missing, *deck.left_out]) and self.texts:
+            why = add(lacking, self.texts)
+            deck = read(text)
+        if deck.missing:
+            return deck, {"missing": deck.missing, "why": why}
+        if deck.main.total() < 7:
+            raise ValueError(f"{what} needs at least 7 cards")
+        return deck, None
+
+    def opposing(
+        self, deck: Imported, data: dict[str, Any]
+    ) -> tuple[Imported, str, dict[str, Any] | None]:
+        """What the opponent plays, and what it is called."""
+        wish, problem = str(data.get("opponent", "any")), None
+        leads = bool(deck.commanders)
+        if wish == "any":
+            wish = random.choice([x.id for x in opponents().values() if x.commander == leads])
+        if wish == "copy":
+            other, name = deck, "A copy of your deck"
+        elif wish == "list":
+            other, problem = self.read(str(data.get("opponent_deck", "")), "the opponent's deck")
+            name = called(other)
+        elif wish in opponents():
+            other, name = opponents()[wish].deck(), opponents()[wish].name
+        else:
+            raise ValueError(f"there is no opponent {wish}")
+        if problem is None and bool(other.commanders) != leads:
+            raise ValueError(
+                "Your deck has a commander, and the opponent's doesn't. Choose a Commander deck for them, "
+                "a copy of yours, or “Surprise me”."
+                if leads
+                else "The opponent's deck has a commander, and yours doesn't. Choose another one for them."
+            )
+        return other, name, problem
+
+
+def called(deck: Imported) -> str:
+    """Something to call a list by that has no name."""
+    if deck.commanders:
+        return " & ".join(deck.commanders)
+    return f"{deck.main.total()} cards"
+
+
+def left_out(deck: Imported, whose: str) -> list[str]:
+    if not deck.left_out:
+        return []
+    names = ", ".join(deck.left_out)
+    return [f"Not in {whose} sideboard, since they can't be played yet: {names}"]
 
 
 def remarks(deck: Imported) -> list[str]:
     """What isn't as the list may have meant it."""
-    out = []
-    if deck.left_out:
-        out.append(
-            f"Not in your sideboard, since they can't be played yet: {', '.join(deck.left_out)}"
-        )
+    out = left_out(deck, "your")
     cards = dict.fromkeys([*deck.main, *deck.side, *deck.commanders])
     if lacking := [n for n in cards if n not in deck.notes and takes_notes(n)]:
         out.append(
@@ -171,7 +254,8 @@ def make_server(port: int, texts: Texts | None = None, get: Fetch = fetch) -> Th
                 return self.reply(200, kind, image)
             symbol = app.symbols.read(self.path) if self.is_local() else None
             if symbol is not None:
-                return self.reply(200, "image/svg+xml", symbol, "max-age=86400")
+                kind = "image/svg+xml" if self.path.endswith(".svg") else "image/jpeg"
+                return self.reply(200, kind, symbol, "max-age=86400")
             found = self.is_local() and self.path == "/"
             self.reply(200 if found else 404, "text/html; charset=utf-8", page if found else b"")
 

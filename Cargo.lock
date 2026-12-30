@@ -101,6 +101,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "mtg-bot"
+version = "0.1.0"
+dependencies = [
+ "mimalloc",
+ "mtg-cards",
+ "mtg-engine",
+ "mtg-sim",
+ "rayon",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "mtg-cards"
 version = "0.1.0"
 dependencies = [

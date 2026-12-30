@@ -3,6 +3,7 @@
 The layout itself is a function that needs only Node. What the page makes of it is looked at in
 Chrome through Playwright. Without them, those tests are skipped."""
 
+import itertools
 import json
 import random
 import shutil
@@ -15,6 +16,7 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
+from test_playtest_duel import at, attacked, duel, log
 
 import mtg_playtest
 import mtg_sim
@@ -1276,3 +1278,163 @@ def test_symbols_are_drawn_wherever_they_are_written(browser: Any) -> None:
     page.wait_for_function("!document.querySelector('#options .sym img')")
     assert missing.inner_text() == "G/U/P"
     assert "{" not in page.locator("#game").inner_text()
+
+
+# ---- Two sides ----
+
+
+def at_two(
+    mine: Sequence[Permanent | str], theirs: Sequence[Permanent | str], *hand: str
+) -> Session:
+    return at(
+        mtg_sim.Side(mine, hand=hand, library={"Mountain": 30}),
+        mtg_sim.Side(theirs, library={"Wastes": 30}),
+    )
+
+
+def duelling(browser: Any, s: Session, width: int = 1280, height: int = 720) -> Shown:
+    shown = Shown(browser, width, height)
+    shown.show(s)
+    shown.page.wait_for_function("!game.duel.waiting")
+    return shown
+
+
+def test_a_game_against_a_bot_is_chosen_at_the_bottom(browser: Any) -> None:
+    shown = Shown(browser)
+    page = shown.page
+    page.goto("http://localhost/")
+    page.wait_for_selector("#setup:not([hidden])")
+    assert page.locator("#versus").is_hidden()
+    page.locator("#deck").fill("30 Mountain\n30 Hill Giant")
+    page.locator("#images").uncheck()
+    page.locator("#players label").nth(1).click()
+    assert page.locator("#versus").is_visible()
+    page.locator("#start").click()
+    page.wait_for_selector("body.duel #backs .back")
+    page.wait_for_function("!game.duel.waiting && game.question")
+    # Of their hand, there is only how many cards it has.
+    assert page.locator("#backs .back").count() == page.evaluate(
+        "game.players[1 - game.me].hand_size ?? 7"
+    )
+    assert page.evaluate("game.players[1 - game.me].hand.length") == 0
+    shown.check()
+
+
+def test_blockers_are_clicked_in_any_order(browser: Any) -> None:
+    s = attacked("Hill Giant", "Serra Angel")
+    shown = duelling(browser, s)
+    page = shown.page
+    main = page.locator("#options button.main")
+    mine, theirs = page.locator("#mine .unit"), page.locator("#theirs .unit")
+    assert "No blocks" in main.inner_text()
+    for name in ("Serra Angel", "Hill Giant"):
+        mine.filter(has_text=name).locator(".card").click()
+        theirs.filter(has_text="Hill Giant").locator(".card").click()
+    assert "Block with 2" in main.inner_text()
+    assert page.locator("#arrows .block").count() >= 2
+    # One more click takes a blocker back.
+    mine.filter(has_text="Hill Giant").locator(".card").click()
+    assert "Block with 1" in main.inner_text()
+    # A key that comes right after a question was meant for what was there before.
+    page.wait_for_function("!tooSoon()")
+    page.keyboard.press(" ")
+    page.wait_for_function("!game.question?.blocks")
+    assert any("Serra Angel blocked Hill Giant" in x for x in log(s.view(0)))
+    assert not shown.errors
+
+
+@pytest.mark.parametrize("there", [True, False])
+def test_backs_are_those_of_real_cards(browser: Any, there: bool) -> None:
+    view = duel().view(0)
+    view["images"] = "ready"
+    shown = Shown(browser)
+    svg = '<svg xmlns="http://www.w3.org/2000/svg" width="5" height="7"/>'
+
+    def answer(route: Any) -> None:
+        if there:
+            route.fulfill(body=svg, content_type="image/svg+xml")
+        else:
+            route.abort()
+
+    shown.page.route("**/symbols/back.jpg", answer)
+    with shown.page.expect_event(
+        "requestfinished" if there else "requestfailed", lambda r: "back.jpg" in r.url
+    ):
+        shown.show(view)
+    page = shown.page
+    if there:
+        page.wait_for_selector("body.backed")
+    image = page.locator("#backs .back").first.evaluate("e => getComputedStyle(e).backgroundImage")
+    assert ("back.jpg" in image) == there and ("gradient" in image) != there
+    # Without images, nothing is asked for.
+    shown.show(view | {"images": "off"})
+    assert page.locator("body.backed").count() == 0
+
+
+def test_two_players_have_two_tabs(browser: Any) -> None:
+    s = at_two(["Mountain", "Hill Giant"], [], "Shock")
+    shown = duelling(browser, s)
+    page = shown.page
+    gui, told = page.locator("#tab-gui"), page.locator("#tab-log")
+    assert page.locator("#options").is_visible() and page.locator("#log").is_hidden()
+    # As for one player, all that can be done is in the list, and there is no bar of phases.
+    assert page.locator("#options button", has_text="Cast Shock").count() == 1
+    assert page.locator("#ribbon").count() == 0
+    told.click()
+    assert page.locator("#log").is_visible() and page.locator("#options").is_hidden()
+    # It says that there is a question on the other one.
+    assert "asks" in (gui.get_attribute("class") or "")
+    gui.click()
+    assert page.locator("#options").is_visible()
+    shown.show(session(["Mountain"], [], "Shock"))
+    assert page.locator("#tabs").is_hidden() and page.locator("#options").is_visible()
+    assert not shown.errors
+
+
+def test_stops_and_settings_with_two_players(browser: Any) -> None:
+    s = at_two(["Mountain", "Hill Giant"], [], "Shock")
+    shown = duelling(browser, s)
+    page = shown.page
+    mana = page.locator("#options button", has_text="Add")
+    assert mana.count() == 0
+    page.locator("#automate").click()
+    page.locator("[name=show_mana]").check()
+    page.wait_for_function("game.automations.show_mana")
+    assert mana.count() == 1
+    page.locator("#automations summary").click()
+    page.get_by_label("Stop at Upkeep in the opponent's turn").check()
+    page.wait_for_function("game.duel.stops.length === 2")
+    assert (False, "Upkeep") in s.stops
+    # All of it is in the window.
+    top = page.locator("#automations").evaluate("e => e.getBoundingClientRect().top")
+    assert top >= 0
+    page.locator("#animate").uncheck()
+    assert page.locator("body.still").count() == 1
+    assert not shown.errors
+
+
+@pytest.mark.parametrize("two", [False, True])
+def test_lands_lie_over_each_other_until_there_are_many(browser: Any, two: bool) -> None:
+    make = at_two if two else session
+    shown = Shown(browser)
+    # The tapped one is no other pile, and other lands are apart.
+    few: list[Permanent | str] = [
+        "Mountain",
+        "Forest",
+        Permanent("Mountain", tapped=True),
+        "Mountain",
+        "Mountain",
+    ]
+    shown.show(make(few, []))
+    lands = shown.page.locator("#mine .unit.on-land")
+    assert lands.count() == 5 and shown.page.locator("#mine .many-of").count() == 0
+    at = lands.evaluate_all(
+        "us => us.map(u => [parseFloat(u.style.left), parseFloat(u.style.width)])"
+    )
+    gaps = [b[0] - a[0] - a[1] for a, b in itertools.pairwise(at)]
+    assert all(g < 0 for g in gaps[:3]) and gaps[3] > 0
+    shown.check()
+    shown.show(make(["Mountain"] * 5 + ["Forest"], []))
+    assert shown.page.locator("#mine .many-of").all_inner_texts() == ["×5"]
+    assert lands.count() == 2
+    shown.check()

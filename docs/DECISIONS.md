@@ -686,6 +686,16 @@ decklist) until a card has been brought in without being shown.
   come from the engine's data ("Suspend 1—{R}"), which is vaguer but not wrong. Two things that only
   the engine knows are asked of it: which keyword an ability is part of the meaning of
   (`keywords_behind`), and which ability is on the stack or waits for it (`Game::abilities_behind`).
+- **Against a bot, a forced question is answered by the session, not by the engine** (`auto_forced` is off). Otherwise a
+  spell of one's own would resolve before it was seen on the stack, and a stop where one can only pass would be skipped.
+- **The bot's moves are only watched, never replayed**: the browser gets each state as it happens, and nothing that the
+  player can't see. Skipping ends in the same state as watching.
+- **Two sides look like one.** The table against a bot is the one for playing alone with another board across, without a phase
+  bar, colours for the sides, or a panel at the end: the owner found those too much like Magic Online.
+- **Lands with one name overlap, and are stacked from five on** (`STACKED_LANDS`), counted whether tapped or not, so that tapping
+  one doesn't change how the others lie.
+- **The real back of a card is shown**, from Scryfall, and kept beside the symbols, not in the repository. Without images
+  or a connection, the page draws one.
 
 ## Cards from their text
 - **`mtg_cards` refuses a card unless it understands every word of it.** A rule is a pattern for a whole

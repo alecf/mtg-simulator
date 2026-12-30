@@ -35,7 +35,7 @@ KEPT_VERSIONS = 8
 OUTSIDE = re.compile(r"\b(env|fs|net|process|time)::|\bFile::|\bstd(in|io)\b|\bInstant::|\bSystemTime\b")
 # The places that may: they are accounted for below.
 MAY_LOOK_OUTSIDE = {"crates/sim/src/check.rs": None, "crates/sim/examples/speed.rs": None,
-                    "crates/sim/examples/library.rs": None,
+                    "crates/sim/examples/library.rs": None, "crates/bot/src/main.rs": None,
                     "crates/sim/tests/agents.rs": 'std::env::var("MTG_QUICK")',
                     "crates/sim/tests/properties.rs": 'std::env::var("MTG_QUICK")'}
 
