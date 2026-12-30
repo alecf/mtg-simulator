@@ -19,7 +19,7 @@ Read this first, and leave it true. The rules for working with it are in
 |---|---|---|---|---|
 | 1 | Check the claims of the brief | `docs/bot_outline/1-facts.md` | | running (29 December) |
 | 2 | Prior work: Magic and Hearthstone | `docs/bot_outline/2-card-games.md` | | running (29 December) |
-| 3 | Prior work: poker, bridge, Stratego, and methods for hidden information | `docs/bot_outline/3-hidden-games.md` | | running (29 December) |
+| 3 | Prior work: poker, bridge, Stratego, and methods for hidden information | `docs/bot_outline/3-hidden-games.md` | | done |
 | 4 | What our own experiments say | `docs/bot_outline/4-own-results.md` | | done |
 | 5 | Hidden information | `docs/bot_outline/5-hidden-information.md` | 1 to 4 | open |
 | 6 | The ladder | `docs/bot_outline/6-ladder.md` | 1 to 4 | open |
