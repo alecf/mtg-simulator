@@ -1,0 +1,3 @@
+from base import *
+for c in POOL:
+    p = position(c); print(c, "turn given up:", value(Game(Position(p.sides, turn=15, step="End"))))

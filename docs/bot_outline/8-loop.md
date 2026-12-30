@@ -643,5 +643,5 @@ browser:* an agent that is logged in to GitHub as the owner could approve its ow
 champion costs more: everything after it is measured against it. *"Bayesian methods or a control of the false discovery rate are more elegant."* They are, but two
 independent matches can be explained in a sentence and need no assumption about how many ideas are good.
 
-**The simulations** (`sim.py`, `runs.py`, `recipe2.py`) are in a temporary folder outside the repository. 3.2, 3.6, and section 4 define the
+**The simulations** (`sim.py`, `runs.py`, `recipe2.py`) are in `scripts/8-*.py.txt`. 3.2, 3.6, and section 4 define the
 tests completely. They should be rebuilt as tests of the referee, whose own numbers must then agree with the tables here.

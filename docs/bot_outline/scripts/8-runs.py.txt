@@ -1,0 +1,48 @@
+import numpy as np
+from math import sqrt
+from scipy.stats import t as T
+rng=np.random.default_rng(7)
+def recipe(g,s,c1,c2,R=200000,kc=6,noise=.0035,prior=0):
+    # points of strength; each run's score has game noise (1,000 pairs x 6 controls, .265 -> .34 points)
+    con=rng.normal(0,s,(R,kc)); x=rng.normal(g,sqrt(s*s+(100*noise)**2),(R,6))
+    hist=rng.chisquare(prior,R)*s*s if prior else 0
+    ssc=((con-con.mean(1,keepdims=True))**2).sum(1)+hist
+    def tt(k):
+        y=x[:,:k]; v=(ssc+((y-y.mean(1,keepdims=True))**2).sum(1))/(kc-1+k-1+prior)
+        return (y.mean(1)-con.mean(1))/np.sqrt(v*(1/k+1/kc))
+    a,b=tt(3),tt(6); d3=x[:,:3].mean(1)-con.mean(1)
+    yes1=a>=c1; no1=~yes1&(d3<=0); gray=~yes1&~no1; yes=yes1|(gray&(b>=c2))
+    return yes.mean(),3+3*gray.mean(),d3[yes].mean() if yes.any() else 0
+for c1,c2 in ((3.0,2.2),(2.8,2.2),(3.2,2.1)):
+    print('crit',c1,c2,'false',[round(100*recipe(0,s,c1,c2)[0],2) for s in (.5,1,2)])
+c1,c2=3.0,2.2
+for s in (.5,1,2):
+    for g in (1,2,3,5):
+        p,k,d=recipe(g,s,c1,c2); print(f'runs spread {s} gain {g}: adopted {100*p:.0f}%, runs {k:.1f}, seen {d:.1f}')
+# naive: 1 run each, 4,000 pairs, z>1.96
+for s in (.5,1,2):
+    d=rng.normal(0,sqrt(2*s*s+(26.5/sqrt(4000))**2),400000); print('one run each, spread',s,'false',round(100*(d/(26.5/sqrt(4000))>1.96).mean(),1))
+print('== best of nine checkpoints that are equally good, 1,000 pairs each:',100*.265/sqrt(1000)*rng.normal(size=(100000,9)).max(1).mean())
+print('== guards: pass if gain + 3 - 1.645 se > 0 in each of six groups')
+for se in (.65,.8,1.0,1.5):
+    for L in (3,5):
+        f=lambda g:(rng.normal(g,se,(100000,6))+L-1.645*se>0).all(1).mean()
+        one=lambda bad:((rng.normal(1,se,(100000,5))+L-1.645*se>0).all(1)&(rng.normal(bad,se,100000)+L-1.645*se>0)).mean()
+        print(f'se {se} limit {L}: gain 0 everywhere {100*f(0):.0f}%, gain 1 {100*f(1):.0f}%, one at -{L} {100*one(-L):.1f}%, one at -{L+2} {100*one(-L-2):.2f}%')
+print('== circles: ten bots in one order, all triples')
+from itertools import combinations
+def circ(n,sd,true=0,R=4000):
+    e=np.zeros((10,10)); el=rng.normal(0,.4,(R,10)); s=np.zeros((R,10,10)); se=np.zeros((R,10,10))
+    for i,j in combinations(range(10),2):
+        lo=el[:,i]-el[:,j]
+        if (i,j) in((0,1),(1,2)): lo=lo+true
+        if (i,j)==(0,2): lo=lo-true
+        p=1/(1+np.exp(-lo)); q=np.clip(rng.normal(p,sd/sqrt(n)),.02,.98)
+        s[:,i,j]=np.log(q/(1-q)); se[:,i,j]=sd/sqrt(n)/(q*(1-q))
+    C=[];Z=[]
+    for i,j,k in combinations(range(10),3):
+        c=s[:,i,j]+s[:,j,k]-s[:,i,k]; v=np.sqrt(se[:,i,j]**2+se[:,j,k]**2+se[:,i,k]**2)
+        C.append(abs(c)/3*25); Z.append(abs(c)/v)
+    C=np.array(C);Z=np.array(Z); return ((Z>3.5)&(C>2)).any(0).mean(), ((Z>3.5)&(C>2))[0].mean()
+for n in (500,1000,2000): print('pairs',n,'false alarm',circ(n,.3)[0],'found if each edge is off by 3 points',circ(n,.3,.12)[1],'5 points',circ(n,.3,.2)[1])
+print('MC40 spread of pairs from step 1: ',.039/1.96*sqrt(150))

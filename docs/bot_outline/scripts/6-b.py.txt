@@ -1,0 +1,12 @@
+from a import *
+import json
+for n,a,b in [("GW",G,W),("WW",W,W),("GpWp",GP,WP),("WpWp",WP,WP)]: go(n,a,b,"Heuristic",2000)
+g=m.Game([G,W],seed=3)
+i=0
+while g._game.decision():
+    d=json.loads(g._game.decision())
+    if i==60:
+        o=json.loads(g._game.observe(d["decider"])); print({k:(v if len(str(v))<300 else str(v)[:300]) for k,v in o.items()}); print(str(d)[:500])
+        print([ (k,str(v)[:150]) for k,v in o["players"][d["decider"]].items()][:12]); print(o["battlefield"][:1])
+    if "Attack" in str(d["kind"])[:12] and i>60: print(str(d)[:600]); print(g._game.suggest('"Heuristic"',1)); break
+    g._game.submit(g._game.suggest('"Heuristic"',i)); i+=1

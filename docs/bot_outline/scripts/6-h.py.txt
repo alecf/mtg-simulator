@@ -1,0 +1,149 @@
+"""Pilots built around the built-in Heuristic, for a first look at the trick decks. Not part of the bot."""
+import json,random,sys,time,math
+from multiprocessing import Pool
+import mtg_sim as m
+from decks import *
+J=json.loads
+H='"Heuristic"'
+TR={"Giant Growth":1,"Rebuke":3}
+def won(o): r=o["result"]; return r.get("Win") if isinstance(r,dict) else None
+def name(c): return c["chars"]["name"]
+def hand(o,p): return [name(c) for c in o["players"][p]["hand"]]
+def untapped(o,p): return sum(c["controller"]==p and "Land" in c["chars"]["types"] and not c["tapped"] for c in o["battlefield"])
+def cost(c): 
+    s=c["chars"]["mana_cost"] or ""; t=0
+    for x in s.replace("}","").split("{")[1:]: t+=int(x) if x.isdigit() else 1
+    return t
+def heur(g,d,seed): return g.suggest(H,seed)
+def never(g,d,seed):
+    """Never casts a trick."""
+    a=g.suggest(H,seed)
+    if d["reason"]=="Priority":
+        c=d["kind"]["Choose"]["options"][J(a)["Choose"]]
+        if isinstance(c,dict) and "Cast" in c:
+            o=J(g.observe(d["decider"]))
+            if any(x["id"]==c["Cast"] and name(x) in TR for x in o["players"][d["decider"]]["hand"]): return '{"Choose":0}'
+    return a
+def holder(g,d,seed):
+    """Keeps mana for one trick that it has, if it has at least one creature: casts the biggest creature that leaves enough, or none."""
+    a=g.suggest(H,seed)
+    if d["reason"]!="Priority": return a
+    ops=d["kind"]["Choose"]["options"]; c=ops[J(a)["Choose"]]; me=d["decider"]
+    if not(isinstance(c,dict) and "Cast" in c): return a
+    o=J(g.observe(me)); h={x["id"]:x for x in o["players"][me]["hand"]}
+    x=h.get(c["Cast"])
+    if x is None or name(x) in TR: return a
+    t=[TR[n] for n in hand(o,me) if n in TR]
+    mine=sum(b["controller"]==me and "Creature" in b["chars"]["types"] for b in o["battlefield"])
+    if not t or not mine: return a
+    left=untapped(o,me)-min(t)
+    if left<0 : return a
+    best=[(cost(h[p["Cast"]]),i) for i,p in enumerate(ops) if isinstance(p,dict) and "Cast" in p and p["Cast"] in h and name(h[p["Cast"]]) not in TR and cost(h[p["Cast"]])<=left]
+    return json.dumps({"Choose":max(best)[1] if best else ops.index("Pass")})
+STAT={}
+def ways(d,a):
+    k=d["kind"]; t="Attack" if "Attack" in k else "Block"
+    P=k[t]["pairs"]; P=[(x,(y if t=="Attack" else (y["Object"] if isinstance(y,dict) else y))) for x,y in P]
+    cur=[tuple(map(lambda z:json.dumps(z),p)) for p in J(a)[t]]
+    al=[tuple(map(lambda z:json.dumps(z),p)) for p in P]
+    outs=[cur,[]]
+    if t=="Attack": outs.append(al)
+    for p in al:
+        if p in cur: outs.append([q for q in cur if q!=p])
+        else: outs.append([q for q in cur if t=="Attack" or q[0]!=p[0]]+[p])
+    res=[]
+    for o in outs:
+        s=json.dumps({t:[[J(x),J(y)] for x,y in o]})
+        if s not in res: res.append(s)
+    return res[:7]
+def playout(g,me,first,seed,turns=6):
+    g.submit(first)
+    o=None; n=0
+    end=None
+    while (dj:=g.decision()) is not None and n<400:
+        n+=1
+        if n%12==0:
+            t=J(g.observe(me))["turn"]
+            end=end or t+turns
+            if t>=end: break
+        g.submit(g.suggest(H,seed+n))
+    out=g.outcome()
+    if out is not None: return (.5 if won(J(out)) is None else float(won(J(out))==me))
+    o=J(g.observe(me)); v=0
+    for b in o["battlefield"]:
+        if "Creature" in b["chars"]["types"]: v+=(1 if b["controller"]==me else -1)*(b["chars"]["power"]+b["chars"]["toughness"]+1)/2
+    P=o["players"]; v+=(P[me]["life"]-P[1-me]["life"])*.5+1.5*(P[me]["hand_size"]-P[1-me]["hand_size"])
+    return 1/(1+math.exp(-v/5))
+class Search:
+    """Heuristic, but tries several attacks or blocks in sampled worlds, played on by Heuristic. With peek, only worlds with the true hand (libraries stay unknown)."""
+    def __init__(s,peek,worlds=8): s.peek=peek; s.w=worlds; s.n=0; s.dev=0; s.miss=0
+    def __call__(s,g,d,seed):
+        a=g.suggest(H,seed)
+        if d["reason"] not in("Attackers","Blockers") : return a
+        w=ways(d,a)
+        if len(w)<2: return a
+        me=d["decider"]; s.n+=1
+        true=None
+        if s.peek: true=sorted(hand(J(g.observe(1-me)),1-me))
+        val=[[] for _ in w]
+        for i in range(s.w):
+            x=g.sample(me,seed*1000+i)
+            if s.peek:
+                k=0; bestd=None
+                while True:
+                    diff=sorted(hand(J(x.observe(1-me)),1-me))
+                    if diff==true: break
+                    tm=sum(n in TR for n in diff)==sum(n in TR for n in true)
+                    if tm and k>150: s.miss+=1; break   # at least the number of tricks is right
+                    k+=1
+                    if k>600: s.miss+=1; break
+                    x=g.sample(me,seed*1000+i+7919*k)
+            for j,b in enumerate(w):
+                try: val[j].append(playout(x.copy(),me,b,seed*77+i*1000))
+                except ValueError: val[j].append(0.)
+        mean=[sum(v)/len(v) for v in val]
+        b=max(range(len(w)),key=lambda j:mean[j])
+        df=[p-q for p,q in zip(val[b],val[0])]; md=sum(df)/len(df); se=(sum((z-md)**2 for z in df)/max(1,len(df)-1)/len(df))**.5
+        if b and md>max(.01,se): s.dev+=1; return w[b]
+        return a
+def mk(k): return {"H":heur,"N":never,"K":holder}.get(k) or Search(k=="C")
+def game(args):
+    decks,pil,seed,first=args
+    P=[mk(k) for k in pil]
+    t=time.process_time()
+    g=m.Game(decks,seed=seed,first=first)._game; i=0
+    tricks=[0,0]; trick_combat=0; last=None
+    while (dj:=g.decision()) is not None and i<20000:
+        d=J(dj); i+=1; me=d["decider"]
+        a=P[me](g,d,seed*100003+i)
+        if d["reason"]=="Priority" and a!='{"Choose":0}':
+            c=d["kind"]["Choose"]["options"][J(a)["Choose"]]
+            if isinstance(c,dict) and "Cast" in c:
+                o=J(g.observe(me))
+                if any(x["id"]==c["Cast"] and name(x) in TR for x in o["players"][me]["hand"]):
+                    tricks[me]+=1; trick_combat+=o["step"] in("DeclareAttackers","DeclareBlockers")
+        g.submit(a)
+    o=J(g.outcome()); 
+    return dict(w=won(o),turns=o["turns"],tricks=tricks,tc=trick_combat,cpu=time.process_time()-t,dev=[getattr(p,"dev",0) for p in P],n=[getattr(p,"n",0) for p in P],miss=[getattr(p,"miss",0) for p in P])
+def match(A,B,pairs,which,seed0=1):
+    """A pair: same cards and first player, pilots exchanged."""
+    M=[(x,y) for x,y in which]; jobs=[]
+    for i in range(pairs):
+        dk=M[i%len(M)]
+        for sw in (0,1): jobs.append((dk,(A,B) if not sw else (B,A),seed0*10**6+i,(i//len(M))%2))
+    w=time.time()
+    with Pool(10) as p: R=p.map(game,jobs,chunksize=1 if "S" in A+B or "C" in A+B else 8)
+    s=[]
+    for i in range(pairs):
+        a,b=R[2*i],R[2*i+1]
+        f=lambda r,me:.5 if r["w"] is None else float(r["w"]==me)
+        s.append((f(a,0)+f(b,1))/2)
+    mu=sum(s)/pairs; sd=(sum((x-mu)**2 for x in s)/(pairs-1))**.5
+    n=len(R); both=sum(all(r["tricks"]) for r in R)/n; any_=sum(r["tc"]>0 for r in R)/n
+    print(f"{A} vs {B}: {100*mu:.1f}% ±{196*sd/pairs**.5:.1f} ({pairs} pairs, sd {sd:.2f}); turns {sorted(r['turns'] for r in R)[n//2]}; tricks/game {sum(sum(r['tricks']) for r in R)/n:.2f}, in combat {sum(r['tc'] for r in R)/n:.2f}, games with one {any_:.0%}; A deviates {sum(R[i]['dev'][i%2] for i in range(n))/max(1,sum(R[i]['n'][i%2] for i in range(n))):.0%} of {sum(R[i]['n'][i%2] for i in range(n))/n:.1f}/game; B {sum(R[i]['dev'][1-i%2] for i in range(n))/n:.1f}/game; miss {sum(sum(r['miss']) for r in R)/n:.1f}; cpu/game {sum(r['cpu'] for r in R)/n:.2f}s; wall {time.time()-w:.0f}s",flush=True)
+T=[(G,G),(G,W),(W,W)]; C=[(GP,GP),(GP,WP),(WP,WP)]
+if __name__=="__main__":
+    for spec in sys.argv[1:]:
+        A,B,n,wh=spec.split(","); 
+        print({"T":"tricks","C":"control","GG":"G-G","WW":"W-W","GW":"G-W"}[wh],end=" | ")
+        match(A,B,int(n),{"T":T,"C":C,"GG":[(G,G)],"WW":[(W,W)],"GW":[(G,W)]}[wh])

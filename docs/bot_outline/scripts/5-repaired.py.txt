@@ -1,0 +1,17 @@
+"""The repaired search: sampled worlds, played on by the fair player Heuristic for both, 200 worlds."""
+from base import *
+import time
+g0 = Game(position(), seed=5); d = g0.decision
+hand = {c.id: c.name for c in g0.observe(0).players[0].hand}
+def play_on(g, seed):
+    for i in range(400):
+        if g.decision is None: break
+        g.submit(g.suggest("Heuristic", seed*1000+i))
+    return g.outcome is not None and g.outcome.winner == 0
+t = time.time(); named = Counter()
+for a in answers(g0, d, NAMES):
+    o = d.kind.options[a.index]; what = hand.get(getattr(o, "card", None), "Pass"); won = 0
+    for w in range(200):
+        g = g0.sample(0, w); g.submit(a); won += play_on(g, w)
+    print(what, won/2, "%")
+print(time.time()-t, "s")

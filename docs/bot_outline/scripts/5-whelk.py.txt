@@ -1,0 +1,7 @@
+from base import *
+g = Game(position("Draining Whelk"), record_log=True); d = g.decision
+i = next(i for i,o in enumerate(d.kind.options) if getattr(o,"card",None)==33); g.submit(T.Choose(i)); n=0
+while g.decision and g.observe(0).step=="PrecombatMain":
+    n+=1; x=g.decision; a=g.suggest("Heuristic",n)
+    print(x.player,x.reason,a, "Whelk on battlefield:", any(c.name=="Draining Whelk" for c in g.observe(0).battlefield)); g.submit(a)
+print(g.outcome and g.outcome.winner)

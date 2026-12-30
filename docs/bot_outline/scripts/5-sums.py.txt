@@ -1,0 +1,32 @@
+import math
+# 1. what a card not played reveals
+w=dict(land=12*.05,creature=12*.10,instant=6*1.0); t=sum(w.values()); print({k:round(v/t,3) for k,v in w.items()})
+for a,b in ((.2,.4),(.3,.5)):
+    w=dict(land=12*a,creature=12*b,instant=6); t=sum(w.values()); print("less sure",a,b,{k:round(v/t,3) for k,v in w.items()})
+# 2. bluff game, attacker's win chance
+p,v,n=.3,.6,.4
+def val(bt,bn,c):  # attack freq with trick, without; block freq
+    return p*(bt*(c*1+(1-c)*v)+(1-bt)*n)+(1-p)*(bn*(c*0+(1-c)*v)+(1-bn)*n)
+bn=p*(1-v)/((1-p)*v); c=1-n/v
+print("bluff",bn,"block",c,"value",val(1,bn,c))
+print("defender always/never blocks against it",val(1,bn,1),val(1,bn,0))
+print("attacker replies to it",[(bt,b,round(val(bt,b,c),4)) for bt in(0,1) for b in(0,1)])
+grid=[i/200 for i in range(201)]
+print("grid check maxmin",max((min(val(a,b,q) for q in(0,1)),a,b) for a in grid for b in grid))
+print("never bluffs, best reply",min(val(1,0,q) for q in(0,1)),"always blocks, best reply",max((val(a,b,1),a,b) for a in(0,1) for b in(0,1)),"never blocks",max((val(a,b,0),a,b) for a in(0,1) for b in(0,1)))
+print("open cards", p*max(min(1,v),n)+(1-p)*max(min(0,v),n))
+# 3. chance that sampled hands contain the true one
+for k in(1,4): print("hands",math.comb(33,k))
+for w_ in(8,16,64): print(w_,"chance of the exact hand of 4 of 33",1-(1-1/math.comb(33,4))**w_)
+q=1-math.comb(29,4)/math.comb(33,4); print("a sampled hand shares at least one of the 4 cards",q)
+# 4. match size, spread of a pair .30
+for s in(.24,.30,.36):
+    print(s,{m:round(100*1.96*s/math.sqrt(m),1) for m in(250,500,1000,2000)}, "80% power 5 pts/2 pts",[math.ceil((2.8*s/d)**2) for d in(.05,.02)])
+# 5. time: 0.24 games/s and core with one searching side, 8.5 cores' worth, two sides, inner player twice as slow
+one=.24*8.5; two=one/2; slow=two/2; print("this computer games/s",one,two,slow,"Air",one/2,two/2,slow/2)
+for games in(1000,2000,6000,8000,10000,12000): print(games,"h here",round(games/slow/3600,2),"h Air",round(games/(slow/2)/3600,2))
+print("Therapy 40 worlds without a Negate",.8**40, .8**20)
+print("--- inner player 3 times slower")
+s3=.24*8.5/2/3
+for g_ in(500,1000,2000,4000,6000,8000,9000,12000): print(g_,"h here",round(g_/s3/3600,2),"Air",round(2*g_/s3/3600,2))
+print("ISMCTS 10,000 playouts, 1000 games, h here",1000/(.24*40/10000*8.5)/3600)
