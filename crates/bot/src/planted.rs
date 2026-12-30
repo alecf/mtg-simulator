@@ -28,7 +28,7 @@ pub enum Fault {
     Crash,
     /// Gives an answer that isn't there, also when it is about to lose.
     Illegal,
-    /// Thinks for 200 ms about each decision.
+    /// Thinks for 400 ms about each decision.
     Slow,
 }
 
@@ -72,7 +72,7 @@ impl Planted {
             Fault::Crash if losing => panic!("a planted bot breaks down"),
             Fault::Illegal if losing => return Answer::Number(u32::MAX),
             Fault::Slow if is_free(game) => {
-                std::thread::sleep(Duration::from_millis(200));
+                std::thread::sleep(Duration::from_millis(400));
                 false
             }
             _ => false,
