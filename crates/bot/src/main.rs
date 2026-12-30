@@ -30,6 +30,8 @@
 //!
 //! `beliefs FOLDER,...`: whether what is thought of the opponent's hand is true as often as it says.
 //!
+//! `tiny`: solves the tiny games with hidden cards. `exam PILOT TIMES`: asks a pilot what has a certain answer.
+//!
 //! `facts`: what rules can ask about.
 //!
 //! It prints a line of JSON.
@@ -37,12 +39,13 @@
 use mtg_bot::{
     cards::Book,
     decks::{self, Named},
+    exam,
     input::Encoder,
     mind::Net,
     planted::{Fault, leaks},
     play::{Pilot, Played, Terms, pack, play_many},
     playbook::{self, Look, Playbook},
-    search::Setup,
+    search::{Doubles, Search, Setup},
     think,
 };
 use mtg_cards::CardDb;
@@ -238,6 +241,9 @@ fn games(args: &[&str]) -> Result<(), String> {
         if who[i] == "doubles" {
             return Ok(Pilot::Doubles);
         }
+        if who[i] == "thrifty" {
+            return Ok(Pilot::Thrifty);
+        }
         if let Some(how) = who[i].strip_prefix("search:") {
             return Ok(Pilot::Search(Setup::read(how)?));
         }
@@ -420,6 +426,22 @@ fn main() -> Result<(), String> {
         ["words"] => {
             println!("{}", json!(mtg_bot::cards::vocabulary(library().0.iter())));
             Ok(())
+        }
+        ["tiny"] => mtg_bot::tiny::report(),
+        ["exam", pilot, ref times @ ..] => {
+            let times = times.first().map_or(Ok(1), |t| t.parse()).map_err(|_| "how often?")?;
+            if let Some(how) = pilot.strip_prefix("search:") {
+                let how = Setup::read(how)?;
+                return exam::report(|seed| Box::new(Search::new(how, seed)), times);
+            }
+            if pilot == "doubles" {
+                return exam::report(|seed| Box::new(Doubles::new(seed)), times);
+            }
+            if pilot == "thrifty" {
+                return exam::report(|seed| Box::new(Doubles::new(seed).thrifty()), times);
+            }
+            let kind = built(pilot)?;
+            exam::report(|seed| kind.build(seed), times)
         }
         ["play", ref rest @ ..] => games(rest),
         ["leak", who, ref rest @ ..] => {

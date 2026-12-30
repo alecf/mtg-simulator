@@ -10,11 +10,11 @@ use mtg_engine::{
     decision::{Answer, Choice, Decision, Kind, Next, Reason},
     rng::Rng,
     state::{Step, Zone},
-    types::{CardType, ObjId, PlayerId},
+    types::{CardType, Entity, ObjId, PlayerId},
 };
 use mtg_sim::{
     agent::{Agent, Seat, Told},
-    heuristic::Heuristic,
+    heuristic::{Heuristic, is_boost},
     quick::{self, Pace},
     search::ways,
     worth::{WIN, worth},
@@ -24,6 +24,9 @@ use mtg_sim::{
 const LENGTH: usize = 1500;
 /// What a lead has to be worth for a good chance of winning (about 73%).
 const LEAD: f64 = 8.0;
+/// What each turn that a lost game lasts longer is worth with `late`. The real player plays better than the one inside, so a
+/// game that the latter loses later is not as lost. Small, so that it only decides between answers that do equally well.
+const TURN: f64 = 0.01;
 /// How many complete attacks it compares.
 const ATTACKS: usize = 10;
 /// How many complete blocks. If there are more, only those near what the player inside would do.
@@ -47,29 +50,156 @@ const SURE: f64 = 2.0;
 pub struct Doubles {
     inner: Heuristic,
     rng: Rng,
+    habit: Habit,
+    /// It casts what makes a creature bigger only if that is still worth the card when the turn is over. `Heuristic` looks at the
+    /// end of combat, where the creature is still big, so that a trick seems to gain something even if it changes nothing.
+    thrifty: bool,
 }
+
+/// What a player inside does about tricks. `Heuristic` never thinks of them, so if everybody played like it, a search
+/// would find that it doesn't matter whether one waits: a turn later, the player inside walks into the trick anyway.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Habit {
+    Careless,
+    /// Once it has a creature, it keeps enough mana for a trick in its hand.
+    Keeps,
+    /// It attacks nobody who has cards in hand and an untapped land, unless that wins at once.
+    Respects,
+}
+const HABITS: [Habit; 3] = [Habit::Careless, Habit::Keeps, Habit::Respects];
 
 impl Doubles {
     pub fn new(seed: u64) -> Self {
-        Doubles { inner: Heuristic::new(seed), rng: Rng::new(seed, 3) }
+        Doubles::with(seed, Habit::Careless)
+    }
+    pub fn with(seed: u64, habit: Habit) -> Self {
+        Doubles { inner: Heuristic::new(seed), rng: Rng::new(seed, 3), habit, thrifty: false }
+    }
+    pub fn thrifty(self) -> Self {
+        Doubles { thrifty: true, ..self }
+    }
+
+    /// What it does instead of what `Heuristic` would do.
+    fn instead(&mut self, seat: &Seat, answer: &Answer) -> Option<Answer> {
+        let d = seat.decision();
+        // What is hidden from the player doesn't matter for any of this.
+        let mut world = || seat.sample(self.rng.next_u64());
+        if self.thrifty && d.reason == Reason::Priority {
+            let pass = wasted(&world(), d, answer, &self.inner.plan());
+            if pass.is_some() {
+                return pass;
+            }
+        }
+        match (&d.kind, self.habit) {
+            (Kind::Block(_), _) if !self.inner.is_repeating() => double(&world(), d, answer),
+            (Kind::Attack(_), Habit::Respects) if !self.inner.is_repeating() => {
+                stay_home(&world(), d, answer)
+            }
+            (Kind::Choose { .. }, Habit::Keeps) if d.reason == Reason::Priority => {
+                keep_mana(&world(), d, answer)
+            }
+            _ => None,
+        }
     }
 }
 
 impl Agent for Doubles {
     fn decide(&mut self, seat: &Seat) -> Answer {
         let answer = self.inner.decide(seat);
-        let d = seat.decision();
-        if !matches!(d.kind, Kind::Block(_)) || self.inner.is_repeating() {
-            return answer;
-        }
-        // Nothing that is hidden matters for this.
-        let better = double(&seat.sample(self.rng.next_u64()), d, &answer);
-        if let Some(better) = better {
-            self.inner.correct(d, &better);
-            return better;
+        if let Some(other) = self.instead(seat, &answer) {
+            self.inner.correct(seat.decision(), &other);
+            return other;
         }
         answer
     }
+}
+
+fn untapped_lands(g: &Game, p: PlayerId) -> usize {
+    let open =
+        |o: &ObjId| g.chars(*o).is(CardType::Land) && g.object(*o).is_some_and(|o| !o.tapped);
+    g.controlled_by(p).filter(open).count()
+}
+fn is_trick(g: &Game, o: ObjId) -> bool {
+    g.chars(o).is(CardType::Instant) || g.chars(o).has(Keyword::Flash)
+}
+fn cost(g: &Game, o: ObjId) -> usize {
+    g.chars(o).mana_value(0) as usize
+}
+
+fn stay_home(g: &Game, d: &Decision, answer: &Answer) -> Option<Answer> {
+    let Answer::Attack(plan) = answer else { return None };
+    let could_answer = |e: &Entity| {
+        e.player().is_some_and(|p| !g.player(p).hand.is_empty() && untapped_lands(g, p) > 0)
+    };
+    let power: i32 = plan.iter().map(|(a, _)| size(g, *a).0).sum();
+    let wins = |e: &Entity| {
+        let Some(p) = e.player() else { return false };
+        let ids: Vec<ObjId> = plan.iter().map(|x| x.0).collect();
+        power >= g.player(p).life && g.possible_blocks(&ids, p).is_empty()
+    };
+    let nobody = Answer::Attack(vec![]);
+    let should = plan.iter().any(|(_, e)| could_answer(e) && !wins(e));
+    (should && d.check(&nobody).is_ok()).then_some(nobody)
+}
+
+/// Passing, if this answer casts a boost in combat that leaves the player no better off once the turn is over.
+fn wasted(g: &Game, d: &Decision, answer: &Answer, plan: &[(Decision, Answer)]) -> Option<Answer> {
+    let (Kind::Choose { options, .. }, Answer::Choose(i)) = (&d.kind, answer) else { return None };
+    let Choice::Cast(card) = options[*i] else { return None };
+    if !g.turn().step.is_combat() || !g.chars(card).spells().iter().any(|b| is_boost(b)) {
+        return None;
+    }
+    let pass = Answer::Choose(options.iter().position(|c| *c == Choice::Pass)?);
+    let (me, turn) = (d.decider, g.turn().number);
+    let after = |first: &Answer, plan: &[(Decision, Answer)]| {
+        let (mut g, mut rng) = (g.clone(), Rng::new(0, 6));
+        let mut plan = plan.iter();
+        let mut next = Some(first.clone());
+        for _ in 0..LENGTH {
+            if g.turn().number != turn {
+                break;
+            }
+            let Some(d) = g.decision() else { break };
+            let mut planned =
+                || plan.next().filter(|(expected, _)| expected == d).map(|x| x.1.clone());
+            let answer = match next.take() {
+                Some(a) => a,
+                None if d.decider == me => {
+                    planned().unwrap_or_else(|| quick::answer(&g, Pace::Pass, &mut rng))
+                }
+                None => quick::answer(&g, Pace::Pass, &mut rng),
+            };
+            if g.submit(answer).is_err() {
+                return -WIN;
+            }
+            g.run();
+        }
+        worth(&g, me)
+    };
+    (after(answer, plan) <= after(&pass, &[])).then_some(pass)
+}
+
+/// The largest spell that leaves enough mana for the cheapest trick, or none.
+fn keep_mana(g: &Game, d: &Decision, answer: &Answer) -> Option<Answer> {
+    let (Kind::Choose { options, .. }, Answer::Choose(i)) = (&d.kind, answer) else { return None };
+    let me = d.decider;
+    let Choice::Cast(card) = options[*i] else { return None };
+    if is_trick(g, card) || !g.controlled_by(me).any(|o| g.chars(o).is(CardType::Creature)) {
+        return None;
+    }
+    let tricks = g.player(me).hand.iter().filter(|o| is_trick(g, **o));
+    let keep = tricks.map(|o| cost(g, *o)).min()?;
+    let left = untapped_lands(g, me).checked_sub(keep)?;
+    if cost(g, card) <= left {
+        return None;
+    }
+    let fits = |c: &Choice| match c {
+        Choice::Cast(o) if !is_trick(g, *o) && cost(g, *o) <= left => Some(cost(g, *o)),
+        _ => None,
+    };
+    let best = (0..options.len()).filter_map(|i| Some((fits(&options[i])?, i))).max();
+    let pass = options.iter().position(|c| *c == Choice::Pass)?;
+    Some(Answer::Choose(best.map_or(pass, |b| b.1)))
 }
 
 fn size(g: &Game, o: ObjId) -> (i32, i32) {
@@ -155,14 +285,9 @@ fn world(seat: &Seat, knows: Knows, seed: u64) -> Game {
 
 /// Whether an opponent holds something that they could cast at any time with the lands that they have untapped.
 fn holds_trick(g: &Game, me: PlayerId) -> bool {
-    let is_land = |o: &ObjId| g.chars(*o).is(CardType::Land);
     (0..g.players().len()).map(|i| PlayerId(i as u8)).filter(|p| *p != me).any(|p| {
-        let open = |o: &ObjId| is_land(o) && g.object(*o).is_some_and(|o| !o.tapped);
-        let mana = g.controlled_by(p).filter(open).count();
-        g.zone(Zone::Hand, p).iter().any(|o| {
-            let c = g.chars(*o);
-            (c.is(CardType::Instant) || c.has(Keyword::Flash)) && c.mana_value(0) as usize <= mana
-        })
+        let mana = untapped_lands(g, p);
+        g.zone(Zone::Hand, p).iter().any(|o| is_trick(g, *o) && cost(g, *o) <= mana)
     })
 }
 
@@ -234,6 +359,12 @@ pub struct Setup {
     pub casts: bool,
     /// For how many turns the player inside goes on, and for how many after that rules of thumb do.
     pub turns: [u32; 2],
+    /// The players inside have other habits from world to world, instead of being always careless.
+    pub mixed: bool,
+    /// A later loss counts for a little more than an early one, and a later win for a little less.
+    pub late: bool,
+    /// The players inside are thrifty with tricks, see `Doubles`.
+    pub thrifty: bool,
 }
 
 impl Setup {
@@ -246,6 +377,9 @@ impl Setup {
             blocks: false,
             casts: false,
             turns: [2, 4],
+            mixed: false,
+            late: false,
+            thrifty: false,
         };
         for word in text.split(',').filter(|w| !w.is_empty()) {
             let number = |t: &str| t.parse().map_err(|_| format!("search: what is {t}?"));
@@ -256,6 +390,9 @@ impl Setup {
                 "attacks" => s.attacks = true,
                 "blocks" => s.blocks = true,
                 "casts" => s.casts = true,
+                "mixed" => s.mixed = true,
+                "late" => s.late = true,
+                "thrifty" => s.thrifty = true,
                 _ if word.contains('+') => {
                     let (a, b) = word.split_once('+').expect("it has one");
                     s.turns = [number(a)?, number(b)?];
@@ -331,14 +468,19 @@ impl Search {
         all
     }
 
+    fn inside(&self, seed: u64, habit: Habit) -> Doubles {
+        let it = Doubles::with(seed, habit);
+        if self.how.thrifty { it.thrifty() } else { it }
+    }
+
     /// How likely the player is to win after this answer, from one imagined game.
-    fn play_out(&self, mut g: Game, me: PlayerId, answer: &Answer, seed: u64) -> f64 {
+    fn play_out(&self, mut g: Game, me: PlayerId, answer: &Answer, habit: Habit, seed: u64) -> f64 {
         if g.submit(answer.clone()).is_err() {
             return 0.0;
         }
         let mut rng = Rng::new(seed, 5);
         let mut inside: Vec<Doubles> =
-            g.players().iter().map(|_| Doubles::new(rng.next_u64())).collect();
+            g.players().iter().map(|_| self.inside(rng.next_u64(), habit)).collect();
         let begin = g.turn().number;
         let [real, thumb] = self.how.turns;
         for _ in 0..LENGTH {
@@ -358,7 +500,12 @@ impl Search {
                 break;
             }
         }
-        judge(&g, me)
+        let chance = judge(&g, me);
+        if !self.how.late || (chance > 0.0 && chance < 1.0) {
+            return chance;
+        }
+        let lasted = TURN * f64::from(g.turn().number.saturating_sub(begin));
+        if chance > 0.0 { chance - lasted } else { lasted }
     }
 
     /// The best of these answers. The first one stays unless another one is better by more than could well be luck.
@@ -375,11 +522,13 @@ impl Search {
             // Both kinds of worlds have to come up.
             for _ in 0..each.max(2) {
                 let (g, kind) = worlds.get(seat, n, &mut self.rng);
+                // Three worlds of each kind have all the habits.
+                let habit = if self.how.mixed { HABITS[n / 2 % 3] } else { Habit::Careless };
                 n += 1;
                 let luck = self.rng.next_u64();
-                let base = self.play_out(g.clone(), me, &tries[0], luck);
+                let base = self.play_out(g.clone(), me, &tries[0], habit, luck);
                 for i in &others {
-                    let it = self.play_out(g.clone(), me, &tries[*i], luck);
+                    let it = self.play_out(g.clone(), me, &tries[*i], habit, luck);
                     gains[*i][kind].push(it - base);
                 }
                 if n % CHECK == 0 {
