@@ -1,0 +1,15 @@
+// Gruul Stomp
+// Large creatures that fight
+4 Kird Ape
+4 Burning-Tree Emissary
+4 Flinthoof Boar
+4 Bloodbraid Elf
+4 Kalonian Tusker
+4 Centaur Courser
+3 Siege-Gang Commander
+4 Lightning Bolt
+3 Prey Upon
+3 Colossal Dreadmaw
+4 Gruul Guildgate
+10 Forest
+9 Mountain

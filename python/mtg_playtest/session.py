@@ -23,6 +23,7 @@ import mtg_sim
 from mtg_sim import _native
 from mtg_sim.types import Player, outcome_from_json
 
+from .chronicle import Chronicle
 from .decks import OPPONENT, Imported
 from .images import Images
 from .oracle import Texts
@@ -54,8 +55,16 @@ from .wording import variant as variant
 
 Json = Any
 #: Who answers for a player. For two people, both seats are "human": what is missing is a way to
-#: tell which browser belongs to which seat.
-Seat = Literal["human", "idle"]
+#: tell which browser belongs to which seat. "random" makes random moves: see docs/TWO_PLAYER.md.
+Seat = Literal["human", "idle", "random"]
+#: Who begins.
+First = Literal["me", "opponent", "random"]
+#: A step of somebody's turn: whether of one's own, and which.
+Stop = tuple[bool, str]
+#: Where a game against a bot stops at first, also if there is nothing to do.
+STOPS: frozenset[Stop] = frozenset({(True, "PrecombatMain")})
+#: What an opponent who plays at random does in one turn before only passing.
+MOST_ACTS = 20
 
 QUESTIONS = {
     "StartingPlayer": "Who goes first?",
@@ -406,31 +415,63 @@ class Session:
         stop_always: bool = False,
         ask_all: bool = False,
         automations: Automations | None = None,
+        opposing: Imported | None = None,
+        first: First = "me",
+        stops: frozenset[Stop] = STOPS,
+        names: tuple[str, str] = ("", ""),
     ) -> None:
+        #: What the others play, if not the same, who begins, and what the decks are called.
+        self.opposing, self.first, self.names = opposing or deck, first, names
+        #: Only used against a bot.
+        self.stops = stops
         self.position, self.ask_all = position, ask_all
         self.deck, self.seats, self.texts, self.images = deck, seats, texts, images
         usual = Automations(stop_always=stop_always, random_triggers=not ask_all)
         self.automations = automations or usual
+        #: This is a copy in which the opponent only passes, to find out where passing leads.
+        self._imagined = False
         self.restart(seed)
+
+    @property
+    def duel(self) -> bool:
+        """Whether this is a game with two sides, against somebody who plays."""
+        return "random" in self.seats
+
+    @property
+    def two_sided(self) -> bool:
+        """The same, or a copy of such a game in which the opponent only passes."""
+        return self.duel or self._imagined
 
     def restart(self, seed: int | None = None, *, same_shuffle: bool = False) -> None:
         if not same_shuffle:
             self.seed = random.getrandbits(63) if seed is None else seed
         cards = [
             mtg_sim.DeckWithSideboard(
-                self.deck.main,
-                sideboard=self.deck.side,
-                commanders=self.deck.commanders,
+                deck.main,
+                sideboard=deck.side,
+                commanders=deck.commanders,
                 notes={
                     card: [Player(1 - seat) if n == OPPONENT else n for n in noted]
-                    for card, noted in self.deck.notes.items()
+                    for card, noted in deck.notes.items()
                 },
             )
-            for seat in range(len(self.seats))
+            for seat, deck in enumerate((self.deck, self.opposing))
         ]
         self._undo: list[
-            tuple[_native.Game, dict[int, bool], bool, Trail, list[Json], list[str]]
+            tuple[_native.Game, dict[int, bool], bool, Trail, list[Json], list[str], Chronicle]
         ] = []
+        #: What has happened, for the log of a game with two sides.
+        self._chronicle = Chronicle()
+        #: An object for each name that the log can mention.
+        self._faces: dict[str, Json] = {}
+        #: Something has just happened that is to be seen before the game goes on. See `go`.
+        self._waiting = False
+        #: The answer that it goes on with, if that is known already.
+        self._ready: str | None = None
+        #: The turn in which this player passes until something happens.
+        self._ending: int | None = None
+        #: The turn, and how much the opponent has done in it.
+        self._acts = (0, 0)
         self._picks: list[int] = []
         #: The last decision as the engine gave it, and what it says.
         self._last: tuple[str | None, Json] = (None, None)
@@ -459,7 +500,7 @@ class Session:
                 self.position,
                 seed=self.seed,
                 ask_graveyard_order=False,
-                auto_forced=not self.ask_all,
+                auto_forced=not (self.ask_all or self.duel),
                 record_log=True,
                 **fixed,
             )._game
@@ -468,17 +509,32 @@ class Session:
         # An idle player only needs something to draw from: as many cards as the others have.
         cards_each = self.deck.main.total() + len(self.deck.commanders)
         idle = mtg_sim.DeckWithSideboard({"Wastes": cards_each})
-        decks = [c if s == "human" else idle for c, s in zip(cards, self.seats, strict=True)]
-        options: Json = {}
+        decks = [idle if s == "idle" else c for c, s in zip(cards, self.seats, strict=True)]
+        # With two sides, what nobody has a choice about is also done one by one, to be seen.
+        options: Json = {"auto_forced": not self.duel}
         if self.deck.commanders:  # They start at 40 life.
-            options = {"commander": "Commander", "multiplayer_start": self._as_multiplayer()}
+            options |= {"commander": "Commander", "multiplayer_start": self._as_multiplayer()}
         self._game = mtg_sim.Game(
-            decks, seed=self.seed, first=0, ask_graveyard_order=False, record_log=True, **options
+            decks,
+            seed=self.seed,
+            first=self._who_begins(),
+            ask_graveyard_order=False,
+            record_log=True,
+            **options,
         )._game
         self._begin()
 
+    def _who_begins(self) -> int:
+        me = self._watcher()
+        if self.first == "random":
+            return random.Random(f"first {self.seed}").randrange(2)
+        return me if self.first == "me" else 1 - me
+
     def _begin(self) -> None:
-        seen = (json.loads(self._game.observe(p)) for p in range(len(self.seats)))
+        seen = [json.loads(self._game.observe(p)) for p in range(len(self.seats))]
+        if self.duel:
+            self._chronicle = Chronicle.start(self._watcher(), seen[self._watcher()])
+            self._meet(seen[self._watcher()])
         #: Which card is which after it has moved, up to where the log has been read.
         self._trail, self._followed = Trail.start(seen), self._game
         self._advance()
@@ -487,7 +543,13 @@ class Session:
         """Read what the log says since the last time, and empty it: no state to go back to keeps it."""
         if self._followed is not self._game:  # Somebody has put another game here.
             self._trail, self._followed = Trail(), self._game
-        self._trail = self._trail.after(json.loads(self._game.take_log()))
+        entries = json.loads(self._game.take_log())
+        self._trail = self._trail.after(entries)
+        if self.duel and entries:
+            d, seen = self._decision(), json.loads(self._game.observe(self._watcher()))
+            settled = d is None or d["reason"] == "Priority"
+            self._meet(seen)
+            self._chronicle = self._chronicle.after(entries, seen, settled)
         return self._trail
 
     # ---- Decisions ----
@@ -514,7 +576,7 @@ class Session:
         """Whether to ask about another mulligan before cards are put back for the last one. By
         [CR 103.5] they are put back first, but a hand that isn't kept is shuffled away anyway."""
         me = d["decider"]
-        if d["reason"] != "MulliganBottom" or me in self._declared or self.seats[me] == "idle":
+        if d["reason"] != "MulliganBottom" or me in self._declared or self.seats[me] != "human":
             return False
         _, select = variant(d["kind"])
         if select["min"] >= len(select["from"]):
@@ -547,7 +609,7 @@ class Session:
     def _remember(self) -> None:
         self._follow()
         before = (self._game.copy(), dict(self._declared), self._holding, self._trail)
-        self._undo.append((*before, self._passed, self._doomed))
+        self._undo.append((*before, self._passed, self._doomed, self._chronicle))
         self._passed = []
 
     @contextlib.contextmanager
@@ -555,6 +617,7 @@ class Session:
         """What is done in here can be undone, and hasn't happened if anything goes wrong."""
         self._remember()
         before = self._game.undone()
+        self._waiting, self._ready, self._ending = False, None, None
         try:
             yield
             self._advance()
@@ -566,13 +629,18 @@ class Session:
 
     def _submit(self, answer: str) -> None:
         self._passed += json.loads(self._game.submit_watching(answer, self._watcher()))
+        if self.duel:
+            self._follow()
 
     def _watcher(self) -> int:
         return self.seats.index("human")
 
-    def _advance(self) -> None:
-        """Go on to the next question that a person has to answer."""
+    def _advance(self, rush: bool | None = None) -> None:
+        """Go on to the next question that a person has to answer. In a game with two sides, and without
+        `rush`, only until something has happened that they should see: then `go` goes on."""
+        rush = not self.duel if rush is None else rush
         self._picks, self._passing, self._doomed = [], None, []
+        self._waiting, ready, self._ready = False, self._ready, None
         for n in itertools.count():
             if (d := self._decision()) is None:
                 return
@@ -582,15 +650,98 @@ class Session:
             if d["reason"] not in ("Mulligan", "MulliganBottom", "CouldMulligan"):
                 self._declared = {}
             answer: str | None
-            if self.seats[me] == "idle":
+            if ready is not None:
+                answer, ready = ready, None
+            elif self.seats[me] == "random":
+                answer = self._at_random(d)
+            elif self.seats[me] == "idle":
                 answer = self._game.suggest('"Idle"', 0)
+            elif (forced := self._forced(d)) and d["reason"] != "Priority":
+                answer = forced
             elif d["reason"] == "Mulligan" and me in self._declared:
                 answer = self._first(d, 0 if self._declared.pop(me) else 1)
             else:
                 answer = self._automatic(d)
             if answer is None:
                 return
+            if not rush and self._chronicle.beat:
+                self._waiting, self._ready = True, answer
+                return
             self._submit(answer)
+
+    def _forced(self, d: Json) -> str | None:
+        """The answer, if there is only one, which the engine only gives by itself without two sides."""
+        if not self.two_sided or self._picks:
+            return None
+        step = self._step(d)
+        return json.dumps(step["Done"]) if "Done" in step else None
+
+    def go(self, *, rush: bool = False) -> None:
+        """After something was shown: on to the next thing to be seen, or with `rush` to the next
+        question. It isn't an answer, so undoing goes back to before it."""
+        if self._waiting:
+            self._chronicle = replace(self._chronicle, beat=None)
+            self._advance(rush)
+
+    def _at_random(self, d: Json) -> str:
+        """Any legal answer, but not all of them make a game that is fun to watch: hands are kept, mana
+        is paid sensibly and not made for nothing, and a turn ends at some time."""
+        if d["reason"] == "Mulligan":
+            return json.dumps({"YesNo": False})
+        if d["reason"] in PAYING and (answer := self._game.autotap()) is not None:
+            return answer
+        kind, value = variant(d["kind"])
+        if d["reason"] == "Priority" and kind == "Choose" and "Pass" in value["options"]:
+            view = json.loads(self._game.observe(d["decider"]))
+            cards, options = self._cards(view), value["options"]
+            turn, acts = self._acts if self._acts[0] == view["turn"] else (view["turn"], 0)
+            some = [
+                i
+                for i, o in enumerate(options)
+                if o == "Pass"
+                or (acts < MOST_ACTS and not ((a := self._activated(o, cards)) and is_just_mana(a)))
+            ]
+            choice = self._random.choice(some)
+            self._acts = turn, acts + (options[choice] != "Pass")
+            return json.dumps({"Choose": choice})
+        return self._game.suggest('"Random"', self._random.getrandbits(63))
+
+    def end_turn(self, player: int) -> None:
+        """Pass until this turn is over, or the opponent does something that can be responded to."""
+        if not self._can_end(player):
+            raise ValueError("this player can't end the turn now")
+        d = self._decision()
+        with self._answering():
+            self._ending = json.loads(self._game.observe(player))["turn"]
+            options = variant(d["kind"])[1]["options"]
+            self._submit(json.dumps({"Choose": options.index("Pass")}))
+
+    def _can_end(self, player: int) -> bool:
+        d = self._decision()
+        return (
+            self.duel
+            and not self._waiting
+            and d is not None
+            and d["decider"] == player
+            and d["reason"] == "Priority"
+            and "Pass" in variant(d["kind"])[1]["options"]
+            and not json.loads(self._game.observe(player))["stack"]
+        )
+
+    def _is_ending(self, player: int) -> bool:
+        if self._ending is None:
+            return False
+        view = json.loads(self._game.observe(player))
+        if view["turn"] != self._ending:
+            self._ending = None
+        return self._ending is not None
+
+    def set_stop(self, mine: bool, step: str, on: bool) -> None:
+        """Whether to stop at this step of one's own turn, or of the opponent's, whatever there is to do."""
+        if step not in PLACES:
+            raise ValueError(f"no step {step}")
+        self.stops = self.stops | {(mine, step)} if on else self.stops - {(mine, step)}
+        self._passing = None
 
     def _automatic(self, d: Json) -> str | None:
         """The answer to give without asking, if the settings say so."""
@@ -602,6 +753,8 @@ class Session:
             # If it is asked again, something was in the way, such as a cost that wasn't paid.
             self._attacked = True
             return self._everything(d, [])
+        if kind == "Attack" and self._is_ending(d["decider"]):
+            return json.dumps({"Attack": self._attacks(d, [])})
         if kind != "Choose":
             return None
         if does.autotap and reason in PAYING:
@@ -613,7 +766,9 @@ class Session:
             # If there was nothing left to do with it, the engine has gone on, and it is gone.
             holding = self._holding and self._has_mana(d["decider"])
             self._holding = False
-            if not (holding or does.stop_always or self._stops(d, options)):
+            # Who ends the turn doesn't want to stop at every step of it.
+            always = does.stop_always and not self._is_ending(d["decider"])
+            if not (holding or always or self._stops(d, options)):
                 return json.dumps({"Choose": options.index("Pass")})
         return None
 
@@ -636,6 +791,11 @@ class Session:
         view = json.loads(self._game.observe(me))
         cards = self._cards(view)
         abilities = [self._activated(o, cards) for o in options]
+        two_sided = self.two_sided
+        ending = self._is_ending(me)
+        here = (view["active"] == me, view["step"])
+        if two_sided and not view["stack"] and not ending and here in self.stops:
+            return True
         if view["stack"]:
             # Something can still be done with what will be gone, such as tapping it for mana.
             self._doomed = [name_of(cards[i]) for i in self._game.lost_by_passing()]
@@ -646,17 +806,24 @@ class Session:
                 return True
             if all(o["controller"] == me for o in view["stack"]):
                 return False
-        elif view["active"] != me:
+        elif ending:
             return False
+        elif view["active"] != me:
+            attacked = view["step"] == "DeclareAttackers" and view["combat"]
+            if not (two_sided and (attacked or view["step"] == "End")):
+                return False
         elif view["step"] in ("DeclareAttackers", "DeclareBlockers"):
             if not view["combat"]:
                 return False
         elif view["step"] not in ("PrecombatMain", "PostcombatMain"):
             return False
-        return any(
+        able = any(
             o != "Pass" and (a is None or not is_just_mana(a))
             for o, a in zip(options, abilities, strict=True)
         )
+        if able:
+            self._ending = None
+        return able
 
     @staticmethod
     def _activated(option: Json, cards: dict[int, Json]) -> Json:
@@ -680,7 +847,12 @@ class Session:
                 name = f"{source}'s ability" if source else name
             mine = top["controller"] == me and "human" not in self._others(me)
             return f"Resolve {name}" if mine else f"Let {name} resolve"
+        if self.duel and view["active"] != me:
+            return "Pass"  # What the opponent does then is up to them.
         trial = copy.copy(self)
+        # An opponent who does nothing: what they will do isn't known either.
+        trial._imagined, trial._ending = self.duel, None
+        trial.seats = tuple("idle" if s == "random" else s for s in self.seats)
         trial._random, trial._undo, trial._declared = random.Random(0), [], {}
         trial._game = self._game.imagine(me, 0)
         d = trial._decision()
@@ -688,6 +860,7 @@ class Session:
         trial._advance()
         there = json.loads(trial._game.observe(me))
         turns, attacks, seen = 0, False, set(self._cards(view))
+        over = "End turn" if self.duel else "Pass to next turn"
         for entry in json.loads(trial._game.log()):
             kind, events = variant(entry)
             for event in events if kind == "Events" else []:
@@ -701,10 +874,10 @@ class Session:
                 else:
                     unseen = name in CHANCE or (name == "Draw" and value["player"] == me)
                 if unseen:
-                    return "Pass to next turn" if turns else "Pass"
+                    return over if turns else "Pass"
         d = trial._decision()
         if d is None:
-            return "Pass to next turn" if turns else "Pass"
+            return over if turns else "Pass"
         if d["decider"] != me:
             return "Pass"
         first = "Attack with everything, then pass" if attacks else "Pass"
@@ -715,6 +888,8 @@ class Session:
             return "Attack with everything"
         if there["turn"] == view["turn"]:
             return first if there["step"] == view["step"] else f"{first} to {place}"
+        if self.duel:
+            return "Attack with everything, then end turn" if attacks else "End turn"
         whose = "your" if there["active"] == me else "opponent's"
         return f"{first} to {whose} {place}"
 
@@ -732,17 +907,20 @@ class Session:
     def _next(self, d: Json) -> list[Json]:
         step = self._step(d)
         options: list[Json] = step.get("Pick", [])
+        if not options and self._forced(d):
+            return [{"Choose": "Pass"}]  # At a stop where nothing else can be done.
         return options
 
     def pick(self, player: int, index: int) -> None:
         """Take one step towards an answer. Every kind of decision can be answered like this."""
         d = self._asked()
-        if d is None or d["decider"] != player:
+        if d is None or d["decider"] != player or self._waiting:
             raise ValueError("nothing is being asked of this player")
         if not 0 <= index < len(self._next(d)):
             raise ValueError("there is no such option")
+        forced = self._forced(d)
         self._picks.append(index)
-        step = self._step(d)
+        step = {"Done": json.loads(forced)} if forced else self._step(d)
         if "Done" in step:
             with self._answering():
                 # Which color it is, for example, can be asked in between.
@@ -795,21 +973,36 @@ class Session:
         attacks: list[Json] = step["Done"]["Attack"]
         return attacks
 
+    @staticmethod
+    def _blocks(d: Json, wish: list[Json]) -> list[Json]:
+        """The same for blocks: a creature and what it blocks."""
+        asked, picks = json.dumps(d), list[int]()
+        while "Done" not in (step := json.loads(_native.next_picks(asked, picks))):
+            options = [variant(o) for o in step["Pick"]]
+            wanted = [k == "Block" and [v["blocker"], v["attacker"]] in wish for k, v in options]
+            skips = [k == "Skip" for k, _ in options]
+            picks.append(
+                wanted.index(True) if any(wanted) else skips.index(True) if any(skips) else 0
+            )
+        blocks: list[Json] = step["Done"]["Block"]
+        return blocks
+
     def declare(self, player: int, pairs: list[Json]) -> None:
-        """Attack with exactly these: pairs of a creature and what it attacks."""
+        """Attack or block with exactly these: pairs of a creature and what it attacks or blocks."""
         d = self._decision()
-        if d is None or d["decider"] != player or variant(d["kind"])[0] != "Attack":
-            raise ValueError("this player isn't choosing attackers")
-        attacks = self._attacks(d, pairs)
+        what = None if d is None or self._waiting else variant(d["kind"])[0]
+        if what not in ("Attack", "Block") or d["decider"] != player:
+            raise ValueError("this player isn't choosing attackers or blockers")
+        attacks = (self._attacks if what == "Attack" else self._blocks)(d, pairs)
         cards = self._cards(json.loads(self._game.observe(player)))
         for verb, these, others in (("can't", pairs, attacks), ("has to", attacks, pairs)):
             wrong = [p for p in these if p not in others]
             if wrong:
                 name = card(cards[wrong[0][0]])["name"] if wrong[0][0] in cards else "That"
-                raise ValueError(f"{name} {verb} attack like this")
+                raise ValueError(f"{name} {verb} {what.lower()} like this")
         self._picks = []
         with self._answering():
-            self._submit(json.dumps({"Attack": attacks}))
+            self._submit(json.dumps({what: attacks}))
 
     def _picked(self, d: Json) -> list[Json]:
         """What has been picked so far for the answer to this question, except what is left out."""
@@ -838,7 +1031,8 @@ class Session:
             self._picks = []
         elif self._undo:
             self._game, self._declared, self._holding, self._trail, *_ = last = self._undo.pop()
-            self._passed, self._doomed = last[4], last[5]
+            self._passed, self._doomed, self._chronicle = last[4], last[5], last[6]
+            self._waiting, self._ready, self._ending = False, None, None
             self._followed = self._game
             self._attacked = self._failed = False
             self._passing = None
@@ -864,7 +1058,7 @@ class Session:
         if emblem.get("maker"):
             return [emblem["maker"]]
         every = makers_of(emblem["chars"]["abilities"])
-        mine = {*self.deck.main, *self.deck.commanders, *self.deck.side}
+        mine = {n for d in (self.deck, self.opposing) for n in (*d.main, *d.commanders, *d.side)}
         if self.images:
             mine = {f for name in mine for f in self.images.faces(name)}
         return [n for n in every if n in mine] or every
@@ -976,9 +1170,9 @@ class Session:
                     c["image"], c["stand_in"] = self.images.emblem(makers[c["id"]])
             elif self.images and ("Dungeon" in c["types"] or c["name"] == "The Ring"):
                 c["image"] = self.images.helper(c["name"])
-        d = o["decision"] and self._asked()
+        d = o["decision"] and not self._waiting and self._asked()
         question = None
-        if d is not None:
+        if d:
             about = cards.get(d["about"]) or gone.get(d["about"])
             top = (
                 o["stack"][-1]
@@ -1105,6 +1299,18 @@ class Session:
                     {"pair": p, "text": label({"Attack": p}, cards, player)["text"]} for p in pairs
                 ]
                 question["must"] = self._attacks(d, [])
+            if self.duel and d["reason"] == "Blockers":
+                pairs = variant(d["kind"])[1]["pairs"]
+                question["blocks"] = [
+                    {"pair": [b, a["Object"] if isinstance(a, dict) else a], "text": ""}
+                    for b, a in pairs
+                ]
+                for x in question["blocks"]:
+                    blocker, attacker = x["pair"]
+                    x["text"] = label(
+                        {"Block": {"blocker": blocker, "attacker": attacker}}, cards, player
+                    )["text"]
+                question["must"] = self._blocks(d, [])
         result = self._game.outcome()
         winners = None if result is None else list(outcome_from_json(json.loads(result)).winners)
         return {
@@ -1153,6 +1359,42 @@ class Session:
             "failed": self._failed,
             "can_undo": bool(self._undo or self._picks),
             "automations": asdict(self.automations),
+            "duel": self._sides(o, player) if self.duel else None,
+        }
+
+    def _sides(self, o: Json, player: int) -> Json:
+        """What only a game with two sides shows: see docs/TWO_PLAYER.md."""
+        told = self._chronicle
+        beat = told.beat
+        named = {p["card"] for x in told.lines for p in x.parts if isinstance(p, dict)}
+        return {
+            "decks": self.names,
+            "step": o["step"],
+            "stops": sorted(self.stops),
+            "waiting": self._waiting,
+            "beat": beat and {"kind": beat.kind, "parts": beat.parts},
+            "can_end": self._can_end(player),
+            "log": [
+                {"n": n, "kind": x.kind, "who": x.who, "parts": x.parts}
+                for n, x in enumerate(told.lines)
+            ],
+            "cards": self._named(named),
+        }
+
+    def _meet(self, o: Json) -> None:
+        """Remember what the cards look like that this player sees: the log can name them later."""
+        fresh = {"id": 0, "counters": {}, "damage": 0, "tapped": False, "summoning_sick": False}
+        for c in self._cards(o).values():
+            name = (c["face"] or c["chars"])["name"]
+            if name and name not in self._faces:
+                self._faces[name] = {**c, **fresh, "announced": None}
+
+    def _named(self, names: set[str]) -> dict[str, Json]:
+        """What the page needs to show these."""
+        return {
+            n: card(self._faces[n], self.texts, self.images)
+            for n in sorted(names)
+            if n in self._faces
         }
 
     def _subject(self, d: Json, o: Json, stack: list[Json], gone: dict[int, Json]) -> Json | None:

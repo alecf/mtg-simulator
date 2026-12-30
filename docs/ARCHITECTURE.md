@@ -448,9 +448,11 @@ index.html    the page: draws what it gets, and sends which option was clicked
 server.py     Python's own HTTP server, on this computer only; one game
 session.py    the game as somebody plays it: view, options, undo, what is done without asking
 wording.py    what abilities and options are called, in the words of the card
+chronicle.py  what happened, in lines and one at a time, for a game against a bot; only what this player saw
+opponents/    the decks that the bot can play
 trail.py      which card is which after it has changed zones, for the page to move it
 oracle.py     names and texts of all cards; images.py: the pictures of one deck
-symbols.py    the symbols in costs and texts
+symbols.py    the symbols in costs and texts, and the back of a card
 moxfield.py   a deck by its address on Moxfield, with an approved user agent; secret, so not in the repository
 tokens.py     which token card shows a token, by the table tokens.json (made by token_table.py)
 ```
@@ -461,6 +463,11 @@ decision, from `next_picks`; `pick` takes the number of one. Every answer has a 
 
 `Game::submit` is called by `submit_watching`, which also returns what was on the stack until the next question. What is offered
 at once, and what is about to be lost, is in the engine's `playing.rs`.
+
+**Two sides** (`TWO_PLAYER.md`). With the seat `random`, `_advance` stops after each thing that is worth seeing, and the
+page asks for the next one with `go` after a moment, so the pace is the page's and the game is never ahead of what is shown.
+`Chronicle` makes the log and these beats from the engine's events and from what the player observed. Blocks, like
+attacks, go to the session as pairs all at once, and the engine says whether they are legal.
 
 **What is done without asking** is in `Session._automatic`, by the settings of `Automations`. After each answer `_advance`
 goes on until a person has to be asked. `_stops` says where there is something to do besides making mana.

@@ -26,15 +26,16 @@ No rule is `todo` or `deferred` (`python3 rules/ledger.py report`).
 ## Playtester (`python/mtg_playtest`, `docs/PLAYTEST_BRIEF.md`)
 `uv run mtg-playtest`: paste a deck and goldfish it, with undo, the text and picture of each card, tokens with the
 picture that goes with their maker, piles, the stack, import from Moxfield by a bookmark or an address, and what is done without
-asking ("Automations"). Every other part of the
-brief is open; the owner put off an AI opponent and two players (there is only a list of seats).
+asking ("Automations"). With 2 players, a bot that moves at random plays a real deck on the other side of a two-sided table:
+`docs/TWO_PLAYER.md` is its specification. Every other part of the brief is open, such as a bot that plays well and two people.
 
 ## Next step
 1. **New sets.** `uv run mtg-cards pool` lists which new cards are refused and why, `pool --why WORDS` which they are.
    `/add-cards` writes single ones.
 2. **Play what no test plays.** `uv run mtg-cards soak --since REV` plays each card that is new since then, a minute at
    a time, and says what broke, got stuck, or did nothing. Then settle each finding by the Oracle text and the rules.
-3. **The rest of the playtester's brief**, once the owner wants it: an AI opponent first.
+3. **The rest of the playtester's brief**, once the owner wants it: an opponent that plays well first.
+   `Session._at_random` is the one place that chooses its moves.
 
 After a change to the parser: `uv run mtg-cards pool --save` before it, `pool --diff` after it, read what is new or
 different, then `pool --write`. (`import` only adds cards.) After a change to the engine: `mtg-cards check --all`.

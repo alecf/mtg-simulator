@@ -14,7 +14,7 @@
   button.main:hover { background: #ecba5b; }
   [hidden] { display: none !important; }
   #setup { max-width: 520px; margin: 0 auto; padding: 32px 16px; }
-  #setup textarea { width: 100%; height: 52vh; padding: 10px; }
+  #setup #deck { width: 100%; height: 40vh; padding: 10px; }
   #link { display: flex; gap: 8px; margin: 0 0 12px; } #link input { flex: 1; min-width: 0; padding: 6px 10px; font: inherit; color: inherit; background: #333c43; border: 1px solid #56626b; border-radius: 5px; }
   #moxfield { margin: 0 0 12px; padding: 8px 12px; border: 1px solid #56626b; border-radius: 6px; } #moxfield summary { cursor: pointer; font-weight: 600; }
   a.button { display: inline-block; padding: 4px 10px; border-radius: 5px; background: #d9a441; color: #221a08; font-weight: 600; text-decoration: none; cursor: grab; }
@@ -93,7 +93,7 @@
   .pile .top { box-shadow: 2px 2px 0 #56626b; } .pile .top.none { box-shadow: none; }
   .pile .title { display: block; padding: 3px 0 0; font-size: 11px; line-height: 1.2; color: #a4aeb5; overflow: hidden; }
   .pile:hover:not(:disabled) .title { color: #e9e6de; }
-  .pile:disabled { opacity: .6; }
+  .pile:disabled { opacity: 1; } .pile:disabled :not(.top, .top *) { opacity: .6; }
   #viewer { width: min(900px, 92vw); max-height: 86vh; padding: 14px; border: 1px solid #56626b; border-radius: 8px; background: #20262b; color: inherit; overflow: auto; }
   #viewer::backdrop { background: #0a0d0fb0; }
   #viewer header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
@@ -171,7 +171,8 @@
   .tools { display: flex; flex-wrap: wrap; gap: 5px; }
   #automate { margin-top: auto; }
   #automate { align-self: start; } #automate::after { content: " ▾"; }
-  #automations { position: fixed; inset: auto; margin: 0; width: 266px; padding: 10px 12px; border: 1px solid #56626b; border-radius: 8px; background: #262e34; color: inherit; box-shadow: 0 6px 24px #000a; }
+  #automations { position: fixed; inset: auto; margin: 0; width: 266px; padding: 10px 12px; border: 1px solid #56626b; border-radius: 8px; background: #262e34; color: inherit; box-shadow: 0 6px 24px #000a; max-height: calc(100vh - 16px); overflow-y: auto; }
+  #automations summary { cursor: pointer; padding: 5px 0; }
   #automations label { display: grid; grid-template-columns: auto 1fr; gap: 0 8px; padding: 5px 0; cursor: pointer; }
   #automations label .hint { grid-column: 2; }
   /* Cards on their way. Only what costs no new layout changes: see settle(). */
@@ -190,11 +191,12 @@
   .sym.drawn { background: none; color: #0000; } .sym.drawn img { opacity: 1; }
   /* Some have no circle of their own and are black. */
   #side .sym:is([aria-label="energy"], [aria-label="TK"], [aria-label="CHAOS"], [aria-label="PW"]).drawn img { filter: invert(.9); }
-  /* The back of a card: a frame, an oval, and a dot for each colour. */
+  /* The back of a card: a frame, an oval, and a dot for each colour. It is seen until its picture is there, or without images. */
   .back { position: relative; width: 100%; height: 100%; border-radius: 6px; border: 3px solid #17120e; background: radial-gradient(ellipse 60% 62%, #a9713a 0 36%, #6d4322 74%, #0000 76%), linear-gradient(150deg, #5b3a22, #3a2416); box-shadow: inset 0 0 0 1px #8d6237, inset 0 0 14px #0008; }
   .back::after { content: ""; position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; border-radius: 50%; background: #0000;
     box-shadow: 0 -10px #efe6c0, 9.5px -3px #6fa8cf, 6px 8px #2d2730, -6px 8px #cf6a4c, -9.5px -3px #77a877; }
   .pile .back::after { scale: 1.7; }
+  .backed .back { border: 0; background: #17120e url(/symbols/back.jpg) center / 100% 100%; box-shadow: none; } .backed .back::after { content: none; }
   #curtain { position: fixed; inset: 0; z-index: 8; display: grid; place-content: center; justify-items: center; gap: 18px; background: #181d21f2; opacity: 0; visibility: hidden; transition: opacity .4s ease-out, visibility .4s; }
   #curtain.up { opacity: 1; visibility: visible; transition: none; }
   #curtain p { margin: 0; color: #a4aeb5; font-size: 13px; font-variant-numeric: tabular-nums; }
@@ -215,11 +217,60 @@
     .slot.lifted > .card, .unit.lifted > .turn { scale: 1.03; }
   }
   label { display: block; } .hint { color: #a4aeb5; font-size: 12px; }
+
+  /* How many play, at the bottom of the first page. */
+  #players { margin: 18px 0 14px; padding: 0; border: 0; min-width: 0; }
+  #players legend, #versus .title { padding: 0; margin-bottom: 6px; font-weight: 600; }
+  .choice { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 1px solid #56626b; border-radius: 7px; overflow: hidden; }
+  .choice label { position: relative; padding: 9px 12px; cursor: pointer; background: #2a3238; } .choice label + label { border-left: 1px solid #56626b; }
+  .choice label:hover { background: #333c43; } .choice input { position: absolute; opacity: 0; }
+  .choice label:has(:checked) { background: #d9a441; color: #221a08; } .choice label:has(:focus-visible) { outline: 2px solid #ffd36e; outline-offset: -4px; }
+  .choice b { display: block; } .choice span { font-size: 12px; opacity: .8; }
+  .choice.small label { padding: 5px 10px; text-align: center; }
+  #versus { display: grid; gap: 12px; margin-top: 10px; padding: 12px 14px; border-radius: 7px; background: #262e34; border-left: 3px solid #b4606f; }
+  #versus select, #versus textarea { width: 100%; font: inherit; color: inherit; background: #333c43; border: 1px solid #56626b; border-radius: 5px; padding: 7px 9px; }
+  #versus textarea { height: 130px; margin-top: 8px; }
+
+  /* A game with two sides: see docs/TWO_PLAYER.md. It looks like one for one player, with another board across. */
+  #tabs, #log, #backs, #theirpiles { display: none; }
+  .duel #game { --small: calc(var(--hand) * .4); }
+  .duel #theirpiles { display: flex; justify-content: flex-end; gap: 10px; }
+  .duel #theirpiles .pile { flex: none; width: var(--small); } .duel #theirpiles .pile .title { white-space: nowrap; overflow: visible; text-align: center; font-size: 10px; margin: 0 -6px; }
+  .duel #theirpiles .card { font-size: 8px; } .duel #theirpiles .card > :not(img) { display: none; }
+  .duel #theirpiles .card.plain-name > .name { display: block; }
+  /* Their hand lies as mine does: the cards cover each other when there are many. */
+  .duel #top { grid-template-columns: minmax(150px, 1fr) auto minmax(150px, 1fr); align-items: start; } .duel #bar { flex-direction: column; gap: 0; }
+  .duel #facing { display: flex; align-items: flex-start; gap: 14px; min-width: 0; } #facing { display: contents; }
+  .duel #backs { display: flex; }
+  #backs > * { flex: 0 1 auto; width: calc(var(--small) * .6); } #backs > :last-child { width: var(--small); }
+  #backs > * > * { width: var(--small); height: calc(var(--small) * 1.4); }
+  #backs .card { width: var(--small); height: calc(var(--small) * 1.4); } #backs .card.pictured .notes, #backs .card .size { display: none; }
+  #backs > * { position: relative; } #backs > :hover { z-index: 1; }
+  .duel #tabs { display: flex; flex: none; margin: -12px -12px 0; border-bottom: 1px solid #333c43; }
+  #tabs button { flex: 1; padding: 9px 0 7px; background: none; border: 0; border-bottom: 2px solid #0000; border-radius: 0; color: #a4aeb5; font-size: 13px; font-weight: 600; text-align: center; }
+  #tabs button:hover { color: #e9e6de; } #tabs [aria-selected=true] { color: #e9e6de; border-color: #d9a441; }
+  /* There is a question on the other tab. */
+  #tabs .asks::after { content: ""; display: inline-block; width: 7px; height: 7px; margin-left: 7px; border-radius: 50%; background: #d9a441; vertical-align: 1px; }
+  .duel.logged :is(#failed, #question, #subject, #find, #options) { display: none; }
+  .duel.logged #log { display: block; flex: 1 1 80px; min-height: 80px; overflow-y: auto; margin: 0 -12px; padding: 0 12px; font-size: 12px; line-height: 1.45; color: #c3cad0; overscroll-behavior: contain; }
+  .duel.logged #zones { max-height: 45%; overflow: hidden auto; } .duel.logged #automate { margin-top: 0; }
+  #log .line { padding: 1px 0 1px 8px; border-left: 2px solid #3a444c; } #log .line.mine { border-color: #57798d; } #log .line.theirs { border-color: #8d5667; }
+  #log .line.begins { margin: 12px 0 3px; padding: 0; border: 0; font-size: 13px; font-weight: 600; color: #e9e6de; } #log .line.begins:first-child { margin-top: 0; }
+  #log .line.quiet { color: #87929a; }
+  #log .named { color: #f4f1ea; cursor: help; } #log .named:hover { text-decoration: underline; }
+  .on-stack .whose { display: block; color: #a4aeb5; }
+  #arrows { position: fixed; inset: 0; z-index: 6; width: 100%; height: 100%; pointer-events: none; }
+  #arrows path { fill: none; stroke-width: 3; stroke-linecap: round; opacity: .9; } #arrows .halo { stroke: #14181bcc; stroke-width: 6; }
+  #arrows .target { stroke: #ff9a3c; } #arrows .block { stroke: #6aa5dc; } #arrows .attack { stroke: #e8483a; } #arrows .aim { stroke: #ffd36e; stroke-dasharray: 3 9; }
+  #arrows marker path { stroke: none; opacity: 1; fill: context-stroke; }
+  #stops { display: grid; grid-template-columns: 1fr 52px 66px; padding: 6px 0 4px; font-size: 12px; } #stops > * { padding: 1px 0; } #stops .head { color: #a4aeb5; font-size: 11px; } #stops input { margin: 2px 0; justify-self: start; }
+  body:not(.duel) .only-duel { display: none !important; }
+  @media (prefers-reduced-motion: no-preference) { body:not(.still) #arrows.fresh { animation: appear .16s .14s ease-out backwards; } @keyframes appear { from { opacity: 0; } } }
 </style>
 
 <main id="setup">
   <h1>Playtest a deck</h1>
-  <p>Paste a decklist, or bring one from Moxfield. You play it alone, against an opponent who does nothing.</p>
+  <p>Paste a decklist, or bring one from Moxfield. Play it alone, or against a bot.</p>
   <form id="link">
     <input id="address" aria-label="Address of a deck on Moxfield" placeholder="https://moxfield.com/decks/…" autocomplete="off" spellcheck="false" required>
     <button id="import">Import</button>
@@ -250,13 +301,31 @@
     found, is shown in its oldest printing.</p>
   <p class="hint">A sideboard can have a companion, conspiracies, and cards for effects to find. What was noted in a draft
     goes under a line “Draft notes”: “Lurking Automaton: 3”.</p>
+  <fieldset id="players">
+    <legend>Players</legend>
+    <div class="choice">
+      <label><input type="radio" name="players" value="1" checked><b>1 · Goldfish</b><span>The opponent does nothing</span></label>
+      <label><input type="radio" name="players" value="2"><b>2 · Against a bot</b><span>It has a real deck, and plays at random</span></label>
+    </div>
+    <div id="versus" hidden>
+      <div><label class="title" for="rival">Opponent's deck</label>
+        <select id="rival"><option value="any">Surprise me</option><option value="copy">A copy of my deck</option><option value="list">Paste a list…</option></select>
+        <textarea id="theirdeck" aria-label="Opponent's decklist" placeholder="4 Llanowar Elves&#10;…" spellcheck="false" hidden></textarea></div>
+      <div role="group" aria-labelledby="begins"><div class="title" id="begins">Who goes first</div>
+        <div class="choice small">
+          <label><input type="radio" name="first" value="random" checked>Random</label>
+          <label><input type="radio" name="first" value="me">Me</label>
+          <label><input type="radio" name="first" value="opponent">Opponent</label>
+        </div></div>
+    </div>
+  </fieldset>
   <p id="problem" role="alert"></p>
   <button class="main" id="start">Start game</button>
 </main>
 
 <div id="game" hidden>
   <div id="table">
-    <div id="top"><div id="bar"></div><div id="opponents"></div></div>
+    <div id="top"><div id="bar"></div><div id="facing"><div id="opponents"></div><div id="backs"></div></div><div id="theirpiles"></div></div>
     <div id="board"><div id="theirs" class="field"></div><div id="mine" class="field"></div><div id="time"></div><div id="air" aria-hidden="true" inert></div></div>
     <div id="bottom">
       <div id="me"></div>
@@ -265,8 +334,13 @@
     </div>
   </div>
   <aside id="side">
+    <div id="tabs" role="tablist" aria-label="Beside the table">
+      <button role="tab" id="tab-gui" aria-controls="options">GUI</button>
+      <button role="tab" id="tab-log" aria-controls="log">Game log</button>
+    </div>
     <p class="hint" id="failed" role="status" hidden>That couldn't be done after all: a cost wasn't
       paid, or it wasn't legal. Everything is as it was before.</p>
+    <div id="log" role="log" aria-label="Game log" tabindex="0"></div>
     <div id="question" role="status"></div>
     <p id="subject" hidden></p>
     <input id="find" type="search" placeholder="Search these options" aria-label="Search these options" autocomplete="off" hidden>
@@ -284,11 +358,14 @@
         <span class="hint">Attacks with everything that can, each combat.</span></label>
       <label><input type="checkbox" name="random_triggers" checked> Order triggered abilities randomly</label>
       <label><input type="checkbox" name="stop_always"> Stop at every step
-        <span class="hint">Otherwise steps where you usually do nothing, and the opponent's turn, are passed.</span></label>
+        <span class="hint">Otherwise steps where you usually do nothing are passed.</span></label>
       <label><input type="checkbox" name="show_mana"> Show mana abilities
         <span class="hint">Lists them here too. Lands can always be clicked.</span></label>
       <label><input type="checkbox" id="animate" checked> Animations
         <span class="hint">Cards move to where they go, and what resolves is seen on the stack for a moment.</span></label>
+      <label class="only-duel" for="pace">⏱ <span>Opponent's pace
+        <select id="pace"><option value="1.7">Slow</option><option value="1" selected>Normal</option><option value="0.45">Fast</option><option value="0">At once</option></select></span></label>
+      <details class="only-duel"><summary>Always stop at…</summary><div id="stops" role="group" aria-label="Always stop at"></div></details>
     </div>
     <div class="tools">
       <button id="undo">Undo (Z)</button>
@@ -296,7 +373,7 @@
       <button id="same">Same shuffle</button>
       <button id="leave">Change deck</button>
     </div>
-    <p class="hint">Hold the mouse down on a card, or rest it there for 2 seconds, to enlarge it. Space takes the yellow button.</p>
+    <p class="hint" id="keys">Hold the mouse down on a card, or rest it there for 2 seconds, to enlarge it. Space takes the yellow button.<span class="only-duel"> Enter ends the turn.</span></p>
   </aside>
 </div>
 
@@ -312,6 +389,7 @@
   <div class="row" id="inside"></div>
 </dialog>
 <div id="preview" popover="manual"></div>
+<svg id="arrows" aria-hidden="true"></svg>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -328,7 +406,8 @@ async function call(action, data = {}) {
       Object.entries(out.missing).map(([n, c]) => `• ${n}` + (out.why?.[n] ? ` — ${out.why[n]}` : "") +
         (c.length && !out.why?.[n]?.startsWith("not understood") ? ` (did you mean ${c.join(", ")}?)` : "")).join("\n") + askClaude(out.why));
     $("problem").textContent = problem ?? "";
-    if (problem) { if (game) $("question").textContent = problem; return; }
+    if (problem) { if (action === "go") clearTimeout(next); if (game) $("question").textContent = problem; return; }
+    if (game?.duel?.waiting && !out.game?.duel?.waiting) arrived = performance.now();
     game = out.game; now = out.now; menu = null; $("find").value = "";
     if (action === "new" || action === "state") curtain = game?.images === "loading";
     const made = out.translated ?? [];
@@ -341,8 +420,12 @@ async function call(action, data = {}) {
     const pile = game && piles().find(p => p.id === viewing);
     if (!pile || !game.question?.started || !canPick(pile)) viewing = null;
     // What is taken back or starts anew is simply there.
-    draw(["state", "new", "restart", "undo"].includes(action) || game?.failed); awaitMore();
-  } catch { $("problem").textContent = $("question").textContent = "The server isn't answering. Is mtg-playtest still running?"; }
+    draw(["state", "new", "restart", "undo"].includes(action) || game?.failed); awaitMore(); goOn();
+  } catch (e) {
+    $("problem").textContent = $("question").textContent = "The server isn't answering. Is mtg-playtest still running?";
+    // Unless this page is at fault, which nobody should have to guess.
+    if (!(e instanceof TypeError && /fetch|network|load failed/i.test(e.message))) console.error(e);
+  }
   finally { busy = false; }
 }
 
@@ -464,7 +547,7 @@ addEventListener("pointermove", e => { if (enlarged === "hover" && far(e, rested
 addEventListener("wheel", () => { if (enlarged === "hover") shrink(); }, { capture: true, passive: true });
 
 /** Holding it down shows it large until the next click anywhere; resting the mouse on it, until that moves. */
-function enlarges(e, c) {
+function enlarges(e, c, after = 2000) {
   let hold = null, hover = null, from = null;
   const stop = () => { clearTimeout(hold); clearTimeout(hover); hold = hover = null; };
   const rest = ev => {
@@ -473,7 +556,7 @@ function enlarges(e, c) {
     from = ev;
     hover = setTimeout(() => {
       if (e.isConnected && !enlarged) { enlarge(e, c, "hover"); rested = from; }
-    }, 2000);
+    }, after);
   };
   e.classList.add("holds");
   e.addEventListener("pointerenter", rest);
@@ -547,6 +630,26 @@ function startAttack() {
   const now = game?.question?.pairs ? JSON.stringify([game.turn, game.question.pairs]) : "";
   if (now !== attackFor) attack = new Map(game?.question?.must ?? []);
   attackFor = now;
+  const blocks = game?.question?.blocks ? JSON.stringify([game.turns, game.question.blocks]) : "";
+  if (blocks !== blockFor) block = [...(blocks ? game.question.must : [])];
+  blockFor = blocks;
+}
+/** The same for blocks, in a game with two sides: pairs of a creature and what it blocks. */
+let block = [], blockFor = "";
+const blocksOf = id => (game.question?.blocks ?? []).map(b => b.pair).filter(p => p[0] === id);
+const isBlocking = (b, a) => block.some(p => p[0] === b && p[1] === a);
+/** A creature that blocks already stops doing so. Another one blocks the only attacker it can, or else
+ * the one that is clicked next. */
+function blockWith(ids) {
+  const id = ids.find(id => blocksOf(id).length && !block.some(p => p[0] === id)) ?? ids[0], can = blocksOf(id);
+  if (block.some(p => p[0] === id)) block = block.filter(p => p[0] !== id);
+  else if (can.length === 1) block.push(can[0]);
+  else { menu = menu?.block === id ? null : { block: id }; draw(); return; }
+  menu = null; draw();
+}
+function toggleBlock([b, a]) {
+  block = isBlocking(b, a) ? block.filter(p => p[0] !== b || p[1] !== a) : [...block, [b, a]];
+  menu = null; draw();
 }
 const declare = () => call("declare", { pairs: [...attack] });
 
@@ -572,6 +675,7 @@ function goingOn() {
     else if (game.question.targets) target(what);
     else if ("Object" in what) out.chosen.add(what.Object);
   }
+  for (const [by, attacker] of block) { blocks(by, attacker); (blocked[attacker] ??= []).push(by); }
   for (const a of game.combat) {
     out.attacking.set(a.card, JSON.stringify([a.target, a.blockers, blocked[a.card] ?? []]));
     for (const b of a.blockers) blocks(b, a.card);
@@ -591,15 +695,16 @@ function drawCard(c) {
 }
 
 /* arrange:begin */
-const PAD = 14, GAP = 10, LINES = 10, ROAD = 24, BESIDE = 40, FIELDS = 8, PEEK = 17, LAYER = 3;
+const PAD = 14, GAP = 10, LINES = 10, ROAD = 24, BESIDE = 40, FIELDS = 8, PEEK = 17, LAYER = 3, CLOSE = .62;
 
 /** Where everything on the battlefield goes. `sides` are the fields from the top, each with its rows
  * from the top, each with its units: `{ behind, more }`, how many cards are attached to it and how many
- * layers of a stack are seen. `side.scale` and `row.scale` make cards of it smaller and lower.
+ * layers of a stack are seen. One that is `close` lies partly over the one before it. `side.scale` and `row.scale` make cards of it smaller and lower.
  * Rows that are `back` can be beside each other. Cards first get smaller, then cover each other, at
  * most so far that `seen` of their width stays visible, and then both. If nothing helps, everything is
- * made smaller, with what is between the cards: nothing ever leaves its field. */
-function arrange(sides, width, height) {
+ * made smaller, with what is between the cards: nothing ever leaves its field.
+ * Cards aren't wider than `most`, or higher than `tallest` says for their width, as a part of it. */
+function arrange(sides, width, height, { most = Infinity, tallest = () => 1.4 } = {}) {
   const tries = [];
   for (let w = Math.round(Math.max(126, Math.min(190, height * .19))); w >= 100; w -= 2) tries.push([w, 1.08, .9, false]);
   for (let w = 112; w >= 84; w -= 2) tries.push([w, 1.08, .9, true], [w, 1.08, .9, false]);
@@ -609,22 +714,37 @@ function arrange(sides, width, height) {
   for (let w = 58; w >= 40; w -= 2) lower(w, .55, .8);
   const inner = Math.max(1, width - 2 * PAD);
   for (const [w, seen, low, beside] of tries) {
+    if (w > most) continue;
     const found = plan(sides, inner, w, seen, beside);
     // How high cards can be, as a part of their width.
     const tall = (height - found.fixed) / found.cards;
-    if (tall >= low) return place(sides, found, height, w, Math.min(1.4, tall));
+    if (tall >= low) return place(sides, found, height, w, Math.min(tallest(w), tall));
   }
   const smaller = o => typeof o === "number" ? o * .85 : Array.isArray(o) ? o.map(smaller)
     : Object.fromEntries(Object.entries(o).map(([k, v]) => [k, smaller(v)]));
-  return smaller(arrange(sides, width / .85, height / .85));
+  return smaller(arrange(sides, width / .85, height / .85, { most: most / .85, tallest }));
 }
 
 const peekOf = unit => unit.behind ? Math.min(PEEK, 3 * PEEK / unit.behind) : 0;
 const extraOf = line => Math.max(...line.map(u => u.behind * peekOf(u) + u.more * LAYER));
 
+/** How much of a line this takes, in cards. */
+const loadOf = units => units.reduce((sum, u) => sum + (u.close ? CLOSE : 1), 0);
+/** In lines with room for this many cards each. What is `close` isn't at the beginning of a line if it needn't be. */
+function linesOf(units, room) {
+  if (!units.some(u => u.close)) {
+    const n = Math.ceil(units.length / room), each = Math.ceil(units.length / n);
+    return Array.from({ length: n }, (_, i) => units.slice(i * each, (i + 1) * each)).filter(l => l.length);
+  }
+  const groups = [], lines = [];
+  for (const u of units) if (u.close && loadOf([...groups.at(-1) ?? [], u]) <= room && groups.length) groups.at(-1).push(u); else groups.push([u]);
+  for (const g of groups) if (lines.length && loadOf(lines.at(-1)) + loadOf(g) <= room + 1e-6) lines.at(-1).push(...g); else lines.push([...g]);
+  return lines;
+}
+
 /** The width for each of two rows beside each other, so that both have few lines. */
 function sharing(groups, room, least, most) {
-  const [a, b] = groups.map(g => g.units.length);
+  const [a, b] = groups.map(g => loadOf(g.units));
   let best = null;
   for (let i = 0; i <= 16; i++) {
     const share = least + (room - 2 * least) * i / 16;
@@ -654,8 +774,7 @@ function plan(sides, inner, w0, seen, beside) {
       let x = PAD, highest = 0, most_cards = 0;
       const out = groups.map((row, i) => {
         const share = shares[i];
-        const n = Math.ceil(row.units.length / most(share)), each = Math.ceil(row.units.length / n);
-        const lines = Array.from({ length: n }, (_, i) => row.units.slice(i * each, (i + 1) * each)).filter(l => l.length);
+        const lines = linesOf(row.units, most(share));
         highest = Math.max(highest, (lines.length - 1) * LINES + lines.reduce((h, l) => h + extraOf(l), 0));
         most_cards = Math.max(most_cards, lines.length * w * row.scale);
         const group = { row, x, width: Math.max(1, share), lines };
@@ -687,12 +806,15 @@ function place(sides, { levels, fixed, cards }, height, w0, tall) {
           if (k) bottom += LINES;
           const extra = extraOf(line), ends = w + line.at(-1).more * LAYER;
           const wide = w + GAP + (line.some(u => u.more) ? 2 * LAYER : 0);
-          const step = line.length > 1 ? Math.max(0, Math.min(wide, (width - ends) / (line.length - 1))) : 0;
-          const x = from + Math.max(0, width - ends - step * (line.length - 1)) / 2;
+          const steps = line.slice(1).map(u => u.close ? w * CLOSE : wide), sum = steps.reduce((a, b) => a + b, 0);
+          const less = sum ? Math.max(0, Math.min(1, (width - ends) / sum)) : 1;
+          let x = from + Math.max(0, width - ends - sum * less) / 2;
           line.forEach((u, n) => {
             const peek = peekOf(u), own = u.behind * peek + u.more * LAYER;
-            units.push({ x: x + n * step, y: bottom + extra - own, w, h, peek, width: w + u.more * LAYER, height: h + own,
-              seen: n === line.length - 1 ? w : Math.max(1, Math.min(w, step - 2)) });
+            const step = n < steps.length ? steps[n] * less : w + 2;
+            units.push({ x, y: bottom + extra - own, w, h, peek, width: w + u.more * LAYER, height: h + own,
+              seen: n === line.length - 1 ? w : Math.max(1, Math.min(w, step - 2)), under: !!line[n + 1]?.close });
+            x += step;
           });
           bottom += h + extra;
         });
@@ -717,7 +839,9 @@ function place(sides, { levels, fixed, cards }, height, w0, tall) {
 /* arrange:end */
 
 /** What is on the battlefield, as it is shown: with what is attached behind it, and what is the same
- * in every way in one stack. Cards other than lands and tokens are only stacked if `all` are. */
+ * in every way in one stack. Cards other than lands and tokens are only stacked if `all` are. Lands with one
+ * name lie partly over each other, and are stacked from this many on: */
+const STACKED_LANDS = 5;
 function unitsOf(cards, all) {
   const byId = new Map(cards.map(c => [c.id, c]));
   const host = c => {
@@ -730,19 +854,32 @@ function unitsOf(cards, all) {
   };
   const units = new Map(cards.filter(c => host(c) === c).map(c => [c.id, { card: c, cards: [c], behind: [] }]));
   for (const c of cards) if (host(c) !== c) (units.get(host(c).id) ?? units.values().next().value).behind.push(c);
-  const out = [], stacks = new Map();
+  const out = [], stacks = new Map(), named = new Map(), isLand = u => rowOf(u.card) === 2 && !u.behind.length;
+  const kind = c => `${c.controller} ${c.name}`;
+  for (const u of units.values()) if (isLand(u)) named.set(kind(u.card), (named.get(kind(u.card)) ?? 0) + 1);
   for (const u of units.values()) {
-    const c = u.card, stacks_up = all || c.token || c.types.includes("Land");
+    const c = u.card, stacks_up = all || (isLand(u) ? named.get(kind(c)) >= STACKED_LANDS : c.token || c.types.includes("Land"));
     const key = JSON.stringify([c.like, ...STATES.map(s => going[s].get?.(c.id) ?? going[s].has(c.id))]);
     const same = stacks_up && !u.behind.length && stacks.get(key);
     if (same) { same.cards.push(c); continue; }
     if (stacks_up && !u.behind.length) stacks.set(key, u);
     out.push(u);
   }
-  return out;
+  // Those with one name are together, where the first of them is.
+  const row = [];
+  for (const u of out) {
+    const i = isLand(u) && named.get(kind(u.card)) < STACKED_LANDS && !all ? row.findLastIndex(o => isLand(o) && kind(o.card) === kind(u.card)) : -1;
+    u.close = i >= 0;
+    if (u.close) row.splice(i + 1, 0, u); else row.push(u);
+  }
+  return row;
 }
+const shapeOf = u => ({ behind: u.behind.length, more: Math.min(2, u.cards.length - 1), close: u.close });
 
 const rowOf = c => c.types.includes("Creature") ? 0 : c.types.includes("Land") ? 2 : 1;
+
+/** Whether enough of it is, with what is meant to lie over it. */
+const isSeen = u => u.seen >= u.w * (u.under ? CLOSE * .95 : .98);
 
 let room = "";   // The size of the battlefield when it was drawn last.
 const roomNow = () => { const { width, height } = $("board").getBoundingClientRect(); return `${width} ${height}`; };
@@ -750,6 +887,7 @@ function drawFields() {
   const { width, height } = $("board").getBoundingClientRect();
   if (!width || !height) return;
   room = `${width} ${height}`;
+  if (game.duel) return drawHalves(width, height);
   let sides, places;
   for (const all of [false, true]) {
     const rows = [[[], [], []], [[], [], []]];
@@ -758,19 +896,21 @@ function drawFields() {
       rows[u.card.controller === game.me ? 1 : 0][rowOf(u.card)].push(u);
     rows[0].reverse();   // Creatures face each other.
     sides = rows.map((side, i) => ({ id: i ? "mine" : "theirs", scale: i ? 1 : .88,
-      rows: side.filter(r => r.length).map(units => ({ units: units.map(u => Object.assign(u,
-        { shape: { behind: u.behind.length, more: Math.min(2, u.cards.length - 1) } })), land: rowOf(units[0].card) === 2, back: rowOf(units[0].card) > 0 })) }));
+      rows: side.filter(r => r.length).map(units => ({ units: units.map(u => Object.assign(u, { shape: shapeOf(u) })), land: rowOf(units[0].card) === 2, back: rowOf(units[0].card) > 0 })) }));
     sides = sides.filter(s => s.id === "mine" || s.rows.length);
     places = arrange(sides.map(s => ({ scale: s.scale, rows: s.rows.map(r => ({ scale: r.land ? .8 : 1, back: r.back, units: r.units.map(u => u.shape) })) })), width, height);
-    const roomy = places.every((side, i) => side.rows.every(r => r.units.every(u => u.w >= 84 * sides[i].scale && u.seen >= u.w * .98)));
+    const roomy = places.every((side, i) => side.rows.every(r => r.units.every(u => u.w >= 84 * sides[i].scale && isSeen(u))));
     if (roomy) break;
   }
   spots.board = [];
   $("theirs").hidden = sides.length < 2;
   // Between the players, over the edges that are empty.
   $("time").style.top = places.at(-1).top - (sides.length < 2 ? 10 : 15) + "px";
-  sides.forEach((side, i) => {
-    const at = places[i], f = $(side.id);
+  sides.forEach((side, i) => fillField(side, places[i]));
+}
+
+function fillField(side, at) {
+    const f = $(side.id);
     f.style.top = at.top + "px"; f.style.height = at.height + "px";
     f.replaceChildren(...side.rows.flatMap((row, j) => {
       const { x, width, top, height, units } = at.rows[j], band = el("div", "band");
@@ -778,7 +918,42 @@ function drawFields() {
       for (const [k, v] of Object.entries(px)) band.style[k] = v + "px";
       return [...(row.land ? [band] : []), ...row.units.map((u, n) => drawUnit(u, units[n]))];
     }));
+}
+
+/** With two sides, each has its half, whatever is in the other, and cards are of one size in both.
+ * Creatures lie against the middle and lands against the outer edge. */
+function drawHalves(width, height) {
+  const half = (height - FIELDS) / 2, land = .7;
+  $("time").style.top = half - 11 + "px";
+  // There is always room for a row of creatures and one of lands, so that cards keep their size. They are as
+  // whole as that allows.
+  const lane = (half - 2 * PAD - ROAD) / (1 + land), tallest = w => Math.max(.88, Math.min(1.4, lane / w));
+  let sides, places;
+  for (const all of [false, true]) {
+    const rows = [[[], [], []], [[], [], []]];
+    for (const u of unitsOf(game.battlefield, all)) rows[u.card.controller === game.me ? 1 : 0][rowOf(u.card)].push(u);
+    rows[0].reverse();
+    sides = rows.map((side, i) => ({ id: i ? "mine" : "theirs", rows: side.filter(r => r.length).map(units => {
+      const row = rowOf(units[0].card);
+      for (const u of units) u.shape = shapeOf(u);
+      return { units, land: row === 2, back: row > 0 };
+    }) }));
+    const put = most => sides.map((s, i) => arrange([{ scale: 1, rows: s.rows.map(r => ({ scale: r.land ? land : 1, back: r.back, units: r.units.map(u => u.shape) })) }],
+      width, half, { most, tallest })[0]);
+    places = put(Math.max(84, Math.min(170, lane / 1.25)));
+    const w = Math.min(...places.flatMap(p => p.rows.flatMap(r => r.units.map(u => u.w))));
+    places = put(w);
+    if (places.every(p => p.rows.every(r => r.units.every(u => u.w >= 84 && isSeen(u))))) break;
+  }
+  spots.board = [];
+  sides.forEach((side, i) => {
+    const at = places[i], move = (r, by) => { r.top += by; for (const u of r.units) u.y += by; };
+    const front = at.rows.filter((_, j) => !side.rows[j].back), back = at.rows.filter((_, j) => side.rows[j].back);
+    if (i) for (const r of front) move(r, PAD - r.top);
+    else if (back.length) { const by = PAD - Math.min(...back.map(r => r.top)); for (const r of back) move(r, by); }
+    fillField(side, { ...at, top: i ? half + FIELDS : 0, height: half });
   });
+  $("theirs").hidden = false;
 }
 
 const MARKS = {
@@ -842,7 +1017,7 @@ function drawPermanent(c, cards, at, behind) {
     }
   }
   // Large pictures can be read themselves.
-  const named = !c.image || c.stand_in || behind || at.w < 118 || at.seen < at.w;
+  const named = !c.image || c.stand_in || behind || at.w < 118 || (at.seen < at.w && !at.under);
   if (named) {
     e.classList.add("named");
     const whose = behind && c.controller === game.me && at.theirs ? " (yours)" : "";
@@ -872,6 +1047,11 @@ function drawPermanent(c, cards, at, behind) {
   const ids = cards.map(x => x.id);
   if (game.question?.pairs) {
     if (ids.some(id => pairsOf(id).length)) presses(e, ev => attackWith(ids, ev.shiftKey));
+  } else if (game.question?.blocks) {
+    const to = menu?.block !== undefined && ids.find(id => blocksOf(menu.block).some(p => p[1] === id));
+    if (to) presses(e, () => toggleBlock([menu.block, to]));
+    else if (ids.some(id => blocksOf(id).length)) presses(e, () => blockWith(ids));
+    if (ids.includes(menu?.block)) e.classList.add("chosen");
   } else clickable(e, unlike(options().filter(o => ids.includes(o.card))), { cards: ids });
   if (cards.length > 1 && game.question?.pairs) e.title = "Click for one of them, Shift and click for all";
   e.setAttribute("aria-label", [cards.length > 1 ? `${cards.length} ${c.name}` : c.name, c.size, ...notesOf(c),
@@ -896,6 +1076,7 @@ function unlike(all) {
  * With `direct`, a click on the only card does what can be done with it, instead of showing the pile. */
 function piles() {
   const mine = game.players[game.me];
+  if (game.duel) return pilesOfTwo(mine);
   return [
     { id: "library" + game.me, title: "Library", cards: mine.library, always: true, sorted: "top first",
       size: mine.library_size, down: mine.library_size > 0 && !mine.top_known, direct: mine.top_known },
@@ -910,6 +1091,38 @@ function piles() {
     ...game.players.flatMap((p, i) => i === game.me ? [] : [{ id: "library" + i, title: "Their library seen", cards: p.library, sorted: "top first" }]),
     { id: "sideboard", title: "Sideboard", cards: mine.sideboard, sorted: "", quiet: true },
   ].filter(p => !p.quiet || canPick(p)).filter(p => p.always || p.cards.length);
+}
+
+/** Each side has its own, also of what lies in zones that both use. */
+function pilesOfTwo(mine) {
+  const them = 1 - game.me, their = game.players[them], own = (cards, i) => cards.filter(c => c.owner === i);
+  return [
+    { id: "library" + game.me, title: "Library", cards: mine.library, always: true, sorted: "top first",
+      size: mine.library_size, down: mine.library_size > 0 && !mine.top_known, direct: mine.top_known },
+    { id: "graveyard", title: "Graveyard", cards: mine.graveyard, always: true },
+    { id: "exile", title: "Exile", cards: own(game.exile, game.me), always: true },
+    { id: "command", title: "Command", cards: own(game.command, game.me), direct: true },
+    { id: "phased", title: "Phased out", cards: own(game.phased_out, game.me) },
+    { id: "sideboard", title: "Sideboard", cards: mine.sideboard, sorted: "", quiet: true },
+    { id: "command" + them, title: "Command", cards: own(game.command, them), theirs: true },
+    { id: "phased" + them, title: "Phased out", cards: own(game.phased_out, them), theirs: true },
+    { id: "exile" + them, title: "Exile", cards: own(game.exile, them), theirs: true },
+    { id: "graveyard" + them, title: "Graveyard", cards: their.graveyard, always: true, theirs: true },
+    { id: "library" + them, title: "Library", cards: their.library, always: true, sorted: "top first",
+      size: their.library_size, down: their.library_size > 0 && !their.top_known, theirs: true },
+  ].filter(p => !p.quiet || canPick(p)).filter(p => p.always || p.cards.length);
+}
+
+/** Backs are shown as on real cards, once that picture is here. */
+let theBack = null;
+function showBacks() {
+  const wanted = !!game && game.images !== "off", set = () => document.body.classList.toggle("backed", !!game && game.images !== "off" && theBack?.naturalWidth > 0);
+  if (wanted && !theBack) {
+    theBack = new Image();
+    theBack.onload = set; theBack.onerror = () => { theBack = null; };
+    theBack.src = "/symbols/back.jpg";
+  }
+  set();
 }
 
 const canPick = p => p.cards.some(c => options().some(o => o.card === c.id));
@@ -928,7 +1141,7 @@ function drawPile(p) {
   e.append(top, el("span", "title", `${p.title} ${size}`));
   e.title = p.title;
   const mine = p.direct && p.cards.length === 1 ? options().filter(o => o.card === last.id) : [];
-  e.setAttribute("aria-label", `${p.title}, ${size} cards` + (last ? `, ${last.name} on top` : p.down && p.cards.length ? `, ${p.cards.length} known` : "")
+  e.setAttribute("aria-label", `${p.theirs ? "Opponent's " + p.title.toLowerCase() : p.title}, ${size} cards` + (last ? `, ${last.name} on top` : p.down && p.cards.length ? `, ${p.cards.length} known` : "")
     + (mine.length ? `. ${mine[0].text}` : ""));
   e.disabled = !p.cards.length;
   e.onclick = () => { viewing = p.id; draw(); };
@@ -939,7 +1152,7 @@ function drawPile(p) {
 function drawViewer() {
   const p = piles().find(p => p.id === viewing && p.cards.length);
   if (!p) { viewing = null; $("viewer").close(); return; }
-  $("viewed").textContent = `${p.title} (${p.size > p.cards.length ? `${p.cards.length} known of ${p.size}` : p.cards.length})` + (p.sorted === "" ? "" : `, ${p.sorted ?? "newest first"}`);
+  $("viewed").textContent = `${p.theirs ? "Opponent's " + p.title.toLowerCase() : p.title} (${p.size > p.cards.length ? `${p.cards.length} known of ${p.size}` : p.cards.length})` + (p.sorted === "" ? "" : `, ${p.sorted ?? "newest first"}`);
   $("inside").replaceChildren(...[...p.cards].reverse().map(drawCard));
   if (!$("viewer").open) $("viewer").showModal();
 }
@@ -989,6 +1202,7 @@ function drawPlayer(p, i) {
   icon.innerHTML = `<svg viewBox="0 0 60 60" fill="${me ? "#b9d3e0" : "#e0b9ad"}" aria-hidden="true"><circle cx="30" cy="22" r="11"/><path d="M8 60a22 22 0 0 1 44 0z"/></svg>`;
   icon.append(el("span", "life", p.life));
   about.append(el("b", "", name), ...aboutPlayer(p).slice(me ? 1 : 0).flatMap((a, n) => [...(n ? [me ? el("br") : " · "] : []), a]));
+  if (game.duel) e.title = game.duel.decks[me ? 0 : 1];
   if (mana) about.append(el("div", "mana", `mana ${mana}`));
   e.append(icon, about);
   clickable(e, mine, { player: i });
@@ -1048,7 +1262,7 @@ function placeOf(s) {
   if (s.kind === "line") return { x: r.left + 24, y: r.top + Math.min(r.height, 24) / 2, w: 30 };
   return { x: r.left + r.width * (s.fx ?? .5), y: r.top + r.height * (s.fy ?? .5), w: s.wide ?? r.width * (s.part ?? 1) };
 }
-const seatOf = i => { const r = seats[i].getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: 40, tilt: 0, s: null }; };
+const seatOf = i => { const r = (game.duel && i !== game.me ? $("backs") : seats[i]).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: 40, tilt: 0, s: null }; };
 
 /** Where every card is seen now, by its id. */
 function look() {
@@ -1176,8 +1390,9 @@ function settle(before, was) {
     if (to || p.s.kind !== "pile") moves.push(() => send(id, p.s.c, p, to || { ...p, w: p.w * .92 }, { own: true, vanish: true }));
   }
   for (const m of moves) m();
-  game.players.forEach((p, i) => { if (drawn && p.life !== drawn.players[i]?.life) nudge(seats[i].querySelector(".life")); });
+  game.players.forEach((p, i) => { if (drawn && p.life !== drawn.players[i]?.life) { nudge(seats[i].querySelector(".life")); } });
 }
+/** How much life was lost or gained goes up from the portrait. */
 const nudge = e => e?.animate([{ scale: 1.22 }, { scale: 1 }], { duration: FAR, easing: SOFT });
 
 function draw(plain = false) {
@@ -1189,10 +1404,13 @@ function draw(plain = false) {
   const under = before && was.board.concat(was.rest).find(s => ["unit", "slot"].includes(s.kind) && s.el.matches(":hover"));
   if (!before) for (const id of [...ghosts.keys()]) drop(id);
   spots = { board: [], rest: [] }; seats = [];
-  if (!game) { drawn = null; viewing = null; $("viewer").close(); return; }
+  document.body.classList.toggle("duel", !!game?.duel);
+  showBacks();
+  if (!game) { $("arrows").replaceChildren(); clearTimeout(next); drawn = null; viewing = null; $("viewer").close(); return; }
   startAttack();
   going = goingOn();
-  $("bar").replaceChildren(el("b", "", `Turn ${game.turn}${game.extra_turn ? " (extra)" : ""} · ${game.step}`));
+  $("bar").replaceChildren(el("b", "", `Turn ${game.turn}${game.extra_turn ? " (extra)" : ""} · ${game.step}`),
+    ...(game.duel && game.turns ? [el("span", "hint", game.active === game.me ? "Your turn" : "Opponent's turn")] : []));
   $("opponents").replaceChildren(...game.players.flatMap((p, i) => i === game.me ? [] : [drawSeat(p, i)]));
   $("time").replaceChildren(drawSigns(null));
   $("me").replaceChildren(drawSeat(game.players[game.me], game.me));
@@ -1202,16 +1420,18 @@ function draw(plain = false) {
     spots.rest.push({ kind: "slot", c, ids: [c.id], el: slot, probe: card, node: card, tall: 1.4,
       origin: "calc(var(--hand) / 2) 50%" });
     return slot; }));
-  $("piles").replaceChildren(...piles().map(drawPile));
+  $("piles").replaceChildren(...piles().filter(p => !p.theirs).map(drawPile));
+  if (game.duel) drawTable();
   drawViewer();
   drawFields();
   fade();
 
   const all = options();
-  const shown = unlike(menu === null ? all.filter(o => !o.mana || game.automations.show_mana) : all.filter(o => menu.cards ? menu.cards.includes(o.card) : o.players.includes(menu.player)));
+  const usual = all.filter(o => !o.mana || game.automations.show_mana);
+  const shown = unlike(menu === null ? usual : all.filter(o => menu.cards ? menu.cards.includes(o.card) : o.players.includes(menu.player)));
   $("question").replaceChildren(...symbols(game.stopped ? game.stopped : game.over
     ? (game.winners.includes(game.me) ? `You won on turn ${game.turn}` : game.winners.length ? "You lost" : "The game is a draw")
-    : game.question?.text ?? "Waiting for the other player"));
+    : game.question?.text ?? (game.duel?.beat ? told(game.duel.beat.parts) : "Waiting for the other player")));
   // Of a whole library, by name.
   if (game.question?.search) shown.sort((a, b) => (a.card === null) - (b.card === null) || a.text.localeCompare(b.text));
   const subject = game.question?.subject, doomed = game.question?.doomed ?? [];
@@ -1219,7 +1439,7 @@ function draw(plain = false) {
   $("subject").replaceChildren(...(doomed.length ? [el("b", "", `${doomed.join(" and ")} will be gone after this`), "Use it now if you want to, for example for mana."]
     : subject ? [el("b", "", subject.name), ...inOrder(marked(subject), (subject.chosen ?? []).map(c => said(el("span", "chosen"), `✓ ${c}`)))] : []));
   const quick = primary();
-  const whole = game.question && shortcut();
+  const whole = (game.question || game.duel?.waiting) && shortcut();
   const all_at_once = el("button", "main", whole?.text);
   all_at_once.onclick = () => whole.act();
   // Any card can be named, for example: thousands of buttons are of no use.
@@ -1231,13 +1451,14 @@ function draw(plain = false) {
   $("find").hidden = !many;
   const found = many && sent === undefined ? shown.filter(o => stops(o) || `${o.text} ${o.detail ?? ""}`.toLowerCase().includes(sought)) : shown;
   if (many && sent === undefined && sought) found.sort((a, b) => stops(a) - stops(b) || starts(b, sought) - starts(a, sought));
-  $("options").replaceChildren(...(whole && menu === null ? [all_at_once] : []), ...(game.question?.pairs ? attackOptions() : found.slice(0, most)).map(o => {
+  $("options").replaceChildren(...(whole && menu === null ? [all_at_once] : []), ...(game.question?.pairs ? attackOptions() : game.question?.blocks ? blockOptions() : found.slice(0, most)).map(o => {
     const main = o.index !== undefined && o.index === quick;
-    const b = el("button", main ? "main" : "", (main && game.question.passing) || o.text);
+    const b = el("button", main ? "main" : "", (main && game.question.passing) || inDuel(o));
     if (o.detail) b.append(" ", el("span", "detail", o.detail));
     b.onclick = o.act ?? (() => call("pick", { index: o.index }));
     return b;
   }));
+  if (game.duel) alsoInDuel();
   const more = (sent ?? found.length) - Math.min(found.length, most);
   if (many && more) $("options").append(el("p", "hint", `and ${more} more`));
   if (many && !found.some(o => !stops(o))) $("options").append(el("p", "hint", "Nothing is called that"));
@@ -1246,7 +1467,7 @@ function draw(plain = false) {
     $("options").append(b);
   }
   $("zones").replaceChildren(...(game.stack.length ? [el("h3", "", `Stack (${game.stack.length})`), drawStack([...game.stack].reverse())] : []));
-  if (before && !still() && game !== drawn) showPassed();
+  if (before && !still() && game !== drawn && !game.duel) showPassed();
   $("texts").hidden = !["loading", "failed"].includes(game.texts);
   $("texts").textContent = game.texts === "loading" ? "Fetching what the cards say…"
     : "The texts of the cards could not be fetched. The next start tries again.";
@@ -1261,6 +1482,8 @@ function draw(plain = false) {
     same?.el.classList.add("lifted");
     requestAnimationFrame(() => requestAnimationFrame(() => same?.el.classList.remove("lifted")));
   }
+  if (game.duel) { toLowest(); drawArrows(); }
+  else $("arrows").replaceChildren();
   if (before) settle(before, was);
   drawn = game;
 }
@@ -1271,6 +1494,10 @@ function onStack(c) {
   const picture = c.ability !== undefined ? { ...c, name, cost: "", size: null, type: "Ability", types: [], text: c.ability, abilities: [] } : c;
   const card = face(picture);
   const text = c.ability ?? describe(c).text;
+  if (game.duel) {
+    const mine = c.controller === game.me;
+    says.append(el("span", "whose", mine ? "You" : "Opponent"));
+  }
   says.append(el("b", "", name), ...(text ? [el("div", "said", text)] : []),
     ...(c.at.length ? [el("div", "at", `→ ${c.at.join(", ")}`)] : []));
   e.append(card, says);
@@ -1321,6 +1548,10 @@ const starts = (o, sought) => o.text.toLowerCase().replace(/^(choose|graveyard:|
 /** What answers the whole question at once, and what space does then. */
 function shortcut() {
   if (game.question?.pairs && attack.size) return { text: `Attack with ${attack.size}`, act: declare };
+  if (game.duel?.waiting) return { text: "Skip ahead", act: () => call("go", { rush: true }) };
+  if (game.question?.blocks) return { text: block.length ? `Block with ${new Set(block.map(p => p[0])).size}` : "No blocks", act: () => call("declare", { pairs: block }) };
+  // Space must not attack by accident when somebody hits back.
+  if (game.duel && game.question?.pairs) return { text: "Don't attack", act: declare };
   if (game.question?.attack) return { text: "Attack all", act: () => call("attack_all") };
   if (game.question?.order) return { text: "Random order", act: () => call("order_randomly") };
 }
@@ -1336,9 +1567,158 @@ function attackOptions() {
       ...(ids.length > 1 ? [{ text: `All ${ids.length}: ${text}`, act: put(ids, n) }] : [])]);
   }
   const clear = { text: "Choose none", act: () => { attackFor = ""; draw(); } };
+  if (game.duel && !attack.size) return [{ text: "Attack all", act: () => call("attack_all") }];
   return attack.size ? [{ text: "Attack all", act: () => call("attack_all") }, clear]
     : [{ text: "Don't attack", act: declare }];
 }
+
+/* ---- A game with two sides: see docs/TWO_PLAYER.md ---- */
+
+const told = parts => parts.map(p => typeof p === "string" ? p : p.card).join("");
+const STEPS = [["Upkeep", "Upkeep"], ["Draw", "Draw"], ["PrecombatMain", "Main"], ["BeginCombat", "Combat"], ["DeclareAttackers", "Attack"],
+  ["DeclareBlockers", "Block"], ["CombatDamage", "Damage"], ["PostcombatMain", "Main 2"], ["End", "End"]];
+/** Blockers are chosen by clicking them. This is the rest, or what the creature clicked can block. */
+function blockOptions() {
+  const all = game.question.blocks.filter(b => !menu || b.pair[0] === menu.block);
+  return [...all.map(({ pair, text }) => ({ text: (isBlocking(...pair) ? "✓ " : "") + text, act: () => toggleBlock(pair) })),
+    ...(block.length && !menu ? [{ text: "Start over", act: () => { blockFor = ""; draw(); } }] : [])];
+}
+
+/** What an answer is called there. */
+function inDuel(o) {
+  if (!game.duel) return o.text;
+  if (game.question.mulligan) return { Yes: "Mulligan", No: "Keep" }[o.text] ?? o.text;
+  return o.text;
+}
+
+/** The main button is always the first, and ending the turn the second. */
+function alsoInDuel() {
+  const box = $("options"), main = box.querySelector(".main");
+  if (main) box.prepend(main);
+  if (menu !== null || !game.duel.can_end || game.question?.passing === "End turn") return;
+  const b = el("button", "", game.active === game.me ? "End turn" : "Pass the rest of this turn");
+  b.onclick = () => call("end_turn");
+  if (main) main.after(b); else box.prepend(b);
+}
+
+/** Beside the table is either what can be done now, or what has happened. */
+let logged = false;
+function drawTabs() {
+  document.body.classList.toggle("logged", logged);
+  $("tab-gui").setAttribute("aria-selected", !logged); $("tab-log").setAttribute("aria-selected", logged);
+  $("tab-gui").classList.toggle("asks", logged && !!(game?.question || game?.over));
+}
+for (const [id, to] of [["tab-gui", false], ["tab-log", true]]) $(id).onclick = () => { logged = to; lowest = true; drawTabs(); toLowest(); if (game?.duel) drawArrows(); };
+
+function drawStops() {
+  $("stops").replaceChildren(...["", "Mine", "Theirs"].map(t => el("span", "head", t)), ...STEPS.flatMap(([step, name]) => [el("span", "", name), ...[true, false].map(own => {
+    const box = el("input"); box.type = "checkbox";
+    box.checked = game.duel.stops.some(([m, s]) => m === own && s === step);
+    box.setAttribute("aria-label", `Stop at ${name} in ${own ? "your" : "the opponent's"} turn`);
+    box.onchange = () => call("stop", { mine: own, step, on: box.checked });
+    return box;
+  })]));
+}
+
+function drawTable() {
+  const them = game.players[1 - game.me], known = them.hand, n = them.hand_size;
+  $("theirpiles").replaceChildren(...piles().filter(p => p.theirs).map(drawPile));
+  $("backs").setAttribute("aria-label", `Opponent's hand, ${n} cards`); $("backs").setAttribute("role", "group");
+  $("backs").replaceChildren(...Array.from({ length: Math.max(n, known.length) }, (_, i) => {
+    const place = el("div");
+    place.append(known[i] ? drawCard(known[i]) : el("div", "back"));
+    return place;
+  }));
+
+  drawTabs(); drawStops();
+  const box = $("log");
+  box.replaceChildren(...game.duel.log.slice(-400).map(x => {
+    const e = el("div", `line ${x.kind === "turn" ? "begins" : x.kind} ${x.who === game.me ? "mine" : x.who === null ? "" : "theirs"}`);
+    e.append(...x.parts.map(p => {
+      if (typeof p === "string") return p;
+      const named = el("span", "named", p.card), c = game.duel.cards[p.card];
+      if (c) enlarges(named, c, 500);
+      return c ? named : p.card;
+    }));
+    return e;
+  }));
+}
+/** The newest line of the log is seen, unless somebody has scrolled up. */
+let lowest = true;
+const toLowest = () => { if (lowest) $("log").scrollTop = $("log").scrollHeight; };
+for (const by of ["wheel", "keyup", "pointerup", "touchend"]) $("log").addEventListener(by, () => requestAnimationFrame(() => {
+  const box = $("log"); lowest = box.scrollHeight - box.scrollTop - box.clientHeight < 30;
+}), { passive: true });
+new ResizeObserver(toLowest).observe($("log"));
+
+/** The middle of something, for an arrow. */
+function middleOf(id) {
+  const s = [...spots.board, ...spots.rest].find(s => s.ids.includes(id));
+  if (!s) return null;
+  const { x, y } = placeOf(s);
+  return { x, y };
+}
+const middleOfPlayer = i => { const r = seats[i].getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
+const middle = e => "Player" in e ? middleOfPlayer(e.Player) : middleOf(e.Object);
+
+function arrow(kind, from, to) {
+  if (!from || !to) return "";
+  const dx = to.x - from.x, dy = to.y - from.y, far = Math.hypot(dx, dy);
+  if (far < 30) return "";
+  // Bent to one side, more so if it is long, and it ends before the middle of what it is about.
+  const bend = Math.min(90, far * .16), mx = from.x + dx / 2 + dy / far * bend, my = from.y + dy / 2 - dx / far * bend;
+  const end = Math.hypot(to.x - mx, to.y - my) || 1, x = to.x - (to.x - mx) / end * 16, y = to.y - (to.y - my) / end * 16;
+  const d = `M${from.x} ${from.y}Q${mx} ${my} ${x} ${y}`;
+  return `<path class="halo" d="${d}"/><path class="${kind}" d="${d}" marker-end="url(#tip-${kind})"/>`;
+}
+const TIPS = `<defs>${[["target", "#ffa04a"], ["block", "#6db4ee"], ["attack", "#ff6a59"], ["aim", "#ffd36e"]].map(([k, c]) =>
+  `<marker id="tip-${k}" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="${c}"/></marker>`).join("")}</defs>`;
+
+/** From what is on the stack to its targets, from blockers to what they block, and from attackers to what
+ * they attack if that isn't a player. */
+function drawArrows() {
+  const out = [];
+  for (const c of game.stack) for (const t of c.targets) out.push(arrow("target", middleOf(c.id), middle(t)));
+  for (const a of game.combat) {
+    for (const b of a.blockers) out.push(arrow("block", middleOf(b), middleOf(a.card)));
+    // What has left the game isn't attacked any more.
+    if (a.target?.Object !== undefined) out.push(arrow("attack", middleOf(a.card), middleOf(a.target.Object)));
+  }
+  for (const [id, what] of attack) if ("Object" in what) out.push(arrow("attack", middleOf(id), middleOf(what.Object)));
+  for (const [b, a] of block) out.push(arrow("block", middleOf(b), middleOf(a)));
+  for (const p of game.question?.picked ?? []) {
+    if (game.question.targets && game.stack.length) out.push(arrow("target", middleOf(game.stack.at(-1).id), middle(p.what)));
+  }
+  const html = TIPS + out.join(""), svg = $("arrows");
+  if (svg.innerHTML === html) return;
+  svg.innerHTML = html + '<g id="aim"></g>';
+  svg.classList.remove("fresh"); void svg.getBoundingClientRect(); svg.classList.add("fresh");
+}
+/** While a target or what to block is chosen: to what the mouse is on. */
+document.addEventListener("pointerover", e => {
+  const aim = $("aim");
+  if (!game?.duel || !aim) return;
+  const from = game.question?.targets && game.stack.length ? game.stack.at(-1).id : menu?.block ?? null;
+  const on = from !== null && e.target.closest?.("#board .can, .player.can, .on-stack.can");
+  if (!on) { aim.replaceChildren(); return; }
+  const r = on.getBoundingClientRect();
+  aim.innerHTML = arrow("aim", middleOf(from), { x: r.left + r.width / 2, y: r.top + r.height / 2 });
+});
+
+/** The server stops after each thing that is worth seeing. This asks it to go on after a moment. */
+const MOMENTS = { turn: 800, spell: 1100, ability: 1100, land: 700, attack: 1000, block: 1000, resolve: 700, damage: 700 };
+let next = null, arrived = 0;
+function goOn(after = null) {
+  clearTimeout(next);
+  if (!game?.duel?.waiting) return;
+  const pace = Number($("pace").value);
+  next = setTimeout(() => {
+    if (busy || curtain || enlarged || viewing || $("automations").matches(":popover-open")) return goOn(250);
+    call("go", { rush: pace === 0 });
+  }, after ?? (MOMENTS[game.duel.beat?.kind] ?? 700) * pace);
+}
+/** Somebody who skips ahead with space may press it once more, just when there is a question. */
+const tooSoon = () => game.duel && performance.now() - arrived < 300;
 
 /** What space does otherwise. */
 const primary = () => game.question?.primary ?? undefined;
@@ -1368,13 +1748,52 @@ $("automations").onbeforetoggle = e => {
   const at = $("automate").getBoundingClientRect(), style = $("automations").style;
   style.right = Math.max(4, innerWidth - at.right - 200) + "px"; style.left = "auto";
   style.bottom = innerHeight - at.top + 4 + "px"; style.top = "auto";
+  // All of it can be reached, however low the window is.
+  style.maxHeight = at.top - 14 + "px";
 };
 $("automations").ontoggle = e => { if (e.newState === "open") boxes[0].focus(); };
 
-$("start").onclick = () => call("new", { deck: $("deck").value, images: $("images").checked, oldest: $("oldest").checked, automations: chosen() });
+/** Who plays, as it was the last time in this browser. */
+const picked = name => document.querySelector(`input[name="${name}"]:checked`).value;
+const match = () => ({ players: Number(picked("players")), opponent: $("rival").value, opponent_deck: $("theirdeck").value, first: picked("first") });
+function showMatch() {
+  $("versus").hidden = picked("players") !== "2"; $("theirdeck").hidden = $("rival").value !== "list";
+}
+$("players").onchange = () => {
+  showMatch();
+  try { localStorage.setItem("match", JSON.stringify(match())); } catch { /* Only for now then. */ }
+};
+(async () => {
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem("match") ?? "{}") ?? {}; $("pace").value = localStorage.getItem("pace") ?? "1"; } catch { /* Then it is as usual. */ }
+  if (!$("pace").value) $("pace").value = "1";
+  for (const name of ["players", "first"]) {
+    const box = document.querySelector(`input[name="${name}"][value="${saved[name]}"]`);
+    if (box) box.checked = true;
+  }
+  if (typeof saved.opponent_deck === "string") $("theirdeck").value = saved.opponent_deck;
+  showMatch();
+  try {
+    const r = await fetch("/api/opponents", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+    for (const [commander, title] of [[false, "60 cards"], [true, "Commander"]]) {
+      const group = document.createElement("optgroup");
+      group.label = title;
+      group.append(...(await r.clone().json()).opponents.filter(x => x.commander === commander).map(x => new Option(`${x.name} — ${x.about}`, x.id)));
+      $("rival").append(group);
+    }
+    if (saved.opponent) $("rival").value = saved.opponent;
+    if (!$("rival").value) $("rival").value = "any";
+  } catch { /* The other choices are there without it. */ }
+  showMatch();
+})();
+$("pace").onchange = () => { try { localStorage.setItem("pace", $("pace").value); } catch { /* Only for now then. */ } goOn(); };
+
+$("start").onclick = () => call("new", { ...match(), deck: $("deck").value, images: $("images").checked, oldest: $("oldest").checked, automations: chosen() });
 /** First what was chosen only on this page. */
 function undo() {
-  if (game.question?.pairs && attack.size !== game.question.must.length) { attackFor = ""; draw(); } else call("undo");
+  if (game.question?.pairs && attack.size !== game.question.must.length) { attackFor = ""; draw(); }
+  else if (game.question?.blocks && (menu || JSON.stringify(block) !== JSON.stringify(game.question.must))) { menu = null; blockFor = ""; draw(); }
+  else call("undo");
 }
 $("undo").onclick = undo;
 $("find").oninput = async () => {
@@ -1395,8 +1814,9 @@ $("viewer").onclick = e => { if (e.target === $("viewer")) closeViewer(); };
 // With Escape.
 $("viewer").oncancel = e => { e.preventDefault(); closeViewer(); };
 // Not if it was drawn for this size: that would stop what moves.
-new ResizeObserver(() => { if (game && roomNow() !== room) { drawFields(); fade(); } }).observe($("board"));
-$("leave").onclick = () => { if (!busy) { clearTimeout(waiting); game = null; draw(); } };
+new ResizeObserver(() => { if (game && roomNow() !== room) { drawFields(); fade(); if (game.duel) drawArrows(); } }).observe($("board"));
+const leave = () => { if (!busy) { clearTimeout(waiting); game = null; draw(); } };
+$("leave").onclick = leave;
 addEventListener("keydown", e => {
   if (!game || $("viewer").open || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
   // What is under it can't be seen, so no key does anything there.
@@ -1409,12 +1829,14 @@ addEventListener("keydown", e => {
   if (e.target === $("automate") || $("automations").matches(":popover-open")) return;
   if (e.key === " ") {
     e.preventDefault();
+    if (tooSoon()) return;
     if (shortcut()) shortcut().act();
     else if (primary() !== undefined) call("pick", { index: primary() });
   }
   if (e.key === "Escape") shrink();
   // Also with Caps Lock.
   if (e.key.toLowerCase() === "z") undo();
+  if (e.key === "Enter" && game.duel?.can_end && !e.target.closest("button, [role=button], input, select, summary")) call("end_turn");
   if (e.key.toLowerCase() === "r") call("restart");
 });
 /** Runs on the page of a deck on Moxfield, as a bookmark, and opens this page with the deck. It has to

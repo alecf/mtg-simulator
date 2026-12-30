@@ -1,0 +1,14 @@
+// Azorius Skies
+// Flyers, with counterspells
+4 Judge's Familiar
+4 Welkin Tern
+4 Wind Drake
+4 Skyrider Patrol
+4 Serra Angel
+4 Air Elemental
+4 Essence Scatter
+4 Pacifism
+4 Divination
+4 Azorius Guildgate
+11 Island
+9 Plains

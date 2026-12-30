@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from mtg_playtest.symbols import SOURCE, Symbols
+from mtg_playtest.symbols import BACK_SOURCE, SOURCE, Symbols
 
 
 def test_a_symbol_is_fetched_once_and_kept(tmp_path: Path) -> None:
@@ -40,3 +40,17 @@ def test_without_a_connection_it_is_not_asked_for_again_and_again(tmp_path: Path
     symbols = Symbols(get, tmp_path)
     assert [symbols.read("/symbols/T.svg") for _ in range(3)] == [None] * 3
     assert len(asked) == 1 and list(tmp_path.iterdir()) == []
+
+
+def test_the_back_of_a_card_is_kept_like_a_symbol(tmp_path: Path) -> None:
+    asked: list[str] = []
+
+    def get(url: str, data: Any) -> bytes:
+        asked.append(url)
+        return b"\xff\xd8 a picture"
+
+    assert Symbols(get, tmp_path).read("/symbols/back.jpg") == b"\xff\xd8 a picture"
+    assert Symbols(get, tmp_path).read("/symbols/back.jpg") == b"\xff\xd8 a picture"
+    assert asked == [BACK_SOURCE]
+    # A page that says that something is wrong is no picture.
+    assert Symbols(lambda *_: b"<html>", tmp_path / "b").read("/symbols/back.jpg") is None

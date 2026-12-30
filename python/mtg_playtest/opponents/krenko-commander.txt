@@ -1,0 +1,71 @@
+// Krenko's Mob
+// Commander: more goblins every turn
+Commander
+1 Krenko, Mob Boss
+
+Deck
+1 Goblin Guide
+1 Raging Goblin
+1 Mogg Fanatic
+1 Foundry Street Denizen
+1 Goblin Bushwhacker
+1 Legion Loyalist
+1 Skirk Prospector
+1 Goblin Instigator
+1 Mogg War Marshal
+1 Goblin Piledriver
+1 Goblin Wardriver
+1 Stingscourger
+1 Ember Hauler
+1 Goblin Arsonist
+1 Goblin Cratermaker
+1 Frenzied Goblin
+1 Goblin Chieftain
+1 Goblin Warchief
+1 Goblin King
+1 Goblin Matron
+1 Goblin Rabblemaster
+1 Goblin Trashmaster
+1 Hobgoblin Bandit Lord
+1 Gempalm Incinerator
+1 Beetleback Chief
+1 Goblin Ringleader
+1 Siege-Gang Commander
+1 Goblin Goliath
+1 Hordeling Outburst
+1 Dragon Fodder
+1 Krenko's Command
+1 Goblin Rally
+1 Empty the Warrens
+1 Goblin War Strike
+1 Lightning Bolt
+1 Chain Lightning
+1 Burst Lightning
+1 Lightning Strike
+1 Abrade
+1 Vandalblast
+1 Blasphemous Act
+1 Chaos Warp
+1 Fireball
+1 Sol Ring
+1 Arcane Signet
+1 Ruby Medallion
+1 Fire Diamond
+1 Mind Stone
+1 Lightning Greaves
+1 Swiftfoot Boots
+1 Skullclamp
+1 Bonesplitter
+1 Loxodon Warhammer
+1 Coat of Arms
+1 Door of Destinies
+1 Shared Animosity
+1 Goblin Bombardment
+1 Impact Tremors
+1 Purphoros, God of the Forge
+1 Outpost Siege
+1 Hellrider
+1 Zealous Conscripts
+1 Inferno Titan
+1 Dockside Extortionist
+35 Mountain
