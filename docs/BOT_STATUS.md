@@ -23,7 +23,7 @@ Read this first, and leave it true. The rules for working with it are in
 | 4 | What our own experiments say | `docs/bot_outline/4-own-results.md` | | done |
 | 5 | Hidden information | `docs/bot_outline/5-hidden-information.md` | 1 to 4 | running (29 December) |
 | 6 | The ladder | `docs/bot_outline/6-ladder.md` | 1 to 4 | running (29 December) |
-| 7 | Architecture and techniques | `docs/bot_outline/7-architecture.md` | 1 to 4 | running (29 December) |
+| 7 | Architecture and techniques | `docs/bot_outline/7-architecture.md` | 1 to 4 | done |
 | 8 | The improvement loop | `docs/bot_outline/8-loop.md` | 1 to 4 | running (29 December) |
 | 9 | Problems 1 to 47 | `docs/bot_outline/9-problems-a.md` | 5 to 8 | open |
 | 10 | Problems 48 to 100 | `docs/bot_outline/10-problems-b.md` | 5 to 8 | open |
