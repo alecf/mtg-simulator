@@ -12,10 +12,19 @@
 //! - `copy=PILOT` with a network as both `a` and `b`: that one plays instead, or a library, and it is written down as if
 //!   the network had
 //! - `cards=FILE` with `out`: the definitions of the cards in it, for comparing networks
+//! - `doubles` is the heuristic player with double blocks, and `search:80,hand,attacks` a search (`search.rs`): so many
+//!   imagined games; `list` (fair), `hand`, or `all` (these cheat); and what it searches, if not everything
 //! - a file that ends with `.json` is a library of rules (`playbook.rs`); `look=FILE every=N playouts=N` plays on from
 //!   one of N of its decisions, and writes down what came of each answer; with `full=1` to the end by the heuristic
 //!   player, and with `overruled=1` only where the library doesn't do what that one would
+//! - `own=1` for random numbers that go with the pilot and not with the seat: two that are the same then play differently
+//! - `each=1` for what the referee needs: the result of every pair for the first pilot, its decks, the pairs with a game
+//!   that wasn't finished (once for each such game), and how long each pilot thinks for a decision in which it has a choice
 //! - `out=FILE` for all that the networks saw and chose; `record=a` for the first one only
+//!
+//! `leak PILOT KEY=VALUE...`: whether a pilot decides otherwise if what it can't know is exchanged. It plays itself, with
+//! the same words as for `play`. For trying it, and the referee, there are bots with a fault: `planted:hand`,
+//! `planted:library`, `planted:crash`, `planted:illegal`, `planted:slow` (`planted.rs`).
 //!
 //! `prior FOLDER,...`: what is in these decks, for `crates/bot/data/prior.json`. Only decks for training.
 //!
@@ -30,6 +39,7 @@ use mtg_bot::{
     decks::{self, Named},
     input::Encoder,
     mind::Net,
+    planted::{Fault, leaks},
     play::{Pilot, Played, Terms, pack, play_many},
     playbook::{self, Look, Playbook},
     search::Setup,
@@ -43,7 +53,7 @@ use serde_json::json;
 use std::{
     collections::HashMap,
     path::{Path, PathBuf},
-    sync::Arc,
+    sync::{Arc, LazyLock},
     time::Instant,
 };
 
@@ -151,6 +161,12 @@ fn built(name: &str) -> Result<AgentKind, String> {
     })
 }
 
+/// Seconds since it was first asked.
+fn clock() -> f64 {
+    static START: LazyLock<Instant> = LazyLock::new(Instant::now);
+    START.elapsed().as_secs_f64()
+}
+
 fn games(args: &[&str]) -> Result<(), String> {
     let mut given = HashMap::new();
     for a in args {
@@ -166,6 +182,7 @@ fn games(args: &[&str]) -> Result<(), String> {
     let (copy, cards) = (take("copy", ""), take("cards", ""));
     let (real, overruled) = (take("real", "0"), take("overruled", "0") == "1");
     let (look, every, playouts) = (take("look", ""), take("every", "10"), take("playouts", "16"));
+    let (own, each, leak) = (take("own", "0"), take("each", "0") == "1", take("leak", "0") == "1");
     if let Some(k) = given.keys().next() {
         return Err(format!("what is {k}?"));
     }
@@ -224,6 +241,9 @@ fn games(args: &[&str]) -> Result<(), String> {
         if let Some(how) = who[i].strip_prefix("search:") {
             return Ok(Pilot::Search(Setup::read(how)?));
         }
+        if let Some(fault) = Fault::named(who[i]) {
+            return Ok(Pilot::Planted(fault));
+        }
         Ok(Pilot::Built(built(who[i])?))
     };
     let pilots = [pilot(0)?, pilot(1)?];
@@ -239,7 +259,13 @@ fn games(args: &[&str]) -> Result<(), String> {
         })
         .collect();
     let start = Instant::now();
-    let terms = Terms { turns, ..Terms::default() };
+    let own = (own == "1").then_some([0, 1]);
+    let clock = each.then_some(clock as fn() -> f64);
+    let terms = Terms { turns, own, clock, ..Terms::default() };
+    if leak {
+        println!("{}", leaks(&decks, &pairings, pilots, &reference, terms, seed)?);
+        return Ok(());
+    }
     // Whoever plays itself would play the same game twice, and nothing new would be learned from the second one.
     let written = !out.is_empty() || !look.is_empty();
     let apart = !theirs.is_empty() || (written && who[0] == who[1]);
@@ -248,10 +274,10 @@ fn games(args: &[&str]) -> Result<(), String> {
     let n = played.len() as f64;
     let wins: f32 = played.iter().map(|p| p.1.result[0]).sum();
     // By pairs, because the two games of one aren't independent.
-    let each: Vec<f64> =
+    let by_pair: Vec<f64> =
         played.chunks(2).map(|p| f64::from(p[0].1.result[0] + p[1].1.result[0]) / 2.0).collect();
     let mean = f64::from(wins) / n;
-    let spread = each.iter().map(|x| (x - mean).powi(2)).sum::<f64>() / (n / 2.0 - 1.0).max(1.0);
+    let spread = by_pair.iter().map(|x| (x - mean).powi(2)).sum::<f64>() / (n / 2.0 - 1.0).max(1.0);
     let mut by_deck: HashMap<&str, (f32, u32)> = HashMap::new();
     for ((a, _), p) in &played {
         let d = by_deck.entry(&decks[*a].name).or_default();
@@ -269,7 +295,7 @@ fn games(args: &[&str]) -> Result<(), String> {
     if !look.is_empty() {
         std::fs::write(look, looked(&played, &decks)).map_err(|e| e.to_string())?;
     }
-    let about = json!({
+    let mut about = json!({
         "games": played.len(),
         "wins": mean,
         "margin": 1.96 * (spread / (n / 2.0)).sqrt(),
@@ -283,6 +309,22 @@ fn games(args: &[&str]) -> Result<(), String> {
         "seconds": seconds,
         "nets": nets.iter().flatten().map(|n| &n.about).collect::<Vec<_>>(),
     });
+    if each {
+        about["each"] = json!(by_pair);
+        about["between"] = played
+            .iter()
+            .step_by(2)
+            .map(|((a, b), _)| json!([decks[*a].name, decks[*b].name]))
+            .collect();
+        let unfinished = |p: &Played| p.broken || p.endless || p.huge;
+        let which = (0..played.len()).filter(|n| unfinished(&played[*n].1)).map(|n| n / 2);
+        about["unfinished"] = which.collect();
+        about["ms"] = json!([0, 1].map(|i| {
+            let seconds: f64 = played.iter().map(|p| p.1.watched.seconds[i]).sum();
+            let free: u32 = played.iter().map(|p| p.1.watched.free[i]).sum();
+            1000.0 * seconds / f64::from(free.max(1))
+        }));
+    }
     println!("{about}");
     Ok(())
 }
@@ -380,6 +422,10 @@ fn main() -> Result<(), String> {
             Ok(())
         }
         ["play", ref rest @ ..] => games(rest),
+        ["leak", who, ref rest @ ..] => {
+            let both = [format!("a={who}"), format!("b={who}"), "leak=1".into()];
+            games(&[&both.each_ref().map(String::as_str), rest].concat())
+        }
         _ => Err("see the top of crates/bot/src/main.rs for what it can do".into()),
     }
 }
