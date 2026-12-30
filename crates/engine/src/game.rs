@@ -893,7 +893,8 @@ impl Game {
     /// Leave out what says what has really happened, or how the real game was shuffled, here and in
     /// the main games.
     fn forget(&mut self, rng: &mut Rng) {
-        (self.log, self.history) = (Shared::default(), Arc::default());
+        self.log = Shared::default();
+        self.history = Arc::new(self.history.only_public());
         Arc::make_mut(&mut self.config).seed = rng.next_u64();
         if let Some(outer) = &mut self.main {
             outer.game.rng = Rng::new(rng.next_u64(), STREAM_GAME);

@@ -170,11 +170,14 @@ fn is_payment(g: &Game) -> bool {
     g.decision().is_some_and(|d| pays(d.reason))
 }
 
+/// Builds a pilot from a number for its luck, for this position. Which deck it plays may depend on that, nothing else.
+pub type Pilots<'a> = dyn Fn(u64, &Game) -> Box<dyn Agent + 'a> + Sync + 'a;
+
 /// For the command `exam PILOT TIMES`: how a pilot does, asked so many times with other random numbers.
-pub fn report(pilot: impl Fn(u64) -> Box<dyn Agent> + Sync, times: u64) -> Result<(), String> {
+pub fn report(pilot: &Pilots, times: u64) -> Result<(), String> {
     let all: Vec<Vec<Mark>> = (0..times.max(1))
         .into_par_iter()
-        .map(|n| exam(|asked| pilot(1000 * n + asked.seed)))
+        .map(|n| exam(|asked| pilot(1000 * n + asked.seed, asked.game)))
         .collect::<Result<_, _>>()?;
     for (i, m) in all[0].iter().enumerate() {
         let right = all.iter().filter(|marks| marks[i].right).count();
