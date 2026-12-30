@@ -5,50 +5,54 @@ Read this first, and leave it true. The rules for working with it are in
 
 | | |
 |---|---|
-| **Stage** | 1: the outline, [`docs/BOT_OUTLINE.md`](BOT_OUTLINE.md) |
-| **State** | all 12 steps are done: **waiting for approval** |
-| **Next** | the owner approves the outline or asks for changes. Then stage 2: a new board from M0 and the first five experiments |
-| **Outline approved by the owner** | no |
-| **Last session** | 29 December 2026: the whole outline, two reviews, and the repairs |
+| **Stage** | 2: building, after [the outline](BOT_OUTLINE.md) |
+| **State** | M0 and the first five experiments are under way, on the branch `bot-m0` |
+| **Next** | the first row of the board that isn't done |
+| **Outline approved by the owner** | yes, 30 December 2026 |
+| **Last session** | 30 December 2026: stage 2 begun, experiment 2 done |
 
-## Board for stage 1
+## Board for stage 2
 
 `open`, `running` (with the date), `done`, or `blocked` (with the reason). Only the lead changes this file.
+Limits and what each result means are in section 7 of the outline, results in [`bot_experiments/`](bot_experiments/).
 
-| Step | What | Writes | Needs | State |
-|---|---|---|---|---|
-| 1 | Check the claims of the brief | `docs/bot_outline/1-facts.md` | | done |
-| 2 | Prior work: Magic and Hearthstone | `docs/bot_outline/2-card-games.md` | | done |
-| 3 | Prior work: poker, bridge, Stratego, and methods for hidden information | `docs/bot_outline/3-hidden-games.md` | | done |
-| 4 | What our own experiments say | `docs/bot_outline/4-own-results.md` | | done |
-| 5 | Hidden information | `docs/bot_outline/5-hidden-information.md` | 1 to 4 | done |
-| 6 | The ladder | `docs/bot_outline/6-ladder.md` | 1 to 4 | done |
-| 7 | Architecture and techniques | `docs/bot_outline/7-architecture.md` | 1 to 4 | done |
-| 8 | The improvement loop | `docs/bot_outline/8-loop.md` | 1 to 4 | done |
-| 9 | Problems 1 to 47 | `docs/bot_outline/9-problems-a.md` | 5 to 8 | done |
-| 10 | Problems 48 to 100 | `docs/bot_outline/10-problems-b.md` | 5 to 8 | done |
-| 11 | Milestones, first five experiments, open questions, summary; put it together | `docs/BOT_OUTLINE.md` | 5 to 10 | done |
-| 12 | Two skeptical reviews, then repairs | `docs/BOT_OUTLINE.md` | 11 | done |
+| Step | What | Needs | State |
+|---|---|---|---|
+| E2 | Four small rules on top of `Heuristic` | | done: only double blocks help, 55.7% ±1.1 |
+| E1 | Speed, and six equal training runs | | running (30 December) |
+| M0a | Player with double blocks; bot 1: search with worlds *List*, *Hand*, *All* | E2 | open |
+| M0b | Referee: stages, SPRT, log, planted faults, 200 copies | | open |
+| M0c | Solvers for tiny games and for one turn | | open |
+| M0d | Record of public events in the engine | | open |
+| E3 | Where the search gains its points | M0a | open |
+| E4 | What the hidden hand is worth | M0a, E3 | open |
+| E5 | Three nights of self-play | E1 | open |
+
+Stage 1, the outline, is done: 12 steps, two reviews. Its notes are in [`bot_outline/`](bot_outline/README.md).
+
+## What the owner decided
+
+30 December 2026: the outline is approved. The bot is for **research on hidden information**. It runs on the **M2 Max**. Runs up to
+**10 hours** are allowed, but by day the computer has to stay usable (`nice`, about 5 threads, one heavy job at a time).
+Changes to the engine are allowed: a record of public events, worlds with other decklists, starting with attackers declared.
 
 ## Waiting for the owner
 
-With the lead's advice; more in section 8 of the outline.
+Nothing blocks the work. Until the owner says otherwise, the lead's advice holds:
 
-1. **Approve the outline**, or say what to change.
-2. What is the bot for: an opponent to play against, or research on hidden information? The outline assumes the second.
-3. Which computer? The brief says MacBook Air, `BOT.md` an M5, and the work now runs on an M2 Max. *Advice:* the M2 Max. Times in the outline are for the Air.
-4. Runs over 60 minutes: experiments 1, 4, and 5, and nights. *Advice:* yes, up to 10 hours.
-5. A second account on the Mac for the referee and the sealed decks (about 30 minutes), or an encrypted file? *Advice:* the account.
-6. Shut FRA, HOB, and MSH until rung 5 is passed? *Advice:* yes.
-7. Changes to the engine: a record of public events, worlds with other decklists, starting with attackers declared. *Advice:* yes, the first one now.
-8. Thinking time per decision. *Advice:* 150 ms on average, to be set when bot 4 is measured.
-9. Decklists for rung 6: which source? Not urgent.
+1. A second account on the Mac for the referee and the sealed decks (about 30 minutes), or an encrypted file? *Advice:* the account.
+2. Shut FRA, HOB, and MSH until rung 5 is passed? *Advice:* yes.
+3. Thinking time per decision. *Advice:* 150 ms on average, to be set when bot 4 is measured.
+4. Decklists for rung 6: which source? Not urgent.
 
 ## Log
 
 Newest first. For each session: date, what was finished, where exactly it stopped, what the next one should know, and what
 didn't work.
 
+- **30 December 2026.** The owner approved the outline; stage 2 began. Experiment 2 is done. What didn't work: three of its four
+  rules, although two of them were high on our list of costly problems. `uv run --group bot` builds the whole engine first;
+  `uv sync --only-group bot --no-install-project` and then `PYTHONPATH=python .venv/bin/python -m mtg_bot.train` doesn't.
 - **29 December 2026, second session.** Steps 1 to 12, all with subagents, on the branch `bot`. Only documents changed. Stopped after the repairs:
   nothing is half done. Good to know: `data/` and `runs/` don't exist on the M2 Max, so there are no networks and only three draft decks here. The
   decks of rung 1 are in note 6, section 1.1. What didn't work: the outline grew to 6,600 words with the repairs, and was cut to
