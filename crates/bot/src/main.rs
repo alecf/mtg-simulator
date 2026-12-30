@@ -32,6 +32,7 @@ use mtg_bot::{
     mind::Net,
     play::{Pilot, Played, Terms, pack, play_many},
     playbook::{self, Look, Playbook},
+    search::Setup,
     think,
 };
 use mtg_cards::CardDb;
@@ -216,6 +217,12 @@ fn games(args: &[&str]) -> Result<(), String> {
         }
         if let Some(rules) = &rules[i] {
             return Ok(Pilot::Rules { rules, look: (!look.is_empty()).then_some(how) });
+        }
+        if who[i] == "doubles" {
+            return Ok(Pilot::Doubles);
+        }
+        if let Some(how) = who[i].strip_prefix("search:") {
+            return Ok(Pilot::Search(Setup::read(how)?));
         }
         Ok(Pilot::Built(built(who[i])?))
     };
