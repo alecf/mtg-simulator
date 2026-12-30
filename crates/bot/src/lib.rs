@@ -10,3 +10,4 @@ pub mod playbook;
 pub mod scene;
 pub mod solve;
 pub mod think;
+pub mod tiny;
