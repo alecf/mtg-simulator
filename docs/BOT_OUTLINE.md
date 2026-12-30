@@ -1,41 +1,39 @@
 # Outline: a Magic bot that improves itself
 
 29 December 2026. A plan only. **[F]** fact: measured, read in code or a source, or arithmetic. **[E]** estimate. **[G]** guess.
-Reasons, details, and sources are in the ten notes in [`bot_outline/`](bot_outline/README.md); "note 7" is the one whose name
-starts with 7. Times are for the MacBook Air, taken as twice those of the M2 Max used now [E]. "±" is a 95% interval, a **point** is one
+Reasons, details, and sources are in ten notes in [`bot_outline/`](bot_outline/README.md); "note 7" is `7-…`. Times are for the MacBook Air, taken as twice those of the M2 Max used now [E]. "±" is a 95% interval, a **point** is one
 percentage point of games won.
 
 ## 1. Summary
 
 **The approach.** One small neural network learns by playing against itself. Around it sits a short search for decisions where the network is
 unsure: it deals the hidden cards at random several times, plays each imagined game on for a while, and compares. We build the search first,
-with hand-written parts where the network goes later. It needs no training, and gives us three tools: a cheating bot that
-prices hidden information, a finder of mistakes, and another style of opponent.
+with hand-written parts where the network goes later. It needs no training, and also gives us a cheating bot that
+prices hidden information and a finder of mistakes.
 
-**The first rung.** Two decks of plain creatures, one with six Giant Growth, one with six Rebuke. Both players know both lists; hands are
-hidden. So hidden information shrinks to one question: *do they have the trick?* A first test says that it matters
-here: a simple search that was told the opponent's hand beat its fair twin with 57.0% ±2.8. Without tricks in the decks it got 49.3% ±2.8 [F].
+**The first rung.** Two decks of plain creatures, one with six Giant Growth, one with six Rebuke. Both players know both lists, not the hands. So hidden information shrinks to one question: *do they have the trick?* A first test says that it matters
+here: a simple search that was told the opponent's hand won 57.0% ±2.8 against the same search without that knowledge. Without tricks in the decks it was 49.3% ±2.8 [F; a prototype, one set of seeds].
 
-**The biggest risk: believing progress that isn't there.** One project's search seemed to
+**The biggest risk: believing progress that isn't there.** In a [Hearthstone Battlegrounds bot](https://arxiv.org/html/2610.33845), search seemed to
 gain 23.6 points, because copied games also carried the coming random numbers. Repaired, it gained nothing [F]. Our own
-training ideas were judged by one run each, and nobody knows how far two equal runs differ [F]. So we build the
-measuring tools first, and a program decides about progress, not the agent.
+ideas were judged by one training run each, and nobody knows how far equal runs differ [F]. So the
+measuring tools come first, and a program decides about progress, not the agent.
 
-**The second risk** is speed. The plan counts on 8,000 learned decisions a second on the Air [E], far more than similar projects report. It is measured first.
+**The second risk: self-play may not get there.** Our best network won 48.5% ±1.6 against `Heuristic`, after 14 million decisions [F]. The plan counts on 290 million
+in one night on the Air [E], far more than similar projects report. Experiments 1 and 5 test both.
 
 **How strong?** [E, people: G]
 
-| | After one month | After six months |
-|---|---|---|
-| Two to six fixed decks, against `Heuristic` | 70 to 80% | 75 to 85% |
-| Many draft decks, against `Heuristic` | 60 to 70% | 70 to 80% |
-| People | beats beginners | an average drafter, with creature decks |
-| Control, combo, unknown decks | weak | open |
+| Against | Today [F] | One month | Six months |
+|---|---|---|---|
+| `Heuristic`, fixed decks | 71.9% ±3.2 (prototype search) | 70 to 80% | 75 to 85% |
+| `Heuristic`, many draft decks | 63.0% ±3.9 (`MonteCarlo(40)`) | 60 to 70% | 70 to 80% |
+| People | not tested | beats beginners | an average drafter, with creature decks |
 
-Luck keeps even a perfect player far below 100%. We found no Magic bot with a tested strength against strong people, and promise none.
+So the first month buys tools and certainty, hardly strength. Control, combo, and unknown decks stay weak. Luck keeps even a perfect player far below 100%. We found no Magic bot tested against strong people.
 
-**Corrections to the brief** [F, note 1]. Most claims hold. But `sample` gives away the exact unseen cards, sideboard included. `compare`
-pairs decks, not bots; `mtg-bot play` pairs bots. With real draft decks, `MonteCarlo(40)` won 63.0% ±3.9 against `Heuristic`.
+**Corrections to the brief** [F, note 1]. Most claims hold. But `sample` gives away the exact unseen cards, sideboard included, and can build impossible worlds (a foretold card
+became an Island in 289 of 300). `compare` pairs decks, not bots; `mtg-bot play` pairs bots.
 
 ## 2. The hard part: hidden information
 
@@ -44,10 +42,10 @@ pairs decks, not bots; `mtg-bot play` pairs bots. With real draft decks, `MonteC
 With open cards, choosing a play is only a matter of looking ahead. Hidden cards add three questions:
 
 1. **What could they have?** Deal the unseen cards at random many times. Each deal is a **world**.
-2. **What do they probably have?** Some worlds fit their behavior better than others. Those probabilities are a **belief**.
+2. **What do they probably have?** Some worlds fit their behavior better. Those probabilities are a **belief**.
 3. **What do I do, without knowing which world is real?** I need *one* play for all worlds that look alike to me.
 
-The third is the hard one, and better guesses don't answer it.
+The third is the hard one; better guesses don't answer it.
 
 ### What is hidden
 
@@ -65,15 +63,15 @@ It shuffles the opponent's *real* unseen cards and calls all hands equally likel
 - **Knowing the list is fine** where the test says that lists are known. Against an unknown deck it is cheating.
 - **Equal hands are fine** only until the opponent has had a chance to act on them. Say they keep one card, played no land, and left four
   lands untapped. Unseen are 12 lands, 12 creatures, 6 instants. Counting says 20% for an instant. If they would have
-  played a land 95% of the time and a creature 90%, it is **77%** [F, arithmetic on assumed habits].
+  played a land 95% of the time and a creature 90%, then 0.6 lands, 1.2 creatures, and 6 instants are left to explain it: **77%** [F, arithmetic on assumed habits].
 
-Replacements, from cheap to expensive: weigh hands by such habits; weigh them by asking a model of the player "would you have done
-this with that hand?"; draw lists from a pool that fit the cards seen; a network that proposes hands. Habits need a
+Replacements, from cheap to expensive: weigh hands by such habits, or by asking a model of the player "would you have done
+this with that hand?"; draw fitting lists from a pool; a network that proposes hands. Habits need a
 **record of public events**, which the engine doesn't give today. Drawing other lists needs a change of the engine.
 
 ### Why searching sampled worlds misleads
 
-**The position** (solved on the engine [F]). It is your turn.
+**The position** (solved on the engine [F]). Your turn.
 
 | | You | Opponent |
 |---|---|---|
@@ -82,10 +80,10 @@ this with that hand?"; draw lists from a pool that fit the cards seen; a network
 | Hand | Duress, Cabal Therapy, Lava Axe | 1 unknown card |
 
 - **Lava Axe** (five mana) deals 5 damage: exactly lethal.
-- **Duress** (one mana): they reveal their hand, and you discard a card from it that is neither creature nor land.
+- **Duress** (one mana): they reveal their hand, you *choose* a card from it that is neither creature nor land, and they discard it.
 - **Cabal Therapy** (one mana): you *name* a card, then they reveal their hand and discard all cards with that name.
 
-Next turn Air Elemental kills you. Your mana pays for Lava Axe and *one* of the others. Ten cards are unseen: 2 Cancel, 2 Negate, and 1 Draining
+Next turn Air Elemental kills you. Your mana pays for Lava Axe and *one* of the others. Ten cards are unseen, all of a kind that one keeps for the other's turn, so equally likely: 2 Cancel, 2 Negate, and 1 Draining
 Whelk can counter Lava Axe; 3 Essence Scatter and 2 Unsummon can't. Whelk is a creature, so Duress can't take it.
 
 | Play | Really wins | A search that sees each world's cards believes |
@@ -94,103 +92,90 @@ Whelk can counter Lava Axe; 3 Essence Scatter and 2 Unsummon can't. Whelk is a c
 | **Duress, then Lava Axe** | **90%:** all but Whelk | 90% |
 | Cabal Therapy, then Lava Axe | **70%:** name Cancel, and 5 + 2 of 10 are fine | **100%** |
 
-The search picks Cabal Therapy and throws away 20 points. In each world it sees the card and names the right one. In the real game it must
-choose *one* name for all worlds. This is called **strategy fusion**, and more worlds don't cure it. For the same reason such a search sees no
-value in finding something out, and never bluffs (in its worlds, the opponent sees its hand).
+The search picks Cabal Therapy and throws away 20 points. With Duress you choose *after* seeing the hand, with Therapy *before*. The search forgets that difference: in the Cancel world it names Cancel, in the
+Whelk world Whelk. You must choose *one* name for all worlds. This is **strategy fusion**, and more worlds don't cure it. A card that only *shows* their hand looks worthless
+to such a search, since it believes it knows already. And it never bluffs, since in its worlds the opponent sees its hand.
 
 **The cheap repair:** let each world be played on by a **fair player**, who sees only its own hand. With `Heuristic` in that role, the search
-chose Duress [F].
+chose Duress, though it promised 100% instead of 90%: the player inside wasted its Whelk [F]. A search is only as good as that player.
 
-**Our `MonteCarlo` fails earlier.** Nobody in its imagined games counters a spell or uses a trick in combat. It cast Lava Axe in 100 of 100 trials even
-if all ten unseen cards were Cancel [F].
+**Our `MonteCarlo` fails earlier.** Nobody in its imagined games counters a spell or uses a trick in combat. It cast Lava Axe in 100 of 100 trials even against nothing but Cancels [F].
 
 ### Bluffing needs something else
 
-Attack a big creature with a small one and a Forest open. If you *never* do it without Giant Growth, they stop blocking when you do;
-if you always do, they always block. The right answer is a **mix**, for example a bluff in 29% of cases. A search that always takes the best option can't produce
-that. A network can: it gives probabilities, and we draw from them. Tiny games with an exact answer test whether its mix is good.
+They have a 2/2, one Forest open, and one card: Giant Growth in 30% of cases. You have a 3/3. Suppose they win 40% if they stay home, 60% unblocked, 100% if you block
+into the trick, 0% if you block a bluff.
+
+- They never bluff: you never block, and they win 46%.
+- They always attack: you always block, and they win 30%.
+- Best is a **mix**: attack with the trick, and in 29% of the other cases. Then blocking or not is equally good for you, and they win 50% [F, arithmetic on assumed numbers].
+
+A search that always takes the best option can't mix. A network can: it gives probabilities, and we draw from them. **Puzzles**, tiny games solved exactly, test whether its mix is good.
 
 ### The options
 
-*Policy:* a rule that gives each option a probability. *Value:* the chance of winning from here. *Self-play:* learning from games against oneself.
+*Policy:* a rule that gives each option a probability. *Value:* the chance of winning from here. *Playout:* playing an imagined game onward quickly.
 
 | Option | Solves | Ignores | Cost here | For one person with a laptop? |
 |---|---|---|---|---|
 | **Determinized search:** sampled worlds, solved with open cards | what they could have | later ignorance, bluffs, evidence | no training | only for comparison |
-| **The same with a fair player inside** | most later ignorance | own bluffs | 1.6 hours for 1,000 games | **yes, first** |
-| **Information-set MCTS:** one growing search tree for all worlds that look alike | one play for all worlds | they seem to know our hand; many actions | 68 hours for 1,000 games at the original paper's 10,000 playouts | no |
+| **The same with a fair player inside** | most later ignorance | own bluffs | 1.6 hours for 1,000 games, both sides searching | **yes, first** |
+| **Information-set MCTS** (Monte Carlo tree search): one tree of moves for all worlds that look alike | one play for all worlds | they seem to know our hand; many actions | 68 hours for 1,000 games | no |
 | **Belief model** | what they probably have | decides nothing alone | a million games, 5 to 10 hours | **yes, late** |
 | **Policy and value networks by self-play** | all in principle, bluffs too | whatever its opponents never punish | 1 to 2 days per billion decisions | **yes, small decks first** |
-| **Regret minimization:** the method of poker; repeated play that shifts toward what one regrets not having done | everything, exact mixes included | size | seconds for tiny games; impossible for Magic | **for puzzles only** |
-| **Copying an all-seeing teacher** | slow learning | waiting, scouting, playing around | cheap | no |
-| **All-seeing critic:** only grades moves in training | luck in the lessons | nothing in play | 1.3 to 2 times the learning time | after a cheap test |
-
-The critic's test: does seeing everything explain at least 3 points more of the results of recorded games? In another Magic project it
-didn't [F].
+| **Regret minimization,** poker's method: replay, and choose more often what would have been better | everything, exact mixes included | size | seconds for tiny games; impossible for Magic | **for puzzles only** |
+| **All-seeing teacher,** copied | slow learning | waiting, finding out, playing around | cheap | no |
+| **All-seeing critic:** only grades moves in training | luck in the lessons | nothing in play | 1.3 to 2 times the learning time | only if seeing everything explains 3 points more of recorded results; elsewhere it didn't [F] |
 
 ### The cheating bot
 
-One search, three levels of knowledge. The players inside are always fair.
-
-| Bot | Knows | The step to it prices |
-|---|---|---|
-| **List** | the opponent's list | (the fair bot) |
-| **Hand** | also their hand | the hand |
-| **All** | also both libraries | luck of the draw, which no fair bot can ever earn |
+One search, three levels of knowledge, always with fair players inside. ***List*** is the fair bot and knows the opponent's list. ***Hand*** also knows their hand; its lead is the price of the hand.
+***All*** also knows both libraries; its further lead is luck of the draw, which no fair bot can earn.
 
 - **First an entrance exam:** ten positions in which knowing the hand changes the right play. *Hand* must solve nine, or the gap looks small
   only because the bot can't use what it knows. Today's `MonteCarlo` would fail.
-- **Then matches,** 500 pairs each (±2.6 points), in several matchups.
+- **Then matches,** 500 pairs each (±2.6 points). If the interval contains 2 or 5, 1,000 fresh pairs (±1.9) decide.
 
-| *Hand* beats *List* by | Then |
-|---|---|
-| 5 points or more | habits, then learned beliefs |
-| 2 to 5 | habits only; they cost under 1% of the time |
-| under 2 | leave guessing alone; improve the player and its judgment |
+*Hand* ahead by **5 points or more:** habits, then learned beliefs. **2 to 5:** habits only, which cost under 1% of the time. **Under 2:** leave guessing alone, improve the player and its judgment.
 
-**The gap is a price, not a ceiling.** Bluffing isn't in it, and part of it no fair bot can get. In Skat, a fair bot with better
-play inside gained more than a cheater did ([Furtak and Buro](https://skatgame.net/mburo/ps/recmc13.pdf)) [F]. So it only decides whether to work on *guessing*.
-Two Magic projects measured 1 to 5 points for the hand [F].
+**The gap is no ceiling.** Bluffing isn't in it, and part of it no fair bot can get. So it only decides whether to work on *guessing*. Two Magic projects measured 1 to 5 points [F].
 
 ## 3. The ladder
 
 | Rung | Decks | Teaches | Leaves out | To move up |
 |---|---|---|---|---|
-| **1. Tricks** | green, 6 Giant Growth; white, 6 Rebuke | combat, racing, respecting and holding a trick, bluffing | answers to spells, card texts, colors | the five conditions below |
+| **1. Tricks** | green, 6 Giant Growth; white, 6 Rebuke | combat, racing, respecting and holding a trick, bluffing | counterspells, burn, card texts, colors | the five conditions below |
 | **2. Answers** | five one-colored decks: rung 1's two; blue with counterspells; black and red with removal | what to answer, and when | card texts, two colors | the same, and over 50% on average with each deck |
 | **3. Real cards** | the 3 draft decks here, then 12 of one set; lists known | texts, mana of two colors | guessing the deck | the same, but 65% against scripts |
 | **4. Unknown list** | 200 lists of that set as a known pool | which deck is it? | new cards | at most 3 points lost by not being told the list |
 | **5. New cards** | 14 sets to learn from, others held back | cards never seen | strange decks | at most 5 points worse in held-back sets |
-| **6. Strange decks** | control and combo; a branch, open after 3 | long plans, other ways to win | | at most 5 points behind a specialist |
+| **6. Strange decks** | control and combo; a branch, open after 3 | long plans, other ways to win | sideboards | at most 5 points behind a specialist |
 
 **The five conditions,** all with one frozen bot and fresh seeds. "At least" means the lower end of the 95% interval.
 
 1. **Against each opponent, not on average:** at least 55% against a frozen copy of the hand-made search, 70% against `Heuristic` and
    each script. The scripts never use tricks, always keep mana for one, bluff with open mana, always attack, or never attack first.
-2. **An exploiter,** a bot built only to beat this one, stays under 55%.
-3. **It uses hidden information:** it beats a version that can't see the opponent's untapped mana and hand size. That version is trained just as long;
-   merely hiding the input from a trained bot would prove nothing.
-4. **Puzzles** with an exact answer: at most 3 points of winning chance lost on average.
+2. **An exploiter,** a bot built only to beat this one: the lower end of its interval isn't above 60%.
+3. **It uses hidden information:** it beats versions that can't see the opponent's untapped mana and hand size. For networks, three of them, trained just as long.
+4. **Puzzles:** at most 3 points of winning chance lost on average.
 5. **The cheating gap** is measured and written down, whatever it is.
 
-The numbers in 1 are fixed after a day of baselines, before development. If one condition is still missed after three
-ideas or two weeks, the owner decides whether to move on.
+The numbers in 1 are fixed after a day of baselines. If one condition is still missed after three
+ideas or two weeks, the owner decides. We guess that exploiters will win 60 to 75% even after six months [G]; if only that is missing, we advise moving on.
 
 **Changes to the brief's example**
 
-- **Goldfishing is only a two-minute check that learning works.** It teaches to attack always and never to block.
-- **Open cards are the cheating bot,** which runs on every rung.
+- **Goldfishing** is only a check that learning works: it teaches never to block.
+- **Open cards** are the cheating bot, on every rung.
 - **Hidden hands and tricks come together.** Creature decks without
-  tricks stay as a *control*: if something fails on rung 1 but works there, the trick is the problem; if not, combat is.
-- **Real cards come before unknown lists:** one cause for each failure.
+  tricks stay as *comparison decks*: what fails on rung 1 but works there has to do with tricks.
+- **Real cards come before unknown lists,** so each failure has one cause.
 
 **Why not start simpler?** The same search gained as much over `Heuristic` with tricks (71.9% ±3.2) as without (70.4% ±3.2) [F],
-so nothing is lost, and only here can the center of this project be measured. **Its weak point:** two decks may reward a rule that is right only there. Exchanging
-the tricks, without tuning, shows it early; rung 2 is the real check.
+so nothing is lost, and only here can hidden information be measured. **Weak point:** two decks may reward a rule that is right only there. Exchanging
+the tricks, without tuning, shows it early.
 
-**A full test** of rung 1 takes about two hours, plus exploiter and puzzles [E].
-
-**FRA, HOB, and MSH,** used in most earlier experiments [F], stay shut until rung 5 is passed, and are opened once.
+**The sets FRA, HOB, and MSH,** used in most earlier experiments [F], stay shut until rung 5 is passed, and are opened once.
 
 ## 4. Architecture
 
@@ -201,10 +186,13 @@ the tricks, without tuning, shows it early; rung 2 is the real check.
  WORLD SOURCE --> 8 weighted worlds --> SEARCH: 6 options in the same worlds, a fair PLAYER
                                         for both sides, a JUDGE at the end
                                                                 v
-                       draw from the network's chances; overrule only for a clear gain
+                       draw from the network's chances; overrule only for a gain
+                       of one standard error and one point
 ```
 
-**World source, player, and judge can be exchanged,** which gives every bot we need:
+The network is fast and can bluff, but errs in rare positions. The search is slow and can't bluff, but it calculates. *Example:* a Bear attacks, we hold Rebuke. The network says 60% wait, 40% Rebuke. The search finds waiting 0.5 points better: not clear, so we draw, 60 to 40.
+
+**Exchanging world source, player, and judge** gives every bot we need:
 
 | Bot | Player inside | Judge | Work [G] |
 |---|---|---|---|
@@ -214,71 +202,65 @@ the tricks, without tuning, shows it early; rung 2 is the real check.
 | **4. Network and search** | the network | its value | 1 week |
 | 5. Better worlds | the network | its value | from month 2 |
 
-**Why search first, although the network is the goal?** The other tools depend on it. But it gets two weeks at most: a search is only as good as
-the player and judge inside, and ours are weak.
+**Why search first?** The other tools depend on it. It gets two weeks at most, since our
+player and judge inside are weak.
 
 **Four rules that came out of the 100 problems:**
 
-1. **The search must not destroy bluffs.** A right mix is by definition "unsure", so a search that picks the best option would turn 29% into 0 or 100%. Hence the last line
-   of the picture, and bot 4 is promoted only if it isn't worse than bot 3 on the exact puzzles.
+1. **The search must not destroy bluffs.** Always picking the best option turns 29% into 0 or 100%. Hence the last lines
+   of the picture, and bot 4 must not be worse than bot 3 on the puzzles.
 2. **The player inside must know tricks.** `Heuristic` casts creatures before combat, uses Rebuke at the first chance, never plans a double block, and
-   ignores open mana when attacking and blocking [F, from the code]. If nobody in the imagined games fears open mana, holding it looks worthless. So we repair the first three, and
-   divide the worlds among three players inside: `Heuristic`, one that keeps mana for tricks, one that respects open mana. Rung 1 probably still needs bot 3 or 4.
-3. **Eight worlds miss rare tricks.** At a chance of 18%, all eight lack it in 20% of cases [F]. So we draw half of the worlds with a trick and half without, and weigh them by the real chances.
-4. **Imagined games stop after the next combat of the other player,** never in the middle of one, instead of after a fixed 16 decisions.
+   ignores open mana when attacking and blocking [F, from the code]. Experiment 2 tests repairs of the first three. For the fourth, each world gets one of
+   three players: `Heuristic`, one that keeps mana for tricks, one that respects open mana. Even so, bots 1 and 2 probably can't meet rung 1's conditions.
+3. **Eight worlds miss rare tricks.** At a chance of 18%, all eight lack it in 20% of cases [F]. So half of the worlds get a trick, weighed by the real chances.
+4. **Imagined games stop after the other player's next combat,** not after a fixed 16 decisions, on which the costs below still rest.
 
 **Methods for each decision**
 
 | Decision | Simplest version | Later |
 |---|---|---|
-| Mulligan | keep 2 to 5 lands | boosted trees on played-out hands |
+| Mulligan | keep 2 to 5 lands | boosted trees |
 | Land; paying | rule; the engine's choice | network; "pay by hand" as an extra option |
 | Casting, targets, modes, X | search over every castable spell | network, search if unsure |
 | Attacks, blocks | search over up to 10 complete attacks, all blocks up to 32 | network creature by creature, search if unsure |
 | Holding up a response | "pass" is always a candidate | network |
-| Sideboard; play or draw | none; play first | simulation |
 
 **The brief's four questions**
 
 - *Many objects, unseen cards.* Each object becomes 64 numbers by the same small network, and these are added up by zone. A card is read from its rules definition,
-  plus a learned correction that is left out at random in training. What the engine can work out (who dies, what mana is left) is an input, and works for any card. One fault:
-  "deal 3, draw 1" and "deal 1, draw 3" look alike today [F]. It is repaired before rung 5's training.
+  plus a learned correction that is left out at random in training. What the engine works out (who dies, what mana is left) is an input for any card. To be repaired before rung 5:
+  "deal 3, draw 1" and "deal 1, draw 3" look alike [F].
 - *Huge action sets.* Answers are built in small steps (`next_picks`), and each legal step gets a score. The search compares only a few complete answers.
 - *Cheap guides expensive.* The network picks the candidates, says when to search, and replaces the end of a playout. To catch what it is wrongly sure of,
   a random 2% of the skipped decisions is searched after the game.
 - *Simplest version:* two decks, the existing network, self-play, no search. Anything more must win at equal *time*, in three runs each.
 
-**Size and speed.** About 0.65 million weights. A night of 10 hours on the Air gives about 290 million decisions, or 1.5 million games [E]. A game in which one side searches takes 10 seconds
-of one core, so 1,000 pairs take 50 minutes [E]. Rented computers are justified only if a week-long run still improves at its end; graphics cards didn't speed up our small network [F].
+**Size and speed.** About 0.65 million weights. A night of 10 hours gives about 1.5 million games [E]. If bot 4 plays a bot that doesn't search, a game takes 10 seconds
+of one core, and 1,000 pairs 50 minutes [E]. Renting is justified only if a week-long run still improves at its end.
 
-**Search doesn't teach the network.** That recipe (AlphaZero) failed in both Magic projects that tried it [F]. One searched decision costs as much as learning from some 440 played ones [E].
+**Search doesn't teach the network.** That recipe (AlphaZero: the network learns to copy the search) failed in both Magic projects that tried it [F].
 
-**Keep, replace, throw away**
+**Keep** the engine, `next_picks`, the network's form, self-play code, and `mtg-bot play`; `Random` as a test; `Heuristic` as baseline and first helper; the earlier collection of learned rules (52.7% ±1.0 against `Heuristic`), frozen as an opponent.
+**Replace** `sample` by a world source, and `MonteCarlo`'s candidates: it never searches where `Heuristic` passes. **Throw away** `MonteCarlo`'s player inside, which never uses a trick in combat, and its score.
 
-| Keep | Replace | Throw away |
-|---|---|---|
-| engine, `next_picks`, the network's basic form, self-play code, `mtg-bot play`; `Heuristic` as baseline and first helper | `sample` by a world source; `MonteCarlo`'s candidates | `MonteCarlo`'s player inside and its score. The library of rules (52.7% ±1.0) is frozen as an opponent |
-
-**The interface.** Speed is fine: copying a game takes 2 µs, a sample 6 to 9 [F]. Missing are the record of public events, a view without
+**The interface** is fast enough: copying a game takes 2 µs [F]. Missing are the record of public events, a view without
 hidden cards (today only a test holds the network back), the known list as an input, and positions with attackers declared.
 
-**The strongest alternative:** no policy network. Rules propose, search decides, learning supplies only the judge. It copes with new cards at once, its play can be explained,
-and Forge's version nearly matches a much-trained network [F, note 2]. But it never bluffs, and someone must write suggestions for each kind of deck. **We switch if**
+**The strongest alternative:** no policy network. Rules propose, search decides, learning supplies only the judge. It copes with new cards at once,
+and Forge's version nearly matches a much-trained network [F, note 2]. But it never bluffs, and someone must write rules for each kind of deck. **We switch if**
 
-- after ten nights of self-play, bot 4 isn't at least 3 points better than bot 2 at equal time;
+- after ten nights of self-play in all, bot 4 isn't at least 3 points better than bot 2 at equal time;
 - or equal training runs end more than 5 points apart;
 - or the whole learning loop makes under 1,000 decisions a second.
 
-**Prior work: what transfers**
+**Prior work: what transfers, what doesn't**
 
-| Source | Transfers | Doesn't |
-|---|---|---|
-| [manabot](https://github.com/manabot-community/manabot), Magic: self-play for $7.76 | winning as the only reward is enough; search added to it helps | its small set of cards; its rented graphics card |
-| [MagicLP](https://github.com/JamesYouL2/MagicLP), Magic draft decks | network of our form; starting values for the search, to be tuned again | its weights and scores: trained on sets that are our exams |
-| [ByteRL](https://arxiv.org/abs/2303.05197), Hearthstone | strong without search; but [exploiters](https://arxiv.org/abs/2404.16689) found big holes | thousands of cores; no plays on the other's turn |
-| [Ataraxos](https://arxiv.org/abs/2511.07312), Stratego: beat a top player 15 to 1 | the recipe: self-play, guesses, short search | about 3,000 hours of a data-center card, over six years on the Air [E] |
-| [Pluribus](https://noambrown.github.io/papers/19-Science-Superhuman.pdf), poker | mixing; exact answers for small games | needs few possible hands: 1,326 in poker |
-| [GIB](https://arxiv.org/abs/1106.0669), bridge | sampled worlds can reach expert card play | bridge shows its cards quickly |
+- [manabot](https://github.com/manabot-community/manabot), Magic: self-play for $7.76. *Yes:* winning as the only reward is enough; added search helps. *No:* few cards; rented graphics card.
+- [MagicLP](https://github.com/JamesYouL2/MagicLP), Magic draft decks. *Yes:* network of our form; first settings for the search. *No:* weights and scores: trained on our exam sets.
+- [ByteRL](https://arxiv.org/abs/2303.05197), Hearthstone. *Yes:* strong without search; but [exploiters](https://arxiv.org/abs/2404.16689) found big holes in its version for another card game. *No:* thousands of cores; no plays on the other's turn.
+- [Ataraxos](https://arxiv.org/abs/2511.07312), Stratego: 15 wins, 1 loss, 4 draws against a top player. *Yes:* self-play, guesses, short search. *No:* 3,000 hours of a data-center card, over six years on the Air [E].
+- [Pluribus](https://noambrown.github.io/papers/19-Science-Superhuman.pdf), poker. *Yes:* mixing; exact answers for small games. *No:* needs few possible hands: 1,326 in poker.
+- [GIB](https://arxiv.org/abs/1106.0669), bridge. *Yes:* sampled worlds can reach expert card play. *No:* bridge shows its cards quickly.
 
 ## 5. The improvement loop
 
@@ -286,29 +268,26 @@ and Forge's version nearly matches a much-trained network [F, note 2]. But it ne
 A **pair** is two games with the same decks and luck, with the bots exchanged.
 
 1. **Measure** the champion against each opponent.
-2. **Find mistakes.** At decisions from won *and* lost games (lost games alone confuse bad luck with bad play), play on many times from each answer. Group costly ones by simple facts, and confirm each group on fresh decisions.
+2. **Find mistakes.** At decisions from won *and* lost games (lost ones alone confuse bad luck with bad play), play on many times from each answer. Group costly ones, and confirm each group on fresh decisions.
    First check the judge: one promised +6.4 points for attacks that really cost 1.2 [F].
-3. **Choose** by points to gain per hour. Write down the predicted gain and what would refute it. One experiment in four must be a larger idea that isn't from the list.
+3. **Choose** by points to gain per hour. Write down the predicted gain and what would refute it. One in four must be a larger, new idea.
 4. **Change one thing,** behind a switch. Switched off, the bot must play exactly as before.
 5. **Test** in stages, 6. **promote or reject,** 7. **log** result against prediction, and what it says about the cause.
 
 **The rule for promotion**
 
-| Stage | Continue only if |
-|---|---|
-| Checks | all tests pass, no leak, time within the limit (proposal: 100 ms per unforced decision) |
-| Puzzles | average winning chance lost grows by at most 1 point |
-| Small match, 100 pairs | at least 45%, no crash |
-| Main match, up to 15,000 pairs | a sequential test accepts "1 point better" over "no better" |
-| Confirmation, 7,400 fresh pairs | over 1.96 standard errors above 50% |
-| Guards | against each opponent and with each group of decks, surely at most 3 points worse than the champion |
+- **Checks:** all tests pass, no leak (information that the bot may not have), time within the limit
+- **Puzzles:** average winning chance lost grows by at most 1 point
+- **Small match, 100 pairs:** at least 45%, no crash
+- **Main match, up to 15,000 pairs:** a sequential test accepts "1 point better" over "no better"
+- **Confirmation, 7,400 fresh pairs:** over 1.96 standard errors above 50%
+- **Guards:** against each opponent and with each group of decks, surely at most 3 points worse than the champion
 
-Searching bots are slow, so they are tested for 3 points, with up to 1,650 and then 850 pairs. The confirmation uses other decks where the rung has many. On rungs 1 and 2 only the seeds are new, and exchanged
-tricks are a report that doesn't decide.
+Slow searching bots are tested for 3 points, with up to 1,650 and then 850 pairs. The confirmation uses other decks where the rung has many; on rungs 1 and 2 only the seeds are new.
 
-**Statistics.** Looking often and stopping at a good moment accepts a useless idea in 16% of cases instead of 2.5% [F, simulated]. The **sequential test** avoids this: after each batch
-it asks how much better "1 point better" explains the results than "equal", and stops when the ratio passes a limit fixed beforehand. No decision is a rejection. A useless
-candidate passes both matches in 0.04% of cases, so 100 of them give one false promotion with 4% chance. One that is truly 1 point better passes in 82% [F, simulated].
+**Statistics.** Stopping at a good moment accepts a useless idea in 16% of cases instead of 2.5% [F, simulated]. The **sequential test** avoids this: after each batch
+it asks how much better "1 point better" explains the results than "equal", and stops when the ratio passes a fixed limit. No decision is a rejection. A useless
+candidate passes both matches in 0.04% of cases, so 100 of them give one false promotion with 4% chance. One truly 1 point better passes in 82% [F, simulated].
 
 Games needed for an 80% chance of finding a gain (5% error):
 
@@ -318,33 +297,30 @@ Games needed for an 80% chance of finding a gain (5% error):
 | 2 | 4,906 | 1,378 | 2,404 |
 | 1 | 19,622 | 5,512 | 9,615 |
 
-**There are two kinds of luck.** Many games tell how good *this network* is. Only several training runs tell whether *the idea* is good. So a training idea gets three runs against six without it, three more
-if unclear, then six fresh ones. If equal runs differ by 1 point (one standard deviation), this finds a gain of 2 points in 78% of cases; if by 2 points, in only 20% [F, simulated].
+**Two kinds of luck.** Many games tell how good *this network* is, only several training runs whether *the idea* is good. So a training idea gets three runs against six without it, three more
+if unclear, then six fresh ones. The champion changes only if one network, trained further with the accepted idea, also passes the rule above. If equal runs differ by 1 point (one standard deviation), this finds a gain of 2 points in 78% of cases; if by 2 points, in only 20% [F, simulated].
 
-**Opponents.** `Heuristic`, the frozen library, `MonteCarlo(40)`, the five scripts, up to four past champions, later Forge. **Circles:** for every three bots, the referee checks whether A beats B, B beats C, and C beats A
-by more than chance. After every fifth promotion an **exploiter** attacks the champion: for bots 1 and 2 a search with 8 times the thinking time, from bot 3 on a copy trained only to beat it. An alarm sounds
-at 60%; for leaving a rung the limit is 55%.
+**Opponents.** `Heuristic`, the frozen rules, `MonteCarlo(40)`, the five scripts, up to four past champions, later Forge. **Circles:** for every three bots, the referee checks whether A beats B, B beats C, and C beats A by more than chance. After every fifth promotion an **exploiter** attacks the champion: for bots 1 and 2 a search with 8 times the thinking time, from bot 3 on a copy trained only to beat it. The alarm sounds
+at 60%.
 
-**Held-out tests.** Decks are split into training, main match, confirmation, and report. **Today nothing stops the agent from reading any file,** since it runs under the owner's
-account [F]. A real lock takes about 30 minutes: a second account on the Mac that holds the referee and the sealed decks. Second best is an encrypted file whose password only the owner knows.
+**Held-out tests.** Decks are split into training, main match, confirmation, and report; some puzzles are sealed for the report too. **Today nothing stops the agent from reading any file,** since it runs under the owner's
+account [F]. A real lock is a second account on the Mac that holds the referee and the sealed decks. Second best: an encrypted file whose password only the owner knows.
 
 **Failure modes.** Each guard is itself tested by planting the fault:
 
-| Danger | Guard |
-|---|---|
-| Hidden cards, list, or random numbers leak | exchange what is hidden: same decision |
-| Engine bug exploited | replay games of cards that win suspiciously often |
-| Fits one deck or opponent | limits for each |
-| Wins only by thinking longer | fixed work per decision; searching bots compared at equal time |
-| Wins hide bad play | count plain blunders, also those of the opponents |
+- **Hidden cards, list, or random numbers leak:** if what is hidden is exchanged, the decision must stay the same
+- **Engine bug exploited:** replay games of cards that win suspiciously often
+- **Fits one deck or opponent:** the guards above
+- **Wins only by thinking longer:** searching bots are compared at equal time
+- **Wins hide bad play:** count plain blunders, also those of the opponents
 
-**Memory.** One log line per experiment; failed ideas, why, and when to retry them; every champion with its program. A new session first reads one generated page.
+**Memory.** One log line per experiment; failed ideas, why, and when to retry; every champion. A new session first reads one generated page.
 
-**Budget.** A run: 60 minutes, longer needs the owner. An idea: two attempts, 10 hours. A day of 16 hours holds **about six training ideas**, or 20 small changes to other bots [E].
+**Budget.** A run: 60 minutes, longer needs the owner. An idea: two attempts, 10 hours. A day of 16 hours holds **about six training ideas that fail**, or two that succeed, or 20 small changes to other bots [E].
 
 **Stalled** means 20 experiments or 5 days without promotion. Then, in order: check judge and statistics; run once four times as long; try the alternative; propose another rung; stop and ask the owner.
 
-**The agent may** change the bot, its training, and its notes. **It needs the owner** for the referee, held-out tests, the engine, longer runs, money, and changing rungs. **It may never** open sealed tests, change the log, or delete data and champions.
+**The agent may** change the bot, its training, and its notes. **It needs the owner** for the referee, held-out tests, engine, longer runs, money, and changing rungs. **Never:** open sealed tests, change the log, delete data or champions.
 
 ## 6. Milestones
 
@@ -352,48 +328,49 @@ Working times are guesses for one agent [G], computing is for the Air [E].
 
 | | Goal and deliverable | Pass | Computing | Abandon or change if |
 |---|---|---|---|---|
-| **M0** 1.5 weeks | **Measuring that can be trusted:** referee, planted faults, exact solver for tiny games, world source, record of public events | all planted faults caught; 200 copies of the champion: none promoted; solver agrees with the position of section 2 | 1.5 h for the copies, 4 h for experiment 1 | learning loop under 1,000 decisions a second: choose the alternative now |
-| **M1** 1.5 weeks | **Search by hand and cheating bot:** bot 1, price of the hand on rung 1 | at least 55% against `MonteCarlo(40)` at equal time; *Hand* solves 9 of 10 | 35 min for 1,000 pairs; one night for the cheater | under 52% after a week: keep it as a tool, go on |
-| **M2** 3 days | **Learned judge:** bot 2 | agrees with real games in at least 0.65 of cases (today 0.43 to 0.58); at least 53% against bot 1 | 10 min of games, 2 h for exam and match | fails twice: leave it out |
-| **M3** 2 weeks | **Network alone:** bot 3, trained on rung 1 | at least 60% against `Heuristic`; level with bot 2; puzzles at most 3 points | up to ten nights, 2.9 billion decisions | three nights without progress: change inputs and opponents, then the alternative |
-| **M4** 2 weeks | **Both, and rung 1 passed:** bot 4 | 5 points over bot 3, 3 over bot 2 at equal time; not worse on puzzles; the five conditions | 1 h for each match, half a day for the rung | no gain although the value is accurate: switch to the alternative |
+| **M0** 1.5 weeks | **Measuring that can be trusted:** referee, planted faults, solvers for tiny games and for one turn, world source, record of public events (decision 7) | all planted faults caught; of 200 copies of `Heuristic` with their own random numbers at most 9 pass the main match, none is promoted | 1.5 h for the copies, 4 h for experiment 1 | learning loop under 1,000 decisions a second: choose the alternative now |
+| **M1** 1.5 weeks | **Search by hand and cheating bot** (experiments 2 to 4): bot 1, price of the hand on rung 1 | at least 55% against `MonteCarlo(40)` at equal time; *Hand* solves 9 of 10 | 35 min for 1,000 pairs; one or two nights for the cheater | under 52% after a week: keep it as a tool, go on |
+| **M2** 3 days | **Learned judge:** bot 2 | where it overrules `Heuristic`, games played to the end confirm at least half of the promised gain; at least 53% against bot 1 | 10 min of games, 2 h for exam and match | fails twice: leave it out |
+| **M3** 2 weeks | **Network alone** (experiment 5): bot 3, trained on rung 1 | at most 3 points behind bot 2; puzzles at most 3 points | up to ten nights, 2.9 billion decisions | three nights without progress: change inputs and opponents, then the alternative |
+| **M4** 2 weeks | **Both, and rung 1 passed:** bot 4 | 5 points over bot 3, 3 over bot 2 at equal time; not worse on puzzles; the five conditions | 1 h for each match, half a day for the rung | no gain: repair the network's value if it is inaccurate, otherwise switch to the alternative |
 | **M5** to month 3 or 4 | **Rungs 2 and 3**, first session of the loop overnight | the conditions of the rungs | six ideas a day; 30 to 50 min for each test | over 1 game in 200 breaks: repair the engine first |
-| **M6** to month 6 | **Rungs 4 and 5**, then the closed exam sets once | 3 points for the list, 5 for new cards; prediction for the exam written down before | weeks of nights | guessing from the pool is no better than "average deck of these colors": use the average |
+| **M6** to month 6 | **Rungs 4 and 5**, then the closed exam sets once | 3 points for the list, 5 for new cards; prediction for the exam written down before | some 40 nights, at most 60 | guessing from the pool is no better than "average deck of these colors": use the average |
 
-After one month we are in the middle of M3, so the strength promised for that date rests on bots 1 and 2 too. Rung 6 has no date: we found nobody who has shown good learned play of control or combo.
+After one month we are early in M3, so that month's strength rests on bots 1 and 2. Rung 3 by month six is likely, rung 5 is a hope [G]. Rung 6 has no date.
 
-**The largest technical danger is in M4.** The network must play *both* sides of an imagined world, each with only its own view. A mistake there is a leak, and leaks look like progress.
+**The largest technical danger is in M4:** a network that plays both sides of an imagined world may see too much, and that looks like progress.
 
 ## 7. The first five experiments
 
-They run before the referee is finished, so numbers of pairs and limits are fixed here, before the start.
+They run before the referee is finished, so pairs and limits are fixed here.
 
 ### 1. How fast do we learn, and how equal are equal runs?
 
-- **Hypothesis:** at least 8,000 decisions a second for playing and learning together; equal runs differ by about 1 point (standard deviation).
-- **Method:** the existing speed test, cold and after 30 minutes of load, with an independent count of decisions. Then six equal training runs of 30 minutes on rung 1's decks, all matches between them, 1,000 pairs each.
-- **Cost:** 4 hours, hardly any new code. **Needs the owner's yes** as a series; each run is under an hour.
+- **Hypothesis:** at least 8,000 decisions a second, playing and learning together; equal runs differ by about 1 point (standard deviation).
+- **Method:** the existing speed test, cold and after 30 minutes of load. Then six equal training runs of 30 minutes on rung 1's decks, all matches between them, 1,000 pairs each.
+- **Cost:** 4 hours, hardly any new code. **Needs the owner's yes.**
 
-| Result | Meaning |
-|---|---|
-| fast, spread up to 1 point | the plan stands |
-| spread 1 to 2 | test only ideas that promise 3 points or more |
-| spread over 2 | short runs settle nothing; repeat with 2-hour runs before M3 |
-| 1,000 to 8,000 a second | fewer decks at once; M3 takes longer |
-| under 1,000 | the alternative |
+What the result means:
 
-Six runs give the spread only within a factor of about two [F, arithmetic]: enough to choose a row, roughly.
+- **Speed: 8,000 or more:** the plan stands
+- **1,000 to 8,000:** M3 takes longer; shorter tests of ideas
+- **under 1,000:** the alternative
+- **Spread: up to 1 point:** the rule for ideas works as planned
+- **1 to 2:** test only ideas that promise 3 points or more
+- **over 2:** short runs settle nothing; repeat with 2-hour runs before M3
+
+Six runs give the spread only within a factor of about two [F, arithmetic]. In doubt, the worse row counts.
 
 ### 2. Is the player inside wasting its tricks?
 
 - **Hypothesis:** of four small rules added to `Heuristic`, two or more gain at least 2 points: creatures after combat; Rebuke only on larger attackers unless life is low; Rebuke only after blocks; a second blocker if the pair kills the attacker.
-- **Method:** each against plain `Heuristic` on rung 1, 650 pairs (±1.4). Whatever gains over 1.4 points is repeated with 1,300 fresh pairs, since one of four may win by luck.
+- **Method:** each against plain `Heuristic` on rung 1, 650 pairs (±1.4). Whatever gains over 1.4 points is repeated with 1,300 fresh pairs, since one of four may win by luck. It holds if that interval lies above 50%. All that hold are then tested together.
 - **Cost:** half a day of writing, minutes of computing.
 
-| Result | Meaning |
-|---|---|
-| one or more hold | add them before experiment 4; otherwise that match would price knowledge that the player wastes |
-| none | the code plays better than it looks; our list of costly problems needs a second look |
+What the result means:
+
+- **one or more hold:** add them before experiment 4, or the cheater can't use what it knows
+- **none:** the code plays better than it looks; so check our list of costly problems
 
 ### 3. Where does the search gain its 22 points?
 
@@ -401,59 +378,56 @@ Six runs give the spread only within a factor of about two [F, arithmetic]: enou
 - **Method:** the prototype search on rung 1 against the player from experiment 2: only attacks; only blocks; both; both and casting. 400 pairs each (about ±2.5).
 - **Cost:** a day of writing, about 1.5 hours.
 
-| Result | Meaning |
-|---|---|
-| attacks or blocks dominate | bot 1's effort goes there: proposing complete attacks, or listing all blocks |
-| casting adds 3 or more | "pass or cast" is searched from the start |
-| under 5 points in all | the search only made up for the player's mistakes; shorten M1, start M3 earlier |
+What the result means:
+
+- **attacks or blocks bring over two thirds:** bot 1's effort goes there: proposing complete attacks, or listing all blocks
+- **neither:** complete attacks first
+- **casting adds 3 or more:** "pass or cast" is searched from the start; otherwise not before bot 4
+- **under 5 points in all:** the repaired player needs little search; start M3 earlier
 
 ### 4. What is the hidden hand worth?
 
-- **Hypothesis:** *Hand* beats *List* by 4 to 8 points with tricks, and by under 2 without.
-- **Method:** entrance exam. Then *Hand* and *All* against *List* on rung 1, and the same two matches on the control, 500 pairs each.
-- **Cost:** three days of writing; 4 × 1.6 = 6.4 hours, one night. **Needs the owner's yes.**
+- **Hypothesis:** *Hand* beats *List* by 4 to 8 points with tricks, and by under 2 without. The prototype gave 7.0 and −0.7, but searched only combat, and its player inside wasted tricks.
+- **Method:** entrance exam. *List* against itself, with other random numbers: must include 50%. Then *Hand* and *All* against *List*, on rung 1 and on the comparison decks, 500 pairs each, with the second round of section 2.
+- **Cost:** three days of writing; 5 × 1.6 = 8 hours, up to 15 with second rounds. **Needs the owner's yes.**
 
-| Result | Meaning |
-|---|---|
-| 5 or more with tricks | habits right after bot 2, learned beliefs on the list for bot 5 |
-| 2 to 5 | habits only |
-| under 2 | guessing waits until counterspells come on rung 2; there we measure again |
-| over 2 without tricks | suspect a leak, stop, and search for it |
+What the result means:
+
+- ***Hand* fails the exam, or loses:** nothing learned about hidden cards: repair the player inside, or the error
+- **Any other gap with tricks:** as in section 2. Habits come right after bot 2; under 2 points, we measure again on rung 2
+- **over 3 without tricks:** suspect a leak, stop, and search for it
+- ***All* far above *Hand*:** draws decide; nothing to earn there
 
 ### 5. Can self-play learn to respect a trick?
 
 - **Hypothesis:** after one night, the network wins at least 60% against `Heuristic`, and attacks less often into open mana that could mean Rebuke.
-- **Method:** three runs of 10 hours on rung 1: two from a copy of `Heuristic`, one from random weights. Every hour 1,000 pairs against `Heuristic` and the scripts, and ten twins: pairs of positions that differ only in the opponent's untapped lands.
+- **Method:** three runs of 10 hours on rung 1: two from a copy of `Heuristic`, one from random weights. Every hour 1,000 pairs against `Heuristic` and the scripts, and ten twins: pairs of positions that differ only in the opponent's untapped lands. Its nights can run while 3 is being written.
 - **Cost:** three nights; 290 million decisions each, some 20 times what our best network saw. **Needs the owner's yes.**
 
-| Result | Meaning |
-|---|---|
-| over 60%, twins solved | M3 as planned |
-| over 60%, twins failed | it learned to beat careless opponents: more of the scripts in training, then repeat |
-| still rising in the morning | computing is the limit: longer runs before new ideas |
-| flat early, under 55% | wrong inputs or opponents: look for mistakes first |
-| the two equal runs over 5 points apart | a first sign for the alternative |
-| random start is as good | leave out the copying |
+What the result means:
+
+- **over 60%, eight twins solved:** M3 as planned
+- **over 60%, fewer twins:** it learned to beat careless opponents: more of the scripts in training, then repeat
+- **60% or less, still rising:** computing is the limit: longer runs before new ideas
+- **60% or less, flat:** wrong inputs or opponents: look for mistakes first
+
+Equal runs over 5 points apart speak for the alternative.
 
 ## 8. Open questions, and what only the owner can decide
 
-**Decisions**
+**Decisions,** with our advice
 
-1. **Approve this outline,** or say what to change.
-2. **Which computer** trains the bot? The brief says MacBook Air, `BOT.md` an M5; the work now runs on an M2 Max, which would halve the times here.
-3. **The lock:** a second account on the Mac (30 minutes, recommended before the loop first runs overnight), or the encrypted file?
-4. **Runs over 60 minutes:** yes to experiments 1, 4, and 5, and to nights in general?
-5. **Shut FRA, HOB, and MSH** until rung 5 is passed? They aren't fresh any more; a set released later should be the real final exam.
-6. **Changes to the engine:** record of public events, worlds with other decklists, starting with attackers declared?
-7. **Thinking time:** is 100 ms per decision right for matches?
-8. **What is it for?** For an opponent to play against, rung 3 matters most; for research on hidden information, rungs 1 and 2.
-9. **Decklists for rung 6:** which source may be used?
+1. **Approve this outline?**
+2. **What is it for?** For an opponent to play against, rung 3 matters most; for research on hidden information, rungs 1 and 2. We assume the second.
+3. **Which computer?** The brief says MacBook Air, `BOT.md` an M5; the work now runs on an M2 Max. *Advice:* the M2 Max, which halves the times here.
+4. **Runs over 60 minutes:** experiments 1, 4, and 5, and nights in general? *Advice:* yes, up to 10 hours. The computer is slow meanwhile.
+5. **The lock:** a second account on the Mac (30 minutes), or the encrypted file? *Advice:* the account, before the loop first runs overnight.
+6. **Shut FRA, HOB, and MSH** until rung 5 is passed? *Advice:* yes. They aren't fresh any more, so a set released later should be the real final exam.
+7. **Changes to the engine:** record of public events, worlds with other decklists, starting with attackers declared? *Advice:* yes, the first one now.
+8. **Thinking time:** *advice:* 150 ms per unforced decision on average, set finally when bot 4 is measured.
+9. **Decklists for rung 6:** which source may be used? Not urgent.
 
-**Open questions**
-
-- Does the search keep the network's bluffs? Bots 3 and 4 on the same puzzles (M4).
-- Do lessons from rung 1 carry over? Exchanged tricks at the end of M4, then rung 2.
-- When is a rung used up? When 8 times the playouts gain under 3 points.
+**Open questions:** Does the search keep the network's bluffs (M4)? Do lessons from rung 1 carry over (rung 2)? What do the agent's tokens cost?
 
 ---
 
@@ -472,9 +446,9 @@ added 7.0 ±2.8; never casting a trick cost 28.6; always holding mana for one co
 | Rank | # | Why | Points |
 |---|---|---|---|
 | 1 | **50** An attack is as good as the best block against it | most of the 22 points must lie here or in 49, since nothing else was searched | 8 to 14 [E] |
-| 2 | **51** Tricks reverse combat (with 1, 5, 6, 16) | 4 to 5 tricks a game, all in combat. Good guesses can earn a part of the 7 points | 3 to 5 [E] |
-| 3 | **49** Blocks, above all double blocks | `Heuristic` never plans one, and two 3/3 stop a 5/6 | 3 to 6 [E] |
-| 4 | **62** Judging a position | every imagined game ends in a judgment, and ours agrees with real games at only 0.43 to 0.58 | 3 to 5 [E] |
+| 2 | **49** Blocks, above all double blocks | `Heuristic` never plans one, and two 3/3 stop a 5/6 | 3 to 6 [E] |
+| 3 | **51** Tricks reverse combat (with 1, 5, 6, 16) | 4 to 5 tricks a game, all in combat. Good guesses can earn a part of the 7 points | 3 to 5 [E] |
+| 4 | **62** Judging a position | every imagined game ends in a judgment, and ours once promised +6.4 points for attacks that cost 1.2 | 3 to 5 [E] |
 | 5 | **24** Use the mana or hold it (with 80) | comes up in most turns with a trick in hand; always and never holding are both wrong | 2 to 4 [E] |
 | 6 | **74** The price of playing around a card | caution without counting costs 3.8 points; ignoring Rebuke costs creatures | 2 to 4 [E] |
 | 7 | **38** Now, or a better target (with 41, 72) | `Heuristic` gladly spends Rebuke on Savannah Lions, and then faces a Gorger | 1 to 3 [G] |
@@ -482,15 +456,15 @@ added 7.0 ±2.8; never casting a trick cost 28.6; always holding mana for one co
 | 9 | **53** Racing | turns the meaning of every attack around; `Heuristic` looks one turn ahead | 2 to 3 [E] |
 | 10 | **35** Before or after combat | a creature cast before combat takes the mana for Giant Growth and shows more than it must | 1 to 2 [G] |
 
-**In defense.** Six of the ten are combat, because these decks win by combat and the only large gain ever measured here came from it. The other four
-decide when a trick is cast. 100 ("which decision lost?") steers all work but loses no game, so it isn't ranked. Nearly on the list:
+**In defense.** Five are combat, because these decks win by combat and the largest gain measured here came from it. Four decide when a trick is cast, and one is the judge. The split between 50 and 49 is a guess until experiment 3.
+Unlike note 10, the list has 24, 38, and 35 in place of 80, 72, and 100: 80 and 72 are the same decisions seen from another side. 100 ("which decision lost?") steers all work but loses no game, so it isn't ranked. Nearly on the list:
 25 (planning turns ahead), 54 (seeing one's own lethal attack *with* the trick), 95 (mulligans, about 0.4 points [G]). Bluffing (11) costs nothing as long as
 no opponent reacts to open mana; against an exploiter it may enter.
-**What would refute the order:** experiments 2 and 3, which test ranks 1, 3, 5, 7, and 10 directly.
+**What would refute the order:** experiments 2 and 3 test ranks 1, 3, 5, 7, and 10, though only for weak bots. Notes 9 and 10 name a test of an hour or less for each of the others; rank 6 also needs a small solver.
 
 ### The ten that can safely wait
 
-"Safely" means: absent from rungs 1 and 2, *and* adding it later breaks nothing.
+"Safely" means: absent from rungs 1 and 2, *and* adding it later breaks nothing. Of all that fit, these come latest or are easiest to add.
 
 | Rank | # | Until | Why it is safe |
 |---|---|---|---|
@@ -500,12 +474,12 @@ no opponent reacts to open mana; against an exploiter it may enter.
 | 4 | **37** Holding priority | rung 6 | rare outside combos; the option is already offered |
 | 5 | **60** Planeswalkers, battles | the first list with one | a rule of thumb exists |
 | 6 | **93** Other ways to win | rung 6 | poison and combos don't occur earlier |
-| 7 | **82** *Finding* loops and combos | rung 6 | needs a specialist. **Not safe:** the guard against pointless repetition, which is needed from the first day |
+| 7 | **82** *Finding* combos | rung 6 | needs a specialist |
 | 8 | **42** Order of our own triggers | rung 3 | then trying all orders is enough |
 | 9 | **85** Copying, stealing | rung 5 | the engine states what a permanent is *now*, and the bot reads that |
 | 10 | **9** Face-down cards | the first set with them | a repair of the world source, not of the design |
 
-**Left out on purpose.** 88 to 90 (new cards) also come late, but they decide what the network reads, and changed inputs make old networks useless. 3 and 4 (unknown
+**Left out on purpose.** The other half of 82, a guard against pointless repetition, is needed from the first day. 88 to 90 (new cards) also come late, but they decide what the network reads, and changed inputs make old networks useless. 3 and 4 (unknown
 list) need a change of the engine that should be ordered early. 23 and 26 (paying, rituals) change how the bot is asked. 97 (play or draw) takes minutes to
 test, and drawing first may be right in the slow white mirror.
 
@@ -545,7 +519,7 @@ All 100, sorted by the mechanism that handles them. One repair helps a whole row
 
 **Bots 1 to 5** are those of section 4. **First rung:** where the problem first matters; "beside" means only in the exact puzzles, "outside" on no rung. **Twin** or **pair:** two positions
 that differ in one thing, with different right answers; the bot must get both. **Loss:** winning chance given away against the best answer, measured by playing on 512 times. **"Fails today":** `Heuristic`
-fails it, as far as its code tells; nothing was run. Limits such as "18 of 20" are first proposals.
+fails it, as far as its code tells; nothing was run. Limits such as "18 of 20" are first proposals. **Log score:** a penalty for confident wrong probabilities. **Horizon:** how far the search looks. **λ:** how much a move is judged by the final result instead of soon after it.
 
 | # | Problem | Handled by | First rung | Test |
 |---|---|---|---|---|
@@ -565,7 +539,7 @@ fails it, as far as its code tells; nothing was run. Limits such as "18 of 20" a
 | 14 | Drawing outs | search; learned model (exact odds as inputs) | 1 | Only Giant Growth wins the race: with 2 or 10 left among 20 cards, the predicted chance is within 5 points of the calculated one |
 | 15 | Chance of the next land | rules of thumb (2 to 5 lands), then boosted trees | 1 | Hands with 1 to 6 lands, 20,000 games each for keeping and not: the bot agrees wherever they differ by 3 points |
 | 16 | Chance that they hold an answer | belief model: counting, then habits | 1 | 2,000 saved decisions: where the bot says 20 to 40%, the trick is there in 20 to 40%. Better log score than counting |
-| 17 | Luck hides right and wrong | learned judge; the loop's statistics | 1 | Judge on unseen games: each tenth of its predictions is right within 3 points. 200 copies of the champion as candidates: none promoted |
+| 17 | Luck hides right and wrong | learned judge; the loop's statistics | 1 | Judge on unseen games: each tenth of its predictions is right within 3 points. 200 copies with their own random numbers: none promoted |
 | 18 | Risk when behind, safety when ahead | search and judge: they count wins, not material | 1 | Pair: an all-out attack loses only to Rebuke. Attack if we die next turn anyway, stay home if we win slowly |
 | 19 | When to draw, scry, shuffle | search | 2 | Five Islands, no land in hand, Divination and Coral Merfolk: Divination first, in at least 95% of 100 libraries |
 | 20 | Coins, dice, cascade | search: new luck in each world | 3 | Goblin Bangchuckers: 1,000 imagined flips give 45 to 55% heads. Other random numbers in the real game: same decision |
