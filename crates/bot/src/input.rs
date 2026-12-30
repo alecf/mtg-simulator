@@ -3,7 +3,10 @@
 //! There are three parts: numbers about the game, a row for each object, and a row for each option. The order of
 //! objects means nothing. Numbers in rows are kept in quarters, so that a few bytes are enough to learn from later.
 
-use crate::cards::Book;
+use crate::{
+    cards::Book,
+    think::{Known, Past, Sort, THINK, WEIGH, Weighing, about_game, named},
+};
 use mtg_engine::{
     Game,
     decision::{Choice, Decision, Form, Pick, Reason},
@@ -15,16 +18,19 @@ use mtg_engine::{
 };
 use std::{collections::HashMap, sync::Arc};
 
-/// How many numbers there are about the game: the plain ones, then one for each reason to be asked.
-pub const GLOBALS: usize = PLAIN + REASONS;
+/// How many numbers there are about the game: the plain ones, then one for each reason to be asked, and what a player
+/// works out from them (`think.rs`). Networks without the part `facts` see only what comes before that.
+pub const GLOBALS: usize = SIMPLE_GLOBALS + THINK;
+pub const SIMPLE_GLOBALS: usize = PLAIN + REASONS;
 const PLAIN: usize = 64;
 const REASONS: usize = 104;
 // The last one there is.
 const _: () = assert!((Reason::PartsOrder as usize) < REASONS);
 /// How many there are for an object.
 pub const OBJECT: usize = 48;
-/// How many there are for an option.
-pub const OPTION: usize = 72;
+/// How many there are for an option, again with what is worked out at the end.
+pub const OPTION: usize = SIMPLE_OPTION + WEIGH;
+pub const SIMPLE_OPTION: usize = 72;
 /// Where objects are.
 pub const GROUPS: usize = 10;
 /// One in a row.
@@ -86,6 +92,13 @@ pub struct Input {
     pub lasting: usize,
 }
 
+/// What `Encoder::options` needs from the state.
+pub struct Places {
+    /// Which row each object has.
+    pub rows: HashMap<ObjId, u32>,
+    weighing: Weighing,
+}
+
 /// How two objects belong together. The first one does it to the second one.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
 #[repr(u8)]
@@ -143,6 +156,9 @@ pub struct Encoder<'a> {
     found: HashMap<Arc<str>, u32>,
     /// The player's own deck.
     deck: Vec<(Arc<str>, u32, u8)>,
+    /// What kind of card each of these is.
+    sorts: Vec<Sort>,
+    past: Past,
     /// What this player has begun in this step. Actions that turn out to be impossible are taken back, so that without
     /// this, one could try the same thing forever and not know it.
     begun: Vec<Choice>,
@@ -167,7 +183,13 @@ impl<'a> Encoder<'a> {
         }
         // The order of the list says nothing.
         mine.sort();
-        Encoder { book, found: HashMap::new(), deck: mine, begun: vec![], when: None }
+        let sort = |name: &Arc<str>| {
+            let card = deck.main.iter().find(|c| c.name == *name).expect("it is from there");
+            Sort::of(&Chars::printed(card))
+        };
+        let sorts = mine.iter().map(|c| sort(&c.0)).collect();
+        let (found, past) = (HashMap::new(), Past::default());
+        Encoder { book, found, deck: mine, sorts, past, begun: vec![], when: None }
     }
 
     fn row(&mut self, name: &Arc<str>, chars: &Chars) -> u32 {
@@ -199,7 +221,7 @@ impl<'a> Encoder<'a> {
     }
 
     /// Everything but the options. Also returns which row each object has.
-    pub fn state(&mut self, g: &Game, viewer: PlayerId) -> (Input, HashMap<ObjId, u32>) {
+    pub fn state(&mut self, g: &Game, viewer: PlayerId) -> (Input, Places) {
         let o = g.observe(viewer);
         let d = g.decision().expect("somebody is asked");
         let now = Some((o.turn, o.step));
@@ -207,6 +229,7 @@ impl<'a> Encoder<'a> {
             self.when = now;
             self.begun.clear();
         }
+        self.past.see(&o);
         let marks = Marks::of(&o, d);
         let (me, them) = (viewer.index(), 1 - viewer.index());
         let (mut rows, mut places) = (vec![], HashMap::new());
@@ -250,7 +273,7 @@ impl<'a> Encoder<'a> {
         o.exile.iter().for_each(|v| add(self, v, Group::Exile, None));
         let more = [&o.command, &o.phased_out].into_iter().flatten();
         more.for_each(|v| add(self, v, Group::Other, None));
-        for ((_, card, _), n) in self.deck.iter().zip(left) {
+        for ((_, card, _), n) in self.deck.iter().zip(left.iter().copied()) {
             if n > 0 {
                 let mut about = [0; OBJECT];
                 about[Group::MyLibrary as usize] = YES;
@@ -259,22 +282,47 @@ impl<'a> Encoder<'a> {
                 rows.push(Row { card: *card, group, count: n as u8, about });
             }
         }
-        let globals = globals(g, &o, viewer, d);
+        let mut globals = globals(g, &o, viewer, d);
+        let library = self.library(&left);
+        globals.extend(about_game(&Known { o: &o, library, past: &self.past }));
         let links = links(&o, &places, rows.len());
         let lasting = links.len();
         let (options, taken) = (vec![], vec![]);
-        (Input { globals, objects: rows, options, taken, links, lasting }, places)
+        let weighing = Weighing::new(g, &o, d);
+        let input = Input { globals, objects: rows, options, taken, links, lasting };
+        (input, Places { rows: places, weighing })
+    }
+
+    /// What is worked out about the game, by name.
+    pub fn thoughts(&mut self, g: &Game, viewer: PlayerId) -> Vec<(String, f32)> {
+        let o = g.observe(viewer);
+        let mut left: Vec<i32> = self.deck.iter().map(|c| i32::from(c.2)).collect();
+        let own = [&o.battlefield, &o.stack, &o.exile, &o.players[viewer.index()].hand];
+        for v in own.into_iter().flatten().chain(&o.players[viewer.index()].graveyard) {
+            if v.owner == viewer
+                && let Some(i) = self.deck.iter().position(|c| c.0 == v.chars.name)
+            {
+                left[i] -= 1;
+            }
+        }
+        named(&Known { o: &o, library: self.library(&left), past: &self.past })
+    }
+
+    fn library(&self, left: &[i32]) -> Vec<(Sort, f32)> {
+        self.sorts.iter().copied().zip(left.iter().map(|n| (*n).max(0) as f32)).collect()
     }
 
     /// Puts the options for the next pick into an input.
     pub fn options(
         &self,
+        g: &Game,
         to: &mut Input,
-        places: &HashMap<ObjId, u32>,
+        places: &Places,
         options: &[Pick],
         taken: &[Pick],
         viewer: PlayerId,
     ) {
+        let (weighing, places) = (&places.weighing, &places.rows);
         let place = |e: Entity| e.object().and_then(|o| places.get(&o).copied());
         let pair = |p: &Pick| {
             let [a, b] = entities(p);
@@ -331,6 +379,7 @@ impl<'a> Encoder<'a> {
                         }] = YES;
                     }
                 }
+                about[SIMPLE_OPTION..].copy_from_slice(&weighing.of(g, p, viewer, taken));
                 Choosable { about, objects: pair(p) }
             })
             .collect();
@@ -438,7 +487,7 @@ fn about(
 }
 
 fn globals(g: &Game, o: &Observation, viewer: PlayerId, d: &Decision) -> Vec<f32> {
-    let mut out = vec![0.0f32; GLOBALS];
+    let mut out = vec![0.0f32; SIMPLE_GLOBALS];
     let (me, them) = (viewer.index(), 1 - viewer.index());
     for (n, i) in [me, them].into_iter().enumerate() {
         let (p, at) = (&o.players[i], n * 22);

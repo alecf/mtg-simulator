@@ -7,7 +7,9 @@
 
 use crate::{
     cards::{ABILITIES, Book, FEATURES, KIND},
-    input::{BONDS, Choosable, GLOBALS, GROUPS, Input, OBJECT, OPTION},
+    input::{
+        BONDS, Choosable, GLOBALS, GROUPS, Input, OBJECT, OPTION, SIMPLE_GLOBALS, SIMPLE_OPTION,
+    },
 };
 use serde_json::Value;
 use std::{
@@ -130,6 +132,8 @@ pub struct Net {
     which: Option<Layer>,
     look: Option<Look>,
     score: Layer,
+    /// How many of the numbers about the game and about an option it sees: all, or those before `think.rs`.
+    sees: [usize; 2],
 }
 
 /// What it says about a decision.
@@ -240,7 +244,12 @@ impl Net {
         if even.as_ref().is_some_and(|e| e.iter().any(|x| x.len() != GROUPS * 2 * o)) {
             return Err("even: wrong shape".into());
         }
-        let state1 = layer("state1", GLOBALS + GROUPS * 2 * o, 0, true)?;
+        let state1 = layer("state1", 0, 0, true)?;
+        let inputs = state1.weights.len() / state1.outputs.max(1);
+        let sees = [[GLOBALS, OPTION], [SIMPLE_GLOBALS, SIMPLE_OPTION]]
+            .into_iter()
+            .find(|s| s[0] + GROUPS * 2 * o == inputs)
+            .ok_or(format!("state1: {inputs} inputs don't fit"))?;
         let state2 = layer("state2", state1.outputs, 0, true)?;
         let s = state2.outputs;
         let value1 = layer("value1", s, 0, true)?;
@@ -263,7 +272,8 @@ impl Net {
             None
         };
         let net = Net {
-            option: layer("option", OPTION + 2 * o, q, false)?,
+            option: layer("option", sees[1] + 2 * o, q, false)?,
+            sees,
             taken: layer("taken", o, q, false)?,
             score: layer("score", q, 1, true)?,
             about: head["about"].clone(),
@@ -394,8 +404,8 @@ impl<'a> Mind<'a> {
                 *x = (*x - mean) * by * w + b;
             }
         }
-        let mut y = net.state[0].of(&input.globals);
-        net.state[0].add(GLOBALS, pooled, &mut y);
+        let mut y = net.state[0].of(&input.globals[..net.sees[0]]);
+        net.state[0].add(net.sees[0], pooled, &mut y);
         relu(&mut y);
         let mut state = net.state[1].of(&y);
         relu(&mut state);
@@ -420,11 +430,12 @@ impl<'a> Mind<'a> {
         let net = self.net;
         let o = net.object[1].outputs;
         let mut y = query.to_vec();
-        net.option.add(0, x.about.iter().map(|n| f32::from(*n) / 4.0), &mut y);
+        let sees = net.sees[1];
+        net.option.add(0, x.about[..sees].iter().map(|n| f32::from(*n) / 4.0), &mut y);
         let about = x.objects.map(|at| at.map(|at| &objects[at as usize].is));
         for (i, is) in about.iter().enumerate() {
             if let Some(is) = is {
-                net.option.add(OPTION + i * o, is.iter().copied(), &mut y);
+                net.option.add(sees + i * o, is.iter().copied(), &mut y);
             }
         }
         if let (Some(pair), [Some(a), Some(b)]) = (&net.pair, about) {

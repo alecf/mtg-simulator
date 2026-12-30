@@ -6,3 +6,4 @@ pub mod input;
 pub mod mind;
 pub mod play;
 pub mod playbook;
+pub mod think;

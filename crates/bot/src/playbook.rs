@@ -303,7 +303,12 @@ fn situation(s: &mut Sheet, a: Option<&Asked>) {
 
 /// What a card can do, found once for each name.
 #[derive(Clone, Default)]
-struct Does([f64; TAGS.len()]);
+pub(crate) struct Does([f64; TAGS.len()]);
+impl Does {
+    pub(crate) fn get(&self, tag: &str) -> f64 {
+        self.0[TAGS.iter().position(|t| *t == tag).expect("it is one of them")]
+    }
+}
 const TAGS: [&str; 17] = [
     "destroys",
     "deals_damage",
@@ -324,7 +329,12 @@ const TAGS: [&str; 17] = [
     "puts_counters",
 ];
 
-fn does(c: &Chars) -> Does {
+/// Worked out once for each name.
+pub(crate) fn does(c: &Chars) -> Does {
+    KNOWN.with(|k| k.borrow_mut().entry(c.name.to_string()).or_insert_with(|| read_does(c)).clone())
+}
+
+fn read_does(c: &Chars) -> Does {
     let mut out = [0.0f64; TAGS.len()];
     let mut set = |tag: &str| {
         out[TAGS.iter().position(|t| *t == tag).expect("it is one of them")] = 1.0;
@@ -381,10 +391,7 @@ thread_local! {
 }
 
 fn card(s: &mut Sheet, name: &str, c: Option<&Chars>) {
-    let tags = c.map(|c| {
-        KNOWN.with(|k| k.borrow_mut().entry(c.name.to_string()).or_insert_with(|| does(c)).clone())
-    });
-    let tags = tags.unwrap_or_default();
+    let tags = c.map(does).unwrap_or_default();
     let mut put = |n: &str, x: f64| s.put(&format!("{name}{n}"), x);
     let is = |t: CardType| f64::from(u8::from(c.is_some_and(|c| c.is(t))));
     let has = |k: Keyword| f64::from(u8::from(c.is_some_and(|c| c.has(k))));

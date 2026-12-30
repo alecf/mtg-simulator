@@ -40,6 +40,8 @@ pub enum Pilot<'a> {
     /// One that is there already plays, and what it chose is written down as if the network had.
     Copied {
         from: AgentKind,
+        /// If there is one, a player with this library instead of `from`.
+        rules: Option<&'a Playbook>,
         net: &'a Net,
         book: &'a Book,
     },
@@ -92,7 +94,7 @@ pub struct Played {
 enum Hand<'a> {
     Built(Box<dyn Agent>),
     Net(Box<NetHand<'a>>),
-    Copied(Box<dyn Agent>, Box<NetHand<'a>>),
+    Copied(Box<dyn Agent + 'a>, Box<NetHand<'a>>),
     Rules(Box<Player<'a>>),
 }
 
@@ -156,8 +158,13 @@ pub fn play_one(
         match pilots[i] {
             Pilot::Built(kind) => Hand::Built(kind.build(agent_seed(seed, i))),
             Pilot::Net { net, book, best, record } => Hand::Net(hand(net, book, best, record)),
-            Pilot::Copied { from, net, book } => {
-                Hand::Copied(from.build(agent_seed(seed, i)), hand(net, book, false, true))
+            Pilot::Copied { from, rules, net, book } => {
+                let seed = agent_seed(seed, i);
+                let teacher: Box<dyn Agent> = match rules {
+                    Some(rules) => Box::new(Player::new(rules, seed, None)),
+                    None => from.build(seed),
+                };
+                Hand::Copied(teacher, hand(net, book, false, true))
             }
             Pilot::Rules { rules, look } => {
                 Hand::Rules(Box::new(Player::new(rules, agent_seed(seed, i), look)))
@@ -250,7 +257,7 @@ fn decide(
                 return Some(only);
             }
             let shown: Vec<Pick> = left.iter().map(|i| options[*i]).collect();
-            see.options(&mut input, &places, &shown, &taken, viewer);
+            see.options(game, &mut input, &places, &shown, &taken, viewer);
             let verdict = mind.judge(&input);
             let i = how(&verdict.chances);
             taken.push(shown[i]);
@@ -296,7 +303,7 @@ fn copy(
         let shown: Vec<Pick> =
             options.iter().copied().filter(|p| is_offered(game, see, d, p)).collect();
         if shown.len() > 1 {
-            see.options(&mut input, &places, &shown, &taken, viewer);
+            see.options(game, &mut input, &places, &shown, &taken, viewer);
             let verdict = mind.judge(&input);
             let chosen = shown.iter().position(|p| *p == pick)?;
             steps.push(Step {

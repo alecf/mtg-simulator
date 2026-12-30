@@ -9,7 +9,14 @@ use mtg_bot::{
     playbook::{Look, Playbook, facts_about, names},
 };
 use mtg_cards::CardDb;
-use mtg_engine::{Game, decision::Next, rng::Rng, state::Config, types::PlayerId, view::Chars};
+use mtg_engine::{
+    Game,
+    decision::Next,
+    rng::Rng,
+    state::Config,
+    types::{CardType, PlayerId},
+    view::Chars,
+};
 use mtg_sim::agent::{AgentKind, random_answer};
 use serde_json::json;
 
@@ -90,7 +97,7 @@ fn net(seed: u64) -> Net {
 fn seen(see: &mut Encoder, g: &Game, viewer: PlayerId) -> Input {
     let (mut input, places) = see.state(g, viewer);
     if let Next::Pick(options) = g.decision().unwrap().next(&[]) {
-        see.options(&mut input, &places, &options, &[], viewer);
+        see.options(g, &mut input, &places, &options, &[], viewer);
     }
     // The order of objects means nothing, but which of them an option is about does.
     let mut order: Vec<_> = (0..input.objects.len()).collect();
@@ -366,4 +373,44 @@ fn decisions_can_be_looked_into() {
         assert_eq!(c.facts.len(), c.better.len());
         assert!(c.better.iter().flatten().all(|b| (-1.0..=1.0).contains(b)));
     }
+}
+
+/// Numbers without names can be wrong for months. These are looked at by name.
+#[test]
+fn what_is_worked_out_is_right() {
+    let decks = [deck(CREATURES), deck(SPELLS)];
+    let book = Book::new(CardDb::fixtures().clone(), &[], &[]);
+    let config = Config { seed: 3, ..Config::default() };
+    let both = decks.iter().map(|d| d.deck.clone()).collect();
+    let mut g = Game::with_reference(config, both, CardDb::reference()).unwrap();
+    let mut rng = Rng::new(3, 1);
+    let mut looked = 0;
+    while g.run().is_some() && g.turn().number < 12 {
+        let viewer = g.decision().unwrap().decider;
+        let mut see = Encoder::new(&book, &decks[viewer.index()].deck);
+        let all: std::collections::HashMap<_, _> = see.thoughts(&g, viewer).into_iter().collect();
+        // By hand: how many lands are left in the library, which the engine knows.
+        let library = &g.player(viewer).library;
+        let lands = library.iter().filter(|o| g.chars(**o).is(CardType::Land)).count();
+        let wanted = lands as f32 / library.len() as f32;
+        assert!((all["draws a land"] - wanted).abs() < 1e-5, "{} {wanted}", all["draws a land"]);
+        assert!(all.values().all(|x| x.is_finite() && (-8.0..=40.0).contains(x)), "{all:?}");
+        for (name, x) in &all {
+            if name.starts_with("they can") || name.starts_with("draws") {
+                assert!((0.0..=1.0).contains(x), "{name}: {x}");
+            }
+        }
+        // Without mana, nobody answers.
+        let them = PlayerId(1 - viewer.0);
+        let open = g
+            .controlled_by(them)
+            .filter(|o| g.chars(*o).is(CardType::Land) && !g.object(*o).unwrap().tapped);
+        if open.count() == 0 && g.player(them).mana.is_empty() {
+            assert!(all["they can use a counterspell now"] == 0.0);
+        }
+        looked += 1;
+        let answer = random_answer(g.decision().unwrap(), &mut rng);
+        g.submit(answer).unwrap();
+    }
+    assert!(looked > 50, "only {looked}");
 }

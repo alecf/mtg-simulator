@@ -10,6 +10,7 @@ mtg-cards.workspace = true
 mtg-engine.workspace = true
 mtg-sim.workspace = true
 rayon.workspace = true
+serde.workspace = true
 serde_json.workspace = true
 
 [lints]

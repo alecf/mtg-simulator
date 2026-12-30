@@ -18,6 +18,8 @@ from .pool import Pool
 
 #: As in `crates/bot/src`: what a card, the game, an object, and an option are made of, and the places.
 FEATURES, PLAIN, GLOBALS, OBJECT, OPTION, GROUPS = 280, 24, 168, 48, 72, 10
+#: What is worked out about the game and about an option (`think.rs`). It comes after the rest.
+THINK, WEIGH = 74, 16
 #: Kinds of bonds between objects, abilities of a card that are told apart, and places of brothers in a definition.
 BONDS, ABILITIES, PLACES = 6, 7, 8
 HEADS = 4
@@ -33,7 +35,7 @@ SIZES = {
 }
 #: What a network can have besides the simplest one. Each predicts better, and none has yet earned its time in
 #: self-play, so that a new network has none of them (`docs/BOT.md`, 22).
-PARTS = ("nodes", "bonds", "pair", "which", "look", "even")
+PARTS = ("facts", "nodes", "bonds", "pair", "which", "look", "even")
 #: Lists with a row for each word, card, or bond: these are written down as they are.
 TABLES = ("identity", "word", "up", "upper", "place", "bonds", "players")
 
@@ -49,6 +51,9 @@ class Net(nn.Module):
         super().__init__()
         self.cards, self.words = list(cards), list(words)
         self.sizes, self.parts = {**SIZES, **sizes}, sorted(parts)
+        # Without `facts`, it sees only what comes before them, as older networks do.
+        facts = "facts" in parts
+        self.sees = (GLOBALS + THINK * facts, OPTION + WEIGH * facts)
         c, o, s, q = (self.sizes[k] for k in ("card", "object", "state", "query"))
         self.identity = nn.Embedding(len(self.cards) + 1, c)
         if "nodes" in parts:
@@ -73,12 +78,12 @@ class Net(nn.Module):
             nn.init.normal_(self.players.weight, std=0.3)
         if "even" in parts:
             self.even = nn.LayerNorm(GROUPS * 2 * o)
-        self.state1 = nn.Linear(GLOBALS + GROUPS * 2 * o, s)
+        self.state1 = nn.Linear(self.sees[0] + GROUPS * 2 * o, s)
         self.state2 = nn.Linear(s, s)
         self.value1 = nn.Linear(s, self.sizes["value"])
         self.value2 = nn.Linear(self.sizes["value"], 1)
         self.query = nn.Linear(s, q)
-        self.option = nn.Linear(OPTION + 2 * o, q, bias=False)
+        self.option = nn.Linear(self.sees[1] + 2 * o, q, bias=False)
         self.taken = nn.Linear(o, q, bias=False)
         if "pair" in parts:
             self.side1, self.side2 = nn.Linear(o, q, bias=False), nn.Linear(o, q, bias=False)
@@ -196,9 +201,10 @@ class Net(nn.Module):
         steps, width = len(g), x.shape[1]
         counts = torch.bincount(g.object_step, minlength=steps)
         first = torch.cat([torch.zeros(1, dtype=torch.long), counts.cumsum(0)])
-        seen = Pool.apply(x, g.globals, row, g.object_group, g.object_count / 4, first, GROUPS)
+        about = g.globals[:, : self.sees[0]]
+        seen = Pool.apply(x, about, row, g.object_group, g.object_count / 4, first, GROUPS)
         if "even" in self.parts:
-            seen = torch.cat([g.globals, self.even(seen[:, GLOBALS:])], 1)
+            seen = torch.cat([about, self.even(seen[:, about.shape[1] :])], 1)
         state = torch.relu(self.state1(seen))
         state = torch.relu(self.state2(state))
         value = self.value2(torch.relu(self.value1(state)))[:, 0]
@@ -208,7 +214,7 @@ class Net(nn.Module):
         taken = self.taken(x.index_select(0, row[g.taken]))
         query = self.query(state).index_add(0, g.taken_step, taken)
         a, b = (x.index_select(0, row[i]) for i in (g.option_from, g.option_to))
-        h = self.option(torch.cat([g.option_about / 4, a, b], 1))
+        h = self.option(torch.cat([g.option_about[:, : self.sees[1]] / 4, a, b], 1))
         h = h + query.index_select(0, g.option_step)
         if "pair" in self.parts:
             h = h + self.side1(a) * self.side2(b)

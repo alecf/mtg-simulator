@@ -9,12 +9,17 @@
 //! - `a=PILOT b=PILOT`, and `best=1` if networks always take what they find likeliest
 //! - `decks=FOLDER`, or several with commas between them; `against=FOLDER` for those of the second pilot
 //! - `pairs=N seed=N`, and `turns=N` for games that end without a winner after so many turns
-//! - `copy=PILOT` with a network as both `a` and `b`: that one plays instead, and it is written down as if the network had
+//! - `copy=PILOT` with a network as both `a` and `b`: that one plays instead, or a library, and it is written down as if
+//!   the network had
 //! - `cards=FILE` with `out`: the definitions of the cards in it, for comparing networks
 //! - a file that ends with `.json` is a library of rules (`playbook.rs`); `look=FILE every=N playouts=N` plays on from
 //!   one of N of its decisions, and writes down what came of each answer; with `full=1` to the end by the heuristic
 //!   player, and with `overruled=1` only where the library doesn't do what that one would
 //! - `out=FILE` for all that the networks saw and chose; `record=a` for the first one only
+//!
+//! `prior FOLDER,...`: what is in these decks, for `crates/bot/data/prior.json`. Only decks for training.
+//!
+//! `beliefs FOLDER,...`: whether what is thought of the opponent's hand is true as often as it says.
 //!
 //! `facts`: what rules can ask about.
 //!
@@ -23,13 +28,16 @@
 use mtg_bot::{
     cards::Book,
     decks::{self, Named},
+    input::Encoder,
     mind::Net,
     play::{Pilot, Played, Terms, pack, play_many},
     playbook::{self, Look, Playbook},
+    think,
 };
 use mtg_cards::CardDb;
 use mtg_engine::{names::Reference, rng::Rng};
-use mtg_sim::{AgentKind, Matchup, play};
+use mtg_sim::{AgentKind, Matchup, Seat, play};
+use rayon::prelude::*;
 use serde_json::json;
 use std::{
     collections::HashMap,
@@ -182,7 +190,7 @@ fn games(args: &[&str]) -> Result<(), String> {
         let text = std::fs::read_to_string(who).map_err(|e| format!("{who}: {e}"))?;
         Playbook::read(&text).map(Some).map_err(|e| format!("{who}: {e}"))
     };
-    let rules = [rules(who[0])?, rules(who[1])?];
+    let (teacher, rules) = (rules(copy)?, [rules(who[0])?, rules(who[1])?]);
     let how = Look {
         every: number(every)?.max(1) as usize,
         playouts: number(playouts)? as u32,
@@ -201,7 +209,8 @@ fn games(args: &[&str]) -> Result<(), String> {
             // If both are the same network, all that is written down has to be about one book.
             let book = &books[if same { 0 } else { i }];
             if !copy.is_empty() {
-                return Ok(Pilot::Copied { from: built(copy)?, net, book });
+                let from = if teacher.is_some() { AgentKind::Heuristic } else { built(copy)? };
+                return Ok(Pilot::Copied { from, rules: teacher.as_ref(), net, book });
             }
             return Ok(Pilot::Net { net, book, best, record });
         }
@@ -293,6 +302,53 @@ fn looked(played: &[((usize, usize), Played)], decks: &[Named]) -> Vec<u8> {
     out
 }
 
+/// Plays games between heuristic players, and looks at the hand that the one who is asked can't see.
+fn beliefs(folders: &str) -> Result<(), String> {
+    let (db, reference) = library();
+    let decks = folder(&db, folders)?;
+    let book = Book::new(db, &[], &[]);
+    let all: Vec<(String, f32, bool)> = (0..300u64)
+        .into_par_iter()
+        .map(|n| -> Result<_, String> {
+            let mut rng = Rng::new(n, 5);
+            let two = [0, 1].map(|_| &decks[rng.below(decks.len())].deck);
+            let agents = vec![AgentKind::Heuristic; 2];
+            let m = Matchup::new(two.map(Clone::clone).to_vec(), agents, reference.clone());
+            let (mut g, mut players) = m.game(17, n)?;
+            let mut sees = two.map(|d| Encoder::new(&book, d));
+            let mut out = vec![];
+            while g.run().is_some() && g.turn().number < 40 {
+                let seat = Seat::deciding(&g).expect("somebody is asked");
+                let me = seat.player();
+                let thoughts = sees[me.index()].thoughts(&g, me);
+                // Decisions of one turn are nearly the same.
+                if rng.below(8) == 0 {
+                    out.extend(think::truth(&g, me, &thoughts));
+                }
+                let answer = players[me.index()].decide(&seat);
+                g.submit(answer).map_err(|e| e.to_string())?;
+            }
+            Ok(out)
+        })
+        .collect::<Result<Vec<_>, _>>()?
+        .into_iter()
+        .flatten()
+        .collect();
+    let mut by: std::collections::BTreeMap<(&str, u32), (f32, f32, f32)> = Default::default();
+    for (name, said, was) in &all {
+        let b = by.entry((name, (said * 5.0).min(4.0) as u32)).or_default();
+        *b = (b.0 + 1.0, b.1 + said, b.2 + f32::from(*was));
+    }
+    for ((name, _), (n, said, was)) in by {
+        println!(
+            "{name:36} {n:6} times  said {:3.0}%  was {:3.0}%",
+            100.0 * said / n,
+            100.0 * was / n
+        );
+    }
+    Ok(())
+}
+
 fn main() -> Result<(), String> {
     let args: Vec<_> = std::env::args().skip(1).collect();
     let args: Vec<_> = args.iter().map(String::as_str).collect();
@@ -303,6 +359,13 @@ fn main() -> Result<(), String> {
         ["unread", folder] => unread(folder),
         ["facts"] => {
             println!("{}", json!(playbook::names()));
+            Ok(())
+        }
+        ["beliefs", folders] => beliefs(folders),
+        ["prior", folders] => {
+            let decks: Vec<_> =
+                folder(&library().0, folders)?.into_iter().map(|d| d.deck).collect();
+            println!("{}", json!(mtg_bot::think::Prior::of(&decks)));
             Ok(())
         }
         ["words"] => {

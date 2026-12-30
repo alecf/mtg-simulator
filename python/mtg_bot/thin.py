@@ -43,7 +43,8 @@ def thin(a: Lists, share: float, rng: np.random.Generator) -> Lists:
             out[name] = a[name][mask]
     done = {n for lists in SEVERAL.values() for n in lists} | {"row_card", "row_about"}
     for name, x in a.items():
-        if name not in done and not name.startswith("card_"):
+        # `lab.py` reads the definitions of the cards itself.
+        if name not in done and not name.startswith(("card_", "node_", "kinds")):
             out[name] = x[keep]
     rows, out["object_row"] = np.unique(out["object_row"], return_inverse=True)
     out["row_card"], out["row_about"] = a["row_card"][rows], a["row_about"][rows]
@@ -60,6 +61,8 @@ def main() -> None:
     p.add_argument("--pairs", type=int, default=2500)
     p.add_argument("--keep", type=float, default=1 / 6)
     p.add_argument("--seed", type=int, default=100)
+    p.add_argument("--copy", default="heuristic", help="who plays: a pilot, or a library of rules")
+    p.add_argument("--program", type=Path, default=LAB / "mtg-bot")
     s = p.parse_args()
     if (LAB / f"{s.name}.bin").exists():
         raise SystemExit("There is one of that name already.")
@@ -71,8 +74,8 @@ def main() -> None:
     parts: list[Lists] = []
     rows = games_before = 0
     for i in range(s.parts):
-        options = {"a": net, "b": net, "copy": "heuristic", "decks": s.decks, "pairs": s.pairs}
-        r = games.play(LAB / "mtg-bot", **options, seed=s.seed + i, out=whole, cards=cards)
+        options = {"a": net, "b": net, "copy": s.copy, "decks": s.decks, "pairs": s.pairs}
+        r = games.play(s.program, **options, seed=s.seed + i, out=whole, cards=cards)
         full, head = read(whole)
         a = thin(full, s.keep, np.random.default_rng(s.seed + i))
         # The table of cards is another one in each part.
@@ -91,7 +94,8 @@ def main() -> None:
         a["object_row"] = a["object_row"] + rows
         a["trajectory"] = a["trajectory"] + games_before
         rows += len(a["row_card"])
-        games_before = int(a["trajectory"].max()) + 1
+        # Two trajectories are one game: an even number keeps them together.
+        games_before = (int(a["trajectory"].max()) // 2 + 1) * 2
         parts.append(a)
         print(
             f"part {i}: {r['seconds']:.0f} s, {len(a['result'])} steps kept, {r['broken']} broken",
