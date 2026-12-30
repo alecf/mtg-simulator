@@ -1,0 +1,21 @@
+import math
+from therapy import *
+import mtg_sim
+def named(g, a):
+    o = g.decision.kind.options[a.index]
+    if type(o).__name__ == "Pass": return "Pass"
+    return {c.id: c.name for c in g.observe(0).players[0].hand}.get(getattr(o, "card", None), str(o))
+# passing the turn
+p = position("Unsummon"); g = Game(Position(p.sides, turn=15, step="End")); print("after giving up the turn", value(g))
+# today's bots: one unknown card, and a card they can be sure of
+def pos(pool): 
+    a = position(); y = a.sides[1]
+    return Position([a.sides[0], Side(y.battlefield, random_hand=1, library=pool, life=5)], turn=15)
+for title, pool in (("ten cards", POOL), ("surely Cancel", {"Cancel": 10}), ("surely Unsummon", {"Unsummon": 10})):
+    for bot in ("Heuristic", MonteCarlo(40), MonteCarlo(400)):
+        c = Counter()
+        for seed in range(100):
+            g = Game(pos(pool), seed=seed); c[named(g, g.suggest(bot, seed))] += 1
+        print(title, bot, dict(c))
+    r = simulate(pos(pool), games=400, seed=1, agents=["Heuristic", "Heuristic"]); print("Heuristic against itself wins", r.win_rate(0))
+    r = simulate(pos(pool), games=60, seed=1, agents=[MonteCarlo(40), MonteCarlo(40)]); print("MonteCarlo(40) against itself wins", r.win_rate(0))

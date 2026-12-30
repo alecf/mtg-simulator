@@ -1,0 +1,20 @@
+from a import *
+import json, itertools
+D=dict(G=G,W=W,U=U,B=B,R=R)
+print({k:sum(v.values()) for k,v in D.items()})
+seen={}
+for x in D.values():
+    g=m.Game([x,x],seed=1)._game;i=0
+    while g.decision() and i<900:
+        d=json.loads(g.decision()); g.submit(g.suggest('"Heuristic"',i)); i+=1
+        if i%15==0:
+            o=json.loads(g.observe(d["decider"]))
+            for c in o["battlefield"]+sum((p["graveyard"]+p["hand"] for p in o["players"]),[]):
+                h=c["chars"]
+                if not c.get("counters") and not c["attached"]: seen.setdefault(h["name"],(h["mana_cost"],h["types"],h["power"],h["toughness"],str(h["abilities"])[:170]))
+for k,v in sorted(seen.items()): print(k,v)
+for a,b in itertools.combinations_with_replacement(D,2):
+    r=m.simulate([D[a],D[b]],games=1000,agents="Heuristic",seed=2)
+    t=sorted(o.turns for o in r); print(a,b,round(100*r.win_rate(0).value,1),"turns",t[500],t[950],"aborted",sum(o.aborted is not None for o in r),flush=True)
+go("UR",U,R,"Heuristic",2000)
+go("UB",U,B,[m.MonteCarlo(40),"Heuristic"],100)

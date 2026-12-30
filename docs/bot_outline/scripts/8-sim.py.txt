@@ -1,0 +1,62 @@
+"""Checks the statistics of step 8 by simulation. No games. python3 sim.py"""
+import numpy as np
+from math import log, sqrt, ceil
+from scipy.stats import norm, t as T
+rng=np.random.default_rng(20261229)
+SD={'alike .18':.18,'networks .265':.265,'foreign .35':.35}
+print('== fixed numbers')
+for name,z in (('5% two-sided, 80%',1.96+.8416),('2.5% one-sided, 90%',1.96+1.2816)):
+    print(name,round(z*z,3))
+    for g in (.05,.03,.02,.01,.005):
+        print(f'  {100*g:4} pts: single games {z*z*.25/g/g:9.0f}  pairs',{k:ceil(z*z*s*s/g/g) for k,s in SD.items()})
+def pairs(mean,sd,size,r=rng):
+    # outcomes 0, 1/2, 1 of a pair, with this mean and spread
+    s2=sd*sd+(mean-.5)**2          # E(x-.5)^2 = (a+b)/4
+    ab=4*s2; d=2*(mean-.5)
+    a=(ab+d)/2; b=(ab-d)/2
+    u=r.random(size); return np.where(u<a,1.,np.where(u<a+b,0.,.5))
+def batches(mean,sd,B,K,reps,r=rng):
+    s2=sd*sd+(np.asarray(mean)-.5)**2; ab=4*s2; d=2*(np.asarray(mean)-.5)
+    a=np.broadcast_to((ab+d)/2,(reps,)); b=np.broadcast_to((ab-d)/2,(reps,))
+    w=r.binomial(B,a[:,None],(reps,K)); l=r.binomial(B-w,(b/(1-a))[:,None])
+    return w,l
+def sprt(gain,sd,delta,alpha=.025,beta=.10,B=250,first=500,cap=2.,reps=40000,shift=0.,r=rng):
+    fixed=(norm.ppf(1-alpha)+norm.ppf(1-beta))**2*sd*sd/delta**2
+    K=max(ceil(cap*fixed/B),ceil(first/B)); w,l=batches(.5+np.asarray(gain),sd,B,K,reps,r)
+    W=w.cumsum(1);L=l.cumsum(1); n=B*np.arange(1,K+1)
+    m=.5+(W-L)/(2*n); v=(W+L)/(4*n)-(m-.5)**2; v=np.maximum(v,.10**2)
+    mu0=.5+shift; mu1=mu0+delta
+    llr=n*(mu1-mu0)*(m-(mu0+mu1)/2)/v
+    llr[:, :ceil(first/B)-1]=0
+    up=llr>=log((1-beta)/alpha); dn=llr<=log(beta/(1-alpha))
+    iu=np.where(up.any(1),up.argmax(1),K); idn=np.where(dn.any(1),dn.argmax(1),K)
+    res=np.where(iu<idn,1,np.where(idn<iu,-1,0)); stop=np.minimum(np.minimum(iu,idn),K-1)
+    return res,n[stop],m[np.arange(reps),stop],K*B,fixed
+if __name__=='__main__':
+    print('== SPRT, alpha .025 beta .10')
+    for name,sd in SD.items():
+        for delta in (.03,.02,.01,.005):
+            row=[]
+            for g in (-delta,0,delta/2,delta,2*delta):
+                B=250 if sd*sd/delta**2>150 else 50
+                r,n,m,cap,fx=sprt(g,sd,delta,B=B,first=2*B,reps=10000)
+                row.append(f'{100*g:+.2f}: win {100*(r==1).mean():5.2f}% gray {100*(r==0).mean():4.1f}% n {n.mean():6.0f}')
+            print(name,'delta',100*delta,'fixed',round(fx),'cap',cap,'|',' | '.join(row))
+    print('== peeking: stop as soon as z>1.96, looks every 250, 40 looks, no gain')
+    w,l=batches(.5,.265,250,40,40000); n=250*np.arange(1,41); m=(w-l).cumsum(1)/(2*n); v=(w+l).cumsum(1)/(4*n)-m*m
+    print('  false:',(m/np.sqrt(v/n)>1.96).any(1).mean())
+    print('== whole rule for one file: SPRT, then a fixed confirmation (z>1.96, 90% at delta), networks')
+    sd,d=.265,.01
+    for g in (-.01,0,.0025,.005,.01,.015,.02):
+        r,n,m,cap,fx=sprt(g,sd,d,reps=400000 if g==0 else 40000)
+        N=ceil(fx); c=rng.normal(g,sd/sqrt(N),len(r)); ok=(r==1)&(c/(sd/sqrt(N))>1.96)
+        print(f'  gain {100*g:+.2f}: promoted {100*ok.mean():.3f}%  mean pairs {np.mean(n+(r==1)*N):.0f}; shown by main match when won {100*(m[r==1].mean()-.5) if (r==1).any() else 0:.2f}, by confirmation, all of them {100*c[r==1].mean():.2f}, of the promoted {100*c[ok].mean() if ok.any() else 0:.2f}')
+        if g==0: p0=ok.mean()
+    print('  100 useless ideas, at least one promoted:',1-(1-p0)**100,' if exactly .025^2:',1-(1-.025**2)**100, ' one match only:',1-.975**100)
+    print('== decks: no gain over all decks, but each deck helped or hurt with this spread')
+    for tau in (.02,.04):
+        for D in (3,30,100,400):
+            for same in (True,False):
+                R=20000; e1=rng.normal(0,tau/sqrt(D),R); e2=e1 if same else rng.normal(0,tau/sqrt(D),R)
+                r,n,m,cap,fx=sprt(e1,sd,d,reps=R); N=ceil(fx); c=rng.normal(e2,sd/sqrt(N))
+                print(f'  tau {100*tau} decks {D} same decks for confirmation {same}: promoted {100*((r==1)&(c>1.96*sd/sqrt(N))).mean():.2f}%')

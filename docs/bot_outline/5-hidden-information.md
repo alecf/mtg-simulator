@@ -495,5 +495,5 @@ before the gap is measured. That is why the order is: repair, exam, match.
 
 **Not checked:** whether the cards of the example also appear in one of the three closed sets. The position is an exercise on rules and trains nothing.
 
-The scripts are outside the repository and will be lost: a solver for the position, the trials of 3.4, and the arithmetic of 3.5 and 5.4. Section 3.1 and the
+The scripts are in `scripts/5-*.py.txt`: a solver for the position, the trials of 3.4, and the arithmetic of 3.5 and 5.4. Section 3.1 and the
 tables are enough to repeat them.

@@ -1,0 +1,10 @@
+from base import *
+for c in POOL:
+    r = simulate(position(c), games=100, seed=1, agents=["Heuristic", "Heuristic"]); print(c, r.win_rate(0))
+for s in (1, 2, 3):
+    print(s, simulate(position(), games=4000, seed=s, agents=["Heuristic", "Heuristic"]).win_rate(0))
+c = Counter()
+for seed in range(4000):
+    g = Game(position(), seed=seed); h = json.loads(g._game.observe(1)); 
+    c[g.observe(1).players[1].hand[0].name] += 1
+print(c)

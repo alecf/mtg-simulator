@@ -6,8 +6,8 @@ Read this first, and leave it true. The rules for working with it are in
 | | |
 |---|---|
 | **Stage** | 1: write the outline, `docs/BOT_OUTLINE.md` |
-| **State** | wave 1 (steps 1 to 4) is done, wave 2 (steps 5 to 8) is running |
-| **Next** | steps 5 to 8, then 9 and 10 |
+| **State** | steps 1 to 8 are done, 9 and 10 are running |
+| **Next** | steps 9 and 10, then 11 |
 | **Outline approved by the owner** | no |
 | **Last session** | 29 December 2026: set up this process. Nothing of the outline is written |
 
@@ -22,11 +22,11 @@ Read this first, and leave it true. The rules for working with it are in
 | 3 | Prior work: poker, bridge, Stratego, and methods for hidden information | `docs/bot_outline/3-hidden-games.md` | | done |
 | 4 | What our own experiments say | `docs/bot_outline/4-own-results.md` | | done |
 | 5 | Hidden information | `docs/bot_outline/5-hidden-information.md` | 1 to 4 | done |
-| 6 | The ladder | `docs/bot_outline/6-ladder.md` | 1 to 4 | running (29 December) |
+| 6 | The ladder | `docs/bot_outline/6-ladder.md` | 1 to 4 | done |
 | 7 | Architecture and techniques | `docs/bot_outline/7-architecture.md` | 1 to 4 | done |
 | 8 | The improvement loop | `docs/bot_outline/8-loop.md` | 1 to 4 | done |
-| 9 | Problems 1 to 47 | `docs/bot_outline/9-problems-a.md` | 5 to 8 | open |
-| 10 | Problems 48 to 100 | `docs/bot_outline/10-problems-b.md` | 5 to 8 | open |
+| 9 | Problems 1 to 47 | `docs/bot_outline/9-problems-a.md` | 5 to 8 | running (29 December) |
+| 10 | Problems 48 to 100 | `docs/bot_outline/10-problems-b.md` | 5 to 8 | running (29 December) |
 | 11 | Milestones, first five experiments, open questions, summary; put it together | `docs/BOT_OUTLINE.md` | 5 to 10 | open |
 | 12 | Two skeptical reviews, then repairs | `docs/BOT_OUTLINE.md` | 11 | open |
 
