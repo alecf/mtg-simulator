@@ -1623,6 +1623,9 @@ pub struct Config {
     pub record_turns: bool,
     /// Keep what players play, cast, and activate, for `Game::plays`.
     pub record_plays: bool,
+    /// Keep what everybody at the table sees happen, for `Game::happened`. Sampled games keep it too.
+    #[serde(default)]
+    pub record_public: bool,
     /// Check structural invariants after every event and panic if one fails.
     pub check_invariants: bool,
 }
@@ -1657,6 +1660,7 @@ impl Default for Config {
             record_log: false,
             record_turns: false,
             record_plays: false,
+            record_public: false,
             check_invariants: false,
         }
     }

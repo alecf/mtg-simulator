@@ -3,6 +3,7 @@
 use mtg_engine::{
     Game,
     decision::{Answer, Choice, Decision, Kind, Next},
+    history::Happened,
     observe::Observation,
     rng::Rng,
     state::Zone,
@@ -30,6 +31,10 @@ impl<'a> Seat<'a> {
     }
     pub fn observe(&self) -> Observation {
         self.game.observe(self.player)
+    }
+    /// What everybody at the table has seen so far, if the game keeps it: see [`Game::happened`].
+    pub fn happened(&self) -> &'a [Happened] {
+        self.game.happened()
     }
     /// See [`Game::sample`].
     pub fn sample(&self, seed: u64) -> Game {
