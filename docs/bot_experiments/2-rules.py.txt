@@ -1,0 +1,70 @@
+"""Experiment 2: does Heuristic waste its tricks? Small rules on top of it, each against the plain one, on rung 1's decks.
+   python rules.py RULES,PAIRS,SEED ...      RULES: letters of a (creatures after combat), r (Rebuke only on power 3+, unless life is 8 or less),
+   b (Rebuke only after blocks), d (a second blocker where the pair kills the attacker and at most one dies)."""
+import json,sys,time
+from multiprocessing import Pool
+import mtg_sim as m
+from decks import *
+J=json.loads; H='"Heuristic"'
+def name(c): return c["chars"]["name"]
+def won(o): r=o["result"]; return r.get("Win") if isinstance(r,dict) else None
+def size(b): return b["chars"]["power"],b["chars"]["toughness"]-b["damage"]
+def worth(b): return b["chars"]["power"]+b["chars"]["toughness"]+(1.5 if "Flying" in json.dumps(b["chars"]["abilities"]) else 0)
+class Ruled:
+    def __init__(s,rules): s.r=rules; s.used=0
+    def __call__(s,g,d,seed):
+        a=g.suggest(H,seed); me=d["decider"]
+        if not s.r: return a
+        if d["reason"]=="Priority" and set(s.r)&set("arb"):
+            ops=d["kind"]["Choose"]["options"]; c=ops[J(a)["Choose"]]
+            if not(isinstance(c,dict) and "Cast" in c): return a
+            o=J(g.observe(me)); x=next((x for x in o["players"][me]["hand"] if x["id"]==c["Cast"]),None)
+            if x is None: return a
+            no=False
+            if "a" in s.r and "Creature" in x["chars"]["types"] and o["step"]=="PrecombatMain" and o["active"]==me: no=True
+            if name(x)=="Rebuke":
+                att=[b for b in o["battlefield"] if b["controller"]!=me and b["tapped"] and "Creature" in b["chars"]["types"]]
+                if "b" in s.r and o["step"]!="DeclareBlockers": no=True
+                if "r" in s.r and o["players"][me]["life"]>8 and max((size(b)[0] for b in att),default=0)<3: no=True
+            if no: s.used+=1; return json.dumps({"Choose":ops.index("Pass")})
+        if d["reason"]=="Blockers" and "d" in s.r:
+            P=[(x,y["Object"]) for x,y in d["kind"]["Block"]["pairs"] if "Object" in y]
+            plan=[(x,y) for x,y in J(a)["Block"]]
+            f={b["id"]:b for b in J(g.observe(me))["battlefield"]}; changed=False
+            for at in sorted({y for _,y in P},key=lambda y:-worth(f[y])):
+                p,t=size(f[at]); now=[x for x,y in plan if y==at]
+                if len(now)>1 or sum(size(f[x])[0] for x in now)>=t: continue
+                free=[x for x,y in P if y==at and (x in now or not any(q[0]==x for q in plan))]
+                best=None
+                for i,x in enumerate(free):
+                    for z in free[i+1:]:
+                        if now and now[0] not in(x,z): continue
+                        (p1,t1),(p2,t2)=size(f[x]),size(f[z])
+                        if p1+p2<t or t1+t2<=p: continue
+                        lost=max([worth(f[k]) for k in(x,z) if size(f[k])[1]<=p],default=0)
+                        v=worth(f[at])-lost
+                        if v>=0 and (best is None or v>best[0]): best=(v,x,z)
+                if best: plan=[q for q in plan if q[1]!=at]+[(best[1],at),(best[2],at)]; changed=True
+            if changed: s.used+=1; return json.dumps({"Block":[[x,y] for x,y in plan]})
+        return a
+def game(args):
+    decks,pil,seed,first=args; P=[Ruled(r) for r in pil]
+    g=m.Game(decks,seed=seed,first=first)._game; i=0
+    while (dj:=g.decision()) is not None and i<20000:
+        d=J(dj); i+=1; g.submit(P[d["decider"]](g,d,seed*100003+i))
+    o=J(g.outcome()); return won(o),[p.used for p in P],o["turns"]
+T=[(G,G),(G,W),(W,W)]
+def match(pool,A,B,pairs,seed):
+    jobs=[(T[i%3],(A,B) if s==0 else (B,A),seed*10**6+i,(i//3)%2) for i in range(pairs) for s in(0,1)]
+    t=time.time(); R=pool.map(game,jobs,chunksize=8)
+    f=lambda r,me:.5 if r[0] is None else float(r[0]==me)
+    s=[(f(R[2*i],0)+f(R[2*i+1],1))/2 for i in range(pairs)]
+    mu=sum(s)/pairs; sd=(sum((x-mu)**2 for x in s)/(pairs-1))**.5
+    by=[100*sum(s[k::3])/len(s[k::3]) for k in range(3)]
+    use=sum(r[1][j%2]for j,r in enumerate(R))/len(R)
+    print(f"{A or 'plain'} vs {B or 'plain'}: {100*mu:.1f}% ±{196*sd/pairs**.5:.1f} ({pairs} pairs, seed {seed}, sd {sd:.2f}); GG {by[0]:.1f} GW {by[1]:.1f} WW {by[2]:.1f}; rule used {use:.1f}/game; {time.time()-t:.0f}s",flush=True)
+if __name__=="__main__":
+    with Pool(5) as p:
+        for x in sys.argv[1:]:
+            r,n,seed=x.split(",")[:3]; opp=x.split(",")[3] if x.count(",")>2 else ""
+            match(p,r,opp,int(n),int(seed))
