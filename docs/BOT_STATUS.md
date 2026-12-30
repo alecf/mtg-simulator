@@ -6,8 +6,8 @@ Read this first, and leave it true. The rules for working with it are in
 | | |
 |---|---|
 | **Stage** | 1: write the outline, `docs/BOT_OUTLINE.md` |
-| **State** | steps 1 to 10 are done, 11 is running |
-| **Next** | step 11, then 12 |
+| **State** | steps 1 to 11 are done, 12 is running |
+| **Next** | repairs after the two reviews |
 | **Outline approved by the owner** | no |
 | **Last session** | 29 December 2026: set up this process. Nothing of the outline is written |
 
@@ -27,8 +27,8 @@ Read this first, and leave it true. The rules for working with it are in
 | 8 | The improvement loop | `docs/bot_outline/8-loop.md` | 1 to 4 | done |
 | 9 | Problems 1 to 47 | `docs/bot_outline/9-problems-a.md` | 5 to 8 | done |
 | 10 | Problems 48 to 100 | `docs/bot_outline/10-problems-b.md` | 5 to 8 | done |
-| 11 | Milestones, first five experiments, open questions, summary; put it together | `docs/BOT_OUTLINE.md` | 5 to 10 | running (29 December) |
-| 12 | Two skeptical reviews, then repairs | `docs/BOT_OUTLINE.md` | 11 | open |
+| 11 | Milestones, first five experiments, open questions, summary; put it together | `docs/BOT_OUTLINE.md` | 5 to 10 | done |
+| 12 | Two skeptical reviews, then repairs | `docs/BOT_OUTLINE.md` | 11 | running (29 December) |
 
 ## Waiting for the owner
 
