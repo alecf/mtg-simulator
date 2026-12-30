@@ -20,9 +20,9 @@ Limits and what each result means are in section 7 of the outline, results in [`
 |---|---|---|---|
 | E2 | Four small rules on top of `Heuristic` | | done: only double blocks help, 55.7% ±1.1 |
 | E1 | Speed, and six equal training runs | | running (30 December) |
-| M0a | Player with double blocks; bot 1: search with worlds *List*, *Hand*, *All* | E2 | open |
-| M0b | Referee: stages, SPRT, log, planted faults, 200 copies | | open |
-| M0c | Solvers for tiny games and for one turn | | open |
+| M0a | Player with double blocks (`doubles`); bot 1 (`search:80,hand,attacks`): worlds *List*, *Hand*, *All* | E2 | done: `crates/bot/src/search.rs` |
+| M0b | Referee: stages, SPRT, log, planted faults, 200 copies | | running (30 December, branch `bot-m0-referee`) |
+| M0c | Solvers for tiny games and for one turn | | running (30 December, branch `bot-m0-solver`) |
 | M0d | Record of public events in the engine | | open |
 | E3 | Where the search gains its points | M0a | open |
 | E4 | What the hidden hand is worth | M0a, E3 | open |

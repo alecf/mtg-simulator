@@ -95,6 +95,30 @@ fn samples_do_not_depend_on_what_is_hidden() {
     assert!(all.iter().any(|(a, _)| *a != all[0].0));
 }
 
+/// Whoever is told what a hand is gets samples with that hand and other libraries, and nobody in them
+/// knows more than in the true game.
+#[test]
+fn samples_with_a_true_hand() {
+    let s =
+        Scenario::new().library(A, "9 Forest").library(B, "Swamp; Craw Wurm; Memnite; Watchwolf");
+    let g = s.hand(B, "Opt; Hill Giant").start(A, Step::PrecombatMain).game;
+    let names = |g: &Game, z| {
+        g.zone(z, B).iter().map(|o| g.printed(*o).name.to_string()).collect::<Vec<_>>()
+    };
+    let samples = |told: &[ObjId]| (0..20).map(|i| g.sample_with(A, i, told)).collect::<Vec<_>>();
+    let hand = g.zone(Zone::Hand, B).to_vec();
+    let told = samples(&hand);
+    assert!(told.iter().all(|x| names(x, Zone::Hand) == names(&g, Zone::Hand)));
+    assert!(told.iter().any(|x| names(x, Zone::Library) != names(&g, Zone::Library)));
+    assert!(samples(&[]).iter().any(|x| names(x, Zone::Hand) != names(&g, Zone::Hand)));
+    let all = samples(&[&hand[..], g.zone(Zone::Library, B)].concat());
+    assert!(all.iter().all(|x| names(x, Zone::Library) == names(&g, Zone::Library)));
+    // A player in the sample still has to guess.
+    assert!(!told[0].object(hand[0]).unwrap().known_by.contains(A));
+    let again = (0..20).map(|i| names(&told[0].sample(A, i), Zone::Hand));
+    assert!(again.into_iter().any(|x| x != names(&g, Zone::Hand)));
+}
+
 #[test]
 fn equal_hashes_only_for_equal_states() {
     let start = || Scenario::new().battlefield(A, "Forest").start(A, Step::PrecombatMain);

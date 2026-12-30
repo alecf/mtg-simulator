@@ -6,6 +6,7 @@ use crate::{
     input::{Encoder, GLOBALS, GROUPS, Input, OBJECT, OPTION, Row},
     mind::{Mind, Net},
     playbook::{Case, Look, Playbook, Player},
+    search::{Doubles, Search, Setup},
 };
 use mtg_engine::{
     Game,
@@ -29,6 +30,10 @@ use std::collections::HashMap;
 #[derive(Clone, Copy)]
 pub enum Pilot<'a> {
     Built(AgentKind),
+    /// `Heuristic` with double blocks.
+    Doubles,
+    /// Bot 1.
+    Search(Setup),
     Net {
         net: &'a Net,
         book: &'a Book,
@@ -157,6 +162,8 @@ pub fn play_one(
         };
         match pilots[i] {
             Pilot::Built(kind) => Hand::Built(kind.build(agent_seed(seed, i))),
+            Pilot::Doubles => Hand::Built(Box::new(Doubles::new(agent_seed(seed, i)))),
+            Pilot::Search(how) => Hand::Built(Box::new(Search::new(how, agent_seed(seed, i)))),
             Pilot::Net { net, book, best, record } => Hand::Net(hand(net, book, best, record)),
             Pilot::Copied { from, rules, net, book } => {
                 let seed = agent_seed(seed, i);
