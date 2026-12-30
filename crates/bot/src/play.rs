@@ -7,6 +7,7 @@ use crate::{
     mind::{Mind, Net},
     planted::{Fault, Planted},
     playbook::{Case, Look, Playbook, Player},
+    scripts::{Script, Style},
     search::{Doubles, Search, Setup},
 };
 use mtg_engine::{
@@ -35,6 +36,7 @@ pub enum Pilot<'a> {
     Doubles,
     /// The same, and it wastes no tricks.
     Thrifty,
+    Script(Style),
     /// Bot 1.
     Search(Setup),
     Net {
@@ -147,6 +149,33 @@ struct NetHand<'a> {
     record: bool,
 }
 
+/// A network outside of `play_one`, for exams. It gets a sample instead of the game, so it can't see anything hidden.
+pub struct NetAgent<'a>(NetHand<'a>);
+
+impl<'a> NetAgent<'a> {
+    /// It chooses each option as often as it is likely, with this deck.
+    pub fn new(net: &'a Net, book: &'a Book, deck: &'a Named, seed: u64) -> Self {
+        NetAgent(NetHand {
+            mind: Mind::new(net, book),
+            see: Encoder::new(book, &deck.deck),
+            rng: Rng::new(seed, 1),
+            best: false,
+            record: false,
+        })
+    }
+}
+
+impl Agent for NetAgent<'_> {
+    fn decide(&mut self, seat: &Seat) -> Answer {
+        let NetHand { mind, see, rng, .. } = &mut self.0;
+        let game = seat.sample(rng.next_u64());
+        if is_payment(seat.decision()) {
+            return quick::answer(&game, Pace::Pass, rng);
+        }
+        decide(&game, seat.player(), mind, see, |chances| draw(chances, rng), None)
+    }
+}
+
 /// Whether the engine's advice pays instead of the bot: the default until it can choose to pay by hand.
 fn is_payment(d: &Decision) -> bool {
     matches!(d.reason, Reason::ManaAbilities | Reason::SpendMana)
@@ -181,7 +210,9 @@ pub fn play_one(
     series: u64,
     index: u64,
 ) -> Result<Played, String> {
-    let config = Config { decision_limit: terms.decisions, ..Config::default() };
+    // Only those who look at it need it.
+    let record_public = pilots.iter().any(|p| matches!(p, Pilot::Script(Style::Never)));
+    let config = Config { decision_limit: terms.decisions, record_public, ..Config::default() };
     let m = Matchup {
         config,
         ..Matchup::new(
@@ -208,6 +239,7 @@ pub fn play_one(
             Pilot::Built(kind) => Hand::Built(kind.build(agent_seed(seed, i))),
             Pilot::Doubles => Hand::Built(Box::new(Doubles::new(agent_seed(seed, i)))),
             Pilot::Thrifty => Hand::Built(Box::new(Doubles::new(agent_seed(seed, i)).thrifty())),
+            Pilot::Script(style) => Hand::Built(Box::new(Script::new(style, agent_seed(seed, i)))),
             Pilot::Search(how) => Hand::Built(Box::new(Search::new(how, agent_seed(seed, i)))),
             Pilot::Net { net, book, best, record } => Hand::Net(hand(net, book, best, record)),
             Pilot::Copied { from, rules, net, book } => {

@@ -12,8 +12,10 @@
 //! - `copy=PILOT` with a network as both `a` and `b`: that one plays instead, or a library, and it is written down as if
 //!   the network had
 //! - `cards=FILE` with `out`: the definitions of the cards in it, for comparing networks
-//! - `doubles` is the heuristic player with double blocks, and `search:80,hand,attacks` a search (`search.rs`): so many
+//! - `doubles` is the heuristic player with double blocks, `thrifty` the same without wasted tricks, and `search:80,hand,attacks` a search (`search.rs`): so many
 //!   imagined games; `list` (fair), `hand`, or `all` (these cheat); and what it searches, if not everything
+//! - `always`, `never`, `holds`: attacks with everything, never attacks first, or keeps instants for the other player's
+//!   turn (`scripts.rs`)
 //! - a file that ends with `.json` is a library of rules (`playbook.rs`); `look=FILE every=N playouts=N` plays on from
 //!   one of N of its decisions, and writes down what came of each answer; with `full=1` to the end by the heuristic
 //!   player, and with `overruled=1` only where the library doesn't do what that one would
@@ -31,6 +33,8 @@
 //! `beliefs FOLDER,...`: whether what is thought of the opponent's hand is true as often as it says.
 //!
 //! `tiny`: solves the tiny games with hidden cards. `exam PILOT TIMES`: asks a pilot what has a certain answer.
+//! `twins ask PILOT TIMES`: whether it attacks less into untapped lands where that is right; `twins find SEED TRIES` looks
+//! for such positions.
 //!
 //! `facts`: what rules can ask about.
 //!
@@ -43,8 +47,9 @@ use mtg_bot::{
     input::Encoder,
     mind::Net,
     planted::{Fault, leaks},
-    play::{Pilot, Played, Terms, pack, play_many},
+    play::{NetAgent, Pilot, Played, Terms, pack, play_many},
     playbook::{self, Look, Playbook},
+    scripts::Style,
     search::{Doubles, Search, Setup},
     think,
 };
@@ -244,6 +249,9 @@ fn games(args: &[&str]) -> Result<(), String> {
         if who[i] == "thrifty" {
             return Ok(Pilot::Thrifty);
         }
+        if let Some(style) = Style::named(who[i]) {
+            return Ok(Pilot::Script(style));
+        }
         if let Some(how) = who[i].strip_prefix("search:") {
             return Ok(Pilot::Search(Setup::read(how)?));
         }
@@ -404,6 +412,39 @@ fn beliefs(folders: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// Builds the pilot with this name for an exam. Networks play with the deck of rung 1 that has the lands on the table.
+fn asked(
+    who: &str,
+    exam: &mut dyn FnMut(&exam::Pilots) -> Result<(), String>,
+) -> Result<(), String> {
+    if let Some(how) = who.strip_prefix("search:") {
+        let how = Setup::read(how)?;
+        return exam(&|seed, _| Box::new(Search::new(how, seed)));
+    }
+    if who == "doubles" {
+        return exam(&|seed, _| Box::new(Doubles::new(seed)));
+    }
+    if who == "thrifty" {
+        return exam(&|seed, _| Box::new(Doubles::new(seed).thrifty()));
+    }
+    if Path::new(who).is_file() {
+        let bytes = std::fs::read(who).map_err(|e| e.to_string())?;
+        let net = Net::read(&bytes).map_err(|e| format!("{who}: {e}"))?;
+        let (db, _) = library();
+        let decks = folder(&db, &format!("{ROOT}/crates/bot/decks/tricks"))?;
+        let book = Book::new(db, &net.cards, &net.words);
+        return exam(&|seed, g| {
+            let me = g.decision().expect("there is a question").decider;
+            let forest = g.controlled_by(me).any(|o| &*g.chars(o).name == "Forest");
+            let its = |d: &&Named| d.name.contains("green") == forest;
+            let deck = decks.iter().find(its).expect("green and white");
+            Box::new(NetAgent::new(&net, &book, deck, seed))
+        });
+    }
+    let kind = built(who)?;
+    exam(&|seed, _| kind.build(seed))
+}
+
 fn main() -> Result<(), String> {
     let args: Vec<_> = std::env::args().skip(1).collect();
     let args: Vec<_> = args.iter().map(String::as_str).collect();
@@ -429,19 +470,19 @@ fn main() -> Result<(), String> {
         }
         ["tiny"] => mtg_bot::tiny::report(),
         ["exam", pilot, ref times @ ..] => {
-            let times = times.first().map_or(Ok(1), |t| t.parse()).map_err(|_| "how often?")?;
-            if let Some(how) = pilot.strip_prefix("search:") {
-                let how = Setup::read(how)?;
-                return exam::report(|seed| Box::new(Search::new(how, seed)), times);
-            }
-            if pilot == "doubles" {
-                return exam::report(|seed| Box::new(Doubles::new(seed)), times);
-            }
-            if pilot == "thrifty" {
-                return exam::report(|seed| Box::new(Doubles::new(seed).thrifty()), times);
-            }
-            let kind = built(pilot)?;
-            exam::report(|seed| kind.build(seed), times)
+            let times = times.first().map_or(Ok(1), |t| number(t))?;
+            asked(pilot, &mut |pilots| exam::report(pilots, times))
+        }
+        ["twins", "ask", pilot, times] => {
+            let times = number(times)?;
+            asked(pilot, &mut |pilots| {
+                mtg_bot::twins::report(pilots, times);
+                Ok(())
+            })
+        }
+        ["twins", "find", seed, tries] => {
+            mtg_bot::twins::find(number(seed)?, number(tries)?);
+            Ok(())
         }
         ["play", ref rest @ ..] => games(rest),
         ["leak", who, ref rest @ ..] => {

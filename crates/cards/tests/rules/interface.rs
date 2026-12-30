@@ -1,6 +1,7 @@
 //! What the engine promises its callers, beyond the rules.
 
 use mtg_cards::scenario::*;
+use mtg_engine::history::{Happened, Public};
 
 fn field(g: &Game, name: &str) -> serde_json::Value {
     serde_json::to_value(g).unwrap()[name].clone()
@@ -71,6 +72,91 @@ fn a_sampled_game_does_not_remember() {
         // The seed would tell how the real libraries were shuffled.
         assert_ne!(g.config().seed, s.game.config().seed);
     }
+}
+
+/// What everybody has seen is kept, also in sampled games, and there it says no more than anybody knew.
+#[test]
+fn what_everybody_has_seen() {
+    let mut s = Scenario::with(|c| c.record_public = true)
+        .battlefield(A, "3 Forest; Hill Giant")
+        .battlefield(B, "2 Swamp; Craw Wurm")
+        .hand(A, "Forest; Memnite")
+        .hand(B, "Opt")
+        .library(A, "9 Island")
+        .library(B, "9 Forest")
+        .start(A, Step::PrecombatMain);
+    s.play_land(A, "Forest").cast_and_resolve(A, "Memnite");
+    s.attack(&["Hill Giant"]).block(&[("Craw Wurm", "Hill Giant")]);
+    s.to_turn(B, Step::PrecombatMain);
+    let show = |g: &Game| {
+        let one = |h: &Happened| {
+            let what = match &h.what {
+                Public::Played { player, what, card, open, .. } => {
+                    format!("{} {what:?} {card} {open}", player.0)
+                }
+                Public::Drew { player, cards } => format!("{} drew {cards}", player.0),
+                Public::Discarded { player, card } => format!("{} discarded {card}", player.0),
+                Public::Attacked { by, attackers } => format!("{} x{}", by.0, attackers.len()),
+                Public::Blocked { by, blocks } => format!("{} blocks {}", by.0, blocks.len()),
+                Public::Ready { players } => format!("{players:?}"),
+            };
+            format!("{} {:?}: {what}", h.turn, h.step)
+        };
+        g.happened().iter().map(one).collect::<Vec<_>>()
+    };
+    let all = show(&s.game);
+    assert_eq!(
+        all,
+        [
+            "5 PrecombatMain: 0 Land Forest 4",
+            "5 PrecombatMain: 0 Spell Memnite 4",
+            "5 BeginCombat: [(4, 0), (2, 1)]",
+            "5 DeclareAttackers: 0 x1",
+            "5 DeclareBlockers: [(4, 0), (2, 1)]",
+            "5 DeclareBlockers: 1 blocks 1",
+            "5 End: [(4, 0), (2, 1)]",
+            "6 Draw: 1 drew 1",
+        ]
+    );
+    for p in [A, B] {
+        let mut g = s.game.sample(p, 1);
+        assert_eq!(show(&g), all);
+        // It goes on from there, and the real game doesn't notice.
+        g.concede(A);
+        assert!(g.turn_ends().is_empty() && g.plays().is_empty());
+    }
+}
+
+#[test]
+fn nobody_sees_what_is_face_down() {
+    let s = Scenario::with(|c| c.record_public = true);
+    let s = s.battlefield(A, "3 Plains").hand(A, "Exalted Angel");
+    let mut s = s.start(A, Step::PrecombatMain);
+    s.cast_face_down(A, "Exalted Angel").pay();
+    let Public::Played { card, .. } = &s.game.happened()[0].what else { panic!("it was cast") };
+    assert_eq!(&**card, "");
+}
+
+#[test]
+fn what_is_discarded_is_seen() {
+    let s = Scenario::with(|c| c.record_public = true).battlefield(A, "3 Swamp");
+    let mut s = s.hand(A, "Mind Rot").hand(B, "Memnite; Opt").start(A, Step::PrecombatMain);
+    s.cast_at(A, "Mind Rot", "B").resolve();
+    let gone = s.game.happened().iter().filter_map(|h| match &h.what {
+        Public::Discarded { player, card } => Some((*player, &**card)),
+        _ => None,
+    });
+    let mut gone: Vec<_> = gone.collect();
+    gone.sort();
+    assert_eq!(gone, [(B, "Memnite"), (B, "Opt")]);
+}
+
+/// By default, nothing is kept.
+#[test]
+fn what_happens_is_not_kept_unless_asked() {
+    let mut s = Scenario::new().hand(A, "Memnite").start(A, Step::PrecombatMain);
+    s.cast_and_resolve(A, "Memnite");
+    assert!(s.game.happened().is_empty());
 }
 
 /// Players can't tell from a sampled game in which order their cards really are, not even if
