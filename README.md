@@ -134,6 +134,9 @@ The more the versions differ, the less this helps.
 
 ## Continue the work
 
+For the bot that shall play well, on the branch `bot`: tell Claude Code "continue bot development with an agent swarm".
+Where that stands is in `docs/BOT_STATUS.md`.
+
 - With Claude Code, open this folder and say "continue". `CLAUDE.md` tells it to read the
   brief, the progress notes, and the architecture, and to go on from "Next step".
 - `main` holds only commits that passed `./verify`. Work that wasn't committed and pushed

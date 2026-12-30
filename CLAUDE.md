@@ -3,6 +3,9 @@
 **For `/contribute` and `/add-cards`, skip everything below**: the skill has all that is needed. Cards are data
 (`python/mtg_sim/cards`), and `mtg-cards` checks them. Reading documents or running `./verify` for them only costs tokens.
 
+**For "continue bot development with an agent swarm"** (or anything close to it), also skip everything below: use the
+skill `bot-swarm`, which says what to read and what to do. No `./verify` for it as long as only documents change.
+
 Start of every session, and after any compaction: read `docs/BRIEF.md` (the
 owner's spec), `docs/PLAYTEST_BRIEF.md` (the same for the playtester), `docs/PROGRESS.md`, `docs/ARCHITECTURE.md`, and `git log -15`,
 run `./verify`, then continue from "Next step" in `PROGRESS.md`.
