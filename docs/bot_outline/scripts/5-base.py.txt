@@ -1,6 +1,5 @@
 """Solve the Cabal Therapy position with open cards, for each card they may hold, on the real engine."""
 import sys, json
-sys.path.insert(0, "/private/tmp/claude-501/-Users-alecf-projects-mtg-simulator/77c5a433-6256-5f94-bd6c-9ea15950e494/scratchpad/wt/bot/python")
 from collections import Counter
 from mtg_sim import Position, Side, Game, types as T, _native, simulate, MonteCarlo
 POOL = {"Cancel": 2, "Negate": 2, "Draining Whelk": 1, "Essence Scatter": 3, "Unsummon": 2}
