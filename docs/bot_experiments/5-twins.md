@@ -8,8 +8,9 @@
   without one, attacking is. `solve` computes what each attack is worth.
 - **Controls** are new: similar positions in which attacking is right even into untapped lands. Without them, somebody who is afraid
   of every untapped land would pass. The outline asked only for twins, so this makes the test harder.
-- A pair is solved if both answers are right in more than half of 100 trials. So far: 9 different twins (the tables below have the first 8), 10 controls, all
-  in `crates/bot/data/twins.json`. In all of them green attacks and white may have Rebuke; the other way round is being searched for.
+- A pair is solved if both answers are right in more than half of 100 trials. There are 10 different twins (the tables below have the first 8) and 10 controls, all
+  in `crates/bot/data/twins.json`. In all of them green attacks and white may have
+  Rebuke. The other way round, nothing was found in some ten hours of searching, on two slow threads.
 
 ## The first look
 
