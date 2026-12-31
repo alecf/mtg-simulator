@@ -1,0 +1,3 @@
+from a import *
+for n,a,b in [("GG",G,G),("GW",G,W),("WW",W,W),("GpGp",GP,GP),("GpWp",GP,WP),("WpWp",WP,WP)]: go(n,a,b,"Heuristic",2000)
+for n,a,b in [("GG",G,G),("GW",G,W),("WW",W,W)]: go(n,a,b,["MonteCarlo(40)" if 0 else m.MonteCarlo(40),"Heuristic"],160)

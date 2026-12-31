@@ -1,0 +1,9 @@
+G={"Forest":17,"Giant Growth":6,"Runeclaw Bear":5,"Centaur Courser":6,"Rumbling Baloth":4,"Vastwood Gorger":2}
+W={"Plains":17,"Rebuke":6,"Savannah Lions":3,"Glory Seeker":5,"Pillarfield Ox":3,"Assault Griffin":3,"Siege Mastodon":3}
+# the control: tricks replaced by creatures
+GP={"Forest":17,"Runeclaw Bear":7,"Centaur Courser":8,"Rumbling Baloth":5,"Vastwood Gorger":3}
+WP={"Plains":17,"Savannah Lions":4,"Glory Seeker":7,"Pillarfield Ox":4,"Assault Griffin":4,"Siege Mastodon":4}
+# second rung: answers
+U={"Island":17,"Essence Scatter":4,"Cancel":2,"Divination":2,"Coral Merfolk":4,"Wind Drake":4,"Snapping Drake":4,"Air Elemental":3}
+B={"Swamp":17,"Murder":5,"Walking Corpse":5,"Warpath Ghoul":5,"Gravedigger":4,"Zombie Goliath":4}
+R={"Mountain":17,"Lightning Strike":4,"Shock":3,"Goblin Piker":5,"Canyon Minotaur":5,"Hill Giant":2,"Fire Elemental":4}

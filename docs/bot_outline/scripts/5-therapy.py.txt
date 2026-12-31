@@ -1,0 +1,68 @@
+"""Solve the Cabal Therapy position with open cards, for each card they may hold, on the real engine."""
+import sys, json
+from collections import Counter
+from mtg_sim import Position, Side, Game, types as T, _native, simulate, MonteCarlo
+POOL = {"Cancel": 2, "Negate": 2, "Draining Whelk": 1, "Essence Scatter": 3, "Unsummon": 2}
+def position(card=None):
+    lib = dict(POOL)
+    if card: lib[card] -= 1
+    me = Side(["Swamp"] + ["Mountain"]*5, hand=["Duress", "Cabal Therapy", "Lava Axe"], library={"Mountain": 10}, life=4)
+    you = Side(["Island"]*6 + ["Air Elemental"], hand=[card] if card else [], random_hand=0 if card else 1,
+               library=lib, life=5)
+    return Position([me, you], turn=15)
+def answers(g, d, names):
+    """All answers worth telling apart. Mana is paid as the engine advises."""
+    k = d.kind
+    if d.reason == "ManaAbilities":
+        a = g._game.payment_advice()
+        opts = json.loads(d._json)["kind"]["Choose"]["options"]
+        if a is not None and json.loads(a) in opts: return [T.Choose(opts.index(json.loads(a)))]
+        raise RuntimeError("payment")
+    if isinstance(k, T.ChooseName): return [T.Choose(i) for i, n in enumerate(k.names) if n in names]
+    raw = json.loads(d._json)["kind"]
+    out, todo = [], [[]]
+    while todo:
+        p = todo.pop()
+        s = d.next_picks(p)
+        if isinstance(s, list): todo += [p+[i] for i in range(len(s))]
+        else: out.append(s)
+    if d.reason == "Priority":
+        opts = raw["Choose"]["options"]
+        out = [a for a in out if opts[a.index] == "Pass" or "Cast" in opts[a.index] or "PlayLand" in opts[a.index]]
+    return out
+NAMES = list(POOL) + ["Shock"]
+memo, count = {}, Counter()
+def value(g, names=NAMES):
+    if g.outcome is not None:
+        return 1.0 if 0 in getattr(g.outcome, "winners", ()) or getattr(g.outcome, "winner", None) == 0 else 0.0
+    d = g.decision
+    key = (g.state_hash, tuple(names))
+    if key in memo: return memo[key]
+    count["n"] += 1
+    if g.observe(0).turn > 17: count['late'] += 1; return 0.5
+    vs = []
+    for a in answers(g, d, names):
+        h = g.copy(); h.submit(a); vs.append(value(h, names))
+        if vs[-1] == (1.0 if d.decider == 0 else 0.0): break
+    memo[key] = max(vs) if d.decider == 0 else min(vs)
+    return memo[key]
+if __name__ == "__main__":
+    lines = {}
+    for card, n in POOL.items():
+        g = Game(position(card)); d = g.decision
+        for a in answers(g, d, NAMES):
+            o = d.kind.options[a.index]
+            what = "Pass" if type(o).__name__ == "Pass" else {33: "Duress", 34: "Therapy", 35: "Lava Axe"}[o.card]
+            h = g.copy(); h.submit(a)
+            lines.setdefault(what, {})[card] = value(h)
+            if what == "Therapy":
+                for name in NAMES: lines.setdefault("Therapy, naming " + name, {})[card] = value(h, [name])
+    total = sum(POOL.values())
+    for what, v in lines.items(): print(f"{what:32}", v, sum(POOL[c]*x for c, x in v.items())/total)
+    print(count)
+    for bot in (MonteCarlo(40), MonteCarlo(400), "Heuristic"):
+        c = Counter()
+        for seed in range(200):
+            g = Game(position(), seed=seed); a = g.suggest(bot, seed); o = g.decision.kind.options[a.index]
+            c["Pass" if type(o).__name__ == "Pass" else {33: "Duress", 34: "Therapy", 35: "Lava Axe"}.get(getattr(o, "card", None), str(o))] += 1
+        print(bot, dict(c))

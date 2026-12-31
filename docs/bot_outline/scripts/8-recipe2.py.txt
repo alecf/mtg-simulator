@@ -1,0 +1,16 @@
+# the recipe rule with its second half: six fresh runs against the same six old controls, t>=2.2
+import numpy as np
+from math import sqrt
+rng=np.random.default_rng(11); R=400000
+def go(g,s,fresh_controls=False):
+    sg=sqrt(s*s+.35**2); con=rng.normal(0,s,(R,6)); x=rng.normal(g,sg,(R,6)); y=rng.normal(g,sg,(R,6))
+    ss=lambda a:((a-a.mean(1,keepdims=True))**2).sum(1)
+    def t(a,c): return (a.mean(1)-c.mean(1))/np.sqrt((ss(a)+ss(c))/(a.shape[1]+c.shape[1]-2)*(1/a.shape[1]+1/c.shape[1]))
+    a=x[:,:3]; y1=t(a,con)>=3; no=~y1&(a.mean(1)<=con.mean(1)); gray=~y1&~no; first=y1|(gray&(t(x,con)>=2.2))
+    c2=rng.normal(0,s,(R,6)) if fresh_controls else con
+    both=first&(t(y,c2)>=2.2)
+    runs=3+3*gray.mean()+6*first.mean()
+    return first.mean(),both.mean(),runs,3+3*gray.mean()
+for s in (.5,1,2):
+    print('spread',s,' '.join(f'gain {g}: first {100*a:.1f}% both {100*b:.2f}% runs {r:.1f} (first part {q:.1f});' for g in (0,1,2,3,5) for a,b,r,q in [go(g,s)]))
+    print('   fresh controls too, gain 0:',go(0,s,True)[1])

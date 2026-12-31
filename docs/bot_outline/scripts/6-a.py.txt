@@ -1,0 +1,15 @@
+import time,mtg_sim as m
+from decks import *
+names=set(m.card_names())
+want=set(G)|set(W)|{"Essence Scatter","Cancel","Murder","Lightning Strike","Doom Blade","Counterspell","Alaborn Trooper","Wind Drake","Divination","Coral Merfolk","Snapping Drake","Walking Corpse","Gravedigger","Hill Giant","Nessian Courser","Shock","Assault Griffin","Air Elemental","Warpath Ghoul","Gurmag Angler","Canyon Minotaur","Fire Elemental","Unsummon","Bone Splinters","Goblin Piker"}
+print("missing",want-names)
+def go(n,a,b,ag,games,**k):
+    t=time.process_time();w=time.time();r=m.simulate([a,b],games=games,agents=ag,seed=1,record=["turns"] if games<=2000 else [],**k)
+    cpu=time.process_time()-t; wr=r.win_rate(0)
+    tr=sorted(o.turns for o in r)
+    ab=sum(o.aborted is not None for o in r)
+    print(n,ag,wr,"median turns",tr[len(tr)//2],"p5/p95",tr[len(tr)//20],tr[-len(tr)//20],"aborted",ab,"games/cpu s",round(games/cpu,1),"wall",round(time.time()-w,1),flush=True)
+if __name__=="__main__":
+    print([x for x in dir(m.simulate([G,W],games=2)[0]) if x[0]!='_'])
+    for n,a,b in [("GG",G,G),("GW",G,W),("WW",W,W),("GpGp",GP,GP),("GpWp",GP,WP),("WpWp",WP,WP),("G vs Gp",G,GP),("W vs Wp",W,WP)]:
+        go(n,a,b,"Heuristic",2000)
