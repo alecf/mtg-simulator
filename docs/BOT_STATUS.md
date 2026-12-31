@@ -20,13 +20,13 @@ Limits and what each result means are in section 7 of the outline, results in [`
 |---|---|---|---|
 | E2 | Four small rules on top of `Heuristic` | | done: only double blocks help, 55.7% ±1.1 |
 | E1 | Speed, and six equal training runs | | [done](bot_experiments/1-speed.md): 16,000 to 21,000 decisions a second; equal runs differ by 2 to 3 points, so short runs settle nothing |
-| E1b | Six 2-hour runs with an equal number of decisions (`1-long.sh`), 11 to 12 hours | E1 | open, planned for the night of 30 December |
+| E1b | Six 2-hour runs with an equal number of decisions (`1-long.sh`), 11 to 12 hours | E1 | starts by itself after E3 (30 December) |
 | M0a | Player with double blocks (`doubles`); bot 1 (`search:80,hand,attacks`): worlds *List*, *Hand*, *All* | E2 | done: `crates/bot/src/search.rs` |
 | M0b | Referee: stages, SPRT, log, planted faults, 200 copies | | built: `python -m mtg_bot.referee`; the 200 copies are open |
 | M0c | Solvers for tiny games and for one turn; the entrance exam | | done: `mtg-bot tiny`, `mtg-bot exam PILOT TIMES` |
 | M0d | Record of public events in the engine; opponents with a fixed style (`always`, `never`, `holds`) | | done: `Game::happened`, `crates/bot/src/scripts.rs` |
-| E3 | Where the search gains its points | M0a | open |
-| E4 | What the hidden hand is worth | M0a, E3 | [entrance exam](bot_experiments/4-exam.md) passed: 9.0 to 9.5 of 10; the matches are open |
+| E3 | Where the search gains its points | M0a | running (30 December). Before it: [the repairs](bot_experiments/3-inside.md) don't measurably help the search, `thrifty` alone gains 3.6 points |
+| E4 | What the hidden hand is worth | M0a, E3 | [entrance exam](bot_experiments/4-exam.md) passed: 9.0 to 9.5 of 10; the matches are open, with `mixed,late,thrifty` |
 | E5 | Three nights of self-play. The hourly networks also play each other | E1b | open |
 
 Stage 1, the outline, is done: 12 steps, two reviews. Its notes are in [`bot_outline/`](bot_outline/README.md).
