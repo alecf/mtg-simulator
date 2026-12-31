@@ -49,8 +49,8 @@ def likelier(x: Array, numbers: Array) -> Array:
 
 def learn(x: Array, magnet: float = 100.0) -> Array:
     """Newton's method. The magnet pulls each number toward 0. With a weak one, a hand with a land that the players learned
-    from always play would be impossible, and one opponent with other habits would leave no hand that fits. This one makes such
-    a hand about ten times less likely, and the forecasts are as good."""
+    from always play would be impossible, and one opponent with other habits would leave no hand that fits. This one only
+    makes such a hand much less likely, and the forecasts are as good."""
     n: Array = np.zeros(x.shape[2])
 
     def good(n: Array) -> float:
