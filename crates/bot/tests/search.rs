@@ -41,9 +41,9 @@ fn setups_are_read() {
     assert!(s.attacks && !s.blocks && !s.casts);
     let s = setup("");
     assert!(s.attacks && s.blocks && s.casts);
-    assert!(!s.mixed && !s.late && !s.thrifty && !s.learned);
-    let s = setup("mixed,late,thrifty,learned");
-    assert!(s.mixed && s.late && s.thrifty && s.learned);
+    assert!(!s.mixed && !s.late && !s.thrifty && !s.learned && !s.habits);
+    let s = setup("mixed,late,thrifty,learned,habits");
+    assert!(s.mixed && s.late && s.thrifty && s.learned && s.habits);
     assert!(Setup::read("hnad").is_err());
 }
 
@@ -85,7 +85,8 @@ fn watch(games: u64, mut see: impl FnMut(&Game, &Seat)) {
 
 #[test]
 fn a_fair_search_does_not_see_hidden_cards() {
-    let bots = ["1+0", "1+0,thrifty,learned"].map(|how| Setup { playouts: 8, ..setup(how) });
+    let bots =
+        ["1+0", "1+0,thrifty,learned", "1+0,habits"].map(|how| Setup { playouts: 8, ..setup(how) });
     let mut asked = 0;
     watch(3, |g, seat| {
         if !matches!(seat.decision().kind, Kind::Attack(_) | Kind::Block(_)) {

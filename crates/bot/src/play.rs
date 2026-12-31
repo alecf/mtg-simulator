@@ -211,7 +211,10 @@ pub fn play_one(
     index: u64,
 ) -> Result<Played, String> {
     // Only those who look at it need it.
-    let record_public = pilots.iter().any(|p| matches!(p, Pilot::Script(Style::Never)));
+    let looks = |p: &Pilot| {
+        matches!(p, Pilot::Script(Style::Never) | Pilot::Search(Setup { habits: true, .. }))
+    };
+    let record_public = pilots.iter().any(looks);
     let config = Config { decision_limit: terms.decisions, record_public, ..Config::default() };
     let m = Matchup {
         config,

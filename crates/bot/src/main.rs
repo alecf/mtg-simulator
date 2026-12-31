@@ -40,6 +40,9 @@
 //! `agree FOLDER CASES TRUTH SEED SETUP...`: what the choices of searches gain if the games are really played to the end,
 //! `TRUTH` times for each answer (`judge.rs`).
 //!
+//! `hands FOLDER PLAYER GAMES SEED OUT`: what the habits are learned from, by which a search guesses the opponent's hand,
+//! `guessed`: the names of their facts (`guess.rs`).
+//!
 //! `facts`: what rules can ask about.
 //!
 //! It prints a line of JSON.
@@ -47,7 +50,7 @@
 use mtg_bot::{
     cards::Book,
     decks::{self, Named},
-    exam,
+    exam, guess,
     input::Encoder,
     judge,
     mind::Net,
@@ -507,6 +510,17 @@ fn main() -> Result<(), String> {
                 json!({"facts": judge::names(), "rows": rows.len() / (judge::FACTS + 2)})
             );
             Ok(())
+        }
+        ["guessed"] => {
+            println!("{}", json!(guess::names()));
+            Ok(())
+        }
+        ["hands", decks, who, count, seed, out] => {
+            let (db, reference) = library();
+            let decks = folder(&db, decks)?;
+            let rows = guess::hands(&decks, &reference, who, number(count)?, number(seed)?)?;
+            let bytes: Vec<u8> = rows.iter().flat_map(|x| x.to_le_bytes()).collect();
+            std::fs::write(out, bytes).map_err(|e| e.to_string())
         }
         ["agree", decks, cases, truth, seed, ref setups @ ..] if !setups.is_empty() => {
             let (db, reference) = library();

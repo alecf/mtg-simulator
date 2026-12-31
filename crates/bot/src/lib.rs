@@ -3,6 +3,7 @@
 pub mod cards;
 pub mod decks;
 pub mod exam;
+pub mod guess;
 pub mod hidden;
 pub mod input;
 pub mod judge;

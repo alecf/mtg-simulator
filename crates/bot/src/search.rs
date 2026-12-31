@@ -4,7 +4,10 @@
 //! The world source, the player inside, and the judge at the end are parts of their own, because every
 //! later bot exchanges one of them.
 
-use crate::judge::Judge;
+use crate::{
+    guess::{Habits, Situation},
+    judge::Judge,
+};
 use mtg_engine::{
     Game,
     card::Keyword,
@@ -115,15 +118,15 @@ impl Agent for Doubles {
     }
 }
 
-fn untapped_lands(g: &Game, p: PlayerId) -> usize {
+pub(crate) fn untapped_lands(g: &Game, p: PlayerId) -> usize {
     let open =
         |o: &ObjId| g.chars(*o).is(CardType::Land) && g.object(*o).is_some_and(|o| !o.tapped);
     g.controlled_by(p).filter(open).count()
 }
-fn is_trick(g: &Game, o: ObjId) -> bool {
+pub(crate) fn is_trick(g: &Game, o: ObjId) -> bool {
     g.chars(o).is(CardType::Instant) || g.chars(o).has(Keyword::Flash)
 }
-fn cost(g: &Game, o: ObjId) -> usize {
+pub(crate) fn cost(g: &Game, o: ObjId) -> usize {
     g.chars(o).mana_value(0) as usize
 }
 
@@ -203,7 +206,7 @@ fn keep_mana(g: &Game, d: &Decision, answer: &Answer) -> Option<Answer> {
     Some(Answer::Choose(best.map_or(pass, |b| b.1)))
 }
 
-fn size(g: &Game, o: ObjId) -> (i32, i32) {
+pub(crate) fn size(g: &Game, o: ObjId) -> (i32, i32) {
     let c = g.chars(o);
     let damage = g.object(o).map_or(0, |o| o.damage as i32);
     (c.power.unwrap_or(0), c.toughness.unwrap_or(0) - damage)
@@ -297,7 +300,7 @@ pub fn world(seat: &Seat, knows: Knows, seed: u64) -> Game {
 }
 
 /// Whether an opponent holds something that they could cast at any time with the lands that they have untapped.
-fn holds_trick(g: &Game, me: PlayerId) -> bool {
+pub(crate) fn holds_trick(g: &Game, me: PlayerId) -> bool {
     (0..g.players().len()).map(|i| PlayerId(i as u8)).filter(|p| *p != me).any(|p| {
         let mana = untapped_lands(g, p);
         g.zone(Zone::Hand, p).iter().any(|o| is_trick(g, *o) && cost(g, *o) <= mana)
@@ -312,16 +315,48 @@ struct Worlds {
     trick: f64,
 }
 
+/// As many of these as there are, but each about as often as its weight says, in any order.
+fn as_likely(seeds: &[u64], weights: &[f64], rng: &mut Rng) -> Vec<u64> {
+    let each = weights.iter().sum::<f64>() / seeds.len().max(1) as f64;
+    let mut next = each * rng.below(1000) as f64 / 1000.0;
+    let (mut sum, mut out) = (0.0, vec![]);
+    for (seed, w) in seeds.iter().zip(weights) {
+        sum += w;
+        while next < sum && out.len() < seeds.len() {
+            out.push(*seed);
+            next += each;
+        }
+    }
+    // Rounding can leave out the last one.
+    out.extend(seeds.last().filter(|_| out.len() < seeds.len()));
+    for i in (1..out.len()).rev() {
+        out.swap(i, rng.below(i + 1));
+    }
+    out
+}
+
 impl Worlds {
-    fn new(seat: &Seat, knows: Knows, rng: &mut Rng) -> Self {
+    fn new(seat: &Seat, knows: Knows, habits: bool, rng: &mut Rng) -> Self {
         let mut seeds = [vec![], vec![]];
+        let mut weights = [vec![], vec![]];
+        let mut situation = None;
         for _ in 0..HANDS {
             let seed = rng.next_u64();
-            let trick = holds_trick(&world(seat, knows, seed), seat.player());
-            seeds[usize::from(trick)].push(seed);
+            let g = world(seat, knows, seed);
+            let kind = usize::from(holds_trick(&g, seat.player()));
+            seeds[kind].push(seed);
+            weights[kind].push(if habits {
+                let s = situation.get_or_insert_with(|| Situation::new(&g, seat.player()));
+                Habits::learned().weight(&s.facts(&g))
+            } else {
+                1.0
+            });
         }
-        let trick = seeds[1].len() as f64 / HANDS as f64;
-        Worlds { knows, seeds, trick }
+        let [without, with] = [0, 1].map(|i: usize| weights[i].iter().sum::<f64>());
+        if habits {
+            seeds = [0, 1].map(|i| as_likely(&seeds[i], &weights[i], rng));
+        }
+        Worlds { knows, seeds, trick: with / (without + with) }
     }
     /// World number `n`, and which kind it is.
     fn get(&self, seat: &Seat, n: usize, rng: &mut Rng) -> (Game, usize) {
@@ -378,6 +413,8 @@ pub struct Setup {
     pub late: bool,
     /// The players inside are thrifty with tricks, see `Doubles`.
     pub thrifty: bool,
+    /// Hands are as likely as what the opponent did makes them, and not only as often as they are dealt.
+    pub habits: bool,
     /// The end of an imagined game is judged by what was learned from who won (bot 2), and not by `worth`.
     pub learned: bool,
 }
@@ -396,6 +433,7 @@ impl Setup {
             late: false,
             thrifty: false,
             learned: false,
+            habits: false,
         };
         for word in text.split(',').filter(|w| !w.is_empty()) {
             let number = |t: &str| t.parse().map_err(|_| format!("search: what is {t}?"));
@@ -413,6 +451,7 @@ impl Setup {
                 "late" => s.late = true,
                 "thrifty" => s.thrifty = true,
                 "learned" => s.learned = true,
+                "habits" => s.habits = true,
                 _ if word.contains('+') => {
                     let (a, b) = word.split_once('+').expect("it has one");
                     s.turns = [number(a)?, number(b)?];
@@ -537,7 +576,7 @@ impl Search {
     /// The best of these answers. The first one stays unless another one is better by more than could well be luck.
     fn best(&mut self, seat: &Seat, tries: &[Answer]) -> usize {
         let me = seat.player();
-        let worlds = Worlds::new(seat, self.how.knows, &mut self.rng);
+        let worlds = Worlds::new(seat, self.how.knows, self.how.habits, &mut self.rng);
         // How much better each did than the first one in the same world with the same luck.
         let mut gains: Vec<[Vec<f64>; 2]> = tries.iter().map(|_| [vec![], vec![]]).collect();
         let mut others: Vec<usize> = (1..tries.len()).collect();
