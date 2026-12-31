@@ -19,7 +19,7 @@ The control is fine. *Hand* and *All* with tricks have 2 or 5 points in their ma
 | It knows | Rung 1, with tricks |
 |---|---|
 | ***Hand*** | **55.3% ±1.6** |
-| *All* | still running |
+| *All* | 50.7% ±1.6 |
 
 ## Result
 
