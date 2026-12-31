@@ -21,7 +21,7 @@ use mtg_engine::{
 use mtg_sim::Seat;
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use std::{collections::BTreeMap, sync::Arc};
 
 /// The decks of rung 1: how many of each card.
 const GREEN: &[(&str, u32)] = &[
@@ -50,6 +50,8 @@ const NEAR: f64 = 0.02;
 const HAND: usize = 4;
 /// How many small changes it tries to make a twin.
 const STEPS: usize = 60;
+/// How many small changes away from a known twin it begins.
+const AWAY: usize = 4;
 /// How many positions the solver looks at in one world before it gives up.
 const LIMIT: usize = 20_000;
 
@@ -115,6 +117,16 @@ impl Twin {
             let pass = options.iter().position(|c| *c == Choice::Pass).ok_or("nobody can pass")?;
             g = after(&g, &Answer::Choose(pass));
         }
+    }
+
+    /// Two twins with the same creatures would test the same thing.
+    fn creatures(&self) -> [Vec<Arc<str>>; 2] {
+        self.scene.sides.each_ref().map(|side| {
+            let mut all = crate::scene::names(&side.battlefield).expect("cards");
+            all.retain(|c| !["Forest", "Plains"].contains(&&**c));
+            all.sort_unstable();
+            all
+        })
     }
 
     /// What nobody at the table has seen of a deck, one name for each card.
@@ -222,6 +234,35 @@ impl Twin {
         if most < least { cost(0).min(cost(1)) } else { 0.0 }
     }
 
+    /// For a control: how much it costs at least, in either twin, to stay home instead of making an attack that is right in both.
+    /// Without such positions, somebody who never attacks into open mana would pass.
+    pub fn control(values: &[Values; 2]) -> f64 {
+        let rights = values.each_ref().map(right);
+        let both = rights[0].iter().any(|a| attackers(a) > 0 && rights[1].contains(a));
+        let cost = |v: &Values| best(v) - v.get("attack: nobody").copied().unwrap_or(0.0);
+        if both { cost(&values[0]).min(cost(&values[1])) } else { 0.0 }
+    }
+    /// Whether it is a control, and no twins.
+    pub fn is_control(&self) -> bool {
+        Twin::control(&self.values) >= APART
+    }
+
+    /// The same position with the colors exchanged: other creatures, and the other trick to be afraid of.
+    fn mirrored(&self, rng: &mut Rng) -> Twin {
+        let mut t = self.clone();
+        for i in 0..2 {
+            let deck = if self.deck(i) == GREEN { WHITE } else { GREEN };
+            let count = self.scene.sides[i].battlefield.split_whitespace().next().expect("lands");
+            let lands = format!("{count} {}", deck[0].0);
+            let creature = deck[2 + rng.below(deck.len() - 2)].0;
+            t.scene.sides[i].battlefield = format!("{lands}, {creature}");
+            if i == 1 {
+                t.lands = lands;
+            }
+        }
+        t
+    }
+
     /// The same position with one small change.
     fn changed(&self, rng: &mut Rng) -> Twin {
         let mut t = self.clone();
@@ -300,21 +341,31 @@ fn starts() -> Vec<Twin> {
 }
 
 /// Changes so many positions step by step until the right attack depends on the lands, and returns those where it worked,
-/// solved in more worlds. Each is written out as soon as it is there: it takes about a minute for each try.
-pub fn find(seed: u64, tries: u64) {
+/// solved in more worlds. With `controls`, positions near twins in which attacking is right in any case. Each is written out as soon as it is there: it takes about a minute for each try.
+pub fn find(seed: u64, tries: u64, controls: bool) {
+    let worth = if controls { Twin::control } else { Twin::apart };
+    let useful = |t: &Twin| controls || t.can_matter();
     let one = |n: u64| {
         let rng = &mut Rng::new(seed + n, 8);
         let known = starts();
-        let mut t = if n.is_multiple_of(2) {
-            known[rng.below(known.len())].clone()
-        } else {
-            (0..100).map(|_| any(rng)).find(Twin::can_matter)?
+        let all = twins();
+        let from = &all[rng.below(all.len())];
+        let mut t = match n % 4 {
+            _ if controls => (0..AWAY).fold(from.clone(), |t, _| t.changed(rng)),
+            0 if n.is_multiple_of(8) => known[rng.below(known.len())].clone(),
+            0 => (0..100).map(|_| any(rng)).find(Twin::can_matter)?,
+            1 | 2 => (0..100).map(|_| from.mirrored(rng)).find(Twin::can_matter)?,
+            // Around those that we have already: twins have twins for neighbors more often than anything else does.
+            _ => {
+                let away = |_| (0..AWAY).fold(from.clone(), |t, _| t.changed(rng));
+                (0..100).map(away).find(|t| t.creatures() != from.creatures() && t.can_matter())?
+            }
         };
         let mut now = 0.0;
         for step in 0..STEPS {
             let new = if step == 0 { t.clone() } else { t.changed(rng) };
-            let Some(v) = new.can_matter().then(|| new.solve(4, 1)).flatten() else { continue };
-            let apart = Twin::apart(&v);
+            let Some(v) = useful(&new).then(|| new.solve(4, 1)).flatten() else { continue };
+            let apart = worth(&v);
             // Also sideways, or it would get stuck.
             if apart >= now {
                 (t, now) = (new, apart);
@@ -326,7 +377,7 @@ pub fn find(seed: u64, tries: u64) {
         (now >= APART).then_some(())?;
         // New worlds, so that none is chosen for its luck.
         t.values = t.solve(24, 2)?;
-        (Twin::apart(&t.values) >= APART).then_some(t)
+        (worth(&t.values) >= APART).then_some(t)
     };
     (0..tries).into_par_iter().filter_map(one).for_each(|t| {
         println!("{}", serde_json::to_string(&t).expect("it can be written"));
@@ -347,9 +398,11 @@ fn ask(t: &Twin, seed: u64, pilot: &Pilots) -> [(String, f64); 2] {
     })
 }
 
-/// For the command `twins PILOT TIMES`. A pair is solved if both answers are right more often than not.
-pub fn report(pilot: &Pilots, times: u64) {
-    let mut solved = 0;
+/// For the command `twins PILOT TIMES`. A pair is solved if both answers are right more often than not. The controls are
+/// counted by themselves.
+/// Returns how many of each it solved.
+pub fn report(pilot: &Pilots, times: u64) -> [usize; 2] {
+    let (mut solved, mut of) = ([0; 2], [0; 2]);
     let all = twins();
     for (i, t) in all.iter().enumerate() {
         let asked: Vec<_> = (0..times.max(1)).into_par_iter().map(|n| ask(t, n, pilot)).collect();
@@ -358,9 +411,12 @@ pub fn report(pilot: &Pilots, times: u64) {
         let size = |k: usize| asked.iter().map(|a| attackers(&a[k].0) as f64).sum::<f64>() / n;
         let cost = |k: usize| asked.iter().map(|a| a[k].1).sum::<f64>() / n;
         let both = asked.iter().filter(|a| a.iter().all(|x| x.1 <= NEAR)).count() as f64 / n;
-        solved += usize::from(both > 0.5);
+        let kind = usize::from(t.is_control());
+        of[kind] += 1;
+        solved[kind] += usize::from(both > 0.5);
         println!(
-            "{i}: untapped right {:.2}, cost {:.2}, attackers {:.1}; tapped right {:.2}, cost {:.2}, attackers {:.1}; both {both:.2}",
+            "{i}{}: untapped right {:.2}, cost {:.2}, attackers {:.1}; tapped right {:.2}, cost {:.2}, attackers {:.1}; both {both:.2}",
+            if kind == 1 { " (control)" } else { "" },
             share(0),
             cost(0),
             size(0),
@@ -369,5 +425,6 @@ pub fn report(pilot: &Pilots, times: u64) {
             size(1),
         );
     }
-    println!("solved {solved} of {}", all.len());
+    println!("solved {} of {} twins and {} of {} controls", solved[0], of[0], solved[1], of[1]);
+    solved
 }

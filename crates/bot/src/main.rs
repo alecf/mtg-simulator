@@ -34,7 +34,7 @@
 //!
 //! `tiny`: solves the tiny games with hidden cards. `exam PILOT TIMES`: asks a pilot what has a certain answer.
 //! `twins ask PILOT TIMES`: whether it attacks less into untapped lands where that is right; `twins find SEED TRIES` looks
-//! for such positions.
+//! for such positions, and `twins controls SEED TRIES` for similar ones where attacking is right in any case.
 //!
 //! `facts`: what rules can ask about.
 //!
@@ -49,7 +49,7 @@ use mtg_bot::{
     planted::{Fault, leaks},
     play::{NetAgent, Pilot, Played, Terms, pack, play_many},
     playbook::{self, Look, Playbook},
-    scripts::Style,
+    scripts::{Script, Style},
     search::{Doubles, Search, Setup},
     think,
 };
@@ -427,6 +427,9 @@ fn asked(
     if who == "thrifty" {
         return exam(&|seed, _| Box::new(Doubles::new(seed).thrifty()));
     }
+    if let Some(style) = Style::named(who) {
+        return exam(&|seed, _| Box::new(Script::new(style, seed)));
+    }
     if Path::new(who).is_file() {
         let bytes = std::fs::read(who).map_err(|e| e.to_string())?;
         let net = Net::read(&bytes).map_err(|e| format!("{who}: {e}"))?;
@@ -476,12 +479,12 @@ fn main() -> Result<(), String> {
         ["twins", "ask", pilot, times] => {
             let times = number(times)?;
             asked(pilot, &mut |pilots| {
-                mtg_bot::twins::report(pilots, times);
+                let _ = mtg_bot::twins::report(pilots, times);
                 Ok(())
             })
         }
-        ["twins", "find", seed, tries] => {
-            mtg_bot::twins::find(number(seed)?, number(tries)?);
+        ["twins", what @ ("find" | "controls"), seed, tries] => {
+            mtg_bot::twins::find(number(seed)?, number(tries)?, what == "controls");
             Ok(())
         }
         ["play", ref rest @ ..] => games(rest),
