@@ -29,7 +29,8 @@ Limits and what each result means are in section 7 of the outline, results in [`
 | E4 | What the hidden hand is worth | M0a, E3 | [done](bot_experiments/4-hidden-hand.md): 5.3 points ±1.6 with tricks, nothing without. So habits, then learned beliefs. Open: why seeing everything doesn't help. [Entrance exam](bot_experiments/4-exam.md): 9.5 of 10 |
 | M1 | Bot 1 at least 55% against `montecarlo:40` at equal time | E3, E4 | [passed](bot_experiments/m1.md): 71.6% ±1.6 |
 | E5 | Three nights of self-play. The hourly networks also play each other | E1b | running (since 31 December, 14:15), one 10-hour run after the other. [The test positions](bot_experiments/5-twins.md): 10 twins and 10 controls. The networks so far respect untapped lands too much |
-| M2 | Bot 2: a judge learned from who won, instead of `worth` | M1 | open, next |
+| M2 | Bot 2: a judge learned from who won, instead of `worth` | M1 | the judge [passed its exam](bot_experiments/m2.md); the match against bot 1 is running (31 December) |
+| H | Guess the hand by simple habits, for bot 1 and 2 | E4 | built, [forecasts much better](bot_experiments/6-habits.md); the match waits for M2's |
 
 Stage 1, the outline, is done: 12 steps, two reviews. Its notes are in [`bot_outline/`](bot_outline/README.md).
 
