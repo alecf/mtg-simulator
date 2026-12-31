@@ -273,13 +273,25 @@ pub enum Knows {
     Hand,
     /// It cheats: the libraries are true as well.
     All,
+    /// It cheats: the hand and so many cards on top of each library are true, and the rest is dealt at random.
+    Next(usize),
 }
 
-fn world(seat: &Seat, knows: Knows, seed: u64) -> Game {
+/// One of the worlds that could be, as far as this bot knows.
+pub fn world(seat: &Seat, knows: Knows, seed: u64) -> Game {
     match knows {
         Knows::List => seat.sample(seed),
         Knows::Hand => seat.cheat(seed, Told::Hands),
         Knows::All => seat.cheat(seed, Told::All),
+        Knows::Next(n) => {
+            let g = seat.cheat(seed, Told::All);
+            let players = (0..g.players().len()).map(|i| PlayerId(i as u8));
+            let told = players.flat_map(|p| {
+                let next = g.zone(Zone::Library, p).iter().rev().take(n);
+                g.zone(Zone::Hand, p).iter().chain(next).copied().collect::<Vec<_>>()
+            });
+            g.sample_with(seat.player(), seed, &told.collect::<Vec<_>>())
+        }
     }
 }
 
@@ -387,6 +399,9 @@ impl Setup {
                 "list" => s.knows = Knows::List,
                 "hand" => s.knows = Knows::Hand,
                 "all" => s.knows = Knows::All,
+                _ if word.starts_with("next") => {
+                    s.knows = Knows::Next(number(&word[4..])? as usize)
+                }
                 "attacks" => s.attacks = true,
                 "blocks" => s.blocks = true,
                 "casts" => s.casts = true,

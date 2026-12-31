@@ -9,7 +9,7 @@ Read this first, and leave it true. The rules for working with it are in
 | **State** | M0 and the first five experiments are under way, on the branch `bot-m0` |
 | **Next** | the first row of the board that isn't done |
 | **Outline approved by the owner** | yes, 30 December 2026 |
-| **Last session** | 30 December 2026: stage 2 begun, experiment 2 done |
+| **Last session** | 31 December 2026: experiments 1 to 4 done |
 
 ## Board for stage 2
 
@@ -26,7 +26,7 @@ Limits and what each result means are in section 7 of the outline, results in [`
 | M0c | Solvers for tiny games and for one turn; the entrance exam | | done: `mtg-bot tiny`, `mtg-bot exam PILOT TIMES` |
 | M0d | Record of public events in the engine; opponents with a fixed style (`always`, `never`, `holds`) | | done: `Game::happened`, `crates/bot/src/scripts.rs` |
 | E3 | Where the search gains its points | M0a | [done](bot_experiments/3-search.md): attacks bring 75% of 28 points; casting adds nothing that shows. Before it: [the repairs](bot_experiments/3-inside.md) |
-| E4 | What the hidden hand is worth | M0a, E3 | [entrance exam](bot_experiments/4-exam.md) passed: 9.0 to 9.5 of 10; the matches, with `mixed,late,thrifty`, are running (since 31 December, 3:47) |
+| E4 | What the hidden hand is worth | M0a, E3 | [done](bot_experiments/4-hidden-hand.md): 5.3 points ±1.6 with tricks, nothing without. So habits, then learned beliefs. Open: why seeing everything doesn't help. [Entrance exam](bot_experiments/4-exam.md): 9.5 of 10 |
 | E5 | Three nights of self-play. The hourly networks also play each other | E1b | open. [The test positions](bot_experiments/5-twins.md): 10 twins and 10 controls. The networks so far respect untapped lands too much |
 
 Stage 1, the outline, is done: 12 steps, two reviews. Its notes are in [`bot_outline/`](bot_outline/README.md).
@@ -51,6 +51,9 @@ Nothing blocks the work. Until the owner says otherwise, the lead's advice holds
 Newest first. For each session: date, what was finished, where exactly it stopped, what the next one should know, and what
 didn't work.
 
+- **31 December 2026.** Experiments 1 (again), 3, and 4 are done, the test positions for 5 too. What didn't work: longer runs aren't more equal; the repairs from the
+  entrance exam don't measurably help the search in games; three guesses why seeing both libraries hurts, two of them refuted.
+  Next: the nights of experiment 5 (`5-night.sh`, then `5-judge.sh`), and M1's match against `montecarlo:40` at equal time.
 - **30 December 2026, afternoon.** Experiment 1 is done, M0d too, and the full `./verify` passed. What didn't work: training with the same seed
   doesn't repeat a run, equal rounds aren't equal runs (`--decisions` is new for that), and the finder of twins found one in over an
   hour: it needs a better method, not more time. `mtg_bot.check` needs `pytest` as well.
