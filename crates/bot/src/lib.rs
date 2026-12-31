@@ -5,6 +5,7 @@ pub mod decks;
 pub mod exam;
 pub mod hidden;
 pub mod input;
+pub mod judge;
 pub mod mind;
 pub mod planted;
 pub mod play;
