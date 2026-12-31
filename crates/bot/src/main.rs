@@ -13,7 +13,7 @@
 //!   the network had
 //! - `cards=FILE` with `out`: the definitions of the cards in it, for comparing networks
 //! - `doubles` is the heuristic player with double blocks, `thrifty` the same without wasted tricks, and `search:80,hand,attacks` a search (`search.rs`): so many
-//!   imagined games; `list` (fair), `hand`, or `all` (these cheat); and what it searches, if not everything
+//!   imagined games; `list` (fair), `hand`, `next2` (and two draws), or `all` (these cheat); and what it searches, if not everything
 //! - `always`, `never`, `holds`: attacks with everything, never attacks first, or keeps instants for the other player's
 //!   turn (`scripts.rs`)
 //! - a file that ends with `.json` is a library of rules (`playbook.rs`); `look=FILE every=N playouts=N` plays on from

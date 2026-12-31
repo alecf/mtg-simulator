@@ -5,7 +5,7 @@ use mtg_bot::{
     play::{Pilot, Terms, play_many},
     scene::{Half, Scene, answers, say},
     scripts::{Script, Style},
-    search::{Doubles, Knows, Search, Setup},
+    search::{Doubles, Knows, Search, Setup, world},
     twins,
 };
 use mtg_cards::CardDb;
@@ -13,10 +13,14 @@ use mtg_engine::{
     Game,
     decision::{Answer, Choice, Kind},
     names::Reference,
-    state::{Config, Step},
+    state::{Config, Step, Zone},
     types::{CardType, PlayerId},
 };
-use mtg_sim::{AgentKind, Matchup, Seat, agent::Agent, heuristic::Heuristic};
+use mtg_sim::{
+    AgentKind, Matchup, Seat,
+    agent::{Agent, Told},
+    heuristic::Heuristic,
+};
 
 const GREEN: &str =
     "17 Forest\n6 Giant Growth\n6 Runeclaw Bear\n6 Centaur Courser\n5 Rumbling Baloth";
@@ -93,6 +97,35 @@ fn a_fair_search_does_not_see_hidden_cards() {
         assert_eq!(answer(g), answer(&other));
     });
     assert!(asked > 20, "{asked} questions");
+}
+
+/// What a cheating bot is told is true, card by card and in the right order, and what it isn't told is dealt again.
+#[test]
+fn cheats_are_told_the_truth() {
+    let names = |g: &Game, zone, p| {
+        let all = g.zone(zone, PlayerId(p));
+        all.iter().map(|o| g.chars(*o).name.to_string()).collect::<Vec<_>>()
+    };
+    let (mut same_libraries, mut asked) = (0, 0);
+    watch(3, |g, seat| {
+        let [all, hands] = [Told::All, Told::Hands].map(|told| seat.cheat(5, told));
+        for p in 0..2 {
+            assert_eq!(names(&all, Zone::Library, p), names(g, Zone::Library, p));
+            for w in [&all, &hands] {
+                assert_eq!(names(w, Zone::Hand, p), names(g, Zone::Hand, p));
+            }
+            // The next card is the last one of the list.
+            let next = world(seat, Knows::Next(2), 5);
+            assert_eq!(names(&next, Zone::Hand, p), names(g, Zone::Hand, p));
+            let (told, true_ones) = (names(&next, Zone::Library, p), names(g, Zone::Library, p));
+            assert!(told.iter().rev().take(2).eq(true_ones.iter().rev().take(2)));
+            assert_ne!(told, true_ones);
+            asked += 1;
+            same_libraries +=
+                u32::from(names(&hands, Zone::Library, p) == names(g, Zone::Library, p));
+        }
+    });
+    assert!(asked > 100 && same_libraries == 0, "{same_libraries} of {asked}");
 }
 
 /// Where the player inside blocks an attacker with two creatures, they are enough to kill it, and one of them survives.
