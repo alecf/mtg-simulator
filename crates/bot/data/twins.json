@@ -296,6 +296,38 @@
       "step": "BeginCombat",
       "sides": [
         {
+          "life": 4,
+          "battlefield": "1 Forest, Rumbling Baloth",
+          "hand": "",
+          "library": "3"
+        },
+        {
+          "life": 2,
+          "battlefield": "4 Plains, Siege Mastodon (tapped)",
+          "hand": "",
+          "library": "2"
+        }
+      ]
+    },
+    "lands": "4 Plains",
+    "values": [
+      {
+        "attack: Rumbling Baloth": 0.45360962566844937,
+        "attack: nobody": 0.5571301247771837
+      },
+      {
+        "attack: Rumbling Baloth": 1.0000000000000004,
+        "attack: nobody": 0.5571301247771837
+      }
+    ]
+  },
+  {
+    "scene": {
+      "turn": 11,
+      "active": 0,
+      "step": "BeginCombat",
+      "sides": [
+        {
           "life": 2,
           "battlefield": "1 Forest, 2 Rumbling Baloth",
           "hand": "",

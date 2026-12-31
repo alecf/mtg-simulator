@@ -1,5 +1,6 @@
 #!/bin/bash
-# After a night of experiment 5: every hour's network against Heuristic, against the three scripts, and with the twins.
+# After a night of experiment 5: every hour's network against Heuristic, against the three scripts, against the network of two hours
+# before, and with the twins and controls.
 # bash 5-judge.sh PROGRAM RUN OUT. RUN is the folder of the run. It takes about as many minutes as there are networks.
 export RAYON_NUM_THREADS=${RAYON_NUM_THREADS:-5}
 hourly() {
@@ -16,5 +17,10 @@ hourly "$2" | while read -r hour net; do
   for b in heuristic always never holds; do
     echo "$hour $b $("$1" play a="$net" b=$b decks=crates/bot/decks/tricks pairs=1000 seed=$((500+hour)))"
   done
+  nets[hour]=$net
+  if [ "$hour" -ge 2 ]; then
+    earlier=${nets[$((hour-2))]}
+    echo "$hour earlier $("$1" play a="$net" b="$earlier" decks=crates/bot/decks/tricks pairs=1000 seed=$((550+hour)))"
+  fi
   "$1" twins ask "$net" 200 | sed "s/^/$hour twins /"
 done > "$3"
