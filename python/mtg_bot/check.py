@@ -47,7 +47,8 @@ def the_referees_tests(folder: Path) -> str:
     """Useless bots are promoted, good ones rejected, the log can be changed unnoticed, or bot 2's judge is misread.
 
     They are here and not in `python/tests` because they start programs, which `./verify` can't keep account of."""
-    files = [str(Path(__file__).with_name(f"test_{what}.py")) for what in ("referee", "judge")]
+    names = [f"test_{what}.py" for what in ("referee", "judge", "guess")]
+    files = [str(Path(__file__).with_name(name)) for name in names]
     command = [sys.executable, "-m", "pytest", "-q", *files]
     done = subprocess.run(command, cwd=games.ROOT, capture_output=True, text=True)
     assert not done.returncode, (done.stdout + done.stderr)[-3000:]
