@@ -6,6 +6,7 @@ use mtg_bot::{
     scene::{Half, Scene, answers, say},
     scripts::{Script, Style},
     search::{Doubles, Knows, Search, Setup},
+    twins,
 };
 use mtg_cards::CardDb;
 use mtg_engine::{
@@ -212,4 +213,42 @@ fn styles_are_kept() {
     }
     assert!(attacks[0] > 100, "it attacks: {attacks:?}");
     assert!(attacks[1] > 5, "it casts tricks all the same: {attacks:?}");
+}
+
+/// Never attacks while the opponent has an untapped land, and otherwise always.
+struct Shy;
+impl Agent for Shy {
+    fn decide(&mut self, seat: &Seat) -> Answer {
+        let g = seat.sample(1);
+        let ready = |o| g.chars(o).is(CardType::Land) && g.object(o).is_some_and(|o| !o.tapped);
+        let open = g.controlled_by(PlayerId(1 - seat.player().0)).any(ready);
+        let style = if open { Style::Never } else { Style::Always };
+        Script::new(style, 1).decide(seat)
+    }
+}
+
+#[test]
+fn twins_and_controls_tell_caution_from_understanding() {
+    let all = twins::twins();
+    let controls = all.iter().filter(|t| t.is_control()).count();
+    let pairs = all.len() - controls;
+    assert!(pairs >= 8 && controls >= 5);
+    for t in &all {
+        assert!(t.is_control() != (twins::Twin::apart(&t.values) > 0.0));
+    }
+    // Who always attacks solves only the controls, and who is afraid of every untapped land only the pairs.
+    let solved = twins::report(&|_, _| Box::new(Script::new(Style::Always, 1)), 1);
+    assert_eq!(solved, [0, controls]);
+    assert_eq!(twins::report(&|_, _| Box::new(Shy), 1), [pairs, 0]);
+}
+
+#[test]
+fn what_the_twins_are_worth_was_computed() {
+    // The other ones take longer, and are solved in the same way.
+    let t = &twins::twins()[1];
+    let again = t.solve(24, 2).unwrap();
+    for (kept, now) in t.values.iter().zip(&again) {
+        assert!(kept.keys().eq(now.keys()));
+        assert!(kept.values().zip(now.values()).all(|(a, b)| (a - b).abs() < 1e-9));
+    }
 }
