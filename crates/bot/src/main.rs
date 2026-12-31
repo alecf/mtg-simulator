@@ -36,6 +36,10 @@
 //! `twins ask PILOT TIMES`: whether it attacks less into untapped lands where that is right; `twins find SEED TRIES` looks
 //! for such positions, and `twins controls SEED TRIES` for similar ones where attacking is right in any case.
 //!
+//! `positions FOLDER GAMES SEED OUT`: what the judge of bot 2 learns from, `judged`: the names of its facts.
+//! `agree FOLDER CASES TRUTH SEED SETUP...`: what the choices of searches gain if the games are really played to the end,
+//! `TRUTH` times for each answer (`judge.rs`).
+//!
 //! `facts`: what rules can ask about.
 //!
 //! It prints a line of JSON.
@@ -45,6 +49,7 @@ use mtg_bot::{
     decks::{self, Named},
     exam,
     input::Encoder,
+    judge,
     mind::Net,
     planted::{Fault, leaks},
     play::{NetAgent, Pilot, Played, Terms, pack, play_many},
@@ -485,6 +490,36 @@ fn main() -> Result<(), String> {
         }
         ["twins", what @ ("find" | "controls"), seed, tries] => {
             mtg_bot::twins::find(number(seed)?, number(tries)?, what == "controls");
+            Ok(())
+        }
+        ["judged"] => {
+            println!("{}", json!(judge::names()));
+            Ok(())
+        }
+        ["positions", decks, count, seed, out] => {
+            let (db, reference) = library();
+            let rows =
+                judge::positions(&folder(&db, decks)?, &reference, number(count)?, number(seed)?);
+            let bytes: Vec<u8> = rows.iter().flat_map(|x| x.to_le_bytes()).collect();
+            std::fs::write(out, bytes).map_err(|e| e.to_string())?;
+            println!(
+                "{}",
+                json!({"facts": judge::names(), "rows": rows.len() / (judge::FACTS + 2)})
+            );
+            Ok(())
+        }
+        ["agree", decks, cases, truth, seed, ref setups @ ..] if !setups.is_empty() => {
+            let (db, reference) = library();
+            let how = setups.iter().map(|s| Setup::read(s)).collect::<Result<Vec<_>, _>>()?;
+            let (cases, truth) = (number(cases)?, number(truth)? as u32);
+            let decks = folder(&db, decks)?;
+            let found = judge::agree(&decks, &reference, &how, cases, truth, number(seed)?);
+            for (name, [real, error, more, its_error, promised]) in setups.iter().zip(found) {
+                let [error, its_error] = [error, its_error].map(|x| 1.96 * x);
+                println!(
+                    "{name}: gains {real:.2} +-{error:.2} points, {more:+.2} +-{its_error:.2} to the first, promised {promised:.2}"
+                );
+            }
             Ok(())
         }
         ["play", ref rest @ ..] => games(rest),

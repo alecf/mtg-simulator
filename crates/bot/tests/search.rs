@@ -41,9 +41,9 @@ fn setups_are_read() {
     assert!(s.attacks && !s.blocks && !s.casts);
     let s = setup("");
     assert!(s.attacks && s.blocks && s.casts);
-    assert!(!s.mixed && !s.late && !s.thrifty);
-    let s = setup("mixed,late,thrifty");
-    assert!(s.mixed && s.late && s.thrifty);
+    assert!(!s.mixed && !s.late && !s.thrifty && !s.learned);
+    let s = setup("mixed,late,thrifty,learned");
+    assert!(s.mixed && s.late && s.thrifty && s.learned);
     assert!(Setup::read("hnad").is_err());
 }
 
@@ -85,7 +85,7 @@ fn watch(games: u64, mut see: impl FnMut(&Game, &Seat)) {
 
 #[test]
 fn a_fair_search_does_not_see_hidden_cards() {
-    let fair = Setup { playouts: 8, ..setup("1+0") };
+    let bots = ["1+0", "1+0,thrifty,learned"].map(|how| Setup { playouts: 8, ..setup(how) });
     let mut asked = 0;
     watch(3, |g, seat| {
         if !matches!(seat.decision().kind, Kind::Attack(_) | Kind::Block(_)) {
@@ -93,8 +93,10 @@ fn a_fair_search_does_not_see_hidden_cards() {
         }
         asked += 1;
         let other = g.sample(seat.player(), 99);
-        let answer = |g| Search::new(fair, 5).decide(&Seat::deciding(g).unwrap());
-        assert_eq!(answer(g), answer(&other));
+        for fair in bots {
+            let answer = |g| Search::new(fair, 5).decide(&Seat::deciding(g).unwrap());
+            assert_eq!(answer(g), answer(&other));
+        }
     });
     assert!(asked > 20, "{asked} questions");
 }

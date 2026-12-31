@@ -44,11 +44,11 @@ def rust_tests(folder: Path) -> str:
 
 
 def the_referees_tests(folder: Path) -> str:
-    """Useless bots are promoted, good ones rejected, or the log can be changed unnoticed.
+    """Useless bots are promoted, good ones rejected, the log can be changed unnoticed, or bot 2's judge is misread.
 
     They are here and not in `python/tests` because they start programs, which `./verify` can't keep account of."""
-    file = str(Path(__file__).with_name("test_referee.py"))
-    command = [sys.executable, "-m", "pytest", "-q", file]
+    files = [str(Path(__file__).with_name(f"test_{what}.py")) for what in ("referee", "judge")]
+    command = [sys.executable, "-m", "pytest", "-q", *files]
     done = subprocess.run(command, cwd=games.ROOT, capture_output=True, text=True)
     assert not done.returncode, (done.stdout + done.stderr)[-3000:]
     return done.stdout.strip().splitlines()[-1]

@@ -4,6 +4,7 @@
 //! The world source, the player inside, and the judge at the end are parts of their own, because every
 //! later bot exchanges one of them.
 
+use crate::judge::Judge;
 use mtg_engine::{
     Game,
     card::Keyword,
@@ -377,6 +378,8 @@ pub struct Setup {
     pub late: bool,
     /// The players inside are thrifty with tricks, see `Doubles`.
     pub thrifty: bool,
+    /// The end of an imagined game is judged by what was learned from who won (bot 2), and not by `worth`.
+    pub learned: bool,
 }
 
 impl Setup {
@@ -392,6 +395,7 @@ impl Setup {
             mixed: false,
             late: false,
             thrifty: false,
+            learned: false,
         };
         for word in text.split(',').filter(|w| !w.is_empty()) {
             let number = |t: &str| t.parse().map_err(|_| format!("search: what is {t}?"));
@@ -408,6 +412,7 @@ impl Setup {
                 "mixed" => s.mixed = true,
                 "late" => s.late = true,
                 "thrifty" => s.thrifty = true,
+                "learned" => s.learned = true,
                 _ if word.contains('+') => {
                     let (a, b) = word.split_once('+').expect("it has one");
                     s.turns = [number(a)?, number(b)?];
@@ -483,6 +488,12 @@ impl Search {
         all
     }
 
+    /// How likely the player is to win after this answer, from one imagined game in the world with this number.
+    pub fn imagine(&self, seat: &Seat, answer: &Answer, number: u64, luck: u64) -> f64 {
+        let g = world(seat, self.how.knows, number);
+        self.play_out(g, seat.player(), answer, Habit::Careless, luck)
+    }
+
     fn inside(&self, seed: u64, habit: Habit) -> Doubles {
         let it = Doubles::with(seed, habit);
         if self.how.thrifty { it.thrifty() } else { it }
@@ -515,7 +526,7 @@ impl Search {
                 break;
             }
         }
-        let chance = judge(&g, me);
+        let chance = if self.how.learned { Judge::learned().chance(&g, me) } else { judge(&g, me) };
         if !self.how.late || (chance > 0.0 && chance < 1.0) {
             return chance;
         }
@@ -660,15 +671,7 @@ impl Agent for Search {
         if let Next::Done(only) = d.next(&[]) {
             return only;
         }
-        let mut first = self.adviser.decide(seat);
-        if matches!(d.kind, Kind::Block(_)) && !self.adviser.is_repeating() {
-            let better = double(&seat.sample(self.rng.next_u64()), d, &first);
-            if let Some(better) = better {
-                self.adviser.correct(d, &better);
-                first = better;
-            }
-        }
-        let tries = self.tries(seat, &first);
+        let (first, tries) = self.candidates(seat);
         if tries.len() == 1 {
             return first;
         }
@@ -680,5 +683,22 @@ impl Agent for Search {
         self.overruled += 1;
         self.adviser.correct(d, &tries[best]);
         tries[best].clone()
+    }
+}
+
+impl Search {
+    /// What the player inside would do, and everything that is compared, that first.
+    pub fn candidates(&mut self, seat: &Seat) -> (Answer, Vec<Answer>) {
+        let d = seat.decision();
+        let mut first = self.adviser.decide(seat);
+        if matches!(d.kind, Kind::Block(_)) && !self.adviser.is_repeating() {
+            let better = double(&seat.sample(self.rng.next_u64()), d, &first);
+            if let Some(better) = better {
+                self.adviser.correct(d, &better);
+                first = better;
+            }
+        }
+        let tries = self.tries(seat, &first);
+        (first, tries)
     }
 }
