@@ -8,21 +8,20 @@
   without one, attacking is. `solve` computes what each attack is worth.
 - **Controls** are new: similar positions in which attacking is right even into untapped lands. Without them, somebody who is afraid
   of every untapped land would pass. The outline asked only for twins, so this makes the test harder.
-- A pair is solved if both answers are right in more than half of 100 trials. So far: 8 different twins, 5 controls, all
+- A pair is solved if both answers are right in more than half of 100 trials. So far: 8 different twins, 10 controls, all
   in `crates/bot/data/twins.json`. In all of them green attacks and white may have Rebuke; the other way round is being searched for.
 
 ## The first look
 
-| Player | Twins, of 8 | Controls, of 5 |
+| Player | Twins, of 8 | Controls, of 10 |
 |---|---|---|
-| `heuristic` and `always` | 0 | 5 |
-| `never` | 0 | 0 |
-| **`search:80,list,mixed,late,thrifty`** | **7** | **4** |
-| Experiment 1, networks 1 to 6 | 8, 1, 5, 8, 7, 0 | 1, 1, 0, 0, 0, 1 |
-| Experiment 1, network 5 again | 6 | 2 |
-| 2-hour runs, networks 11 and 12 | 8, 8 | 1, 1 |
+| `heuristic` | 0 | 9 |
+| **`search:80,list,mixed,late,thrifty`** | **7** | **9** |
+| Experiment 1, networks 1 to 6 | 8, 1, 5, 8, 7, 0 | 4, 2, 1, 1, 1, 2 |
+| Experiment 1, network 5 again | 6 | 4 |
+| 2-hour runs, networks 11, 12, and 13 | 8, 8, 6 | 3, 3, 3 |
 
-Network 11 during its training:
+Network 11 during its training, with the first five controls:
 
 | Round | 0 | 25 | 50 | 75 | 100 | 150 | 200 | 300 | 400 |
 |---|---|---|---|---|---|---|---|---|---|
@@ -40,6 +39,7 @@ Network 11 during its training:
 
 - **The positions are strange for a network:** 1 to 3 cards in the libraries, or else nobody could solve them. A game in training rarely
   gets there. Perhaps the networks know well enough when to take a risk, but not that time is running out.
-- 8 twins and 5 controls are few, and most of them are neighbors of the first one found.
+- In 8 of the 10 controls, staying home loses for certain. A control in which it is only somewhat worse would be a finer test.
+- 8 twins and 10 controls are few, and most of them are neighbors of the first one found.
 - The outline's limit, eight twins of ten, would call networks 11 and 12 successful. **For experiment 5, eight of ten controls are asked
   for as well.** This was decided before its first night.

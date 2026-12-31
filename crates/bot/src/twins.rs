@@ -254,8 +254,11 @@ impl Twin {
             let deck = if self.deck(i) == GREEN { WHITE } else { GREEN };
             let count = self.scene.sides[i].battlefield.split_whitespace().next().expect("lands");
             let lands = format!("{count} {}", deck[0].0);
-            let creature = deck[2 + rng.below(deck.len() - 2)].0;
-            t.scene.sides[i].battlefield = format!("{lands}, {creature}");
+            let mut all = lands.clone();
+            for _ in 0..1 + rng.below(2) {
+                all = format!("{all}, {}", deck[2 + rng.below(deck.len() - 2)].0);
+            }
+            t.scene.sides[i].battlefield = all;
             if i == 1 {
                 t.lands = lands;
             }
@@ -348,7 +351,8 @@ pub fn find(seed: u64, tries: u64, controls: bool) {
     let one = |n: u64| {
         let rng = &mut Rng::new(seed + n, 8);
         let known = starts();
-        let all = twins();
+        let mut all = twins();
+        all.retain(|t| !t.is_control());
         let from = &all[rng.below(all.len())];
         let mut t = match n % 4 {
             _ if controls => (0..AWAY).fold(from.clone(), |t, _| t.changed(rng)),

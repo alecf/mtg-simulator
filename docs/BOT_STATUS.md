@@ -27,7 +27,7 @@ Limits and what each result means are in section 7 of the outline, results in [`
 | M0d | Record of public events in the engine; opponents with a fixed style (`always`, `never`, `holds`) | | done: `Game::happened`, `crates/bot/src/scripts.rs` |
 | E3 | Where the search gains its points | M0a | [done](bot_experiments/3-search.md): attacks bring 75% of 28 points; casting adds nothing that shows. Before it: [the repairs](bot_experiments/3-inside.md) |
 | E4 | What the hidden hand is worth | M0a, E3 | [entrance exam](bot_experiments/4-exam.md) passed: 9.0 to 9.5 of 10; the matches, with `mixed,late,thrifty`, start by themselves after E1b |
-| E5 | Three nights of self-play. The hourly networks also play each other | E1b | open. [The test positions](bot_experiments/5-twins.md): 8 of 10 twins, 5 of 10 controls. The networks so far respect untapped lands too much |
+| E5 | Three nights of self-play. The hourly networks also play each other | E1b | open. [The test positions](bot_experiments/5-twins.md): 8 of 10 twins, all 10 controls. The networks so far respect untapped lands too much |
 
 Stage 1, the outline, is done: 12 steps, two reviews. Its notes are in [`bot_outline/`](bot_outline/README.md).
 
