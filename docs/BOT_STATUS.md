@@ -34,6 +34,7 @@ Limits and what each result means are in section 7 of the outline, results in [`
 | M4 | A network with a search for attacks, blocks, and spells | | [first results](bot_experiments/m4.md): 63.2% ±2.8 against the same network alone, but only some 2 points more against others. Open: that gain |
 | E7 | The search teaches the network | M4 | [failed](bot_experiments/7-teacher.md): 34% against the network it began with |
 | E8 | Why night 1 levelled off: four settings | E5 | [running](bot_experiments/8-flat.md) since 31 December, 23:19 |
+| E9 | The same with the part `facts`, which night 1 should have had | E8 | [being prepared](bot_experiments/9-facts.md) |
 
 Stage 1, the outline, is done: 12 steps, two reviews. Its notes are in [`bot_outline/`](bot_outline/README.md).
 
