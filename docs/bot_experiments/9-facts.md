@@ -1,6 +1,6 @@
 # Experiment 9: do facts help a network that has levelled off?
 
-1 January 2027, rung 1. Running.
+1 January 2027, rung 1. **Done: facts get 5 points past night 1.**
 
 **Why:** experiment E8 in [BOT.md](../BOT.md) (29 December) found that a network that is told worked-out facts (`--parts facts`: clocks, odds, who dies in combat)
 wins 55.1% ±1.3 against one that isn't, after equal self-play, and concluded that this is the way to go on. Night 1 of experiment 5 ran without them: an
@@ -49,3 +49,6 @@ passed if both seeds win at least 53% against the plain run with the same seed, 
 | 226 | 55.0% ±1.5 | **50.1% ±1.5** | 55.9% ±1.6 | 52.6% ±1.4 |
 
 Seed 92 was stopped after 230 minutes, by the rule. Both are above 53% against round 2800 now, so facts do get past where night 1 levelled off, by about 5 points.
+
+Seed 93 ended after its 300 minutes, with 55.2% ±1.5 against round 2800. So both have levelled off at about 55%, and the next gain has to come from something else:
+the search on top ([M4](m4.md)), more varied opponents, or a larger network.

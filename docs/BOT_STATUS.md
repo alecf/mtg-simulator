@@ -9,7 +9,7 @@ Read this first, and leave it true. The rules for working with it are in
 | **State** | M0 and the first five experiments are under way, on the branch `bot-m0` |
 | **Next** | the first row of the board that isn't done |
 | **Outline approved by the owner** | yes, 30 December 2026 |
-| **Last session** | 31 December 2026: experiments 1 to 5 and 7 done |
+| **Last session** | 1 January 2027: experiments 7 to 9 done, bot 4 works |
 
 ## Board for stage 2
 
@@ -31,10 +31,10 @@ Limits and what each result means are in section 7 of the outline, results in [`
 | E5 | Long self-play | E1b | night 1 [levelled off](bot_experiments/5-recalibrated.md) and was stopped after 551 minutes; 2 and 3 are dropped |
 | M2 | Bot 2: a judge learned from who won, instead of `worth` | M1 | the judge [passed its exam](bot_experiments/m2.md); the match was stopped without a result: overtaken by M4 |
 | H | Guess the hand by simple habits | E4 | built, [forecasts much better](bot_experiments/6-habits.md); to be tried with bot 4 |
-| M4 | A network with a search for attacks, blocks, and spells | | [first results](bot_experiments/m4.md): 63.2% ±2.8 against the same network alone, but only some 2 points more against others. Open: that gain |
+| M4 | A network with a search for attacks, blocks, and spells | | [works](bot_experiments/m4.md): 57.8% ±2.5 against its twin, 4.6 points ±1.6 more against four others. Open: tricks, and opponents unlike itself |
 | E7 | The search teaches the network | M4 | [failed](bot_experiments/7-teacher.md): 34% against the network it began with |
 | E8 | Why night 1 levelled off: four settings | E5 | [done](bot_experiments/8-flat.md): not because of its settings. Smaller steps bring about 2 points |
-| E9 | The same with the part `facts`, which night 1 should have had | E8 | [facts bring 4 points](bot_experiments/9-facts.md) and get past night 1, 52.75%; two long runs since 1 January, 2:57 |
+| E9 | The same with the part `facts`, which night 1 should have had | E8 | [done](bot_experiments/9-facts.md): about 55% against night 1, then level again |
 
 Stage 1, the outline, is done: 12 steps, two reviews. Its notes are in [`bot_outline/`](bot_outline/README.md).
 
@@ -58,6 +58,9 @@ Nothing blocks the work. Until the owner says otherwise, the lead's advice holds
 Newest first. For each session: date, what was finished, where exactly it stopped, what the next one should know, and what
 didn't work.
 
+- **1 January 2027.** Experiments 8 and 9: night 1 levelled off because it ran without the part `facts`, not because of its settings. With facts it gets 5 points further
+  and levels off again. Bot 4 with that network gains against others, too. What didn't work: starting a 10-hour run without reading what E8 in `BOT.md` had
+  already found. Next: opponents unlike itself, in training or inside the search.
 - **31 December 2026, evening.** Bot 4 (`both.rs`) is stronger than its network, mostly against its twin. Night 1 levelled off. What didn't work: the search as a teacher
   (experiment 7), and the guess that the networks are too timid. `heuristic` no longer shows progress: compare networks with earlier ones.
   Next: the result of experiment 8, then bot 4 with the network of round 2800 against others.
