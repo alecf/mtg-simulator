@@ -43,3 +43,14 @@ them has a standard deviation of 4.4. To see a gain of 5 points at two standard 
 - **Night runs of experiment 5 go ahead**, since the networks are still improving. The outline says that equal runs over 5 points apart
   speak for its alternative. Runs 11 and 12 are 8 apart after two hours; what counts is the gap after a night.
 - Progress is measured against earlier networks, no longer mainly against `Heuristic`.
+
+## Against bot 1
+
+Two of these networks against `search:95,attacks,blocks`, rung 1, 31 December 2026:
+
+| Network | Games | Wins | Thinking time for a decision, network and search |
+|---|---|---|---|
+| seed 12 | 900, in two matches (62.8% and 59.7%) | **61.8% ±2.8** | 0.04 and 41 to 47 ms, on a busy computer |
+| seed 14 | 300 | **61.7% ±5.6** | 0.04 and 36 ms |
+
+So two hours of self-play beat bot 1 with about a thousandth of its time. Only two of the six were tried.
