@@ -52,6 +52,7 @@
 //! It prints a line of JSON.
 
 use mtg_bot::{
+    both::Both,
     cards::Book,
     decks::{self, Named},
     exam, guess,
@@ -449,6 +450,9 @@ fn asked(
     if let Some(style) = Style::named(who) {
         return exam(&|seed, _| Box::new(Script::new(style, seed)));
     }
+    let both = who.strip_prefix("both:").and_then(|w| w.split_once('@'));
+    let how = both.map(|b| Setup::read(b.0)).transpose()?;
+    let who = both.map_or(who, |b| b.1);
     if Path::new(who).is_file() {
         let bytes = std::fs::read(who).map_err(|e| e.to_string())?;
         let net = Net::read(&bytes).map_err(|e| format!("{who}: {e}"))?;
@@ -460,7 +464,9 @@ fn asked(
             let forest = g.controlled_by(me).any(|o| &*g.chars(o).name == "Forest");
             let its = |d: &&Named| d.name.contains("green") == forest;
             let deck = decks.iter().find(its).expect("green and white");
-            Box::new(NetAgent::new(&net, &book, deck, seed))
+            let Some(how) = how else { return Box::new(NetAgent::new(&net, &book, deck, seed)) };
+            let other = decks.iter().find(|d| !its(d)).expect("green and white");
+            Box::new(Both::new(how, &net, &book, [deck, other], seed))
         });
     }
     let kind = built(who)?;

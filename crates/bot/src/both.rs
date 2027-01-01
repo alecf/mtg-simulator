@@ -1,4 +1,4 @@
-//! Bot 4: the network plays, and a search looks over its attacks and blocks (`docs/BOT_OUTLINE.md`, 4). In the imagined games the
+//! Bot 4: the network plays, and a search looks over its attacks and blocks, or whatever its setup says (`docs/BOT_OUTLINE.md`, 4). In the imagined games the
 //! network plays both sides, each of which sees only its own cards, and its own forecast is the judge at the end.
 
 use crate::{
@@ -7,11 +7,11 @@ use crate::{
     mind::Net,
     play::NetAgent,
     scripts::everything,
-    search::{Setup, best_of, different, without_copies},
+    search::{Setup, best_of, different, plays, without_copies},
 };
 use mtg_engine::{
     Game,
-    decision::{Answer, Kind, Next},
+    decision::{Answer, Kind, Next, Reason},
     rng::Rng,
     state::GameResult,
     types::PlayerId,
@@ -46,6 +46,12 @@ impl<'a> Both<'a> {
         let nothing = match d.kind {
             Kind::Attack(_) if self.how.attacks => Answer::Attack(vec![]),
             Kind::Block(_) if self.how.blocks => Answer::Block(vec![]),
+            Kind::Choose { .. } if self.how.casts && d.reason == Reason::Priority => {
+                let g = seat.sample(self.rng.next_u64());
+                let mut all = vec![first.clone()];
+                all.extend(plays(&g, d, first));
+                return all;
+            }
             _ => return vec![first.clone()],
         };
         let g = seat.sample(self.rng.next_u64());

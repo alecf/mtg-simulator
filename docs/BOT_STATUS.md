@@ -28,9 +28,10 @@ Limits and what each result means are in section 7 of the outline, results in [`
 | E3 | Where the search gains its points | M0a | [done](bot_experiments/3-search.md): attacks bring 75% of 28 points; casting adds nothing that shows. Before it: [the repairs](bot_experiments/3-inside.md) |
 | E4 | What the hidden hand is worth | M0a, E3 | [done](bot_experiments/4-hidden-hand.md): 5.3 points ±1.6 with tricks, nothing without. So habits, then learned beliefs. Open: why seeing everything doesn't help. [Entrance exam](bot_experiments/4-exam.md): 9.5 of 10 |
 | M1 | Bot 1 at least 55% against `montecarlo:40` at equal time | E3, E4 | [passed](bot_experiments/m1.md): 71.6% ±1.6 |
-| E5 | Three nights of self-play. The hourly networks also play each other | E1b | running (since 31 December, 14:15), one 10-hour run after the other. [The test positions](bot_experiments/5-twins.md): 10 twins and 10 controls. The networks so far respect untapped lands too much |
-| M2 | Bot 2: a judge learned from who won, instead of `worth` | M1 | the judge [passed its exam](bot_experiments/m2.md); the match against bot 1 is running (31 December) |
-| H | Guess the hand by simple habits, for bot 1 and 2 | E4 | built, [forecasts much better](bot_experiments/6-habits.md); the match waits for M2's |
+| E5 | Long self-play | E1b | [recalibrated](bot_experiments/5-recalibrated.md) on 31 December: night 1 runs on while it improves, 2 and 3 don't start by themselves |
+| M2 | Bot 2: a judge learned from who won, instead of `worth` | M1 | the judge [passed its exam](bot_experiments/m2.md); the match was stopped without a result: overtaken by M4 |
+| H | Guess the hand by simple habits | E4 | built, [forecasts much better](bot_experiments/6-habits.md); to be tried with bot 4 |
+| M4 | A network with a search for attacks and blocks | | [first results](bot_experiments/m4.md): 58.7% ±2.8 against the same network alone. Open: how far to look ahead |
 
 Stage 1, the outline, is done: 12 steps, two reviews. Its notes are in [`bot_outline/`](bot_outline/README.md).
 

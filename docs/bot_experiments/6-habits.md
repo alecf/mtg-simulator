@@ -1,6 +1,6 @@
 # Guessing the hand from what they did
 
-31 December 2026, rung 1. ± is 95%. The match is waiting for that of [milestone 2](m2.md).
+31 December 2026, rung 1. ± is 95%. No match has been played yet.
 
 [Experiment 4](4-hidden-hand.md): a bot that sees the hand gains 5.3 points. How much of that can be had without cheating? So far all hands
 were as likely as they are dealt. But who leaves a land in hand and four lands untapped usually had no choice.
@@ -28,4 +28,5 @@ are drawn by weight. Only what everybody has seen is used. The 16 numbers make t
   than the players it learned from.
 - All five players decide what to cast like `Heuristic`. **So this isn't tested on anybody who really plays differently**, a trained network for example.
 
-**The match**, fixed before it began: the better of bot 1 and bot 2, with habits against without, 1,500 pairs, seed 921.
+**The match** planned for bots 1 and 2 was called off before it began, with that of [milestone 2](m2.md). The habits are to be tried with [bot 4](m4.md) instead; they
+have to be learned again from games of the network for that.
