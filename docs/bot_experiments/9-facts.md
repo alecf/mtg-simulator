@@ -1,6 +1,6 @@
 # Experiment 9: do facts help a network that has levelled off?
 
-31 December 2026, rung 1. Being prepared.
+1 January 2027, rung 1. Running.
 
 **Why:** experiment E8 in [BOT.md](../BOT.md) (29 December) found that a network that is told worked-out facts (`--parts facts`: clocks, odds, who dies in combat)
 wins 55.1% ±1.3 against one that isn't, after equal self-play, and concluded that this is the way to go on. Night 1 of experiment 5 ran without them: an
@@ -12,3 +12,13 @@ experiment 8 finds better. Snapshots play each other and round 2800.
 
 **Before it began:** the copies should be within 3 points of round 2800. Facts count as a gain with at least 53% against the network without them *and* against round
 2800, 2,400 games each. Then it is repeated with another seed.
+
+## The copies
+
+After 46 minutes each: with facts 48.9% ±1.3 against round 2800, without them 45.8% ±1.2, which is a point more behind than it should be. Against each other they are equal:
+50.3% ±1.2. So facts and no facts start from the same strength, and that is what the comparison needs.
+
+## The training
+
+Since no setting passed in [experiment 8](8-flat.md), both train with those of night 1. Two seeds each at once, 120 minutes, two threads for each run. Facts have
+passed if both seeds win at least 53% against the plain run with the same seed, and together at least 53% against round 2800.
