@@ -1,6 +1,7 @@
 //! Playing with a network, and writing down what happened to learn from it.
 
 use crate::{
+    both::Both,
     cards::Book,
     decks::Named,
     input::{Encoder, GLOBALS, GROUPS, Input, OBJECT, OPTION, Row},
@@ -39,6 +40,12 @@ pub enum Pilot<'a> {
     Script(Style),
     /// Bot 1.
     Search(Setup),
+    /// Bot 4: a network, and a search for its attacks and blocks.
+    Both {
+        how: Setup,
+        net: &'a Net,
+        book: &'a Book,
+    },
     Net {
         net: &'a Net,
         book: &'a Book,
@@ -134,7 +141,7 @@ pub struct Watched {
 }
 
 enum Hand<'a> {
-    Built(Box<dyn Agent>),
+    Built(Box<dyn Agent + 'a>),
     Net(Box<NetHand<'a>>),
     Copied(Box<dyn Agent + 'a>, Box<NetHand<'a>>),
     Rules(Box<Player<'a>>),
@@ -162,6 +169,26 @@ impl<'a> NetAgent<'a> {
             best: false,
             record: false,
         })
+    }
+}
+
+impl<'a> NetAgent<'a> {
+    /// From now on it has seen what this one has, and has other luck. It keeps what it knows about cards, which makes it fast.
+    pub fn follow(&mut self, other: &NetAgent<'a>, seed: u64) {
+        self.0.see = other.0.see.clone();
+        self.0.rng = Rng::new(seed, 1);
+    }
+    /// What it does, and how likely it thinks it is to win, unless it had no choice.
+    pub fn think(&mut self, seat: &Seat) -> (Answer, Option<f64>) {
+        let NetHand { mind, see, rng, .. } = &mut self.0;
+        let game = seat.sample(rng.next_u64());
+        if is_payment(seat.decision()) {
+            return (quick::answer(&game, Pace::Pass, rng), None);
+        }
+        let mut steps = vec![];
+        let how = |chances: &[f32]| draw(chances, rng);
+        let answer = decide(&game, seat.player(), mind, see, how, Some(&mut steps));
+        (answer, steps.first().map(|s| f64::from(s.value)))
     }
 }
 
@@ -212,7 +239,12 @@ pub fn play_one(
 ) -> Result<Played, String> {
     // Only those who look at it need it.
     let looks = |p: &Pilot| {
-        matches!(p, Pilot::Script(Style::Never) | Pilot::Search(Setup { habits: true, .. }))
+        matches!(
+            p,
+            Pilot::Script(Style::Never)
+                | Pilot::Search(Setup { habits: true, .. })
+                | Pilot::Both { how: Setup { habits: true, .. }, .. }
+        )
     };
     let record_public = pilots.iter().any(looks);
     let config = Config { decision_limit: terms.decisions, record_public, ..Config::default() };
@@ -244,6 +276,10 @@ pub fn play_one(
             Pilot::Thrifty => Hand::Built(Box::new(Doubles::new(agent_seed(seed, i)).thrifty())),
             Pilot::Script(style) => Hand::Built(Box::new(Script::new(style, agent_seed(seed, i)))),
             Pilot::Search(how) => Hand::Built(Box::new(Search::new(how, agent_seed(seed, i)))),
+            Pilot::Both { how, net, book } => {
+                let two = [decks[i], decks[1 - i]];
+                Hand::Built(Box::new(Both::new(how, net, book, two, agent_seed(seed, i))))
+            }
             Pilot::Net { net, book, best, record } => Hand::Net(hand(net, book, best, record)),
             Pilot::Copied { from, rules, net, book } => {
                 let seed = agent_seed(seed, i);

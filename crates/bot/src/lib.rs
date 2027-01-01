@@ -1,5 +1,6 @@
 //! A bot that learns to play by playing. The plan is in `docs/BOT.md`.
 
+pub mod both;
 pub mod cards;
 pub mod decks;
 pub mod exam;
@@ -8,6 +9,7 @@ pub mod hidden;
 pub mod input;
 pub mod judge;
 pub mod mind;
+pub mod nerve;
 pub mod planted;
 pub mod play;
 pub mod playbook;

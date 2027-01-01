@@ -14,6 +14,7 @@
 //! - `cards=FILE` with `out`: the definitions of the cards in it, for comparing networks
 //! - `doubles` is the heuristic player with double blocks, `thrifty` the same without wasted tricks, and `search:80,hand,attacks` a search (`search.rs`): so many
 //!   imagined games; `list` (fair), `hand`, `next2` (and two draws), or `all` (these cheat); and what it searches, if not everything
+//! - `both:80,attacks,blocks,2+0@FILE` is a network with a search for its attacks and blocks (`both.rs`), for two turns
 //! - `always`, `never`, `holds`: attacks with everything, never attacks first, or keeps instants for the other player's
 //!   turn (`scripts.rs`)
 //! - a file that ends with `.json` is a library of rules (`playbook.rs`); `look=FILE every=N playouts=N` plays on from
@@ -43,6 +44,9 @@
 //! `hands FOLDER PLAYER GAMES SEED OUT`: what the habits are learned from, by which a search guesses the opponent's hand,
 //! `guessed`: the names of their facts (`guess.rs`).
 //!
+//! `nerve NET FOLDER CASES TRUTH SEED`: whether a network would win more by attacking more, or less, in games against itself
+//! (`nerve.rs`). `TRUTH` is how often each attack is played on to the end.
+//!
 //! `facts`: what rules can ask about.
 //!
 //! It prints a line of JSON.
@@ -54,6 +58,7 @@ use mtg_bot::{
     input::Encoder,
     judge,
     mind::Net,
+    nerve,
     planted::{Fault, leaks},
     play::{NetAgent, Pilot, Played, Terms, pack, play_many},
     playbook::{self, Look, Playbook},
@@ -192,6 +197,9 @@ fn games(args: &[&str]) -> Result<(), String> {
     let mut take = |k: &str, or: &'static str| given.remove(k).unwrap_or(or);
     let number = |s: &str| s.parse::<u64>().map_err(|_| format!("{s} isn't a number"));
     let who = [take("a", "heuristic"), take("b", "heuristic")];
+    // `both:SETUP@NETWORK`
+    let both = who.map(|w| w.strip_prefix("both:").and_then(|w| w.split_once('@')));
+    let who = [0, 1].map(|i| both[i].map_or(who[i], |b| b.1));
     let (mine, theirs) = (take("decks", ""), take("against", ""));
     let (pairs, seed, turns) = (take("pairs", "100"), take("seed", "1"), take("turns", "0"));
     let (out, best, record) = (take("out", ""), take("best", "0") == "1", take("record", "ab"));
@@ -245,6 +253,9 @@ fn games(args: &[&str]) -> Result<(), String> {
             if !copy.is_empty() {
                 let from = if teacher.is_some() { AgentKind::Heuristic } else { built(copy)? };
                 return Ok(Pilot::Copied { from, rules: teacher.as_ref(), net, book });
+            }
+            if let Some((how, _)) = both[i] {
+                return Ok(Pilot::Both { how: Setup::read(how)?, net, book });
             }
             return Ok(Pilot::Net { net, book, best, record });
         }
@@ -493,6 +504,38 @@ fn main() -> Result<(), String> {
         }
         ["twins", what @ ("find" | "controls"), seed, tries] => {
             mtg_bot::twins::find(number(seed)?, number(tries)?, what == "controls");
+            Ok(())
+        }
+        ["nerve", net, decks, cases, truth, seed] => {
+            let (db, reference) = library();
+            let decks = folder(&db, decks)?;
+            let bytes = std::fs::read(net).map_err(|e| format!("{net}: {e}"))?;
+            let net = Net::read(&bytes)?;
+            let book = Book::new(db.clone(), &net.cards, &net.words);
+            let (cases, truth, seed) = (number(cases)?, number(truth)? as u32, number(seed)?);
+            let all = nerve::look(&net, &book, &decks, &reference, cases, truth, seed);
+            for (name, warned) in [("a trick is possible", true), ("no trick", false)] {
+                for home in [None, Some(true), Some(false)] {
+                    let here = |c: &&nerve::Case| {
+                        c.warned == warned && home.is_none_or(|h| h == (c.sent[0] == 0))
+                    };
+                    let here: Vec<_> = all.iter().filter(here).collect();
+                    let what = ["all", "it stays home", "it attacks"]
+                        [home.map_or(0, |h| if h { 1 } else { 2 })];
+                    if here.len() < 2 {
+                        continue;
+                    }
+                    let n = here.len() as f64;
+                    let sent =
+                        [0, 1, 2].map(|i| here.iter().map(|c| c.sent[i] as f64).sum::<f64>() / n);
+                    print!("{name}, {what}: {n} cases, sends {sent:.1?}; more than its own:");
+                    for (i, other) in nerve::OTHERS.iter().enumerate() {
+                        let [mean, error] = nerve::points(here.iter().map(|c| c.more[i]));
+                        print!(" {other} {mean:+.1} +-{error:.1};");
+                    }
+                    println!();
+                }
+            }
             Ok(())
         }
         ["judged"] => {
