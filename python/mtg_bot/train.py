@@ -38,7 +38,7 @@ class Settings:
     #: A network to begin with.
     begin: str = ""
     #: In the first rounds, this pilot plays, and the network learns to do the same. `both:80,attacks,blocks,casts,2+0` is the
-    #: network itself with a search, which makes its games slow.
+    #: network itself with a search, which makes its games slow, and `self` the network alone: a control, for it should stay as it is.
     copy: str = ""
     copy_rounds: int = 0
     seed: int = 1
@@ -259,7 +259,7 @@ def train(this: Run, s: Settings, rounds: int = 1_000_000, decisions: int = 0) -
             other = str(rng.choice(old))
         before = time.time()
         record = "ab" if other == str(now) else "a"
-        more = {"copy": s.copy} if copying else {}
+        more = {"copy": s.copy} if copying and s.copy != "self" else {}
         r = games.play(
             program,
             seconds=3600 if copying and s.copy.startswith("both:") else 300,
