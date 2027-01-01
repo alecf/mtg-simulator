@@ -40,3 +40,12 @@ passed if both seeds win at least 53% against the plain run with the same seed, 
 - Trick positions: 7 and 8 of 10 twins, 4 of 10 controls each. So facts don't cure the fear of untapped lands there.
 
 **Next:** both facts runs go on for 300 minutes from 2:57 on 1 January, four threads each. A run is over early if two hours bring less than 2 points.
+
+## The long runs
+
+| Minutes since 2:57 | Seed 92 against round 2800 | Against itself about two hours earlier | Seed 93 against round 2800 | Against itself |
+|---|---|---|---|---|
+| 115 | 55.3% ±1.6 | 53.3% ±1.5 | 55.0% ±1.6 | 52.5% ±1.5 |
+| 226 | 55.0% ±1.5 | **50.1% ±1.5** | 55.9% ±1.6 | 52.6% ±1.4 |
+
+Seed 92 was stopped after 230 minutes, by the rule. Both are above 53% against round 2800 now, so facts do get past where night 1 levelled off, by about 5 points.
