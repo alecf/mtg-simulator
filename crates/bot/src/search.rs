@@ -501,26 +501,7 @@ impl Search {
             }
             Kind::Choose { options, .. } if self.how.casts && d.reason == Reason::Priority => {
                 let g = seat.sample(self.rng.next_u64());
-                let Answer::Choose(first) = first else { return all };
-                // Lands are played as the adviser says.
-                let is_land = matches!(options[*first], Choice::PlayLand(_) | Choice::PlayBack(_));
-                if is_land || !is_time(&g, d.decider) {
-                    return all;
-                }
-                // The same card again is no other choice.
-                let card = |c: &Choice| match c {
-                    Choice::Pass => Some(String::new()),
-                    Choice::Cast(o) => Some(g.chars(*o).name.to_string()),
-                    _ => None,
-                };
-                let mut seen = vec![card(&options[*first])];
-                for (i, c) in options.iter().enumerate() {
-                    let this = card(c);
-                    if this.is_some() && !seen.contains(&this) {
-                        seen.push(this);
-                        all.push(Answer::Choose(i));
-                    }
-                }
+                all.extend(plays(&g, d, first));
             }
             _ => {}
         }
@@ -642,6 +623,33 @@ pub(crate) fn best_of(
 fn judge(g: &Game, me: PlayerId) -> f64 {
     let lead = worth(g, me);
     if lead.abs() >= WIN { f64::from(lead > 0.0) } else { 1.0 / (1.0 + (-lead / LEAD).exp()) }
+}
+
+/// Instead of this: passing, or casting another card, if anything but passing is worth a thought now.
+pub(crate) fn plays(g: &Game, d: &Decision, first: &Answer) -> Vec<Answer> {
+    let (Kind::Choose { options, .. }, Answer::Choose(first)) = (&d.kind, first) else {
+        return vec![];
+    };
+    // Lands are played as the adviser says.
+    let is_land = matches!(options[*first], Choice::PlayLand(_) | Choice::PlayBack(_));
+    if is_land || !is_time(g, d.decider) {
+        return vec![];
+    }
+    // The same card again is no other choice.
+    let card = |c: &Choice| match c {
+        Choice::Pass => Some(String::new()),
+        Choice::Cast(o) => Some(g.chars(*o).name.to_string()),
+        _ => None,
+    };
+    let (mut all, mut seen) = (vec![], vec![card(&options[*first])]);
+    for (i, c) in options.iter().enumerate() {
+        let this = card(c);
+        if this.is_some() && !seen.contains(&this) {
+            seen.push(this);
+            all.push(Answer::Choose(i));
+        }
+    }
+    all
 }
 
 /// Whether anything but passing is worth a thought now: in the player's own main phases, in combat, at the end of the
