@@ -5,8 +5,11 @@ use mtg_bot::{
     decks::{self, Named},
     input::{BONDS, Encoder, GLOBALS, GROUPS, Input, Link, OBJECT, OPTION},
     mind::{Mind, Net},
+    nerve,
+    planted::leaks,
     play::{Pilot, Terms, pack, picks_for, play_many, play_one},
     playbook::{Look, Playbook, facts_about, names},
+    search::Setup,
 };
 use mtg_cards::CardDb;
 use mtg_engine::{
@@ -413,4 +416,39 @@ fn what_is_worked_out_is_right() {
         g.submit(answer).unwrap();
     }
     assert!(looked > 50, "only {looked}");
+}
+
+/// Bot 4, a network with a search: the same seed gives the same games, and it doesn't see what it can't know.
+#[test]
+fn a_network_can_search() {
+    let net = net(3);
+    let book = Book::new(CardDb::fixtures().clone(), &net.cards, &net.words);
+    let how = Setup { playouts: 8, ..Setup::read("attacks,blocks,1+0").unwrap() };
+    let both = Pilot::Both { how, net: &net, book: &book };
+    let decks = [deck(CREATURES), deck(SPELLS)];
+    let (pairs, terms) = ([(0, 1), (1, 0)], Terms { turns: 12, ..Terms::default() });
+    let play = || {
+        let all =
+            play_many(&decks, &pairs, [both; 2], &CardDb::reference(), terms, 5, false).unwrap();
+        assert!(all.iter().all(|p| !p.1.broken));
+        all.iter().map(|p| (p.1.result, p.1.turns)).collect::<Vec<_>>()
+    };
+    assert_eq!(play(), play());
+    let found = leaks(&decks, &pairs, [both; 2], &CardDb::reference(), terms, 6).unwrap();
+    assert!(found["decisions"].as_u64().unwrap() > 50, "{found}");
+    assert_eq!(found["leaks"], 0);
+}
+
+/// Attacks are compared in positions from the network's own games, and doing the same gains nothing.
+#[test]
+fn a_networks_nerve_is_tested() {
+    let net = net(3);
+    let book = Book::new(CardDb::fixtures().clone(), &net.cards, &net.words);
+    let decks = [deck(CREATURES), deck(SPELLS)];
+    let all = nerve::look(&net, &book, &decks, &CardDb::reference(), 4, 2, 1);
+    assert!(!all.is_empty());
+    for c in all {
+        assert!((0.0..=1.0).contains(&c.wins) && c.sent[0] <= c.sent[2]);
+        assert!(c.sent[0] > 0 || c.more[0] == 0.0, "staying home is what it does");
+    }
 }

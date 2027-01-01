@@ -530,12 +530,21 @@ impl Search {
     /// How likely the player is to win after this answer, from one imagined game in the world with this number.
     pub fn imagine(&self, seat: &Seat, answer: &Answer, number: u64, luck: u64) -> f64 {
         let g = world(seat, self.how.knows, number);
-        self.play_out(g, seat.player(), answer, Habit::Careless, luck)
+        self.how.play_out(g, seat.player(), answer, Habit::Careless, luck)
     }
 
+    /// See `best_of`.
+    fn best(&mut self, seat: &Seat, tries: &[Answer]) -> usize {
+        let (how, me) = (self.how, seat.player());
+        let play = |g, a: &Answer, habit, luck| how.play_out(g, me, a, habit, luck);
+        best_of(&how, &mut self.rng, seat, tries, play)
+    }
+}
+
+impl Setup {
     fn inside(&self, seed: u64, habit: Habit) -> Doubles {
         let it = Doubles::with(seed, habit);
-        if self.how.thrifty { it.thrifty() } else { it }
+        if self.thrifty { it.thrifty() } else { it }
     }
 
     /// How likely the player is to win after this answer, from one imagined game.
@@ -547,7 +556,7 @@ impl Search {
         let mut inside: Vec<Doubles> =
             g.players().iter().map(|_| self.inside(rng.next_u64(), habit)).collect();
         let begin = g.turn().number;
-        let [real, thumb] = self.how.turns;
+        let [real, thumb] = self.turns;
         for _ in 0..LENGTH {
             if g.run().is_none() || g.turn().number >= begin + real + thumb {
                 break;
@@ -565,62 +574,68 @@ impl Search {
                 break;
             }
         }
-        let chance = if self.how.learned { Judge::learned().chance(&g, me) } else { judge(&g, me) };
-        if !self.how.late || (chance > 0.0 && chance < 1.0) {
+        let chance = if self.learned { Judge::learned().chance(&g, me) } else { judge(&g, me) };
+        if !self.late || (chance > 0.0 && chance < 1.0) {
             return chance;
         }
         let lasted = TURN * f64::from(g.turn().number.saturating_sub(begin));
         if chance > 0.0 { chance - lasted } else { lasted }
     }
+}
 
-    /// The best of these answers. The first one stays unless another one is better by more than could well be luck.
-    fn best(&mut self, seat: &Seat, tries: &[Answer]) -> usize {
-        let me = seat.player();
-        let worlds = Worlds::new(seat, self.how.knows, self.how.habits, &mut self.rng);
-        // How much better each did than the first one in the same world with the same luck.
-        let mut gains: Vec<[Vec<f64>; 2]> = tries.iter().map(|_| [vec![], vec![]]).collect();
-        let mut others: Vec<usize> = (1..tries.len()).collect();
-        let rounds = others.len().next_power_of_two().trailing_zeros() + 1;
-        let mut n = 0;
-        for _ in 0..rounds {
-            let each = self.how.playouts / (rounds * (others.len() as u32 + 1));
-            // Both kinds of worlds have to come up.
-            for _ in 0..each.max(2) {
-                let (g, kind) = worlds.get(seat, n, &mut self.rng);
-                // Three worlds of each kind have all the habits.
-                let habit = if self.how.mixed { HABITS[n / 2 % 3] } else { Habit::Careless };
-                n += 1;
-                let luck = self.rng.next_u64();
-                let base = self.play_out(g.clone(), me, &tries[0], habit, luck);
-                for i in &others {
-                    let it = self.play_out(g.clone(), me, &tries[*i], habit, luck);
-                    gains[*i][kind].push(it - base);
-                }
-                if n % CHECK == 0 {
-                    let found = |i: &usize| worlds.average(&gains[*i]);
-                    others.retain(|i| {
-                        let (gain, error) = found(i);
-                        gain + SURE * error > 0.0
-                    });
-                    let is_clear = |i: &usize| {
-                        let (gain, error) = found(i);
-                        gain > DOUBT.max(SURE * error)
-                    };
-                    match others[..] {
-                        [] => return 0,
-                        [last] if is_clear(&last) => return last,
-                        _ => {}
-                    }
+/// The best of these answers, according to games that `play` imagines. The first one stays unless another one is better by more
+/// than could well be luck.
+pub(crate) fn best_of(
+    how: &Setup,
+    rng: &mut Rng,
+    seat: &Seat,
+    tries: &[Answer],
+    mut play: impl FnMut(Game, &Answer, Habit, u64) -> f64,
+) -> usize {
+    let worlds = Worlds::new(seat, how.knows, how.habits, rng);
+    // How much better each did than the first one in the same world with the same luck.
+    let mut gains: Vec<[Vec<f64>; 2]> = tries.iter().map(|_| [vec![], vec![]]).collect();
+    let mut others: Vec<usize> = (1..tries.len()).collect();
+    let rounds = others.len().next_power_of_two().trailing_zeros() + 1;
+    let mut n = 0;
+    for _ in 0..rounds {
+        let each = how.playouts / (rounds * (others.len() as u32 + 1));
+        // Both kinds of worlds have to come up.
+        for _ in 0..each.max(2) {
+            let (g, kind) = worlds.get(seat, n, rng);
+            // Three worlds of each kind have all the habits.
+            let habit = if how.mixed { HABITS[n / 2 % 3] } else { Habit::Careless };
+            n += 1;
+            let luck = rng.next_u64();
+            let base = play(g.clone(), &tries[0], habit, luck);
+            for i in &others {
+                let it = play(g.clone(), &tries[*i], habit, luck);
+                gains[*i][kind].push(it - base);
+            }
+            if n % CHECK == 0 {
+                let found = |i: &usize| worlds.average(&gains[*i]);
+                others.retain(|i| {
+                    let (gain, error) = found(i);
+                    gain + SURE * error > 0.0
+                });
+                let is_clear = |i: &usize| {
+                    let (gain, error) = found(i);
+                    gain > DOUBT.max(SURE * error)
+                };
+                match others[..] {
+                    [] => return 0,
+                    [last] if is_clear(&last) => return last,
+                    _ => {}
                 }
             }
-            let gain = |i: &usize| worlds.average(&gains[*i]).0;
-            others.sort_by(|a, b| gain(b).total_cmp(&gain(a)).then(a.cmp(b)));
-            others.truncate(others.len().div_ceil(2));
         }
-        let last = others[0];
-        let (gain, error) = worlds.average(&gains[last]);
-        if gain > DOUBT.max(ERRORS * error) { last } else { 0 }
+        let gain = |i: &usize| worlds.average(&gains[*i]).0;
+        others.sort_by(|a, b| gain(b).total_cmp(&gain(a)).then(a.cmp(b)));
+        others.truncate(others.len().div_ceil(2));
     }
+    let last = others[0];
+    let (gain, error) = worlds.average(&gains[last]);
+    if gain > DOUBT.max(ERRORS * error) { last } else { 0 }
 }
 
 /// A guess at the chance to win, from what everybody has.
@@ -672,7 +687,7 @@ fn text(g: &Game, a: &Answer) -> String {
     format!("{all:?}")
 }
 
-fn without_copies(g: &Game, all: &mut Vec<Answer>, most: usize) {
+pub(crate) fn without_copies(g: &Game, all: &mut Vec<Answer>, most: usize) {
     let mut seen = vec![];
     all.retain(|a| {
         let text = text(g, a);
@@ -684,7 +699,7 @@ fn without_copies(g: &Game, all: &mut Vec<Answer>, most: usize) {
 }
 
 /// All answers that really differ, unless there are too many.
-fn different(g: &Game, d: &Decision, most: usize) -> Option<Vec<Answer>> {
+pub(crate) fn different(g: &Game, d: &Decision, most: usize) -> Option<Vec<Answer>> {
     let (mut out, mut todo, mut built) = (vec![], vec![vec![]], 0);
     while let Some(picks) = todo.pop() {
         match d.next(&picks) {

@@ -60,7 +60,7 @@ impl Script {
 }
 
 /// All that can attack, whom it can attack first.
-fn everything(d: &Decision) -> Answer {
+pub(crate) fn everything(d: &Decision) -> Answer {
     let (_, next) = d.walk(|options| {
         let attacks = |p: &Pick| matches!(p, Pick::Attack(..));
         Some(options.iter().position(attacks).unwrap_or(0))
