@@ -23,7 +23,7 @@ import torch
 from . import games
 from .exam import NEVER
 from .games import Games
-from .net import PARTS, Net, load
+from .net import PARTS, SIZES, Net, load
 from .pool import backwards
 from .runs import MOST_MINUTES, Run, run
 
@@ -71,6 +71,8 @@ class Settings:
     exam_decks: str = ""
     #: What a new network has besides the simplest one (`net.PARTS`), with commas.
     parts: str = ""
+    #: How many times as wide as usual the layers of a new network are.
+    wide: float = 1.0
 
 
 def expected(g: Games, trace: float) -> tuple[torch.Tensor, torch.Tensor]:
@@ -211,10 +213,11 @@ def parts_of(text: str) -> list[str]:
 
 
 def new(s: Settings, teacher: Net | None = None) -> Net:
+    sizes = {k: round(v * s.wide) for k, v in SIZES.items()}
     if teacher is not None:
         # What is written down has the numbers of its cards and words.
-        return Net(teacher.cards, teacher.words, parts=parts_of(s.parts))
-    return Net(cards_in(f"{s.decks},{s.against}"), games.words(), parts=parts_of(s.parts))
+        return Net(teacher.cards, teacher.words, sizes, parts_of(s.parts))
+    return Net(cards_in(f"{s.decks},{s.against}"), games.words(), sizes, parts_of(s.parts))
 
 
 def cards_in(folders: str) -> list[str]:
