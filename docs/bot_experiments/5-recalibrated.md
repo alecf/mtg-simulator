@@ -48,3 +48,13 @@ All of this is against itself; another opponent may punish it differently.
 
 **So no runs against fear.** What fits is a search on top of the network for attacks and blocks: M4, which now comes before more nights of training.
 It is `crates/bot/src/both.rs`, and takes 7 ms per decision with 80 imagined games of two turns.
+
+## The end of night 1 (23:18)
+
+| Round | 800 | 1000 | 1200 | 1400 | 1600 | 1800 | 2400 | 2600 |
+|---|---|---|---|---|---|---|---|---|
+| Mean against the three networks | 56.9% | 58.2% | 59.4% | 62.9% | 64.0% | 63.5% | 63.7% | 63.5% |
+
+Fixed opponents can hide progress, so it also played its own past: 1400 against 1000 55.7%, 1600 against 1200 56.1%, 1950 against 1400 52.6% ±1.8, but
+2800 against 2100, nearly two hours, only 50.6% ±1.4. So it was stopped after 551 of 600 minutes. Most of the gain came in the first five hours.
+Twins stayed at 7 to 10 of 10, controls mostly at 2 to 4. What may hold it back is [experiment 8](8-flat.md).

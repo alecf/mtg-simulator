@@ -9,7 +9,7 @@ Read this first, and leave it true. The rules for working with it are in
 | **State** | M0 and the first five experiments are under way, on the branch `bot-m0` |
 | **Next** | the first row of the board that isn't done |
 | **Outline approved by the owner** | yes, 30 December 2026 |
-| **Last session** | 31 December 2026: experiments 1 to 4 done |
+| **Last session** | 31 December 2026: experiments 1 to 5 and 7 done |
 
 ## Board for stage 2
 
@@ -28,10 +28,12 @@ Limits and what each result means are in section 7 of the outline, results in [`
 | E3 | Where the search gains its points | M0a | [done](bot_experiments/3-search.md): attacks bring 75% of 28 points; casting adds nothing that shows. Before it: [the repairs](bot_experiments/3-inside.md) |
 | E4 | What the hidden hand is worth | M0a, E3 | [done](bot_experiments/4-hidden-hand.md): 5.3 points ±1.6 with tricks, nothing without. So habits, then learned beliefs. Open: why seeing everything doesn't help. [Entrance exam](bot_experiments/4-exam.md): 9.5 of 10 |
 | M1 | Bot 1 at least 55% against `montecarlo:40` at equal time | E3, E4 | [passed](bot_experiments/m1.md): 71.6% ±1.6 |
-| E5 | Long self-play | E1b | [recalibrated](bot_experiments/5-recalibrated.md) on 31 December: night 1 runs on while it improves, 2 and 3 don't start by themselves |
+| E5 | Long self-play | E1b | night 1 [levelled off](bot_experiments/5-recalibrated.md) and was stopped after 551 minutes; 2 and 3 are dropped. Open: the last twins and scripts |
 | M2 | Bot 2: a judge learned from who won, instead of `worth` | M1 | the judge [passed its exam](bot_experiments/m2.md); the match was stopped without a result: overtaken by M4 |
 | H | Guess the hand by simple habits | E4 | built, [forecasts much better](bot_experiments/6-habits.md); to be tried with bot 4 |
-| M4 | A network with a search for attacks and blocks | | [first results](bot_experiments/m4.md): 58.7% ±2.8 against the same network alone. Open: how far to look ahead |
+| M4 | A network with a search for attacks, blocks, and spells | | [first results](bot_experiments/m4.md): 63.2% ±2.8 against the same network alone, but only some 2 points more against others. Open: that gain |
+| E7 | The search teaches the network | M4 | [failed](bot_experiments/7-teacher.md): 34% against the network it began with |
+| E8 | Why night 1 levelled off: four settings | E5 | [running](bot_experiments/8-flat.md) since 31 December, 23:19 |
 
 Stage 1, the outline, is done: 12 steps, two reviews. Its notes are in [`bot_outline/`](bot_outline/README.md).
 
@@ -55,6 +57,9 @@ Nothing blocks the work. Until the owner says otherwise, the lead's advice holds
 Newest first. For each session: date, what was finished, where exactly it stopped, what the next one should know, and what
 didn't work.
 
+- **31 December 2026, evening.** Bot 4 (`both.rs`) is stronger than its network, mostly against its twin. Night 1 levelled off. What didn't work: the search as a teacher
+  (experiment 7), and the guess that the networks are too timid. `heuristic` no longer shows progress: compare networks with earlier ones.
+  Next: the result of experiment 8, then bot 4 with the network of round 2800 against others.
 - **31 December 2026.** Experiments 1 (again), 3, and 4 are done, the test positions for 5 too. What didn't work: longer runs aren't more equal; the repairs from the
   entrance exam don't measurably help the search in games; three guesses why seeing both libraries hurts, two of them refuted.
   Next: the nights of experiment 5 (`5-night.sh`, then `5-judge.sh`). M1 is passed.
