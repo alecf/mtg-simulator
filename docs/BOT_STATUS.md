@@ -38,6 +38,7 @@ Limits and what each result means are in section 7 of the outline, results in [`
 | E10 | Is the network too small? One twice as wide | E9 | [no](bot_experiments/10-wide.md): 47.9% ±1.0 against the one it copied |
 | E11 | Do more varied opponents help? | E10 | [hardly](bot_experiments/11-others.md): 1.0 points against strangers, 2 were asked for |
 | E12 | Can somebody learn to beat the champion? A condition for leaving rung 1 | E9 | [no](bot_experiments/12-exploiter.md): 51.3% ±1.1 at best. Three of the five conditions are met, open mana half, the puzzles are open |
+| E13 | Baselines for rung 2, and whether rung 1 helps there | | [running](bot_experiments/13-rung2-baselines.md): the champion wins 15% with new decks |
 
 Stage 1, the outline, is done: 12 steps, two reviews. Its notes are in [`bot_outline/`](bot_outline/README.md).
 
@@ -49,7 +50,7 @@ Changes to the engine are allowed: a record of public events, worlds with other 
 
 ## Waiting for the owner
 
-Nothing blocks the work. Until the owner says otherwise, the lead's advice holds:
+Whether to move on to rung 2 with two conditions of rung 1 unfinished (open mana half, puzzles not tried). *Advice:* yes. Nothing else blocks the work. Until the owner says otherwise, the lead's advice holds:
 
 1. A second account on the Mac for the referee and the sealed decks (about 30 minutes), or an encrypted file? *Advice:* the account.
 2. Shut FRA, HOB, and MSH until rung 5 is passed? *Advice:* yes.
