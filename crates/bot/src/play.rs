@@ -45,6 +45,8 @@ pub enum Pilot<'a> {
         how: Setup,
         net: &'a Net,
         book: &'a Book,
+        /// Write down what it chose as if the network had, so that the network can learn from it.
+        record: bool,
     },
     Net {
         net: &'a Net,
@@ -276,9 +278,14 @@ pub fn play_one(
             Pilot::Thrifty => Hand::Built(Box::new(Doubles::new(agent_seed(seed, i)).thrifty())),
             Pilot::Script(style) => Hand::Built(Box::new(Script::new(style, agent_seed(seed, i)))),
             Pilot::Search(how) => Hand::Built(Box::new(Search::new(how, agent_seed(seed, i)))),
-            Pilot::Both { how, net, book } => {
+            Pilot::Both { how, net, book, record } => {
                 let two = [decks[i], decks[1 - i]];
-                Hand::Built(Box::new(Both::new(how, net, book, two, agent_seed(seed, i))))
+                let it = Box::new(Both::new(how, net, book, two, agent_seed(seed, i)));
+                if record {
+                    Hand::Copied(it, hand(net, book, false, true))
+                } else {
+                    Hand::Built(it)
+                }
             }
             Pilot::Net { net, book, best, record } => Hand::Net(hand(net, book, best, record)),
             Pilot::Copied { from, rules, net, book } => {

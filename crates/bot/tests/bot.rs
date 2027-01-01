@@ -424,7 +424,7 @@ fn a_network_can_search() {
     let net = net(3);
     let book = Book::new(CardDb::fixtures().clone(), &net.cards, &net.words);
     let how = Setup { playouts: 8, ..Setup::read("attacks,blocks,1+0").unwrap() };
-    let both = Pilot::Both { how, net: &net, book: &book };
+    let both = Pilot::Both { how, net: &net, book: &book, record: false };
     let decks = [deck(CREATURES), deck(SPELLS)];
     let (pairs, terms) = ([(0, 1), (1, 0)], Terms { turns: 12, ..Terms::default() });
     let play = || {
@@ -434,6 +434,12 @@ fn a_network_can_search() {
         all.iter().map(|p| (p.1.result, p.1.turns)).collect::<Vec<_>>()
     };
     assert_eq!(play(), play());
+    // Whoever writes down what it chose plays the same.
+    let taught = Pilot::Both { how, net: &net, book: &book, record: true };
+    let reference = CardDb::reference();
+    let all = play_many(&decks, &pairs, [taught; 2], &reference, terms, 5, false).unwrap();
+    assert_eq!(all.iter().map(|p| (p.1.result, p.1.turns)).collect::<Vec<_>>(), play());
+    assert!(all.iter().all(|p| p.1.steps.iter().all(|s| !s.is_empty())));
     let found = leaks(&decks, &pairs, [both; 2], &CardDb::reference(), terms, 6).unwrap();
     assert!(found["decisions"].as_u64().unwrap() > 50, "{found}");
     assert_eq!(found["leaks"], 0);

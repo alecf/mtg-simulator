@@ -10,7 +10,7 @@
 //! - `decks=FOLDER`, or several with commas between them; `against=FOLDER` for those of the second pilot
 //! - `pairs=N seed=N`, and `turns=N` for games that end without a winner after so many turns
 //! - `copy=PILOT` with a network as both `a` and `b`: that one plays instead, or a library, and it is written down as if
-//!   the network had
+//!   the network had. `copy=both:SETUP`: the network with a search over it is its own teacher
 //! - `cards=FILE` with `out`: the definitions of the cards in it, for comparing networks
 //! - `doubles` is the heuristic player with double blocks, `thrifty` the same without wasted tricks, and `search:80,hand,attacks` a search (`search.rs`): so many
 //!   imagined games; `list` (fair), `hand`, `next2` (and two draws), or `all` (these cheat); and what it searches, if not everything
@@ -251,12 +251,15 @@ fn games(args: &[&str]) -> Result<(), String> {
             let record = !out.is_empty() && record.contains(["a", "b"][i]);
             // If both are the same network, all that is written down has to be about one book.
             let book = &books[if same { 0 } else { i }];
+            if let Some(how) = copy.strip_prefix("both:") {
+                return Ok(Pilot::Both { how: Setup::read(how)?, net, book, record: true });
+            }
             if !copy.is_empty() {
                 let from = if teacher.is_some() { AgentKind::Heuristic } else { built(copy)? };
                 return Ok(Pilot::Copied { from, rules: teacher.as_ref(), net, book });
             }
             if let Some((how, _)) = both[i] {
-                return Ok(Pilot::Both { how: Setup::read(how)?, net, book });
+                return Ok(Pilot::Both { how: Setup::read(how)?, net, book, record: false });
             }
             return Ok(Pilot::Net { net, book, best, record });
         }

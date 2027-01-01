@@ -37,7 +37,8 @@ class Settings:
     opponent: str = ""
     #: A network to begin with.
     begin: str = ""
-    #: In the first rounds, this pilot plays, and the network learns to do the same.
+    #: In the first rounds, this pilot plays, and the network learns to do the same. `both:80,attacks,blocks,casts,2+0` is the
+    #: network itself with a search, which makes its games slow.
     copy: str = ""
     copy_rounds: int = 0
     seed: int = 1
@@ -261,7 +262,7 @@ def train(this: Run, s: Settings, rounds: int = 1_000_000, decisions: int = 0) -
         more = {"copy": s.copy} if copying else {}
         r = games.play(
             program,
-            seconds=300,
+            seconds=3600 if copying and s.copy.startswith("both:") else 300,
             a=now,
             b=other,
             seed=s.seed * 1_000_000 + i,
@@ -281,7 +282,8 @@ def train(this: Run, s: Settings, rounds: int = 1_000_000, decisions: int = 0) -
         told = learn_copy(net, how, g, s) if copying else learn(net, how, g, s, before_now)
         for group in how.param_groups:
             if copying:
-                group["lr"] = 1e-3 if i + 1 < s.copy_rounds else s.rate
+                # One that can play already would forget too much.
+                group["lr"] = 1e-3 if i + 1 < s.copy_rounds and not s.begin else s.rate
                 continue
             faster = (
                 1.3
