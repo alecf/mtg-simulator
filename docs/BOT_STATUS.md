@@ -35,7 +35,8 @@ Limits and what each result means are in section 7 of the outline, results in [`
 | E7 | The search teaches the network | M4 | [failed](bot_experiments/7-teacher.md): 34% against the network it began with |
 | E8 | Why night 1 levelled off: four settings | E5 | [done](bot_experiments/8-flat.md): not because of its settings. Smaller steps bring about 2 points |
 | E9 | The same with the part `facts`, which night 1 should have had | E8 | [done](bot_experiments/9-facts.md): about 55% against night 1, then level again |
-| E10 | Is the network too small? One twice as wide | E9 | [running](bot_experiments/10-wide.md) since 1 January, 08:10 |
+| E10 | Is the network too small? One twice as wide | E9 | [no](bot_experiments/10-wide.md): 47.9% ±1.0 against the one it copied |
+| E11 | Do more varied opponents help? | E10 | [running](bot_experiments/11-others.md) since 1 January, 10:35 |
 
 Stage 1, the outline, is done: 12 steps, two reviews. Its notes are in [`bot_outline/`](bot_outline/README.md).
 

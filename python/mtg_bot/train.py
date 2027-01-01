@@ -64,6 +64,9 @@ class Settings:
     forget: float = 0.1
     #: How often a round is played against an older version.
     past: float = 0.2
+    #: How often a round is played against one of these `others`: networks and pilots, with semicolons. It learns only from its own side.
+    strange: float = 0.0
+    others: str = ""
     keep_every: int = 25
     exam_every: int = 25
     exam_pairs: int = 100
@@ -274,8 +277,12 @@ def train(this: Run, s: Settings, rounds: int = 1_000_000, decisions: int = 0) -
             break
         copying = i < s.copy_rounds and bool(s.copy)
         other = str(now) if copying else s.opponent or str(now)
-        if not copying and not s.opponent and rng.random() < s.past:
-            other = str(rng.choice(old))
+        if not copying and not s.opponent:
+            lot = rng.random()
+            if lot < s.past:
+                other = str(rng.choice(old))
+            elif lot < s.past + s.strange:
+                other = rng.choice(s.others.split(";"))
         before = time.time()
         record = "ab" if other == str(now) or copying else "a"
         player, more = now, {}
@@ -321,7 +328,7 @@ def train(this: Run, s: Settings, rounds: int = 1_000_000, decisions: int = 0) -
             group["lr"] = min(s.top_rate, max(1e-5, group["lr"] * faster))
         total, steps = total + r["games"], steps + len(g)
         this.note(
-            round=i, games=total, steps=steps, wins=r["wins"], turns=r["turns"], endless=r["endless"], huge=r["huge"], broken=r["broken"],
+            round=i, other="" if other == str(now) else Path(other).name, games=total, steps=steps, wins=r["wins"], turns=r["turns"], endless=r["endless"], huge=r["huge"], broken=r["broken"],
             undecided=r["undecided"], off=off, rate=how.param_groups[0]["lr"],
             playing=round(played, 2), learning=round(time.time() - before - played, 2),
             minutes=round((time.time() - start) / 60, 2), **told,
