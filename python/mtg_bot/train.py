@@ -39,6 +39,7 @@ class Settings:
     begin: str = ""
     #: In the first rounds, this pilot plays, and the network learns to do the same. `both:80,attacks,blocks,casts,2+0` is the
     #: network itself with a search, which makes its games slow, and `self` the network alone: a control, for it should stay as it is.
+    #: The file of another network: a new one, perhaps with other parts, learns to play like it.
     copy: str = ""
     copy_rounds: int = 0
     seed: int = 1
@@ -159,17 +160,26 @@ def learn(
     return {k: v / n for k, v in sums.items()}
 
 
-def learn_copy(net: Net, how: torch.optim.Optimizer, g: Games, s: Settings) -> dict[str, float]:
-    """To do what was done, and to expect what came of it. `alike` is how likely that already is."""
+def learn_copy(
+    net: Net, how: torch.optim.Optimizer, g: Games, s: Settings, teacher: Net | None = None
+) -> dict[str, float]:
+    """To do what was done, and to expect what came of it. `alike` is how likely that already is.
+
+    A `teacher` says how likely it finds every option, and to win: more than one choice and one result tell."""
     sums = dict.fromkeys(("alike", "value_loss"), 0.0)
     n = 0
     for steps in torch.randperm(len(g)).split(s.batch):
         b = g.pick(steps)
         logs, value = net(b, s.forget)
         log = logs[b.first_option() + b.chosen]
-        loss = torch.nn.functional.binary_cross_entropy_with_logits(value, g.result[steps])
+        choice, target = log.mean(), g.result[steps]
+        if teacher is not None:
+            with torch.no_grad():
+                says, hopes = teacher(b)
+            choice, target = (says.exp() * logs).sum() / len(steps), torch.sigmoid(hopes)
+        loss = torch.nn.functional.binary_cross_entropy_with_logits(value, target)
         how.zero_grad()
-        (0.5 * loss - log.mean()).backward()
+        (0.5 * loss - choice).backward()
         torch.nn.utils.clip_grad_norm_(net.parameters(), 1.0)
         how.step()
         n += 1
@@ -200,7 +210,10 @@ def parts_of(text: str) -> list[str]:
     return parts
 
 
-def new(s: Settings) -> Net:
+def new(s: Settings, teacher: Net | None = None) -> Net:
+    if teacher is not None:
+        # What is written down has the numbers of its cards and words.
+        return Net(teacher.cards, teacher.words, parts=parts_of(s.parts))
     return Net(cards_in(f"{s.decks},{s.against}"), games.words(), parts=parts_of(s.parts))
 
 
@@ -221,7 +234,10 @@ def train(this: Run, s: Settings, rounds: int = 1_000_000, decisions: int = 0) -
     # More are slower (`docs/BOT.md`, 23).
     torch.set_num_threads(2)
     rng = random.Random(s.seed)
-    net = load(Path(s.begin))[0] if s.begin else new(s)
+    teacher = load(Path(s.copy))[0] if Path(s.copy).is_file() else None
+    if teacher is not None and s.begin:
+        raise ValueError("only a new network can learn from another one")
+    net = load(Path(s.begin))[0] if s.begin else new(s, teacher)
     how = torch.optim.Adam(net.parameters(), lr=s.rate, eps=1e-5)
     now, file = this.folder / "net.bin", this.folder / "games.bin"
     # Its own copy, so that the games stay the same if the code changes meanwhile.
@@ -258,12 +274,16 @@ def train(this: Run, s: Settings, rounds: int = 1_000_000, decisions: int = 0) -
         if not copying and not s.opponent and rng.random() < s.past:
             other = str(rng.choice(old))
         before = time.time()
-        record = "ab" if other == str(now) else "a"
-        more = {"copy": s.copy} if copying and s.copy != "self" else {}
+        record = "ab" if other == str(now) or copying else "a"
+        player, more = now, {}
+        if copying and teacher is not None:
+            player, other = Path(s.copy), s.copy
+        elif copying and s.copy != "self":
+            more = {"copy": s.copy}
         r = games.play(
             program,
             seconds=3600 if copying and s.copy.startswith("both:") else 300,
-            a=now,
+            a=player,
             b=other,
             seed=s.seed * 1_000_000 + i,
             record=record,
@@ -272,18 +292,21 @@ def train(this: Run, s: Settings, rounds: int = 1_000_000, decisions: int = 0) -
         )
         played = time.time() - before
         g, _ = games.read(file)
-        off = wrong_weights(net, g)
+        off = wrong_weights(teacher if copying and teacher is not None else net, g)
         if off > 1e-3:
             raise RuntimeError(
                 f"round {i}: these games weren't played by this network ({off:.4f} off)"
             )
         if s.magnet and i % s.magnet_rounds == 0:
             before_now = copy.deepcopy(net)
-        told = learn_copy(net, how, g, s) if copying else learn(net, how, g, s, before_now)
+        told = learn_copy(net, how, g, s, teacher) if copying else learn(net, how, g, s, before_now)
         for group in how.param_groups:
             if copying:
                 # One that can play already would forget too much.
                 group["lr"] = 1e-3 if i + 1 < s.copy_rounds and not s.begin else s.rate
+                if teacher is not None:
+                    # Smaller and smaller steps in the second half, to end up close to the other one.
+                    group["lr"] = max(1e-4, 1e-3 * min(1.0, 2 - 2 * (i + 1) / s.copy_rounds))
                 continue
             faster = (
                 1.3
