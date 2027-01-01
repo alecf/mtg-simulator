@@ -57,4 +57,5 @@ It is `crates/bot/src/both.rs`, and takes 7 ms per decision with 80 imagined gam
 
 Fixed opponents can hide progress, so it also played its own past: 1400 against 1000 55.7%, 1600 against 1200 56.1%, 1950 against 1400 52.6% ±1.8, but
 2800 against 2100, nearly two hours, only 50.6% ±1.4. So it was stopped after 551 of 600 minutes. Most of the gain came in the first five hours.
-Twins stayed at 7 to 10 of 10, controls mostly at 2 to 4. What may hold it back is [experiment 8](8-flat.md).
+Twins stayed at 7 to 10 of 10 (the last network: 9), controls mostly at 2 to 4 (3). The last network wins 76.8% against `heuristic`, 77.9% against `always`,
+81.4% against `never`, and 82.6% against `holds` (800 games each, ±2.7). What may hold it back is [experiment 8](8-flat.md).
