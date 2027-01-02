@@ -34,7 +34,8 @@
 //!
 //! `beliefs FOLDER,...`: whether what is thought of the opponent's hand is true as often as it says.
 //!
-//! `tiny`: solves the tiny games with hidden cards. `exam PILOT TIMES`: asks a pilot what has a certain answer.
+//! `tiny`: solves the tiny games with hidden cards. `tiny PILOT TIMES`: what a perfect opponent gains against a pilot there.
+//! `exam PILOT TIMES`: asks a pilot what has a certain answer.
 //! `twins ask PILOT TIMES`: whether it attacks less into untapped lands where that is right; `twins find SEED TRIES` looks
 //! for such positions, and `twins controls SEED TRIES` for similar ones where attacking is right in any case.
 //!
@@ -501,6 +502,10 @@ fn main() -> Result<(), String> {
             Ok(())
         }
         ["tiny"] => mtg_bot::tiny::report(),
+        ["tiny", pilot, times] => {
+            let times = number(times)?;
+            asked(pilot, &mut |pilots| mtg_bot::tiny::prices(pilots, times))
+        }
         ["exam", pilot, ref times @ ..] => {
             let times = times.first().map_or(Ok(1), |t| number(t))?;
             asked(pilot, &mut |pilots| exam::report(pilots, times))
