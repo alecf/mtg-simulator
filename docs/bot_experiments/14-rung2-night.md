@@ -28,6 +28,11 @@ Hours are those of this experiment; both networks had trained two hours before i
 | 0 (experiment 13) | | | 57.8% ±1.5 | 67.2% ±1.6 | 64.5% ±1.6 |
 | 2 | 54.8% ±1.0 | 61.9% ±1.1 | 53.9% ±1.4 | 71.5% ±1.5 | 70.2% ±1.6 |
 | 4 | **51.1% ±0.8** | 53.4% ±0.9 | 52.1% ±1.3 | 72.8% ±1.5 | 71.7% ±1.5 |
+| 6 | stopped | **50.8% ±0.9** | 49.6% ±1.3 | 71.0% ±1.5 | 73.2% ±1.5 |
 
 - After two hours both were far above the limit of 52%.
 - After four, `champion` was under it, and was stopped at round 1375. `new` goes on: it still gains, and the lead of `champion` has shrunk from 57.8% to 52.1%.
+- After six, `new` was under it too, and was stopped at round 1900. **Done.**
+- **`new` has caught up:** it wins 50.4% against `champion` at round 1375; 48.5% was asked for. The head start from rung 1 saves about two hours and changes nothing about where it ends.
+- **Both level off at the same place,** about 72% against `heuristic`, although they began differently and have opposite habits with open mana ([experiment 15](15-small-steps.md)). As on rung 1, so it isn't
+  the decks.

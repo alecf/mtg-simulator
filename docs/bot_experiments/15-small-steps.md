@@ -10,9 +10,10 @@ with `--top-rate 0.0001`, seed 151, everything else as before. **It is kept if**
 **B. Does the search of bot 4 gain here, too?** `both:80,attacks,blocks,casts,2+0` on round 1375, against its twin, round 1300 of `new`, the champion of rung 1, and `heuristic`; 600 games each, and
 the network alone against the same with 2,400. **The search counts as a gain if** it adds 3 points or more on average against the three that aren't its twin.
 
-## A. Smaller steps
+## A. Smaller steps: kept
 
-Running.
+The last snapshot, round 575 after 120 minutes, against round 1375: 51.9% ±1.2 and 52.2% ±1.1 with other cards, together **52.0% ±0.8** (4,800 games). Asked for were 51%.
+Against round 1900 of `new` 51.2% ±1.3, against `heuristic` 74.5% ±1.5. It is the champion of rung 2 for now. About 2 points, as on rung 1.
 
 ## B. The search: not the gain that was asked for
 
@@ -25,7 +26,10 @@ Round 1375, 600 games with the search (12 to 13 ms for a decision), 2,400 alone:
 | champion of rung 1 | 80.8% ±1.6 | 79.8% ±3.2 | -1.0 |
 | `heuristic` | 72.9% ±1.5 | 76.8% ±2.9 | 3.9 |
 
-**Against the three others 2.2 points on average, ±1.9; 3 were asked for.** So it probably helps a little, less than the 4.6 ±1.6 of rung 1. Being tried: looking four turns ahead instead of two.
+**Against the three others 2.2 points on average, ±1.9; 3 were asked for.** So it probably helps a little, less than the 4.6 ±1.6 of rung 1. 
+
+**Four turns ahead instead of two** (600 games each, 32 to 37 ms): twin 55.8% ±2.5, `new` 57.0% ±2.8, champion of rung 1 79.7% ±3.2, `heuristic` 77.3% ±3.0. Against the three others 3.3 points on average, ±1.9.
+That is over the 3 that were asked for, but it is a second try, not clearly different from the 2.2 with two turns, and takes almost three times as long. Not settled.
 
 ## Where round 1375 stands, without the search
 
