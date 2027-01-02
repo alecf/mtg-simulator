@@ -305,9 +305,10 @@
     <legend>Players</legend>
     <div class="choice">
       <label><input type="radio" name="players" value="1" checked><b>1 · Goldfish</b><span>The opponent does nothing</span></label>
-      <label><input type="radio" name="players" value="2"><b>2 · Against a bot</b><span>It has a real deck, and plays at random</span></label>
+      <label><input type="radio" name="players" value="2"><b>2 · Against a bot</b><span>It has a real deck, and plays it</span></label>
     </div>
     <div id="versus" hidden>
+      <div><label class="title" for="bot">Bot</label><select id="bot"></select></div>
       <div><label class="title" for="rival">Opponent's deck</label>
         <select id="rival"><option value="any">Surprise me</option><option value="copy">A copy of my deck</option><option value="list">Paste a list…</option></select>
         <textarea id="theirdeck" aria-label="Opponent's decklist" placeholder="4 Llanowar Elves&#10;…" spellcheck="false" hidden></textarea></div>
@@ -1550,8 +1551,6 @@ function shortcut() {
   if (game.question?.pairs && attack.size) return { text: `Attack with ${attack.size}`, act: declare };
   if (game.duel?.waiting) return { text: "Skip ahead", act: () => call("go", { rush: true }) };
   if (game.question?.blocks) return { text: block.length ? `Block with ${new Set(block.map(p => p[0])).size}` : "No blocks", act: () => call("declare", { pairs: block }) };
-  // Space must not attack by accident when somebody hits back.
-  if (game.duel && game.question?.pairs) return { text: "Don't attack", act: declare };
   if (game.question?.attack) return { text: "Attack all", act: () => call("attack_all") };
   if (game.question?.order) return { text: "Random order", act: () => call("order_randomly") };
 }
@@ -1567,7 +1566,6 @@ function attackOptions() {
       ...(ids.length > 1 ? [{ text: `All ${ids.length}: ${text}`, act: put(ids, n) }] : [])]);
   }
   const clear = { text: "Choose none", act: () => { attackFor = ""; draw(); } };
-  if (game.duel && !attack.size) return [{ text: "Attack all", act: () => call("attack_all") }];
   return attack.size ? [{ text: "Attack all", act: () => call("attack_all") }, clear]
     : [{ text: "Don't attack", act: declare }];
 }
@@ -1755,7 +1753,7 @@ $("automations").ontoggle = e => { if (e.newState === "open") boxes[0].focus(); 
 
 /** Who plays, as it was the last time in this browser. */
 const picked = name => document.querySelector(`input[name="${name}"]:checked`).value;
-const match = () => ({ players: Number(picked("players")), opponent: $("rival").value, opponent_deck: $("theirdeck").value, first: picked("first") });
+const match = () => ({ players: Number(picked("players")), bot: $("bot").value || undefined, opponent: $("rival").value, opponent_deck: $("theirdeck").value, first: picked("first") });
 function showMatch() {
   $("versus").hidden = picked("players") !== "2"; $("theirdeck").hidden = $("rival").value !== "list";
 }
@@ -1781,6 +1779,9 @@ $("players").onchange = () => {
       group.append(...(await r.clone().json()).opponents.filter(x => x.commander === commander).map(x => new Option(`${x.name} — ${x.about}`, x.id)));
       $("rival").append(group);
     }
+    $("bot").append(...(await r.clone().json()).bots.map(x => new Option(`${x.name} — ${x.about}`, x.id)));
+    if (saved.bot) $("bot").value = saved.bot;
+    if (!$("bot").value) $("bot").selectedIndex = 0;
     if (saved.opponent) $("rival").value = saved.opponent;
     if (!$("rival").value) $("rival").value = "any";
   } catch { /* The other choices are there without it. */ }

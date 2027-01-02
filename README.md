@@ -29,7 +29,7 @@ uv run mtg-playtest
 
 It opens a page in the browser where you paste a decklist and play it alone, against an opponent who
 does nothing. With "Players" set to 2, at the bottom, you play against a bot with a real deck: one of seven that come with
-it, a copy of yours, or a list that you paste. For now it chooses its moves at random. If the engine doesn't have a card, it is named, and the game doesn't start. The first start
+it, a copy of yours, or a list that you paste. "Bot" says who plays it; section 26 of `docs/BOT.md` compares them. If the engine doesn't have a card, it is named, and the game doesn't start. The first start
 builds the engine, which takes some minutes. It also fetches the texts of all cards from Scryfall (26 MB),
 which are kept in `~/.cache/mtg-playtest`; without a connection, cards show less of what they do.
 
@@ -134,7 +134,7 @@ The more the versions differ, the less this helps.
 
 ## Continue the work
 
-For the bot that shall play well, on the branch `bot`: tell Claude Code "continue bot development with an agent swarm".
+For the bot that shall play well: tell Claude Code "continue bot development with an agent swarm".
 Where that stands is in `docs/BOT_STATUS.md`.
 
 - With Claude Code, open this folder and say "continue". `CLAUDE.md` tells it to read the

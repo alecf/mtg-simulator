@@ -10,7 +10,7 @@ use crate::{
 };
 use mtg_engine::{
     Game,
-    card::Keyword,
+    card::{Body, Keyword},
     decision::{Answer, Choice, Decision, Kind, Next, Reason},
     rng::Rng,
     state::{Step, Zone},
@@ -18,7 +18,7 @@ use mtg_engine::{
 };
 use mtg_sim::{
     agent::{Agent, Seat, Told},
-    heuristic::{Heuristic, is_boost},
+    heuristic::{Heuristic, is_boost, is_passing},
     quick::{self, Pace},
     search::ways,
     worth::{WIN, worth},
@@ -35,6 +35,8 @@ const TURN: f64 = 0.01;
 const ATTACKS: usize = 10;
 /// How many complete blocks. If there are more, only those near what the player inside would do.
 const BLOCKS: usize = 32;
+/// How many targets.
+const TARGETS: usize = 6;
 /// How many answers it builds while it looks for different ones.
 const BUILT: usize = 400;
 /// How many hands it looks at to see how likely a trick is.
@@ -58,6 +60,8 @@ pub struct Doubles {
     /// It casts what makes a creature bigger only if that is still worth the card when the turn is over. `Heuristic` looks at the
     /// end of combat, where the creature is still big, so that a trick seems to gain something even if it changes nothing.
     thrifty: bool,
+    /// It saves what it would lose to a spell or an ability, with a trick or by making it bigger, see `save`.
+    answers: bool,
 }
 
 /// What a player inside does about tricks. `Heuristic` never thinks of them, so if everybody played like it, a search
@@ -77,10 +81,19 @@ impl Doubles {
         Doubles::with(seed, Habit::Careless)
     }
     pub fn with(seed: u64, habit: Habit) -> Self {
-        Doubles { inner: Heuristic::new(seed), rng: Rng::new(seed, 3), habit, thrifty: false }
+        Doubles {
+            inner: Heuristic::new(seed),
+            rng: Rng::new(seed, 3),
+            habit,
+            thrifty: false,
+            answers: false,
+        }
     }
     pub fn thrifty(self) -> Self {
         Doubles { thrifty: true, ..self }
+    }
+    pub fn answers(self) -> Self {
+        Doubles { answers: true, ..self }
     }
 
     /// What it does instead of what `Heuristic` would do.
@@ -93,6 +106,11 @@ impl Doubles {
             if pass.is_some() {
                 return pass;
             }
+        }
+        if self.answers
+            && let Some(saves) = save(&world(), d, answer)
+        {
+            return Some(saves);
         }
         match (&d.kind, self.habit) {
             (Kind::Block(_), _) if !self.inner.is_repeating() => double(&world(), d, answer),
@@ -181,6 +199,104 @@ fn wasted(g: &Game, d: &Decision, answer: &Answer, plan: &[(Decision, Answer)]) 
         worth(&g, me)
     };
     (after(answer, plan) <= after(&pass, &[])).then_some(pass)
+}
+
+/// How many tricks it tries out to save something, and how often it does the same in a row.
+const SAVES: usize = 6;
+const AGAIN: usize = 3;
+
+/// A trick, or an ability that lasts for a turn, if passing loses something to what an opponent has on the stack, and this is
+/// better once the turn is over. `Heuristic` keeps all of these for combat, so that every fight and every burn spell
+/// seemed to be safe from them.
+fn save(g: &Game, d: &Decision, answer: &Answer) -> Option<Answer> {
+    let (Kind::Choose { options, .. }, Answer::Choose(i)) = (&d.kind, answer) else { return None };
+    let me = d.decider;
+    let theirs = |o: &ObjId| g.object(*o).and_then(|o| o.controller) != Some(me);
+    if d.reason != Reason::Priority
+        || options[*i] != Choice::Pass
+        || !g.stack().last().is_some_and(theirs)
+    {
+        return None;
+    }
+    let short = |b: &Body| is_passing(b) || is_boost(b);
+    let mut seen = vec![];
+    let tricks: Vec<usize> = (0..options.len())
+        .filter(|i| match options[*i] {
+            Choice::Cast(o) => {
+                let c = g.chars(o);
+                c.spells().iter().any(|b| short(b)) && !seen.contains(&c.name) && {
+                    seen.push(c.name.clone());
+                    true
+                }
+            }
+            Choice::Activate { obj, ability } => {
+                let c = g.chars(obj);
+                let is = |(i, _): &(usize, _)| *i == ability as usize;
+                c.activated().find(is).is_some_and(|(_, a)| !a.is_mana_ability() && short(&a.body))
+            }
+            _ => false,
+        })
+        .take(SAVES)
+        .collect();
+    if tricks.is_empty() {
+        return None;
+    }
+    let mine = |g: &Game| g.controlled_by(me).collect::<Vec<_>>();
+    let (without, left) = settled(g, me, None, 0)?;
+    if mine(g).iter().all(|o| left.contains(o)) {
+        return None;
+    }
+    let mut best = (without + SAVED, None);
+    for i in tricks {
+        for times in 1..=AGAIN {
+            let Some((with, _)) = settled(g, me, Some(options[i]), times) else { break };
+            if with > best.0 {
+                best = (with, Some(Answer::Choose(i)));
+                break;
+            }
+        }
+    }
+    best.1
+}
+/// What saving something has to gain at least.
+const SAVED: f64 = 0.15;
+
+/// What the game is worth at the end of the turn, and what the player still has then, if they do this so many times first and
+/// nobody does anything else, not even attack.
+fn settled(
+    g: &Game,
+    me: PlayerId,
+    first: Option<Choice>,
+    times: usize,
+) -> Option<(f64, Vec<ObjId>)> {
+    let (mut g, mut rng) = (g.clone(), Rng::new(0, 7));
+    let (turn, mut left) = (g.turn().number, times);
+    for _ in 0..LENGTH {
+        if g.turn().number != turn {
+            break;
+        }
+        let Some(d) = g.decision() else { break };
+        let again = match (&d.kind, first) {
+            (Kind::Choose { options, .. }, Some(first))
+                if left > 0 && d.decider == me && d.reason == Reason::Priority =>
+            {
+                // It can be gone, or not be paid for any more.
+                Some(Answer::Choose(options.iter().position(|c| *c == first)?))
+            }
+            (Kind::Attack(_), _) => Some(Answer::Attack(vec![])).filter(|a| d.check(a).is_ok()),
+            _ => None,
+        };
+        let a = match again {
+            Some(a) => {
+                left -= usize::from(matches!(a, Answer::Choose(_)));
+                a
+            }
+            None => quick::answer(&g, Pace::Aim, &mut rng),
+        };
+        g.submit(a).ok()?;
+        g.run();
+    }
+    Some((worth(&g, me), g.controlled_by(me).collect()))
 }
 
 /// The largest spell that leaves enough mana for the cheapest trick, or none.
@@ -417,6 +533,10 @@ pub struct Setup {
     pub habits: bool,
     /// The end of an imagined game is judged by what was learned from who won (bot 2), and not by `worth`.
     pub learned: bool,
+    /// It and the players inside save what they would lose to a spell, see `save`.
+    pub answers: bool,
+    /// It searches what to target too.
+    pub targets: bool,
 }
 
 impl Setup {
@@ -434,6 +554,8 @@ impl Setup {
             thrifty: false,
             learned: false,
             habits: false,
+            answers: false,
+            targets: false,
         };
         for word in text.split(',').filter(|w| !w.is_empty()) {
             let number = |t: &str| t.parse().map_err(|_| format!("search: what is {t}?"));
@@ -452,6 +574,8 @@ impl Setup {
                 "thrifty" => s.thrifty = true,
                 "learned" => s.learned = true,
                 "habits" => s.habits = true,
+                "answers" => s.answers = true,
+                "targets" => s.targets = true,
                 _ if word.contains('+') => {
                     let (a, b) = word.split_once('+').expect("it has one");
                     s.turns = [number(a)?, number(b)?];
@@ -466,6 +590,7 @@ impl Setup {
     }
 }
 
+#[derive(Clone)]
 pub struct Search {
     how: Setup,
     rng: Rng,
@@ -503,6 +628,12 @@ impl Search {
                 let g = seat.sample(self.rng.next_u64());
                 all.extend(plays(&g, d, first));
             }
+            Kind::Select { max: 1, .. } if self.how.targets && d.reason == Reason::Targets => {
+                let g = seat.sample(self.rng.next_u64());
+                let others = self.adviser.candidates(&g, d).unwrap_or_default();
+                all.extend(others.into_iter().filter(|a| a != first));
+                all.truncate(TARGETS);
+            }
             _ => {}
         }
         all
@@ -525,7 +656,8 @@ impl Search {
 impl Setup {
     fn inside(&self, seed: u64, habit: Habit) -> Doubles {
         let it = Doubles::with(seed, habit);
-        if self.thrifty { it.thrifty() } else { it }
+        let it = if self.thrifty { it.thrifty() } else { it };
+        if self.answers { it.answers() } else { it }
     }
 
     /// How likely the player is to win after this answer, from one imagined game.
@@ -759,6 +891,12 @@ impl Search {
                 self.adviser.correct(d, &better);
                 first = better;
             }
+        }
+        if self.how.answers
+            && let Some(saves) = save(&seat.sample(self.rng.next_u64()), d, &first)
+        {
+            self.adviser.correct(d, &saves);
+            first = saves;
         }
         let tries = self.tries(seat, &first);
         (first, tries)

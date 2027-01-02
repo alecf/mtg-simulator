@@ -26,8 +26,8 @@ No rule is `todo` or `deferred` (`python3 rules/ledger.py report`).
 ## Playtester (`python/mtg_playtest`, `docs/PLAYTEST_BRIEF.md`)
 `uv run mtg-playtest`: paste a deck and goldfish it, with undo, the text and picture of each card, tokens with the
 picture that goes with their maker, piles, the stack, import from Moxfield by a bookmark or an address, and what is done without
-asking ("Automations"). With 2 players, a bot that moves at random plays a real deck on the other side of a two-sided table:
-`docs/TWO_PLAYER.md` is its specification. Every other part of the brief is open, such as a bot that plays well and two people.
+asking ("Automations"). With 2 players, a bot of your choice (`mtg_playtest/bots.py`) plays a real deck on the other side of a two-sided table:
+`docs/TWO_PLAYER.md` is its specification. Every other part of the brief is open, such as two people.
 
 ## Next step
 1. **New sets.** `uv run mtg-cards pool` lists which new cards are refused and why, `pool --why WORDS` which they are.

@@ -3,6 +3,7 @@
 import json
 import random
 import re
+from collections import Counter
 from typing import Any
 
 import pytest
@@ -11,7 +12,7 @@ import mtg_sim
 from mtg_playtest.decks import Imported, read
 from mtg_playtest.opponents import opponents
 from mtg_playtest.server import App
-from mtg_playtest.session import Session
+from mtg_playtest.session import STOPS, Automations, Session, Stop
 
 Json = Any
 MINE = (
@@ -29,9 +30,15 @@ def duel(deck: str = "red-aggro", seed: int = 1, first: Any = "me", mine: str = 
     )
 
 
-def at(mine: mtg_sim.Side, theirs: mtg_sim.Side, seed: int = 1) -> Session:
+#: So that a test begins in the first main phase, also if there is nothing to do there.
+MAIN: frozenset[Stop] = frozenset({(True, "PrecombatMain")})
+
+
+def at(
+    mine: mtg_sim.Side, theirs: mtg_sim.Side, seed: int = 1, stops: frozenset[Stop] = MAIN
+) -> Session:
     position = mtg_sim.Position([mine, theirs])
-    return Session(Imported(), seats=("human", "random"), seed=seed, position=position)
+    return Session(Imported(), seats=("human", "random"), seed=seed, position=position, stops=stops)
 
 
 def text(parts: list[Json]) -> str:
@@ -198,6 +205,100 @@ def test_stops() -> None:
     assert steps(s) == [(0, "PrecombatMain"), (0, "End"), (1, "Upkeep"), (0, "End")]
     with pytest.raises(ValueError):
         s.set_stop(True, "Lunch", True)
+
+
+def test_without_a_stop_the_game_goes_on_when_nothing_but_mana_can_be_made() -> None:
+    def first(*mine: str, hand: tuple[str, ...] = ()) -> Json:
+        side = mtg_sim.Side(list(mine), hand=list(hand), library={"Wastes": 30})
+        s = at(side, mtg_sim.Side(["Hill Giant"], library={"Wastes": 30}), stops=STOPS)
+        settle(s)
+        return s.view(0)
+
+    now = at(mtg_sim.Side(), mtg_sim.Side()).view(0)["turns"]
+    # A land to play, a spell that can be paid for, and creatures that can attack are asked about.
+    view = first("Mountain", hand=("Shock",))
+    assert (view["turns"], view["duel"]["step"]) == (now, "PrecombatMain")
+    view = first("Mountain", "Hill Giant", hand=("Lava Axe",))
+    assert view["turns"] == now and view["question"]["pairs"]
+    # Otherwise the turn is over, and the next thing to do is the land that is drawn for the next one, or a block.
+    view = first("Mountain", hand=("Lava Axe",))
+    assert view["turns"] > now and view["question"]
+
+
+#: Cards that differ in when one is asked something: lands that go, mana to hold, triggers, instants, and shuffling.
+VARIED = {
+    **{"Mountain": 5, "Forest": 5, "Island": 4, "Urza's Saga": 3, "Wooded Foothills": 2},
+    **{
+        "Llanowar Elves": 2,
+        "Hill Giant": 2,
+        "Raging Goblin": 2,
+        "Grizzly Bears": 2,
+        "Soul Warden": 1,
+    },
+    **{
+        "Shock": 2,
+        "Opt": 2,
+        "Giant Growth": 2,
+        "Fireball": 1,
+        "Counterspell": 1,
+        "Serum Visions": 1,
+    },
+    **{"Prodigal Pyromancer": 2, "Nantuko Husk": 1, "Sol Ring": 1, "Lotus Petal": 1},
+}
+
+
+def asked(rival: Any, seed: int) -> list[Json]:
+    """All that a person is asked in their own turns, if they do the same things each time."""
+    cards = [c for c, n in VARIED.items() for _ in range(n)]
+    random.Random(seed).shuffle(cards)
+    mine = mtg_sim.Side(["Mountain", "Forest"], hand=cards[:6], library=dict(Counter(cards[6:])))
+    s = Session(
+        Imported(),
+        seats=("human", rival),
+        seed=seed,
+        position=mtg_sim.Position([mine, mtg_sim.Side(library={"Wastes": 60})]),
+        automations=Automations(random_triggers=False),
+    )
+    choice, out = random.Random(seed), list[Json]()
+    while len(out) < 40 and not (view := s.view(0))["over"]:
+        q = view["question"]
+        if view["duel"] and view["duel"]["waiting"]:
+            s.go()
+        elif view["active"] != 0:
+            s.pick(0, q["primary"] or 0)
+        else:
+            options = [o["text"] for o in q["options"]]
+            mana = view["players"][0]["mana"]
+            out.append((view["turn"], view["step"], q["text"], sorted(options), q["doomed"], mana))
+            s.pick(0, options.index(choice.choice(sorted(options))))
+    return out
+
+
+@pytest.mark.parametrize("seed", [6, 12, 25])
+def test_against_somebody_one_is_asked_the_same_as_alone(seed: int) -> None:
+    alone = asked("idle", seed)
+    assert len(alone) > 20
+    assert asked("random", seed) == alone
+
+
+# It is sacrificed once its last chapter has left the stack. [CR 714.4]
+def test_urzas_saga_can_be_tapped_before_it_goes() -> None:
+    mine = mtg_sim.Side(["Forest"], hand=["Urza's Saga"], library={"Forest": 20, "Sol Ring": 10})
+    s = at(mine, mtg_sim.Side(library={"Wastes": 30}), stops=STOPS)
+    settle(s)
+    click(s, "Play Urza's Saga")
+    settle(s)
+    while not (view := s.view(0))["question"]["doomed"]:
+        s.pick(0, view["question"]["primary"] or 0)
+        settle(s)
+    assert view["question"]["doomed"] == ["Urza's Saga"] and len(view["stack"]) == 1
+    mana = [o["text"].startswith("Urza's Saga — {T}: Add") for o in view["question"]["options"]]
+    s.pick(0, mana.index(True))
+    settle(s)
+    click(s, "Pass")
+    settle(s)
+    assert "Choose Sol Ring" in [o["text"] for o in s.view(0)["question"]["options"]]
+    assert s.view(0)["players"][0]["mana"] == ["C"]
 
 
 def test_an_instant_stops_the_opponents_turn_but_not_after_passing_all_of_it() -> None:

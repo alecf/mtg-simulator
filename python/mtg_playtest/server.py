@@ -17,6 +17,7 @@ from typing import Any
 
 from mtg_sim import library
 
+from .bots import BOTS, bots
 from .decks import Imported, read, takes_notes
 from .images import Fetch, Images, fetch
 from .opponents import opponents
@@ -67,7 +68,8 @@ class App:
                 "opponents": [
                     {"id": x.id, "name": x.name, "about": x.about, "commander": x.commander}
                     for x in opponents().values()
-                ]
+                ],
+                "bots": [{"id": b.id, "name": b.name, "about": b.about} for b in bots()],
             }
         with self.lock:
             # Another tab of the browser still shows an older question, or an older game. What is
@@ -80,11 +82,15 @@ class App:
                 deck, lacking = self.read(str(data["deck"]), "the deck")
                 if lacking:
                     return lacking
-                other, name = None, ""
+                other, name, skill = None, "", None
                 if two:
+                    bot = BOTS.get(str(data.get("bot", bots()[0].id)))
+                    if bot is None or not bot.is_here:
+                        raise ValueError("this copy doesn't have that bot. Choose another one")
                     other, name, lacking = self.opposing(deck, data)
                     if lacking:
                         return lacking
+                    skill = bot.skill()
                 images = None
                 if data.get("images"):
                     # The opponent's cards are Wastes.
@@ -102,7 +108,7 @@ class App:
                 self.automations = self.automations.but(data.get("automations") or {})
                 self.session = Session(
                     deck,
-                    seats=("human", "random" if two else "idle"),
+                    seats=("human", "bot" if skill else "random" if two else "idle"),
                     texts=self.texts,
                     images=images,
                     automations=self.automations,
@@ -110,6 +116,7 @@ class App:
                     first=data.get("first", "random") if two else "me",
                     stops=self.stops,
                     names=(called(deck), name),
+                    skill=skill,
                 )
                 if self.images:
                     self.images.close()

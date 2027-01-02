@@ -175,6 +175,15 @@ impl<'a> NetAgent<'a> {
 }
 
 impl<'a> NetAgent<'a> {
+    /// One that goes on from what was seen before, with this luck.
+    pub(crate) fn resume(net: &'a Net, book: &'a Book, (see, rng): (Encoder<'a>, Rng)) -> Self {
+        let mind = Mind::new(net, book);
+        NetAgent(NetHand { mind, see, rng, best: false, record: false })
+    }
+    /// What `resume` needs.
+    pub(crate) fn seen(self) -> (Encoder<'a>, Rng) {
+        (self.0.see, self.0.rng)
+    }
     /// From now on it has seen what this one has, and has other luck. It keeps what it knows about cards, which makes it fast.
     pub fn follow(&mut self, other: &NetAgent<'a>, seed: u64) {
         self.0.see = other.0.see.clone();
@@ -206,7 +215,7 @@ impl Agent for NetAgent<'_> {
 }
 
 /// Whether the engine's advice pays instead of the bot: the default until it can choose to pay by hand.
-fn is_payment(d: &Decision) -> bool {
+pub(crate) fn is_payment(d: &Decision) -> bool {
     matches!(d.reason, Reason::ManaAbilities | Reason::SpendMana)
 }
 
@@ -341,12 +350,7 @@ pub fn play_one(
             Hand::Net(h) => {
                 let NetHand { mind, see, rng, best, record } = &mut **h;
                 let how = |chances: &[f32]| {
-                    if *best {
-                        let top = chances.iter().copied().fold(0.0, f32::max);
-                        chances.iter().position(|c| *c == top).unwrap_or(0)
-                    } else {
-                        draw(chances, rng)
-                    }
+                    if *best { likeliest(chances) } else { draw(chances, rng) }
                 };
                 decide(&game, seat.player(), mind, see, how, record.then_some(&mut steps[i]))
             }
@@ -384,6 +388,11 @@ pub fn play_one(
     })
 }
 
+pub(crate) fn likeliest(chances: &[f32]) -> usize {
+    let top = chances.iter().copied().fold(0.0, f32::max);
+    chances.iter().position(|c| *c == top).unwrap_or(0)
+}
+
 fn draw(chances: &[f32], rng: &mut Rng) -> usize {
     let mut at = (rng.next_u64() >> 40) as f32 / (1u64 << 24) as f32;
     for (i, c) in chances.iter().enumerate() {
@@ -397,7 +406,7 @@ fn draw(chances: &[f32], rng: &mut Rng) -> usize {
 }
 
 /// The answer of a network, one pick after the other.
-fn decide(
+pub(crate) fn decide(
     game: &Game,
     viewer: PlayerId,
     mind: &mut Mind,

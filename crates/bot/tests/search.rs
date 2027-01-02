@@ -42,8 +42,8 @@ fn setups_are_read() {
     let s = setup("");
     assert!(s.attacks && s.blocks && s.casts);
     assert!(!s.mixed && !s.late && !s.thrifty && !s.learned && !s.habits);
-    let s = setup("mixed,late,thrifty,learned,habits");
-    assert!(s.mixed && s.late && s.thrifty && s.learned && s.habits);
+    let s = setup("mixed,late,thrifty,learned,habits,answers,targets");
+    assert!(s.mixed && s.late && s.thrifty && s.learned && s.habits && s.answers && s.targets);
     assert!(Setup::read("hnad").is_err());
 }
 
@@ -287,4 +287,73 @@ fn what_the_twins_are_worth_was_computed() {
         assert!(kept.keys().eq(now.keys()));
         assert!(kept.values().zip(now.values()).all(|(a, b)| (a - b).abs() < 1e-9));
     }
+}
+
+/// From a game against a person (30 December 2026). The bot has Prey Upon, and the Husk grows whenever its controller
+/// sacrifices a creature. `search:80` let its Kird Ape fight the Husk, lost it, and killed nothing.
+fn husk() -> Scene {
+    let bot = Half {
+        life: 14,
+        battlefield:
+            "3 Forest, Mountain (tapped), Flinthoof Boar, Centaur Courser, Kird Ape (sick)".into(),
+        hand: "Prey Upon".into(),
+        library: "10 Forest, 10 Centaur Courser".into(),
+    };
+    let person = Half {
+        life: 17,
+        battlefield: "4 Swamp, Nantuko Husk, Vampire Interloper".into(),
+        hand: "2 Swamp".into(),
+        library: "20 Swamp".into(),
+    };
+    Scene { turn: 8, active: 0, step: Step::PrecombatMain, sides: [bot, person] }
+}
+
+/// What an agent does until its spell is on the stack and the other player is asked, in words.
+fn casts(agent: &mut dyn Agent, g: &mut Game) -> Vec<String> {
+    let mut said = vec![];
+    while g.stack().is_empty() || g.decision().unwrap().decider == PlayerId(0) {
+        let seat = Seat::deciding(g).unwrap();
+        if seat.player() != PlayerId(0) || g.turn().step != Step::PrecombatMain {
+            break;
+        }
+        let a = agent.decide(&seat);
+        said.push(say(g, &a));
+        g.submit(a).unwrap();
+        g.run();
+    }
+    said
+}
+
+/// It takes both: the players inside have to save the Husk, and the search has to compare targets.
+#[test]
+fn it_fights_no_creature_that_can_grow_in_response() {
+    for seed in 0..3 {
+        let mut g = husk().start(Config::default()).unwrap();
+        let said = casts(&mut Search::new(setup("80,answers,targets"), seed), &mut g);
+        assert!(said.contains(&"cast Prey Upon".into()), "{said:?}");
+        assert!(!said.contains(&"choose their Nantuko Husk".into()), "{said:?}");
+    }
+}
+
+/// After Prey Upon has been cast on this creature, whether the other player answers with the Husk.
+fn is_saved(target: &str, mut agent: Doubles) -> bool {
+    let mut g = husk().start(Config::default()).unwrap();
+    let wanted = ["cast Prey Upon", "choose Kird Ape", target];
+    while g.decision().unwrap().decider == PlayerId(0) {
+        let all = answers(&g).unwrap();
+        let next = all.iter().find(|a| wanted.contains(&&*say(&g, a))).or(all.first());
+        g.submit(next.unwrap().clone()).unwrap();
+        g.run();
+    }
+    let answer = agent.decide(&Seat::deciding(&g).unwrap());
+    say(&g, &answer).starts_with("Activate")
+}
+
+#[test]
+fn a_creature_is_saved_from_a_fight_only_if_that_helps() {
+    let new = || Doubles::new(1);
+    assert!(is_saved("choose their Nantuko Husk", new().answers()));
+    assert!(!is_saved("choose their Nantuko Husk", new()));
+    // Growing the Husk doesn't help another creature.
+    assert!(!is_saved("choose their Vampire Interloper", new().answers()));
 }

@@ -55,6 +55,7 @@ At the **bottom of the setup page**, above "Start game", is **Players**, with tw
 `1 · Goldfish` and `2 · Against a bot`. One player is the default; the last choice is remembered in the browser.
 
 With two players, a panel opens below it:
+- **Bot.** Who plays the opponent's deck: those of `mtg_playtest/bots.py` that this copy has, the usual one first.
 - **Opponent's deck.** `Surprise me` (one that fits the format), the built-in decks by name, `A copy of my deck`, or
   `Paste a list…`, which opens a second text field.
 - **Who goes first.** `Random`, `Me`, `Opponent`.
@@ -116,8 +117,7 @@ happened. The stack, the settings, and the tools are below either. A dot on `GUI
   it moves toward the middle, which says the same.
 - While I choose a target, a dashed arrow goes from the spell to what the mouse is on, if that can be chosen.
 - **Attacking:** click creatures to choose them, then the main button, `Attack with 2`. `Attack all` is beside it. With none
-  chosen, the main button is `Don't attack`. This is the one button that differs from playing alone, where it is `Attack all`:
-  against somebody who blocks, space must never attack by accident.
+  chosen, the main button (space) is `Attack all`, as for one player and by the owner's wish, and `Don't attack` is below it.
 - **Blocking:** click my creature. If there is one attacker that it can block, it does; if there are several, they light up,
   and the next click takes one. This goes in any order, and nothing is declared before the main button, `Block with 2`
   or `No blocks`. A click on a blocker, or `Start over`, takes blocks back. As for attacks, the page sends pairs, and the
@@ -133,7 +133,11 @@ A mulligan is asked as `Keep` or `Mulligan`.
 ## 7. Time: turns, stops, and the pace of the opponent
 
 **Stops** are under "Automations", in `Always stop at…`: a box for each step, for my turn and for the opponent's. The game always stops
-there, also if there is nothing to do. They stay for the next games. At the start only my first main phase has one.
+there, also if there is nothing to do. They stay for the next games. At the start there are none.
+
+**On my own turn I am asked exactly what I would be asked alone**, which the owner insists on, and a test plays the same games both ways.
+So what offers nothing but mana is passed, my main phases too, but not when something would be gone that can still be
+used, such as Urza's Saga before its last chapter resolves.
 
 **Without a stop** the game still stops for me when I could do something besides making mana:
 - in my main phases, and after attacks and blocks on my turn;
@@ -163,7 +167,11 @@ called `Pass the rest of this turn`. Blocks are asked for all the same.
 - The clock waits while a card is enlarged, a pile is open, or the images of a new game are loading.
 - Undo works during this too, and goes back to my last choice.
 
-**The bot** gives a random legal answer, with four exceptions that keep the game watchable: it keeps its hand, pays
+**The bots** see what their player may see, and are asked by the session for one answer after the other
+(`crates/bot/src/guest.rs`). Each remembers the game so far; undoing takes that back too. After 200 actions in one turn, a bot
+only passes. If they are to be added to: one entry in `bots.py`.
+
+**"Random"** gives a random legal answer, with four exceptions that keep the game watchable: it keeps its hand, pays
 with the engine's autotapper, doesn't tap lands for nothing, and passes after 20 actions in a turn.
 
 ## 8. What happened
@@ -181,7 +189,7 @@ As for one player: the question says `You won on turn 8`, and the board stays as
 
 ## 10. How it is built
 
-- `Session` gets a third kind of seat, `"random"`, a deck for each seat, and who goes first. Everything that is only for two sides
+- `Session` gets a third kind of seat, `"random"` (and later a fourth, `"bot"`, with a `Skill`), a deck for each seat, and who goes first. Everything that is only for two sides
   depends on `Session.duel`.
 - `_advance` stops after a beat (`waiting`), and `go()` continues. An answer that was already worked out is kept for that.
 - `chronicle.py` makes lines of the log, and beats, from the engine's events. It knows nothing of the session.
@@ -214,5 +222,5 @@ duel: { decks: [mine, theirs],   names
 
 ## 12. Later
 
-A better bot in the same seat (`Heuristic`, or the network of `docs/BOT.md`); hold a key for full control; blockers that line up in front of what
+Hold a key for full control; blockers that line up in front of what
 they block; statistics after a game; two people.

@@ -55,16 +55,21 @@ from .wording import variant as variant
 
 Json = Any
 #: Who answers for a player. For two people, both seats are "human": what is missing is a way to
-#: tell which browser belongs to which seat. "random" makes random moves: see docs/TWO_PLAYER.md.
-Seat = Literal["human", "idle", "random"]
+#: tell which browser belongs to which seat. "random" makes random moves, and
+#: "bot" those of the `Skill` that it is given: see docs/TWO_PLAYER.md.
+Seat = Literal["human", "idle", "random", "bot"]
+#: Those that have a deck and play it.
+RIVALS = ("random", "bot")
 #: Who begins.
 First = Literal["me", "opponent", "random"]
 #: A step of somebody's turn: whether of one's own, and which.
 Stop = tuple[bool, str]
-#: Where a game against a bot stops at first, also if there is nothing to do.
-STOPS: frozenset[Stop] = frozenset({(True, "PrecombatMain")})
+#: Where a game against a bot stops at first, also if there is nothing to do: nowhere.
+STOPS: frozenset[Stop] = frozenset()
 #: What an opponent who plays at random does in one turn before only passing.
 MOST_ACTS = 20
+#: The same for a bot, which stops by itself, but for the one time that it doesn't.
+MOST_BOT_ACTS = 200
 
 QUESTIONS = {
     "StartingPlayer": "Who goes first?",
@@ -419,7 +424,11 @@ class Session:
         first: First = "me",
         stops: frozenset[Stop] = STOPS,
         names: tuple[str, str] = ("", ""),
+        skill: _native.Skill | None = None,
     ) -> None:
+        if (skill is None) == ("bot" in seats):
+            raise ValueError("a bot needs a skill, and nobody else has one")
+        self.skill = skill
         #: What the others play, if not the same, who begins, and what the decks are called.
         self.opposing, self.first, self.names = opposing or deck, first, names
         #: Only used against a bot.
@@ -435,7 +444,7 @@ class Session:
     @property
     def duel(self) -> bool:
         """Whether this is a game with two sides, against somebody who plays."""
-        return "random" in self.seats
+        return any(s in RIVALS for s in self.seats)
 
     @property
     def two_sided(self) -> bool:
@@ -458,8 +467,28 @@ class Session:
             for seat, deck in enumerate((self.deck, self.opposing))
         ]
         self._undo: list[
-            tuple[_native.Game, dict[int, bool], bool, Trail, list[Json], list[str], Chronicle]
+            tuple[
+                _native.Game,
+                dict[int, bool],
+                bool,
+                Trail,
+                list[Json],
+                list[str],
+                Chronicle,
+                _native.Bot | None,
+            ]
         ] = []
+        #: It remembers what has happened, and forgets what is undone.
+        self._bot = (
+            _native.Bot(
+                self.skill,
+                list(self.opposing.main.items()),
+                list(self.deck.main.items()),
+                self.seed,
+            )
+            if self.skill
+            else None
+        )
         #: What has happened, for the log of a game with two sides.
         self._chronicle = Chronicle()
         #: An object for each name that the log can mention.
@@ -609,7 +638,8 @@ class Session:
     def _remember(self) -> None:
         self._follow()
         before = (self._game.copy(), dict(self._declared), self._holding, self._trail)
-        self._undo.append((*before, self._passed, self._doomed, self._chronicle))
+        bot = self._bot.copy() if self._bot else None
+        self._undo.append((*before, self._passed, self._doomed, self._chronicle, bot))
         self._passed = []
 
     @contextlib.contextmanager
@@ -654,6 +684,8 @@ class Session:
                 answer, ready = ready, None
             elif self.seats[me] == "random":
                 answer = self._at_random(d)
+            elif self.seats[me] == "bot":
+                answer = self._by_bot(d)
             elif self.seats[me] == "idle":
                 answer = self._game.suggest('"Idle"', 0)
             elif (forced := self._forced(d)) and d["reason"] != "Priority":
@@ -682,6 +714,20 @@ class Session:
         if self._waiting:
             self._chronicle = replace(self._chronicle, beat=None)
             self._advance(rush)
+
+    def _by_bot(self, d: Json) -> str:
+        """What the bot does. It could go on forever with something that is free, and then it passes."""
+        assert self._bot
+        if d["reason"] == "Priority":
+            turn = json.loads(self._game.observe(d["decider"]))["turn"]
+            acts = self._acts[1] if self._acts[0] == turn else 0
+            options = variant(d["kind"])[1]["options"]
+            if acts >= MOST_BOT_ACTS and "Pass" in options:
+                return json.dumps({"Choose": options.index("Pass")})
+            answer = self._bot.decide(self._game)
+            self._acts = turn, acts + (options[json.loads(answer)["Choose"]] != "Pass")
+            return answer
+        return self._bot.decide(self._game)
 
     def _at_random(self, d: Json) -> str:
         """Any legal answer, but not all of them make a game that is fun to watch: hands are kept, mana
@@ -763,8 +809,9 @@ class Session:
         if does.random_triggers and reason == "TriggerOrder":
             return json.dumps({"Choose": self._random.randrange(len(options))})
         if reason == "Priority" and "Pass" in options:
-            # If there was nothing left to do with it, the engine has gone on, and it is gone.
-            holding = self._holding and self._has_mana(d["decider"])
+            # If there is nothing left to do with it, the game goes on, and it is gone. For one player,
+            # the engine has done that already.
+            holding = self._holding and len(options) > 1 and self._has_mana(d["decider"])
             self._holding = False
             # Who ends the turn doesn't want to stop at every step of it.
             always = does.stop_always and not self._is_ending(d["decider"])
@@ -799,7 +846,7 @@ class Session:
         if view["stack"]:
             # Something can still be done with what will be gone, such as tapping it for mana.
             self._doomed = [name_of(cards[i]) for i in self._game.lost_by_passing()]
-            if self._doomed:
+            if self._doomed and len(options) > 1:
                 return True
             # "Activate only as an instant" is for mana while something is on the stack.
             if any(a is not None and variant(a)[1]["as_instant"] for a in abilities):
@@ -852,7 +899,7 @@ class Session:
         trial = copy.copy(self)
         # An opponent who does nothing: what they will do isn't known either.
         trial._imagined, trial._ending = self.duel, None
-        trial.seats = tuple("idle" if s == "random" else s for s in self.seats)
+        trial.seats = tuple("idle" if s in RIVALS else s for s in self.seats)
         trial._random, trial._undo, trial._declared = random.Random(0), [], {}
         trial._game = self._game.imagine(me, 0)
         d = trial._decision()
@@ -1031,7 +1078,7 @@ class Session:
             self._picks = []
         elif self._undo:
             self._game, self._declared, self._holding, self._trail, *_ = last = self._undo.pop()
-            self._passed, self._doomed, self._chronicle = last[4], last[5], last[6]
+            self._passed, self._doomed, self._chronicle, self._bot = last[4:]
             self._waiting, self._ready, self._ending = False, None, None
             self._followed = self._game
             self._attacked = self._failed = False

@@ -10,7 +10,7 @@ time**. Begin at once; ask only what "Ask the owner" below lists.
 
 ## 1. Find out where you are
 
-1. `git status --short` and `git branch --show-current`. The work is on the branch `bot`. If you are elsewhere with nothing
+1. `git status --short` and `git branch --show-current`. The work is on the branch `main`. If you are elsewhere with nothing
    uncommitted, `git fetch origin && git switch bot`. If there are changes that aren't yours, leave them alone, and say so.
 2. Read `docs/BOT_STATUS.md`, then Parts 1 and 2 of `docs/BOT.md` (stop at "# Part 3"). Skip `./verify` and the other
    documents that `CLAUDE.md` lists.

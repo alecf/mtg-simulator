@@ -34,6 +34,7 @@ const LENGTH: usize = 40;
 /// How often it activates one ability in a turn.
 const REPEATS: usize = 4;
 
+#[derive(Clone)]
 pub struct Heuristic {
     rng: Rng,
     /// What it expects to be asked next, after what it chose last, and what it will answer.
@@ -69,7 +70,7 @@ impl Heuristic {
     }
 
     /// The answers to try out for this question, or `None` if a rule of thumb will do.
-    pub(crate) fn candidates(&mut self, g: &Game, d: &Decision) -> Option<Vec<Answer>> {
+    pub fn candidates(&mut self, g: &Game, d: &Decision) -> Option<Vec<Answer>> {
         let mut out = match (d.reason, &d.kind) {
             (Reason::Priority, Kind::Choose { options, .. }) => {
                 let useful = |c: &Choice| {
@@ -390,7 +391,7 @@ fn these_only(v: &[&(f64, mtg_engine::types::Entity)]) -> Answer {
 }
 
 /// Whether what it does lasts only for a short time, so that it is for combat.
-fn is_passing(b: &Body) -> bool {
+pub fn is_passing(b: &Body) -> bool {
     b.all_effects().any(|e| {
         matches!(
             e,

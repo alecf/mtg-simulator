@@ -34,6 +34,7 @@ const LEAD: f64 = 8.0;
 /// How many ways to attack or block it looks at.
 const WAYS: usize = 10;
 
+#[derive(Clone)]
 pub struct MonteCarlo {
     rng: Rng,
     /// How many games it plays for one decision, about.

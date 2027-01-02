@@ -1,6 +1,7 @@
 //! What the bot sees and does. The most important of these: nothing that is hidden reaches it.
 
 use mtg_bot::{
+    both::{Both, Memory},
     cards::Book,
     decks::{self, Named},
     input::{BONDS, Encoder, GLOBALS, GROUPS, Input, Link, OBJECT, OPTION},
@@ -20,7 +21,10 @@ use mtg_engine::{
     types::{CardType, PlayerId},
     view::Chars,
 };
-use mtg_sim::agent::{AgentKind, random_answer};
+use mtg_sim::{
+    Matchup, Seat,
+    agent::{Agent, AgentKind, random_answer},
+};
 use serde_json::json;
 
 const CREATURES: &str =
@@ -443,6 +447,31 @@ fn a_network_can_search() {
     let found = leaks(&decks, &pairs, [both; 2], &CardDb::reference(), terms, 6).unwrap();
     assert!(found["decisions"].as_u64().unwrap() > 50, "{found}");
     assert_eq!(found["leaks"], 0);
+}
+
+/// In the playtester, its memory is put away after each decision.
+#[test]
+fn a_network_with_a_search_decides_the_same_as_a_guest() {
+    let how = Setup::read("8,attacks,blocks,casts,1+0").unwrap();
+    let net = net(3);
+    let book = Book::new(CardDb::fixtures().clone(), &net.cards, &net.words);
+    let d = deck(CREATURES);
+    let m = Matchup::new(vec![d.deck.clone(); 2], vec![AgentKind::Random; 2], CardDb::reference());
+    let (mut game, _) = m.game(5, 0).unwrap();
+    let mut whole = [1, 2].map(|seed| Both::new(how, &net, &book, [&d, &d], seed));
+    let mut parts = [1, 2].map(|seed| Some(Memory::new(&book, [&d.deck; 2], seed)));
+    let mut decided = 0;
+    while decided < 150 && game.run().is_some() {
+        let seat = Seat::deciding(&game).unwrap();
+        let i = seat.player().index();
+        let mut it = Both::resume(how, &net, &book, parts[i].take().unwrap());
+        let answer = it.decide(&seat);
+        parts[i] = Some(it.memory());
+        assert_eq!(answer, whole[i].decide(&seat));
+        game.submit(answer).unwrap();
+        decided += 1;
+    }
+    assert!(decided > 50);
 }
 
 /// Attacks are compared in positions from the network's own games, and doing the same gains nothing.

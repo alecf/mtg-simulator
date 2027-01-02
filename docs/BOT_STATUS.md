@@ -6,7 +6,7 @@ Read this first, and leave it true. The rules for working with it are in
 | | |
 |---|---|
 | **Stage** | 2: building, after [the outline](BOT_OUTLINE.md) |
-| **State** | M0 and the first five experiments are under way, on the branch `bot-m0` |
+| **State** | merged into `main` up to experiment 9, and playable in the playtester ([section 26](BOT.md)). Experiments 10 to 14 go on in pull request 8 (`bot-m1`) |
 | **Next** | the first row of the board that isn't done |
 | **Outline approved by the owner** | yes, 30 December 2026 |
 | **Last session** | 1 January 2027: experiments 7 to 9 done, bot 4 works |

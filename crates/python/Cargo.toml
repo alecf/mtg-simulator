@@ -15,6 +15,7 @@ doctest = false
 mtg-engine.workspace = true
 mtg-cards.workspace = true
 mtg-sim.workspace = true
+mtg-bot = { path = "../bot" }
 pyo3.workspace = true
 serde.workspace = true
 serde_json.workspace = true

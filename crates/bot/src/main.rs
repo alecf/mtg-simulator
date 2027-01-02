@@ -13,7 +13,8 @@
 //!   the network had. `copy=both:SETUP`: the network with a search over it is its own teacher
 //! - `cards=FILE` with `out`: the definitions of the cards in it, for comparing networks
 //! - `doubles` is the heuristic player with double blocks, `thrifty` the same without wasted tricks, and `search:80,hand,attacks` a search (`search.rs`): so many
-//!   imagined games; `list` (fair), `hand`, `next2` (and two draws), or `all` (these cheat); and what it searches, if not everything
+//!   imagined games; `list` (fair), `hand`, `next2` (and two draws), or `all` (these cheat); and what it searches, if not everything;
+//!   `answers,targets` as in the playtester (`Setup`)
 //! - `both:80,attacks,blocks,2+0@FILE` is a network with a search for its attacks and blocks (`both.rs`), for two turns
 //! - `always`, `never`, `holds`: attacks with everything, never attacks first, or keeps instants for the other player's
 //!   turn (`scripts.rs`)

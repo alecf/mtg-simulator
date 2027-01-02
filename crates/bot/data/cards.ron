@@ -1,7 +1,11 @@
-// Cards of rung 1 that the engine's tests don't have, copied from python/mtg_sim/library.ron.
+// Cards of rung 1, and of a game against a person, that the engine's tests don't have, copied from python/mtg_sim/library.ron.
 [
 (name: "Pillarfield Ox", mana_cost: "{3}{W}", types: [Creature], subtypes: ["Ox"], power: 2, toughness: 4),
 (name: "Rebuke", mana_cost: "{2}{W}", types: [Instant], abilities: [Spell(targets: [(what: [Type(Creature), Attacking])], effects: [Destroy(Target(0))])]),
 (name: "Siege Mastodon", mana_cost: "{4}{W}", types: [Creature], subtypes: ["Elephant"], power: 3, toughness: 5),
 (name: "Vastwood Gorger", mana_cost: "{5}{G}", types: [Creature], subtypes: ["Wurm"], power: 5, toughness: 6),
+(name: "Flinthoof Boar", mana_cost: "{1}{G}", types: [Creature], subtypes: ["Boar"], power: 2, toughness: 2, abilities: [Static(what: [This], only_if: Exists([Subtype("Mountain"), ControlledBy(You)]), does: [Boost(power: N(1), toughness: N(1))]), Activated(cost: [Mana("{R}")], body: (effects: [Lasting(what: This, does: [Gain([Keyword(Haste)])])]))]),
+(name: "Kird Ape", mana_cost: "{R}", types: [Creature], subtypes: ["Ape"], power: 1, toughness: 1, abilities: [Static(what: [This], only_if: Exists([Subtype("Forest"), ControlledBy(You)]), does: [Boost(power: N(1), toughness: N(2))])]),
+(name: "Nantuko Husk", mana_cost: "{2}{B}", types: [Creature], subtypes: ["Zombie", "Insect"], power: 2, toughness: 2, abilities: [Activated(cost: [Sacrifice(what: [Type(Creature)])], body: (effects: [Lasting(what: This, does: [Boost(power: N(2), toughness: N(2))])]))]),
+(name: "Vampire Interloper", mana_cost: "{1}{B}", types: [Creature], subtypes: ["Vampire", "Scout"], power: 2, toughness: 1, abilities: [Keyword(Flying), Cant(what: Block(what: [This]))]),
 ]

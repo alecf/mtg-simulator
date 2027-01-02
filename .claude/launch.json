@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "playtest", "runtimeExecutable": ".venv/bin/mtg-playtest", "runtimeArgs": ["--no-browser", "--port", "8650"], "port": 8650 }
+  ]
+}

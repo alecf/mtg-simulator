@@ -33,7 +33,7 @@ pub enum Pace {
 
 /// What a player has already tried in this step. Attacks and spells are taken back if their costs
 /// can't be paid after all, and whoever then does the same again never gets anywhere.
-#[derive(Default)]
+#[derive(Default, Clone)]
 pub struct Memory {
     when: Option<(u32, Step)>,
     declared: Vec<Answer>,

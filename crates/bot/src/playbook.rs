@@ -636,6 +636,7 @@ pub struct Look {
 }
 
 /// A decision, and what came of each answer.
+#[derive(Clone)]
 pub struct Case {
     pub facts: Vec<Vec<f32>>,
     /// For each: how much more often it won than the first one, in the first half of the games and in the second one.
@@ -644,6 +645,7 @@ pub struct Case {
     pub text: Value,
 }
 
+#[derive(Clone)]
 pub struct Player<'a> {
     book: &'a Playbook,
     adviser: Heuristic,

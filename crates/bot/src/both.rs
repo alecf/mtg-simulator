@@ -4,13 +4,14 @@
 use crate::{
     cards::Book,
     decks::Named,
+    input::Encoder,
     mind::Net,
     play::NetAgent,
     scripts::everything,
     search::{Setup, best_of, different, plays, without_copies},
 };
 use mtg_engine::{
-    Game,
+    Deck, Game,
     decision::{Answer, Kind, Next, Reason},
     rng::Rng,
     state::GameResult,
@@ -33,7 +34,35 @@ pub struct Both<'a> {
     inside: [NetAgent<'a>; 2],
 }
 
+/// What it remembers from one decision to the next, without what it has worked out about the cards. So it can be copied
+/// with the game, and be used by another thread.
+#[derive(Clone)]
+pub struct Memory<'a> {
+    rng: Rng,
+    player: (Encoder<'a>, Rng),
+    other: (Encoder<'a>, Rng),
+}
+
+impl<'a> Memory<'a> {
+    /// Before the game. `decks` as for `Both::new`.
+    pub fn new(book: &'a Book, decks: [&Deck; 2], seed: u64) -> Self {
+        let [player, other] = decks.map(|d| (Encoder::new(book, d), Rng::new(seed, 1)));
+        Memory { rng: Rng::new(seed, 16), player, other }
+    }
+}
+
 impl<'a> Both<'a> {
+    /// The same as if it had been there all the time.
+    pub fn resume(how: Setup, net: &'a Net, book: &'a Book, memory: Memory<'a>) -> Self {
+        let Memory { rng, player, other } = memory;
+        let inside = [&player, &other].map(|it| NetAgent::resume(net, book, it.clone()));
+        let [player, other] = [player, other].map(|it| NetAgent::resume(net, book, it));
+        Both { how, rng, player, other, inside }
+    }
+    pub fn memory(self) -> Memory<'a> {
+        Memory { rng: self.rng, player: self.player.seen(), other: self.other.seen() }
+    }
+
     /// `decks`: its own, and the opponent's. Both players know both.
     pub fn new(how: Setup, net: &'a Net, book: &'a Book, decks: [&'a Named; 2], seed: u64) -> Self {
         let [player, other] = decks.map(|d| NetAgent::new(net, book, d, seed));

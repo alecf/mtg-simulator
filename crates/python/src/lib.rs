@@ -411,6 +411,64 @@ mod _native {
         }
     }
 
+    /// A bot of `mtg_bot`, before it sits down to a game.
+    #[pyclass(frozen)]
+    struct Skill(mtg_bot::guest::Skill);
+
+    #[pymethods]
+    impl Skill {
+        /// `heuristic`, `montecarlo:40`, or `search:80`.
+        #[staticmethod]
+        fn named(name: &str) -> PyResult<Self> {
+            mtg_bot::guest::Skill::named(name).map(Skill).map_err(error)
+        }
+        /// The heuristic player with this library of rules. The memory is never given back.
+        #[staticmethod]
+        fn rules(text: &str) -> PyResult<Self> {
+            mtg_bot::guest::Skill::rules(text).map(Skill).map_err(error)
+        }
+        /// This network, for games with the cards that there are now. The memory is never given back.
+        #[staticmethod]
+        fn net(bytes: &[u8]) -> PyResult<Self> {
+            mtg_bot::guest::Skill::net(bytes, (*cards()).clone()).map(Skill).map_err(error)
+        }
+        /// The same with a search over it, such as `80,attacks,blocks,casts,2+0`.
+        #[staticmethod]
+        fn both(how: &str, bytes: &[u8]) -> PyResult<Self> {
+            let skill = mtg_bot::guest::Skill::both(how, bytes, (*cards()).clone());
+            skill.map(Skill).map_err(error)
+        }
+    }
+
+    /// One that plays a game, and what it remembers of it.
+    #[pyclass]
+    struct Bot(mtg_bot::guest::Guest);
+
+    #[pymethods]
+    impl Bot {
+        /// It knows its own deck, and the opponent's for games that it imagines: these cards, so many of each.
+        #[new]
+        fn new(skill: &Skill, deck: List, opposing: List, seed: u64) -> PyResult<Self> {
+            let read = |list: &List| -> PyResult<mtg_engine::Deck> {
+                let list: Vec<_> = list.iter().map(|(name, n)| (*n, name.as_str())).collect();
+                let main = cards().deck(&list).map_err(error)?;
+                Ok(mtg_engine::Deck { main, ..Default::default() })
+            };
+            let decks = [&read(&deck)?, &read(&opposing)?];
+            Ok(Bot(mtg_bot::guest::Guest::new(skill.0, decks, seed)))
+        }
+        /// What it answers now, from what the player who is asked can see: always the same one.
+        fn decide(&mut self, py: Python<'_>, game: PyRef<'_, Game>) -> PyResult<String> {
+            let game = &game.0;
+            // Other threads can go on meanwhile.
+            let answer = py.detach(|| self.0.decide(game));
+            json(&answer.ok_or_else(|| error("the game is over"))?)
+        }
+        fn copy(&self) -> Self {
+            Bot(self.0.clone())
+        }
+    }
+
     /// The options for the next small step towards an answer, or the finished answer.
     #[pyfunction]
     fn next_picks(decision: &str, picks: Vec<usize>) -> PyResult<String> {

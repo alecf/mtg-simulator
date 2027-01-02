@@ -35,6 +35,7 @@ hash = "0b23c86ef27c"
 status = "not_applicable"
 note = "Without substitute cards, the card in the game is always the represented one."
 tests = [
+  "python/tests/test_playtest_duel.py::test_urzas_saga_can_be_tapped_before_it_goes",
   "python/tests/test_playtest_stack.py::test_what_is_about_to_go_can_be_used_first",
 ]
 

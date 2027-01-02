@@ -6,7 +6,7 @@
 | **[2. The 100 problems](#part-2-the-100-problems)** | what makes Magic hard for a bot; also the owner's words. A checklist for every design |
 | **[3. What earlier work found](#part-3-what-earlier-work-found)** | the plan and the results from before the brief: networks, inputs, a library of rules, experiments E0 to E8 |
 
-**To go on with the work:** say "continue bot development with an agent swarm" to Claude Code, on the branch `bot`. It
+**To go on with the work:** say "continue bot development with an agent swarm" to Claude Code, on the branch `main`. It
 follows [.claude/skills/bot-swarm/SKILL.md](../.claude/skills/bot-swarm/SKILL.md). Where the work stands is in
 [BOT_STATUS.md](BOT_STATUS.md).
 
@@ -259,7 +259,7 @@ anew, for example whether the bot should search.
 
 ## Where the earlier work stood
 
-State on 29 December 2026, evening. Branch `bot`. For whoever goes on, person or agent.
+State on 29 December 2026, evening. For whoever goes on, person or agent.
 
 **What there is:** the engine plays real decks from 19 sets with a network on both sides, some 200 games per second.
 The network learns by self-play, or from recorded games. Checks, exams, and a program to compare designs are there
@@ -1547,3 +1547,58 @@ The facts cost little time: 89 rounds in 13 minutes, against 93.
 - **So the next step for uncertainty is the gym, not more numbers:** opponents that keep mana open and use tricks well,
   decks with more instants, starts from positions where the opponent has open mana and cards. Then the same test again.
 - **Unseen sets stay about 8 points behind** known ones against `Heuristic`, with and without facts.
+
+## 26. The bots in the playtester, and which is best (30 December 2026)
+
+A person can now play against each bot: `uv run mtg-playtest`, 2 players, "Bot". `crates/bot/src/guest.rs` lets a bot answer in
+a game that somebody else runs, `mtg_sim._native.Bot` is the same for Python, and `mtg_playtest/bots.py` lists them. The network
+is `playbook/network.bin`, a copy of `net.bin` of the run `2026-12-29-212215-e8-play-facts` (E8). Without that file, it isn't offered.
+
+**The strongest is `search:80`, bot 1 of the outline (`search.rs`), then `MonteCarlo(40)`.** The bots that we trained had never met either.
+Each pair of games has the same cards from both seats. "Draft" is the decks for exams from six known sets (FDN, BLB, DSK, OTJ, WOE,
+TDM), "60 cards" the six decks of the playtester without a commander:
+
+| | Against | 60 cards | Draft |
+|---|---|---|---|
+| **`search:80`** | `MonteCarlo(40)` | **56.5% ±3** (400 games: 55.0 and, repeated with other shuffles, 58.0) | 51% ±8 (100) |
+| `MonteCarlo(40)` | the library | 54.5% ±4 (200) | 64% ±7 (100) |
+| `MonteCarlo(40)` | the best network | 59.0% ±4 (200) | 65% ±8 (100) |
+| `MonteCarlo(200)` | `MonteCarlo(40)` | 50.5% ±4 (200) | |
+
+- **More imagined games don't help `MonteCarlo`.** Five times as many change nothing that shows. `search:80` has a better player inside, but it also differs
+  in what it compares, so which of these helps isn't known.
+- **`search:80` takes 1.5 to 2 times as long** for a decision as `MonteCarlo(40)`: 61 to 65 ms against 39 to 41 on average with 60 cards, 153 against 78 in draft, on a busy computer.
+- `search:80` against the library and the network wasn't tried.
+
+**A mistake that a person found: Prey Upon into a Nantuko Husk.** The Husk's controller sacrificed a creature in response, and the bot lost
+its Kird Ape and the card for nothing. Cause: `Heuristic` keeps everything that lasts for a turn for combat, so nobody in an
+imagined game ever saved a creature from a spell; and the search compared whether to cast, but not at what. `answers` lets the bot and the
+players inside save what they would lose (`save` in `search.rs`), and `targets` searches targets too. **It takes both:** in that position, the old one was
+wrong 8 times of 8, `answers` alone 8, `targets` alone 6, both together 0. It is a test (`crates/bot/tests/search.rs`).
+
+| `search:80,answers,targets` against | 60 cards | Draft |
+|---|---|---|
+| `search:80` | 52.5% ±3 (200) | 49.5% (300 games: 45.0 ±6 of 100 and, repeated with other shuffles, 51.7 ±4 of 200) |
+| `MonteCarlo(40)` | 56.0% ±4 (200) | |
+
+So it repairs a mistake that people see and exploit, and **no gain in strength shows**. It thinks 15 to 25% longer. The playtester uses it.
+- Neither search is quite fair to a person: like the library, they use `sample`, which knows the exact cards that a person hasn't shown yet, though
+  not where they are (outline, "The flaw of `sample`").
+
+**Nothing is lost on the way into the playtester.** Through the new way, on the same six sets against `Heuristic`, the library won 54.1% ±2.5
+(1,500 games; 52.7% before) and the network 46.1% ±4.4 (500 games; 48.5% before).
+
+**Bot 4 is there too, as "Network with search" (1 January 2027)**, `both:80,attacks,blocks,casts,2+0` over the same `playbook/network.bin`. That is *not*
+the champion of `bot_experiments/m4.md`: that network isn't in the repository, and it learned only the two decks of rung 1. This one learned from 15 sets
+in draft. With the 60-card decks:
+
+| Bot 4 with this network against | Wins | Games | Milliseconds for a decision |
+|---|---|---|---|
+| `search:80,answers,targets` | **42.0% ±3.6** | 300 | 25 against 48 |
+| `MonteCarlo(40)` | 51.5% ±4.6 | 204 | 25 against 26 |
+| the same network alone | **62.5% ±6.4** | 120 | |
+
+- **So the search of bot 1 stays the usual one.** The playtester calls it "2027", by the owner's wish. The search helps this network as much as it helped the champion (57.8% there), but begins lower.
+- A first try of 24 games said 50% against `search:80,answers,targets`, which was luck.
+- To try another network here: put its `net.bin` in the place of `playbook/network.bin`, and measure it in the same way before changing the order in `bots.py`.
+- In a game with a person, it puts its memory away after each decision (`both::Memory`). A test shows that it decides the same.
