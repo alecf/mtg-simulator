@@ -206,6 +206,22 @@ impl<'a> NetAgent<'a> {
         let answer = decide(&game, seat.player(), mind, see, how, Some(&mut steps));
         (answer, steps.first().map(|s| f64::from(s.value)))
     }
+    /// What it has seen so far.
+    pub(crate) fn sight(&self) -> Encoder<'a> {
+        self.0.see.clone()
+    }
+    /// The picks that would lead to this answer, for one that has seen this. None if the network isn't offered it.
+    pub(crate) fn steps_for(
+        &mut self,
+        seat: &Seat,
+        mut see: Encoder<'a>,
+        answer: &Answer,
+    ) -> Vec<Step> {
+        let NetHand { mind, rng, .. } = &mut self.0;
+        let (game, mut steps) = (seat.sample(rng.next_u64()), vec![]);
+        copy(&game, seat.player(), mind, &mut see, answer, &mut steps);
+        steps
+    }
 }
 
 impl Agent for NetAgent<'_> {

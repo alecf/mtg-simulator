@@ -13,6 +13,7 @@ import copy
 import random
 import shutil
 import time
+from collections import deque
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -26,6 +27,9 @@ from .games import Games
 from .net import PARTS, SIZES, Net, load, with_more
 from .pool import backwards
 from .runs import MOST_MINUTES, Run, run
+
+#: So many rounds of comparisons are collected before any are learned from.
+ENOUGH = 10
 
 
 @dataclass
@@ -76,6 +80,12 @@ class Settings:
     parts: str = ""
     #: How much guessing the opponent's hand counts, for a network with the part `guess`.
     guessing: float = 0.5
+    #: Learn to choose only from comparing answers (`crates/bot/src/compare.rs`), and from the usual games only to judge: in each
+    #: round so many games, one of how many decisions, worlds for each answer, turns. For example `120,4,4,2`.
+    compare: str = ""
+    #: How much a comparison counts, and from how many of the last rounds they are learned from.
+    comparing: float = 10.0
+    compared_rounds: int = 30
     #: How many times as wide as usual the layers of a new network are.
     wide: float = 1.0
 
@@ -99,6 +109,30 @@ def wrong_weights(net: Net, g: Games, most: int = 512) -> float:
     return float(off.max())
 
 
+class Compared:
+    """Several answers to each of many decisions, and what each is worth."""
+
+    def __init__(self, g: Games, told: list[list[Any]]) -> None:
+        # Each answer was written down as if it were a game: its decision, 0, and what it is worth.
+        self.g, self.answer = g, g.trajectory // 2
+        self.decision = torch.tensor([x[0] for x in told], dtype=torch.long)
+        self.worth = torch.tensor([x[2] for x in told], dtype=torch.float32)
+        self.decisions = int(self.decision.max()) + 1 if told else 0
+
+    def expected(self, net: Net) -> torch.Tensor:
+        """What the player can expect at each decision, if they give each of these answers as often as the network would."""
+        logs, _ = net(self.g)
+        chosen = logs[self.g.first_option() + self.g.chosen]
+        log = torch.zeros(len(self.worth)).index_add(0, self.answer, chosen)
+        each = torch.full((self.decisions,), -torch.inf)
+        top = each.scatter_reduce(0, self.decision, log.detach(), "amax")
+        # Against the likeliest, or all of them could be rounded to 0.
+        share = (log - top[self.decision]).exp()
+        total = torch.zeros(self.decisions).index_add(0, self.decision, share)
+        mine = share / total[self.decision] * self.worth
+        return torch.zeros(self.decisions).index_add(0, self.decision, mine)
+
+
 class Lesson:
     """The steps of a round to learn from, and all that stays the same during the round."""
 
@@ -120,7 +154,9 @@ class Lesson:
                     [before(self.g.pick(x, bool(before.parts)))[0] for x in parts]
                 )
 
-    def batch(self, net: Net, steps: torch.Tensor) -> dict[str, float]:
+    def batch(
+        self, net: Net, steps: torch.Tensor, compared: Compared | None = None
+    ) -> dict[str, float]:
         """Adds the gradient of these steps."""
         s = self.s
         b = self.g.pick(steps, bool(net.parts))
@@ -133,7 +169,9 @@ class Lesson:
         gain = torch.min(ratio * a, ratio.clamp(1 - s.clip, 1 + s.clip) * a).mean()
         variety = -(logs.exp() * logs).sum() / len(steps)
         loss = torch.nn.functional.binary_cross_entropy_with_logits(value, self.target[steps])
-        total = 0.5 * loss - gain - s.variety * variety
+        total = 0.5 * loss
+        if not s.compare:
+            total = total - gain - s.variety * variety
         if self.then is not None:
             then = self.then[self.g.options_of(steps)]
             total = total + s.magnet * (logs.exp() * (logs - then)).sum() / len(steps)
@@ -144,8 +182,13 @@ class Lesson:
             )
             total = total + s.guessing * guessed
         total.backward()
+        hopes = torch.zeros(())
+        if compared is not None and compared.decisions:
+            hopes = compared.expected(net).mean()
+            (-s.comparing * hopes).backward()
         with torch.no_grad():
             return {
+                "hopes": float(hopes),
                 "guess_loss": float(guessed),
                 "moved": float((ratio - 1 - change).mean()),
                 "clipped": float(((ratio - 1).abs() > s.clip).float().mean()),
@@ -155,17 +198,24 @@ class Lesson:
 
 
 def learn(
-    net: Net, how: torch.optim.Optimizer, g: Games, s: Settings, before: Net | None = None
+    net: Net,
+    how: torch.optim.Optimizer,
+    g: Games,
+    s: Settings,
+    before: Net | None = None,
+    compared: Sequence[Compared] = (),
 ) -> dict[str, float]:
     lesson = Lesson(g, s, before)
-    sums = dict.fromkeys(("moved", "variety", "value_loss", "clipped", "guess_loss"), 0.0)
+    names = ("moved", "variety", "value_loss", "clipped", "guess_loss", "hopes")
+    sums = dict.fromkeys(names, 0.0)
     n = 0
     for _ in range(s.epochs):
         for steps in torch.randperm(lesson.steps).split(s.batch):
             if len(steps) < s.batch // 4 and n:
                 continue
             how.zero_grad()
-            told = lesson.batch(net, steps)
+            some = compared[int(torch.randint(len(compared), ()))] if compared else None
+            told = lesson.batch(net, steps, some)
             torch.nn.utils.clip_grad_norm_(net.parameters(), 1.0)
             how.step()
             n += 1
@@ -262,6 +312,7 @@ def train(this: Run, s: Settings, rounds: int = 1_000_000, decisions: int = 0) -
     shutil.copy2(games.PROGRAM, program)
     old: list[Path] = []
     before_now: Net | None = None
+    compared: deque[Compared] = deque(maxlen=s.compared_rounds)
     total = steps = 0
     options: dict[str, object] = {"decks": s.decks, "pairs": s.pairs, "out": file}
     if s.against:
@@ -311,6 +362,12 @@ def train(this: Run, s: Settings, rounds: int = 1_000_000, decisions: int = 0) -
             **options,
             **more,
         )
+        if s.compare and not copying:
+            seed = s.seed * 1_000_000 + 500_000 + i
+            beside = this.folder / "compared.bin"
+            games.compare(program, now, s.decks, s.compare, seed, beside)
+            compared.append(Compared(*games.read(beside)))
+            beside.unlink()
         played = time.time() - before
         g, _ = games.read(file)
         off = wrong_weights(teacher if copying and teacher is not None else net, g)
@@ -320,7 +377,12 @@ def train(this: Run, s: Settings, rounds: int = 1_000_000, decisions: int = 0) -
             )
         if s.magnet and i % s.magnet_rounds == 0:
             before_now = copy.deepcopy(net)
-        told = learn_copy(net, how, g, s, teacher) if copying else learn(net, how, g, s, before_now)
+        if copying:
+            told = learn_copy(net, how, g, s, teacher)
+        else:
+            # A few comparisons, learned from again and again, would only be learned by heart.
+            enough = len(compared) >= min(ENOUGH, s.compared_rounds)
+            told = learn(net, how, g, s, before_now, compared if enough else ())
         for group in how.param_groups:
             if copying:
                 # One that can play already would forget too much.

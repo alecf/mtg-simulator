@@ -3,6 +3,7 @@
 use mtg_bot::{
     both::{Both, Memory},
     cards::Book,
+    compare::{Closely, compare},
     decks::{self, Named},
     input::{BONDS, Encoder, GROUPS, Input, Link, MEMORY_GLOBALS, OBJECT, OPTION},
     mind::{Mind, Net},
@@ -486,4 +487,30 @@ fn a_networks_nerve_is_tested() {
         assert!((0.0..=1.0).contains(&c.wins) && c.sent[0] <= c.sent[2]);
         assert!(c.sent[0] > 0 || c.more[0] == 0.0, "staying home is what it does");
     }
+}
+
+/// Several answers to one decision are written down with what each is worth, in the same way each time.
+#[test]
+fn answers_are_compared() {
+    let net = net(3);
+    let book = Book::new(CardDb::fixtures().clone(), &net.cards, &net.words);
+    let decks = [deck(CREATURES), deck(SPELLS)];
+    let how = Closely { every: 3, worlds: 2, turns: 1 };
+    let look = || compare(&net, &book, &decks, &CardDb::reference(), 4, how, 1);
+    let all = look();
+    let last = all.last().expect("something was compared").0.0;
+    for n in 0..=last {
+        let here: Vec<_> = all.iter().filter(|a| a.0.0 == n).map(|a| &a.1).collect();
+        assert!(here.len() > 1, "one answer alone says nothing");
+        for p in &here {
+            assert!(!p.steps[0].is_empty() && (0.0..=1.0).contains(&p.result[0]));
+        }
+        let picks = |p: &mtg_bot::play::Played| {
+            p.steps[0].iter().map(|s| (s.input.options.len(), s.chosen)).collect::<Vec<_>>()
+        };
+        for (i, p) in here.iter().enumerate() {
+            assert!(here[..i].iter().all(|q| picks(q) != picks(p)), "the same answer twice");
+        }
+    }
+    assert_eq!(pack(&all, &book), pack(&look(), &book));
 }

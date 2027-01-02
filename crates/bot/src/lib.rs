@@ -2,6 +2,7 @@
 
 pub mod both;
 pub mod cards;
+pub mod compare;
 pub mod decks;
 pub mod exam;
 pub mod guess;

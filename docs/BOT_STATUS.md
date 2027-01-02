@@ -45,7 +45,7 @@ Limits and what each result means are in section 7 of the outline, results in [`
 | E17 | A memory of what the opponent did, as inputs of the network | E15 | [no](bot_experiments/17-memory.md): 50.1% on average over two pairs |
 | E18 | What networks know about the hidden hand; guessing it as a second task | E17 | [no](bot_experiments/18-guess.md): they learn to guess as well as can be, and win 48.5% against those that don't |
 | E19 | Would it help to see the hand? A network that cheats | E18 | [no](bot_experiments/19-peek.md): 50.9% ±0.6. Its forecasts use what it sees, its choices hardly do. So how choices are learned is what holds the networks back |
-| E20 | Learn choices from comparing answers in the same imagined games, by how much each is better | E19 | being planned |
+| E20 | Learn choices from comparing answers in the same imagined games, by how much each is better | E19 | running: [20](bot_experiments/20-compare.md) |
 
 Stage 1, the outline, is done: 12 steps, two reviews. Its notes are in [`bot_outline/`](bot_outline/README.md).
 
