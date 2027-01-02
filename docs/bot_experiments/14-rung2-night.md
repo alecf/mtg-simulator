@@ -21,4 +21,11 @@ against each other, and against `heuristic` (2,400 games each).
 
 ## Results
 
-Running.
+Hours are those of this experiment; both networks had trained two hours before it. 2,400 games each, 4,800 against the own snapshot.
+
+| Hours | `champion`, own snapshot 2 h before | `new`, own snapshot 2 h before | `champion` against `new` | `champion` against `heuristic` | `new` against `heuristic` |
+|---|---|---|---|---|---|
+| 0 (experiment 13) | | | 57.8% ±1.5 | 67.2% ±1.6 | 64.5% ±1.6 |
+| 2 | 54.8% ±1.0 | 61.9% ±1.1 | 53.9% ±1.4 | 71.5% ±1.5 | 70.2% ±1.6 |
+
+After two hours both are far above the limit of 52%, so both go on. `new` gains faster, and the lead of `champion` shrinks.
