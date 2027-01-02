@@ -40,6 +40,7 @@ Limits and what each result means are in section 7 of the outline, results in [`
 | E12 | Can somebody learn to beat the champion? A condition for leaving rung 1 | E9 | [no](bot_experiments/12-exploiter.md): 51.3% ±1.1 at best. Three of the five conditions are met, open mana half, [the puzzles](bot_experiments/12-puzzles.md) not |
 | E13 | Baselines for rung 2, and whether rung 1 helps there | | [done](bot_experiments/13-rung2-baselines.md): the champion wins 15% with new decks at first, but after two hours 57.8% against a network that began afresh |
 | E14 | A long night on the five decks, from the champion of rung 1 and afresh | E13 | running since 1 January 2027, evening: [plan and limits](bot_experiments/14-rung2-night.md) |
+| E15 | Smaller steps after E14's `champion` levelled off, and the search of bot 4 on five decks | E14 | running since 1 January 2027, night: [plan](bot_experiments/15-small-steps.md) |
 
 Stage 1, the outline, is done: 12 steps, two reviews. Its notes are in [`bot_outline/`](bot_outline/README.md).
 
