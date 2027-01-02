@@ -9,6 +9,7 @@ pub mod guest;
 pub mod hidden;
 pub mod input;
 pub mod judge;
+pub mod memory;
 pub mod mind;
 pub mod nerve;
 pub mod planted;

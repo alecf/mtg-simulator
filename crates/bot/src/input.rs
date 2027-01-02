@@ -5,6 +5,7 @@
 
 use crate::{
     cards::Book,
+    memory::{MEMORY, remembered},
     think::{Known, Past, Sort, THINK, WEIGH, Weighing, about_game, named},
 };
 use mtg_engine::{
@@ -20,7 +21,9 @@ use std::{collections::HashMap, sync::Arc};
 
 /// How many numbers there are about the game: the plain ones, then one for each reason to be asked, and what a player
 /// works out from them (`think.rs`). Networks without the part `facts` see only what comes before that.
-pub const GLOBALS: usize = SIMPLE_GLOBALS + THINK;
+pub const GLOBALS: usize = FACTUAL_GLOBALS + MEMORY;
+/// Without what it remembers of the opponent (`memory.rs`), which only networks with the part `memory` see.
+pub const FACTUAL_GLOBALS: usize = SIMPLE_GLOBALS + THINK;
 pub const SIMPLE_GLOBALS: usize = PLAIN + REASONS;
 const PLAIN: usize = 64;
 const REASONS: usize = 104;
@@ -164,6 +167,8 @@ pub struct Encoder<'a> {
     /// this, one could try the same thing forever and not know it.
     begun: Vec<Choice>,
     when: Option<(u32, Step)>,
+    /// Whether to look at what the opponent did. For all others this is 0, which costs nothing.
+    remembers: bool,
 }
 
 fn small(n: i64) -> i8 {
@@ -190,7 +195,21 @@ impl<'a> Encoder<'a> {
         };
         let sorts = mine.iter().map(|c| sort(&c.0)).collect();
         let (found, past) = (HashMap::new(), Past::default());
-        Encoder { book, found, deck: mine, sorts, past, begun: vec![], when: None }
+        Encoder {
+            book,
+            found,
+            deck: mine,
+            sorts,
+            past,
+            begun: vec![],
+            when: None,
+            remembers: false,
+        }
+    }
+
+    /// For a network that sees what the opponent did.
+    pub fn remembering(self, remembers: bool) -> Self {
+        Encoder { remembers, ..self }
     }
 
     fn row(&mut self, name: &Arc<str>, chars: &Chars) -> u32 {
@@ -286,6 +305,7 @@ impl<'a> Encoder<'a> {
         let mut globals = globals(g, &o, viewer, d);
         let library = self.library(&left);
         globals.extend(about_game(&Known { o: &o, library, past: &self.past }));
+        globals.extend(if self.remembers { remembered(g, viewer) } else { [0.0; MEMORY] });
         let links = links(&o, &places, rows.len());
         let lasting = links.len();
         let (options, taken) = (vec![], vec![]);

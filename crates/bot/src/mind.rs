@@ -8,7 +8,8 @@
 use crate::{
     cards::{ABILITIES, Book, FEATURES, KIND},
     input::{
-        BONDS, Choosable, GLOBALS, GROUPS, Input, OBJECT, OPTION, SIMPLE_GLOBALS, SIMPLE_OPTION,
+        BONDS, Choosable, FACTUAL_GLOBALS, GLOBALS, GROUPS, Input, OBJECT, OPTION, SIMPLE_GLOBALS,
+        SIMPLE_OPTION,
     },
 };
 use serde_json::Value;
@@ -146,6 +147,10 @@ pub struct Verdict {
 }
 
 impl Net {
+    /// Whether it sees what the opponent did (`memory.rs`), which games then have to write down.
+    pub fn remembers(&self) -> bool {
+        self.sees[0] == GLOBALS
+    }
     /// A line of JSON that says what follows, and then all numbers one after the other.
     pub fn read(bytes: &[u8]) -> Result<Net, String> {
         let end = bytes.iter().position(|b| *b == b'\n').ok_or("there is no first line")?;
@@ -246,7 +251,7 @@ impl Net {
         }
         let state1 = layer("state1", 0, 0, true)?;
         let inputs = state1.weights.len() / state1.outputs.max(1);
-        let sees = [[GLOBALS, OPTION], [SIMPLE_GLOBALS, SIMPLE_OPTION]]
+        let sees = [[GLOBALS, OPTION], [FACTUAL_GLOBALS, OPTION], [SIMPLE_GLOBALS, SIMPLE_OPTION]]
             .into_iter()
             .find(|s| s[0] + GROUPS * 2 * o == inputs)
             .ok_or(format!("state1: {inputs} inputs don't fit"))?;

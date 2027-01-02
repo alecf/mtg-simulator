@@ -20,6 +20,8 @@ from .pool import Pool
 FEATURES, PLAIN, GLOBALS, OBJECT, OPTION, GROUPS = 280, 24, 168, 48, 72, 10
 #: What is worked out about the game and about an option (`think.rs`). It comes after the rest.
 THINK, WEIGH = 74, 16
+#: What is remembered of the opponent (`memory.rs`), after that.
+MEMORY = 14
 #: Kinds of bonds between objects, abilities of a card that are told apart, and places of brothers in a definition.
 BONDS, ABILITIES, PLACES = 6, 7, 8
 HEADS = 4
@@ -35,7 +37,7 @@ SIZES = {
 }
 #: What a network can have besides the simplest one. Each predicts better, and none has yet earned its time in
 #: self-play, so that a new network has none of them (`docs/BOT.md`, 22).
-PARTS = ("facts", "nodes", "bonds", "pair", "which", "look", "even")
+PARTS = ("facts", "memory", "nodes", "bonds", "pair", "which", "look", "even")
 #: Lists with a row for each word, card, or bond: these are written down as they are.
 TABLES = ("identity", "word", "up", "upper", "place", "bonds", "players")
 
@@ -53,7 +55,10 @@ class Net(nn.Module):
         self.sizes, self.parts = {**SIZES, **sizes}, sorted(parts)
         # Without `facts`, it sees only what comes before them, as older networks do.
         facts = "facts" in parts
-        self.sees = (GLOBALS + THINK * facts, OPTION + WEIGH * facts)
+        memory = "memory" in parts
+        if memory and not facts:
+            raise ValueError("the part memory needs the part facts")
+        self.sees = (GLOBALS + THINK * facts + MEMORY * memory, OPTION + WEIGH * facts)
         c, o, s, q = (self.sizes[k] for k in ("card", "object", "state", "query"))
         self.identity = nn.Embedding(len(self.cards) + 1, c)
         if "nodes" in parts:
@@ -272,6 +277,18 @@ def load(path: Path) -> tuple[Net, dict[str, Any]]:
         at += size
     net.load_state_dict(state)
     return net, head["about"]
+
+
+def remembering(old: Net) -> Net:
+    """The same network, which now also sees what the opponent did, and doesn't care yet: it plays as before."""
+    if "memory" in old.parts:
+        return old
+    new = Net(old.cards, old.words, old.sizes, [*old.parts, "memory"])
+    state, at = old.state_dict(), old.sees[0]
+    w = state["state1.weight"]
+    state["state1.weight"] = torch.cat([w[:, :at], torch.zeros(len(w), MEMORY), w[:, at:]], 1)
+    new.load_state_dict(state)
+    return new
 
 
 def log_softmax(score: torch.Tensor, group: torch.Tensor, groups: int) -> torch.Tensor:

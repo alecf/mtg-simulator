@@ -147,11 +147,11 @@ fn hidden_cards_make_no_difference() {
     let book = Book::new(CardDb::fixtures().clone(), &["Lightning Bolt".into()], &[]);
     let mut looked = 0;
     for seed in 0..12 {
-        let config = Config { seed, ..Config::default() };
+        let config = Config { seed, record_public: true, ..Config::default() };
         let both = decks.iter().map(|d| d.deck.clone()).collect();
         let mut g = Game::with_reference(config, both, CardDb::reference()).unwrap();
         let mut rng = Rng::new(seed, 1);
-        let mut sees = [0, 1].map(|i: usize| Encoder::new(&book, &decks[i].deck));
+        let mut sees = [0, 1].map(|i: usize| Encoder::new(&book, &decks[i].deck).remembering(true));
         while g.run().is_some() && g.turn().number < 14 {
             let viewer = g.decision().unwrap().decider;
             let see = &mut sees[viewer.index()];

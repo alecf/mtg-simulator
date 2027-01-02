@@ -23,7 +23,7 @@ import torch
 from . import games
 from .exam import NEVER
 from .games import Games
-from .net import PARTS, SIZES, Net, load
+from .net import PARTS, SIZES, Net, load, remembering
 from .pool import backwards
 from .runs import MOST_MINUTES, Run, run
 
@@ -72,7 +72,7 @@ class Settings:
     exam_pairs: int = 100
     #: Decks for the exams that aren't trained with; the same ones if it is empty.
     exam_decks: str = ""
-    #: What a new network has besides the simplest one (`net.PARTS`), with commas.
+    #: What a new network has besides the simplest one (`net.PARTS`), with commas. One to `begin` from only gets `memory`.
     parts: str = ""
     #: How many times as wide as usual the layers of a new network are.
     wide: float = 1.0
@@ -244,6 +244,8 @@ def train(this: Run, s: Settings, rounds: int = 1_000_000, decisions: int = 0) -
     if teacher is not None and s.begin:
         raise ValueError("only a new network can learn from another one")
     net = load(Path(s.begin))[0] if s.begin else new(s, teacher)
+    if s.begin and "memory" in parts_of(s.parts):
+        net = remembering(net)
     how = torch.optim.Adam(net.parameters(), lr=s.rate, eps=1e-5)
     now, file = this.folder / "net.bin", this.folder / "games.bin"
     # Its own copy, so that the games stay the same if the code changes meanwhile.

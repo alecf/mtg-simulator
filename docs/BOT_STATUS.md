@@ -42,7 +42,7 @@ Limits and what each result means are in section 7 of the outline, results in [`
 | E14 | A long night on the five decks, from the champion of rung 1 and afresh | E13 | [done](bot_experiments/14-rung2-night.md): both level off, after four and six hours, at the same strength. The head start only saves time |
 | E15 | Smaller steps after E14's `champion` levelled off, and the search of bot 4 on five decks | E14 | [done](bot_experiments/15-small-steps.md): smaller steps 52.0% ±0.8, kept. The search gains 2.2 points ±1.9 against others, 3 were asked for |
 | E16 | Can somebody learn to beat the champion of rung 2? | E15 | running since 2 January 2027, 0:43: [plan](bot_experiments/16-exploiter2.md) |
-| E17 | A memory of what the opponent did, as inputs of the network | E15 | being built |
+| E17 | A memory of what the opponent did, as inputs of the network | E15 | running since 2 January 2027, night: [plan](bot_experiments/17-memory.md) |
 
 Stage 1, the outline, is done: 12 steps, two reviews. Its notes are in [`bot_outline/`](bot_outline/README.md).
 

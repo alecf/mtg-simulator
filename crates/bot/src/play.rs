@@ -166,7 +166,7 @@ impl<'a> NetAgent<'a> {
     pub fn new(net: &'a Net, book: &'a Book, deck: &'a Named, seed: u64) -> Self {
         NetAgent(NetHand {
             mind: Mind::new(net, book),
-            see: Encoder::new(book, &deck.deck),
+            see: Encoder::new(book, &deck.deck).remembering(net.remembers()),
             rng: Rng::new(seed, 1),
             best: false,
             record: false,
@@ -240,9 +240,9 @@ fn is_only_mana(g: &Game, d: &Decision, p: &Pick) -> bool {
 }
 
 /// Two decks against each other. The first one belongs to the first pilot, whoever begins.
-pub fn play_one(
+pub fn play_one<'a>(
     decks: [&Named; 2],
-    pilots: [Pilot; 2],
+    pilots: [Pilot<'a>; 2],
     reference: &Reference,
     terms: Terms,
     series: u64,
@@ -250,12 +250,19 @@ pub fn play_one(
 ) -> Result<Played, String> {
     // Only those who look at it need it.
     let looks = |p: &Pilot| {
-        matches!(
+        let net = match p {
+            Pilot::Both { net, .. } | Pilot::Net { net, .. } | Pilot::Copied { net, .. } => {
+                net.remembers()
+            }
+            _ => false,
+        };
+        let other = matches!(
             p,
             Pilot::Script(Style::Never)
                 | Pilot::Search(Setup { habits: true, .. })
                 | Pilot::Both { how: Setup { habits: true, .. }, .. }
-        )
+        );
+        net || other
     };
     let record_public = pilots.iter().any(looks);
     let config = Config { decision_limit: terms.decisions, record_public, ..Config::default() };
@@ -272,10 +279,10 @@ pub fn play_one(
     // Those with the numbers 0 and 1 are the ones that go with the seats.
     let agent_seed = |seed, i: usize| agent_seed(seed, terms.own.map_or(i, |who| 2 + who[i]));
     let mut hands = [0, 1].map(|i| {
-        let hand = |net, book, best, record| {
+        let hand = |net: &'a Net, book, best, record| {
             Box::new(NetHand {
                 mind: Mind::new(net, book),
-                see: Encoder::new(book, &decks[i].deck),
+                see: Encoder::new(book, &decks[i].deck).remembering(net.remembers()),
                 rng: Rng::new(agent_seed(seed, i), 1),
                 best,
                 record,

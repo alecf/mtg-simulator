@@ -1,0 +1,25 @@
+# Experiment 17: a network that remembers what the opponent did
+
+2 January 2027, night. Rung 2. Written before the runs began.
+
+**Why:** on both rungs, self-play levels off, and how networks treat open mana is a habit that differs from run to run ([experiment 15](15-small-steps.md)). Of the past, a network sees only how much mana the
+opponent left at the end of their last turn, and how often. But [experiment 6](6-habits.md) says that what they did and didn't do gives away much of their hand: forecasts of a trick
+improve from 0.43 to 0.26. So it may lack what it needs to do better.
+
+**What's new:** the part `memory` (`crates/bot/src/memory.rs`), 14 numbers that everybody at the table could write down: whether they played a land in their last turn, mana left unused, chances to
+use a trick that they let pass, turns since their last spell, spells cast in my turn or in a fight, how often they attack, whether they attack into something bigger. A trained network gets it with weights of 0, so that it
+plays as before until it learns to use it. It costs no time that shows (600 games in 8 seconds with and without).
+
+**Method:** two pairs of runs from the champion (round 575 of experiment 15), 120 minutes each, seeds 171 and 172, two threads each: `memory` with `--parts facts,memory`, `plain` without. Rate 0.0003, 400 pairs, rest as before.
+Both runs of a pair go at the same time. The second pair begins when the attackers of experiment 16 are done.
+
+**Decided beforehand:**
+
+- **It works if** `memory` wins 53% or more against `plain` of the same pair, on average over both pairs, 4,800 games for each pair, and both are above 50%. Then it stays.
+- Between 51 and 53%: it stays, since it costs nothing, but the limit isn't there.
+- Below: it goes, and the next idea is that the network has to be made to guess the hand, as a second task besides who wins.
+- Looked at besides, without deciding anything: twins and controls, and the puzzles.
+
+## Results
+
+Running.

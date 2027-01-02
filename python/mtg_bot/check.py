@@ -25,7 +25,7 @@ import torch
 
 from . import games, known, playbook, referee
 from .logbook import Log
-from .net import PARTS, Net, load
+from .net import MEMORY, PARTS, Net, load, remembering
 from .runs import RUNS, code, run
 from .train import Settings, cards_in, exam, train, wrong_weights
 
@@ -106,6 +106,24 @@ def the_same_twice(folder: Path) -> str:
     changed = wrong_weights(net, g, 4000)
     assert changed > 1e-3, "other weights aren't noticed"
     return f"{off:.0e} off; {changed:.0e} with other weights"
+
+
+def a_memory_is_added(folder: Path) -> str:
+    """A network that is given a memory plays differently before it has learned anything from it."""
+    net = fresh(("facts",))
+    with torch.no_grad():
+        for p in net.parameters():
+            p.add_(0.05 * torch.randn_like(p))
+    more = remembering(net)
+    g = played(folder, more)
+    seen = (g.globals[:, -MEMORY:] != 0).float().mean().item()
+    assert seen > 0.1, "the games have nothing to remember"
+    off = max(wrong_weights(net, g, 4000), wrong_weights(more, g, 4000))
+    assert off < 1e-3, f"{off} off"
+    with torch.no_grad():
+        more.state1.weight[:, more.sees[0] - MEMORY : more.sees[0]] = 0.5
+    assert wrong_weights(more, g, 4000) > 1e-3, "it doesn't see its memory"
+    return f"{off:.0e} off; {seen:.0%} of it isn't 0"
 
 
 def twins(g: games.Games, wanted: torch.Tensor) -> torch.Tensor:
@@ -218,7 +236,7 @@ def strength(net: Path) -> dict[str, Any]:
 
 
 CHECKS: list[Callable[[Path], str]] = [
-    rust_tests, the_referees_tests, a_run_is_stopped, the_same_twice, the_library_twice, one_batch_by_heart, tiny_problem,
+    rust_tests, the_referees_tests, a_run_is_stopped, the_same_twice, a_memory_is_added, the_library_twice, one_batch_by_heart, tiny_problem,
     the_referee_finds_planted_faults,
 ]  # fmt: skip
 
