@@ -6,10 +6,10 @@ Read this first, and leave it true. The rules for working with it are in
 | | |
 |---|---|
 | **Stage** | 2: building, after [the outline](BOT_OUTLINE.md) |
-| **State** | merged into `main` up to experiment 9, and playable in the playtester ([section 26](BOT.md)). Experiments 10 to 14 go on in pull request 8 (`bot-m1`) |
+| **State** | merged into `main` up to experiment 9, and playable in the playtester ([section 26](BOT.md)). Rung 2, the five decks, goes on in pull request 8 (`bot-m1`). Rung 1 was left with two gaps (below) |
 | **Next** | the first row of the board that isn't done |
 | **Outline approved by the owner** | yes, 30 December 2026 |
-| **Last session** | 1 January 2027: experiments 7 to 9 done, bot 4 works |
+| **Last session** | 1 January 2027: experiments 7 to 13 done, bot 4 works, rung 2 began |
 
 ## Board for stage 2
 
@@ -39,6 +39,7 @@ Limits and what each result means are in section 7 of the outline, results in [`
 | E11 | Do more varied opponents help? | E10 | [hardly](bot_experiments/11-others.md): 1.0 points against strangers, 2 were asked for |
 | E12 | Can somebody learn to beat the champion? A condition for leaving rung 1 | E9 | [no](bot_experiments/12-exploiter.md): 51.3% ±1.1 at best. Three of the five conditions are met, open mana half, [the puzzles](bot_experiments/12-puzzles.md) not |
 | E13 | Baselines for rung 2, and whether rung 1 helps there | | [done](bot_experiments/13-rung2-baselines.md): the champion wins 15% with new decks at first, but after two hours 57.8% against a network that began afresh |
+| E14 | A long night on the five decks, from the champion of rung 1 and afresh | E13 | running since 1 January 2027, evening: [plan and limits](bot_experiments/14-rung2-night.md) |
 
 Stage 1, the outline, is done: 12 steps, two reviews. Its notes are in [`bot_outline/`](bot_outline/README.md).
 
@@ -48,9 +49,12 @@ Stage 1, the outline, is done: 12 steps, two reviews. Its notes are in [`bot_out
 **10 hours** are allowed, but by day the computer has to stay usable (`nice`, about 5 threads, one heavy job at a time).
 Changes to the engine are allowed: a record of public events, worlds with other decklists, starting with attackers declared.
 
+1 January 2027: **on to rung 2 with two gaps of rung 1 written down.** The champion respects open mana only half as well as asked, and loses 15.3 points on average in
+[the puzzles](bot_experiments/12-puzzles.md) instead of at most 3. Both are tested again on rung 2.
+
 ## Waiting for the owner
 
-Whether to move on to rung 2 with two conditions of rung 1 unfinished (open mana half, puzzles not passed: 15 points lost instead of 3). *Advice:* yes. Nothing else blocks the work. Until the owner says otherwise, the lead's advice holds:
+Nothing blocks the work. Until the owner says otherwise, the lead's advice holds:
 
 1. A second account on the Mac for the referee and the sealed decks (about 30 minutes), or an encrypted file? *Advice:* the account.
 2. Shut FRA, HOB, and MSH until rung 5 is passed? *Advice:* yes.
