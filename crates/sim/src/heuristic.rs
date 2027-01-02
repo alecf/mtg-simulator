@@ -401,7 +401,7 @@ fn is_passing(b: &Body) -> bool {
 }
 
 /// Whether all it does is to change power and toughness for a turn.
-fn is_boost(b: &Body) -> bool {
+pub fn is_boost(b: &Body) -> bool {
     b.all_effects().next().is_some()
         && b.all_effects().all(|e| match e {
             Effect::Lasting { does, until: Until::EndOfTurn | Until::EndOfCombat, .. } => {

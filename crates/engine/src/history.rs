@@ -1,10 +1,11 @@
 //! What a game was like, turn by turn, for those who study many of them. It has no influence on how
-//! the game goes, and nobody in it can see it. Subgames aren't included.
+//! the game goes, and nobody in it can see it, except for what `happened`: that is what a player
+//! would remember. Subgames aren't included.
 
 use crate::{
     event::{Event, Move, MoveCause},
-    state::{Game, Step},
-    types::{CardType, ObjId, PlayerId},
+    state::{Game, Step, Zone},
+    types::{CardType, Entity, ObjId, PlayerId},
 };
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
@@ -17,6 +18,8 @@ pub(crate) struct History {
     now: Vec<Tally>,
     /// How often the game was restarted.
     restarts: u32,
+    #[serde(default)]
+    public: Vec<Happened>,
 }
 #[derive(Clone, PartialEq, Debug, Default, Serialize, Deserialize)]
 struct Tally {
@@ -81,7 +84,44 @@ pub struct Play {
     pub mana_spent: u32,
 }
 
+/// Something that everybody at the table has seen, and when.
+#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
+pub struct Happened {
+    pub turn: u32,
+    /// Whose turn it was.
+    pub active: PlayerId,
+    pub step: Step,
+    pub what: Public,
+}
+#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
+pub enum Public {
+    /// See `Play`. How many untapped lands they had left afterwards, too.
+    Played { player: PlayerId, what: Played, obj: ObjId, card: Arc<str>, open: u32 },
+    /// So many cards at once.
+    Drew { player: PlayerId, cards: u32 },
+    /// The name is empty if the card went where not everybody sees it.
+    Discarded { player: PlayerId, card: Arc<str> },
+    /// Also if nobody attacks: that they could have is for the reader to find out.
+    Attacked { by: PlayerId, attackers: Vec<(ObjId, Entity)> },
+    /// Pairs of blocker and attacker.
+    Blocked { by: PlayerId, blocks: Vec<(ObjId, ObjId)> },
+    /// What each player has as combat, the blocks, or the end step begin: untapped lands, and cards
+    /// in hand. So one can tell who could have done something and didn't.
+    Ready { players: Vec<(u32, u32)> },
+}
+
+impl History {
+    /// Without what nobody could know.
+    pub(crate) fn only_public(&self) -> History {
+        History { public: self.public.clone(), ..History::default() }
+    }
+}
+
 impl Game {
+    /// What everybody has seen happen so far, if `Config::record_public` is on.
+    pub fn happened(&self) -> &[Happened] {
+        &self.history.public
+    }
     /// Each turn so far, if `Config::record_turns` is on. The one that isn't over is among them only
     /// if the game is.
     pub fn turn_ends(&self) -> Vec<TurnEnd> {
@@ -97,7 +137,8 @@ impl Game {
     }
 
     fn records(&self) -> bool {
-        (self.config.record_turns || self.config.record_plays) && self.main.is_none()
+        let c = &self.config;
+        (c.record_turns || c.record_plays || c.record_public) && self.main.is_none()
     }
     fn turn_end(&self) -> TurnEnd {
         let one = |i: usize| {
@@ -157,6 +198,7 @@ impl Game {
         let h = Arc::make_mut(&mut self.history);
         h.turns.extend(ended);
         h.now.clear();
+        h.public.clear();
         h.restarts += 1;
     }
     /// A turn of this player is one more of their own. Also the one in which a position begins.
@@ -171,10 +213,84 @@ impl Game {
             h.now[p.index()].turns += 1;
         }
     }
+    fn open_lands(&self, p: PlayerId) -> u32 {
+        let open = |o: &ObjId| self.chars(*o).is(CardType::Land) && !self.obj(*o).tapped;
+        self.controlled_by(p).filter(open).count() as u32
+    }
+    /// What everybody sees of these events, which have just happened.
+    fn everybody_saw(&self, events: &[Event]) -> Vec<Happened> {
+        let mut all = vec![];
+        let mut drew = vec![0; self.players.len()];
+        let played = |player, what, obj| {
+            let card = self.chars(obj).name.clone();
+            Public::Played { player, what, obj, card, open: self.open_lands(player) }
+        };
+        for e in events {
+            all.push(match e {
+                Event::Move(Move { cause: MoveCause::Draw, obj, .. }) => {
+                    drew[self.obj(*obj).owner.index()] += 1;
+                    continue;
+                }
+                Event::Move(Move {
+                    cause: MoveCause::PlayLand, became: Some(o), put_by, ..
+                }) => {
+                    let Some(by) = self.obj(*o).controller.or(*put_by) else { continue };
+                    played(by, Played::Land, *o)
+                }
+                Event::Move(Move { cause: MoveCause::Discard, obj, became, to, .. }) => {
+                    let shown = |o: &&ObjId| {
+                        matches!(to, Zone::Graveyard | Zone::Exile)
+                            && self.obj(**o).face_down.is_none()
+                    };
+                    let card = became.as_ref().filter(shown);
+                    Public::Discarded {
+                        player: self.obj(*obj).owner,
+                        card: card.map_or_else(|| "".into(), |o| self.chars(*o).name.clone()),
+                    }
+                }
+                Event::SpellCast { spell } => {
+                    let by = self.obj(*spell).controller.expect("somebody has cast it");
+                    played(by, Played::Spell, *spell)
+                }
+                Event::Activated { player, source, .. } => {
+                    played(*player, Played::Ability, *source)
+                }
+                Event::Attack { attackers, .. } => {
+                    let attackers = attackers.clone();
+                    Public::Attacked { by: self.turn.active, attackers }
+                }
+                Event::Block { by, blocks, .. } => {
+                    Public::Blocked { by: *by, blocks: blocks.clone() }
+                }
+                Event::StepBegins {
+                    step: Step::BeginCombat | Step::DeclareBlockers | Step::End,
+                    ..
+                } => {
+                    let one = |i: usize| {
+                        let p = PlayerId(i as u8);
+                        (self.open_lands(p), self.players[i].hand.len() as u32)
+                    };
+                    Public::Ready { players: (0..self.players.len()).map(one).collect() }
+                }
+                _ => continue,
+            });
+        }
+        let drew = drew.into_iter().enumerate().filter(|(_, n)| *n > 0);
+        all.extend(drew.map(|(i, cards)| Public::Drew { player: PlayerId(i as u8), cards }));
+        let (turn, active, step) = (self.turn.number, self.turn.active, self.turn.step);
+        all.into_iter().map(|what| Happened { turn, active, step, what }).collect()
+    }
+
     /// After these events have happened.
     pub(crate) fn record(&mut self, events: &[Event]) {
         if !self.records() {
             return;
+        }
+        if self.config.record_public {
+            let seen = self.everybody_saw(events);
+            if !seen.is_empty() {
+                Arc::make_mut(&mut self.history).public.extend(seen);
+            }
         }
         let spent = |o: ObjId| {
             let a = self.obj(o).announced.as_ref();

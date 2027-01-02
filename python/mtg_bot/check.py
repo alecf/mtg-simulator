@@ -3,7 +3,7 @@
     uv run --group bot python -m mtg_bot.check
     uv run --group bot python -m mtg_bot.check --net runs/SOME-RUN/net.bin
 
-Each check names the error it would find. All of it takes about two minutes. With a network, its strength
+Each check names the error it would find. All of it takes about three minutes. With a network, its strength
 against the fixed group is measured as well, which takes six more. What came out is kept in `runs/checks.jsonl`, and something that
 got clearly worse since the last time is said.
 """
@@ -23,7 +23,8 @@ from typing import Any
 
 import torch
 
-from . import games, known, playbook
+from . import games, known, playbook, referee
+from .logbook import Log
 from .net import PARTS, Net, load
 from .runs import RUNS, code, run
 from .train import Settings, cards_in, exam, train, wrong_weights
@@ -40,6 +41,18 @@ def rust_tests(folder: Path) -> str:
     done = subprocess.run(command, cwd=games.ROOT, capture_output=True, text=True)
     assert not done.returncode, (done.stdout + done.stderr)[-3000:]
     return "passed"
+
+
+def the_referees_tests(folder: Path) -> str:
+    """Useless bots are promoted, good ones rejected, the log can be changed unnoticed, or bot 2's judge is misread.
+
+    They are here and not in `python/tests` because they start programs, which `./verify` can't keep account of."""
+    names = [f"test_{what}.py" for what in ("referee", "judge", "guess")]
+    files = [str(Path(__file__).with_name(name)) for name in names]
+    command = [sys.executable, "-m", "pytest", "-q", *files]
+    done = subprocess.run(command, cwd=games.ROOT, capture_output=True, text=True)
+    assert not done.returncode, (done.stdout + done.stderr)[-3000:]
+    return done.stdout.strip().splitlines()[-1]
 
 
 def a_run_is_stopped(folder: Path) -> str:
@@ -169,6 +182,24 @@ def the_library_twice(folder: Path) -> str:
     return f"{len(rust)} answers, {off:.0e} off"
 
 
+def the_referee_finds_planted_faults(folder: Path) -> str:
+    """A bot that peeks, breaks down, or takes too long becomes the champion."""
+    wrong = {
+        "hand": "can't know", "library": "can't know", "crash": "wasn't finished",
+        "illegal": "illegal answer", "slow": "too slow",
+    }  # fmt: skip
+    log, champion = Log(folder / "log.jsonl"), referee.Bot("heuristic")
+    for fault, why in wrong.items():
+        # Whole games with one that thinks for so long would take minutes.
+        program = referee.Program(options=("turns=4",) if fault == "slow" else ())
+        r = referee.judge(
+            referee.Bot(f"planted:{fault}"), champion, referee.Setting(LIMITED), program, log,
+            purpose="a fault that was planted", prediction={"gain": 0},
+        )  # fmt: skip
+        assert r["verdict"] == "rejected" and why in r["why"], f"{fault}: {r['why']}"
+    return f"{len(wrong)} faults, {len(log.lines())} lines in the log"
+
+
 def speed(folder: Path) -> float:
     """Games with real decks and a network, on the whole computer, in a second."""
     net = fresh(())
@@ -187,7 +218,8 @@ def strength(net: Path) -> dict[str, Any]:
 
 
 CHECKS: list[Callable[[Path], str]] = [
-    rust_tests, a_run_is_stopped, the_same_twice, the_library_twice, one_batch_by_heart, tiny_problem,
+    rust_tests, the_referees_tests, a_run_is_stopped, the_same_twice, the_library_twice, one_batch_by_heart, tiny_problem,
+    the_referee_finds_planted_faults,
 ]  # fmt: skip
 
 

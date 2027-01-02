@@ -1,0 +1,680 @@
+[
+  {
+    "scene": {
+      "turn": 11,
+      "active": 0,
+      "step": "BeginCombat",
+      "sides": [
+        {
+          "life": 3,
+          "battlefield": "1 Forest, 2 Rumbling Baloth",
+          "hand": "",
+          "library": "3"
+        },
+        {
+          "life": 3,
+          "battlefield": "4 Plains, Siege Mastodon",
+          "hand": "",
+          "library": "2"
+        }
+      ]
+    },
+    "lands": "4 Plains",
+    "values": [
+      {
+        "attack: Rumbling Baloth": 0.4050690730837791,
+        "attack: Rumbling Baloth, Rumbling Baloth": 0.45360962566844937,
+        "attack: nobody": 0.6327317290552587
+      },
+      {
+        "attack: Rumbling Baloth": 0.6327317290552587,
+        "attack: Rumbling Baloth, Rumbling Baloth": 1.0000000000000004,
+        "attack: nobody": 0.6327317290552587
+      }
+    ]
+  },
+  {
+    "scene": {
+      "turn": 11,
+      "active": 0,
+      "step": "BeginCombat",
+      "sides": [
+        {
+          "life": 4,
+          "battlefield": "1 Forest, Runeclaw Bear",
+          "hand": "",
+          "library": "3"
+        },
+        {
+          "life": 2,
+          "battlefield": "4 Plains, Savannah Lions (tapped)",
+          "hand": "",
+          "library": "2"
+        }
+      ]
+    },
+    "lands": "4 Plains",
+    "values": [
+      {
+        "attack: Runeclaw Bear": 0.45360962566844937,
+        "attack: nobody": 0.6632297237076651
+      },
+      {
+        "attack: Runeclaw Bear": 1.0000000000000004,
+        "attack: nobody": 0.6632297237076651
+      }
+    ]
+  },
+  {
+    "scene": {
+      "turn": 11,
+      "active": 0,
+      "step": "BeginCombat",
+      "sides": [
+        {
+          "life": 4,
+          "battlefield": "1 Forest, Vastwood Gorger",
+          "hand": "",
+          "library": "3"
+        },
+        {
+          "life": 3,
+          "battlefield": "4 Plains, Siege Mastodon",
+          "hand": "",
+          "library": "2"
+        }
+      ]
+    },
+    "lands": "4 Plains",
+    "values": [
+      {
+        "attack: Vastwood Gorger": 0.4158088235294119,
+        "attack: nobody": 0.5571301247771837
+      },
+      {
+        "attack: Vastwood Gorger": 0.962199197860963,
+        "attack: nobody": 0.5571301247771837
+      }
+    ]
+  },
+  {
+    "scene": {
+      "turn": 11,
+      "active": 0,
+      "step": "BeginCombat",
+      "sides": [
+        {
+          "life": 4,
+          "battlefield": "1 Forest, Rumbling Baloth",
+          "hand": "",
+          "library": "3"
+        },
+        {
+          "life": 4,
+          "battlefield": "4 Plains, Pillarfield Ox",
+          "hand": "",
+          "library": "2"
+        }
+      ]
+    },
+    "lands": "4 Plains",
+    "values": [
+      {
+        "attack: Rumbling Baloth": 0.4158088235294119,
+        "attack: nobody": 0.5571301247771837
+      },
+      {
+        "attack: Rumbling Baloth": 0.962199197860963,
+        "attack: nobody": 0.5571301247771837
+      }
+    ]
+  },
+  {
+    "scene": {
+      "turn": 21,
+      "active": 0,
+      "step": "BeginCombat",
+      "sides": [
+        {
+          "life": 4,
+          "battlefield": "5 Forest, Vastwood Gorger",
+          "hand": "",
+          "library": "2"
+        },
+        {
+          "life": 5,
+          "battlefield": "3 Plains, Glory Seeker",
+          "hand": "",
+          "library": "2"
+        }
+      ]
+    },
+    "lands": "3 Plains",
+    "values": [
+      {
+        "attack: Vastwood Gorger": 0.4487522281639931,
+        "attack: nobody": 0.8168449197860965
+      },
+      {
+        "attack: Vastwood Gorger": 0.9389483065953659,
+        "attack: nobody": 0.8168449197860965
+      }
+    ]
+  },
+  {
+    "scene": {
+      "turn": 11,
+      "active": 0,
+      "step": "BeginCombat",
+      "sides": [
+        {
+          "life": 4,
+          "battlefield": "1 Forest, Vastwood Gorger",
+          "hand": "",
+          "library": "3"
+        },
+        {
+          "life": 5,
+          "battlefield": "4 Plains, Pillarfield Ox (tapped)",
+          "hand": "",
+          "library": "2"
+        }
+      ]
+    },
+    "lands": "4 Plains",
+    "values": [
+      {
+        "attack: Vastwood Gorger": 0.45360962566844937,
+        "attack: nobody": 0.5571301247771837
+      },
+      {
+        "attack: Vastwood Gorger": 1.0000000000000004,
+        "attack: nobody": 0.5571301247771837
+      }
+    ]
+  },
+  {
+    "scene": {
+      "turn": 11,
+      "active": 0,
+      "step": "BeginCombat",
+      "sides": [
+        {
+          "life": 4,
+          "battlefield": "1 Forest, Rumbling Baloth",
+          "hand": "",
+          "library": "3"
+        },
+        {
+          "life": 3,
+          "battlefield": "4 Plains, Savannah Lions (tapped)",
+          "hand": "",
+          "library": "2"
+        }
+      ]
+    },
+    "lands": "4 Plains",
+    "values": [
+      {
+        "attack: Rumbling Baloth": 0.45360962566844937,
+        "attack: nobody": 0.6632297237076651
+      },
+      {
+        "attack: Rumbling Baloth": 1.0000000000000004,
+        "attack: nobody": 0.6632297237076651
+      }
+    ]
+  },
+  {
+    "scene": {
+      "turn": 11,
+      "active": 0,
+      "step": "BeginCombat",
+      "sides": [
+        {
+          "life": 4,
+          "battlefield": "1 Forest, Centaur Courser",
+          "hand": "",
+          "library": "3"
+        },
+        {
+          "life": 3,
+          "battlefield": "4 Plains, Savannah Lions",
+          "hand": "",
+          "library": "2"
+        }
+      ]
+    },
+    "lands": "4 Plains",
+    "values": [
+      {
+        "attack: Centaur Courser": 0.43470922459893063,
+        "attack: nobody": 0.6632297237076651
+      },
+      {
+        "attack: Centaur Courser": 0.9810995989304817,
+        "attack: nobody": 0.6632297237076651
+      }
+    ]
+  },
+  {
+    "scene": {
+      "turn": 11,
+      "active": 0,
+      "step": "BeginCombat",
+      "sides": [
+        {
+          "life": 4,
+          "battlefield": "1 Forest, Rumbling Baloth",
+          "hand": "",
+          "library": "3"
+        },
+        {
+          "life": 4,
+          "battlefield": "4 Plains, Glory Seeker (tapped)",
+          "hand": "",
+          "library": "2"
+        }
+      ]
+    },
+    "lands": "4 Plains",
+    "values": [
+      {
+        "attack: Rumbling Baloth": 0.45360962566844937,
+        "attack: nobody": 0.6026626559714796
+      },
+      {
+        "attack: Rumbling Baloth": 1.0000000000000004,
+        "attack: nobody": 0.6026626559714796
+      }
+    ]
+  },
+  {
+    "scene": {
+      "turn": 11,
+      "active": 0,
+      "step": "BeginCombat",
+      "sides": [
+        {
+          "life": 4,
+          "battlefield": "1 Forest, Rumbling Baloth",
+          "hand": "",
+          "library": "3"
+        },
+        {
+          "life": 2,
+          "battlefield": "4 Plains, Siege Mastodon (tapped)",
+          "hand": "",
+          "library": "2"
+        }
+      ]
+    },
+    "lands": "4 Plains",
+    "values": [
+      {
+        "attack: Rumbling Baloth": 0.45360962566844937,
+        "attack: nobody": 0.5571301247771837
+      },
+      {
+        "attack: Rumbling Baloth": 1.0000000000000004,
+        "attack: nobody": 0.5571301247771837
+      }
+    ]
+  },
+  {
+    "scene": {
+      "turn": 11,
+      "active": 0,
+      "step": "BeginCombat",
+      "sides": [
+        {
+          "life": 2,
+          "battlefield": "1 Forest, 2 Rumbling Baloth",
+          "hand": "",
+          "library": "2"
+        },
+        {
+          "life": 4,
+          "battlefield": "4 Plains, Siege Mastodon",
+          "hand": "",
+          "library": "2"
+        }
+      ]
+    },
+    "lands": "4 Plains",
+    "values": [
+      {
+        "attack: Rumbling Baloth": 0.09450200534759359,
+        "attack: Rumbling Baloth, Rumbling Baloth": 0.45360962566844937,
+        "attack: nobody": 0.3449309269162211
+      },
+      {
+        "attack: Rumbling Baloth": 0.3449309269162211,
+        "attack: Rumbling Baloth, Rumbling Baloth": 1.0000000000000004,
+        "attack: nobody": 0.3449309269162211
+      }
+    ]
+  },
+  {
+    "scene": {
+      "turn": 11,
+      "active": 0,
+      "step": "BeginCombat",
+      "sides": [
+        {
+          "life": 7,
+          "battlefield": "1 Forest, Runeclaw Bear, Rumbling Baloth",
+          "hand": "",
+          "library": "1"
+        },
+        {
+          "life": 4,
+          "battlefield": "4 Plains, Savannah Lions (tapped), Siege Mastodon (tapped)",
+          "hand": "",
+          "library": "2"
+        }
+      ]
+    },
+    "lands": "4 Plains",
+    "values": [
+      {
+        "attack: Rumbling Baloth": 0.4414999137484904,
+        "attack: Rumbling Baloth, Runeclaw Bear": 0.4414999137484904,
+        "attack: Runeclaw Bear": 0.0,
+        "attack: nobody": 0.0
+      },
+      {
+        "attack: Rumbling Baloth": 1.0000000000000007,
+        "attack: Rumbling Baloth, Runeclaw Bear": 1.0000000000000007,
+        "attack: Runeclaw Bear": 0.0,
+        "attack: nobody": 0.0
+      }
+    ]
+  },
+  {
+    "scene": {
+      "turn": 11,
+      "active": 0,
+      "step": "BeginCombat",
+      "sides": [
+        {
+          "life": 3,
+          "battlefield": "1 Forest, Runeclaw Bear, Runeclaw Bear, Vastwood Gorger",
+          "hand": "",
+          "library": "1"
+        },
+        {
+          "life": 1,
+          "battlefield": "4 Plains, Pillarfield Ox, Pillarfield Ox, Savannah Lions (tapped)",
+          "hand": "",
+          "library": "2"
+        }
+      ]
+    },
+    "lands": "4 Plains",
+    "values": [
+      {
+        "attack: Runeclaw Bear": 0.0,
+        "attack: Runeclaw Bear, Runeclaw Bear": 0.0,
+        "attack: Runeclaw Bear, Runeclaw Bear, Vastwood Gorger": 0.4288856304985339,
+        "attack: Runeclaw Bear, Vastwood Gorger": 0.0,
+        "attack: Vastwood Gorger": 0.0,
+        "attack: nobody": 0.0
+      },
+      {
+        "attack: Runeclaw Bear": 0.0,
+        "attack: Runeclaw Bear, Runeclaw Bear": 0.0,
+        "attack: Runeclaw Bear, Runeclaw Bear, Vastwood Gorger": 0.999999999999999,
+        "attack: Runeclaw Bear, Vastwood Gorger": 0.0,
+        "attack: Vastwood Gorger": 0.0,
+        "attack: nobody": 0.0
+      }
+    ]
+  },
+  {
+    "scene": {
+      "turn": 11,
+      "active": 0,
+      "step": "BeginCombat",
+      "sides": [
+        {
+          "life": 1,
+          "battlefield": "1 Forest, Rumbling Baloth, Rumbling Baloth",
+          "hand": "",
+          "library": "3"
+        },
+        {
+          "life": 4,
+          "battlefield": "4 Plains, Pillarfield Ox",
+          "hand": "",
+          "library": "2"
+        }
+      ]
+    },
+    "lands": "4 Plains",
+    "values": [
+      {
+        "attack: Rumbling Baloth": 0.4158088235294119,
+        "attack: Rumbling Baloth, Rumbling Baloth": 0.8406361408199647,
+        "attack: nobody": 0.5571301247771837
+      },
+      {
+        "attack: Rumbling Baloth": 0.962199197860963,
+        "attack: Rumbling Baloth, Rumbling Baloth": 1.0000000000000004,
+        "attack: nobody": 0.5571301247771837
+      }
+    ]
+  },
+  {
+    "scene": {
+      "turn": 11,
+      "active": 0,
+      "step": "BeginCombat",
+      "sides": [
+        {
+          "life": 4,
+          "battlefield": "1 Forest, Vastwood Gorger",
+          "hand": "",
+          "library": "2"
+        },
+        {
+          "life": 1,
+          "battlefield": "4 Plains, Assault Griffin (tapped)",
+          "hand": "",
+          "library": "2"
+        }
+      ]
+    },
+    "lands": "4 Plains",
+    "values": [
+      {
+        "attack: Vastwood Gorger": 0.45360962566844937,
+        "attack: nobody": 0.0
+      },
+      {
+        "attack: Vastwood Gorger": 1.0000000000000004,
+        "attack: nobody": 0.0
+      }
+    ]
+  },
+  {
+    "scene": {
+      "turn": 11,
+      "active": 0,
+      "step": "BeginCombat",
+      "sides": [
+        {
+          "life": 2,
+          "battlefield": "1 Forest, Runeclaw Bear, Rumbling Baloth",
+          "hand": "",
+          "library": "3"
+        },
+        {
+          "life": 2,
+          "battlefield": "4 Plains, Glory Seeker, Assault Griffin",
+          "hand": "",
+          "library": "1"
+        }
+      ]
+    },
+    "lands": "4 Plains",
+    "values": [
+      {
+        "attack: Rumbling Baloth": 0.0,
+        "attack: Rumbling Baloth, Runeclaw Bear": 0.4414999137484904,
+        "attack: Runeclaw Bear": 0.0,
+        "attack: nobody": 0.0
+      },
+      {
+        "attack: Rumbling Baloth": 0.0,
+        "attack: Rumbling Baloth, Runeclaw Bear": 1.0000000000000007,
+        "attack: Runeclaw Bear": 0.0,
+        "attack: nobody": 0.0
+      }
+    ]
+  },
+  {
+    "scene": {
+      "turn": 11,
+      "active": 0,
+      "step": "BeginCombat",
+      "sides": [
+        {
+          "life": 1,
+          "battlefield": "1 Forest, Rumbling Baloth, Vastwood Gorger",
+          "hand": "",
+          "library": "3"
+        },
+        {
+          "life": 2,
+          "battlefield": "4 Plains, Assault Griffin (tapped)",
+          "hand": "",
+          "library": "1"
+        }
+      ]
+    },
+    "lands": "4 Plains",
+    "values": [
+      {
+        "attack: Rumbling Baloth": 0.45360962566844937,
+        "attack: Rumbling Baloth, Vastwood Gorger": 1.0000000000000004,
+        "attack: Vastwood Gorger": 0.45360962566844937,
+        "attack: nobody": 0.0
+      },
+      {
+        "attack: Rumbling Baloth": 1.0000000000000004,
+        "attack: Rumbling Baloth, Vastwood Gorger": 1.0000000000000004,
+        "attack: Vastwood Gorger": 1.0000000000000004,
+        "attack: nobody": 0.0
+      }
+    ]
+  },
+  {
+    "scene": {
+      "turn": 21,
+      "active": 0,
+      "step": "BeginCombat",
+      "sides": [
+        {
+          "life": 4,
+          "battlefield": "5 Forest, Vastwood Gorger, Vastwood Gorger, Runeclaw Bear",
+          "hand": "",
+          "library": "1"
+        },
+        {
+          "life": 6,
+          "battlefield": "3 Plains, Glory Seeker",
+          "hand": "",
+          "library": "3"
+        }
+      ]
+    },
+    "lands": "3 Plains",
+    "values": [
+      {
+        "attack: Runeclaw Bear": 0.01938502673796792,
+        "attack: Runeclaw Bear, Vastwood Gorger": 0.27139037433155083,
+        "attack: Runeclaw Bear, Vastwood Gorger, Vastwood Gorger": 0.4652406417112302,
+        "attack: Vastwood Gorger": 0.27139037433155083,
+        "attack: Vastwood Gorger, Vastwood Gorger": 0.4264705882352943,
+        "attack: nobody": 0.0
+      },
+      {
+        "attack: Runeclaw Bear": 0.06394830659536542,
+        "attack: Runeclaw Bear, Vastwood Gorger": 0.6947415329768273,
+        "attack: Runeclaw Bear, Vastwood Gorger, Vastwood Gorger": 1.0000000000000004,
+        "attack: Vastwood Gorger": 0.6947415329768273,
+        "attack: Vastwood Gorger, Vastwood Gorger": 0.9389483065953659,
+        "attack: nobody": 0.0
+      }
+    ]
+  },
+  {
+    "scene": {
+      "turn": 11,
+      "active": 0,
+      "step": "BeginCombat",
+      "sides": [
+        {
+          "life": 4,
+          "battlefield": "1 Forest, Vastwood Gorger, Vastwood Gorger",
+          "hand": "",
+          "library": "2"
+        },
+        {
+          "life": 6,
+          "battlefield": "4 Plains, Pillarfield Ox (tapped), Assault Griffin (tapped)",
+          "hand": "",
+          "library": "3"
+        }
+      ]
+    },
+    "lands": "4 Plains",
+    "values": [
+      {
+        "attack: Vastwood Gorger": 0.0,
+        "attack: Vastwood Gorger, Vastwood Gorger": 0.4414999137484904,
+        "attack: nobody": 0.0
+      },
+      {
+        "attack: Vastwood Gorger": 0.0,
+        "attack: Vastwood Gorger, Vastwood Gorger": 1.0000000000000007,
+        "attack: nobody": 0.0
+      }
+    ]
+  },
+  {
+    "scene": {
+      "turn": 11,
+      "active": 0,
+      "step": "BeginCombat",
+      "sides": [
+        {
+          "life": 4,
+          "battlefield": "1 Forest, 2 Rumbling Baloth",
+          "hand": "",
+          "library": "2"
+        },
+        {
+          "life": 2,
+          "battlefield": "4 Plains, Siege Mastodon, Savannah Lions (tapped)",
+          "hand": "",
+          "library": "3"
+        }
+      ]
+    },
+    "lands": "4 Plains",
+    "values": [
+      {
+        "attack: Rumbling Baloth": 0.0,
+        "attack: Rumbling Baloth, Rumbling Baloth": 0.4414999137484904,
+        "attack: nobody": 0.0
+      },
+      {
+        "attack: Rumbling Baloth": 0.0,
+        "attack: Rumbling Baloth, Rumbling Baloth": 1.0000000000000007,
+        "attack: nobody": 0.0
+      }
+    ]
+  }
+]

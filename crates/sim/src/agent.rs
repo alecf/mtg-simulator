@@ -3,14 +3,16 @@
 use mtg_engine::{
     Game,
     decision::{Answer, Choice, Decision, Kind, Next},
+    history::Happened,
     observe::Observation,
     rng::Rng,
+    state::Zone,
     types::PlayerId,
 };
 use serde::{Deserialize, Serialize};
 
 /// A player's place at the table. Gives an agent its decision and, on request,
-/// its observation or a sampled game, but never the true state.
+/// its observation or a sampled game, but never the true state (except to those that `cheat`).
 pub struct Seat<'a> {
     game: &'a Game,
     player: PlayerId,
@@ -30,10 +32,36 @@ impl<'a> Seat<'a> {
     pub fn observe(&self) -> Observation {
         self.game.observe(self.player)
     }
+    /// What everybody at the table has seen so far, if the game keeps it: see [`Game::happened`].
+    pub fn happened(&self) -> &'a [Happened] {
+        self.game.happened()
+    }
     /// See [`Game::sample`].
     pub fn sample(&self, seed: u64) -> Game {
         self.game.sample(self.player, seed)
     }
+    /// A sample with more of the truth in it than the player may know. Only for bots that cheat on
+    /// purpose, to find out what knowing it would be worth.
+    pub fn cheat(&self, seed: u64, told: Told) -> Game {
+        let players = 0..self.game.players().len();
+        let of = |zone| {
+            let each = players.clone().flat_map(move |i| self.game.zone(zone, PlayerId(i as u8)));
+            each.copied().collect::<Vec<_>>()
+        };
+        let mut cards = of(Zone::Hand);
+        if told == Told::All {
+            cards.extend(of(Zone::Library));
+        }
+        self.game.sample_with(self.player, seed, &cards)
+    }
+}
+
+/// What a cheating bot is told.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Told {
+    Hands,
+    /// The libraries too, in their order. What is random later stays unknown.
+    All,
 }
 
 pub trait Agent {

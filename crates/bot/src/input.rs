@@ -150,6 +150,7 @@ fn links(o: &Observation, places: &HashMap<ObjId, u32>, rows: usize) -> Vec<Link
 }
 
 /// Turns what one player sees into numbers, through a whole game.
+#[derive(Clone)]
 pub struct Encoder<'a> {
     book: &'a Book,
     /// The rows of the cards by name, so that the book is asked only once.

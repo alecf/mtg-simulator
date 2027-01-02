@@ -5,50 +5,74 @@ Read this first, and leave it true. The rules for working with it are in
 
 | | |
 |---|---|
-| **Stage** | 1: the outline, [`docs/BOT_OUTLINE.md`](BOT_OUTLINE.md) |
-| **State** | all 12 steps are done: **waiting for approval** |
-| **Next** | the owner approves the outline or asks for changes. Then stage 2: a new board from M0 and the first five experiments |
-| **Outline approved by the owner** | no |
-| **Last session** | 29 December 2026: the whole outline, two reviews, and the repairs |
+| **Stage** | 2: building, after [the outline](BOT_OUTLINE.md) |
+| **State** | M0 and the first five experiments are under way, on the branch `bot-m0` |
+| **Next** | the first row of the board that isn't done |
+| **Outline approved by the owner** | yes, 30 December 2026 |
+| **Last session** | 1 January 2027: experiments 7 to 9 done, bot 4 works |
 
-## Board for stage 1
+## Board for stage 2
 
 `open`, `running` (with the date), `done`, or `blocked` (with the reason). Only the lead changes this file.
+Limits and what each result means are in section 7 of the outline, results in [`bot_experiments/`](bot_experiments/).
 
-| Step | What | Writes | Needs | State |
-|---|---|---|---|---|
-| 1 | Check the claims of the brief | `docs/bot_outline/1-facts.md` | | done |
-| 2 | Prior work: Magic and Hearthstone | `docs/bot_outline/2-card-games.md` | | done |
-| 3 | Prior work: poker, bridge, Stratego, and methods for hidden information | `docs/bot_outline/3-hidden-games.md` | | done |
-| 4 | What our own experiments say | `docs/bot_outline/4-own-results.md` | | done |
-| 5 | Hidden information | `docs/bot_outline/5-hidden-information.md` | 1 to 4 | done |
-| 6 | The ladder | `docs/bot_outline/6-ladder.md` | 1 to 4 | done |
-| 7 | Architecture and techniques | `docs/bot_outline/7-architecture.md` | 1 to 4 | done |
-| 8 | The improvement loop | `docs/bot_outline/8-loop.md` | 1 to 4 | done |
-| 9 | Problems 1 to 47 | `docs/bot_outline/9-problems-a.md` | 5 to 8 | done |
-| 10 | Problems 48 to 100 | `docs/bot_outline/10-problems-b.md` | 5 to 8 | done |
-| 11 | Milestones, first five experiments, open questions, summary; put it together | `docs/BOT_OUTLINE.md` | 5 to 10 | done |
-| 12 | Two skeptical reviews, then repairs | `docs/BOT_OUTLINE.md` | 11 | done |
+| Step | What | Needs | State |
+|---|---|---|---|
+| E2 | Four small rules on top of `Heuristic` | | done: only double blocks help, 55.7% ±1.1 |
+| E1 | Speed, and six equal training runs | | [done](bot_experiments/1-speed.md): 16,000 to 21,000 decisions a second; equal runs differ by 2 to 3 points, so short runs settle nothing |
+| E1b | Six 2-hour runs with an equal number of decisions | E1 | [done](bot_experiments/1-long.md): stronger (64.9% against the 40-minute runs), but still 3 points apart. An idea needs about three runs of each kind to show 5 points |
+| M0a | Player with double blocks (`doubles`); bot 1 (`search:80,hand,attacks`): worlds *List*, *Hand*, *All* | E2 | done: `crates/bot/src/search.rs` |
+| M0b | Referee: stages, SPRT, log, planted faults, 200 copies | | built: `python -m mtg_bot.referee`; the 200 copies are open |
+| M0c | Solvers for tiny games and for one turn; the entrance exam | | done: `mtg-bot tiny`, `mtg-bot exam PILOT TIMES` |
+| M0d | Record of public events in the engine; opponents with a fixed style (`always`, `never`, `holds`) | | done: `Game::happened`, `crates/bot/src/scripts.rs` |
+| E3 | Where the search gains its points | M0a | [done](bot_experiments/3-search.md): attacks bring 75% of 28 points; casting adds nothing that shows. Before it: [the repairs](bot_experiments/3-inside.md) |
+| E4 | What the hidden hand is worth | M0a, E3 | [done](bot_experiments/4-hidden-hand.md): 5.3 points ±1.6 with tricks, nothing without. So habits, then learned beliefs. Open: why seeing everything doesn't help. [Entrance exam](bot_experiments/4-exam.md): 9.5 of 10 |
+| M1 | Bot 1 at least 55% against `montecarlo:40` at equal time | E3, E4 | [passed](bot_experiments/m1.md): 71.6% ±1.6 |
+| E5 | Long self-play | E1b | night 1 [levelled off](bot_experiments/5-recalibrated.md) and was stopped after 551 minutes; 2 and 3 are dropped |
+| M2 | Bot 2: a judge learned from who won, instead of `worth` | M1 | the judge [passed its exam](bot_experiments/m2.md); the match was stopped without a result: overtaken by M4 |
+| H | Guess the hand by simple habits | E4 | built, [forecasts much better](bot_experiments/6-habits.md); to be tried with bot 4 |
+| M4 | A network with a search for attacks, blocks, and spells | | [works](bot_experiments/m4.md): 57.8% ±2.5 against its twin, 4.6 points ±1.6 more against four others. Open: tricks, and opponents unlike itself |
+| E7 | The search teaches the network | M4 | [failed](bot_experiments/7-teacher.md): 34% against the network it began with |
+| E8 | Why night 1 levelled off: four settings | E5 | [done](bot_experiments/8-flat.md): not because of its settings. Smaller steps bring about 2 points |
+| E9 | The same with the part `facts`, which night 1 should have had | E8 | [done](bot_experiments/9-facts.md): about 55% against night 1, then level again |
+
+Stage 1, the outline, is done: 12 steps, two reviews. Its notes are in [`bot_outline/`](bot_outline/README.md).
+
+## What the owner decided
+
+30 December 2026: the outline is approved. The bot is for **research on hidden information**. It runs on the **M2 Max**. Runs up to
+**10 hours** are allowed, but by day the computer has to stay usable (`nice`, about 5 threads, one heavy job at a time).
+Changes to the engine are allowed: a record of public events, worlds with other decklists, starting with attackers declared.
 
 ## Waiting for the owner
 
-With the lead's advice; more in section 8 of the outline.
+Nothing blocks the work. Until the owner says otherwise, the lead's advice holds:
 
-1. **Approve the outline**, or say what to change.
-2. What is the bot for: an opponent to play against, or research on hidden information? The outline assumes the second.
-3. Which computer? The brief says MacBook Air, `BOT.md` an M5, and the work now runs on an M2 Max. *Advice:* the M2 Max. Times in the outline are for the Air.
-4. Runs over 60 minutes: experiments 1, 4, and 5, and nights. *Advice:* yes, up to 10 hours.
-5. A second account on the Mac for the referee and the sealed decks (about 30 minutes), or an encrypted file? *Advice:* the account.
-6. Shut FRA, HOB, and MSH until rung 5 is passed? *Advice:* yes.
-7. Changes to the engine: a record of public events, worlds with other decklists, starting with attackers declared. *Advice:* yes, the first one now.
-8. Thinking time per decision. *Advice:* 150 ms on average, to be set when bot 4 is measured.
-9. Decklists for rung 6: which source? Not urgent.
+1. A second account on the Mac for the referee and the sealed decks (about 30 minutes), or an encrypted file? *Advice:* the account.
+2. Shut FRA, HOB, and MSH until rung 5 is passed? *Advice:* yes.
+3. Thinking time per decision. *Advice:* 150 ms on average, to be set when bot 4 is measured.
+4. Decklists for rung 6: which source? Not urgent.
 
 ## Log
 
 Newest first. For each session: date, what was finished, where exactly it stopped, what the next one should know, and what
 didn't work.
 
+- **1 January 2027.** Experiments 8 and 9: night 1 levelled off because it ran without the part `facts`, not because of its settings. With facts it gets 5 points further
+  and levels off again. Bot 4 with that network gains against others, too. What didn't work: starting a 10-hour run without reading what E8 in `BOT.md` had
+  already found. Next: opponents unlike itself, in training or inside the search.
+- **31 December 2026, evening.** Bot 4 (`both.rs`) is stronger than its network, mostly against its twin. Night 1 levelled off. What didn't work: the search as a teacher
+  (experiment 7), and the guess that the networks are too timid. `heuristic` no longer shows progress: compare networks with earlier ones.
+  Next: the result of experiment 8, then bot 4 with the network of round 2800 against others.
+- **31 December 2026.** Experiments 1 (again), 3, and 4 are done, the test positions for 5 too. What didn't work: longer runs aren't more equal; the repairs from the
+  entrance exam don't measurably help the search in games; three guesses why seeing both libraries hurts, two of them refuted.
+  Next: the nights of experiment 5 (`5-night.sh`, then `5-judge.sh`). M1 is passed.
+- **30 December 2026, afternoon.** Experiment 1 is done, M0d too, and the full `./verify` passed. What didn't work: training with the same seed
+  doesn't repeat a run, equal rounds aren't equal runs (`--decisions` is new for that), and the finder of twins found one in over an
+  hour: it needs a better method, not more time. `mtg_bot.check` needs `pytest` as well.
+- **30 December 2026.** The owner approved the outline; stage 2 began. Experiment 2 is done. What didn't work: three of its four
+  rules, although two of them were high on our list of costly problems. `uv run --group bot` builds the whole engine first;
+  `uv sync --only-group bot --no-install-project` and then `PYTHONPATH=python .venv/bin/python -m mtg_bot.train` doesn't.
 - **29 December 2026, second session.** Steps 1 to 12, all with subagents, on the branch `bot`. Only documents changed. Stopped after the repairs:
   nothing is half done. Good to know: `data/` and `runs/` don't exist on the M2 Max, so there are no networks and only three draft decks here. The
   decks of rung 1 are in note 6, section 1.1. What didn't work: the outline grew to 6,600 words with the repairs, and was cut to

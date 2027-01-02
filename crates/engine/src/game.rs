@@ -830,6 +830,22 @@ impl Game {
         g.guess_secrets(viewer, &mut rng);
         g
     }
+    /// A sample in which these cards are the true ones, although `viewer` can't know that: for finding
+    /// out what knowing them would be worth. Nobody knows more in it than in any other sample.
+    pub fn sample_with(&self, viewer: PlayerId, seed: u64, told: &[ObjId]) -> Game {
+        let secret = |id: &&ObjId| !self.obj(**id).known_by.contains(viewer);
+        let told: Vec<ObjId> = told.iter().filter(secret).copied().collect();
+        let mut g = self.clone();
+        for id in &told {
+            let o = g.objects.get_mut(*id);
+            o.known_by = o.known_by.and(viewer);
+        }
+        let mut g = g.sample(viewer, seed);
+        for id in told {
+            g.objects.get_mut(id).known_by = self.obj(id).known_by;
+        }
+        g
+    }
     /// A sample that keeps a log of what happens in it, for finding out what an answer leads to.
     pub fn imagine(&self, viewer: PlayerId, seed: u64) -> Game {
         let mut g = self.sample(viewer, seed);
@@ -877,7 +893,8 @@ impl Game {
     /// Leave out what says what has really happened, or how the real game was shuffled, here and in
     /// the main games.
     fn forget(&mut self, rng: &mut Rng) {
-        (self.log, self.history) = (Shared::default(), Arc::default());
+        self.log = Shared::default();
+        self.history = Arc::new(self.history.only_public());
         Arc::make_mut(&mut self.config).seed = rng.next_u64();
         if let Some(outer) = &mut self.main {
             outer.game.rng = Rng::new(rng.next_u64(), STREAM_GAME);

@@ -1,11 +1,15 @@
 //! Playing with a network, and writing down what happened to learn from it.
 
 use crate::{
+    both::Both,
     cards::Book,
     decks::Named,
     input::{Encoder, GLOBALS, GROUPS, Input, OBJECT, OPTION, Row},
     mind::{Mind, Net},
+    planted::{Fault, Planted},
     playbook::{Case, Look, Playbook, Player},
+    scripts::{Script, Style},
+    search::{Doubles, Search, Setup},
 };
 use mtg_engine::{
     Game,
@@ -29,6 +33,21 @@ use std::collections::HashMap;
 #[derive(Clone, Copy)]
 pub enum Pilot<'a> {
     Built(AgentKind),
+    /// `Heuristic` with double blocks.
+    Doubles,
+    /// The same, and it wastes no tricks.
+    Thrifty,
+    Script(Style),
+    /// Bot 1.
+    Search(Setup),
+    /// Bot 4: a network, and a search for its attacks and blocks.
+    Both {
+        how: Setup,
+        net: &'a Net,
+        book: &'a Book,
+        /// Write down what it chose as if the network had, so that the network can learn from it.
+        record: bool,
+    },
     Net {
         net: &'a Net,
         book: &'a Book,
@@ -50,6 +69,8 @@ pub enum Pilot<'a> {
         rules: &'a Playbook,
         look: Option<Look>,
     },
+    /// One that the referee has to reject.
+    Planted(Fault),
 }
 
 /// One pick that wasn't forced.
@@ -69,10 +90,28 @@ pub struct Terms {
     /// With more permanents than this, a game is stopped, and nobody learns from it. With some thousand attackers, the
     /// engine needs hours for their damage. Whoever made them would have won, so it must not count as a draw.
     pub permanents: usize,
+    /// The number of each seat's pilot, if pilots have random numbers of their own. Otherwise these go with the seat, and
+    /// two bots that are the same play every pair the same way: exactly 50%, which tests nothing.
+    pub own: Option<[usize; 2]>,
+    /// Note the answers.
+    pub watch: bool,
+    /// Tells the time in seconds, if somebody wants to know how long the answers take. Whoever plays brings it along,
+    /// so that nothing here depends on it.
+    pub clock: Option<fn() -> f64>,
+    /// Whoever decides sees the game with all that is hidden exchanged, by this seed (`planted.rs`).
+    pub exchanged: Option<u64>,
 }
 impl Default for Terms {
     fn default() -> Self {
-        Terms { turns: 0, decisions: 5_000, permanents: 500 }
+        Terms {
+            turns: 0,
+            decisions: 5_000,
+            permanents: 500,
+            own: None,
+            watch: false,
+            clock: None,
+            exchanged: None,
+        }
     }
 }
 
@@ -89,13 +128,26 @@ pub struct Played {
     pub broken: bool,
     /// What a player with a library looked into.
     pub cases: Vec<Case>,
+    pub watched: Watched,
+}
+
+/// What a referee wants to know about the pilots.
+#[derive(Default)]
+pub struct Watched {
+    /// In which turn, by whom, and what.
+    pub answers: Vec<(u32, PlayerId, Answer)>,
+    /// How long each has thought.
+    pub seconds: [f64; 2],
+    /// How often each had a choice.
+    pub free: [u32; 2],
 }
 
 enum Hand<'a> {
-    Built(Box<dyn Agent>),
+    Built(Box<dyn Agent + 'a>),
     Net(Box<NetHand<'a>>),
     Copied(Box<dyn Agent + 'a>, Box<NetHand<'a>>),
     Rules(Box<Player<'a>>),
+    Planted(Planted),
 }
 
 struct NetHand<'a> {
@@ -106,9 +158,62 @@ struct NetHand<'a> {
     record: bool,
 }
 
+/// A network outside of `play_one`, for exams. It gets a sample instead of the game, so it can't see anything hidden.
+pub struct NetAgent<'a>(NetHand<'a>);
+
+impl<'a> NetAgent<'a> {
+    /// It chooses each option as often as it is likely, with this deck.
+    pub fn new(net: &'a Net, book: &'a Book, deck: &'a Named, seed: u64) -> Self {
+        NetAgent(NetHand {
+            mind: Mind::new(net, book),
+            see: Encoder::new(book, &deck.deck),
+            rng: Rng::new(seed, 1),
+            best: false,
+            record: false,
+        })
+    }
+}
+
+impl<'a> NetAgent<'a> {
+    /// From now on it has seen what this one has, and has other luck. It keeps what it knows about cards, which makes it fast.
+    pub fn follow(&mut self, other: &NetAgent<'a>, seed: u64) {
+        self.0.see = other.0.see.clone();
+        self.0.rng = Rng::new(seed, 1);
+    }
+    /// What it does, and how likely it thinks it is to win, unless it had no choice.
+    pub fn think(&mut self, seat: &Seat) -> (Answer, Option<f64>) {
+        let NetHand { mind, see, rng, .. } = &mut self.0;
+        let game = seat.sample(rng.next_u64());
+        if is_payment(seat.decision()) {
+            return (quick::answer(&game, Pace::Pass, rng), None);
+        }
+        let mut steps = vec![];
+        let how = |chances: &[f32]| draw(chances, rng);
+        let answer = decide(&game, seat.player(), mind, see, how, Some(&mut steps));
+        (answer, steps.first().map(|s| f64::from(s.value)))
+    }
+}
+
+impl Agent for NetAgent<'_> {
+    fn decide(&mut self, seat: &Seat) -> Answer {
+        let NetHand { mind, see, rng, .. } = &mut self.0;
+        let game = seat.sample(rng.next_u64());
+        if is_payment(seat.decision()) {
+            return quick::answer(&game, Pace::Pass, rng);
+        }
+        decide(&game, seat.player(), mind, see, |chances| draw(chances, rng), None)
+    }
+}
+
 /// Whether the engine's advice pays instead of the bot: the default until it can choose to pay by hand.
 fn is_payment(d: &Decision) -> bool {
     matches!(d.reason, Reason::ManaAbilities | Reason::SpendMana)
+}
+
+/// Whether whoever has to decide has a choice.
+pub(crate) fn is_free(g: &Game) -> bool {
+    let d = g.decision().expect("a decision is pending");
+    !is_payment(d) && matches!(d.next(&[]), Next::Pick(options) if options.len() > 1)
 }
 
 /// Whether the network gets to choose this. What isn't offered is listed here, because each of these is something that
@@ -134,7 +239,17 @@ pub fn play_one(
     series: u64,
     index: u64,
 ) -> Result<Played, String> {
-    let config = Config { decision_limit: terms.decisions, ..Config::default() };
+    // Only those who look at it need it.
+    let looks = |p: &Pilot| {
+        matches!(
+            p,
+            Pilot::Script(Style::Never)
+                | Pilot::Search(Setup { habits: true, .. })
+                | Pilot::Both { how: Setup { habits: true, .. }, .. }
+        )
+    };
+    let record_public = pilots.iter().any(looks);
+    let config = Config { decision_limit: terms.decisions, record_public, ..Config::default() };
     let m = Matchup {
         config,
         ..Matchup::new(
@@ -145,6 +260,8 @@ pub fn play_one(
     };
     let (mut game, _) = m.game(series, index)?;
     let seed = game_seed(series, index);
+    // Those with the numbers 0 and 1 are the ones that go with the seats.
+    let agent_seed = |seed, i: usize| agent_seed(seed, terms.own.map_or(i, |who| 2 + who[i]));
     let mut hands = [0, 1].map(|i| {
         let hand = |net, book, best, record| {
             Box::new(NetHand {
@@ -157,6 +274,19 @@ pub fn play_one(
         };
         match pilots[i] {
             Pilot::Built(kind) => Hand::Built(kind.build(agent_seed(seed, i))),
+            Pilot::Doubles => Hand::Built(Box::new(Doubles::new(agent_seed(seed, i)))),
+            Pilot::Thrifty => Hand::Built(Box::new(Doubles::new(agent_seed(seed, i)).thrifty())),
+            Pilot::Script(style) => Hand::Built(Box::new(Script::new(style, agent_seed(seed, i)))),
+            Pilot::Search(how) => Hand::Built(Box::new(Search::new(how, agent_seed(seed, i)))),
+            Pilot::Both { how, net, book, record } => {
+                let two = [decks[i], decks[1 - i]];
+                let it = Box::new(Both::new(how, net, book, two, agent_seed(seed, i)));
+                if record {
+                    Hand::Copied(it, hand(net, book, false, true))
+                } else {
+                    Hand::Built(it)
+                }
+            }
             Pilot::Net { net, book, best, record } => Hand::Net(hand(net, book, best, record)),
             Pilot::Copied { from, rules, net, book } => {
                 let seed = agent_seed(seed, i);
@@ -169,21 +299,33 @@ pub fn play_one(
             Pilot::Rules { rules, look } => {
                 Hand::Rules(Box::new(Player::new(rules, agent_seed(seed, i), look)))
             }
+            Pilot::Planted(fault) => Hand::Planted(Planted::new(fault, agent_seed(seed, i))),
         }
     });
     let mut steps = [vec![], vec![]];
     let mut huge = false;
+    let mut watched = Watched::default();
     while game.run().is_some() && (terms.turns == 0 || game.turn().number <= terms.turns) {
         if game.battlefield().len() > terms.permanents {
             huge = true;
             steps = [vec![], vec![]];
             break;
         }
+        // Only until it has answered, so that no pilot can be forgotten here.
+        let real = terms.exchanged.map(|n| {
+            let viewer = game.decision().expect("a decision is pending").decider;
+            let mut other = game.sample(viewer, n.wrapping_add(game.decisions() << 8));
+            other.run();
+            std::mem::replace(&mut game, other)
+        });
+        let free = terms.clock.is_some() && is_free(&game);
+        let since = terms.clock.map(|now| (now, now()));
         let seat = Seat::deciding(&game).expect("a decision is pending");
         let i = seat.player().index();
         let answer = match &mut hands[i] {
             Hand::Built(agent) => agent.decide(&seat),
             Hand::Rules(agent) => agent.decide(&seat),
+            Hand::Planted(agent) => agent.decide(&game, &seat),
             Hand::Copied(agent, h) => {
                 let answer = agent.decide(&seat);
                 if !is_payment(seat.decision()) {
@@ -209,6 +351,16 @@ pub fn play_one(
                 decide(&game, seat.player(), mind, see, how, record.then_some(&mut steps[i]))
             }
         };
+        if let Some((now, since)) = since {
+            watched.seconds[i] += now() - since;
+            watched.free[i] += u32::from(free);
+        }
+        if terms.watch {
+            watched.answers.push((game.turn().number, PlayerId(i as u8), answer.clone()));
+        }
+        if let Some(real) = real {
+            game = real;
+        }
         game.submit(answer.clone()).map_err(|e| format!("illegal answer {answer:?}: {e}"))?;
     }
     let result = match game.result() {
@@ -220,7 +372,16 @@ pub fn play_one(
     let cases =
         hands.into_iter().flat_map(|h| if let Hand::Rules(p) = h { p.cases } else { vec![] });
     let cases = if huge { vec![] } else { cases.collect() };
-    Ok(Played { steps, result, turns: game.turn().number, endless, huge, broken: false, cases })
+    Ok(Played {
+        steps,
+        result,
+        turns: game.turn().number,
+        endless,
+        huge,
+        broken: false,
+        cases,
+        watched,
+    })
 }
 
 fn draw(chances: &[f32], rng: &mut Rng) -> usize {
@@ -373,7 +534,7 @@ pub fn picks_for(d: &Decision, answer: &Answer) -> Option<Vec<Pick>> {
 }
 
 /// The same, but if the engine breaks down, it says with which game, and nobody has won.
-fn try_one(
+pub(crate) fn try_one(
     decks: [&Named; 2],
     pilots: [Pilot; 2],
     reference: &Reference,
@@ -395,6 +556,7 @@ fn try_one(
             huge: false,
             broken: true,
             cases,
+            watched: Watched::default(),
         })
     })
 }
@@ -426,9 +588,12 @@ pub fn play_many(
             }
             // The other way round, and told as the first pilot sees it.
             let turned = [pilots[1], pilots[0]];
+            let terms = Terms { own: terms.own.map(|[a, b]| [b, a]), ..terms };
             let mut p = try_one([&decks[a], &decks[b]], turned, reference, terms, series, index)?;
             p.steps.swap(0, 1);
             p.result.swap(0, 1);
+            p.watched.seconds.swap(0, 1);
+            p.watched.free.swap(0, 1);
             Ok(((b, a), p))
         })
         .collect()

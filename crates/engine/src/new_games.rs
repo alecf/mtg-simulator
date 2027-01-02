@@ -124,7 +124,7 @@ impl Game {
             }
             g.objects.insert(o);
         }
-        let there = |o: &&ObjId| self.present(**o).is_some_and(&stays);
+        let there = |o: &&ObjId| self.present(**o).is_some_and(stays);
         g.exile = self.exile.iter().filter(there).copied().collect();
         for (new, old) in g.players.iter_mut().zip(&self.players) {
             new.outside.clone_from(&old.outside);
