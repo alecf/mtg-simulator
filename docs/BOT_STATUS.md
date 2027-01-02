@@ -38,7 +38,7 @@ Limits and what each result means are in section 7 of the outline, results in [`
 | E10 | Is the network too small? One twice as wide | E9 | [no](bot_experiments/10-wide.md): 47.9% ±1.0 against the one it copied |
 | E11 | Do more varied opponents help? | E10 | [hardly](bot_experiments/11-others.md): 1.0 points against strangers, 2 were asked for |
 | E12 | Can somebody learn to beat the champion? A condition for leaving rung 1 | E9 | [no](bot_experiments/12-exploiter.md): 51.3% ±1.1 at best. Three of the five conditions are met, open mana half, the puzzles are open |
-| E13 | Baselines for rung 2, and whether rung 1 helps there | | [running](bot_experiments/13-rung2-baselines.md): the champion wins 15% with new decks |
+| E13 | Baselines for rung 2, and whether rung 1 helps there | | [done](bot_experiments/13-rung2-baselines.md): the champion wins 15% with new decks at first, but after two hours 57.8% against a network that began afresh |
 
 Stage 1, the outline, is done: 12 steps, two reviews. Its notes are in [`bot_outline/`](bot_outline/README.md).
 
@@ -62,6 +62,8 @@ Whether to move on to rung 2 with two conditions of rung 1 unfinished (open mana
 Newest first. For each session: date, what was finished, where exactly it stopped, what the next one should know, and what
 didn't work.
 
+- **1 January 2027, afternoon.** Experiments 10 to 13: width and varied opponents don't help on rung 1, and nobody learned to beat the champion there. The decks of rung 2 and their
+  baselines are ready. Next: the owner's word on rung 2; until then the puzzles with the network.
 - **1 January 2027.** Experiments 8 and 9: night 1 levelled off because it ran without the part `facts`, not because of its settings. With facts it gets 5 points further
   and levels off again. Bot 4 with that network gains against others, too. What didn't work: starting a 10-hour run without reading what E8 in `BOT.md` had
   already found. Next: opponents unlike itself, in training or inside the search.

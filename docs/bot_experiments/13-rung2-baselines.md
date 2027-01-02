@@ -23,7 +23,22 @@ counterspells, black with removal, red with burn.
 
 ## Experiment 13: does it at least learn faster?
 
-Running since 1 January, 15:25. Two runs of 120 minutes on the five decks, two threads each, with the settings of night 1 and facts: `champion` begins as the champion of rung 1, `new` as a copy of
+**Done: yes, by more than the 2 points asked for.** Two runs of 120 minutes on the five decks, two threads each, with the settings of night 1 and facts: `champion` begins as the champion of rung 1, `new` as a copy of
 `heuristic` (20 rounds). Both are tested at 30, 60, 90, and 120 minutes against `heuristic` and each other, 2,400 games each.
 
 **Before it began:** `champion` starts far behind. If it leads at 120 minutes by 2 points or more, rung 1 taught something general. If it is behind by as much, later rungs should begin afresh.
+
+| Minutes | `champion` against `heuristic` | `new` against `heuristic` | `champion` against `new` |
+|---|---|---|---|
+| 30 | 59.2% ±1.8 | 59.1% ±1.5 | 57.1% ±1.8 |
+| 60 | 64.2% ±1.7 | 62.1% ±1.6 | 60.5% ±1.6 |
+| 90 | 67.1% ±1.6 | 62.2% ±1.6 | 59.8% ±1.5 |
+| 120 | **67.2% ±1.6** | 64.5% ±1.6 | **57.8% ±1.5** |
+
+`champion` against `new` at 120 minutes, by the deck that `champion` plays: green 77%, black 63%, blue 56%, white 50%, red 44%.
+
+- **Rung 1 is a good beginning.** After half an hour `champion` has made up its lack of experience with the new decks, and it stays ahead.
+- **How much of that is general is less clear.** The largest lead is with green, which it knew. With the three new decks it averages 54%, still ahead, but also because half of the
+  opponents' decks are new to it and the others aren't. A single pair of runs, and equal runs differ by about 3 points.
+- **The lead shrinks** from 60.5% to 57.8%, so `new` may catch up in a longer run.
+- Both still improve at the end, so two hours are too short for this rung.
