@@ -169,7 +169,7 @@ impl<'a> NetAgent<'a> {
     pub fn new(net: &'a Net, book: &'a Book, deck: &'a Named, seed: u64) -> Self {
         NetAgent(NetHand {
             mind: Mind::new(net, book),
-            see: Encoder::new(book, &deck.deck).remembering(net.remembers()),
+            see: Encoder::new(book, &deck.deck).remembering(net.remembers()).peeking(net.peeks()),
             rng: Rng::new(seed, 1),
             best: false,
             record: false,
@@ -182,7 +182,7 @@ impl<'a> NetAgent<'a> {
     pub(crate) fn resume(net: &'a Net, book: &'a Book, (see, rng): (Encoder<'a>, Rng)) -> Self {
         let mind = Mind::new(net, book);
         // Whoever set this up may not have known which network it is for.
-        let see = see.remembering(net.remembers());
+        let see = see.remembering(net.remembers()).peeking(net.peeks());
         NetAgent(NetHand { mind, see, rng, best: false, record: false })
     }
     /// What `resume` needs.
@@ -287,7 +287,9 @@ pub fn play_one<'a>(
         let hand = |net: &'a Net, book, best, record| {
             Box::new(NetHand {
                 mind: Mind::new(net, book),
-                see: Encoder::new(book, &decks[i].deck).remembering(net.remembers()),
+                see: Encoder::new(book, &decks[i].deck)
+                    .remembering(net.remembers())
+                    .peeking(net.peeks()),
                 rng: Rng::new(agent_seed(seed, i), 1),
                 best,
                 record,

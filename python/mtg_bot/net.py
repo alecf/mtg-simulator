@@ -39,7 +39,7 @@ SIZES = {
 }
 #: What a network can have besides the simplest one. Each predicts better, and none has yet earned its time in
 #: self-play, so that a new network has none of them (`docs/BOT.md`, 22).
-PARTS = ("facts", "memory", "guess", "nodes", "bonds", "pair", "which", "look", "even")
+PARTS = ("facts", "memory", "peek", "guess", "nodes", "bonds", "pair", "which", "look", "even")
 #: Lists with a row for each word, card, or bond: these are written down as they are.
 TABLES = ("identity", "word", "up", "upper", "place", "bonds", "players")
 
@@ -60,7 +60,12 @@ class Net(nn.Module):
         memory = "memory" in parts
         if memory and not facts:
             raise ValueError("the part memory needs the part facts")
-        self.sees = (GLOBALS + THINK * facts + MEMORY * memory, OPTION + WEIGH * facts)
+        # It cheats, and sees the answers to `HIDDEN`. Where its memory would be there is nothing.
+        peek = "peek" in parts
+        if peek and (memory or not facts):
+            raise ValueError("the part peek needs the part facts, and goes without memory")
+        more = MEMORY * (memory or peek) + len(HIDDEN) * peek
+        self.sees = (GLOBALS + THINK * facts + more, OPTION + WEIGH * facts)
         c, o, s, q = (self.sizes[k] for k in ("card", "object", "state", "query"))
         self.identity = nn.Embedding(len(self.cards) + 1, c)
         if "nodes" in parts:
@@ -290,7 +295,7 @@ def load(path: Path) -> tuple[Net, dict[str, Any]]:
 
 
 #: What a network can be given later, without playing any differently before it has learned more.
-LATER = ("memory", "guess")
+LATER = ("memory", "peek", "guess")
 
 
 def with_more(old: Net, parts: Collection[str]) -> Net:
@@ -300,9 +305,10 @@ def with_more(old: Net, parts: Collection[str]) -> Net:
         return old
     new = Net(old.cards, old.words, old.sizes, [*old.parts, *parts])
     state, at = old.state_dict(), old.sees[0]
-    if "memory" in parts:
+    if new.sees[0] > at:
         w = state["state1.weight"]
-        state["state1.weight"] = torch.cat([w[:, :at], torch.zeros(len(w), MEMORY), w[:, at:]], 1)
+        nothing = torch.zeros(len(w), new.sees[0] - at)
+        state["state1.weight"] = torch.cat([w[:, :at], nothing, w[:, at:]], 1)
     if "guess" in parts:
         state |= {k: v for k, v in new.state_dict().items() if k.startswith("guess.")}
     new.load_state_dict(state)

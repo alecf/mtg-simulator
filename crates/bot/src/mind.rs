@@ -8,8 +8,8 @@
 use crate::{
     cards::{ABILITIES, Book, FEATURES, KIND},
     input::{
-        BONDS, Choosable, FACTUAL_GLOBALS, GLOBALS, GROUPS, Input, OBJECT, OPTION, SIMPLE_GLOBALS,
-        SIMPLE_OPTION,
+        BONDS, Choosable, FACTUAL_GLOBALS, GLOBALS, GROUPS, Input, MEMORY_GLOBALS, OBJECT, OPTION,
+        SIMPLE_GLOBALS, SIMPLE_OPTION,
     },
 };
 use serde_json::Value;
@@ -149,6 +149,10 @@ pub struct Verdict {
 impl Net {
     /// Whether it sees what the opponent did (`memory.rs`), which games then have to write down.
     pub fn remembers(&self) -> bool {
+        self.sees[0] == MEMORY_GLOBALS
+    }
+    /// Whether it cheats, and sees what the opponent holds.
+    pub fn peeks(&self) -> bool {
         self.sees[0] == GLOBALS
     }
     /// A line of JSON that says what follows, and then all numbers one after the other.
@@ -255,10 +259,15 @@ impl Net {
         }
         let state1 = layer("state1", 0, 0, true)?;
         let inputs = state1.weights.len() / state1.outputs.max(1);
-        let sees = [[GLOBALS, OPTION], [FACTUAL_GLOBALS, OPTION], [SIMPLE_GLOBALS, SIMPLE_OPTION]]
-            .into_iter()
-            .find(|s| s[0] + GROUPS * 2 * o == inputs)
-            .ok_or(format!("state1: {inputs} inputs don't fit"))?;
+        let sees = [
+            [GLOBALS, OPTION],
+            [MEMORY_GLOBALS, OPTION],
+            [FACTUAL_GLOBALS, OPTION],
+            [SIMPLE_GLOBALS, SIMPLE_OPTION],
+        ]
+        .into_iter()
+        .find(|s| s[0] + GROUPS * 2 * o == inputs)
+        .ok_or(format!("state1: {inputs} inputs don't fit"))?;
         let state2 = layer("state2", state1.outputs, 0, true)?;
         let s = state2.outputs;
         let value1 = layer("value1", s, 0, true)?;

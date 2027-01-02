@@ -34,4 +34,14 @@ Six questions about the opponent's hand: does it have a trick, a counterspell, f
 
 ## Results
 
-Running.
+**Done: they learn to guess, and play no better.**
+
+| Seed | Forecasts cost (small reader, as above) | against `plain`, 4,800 games | against the champion | against `heuristic` |
+|---|---|---|---|---|
+| 171 | 0.1158 | 48.8% ±0.9 | 48.0% ±1.2 | 71.8% |
+| 172 | 0.1155 | 48.3% ±0.9 | 47.1% ±1.2 | 72.7% |
+
+- **It was a real test:** 0.116 is what a network reaches that learns nothing else, and far under the 0.135 that was asked for.
+- **On average 48.5% against `plain`.** So it goes. If anything, the second task takes a little away from the first one.
+- Twins and controls 5 and 3, 7 and 3; puzzles 16.3 and 13.4 points lost: nothing there either.
+- **Knowing better what the opponent holds isn't what these networks lack.** Either they can't turn such knowledge into better play, or it isn't worth much. [Experiment 19](19-peek.md) tells the two apart.

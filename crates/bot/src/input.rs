@@ -6,7 +6,7 @@
 use crate::{
     cards::Book,
     memory::{MEMORY, remembered},
-    think::{Known, Past, Sort, THINK, WEIGH, Weighing, about_game, named},
+    think::{HIDDEN, Known, Past, Sort, THINK, WEIGH, Weighing, about_game, named, truly_holds},
 };
 use mtg_engine::{
     Game,
@@ -21,7 +21,9 @@ use std::{collections::HashMap, sync::Arc};
 
 /// How many numbers there are about the game: the plain ones, then one for each reason to be asked, and what a player
 /// works out from them (`think.rs`). Networks without the part `facts` see only what comes before that.
-pub const GLOBALS: usize = FACTUAL_GLOBALS + MEMORY;
+pub const GLOBALS: usize = MEMORY_GLOBALS + HIDDEN;
+/// Without what the opponent really holds, which only networks with the part `peek` see. These cheat, to measure what it is worth.
+pub const MEMORY_GLOBALS: usize = FACTUAL_GLOBALS + MEMORY;
 /// Without what it remembers of the opponent (`memory.rs`), which only networks with the part `memory` see.
 pub const FACTUAL_GLOBALS: usize = SIMPLE_GLOBALS + THINK;
 pub const SIMPLE_GLOBALS: usize = PLAIN + REASONS;
@@ -169,6 +171,8 @@ pub struct Encoder<'a> {
     when: Option<(u32, Step)>,
     /// Whether to look at what the opponent did. For all others this is 0, which costs nothing.
     remembers: bool,
+    /// Whether it cheats, and sees what the opponent holds.
+    peeks: bool,
 }
 
 fn small(n: i64) -> i8 {
@@ -204,12 +208,18 @@ impl<'a> Encoder<'a> {
             begun: vec![],
             when: None,
             remembers: false,
+            peeks: false,
         }
     }
 
     /// For a network that sees what the opponent did.
     pub fn remembering(self, remembers: bool) -> Self {
         Encoder { remembers, ..self }
+    }
+
+    /// For a network that cheats.
+    pub fn peeking(self, peeks: bool) -> Self {
+        Encoder { peeks, ..self }
     }
 
     fn row(&mut self, name: &Arc<str>, chars: &Chars) -> u32 {
@@ -306,6 +316,8 @@ impl<'a> Encoder<'a> {
         let library = self.library(&left);
         globals.extend(about_game(&Known { o: &o, library, past: &self.past }));
         globals.extend(if self.remembers { remembered(g, viewer) } else { [0.0; MEMORY] });
+        let they = PlayerId(1 - viewer.0);
+        globals.extend(if self.peeks { truly_holds(g, they) } else { [0.0; HIDDEN] });
         let links = links(&o, &places, rows.len());
         let lasting = links.len();
         let (options, taken) = (vec![], vec![]);
