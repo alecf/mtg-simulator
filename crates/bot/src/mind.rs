@@ -158,6 +158,8 @@ impl Net {
         let mut numbers =
             bytes[end + 1..].as_chunks::<4>().0.iter().map(|b| f32::from_le_bytes(*b));
         let mut found = HashMap::new();
+        // A network plays without what it only needs for learning.
+        let needless = |name: &str| name.starts_with("guess.");
         for t in head["tensors"].as_array().ok_or("no tensors")? {
             let name = t[0].as_str().ok_or("a tensor without a name")?;
             let shape = t[1].as_array().ok_or("a tensor without a shape")?;
@@ -169,7 +171,9 @@ impl Net {
             if !all.iter().all(|x| x.is_finite()) {
                 return Err(format!("{name} has numbers that aren't any"));
             }
-            found.insert(name.to_string(), (shape, all));
+            if !needless(name) {
+                found.insert(name.to_string(), (shape, all));
+            }
         }
         if numbers.next().is_some() {
             return Err("there is more than the first line says".into());

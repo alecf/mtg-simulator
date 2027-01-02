@@ -23,7 +23,7 @@ import torch
 from . import games
 from .exam import NEVER
 from .games import Games
-from .net import PARTS, SIZES, Net, load, remembering
+from .net import PARTS, SIZES, Net, load, with_more
 from .pool import backwards
 from .runs import MOST_MINUTES, Run, run
 
@@ -72,8 +72,10 @@ class Settings:
     exam_pairs: int = 100
     #: Decks for the exams that aren't trained with; the same ones if it is empty.
     exam_decks: str = ""
-    #: What a new network has besides the simplest one (`net.PARTS`), with commas. One to `begin` from only gets `memory`.
+    #: What a new network has besides the simplest one (`net.PARTS`), with commas. One to `begin` from only gets those of `net.LATER`.
     parts: str = ""
+    #: How much guessing the opponent's hand counts, for a network with the part `guess`.
+    guessing: float = 0.5
     #: How many times as wide as usual the layers of a new network are.
     wide: float = 1.0
 
@@ -122,7 +124,7 @@ class Lesson:
         """Adds the gradient of these steps."""
         s = self.s
         b = self.g.pick(steps, bool(net.parts))
-        logs, value = net(b, s.forget)
+        logs, value, state = net.think(b, s.forget)
         log = logs[b.first_option() + b.chosen]
         # A copy can be so sure of itself that this would overflow.
         change = (log - self.old[steps]).clamp(-20, 20)
@@ -135,9 +137,16 @@ class Lesson:
         if self.then is not None:
             then = self.then[self.g.options_of(steps)]
             total = total + s.magnet * (logs.exp() * (logs - then)).sum() / len(steps)
+        guessed = torch.zeros(())
+        if "guess" in net.parts:
+            guessed = torch.nn.functional.binary_cross_entropy_with_logits(
+                net.guess(state), b.hidden
+            )
+            total = total + s.guessing * guessed
         total.backward()
         with torch.no_grad():
             return {
+                "guess_loss": float(guessed),
                 "moved": float((ratio - 1 - change).mean()),
                 "clipped": float(((ratio - 1).abs() > s.clip).float().mean()),
                 "variety": float(variety),
@@ -149,7 +158,7 @@ def learn(
     net: Net, how: torch.optim.Optimizer, g: Games, s: Settings, before: Net | None = None
 ) -> dict[str, float]:
     lesson = Lesson(g, s, before)
-    sums = dict.fromkeys(("moved", "variety", "value_loss", "clipped"), 0.0)
+    sums = dict.fromkeys(("moved", "variety", "value_loss", "clipped", "guess_loss"), 0.0)
     n = 0
     for _ in range(s.epochs):
         for steps in torch.randperm(lesson.steps).split(s.batch):
@@ -244,8 +253,8 @@ def train(this: Run, s: Settings, rounds: int = 1_000_000, decisions: int = 0) -
     if teacher is not None and s.begin:
         raise ValueError("only a new network can learn from another one")
     net = load(Path(s.begin))[0] if s.begin else new(s, teacher)
-    if s.begin and "memory" in parts_of(s.parts):
-        net = remembering(net)
+    if s.begin:
+        net = with_more(net, parts_of(s.parts))
     how = torch.optim.Adam(net.parameters(), lr=s.rate, eps=1e-5)
     now, file = this.folder / "net.bin", this.folder / "games.bin"
     # Its own copy, so that the games stay the same if the code changes meanwhile.

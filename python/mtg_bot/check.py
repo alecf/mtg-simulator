@@ -25,7 +25,7 @@ import torch
 
 from . import games, known, playbook, referee
 from .logbook import Log
-from .net import MEMORY, PARTS, Net, load, remembering
+from .net import MEMORY, PARTS, Net, load, with_more
 from .runs import RUNS, code, run
 from .train import Settings, cards_in, exam, train, wrong_weights
 
@@ -114,7 +114,7 @@ def a_memory_is_added(folder: Path) -> str:
     with torch.no_grad():
         for p in net.parameters():
             p.add_(0.05 * torch.randn_like(p))
-    more = remembering(net)
+    more = with_more(net, ("memory",))
     g = played(folder, more)
     seen = (g.globals[:, -MEMORY:] != 0).float().mean().item()
     assert seen > 0.1, "the games have nothing to remember"

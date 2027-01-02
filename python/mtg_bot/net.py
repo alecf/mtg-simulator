@@ -22,6 +22,8 @@ FEATURES, PLAIN, GLOBALS, OBJECT, OPTION, GROUPS = 280, 24, 168, 48, 72, 10
 THINK, WEIGH = 74, 16
 #: What is remembered of the opponent (`memory.rs`), after that.
 MEMORY = 14
+#: Questions about the opponent's hand that a network with the part `guess` learns to answer.
+HIDDEN = ("trick", "counterspell", "fast removal", "slow removal", "creature", "land")
 #: Kinds of bonds between objects, abilities of a card that are told apart, and places of brothers in a definition.
 BONDS, ABILITIES, PLACES = 6, 7, 8
 HEADS = 4
@@ -37,7 +39,7 @@ SIZES = {
 }
 #: What a network can have besides the simplest one. Each predicts better, and none has yet earned its time in
 #: self-play, so that a new network has none of them (`docs/BOT.md`, 22).
-PARTS = ("facts", "memory", "nodes", "bonds", "pair", "which", "look", "even")
+PARTS = ("facts", "memory", "guess", "nodes", "bonds", "pair", "which", "look", "even")
 #: Lists with a row for each word, card, or bond: these are written down as they are.
 TABLES = ("identity", "word", "up", "upper", "place", "bonds", "players")
 
@@ -100,6 +102,8 @@ class Net(nn.Module):
             self.ask = nn.Linear(q, w)
             self.keys, self.values = nn.Linear(o, w), nn.Linear(o, w)
             self.told = nn.Linear(w, q)
+        if "guess" in parts:
+            self.guess = nn.Linear(s, len(HIDDEN))
         self.score = nn.Linear(q, 1)
         # A card begins as nothing but its definition, and all options as about equally good.
         nn.init.zeros_(self.identity.weight)
@@ -189,9 +193,15 @@ class Net(nn.Module):
         return out
 
     def forward(self, g: Games, forget: float = 0.0) -> tuple[torch.Tensor, torch.Tensor]:
+        return self.think(g, forget)[:2]
+
+    def think(
+        self, g: Games, forget: float = 0.0
+    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
         """The logarithm of the chance of each option, and for each step, that of the odds to win.
 
-        `forget` is how often a card isn't recognized, so that its definition has to do.
+        `forget` is how often a card isn't recognized, so that its definition has to do. The third thing is
+        what it makes of the whole situation.
         """
         identity = g.card_identity
         if forget > 0:
@@ -236,7 +246,7 @@ class Net(nn.Module):
         h = torch.relu(h)
         if "pair" in self.parts:
             h = h + torch.relu(self.deeper(h))
-        return log_softmax(self.score(h)[:, 0], g.option_step, steps), value
+        return log_softmax(self.score(h)[:, 0], g.option_step, steps), value, state
 
     def save(self, path: Path, about: Mapping[str, Any]) -> None:
         """Written beside its place and then moved there, so that there is never half a network."""
@@ -279,14 +289,22 @@ def load(path: Path) -> tuple[Net, dict[str, Any]]:
     return net, head["about"]
 
 
-def remembering(old: Net) -> Net:
-    """The same network, which now also sees what the opponent did, and doesn't care yet: it plays as before."""
-    if "memory" in old.parts:
+#: What a network can be given later, without playing any differently before it has learned more.
+LATER = ("memory", "guess")
+
+
+def with_more(old: Net, parts: Collection[str]) -> Net:
+    """The same network, with those of `LATER` that are among these `parts`."""
+    parts = [p for p in LATER if p in parts and p not in old.parts]
+    if not parts:
         return old
-    new = Net(old.cards, old.words, old.sizes, [*old.parts, "memory"])
+    new = Net(old.cards, old.words, old.sizes, [*old.parts, *parts])
     state, at = old.state_dict(), old.sees[0]
-    w = state["state1.weight"]
-    state["state1.weight"] = torch.cat([w[:, :at], torch.zeros(len(w), MEMORY), w[:, at:]], 1)
+    if "memory" in parts:
+        w = state["state1.weight"]
+        state["state1.weight"] = torch.cat([w[:, :at], torch.zeros(len(w), MEMORY), w[:, at:]], 1)
+    if "guess" in parts:
+        state |= {k: v for k, v in new.state_dict().items() if k.startswith("guess.")}
     new.load_state_dict(state)
     return new
 

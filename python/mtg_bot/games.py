@@ -59,6 +59,8 @@ class Games:
     globals: torch.Tensor
     chance: torch.Tensor
     value: torch.Tensor
+    #: What the opponent really held (`truly_holds` in `think.rs`): only to learn to guess it.
+    hidden: torch.Tensor
     result: torch.Tensor
     #: Among the options of its step.
     chosen: torch.Tensor
