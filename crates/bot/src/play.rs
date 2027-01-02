@@ -181,6 +181,8 @@ impl<'a> NetAgent<'a> {
     /// One that goes on from what was seen before, with this luck.
     pub(crate) fn resume(net: &'a Net, book: &'a Book, (see, rng): (Encoder<'a>, Rng)) -> Self {
         let mind = Mind::new(net, book);
+        // Whoever set this up may not have known which network it is for.
+        let see = see.remembering(net.remembers());
         NetAgent(NetHand { mind, see, rng, best: false, record: false })
     }
     /// What `resume` needs.
