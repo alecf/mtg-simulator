@@ -22,4 +22,22 @@ Both runs of a pair go at the same time. The second pair begins when the attacke
 
 ## Results
 
-Running.
+**Done: no.** 2,400 games in each cell, 4,800 for `memory` against `plain`:
+
+| Seed | `memory` against `plain` | `memory` against the champion | `plain` against the champion | `memory`, `plain` against `heuristic` |
+|---|---|---|---|---|
+| 171 | 50.2% ±0.9 | 49.8% ±1.2 | 49.6% ±1.1 | 73.0%, 72.1% |
+| 172 | 50.0% ±0.8 | 48.7% ±1.1 | 48.5% ±1.2 | 72.4%, 73.2% |
+
+- **On average 50.1%.** By the rule above it goes: new networks don't get it. The code stays, switched off.
+- It fits what [experiment 18](18-guess.md) found: even a network that learns nothing but guessing the hand hardly gains from these numbers.
+- **All four are no better than the champion they began from,** after two hours. With the normal rate, the champion has reached its level.
+
+Besides, without deciding anything:
+
+| | Twins, controls | Puzzles, points lost |
+|---|---|---|
+| `memory` 171, 172 | 7 and 5, 7 and 5 | 13.4, 11.7 |
+| `plain` 171, 172 | 7 and 3, 7 and 5 | 24.0, 19.2 |
+
+Both with memory lose fewer points in the puzzles. But those positions have no past to remember, and equal networks differ widely there, so this may well be luck.

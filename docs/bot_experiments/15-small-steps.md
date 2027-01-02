@@ -44,3 +44,14 @@ Not a verdict: the conditions for leaving the rung are for its final champion.
 
 - **`new` and `champion` are about equal in games, and opposite with open mana.** `new` mostly attacks into it, `champion` mostly stays home. So strength in games says little about this skill,
   and the two networks made up their own habits, each from its beginning.
+
+## Against the playtester's "2027"
+
+2 January 2027. The champion of rung 2 (round 575 of this experiment) against `search:80,answers,targets` ([BOT.md](../BOT.md), 26), on the five decks, 300 games each:
+
+| | Wins | Milliseconds for a decision, its own and 2027's |
+|---|---|---|
+| the network alone | 61.7% ±4.9 | under 0.1, 25 |
+| with the search, `both:80,attacks,blocks,casts,2+0` | 64.7% ±4.7 | 13, 25 |
+
+The network in the playtester is another one, which learned from draft decks, and lost to "2027" with search (42.0%) with the decks there. This champion has only played five decks, so nothing follows for the playtester.
