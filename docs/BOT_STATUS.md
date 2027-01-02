@@ -9,7 +9,7 @@ Read this first, and leave it true. The rules for working with it are in
 | **State** | merged into `main` up to experiment 9, and playable in the playtester ([section 26](BOT.md)). Rung 2, the five decks, goes on in pull request 8 (`bot-m1`). Rung 1 was left with two gaps (below) |
 | **Next** | the first row of the board that isn't done |
 | **Outline approved by the owner** | yes, 30 December 2026 |
-| **Last session** | 1 January 2027: experiments 7 to 13 done, bot 4 works, rung 2 began |
+| **Last session** | 2 January 2027: experiments 14 to 19 done; what holds the networks back is how they learn to choose |
 
 ## Board for stage 2
 
@@ -44,7 +44,8 @@ Limits and what each result means are in section 7 of the outline, results in [`
 | E16 | Can somebody learn to beat the champion of rung 2? | E15 | [no](bot_experiments/16-exploiter2.md): 48.8% ±0.9 at best. But the attackers got worse by training, so it is a weak test |
 | E17 | A memory of what the opponent did, as inputs of the network | E15 | [no](bot_experiments/17-memory.md): 50.1% on average over two pairs |
 | E18 | What networks know about the hidden hand; guessing it as a second task | E17 | [no](bot_experiments/18-guess.md): they learn to guess as well as can be, and win 48.5% against those that don't |
-| E19 | Would it help to see the hand? A network that cheats | E18 | running since 2 January 2027, morning: [plan](bot_experiments/19-peek.md) |
+| E19 | Would it help to see the hand? A network that cheats | E18 | [no](bot_experiments/19-peek.md): 50.9% ±0.6. Its forecasts use what it sees, its choices hardly do. So how choices are learned is what holds the networks back |
+| E20 | Learn choices from comparing answers in the same imagined games, by how much each is better | E19 | being planned |
 
 Stage 1, the outline, is done: 12 steps, two reviews. Its notes are in [`bot_outline/`](bot_outline/README.md).
 
@@ -71,6 +72,9 @@ Nothing blocks the work. Until the owner says otherwise, the lead's advice holds
 Newest first. For each session: date, what was finished, where exactly it stopped, what the next one should know, and what
 didn't work.
 
+- **2 January 2027, night.** Experiments 14 to 19 on rung 2. Self-play levels off after four to six hours whatever it begins with. What didn't work: a memory of what the opponent did, guessing
+  the hand as a second task, and even seeing the hand. The networks know more and play the same. Next: experiment 20, another way to learn choices. The old branch before the move
+  onto `main` is `backup/bot-m1-before-rebase`, only on the owner's computer.
 - **1 January 2027, afternoon.** Experiments 10 to 13: width and varied opponents don't help on rung 1, and nobody learned to beat the champion there. The decks of rung 2 and their
   baselines are ready. Next: the owner's word on rung 2; the puzzles are measured, and not passed.
 - **1 January 2027.** Experiments 8 and 9: night 1 levelled off because it ran without the part `facts`, not because of its settings. With facts it gets 5 points further
